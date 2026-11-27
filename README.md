@@ -57,7 +57,11 @@ La app busca actualizaciones en las *releases* del repositorio indicado en `laun
 
 ## Instalar en la TV
 
-Con **Downloader**, la dirección `github.com/Faker-SD/lumen-tv/releases/latest/download/Lumen.apk`. En Google TV / Fire TV, la bienvenida guía la configuración por depuración USB, como en Aura.
+1. Instala **Downloader** (de AFTVnews) desde la tienda de tu TV.
+2. Ábrelo, escribe el código **`2553018`** y pulsa **Go**. Siempre baja la versión más nueva.
+3. Si el código no carga, escribe la dirección: `github.com/Faker-SD/Lumen-TV/releases/latest/download/Lumen.apk`
+
+En Google TV / Fire TV, la bienvenida guía la configuración por depuración USB, como en Aura.
 
 ## Licencia
 
