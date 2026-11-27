@@ -113,9 +113,11 @@ def main():
             continue
         want[(g, a)] = v
         todo.extend(deps_of(g, a, v))
-    os.makedirs(OUT, exist_ok=True)
-    for f in os.listdir(OUT):
-        os.remove(os.path.join(OUT, f))
+    import shutil
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    os.makedirs(os.path.join(OUT, 'res'))
+    packages = []
     for (g, a), v in sorted(want.items()):
         base = '%s/%s/%s/%s-%s' % (g.replace('.', '/'), a, v, a, v)
         aar = fetch(base + '.aar')
@@ -125,9 +127,20 @@ def main():
                 if 'classes.jar' not in z.namelist():
                     continue
                 data = z.read('classes.jar')
-                # a library with its own resources would need an R class of its own: say so
-                if any(n.startswith('res/') and not n.endswith('/') for n in z.namelist()):
-                    print('   (has resources: %s)' % a)
+                # a library with resources of its own: they're built in with the app's, and its
+                # R class made for it (build.sh, aapt2 --extra-packages)
+                res = [n for n in z.namelist() if n.startswith('res/') and not n.endswith('/')]
+                if res:
+                    m = re.search(rb'package="([^"]+)"', z.read('AndroidManifest.xml'))
+                    if m:
+                        packages.append(m.group(1).decode())
+                        d = os.path.join(OUT, 'res', a)
+                        for n in res:
+                            to = os.path.join(d, n)
+                            os.makedirs(os.path.dirname(to), exist_ok=True)
+                            with open(to, 'wb') as f:
+                                f.write(z.read(n))
+                        print('   (resources of %s, R for %s)' % (a, m.group(1).decode()))
         else:
             data = fetch(base + '.jar')
             if data is None:
@@ -136,6 +149,8 @@ def main():
         with open(os.path.join(OUT, name), 'wb') as f:
             f.write(data)
         print('%s:%s:%s' % (g, a, v))
+    with open(os.path.join(OUT, 'packages.txt'), 'w') as f:
+        f.write(':'.join(packages))
 
 
 if __name__ == '__main__':

@@ -26,12 +26,26 @@ NAME="$(sed -n 's/.*NAME = "\([^"]*\)".*/\1/p' "$(find "$SRC/java" -name Brand.j
 APK="$PROJ/$NAME.apk"
 echo "== $NAME $VERSION_NAME ($VERSION_CODE), $PKG, build-tools $(basename "$BT"), $(basename "$(dirname "$JAR")")"
 
-rm -rf "$OUT" && mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
+rm -rf "$OUT" && mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/libres"
+# the libraries (the player, ExoPlayer): fetched once into launcher/libs by tools/deps.py
+LIBS="$PROJ/libs"
+if [ -z "$(ls "$LIBS"/*.jar 2>/dev/null)" ]; then python3 "$ROOT/tools/deps.py"; fi
 "$BT/aapt2" compile --dir "$SRC/res" -o "$OUT/res.zip"
+# the libraries' own resources, built in with the app's, and an R class made for each of them
+LIBRES=()
+for d in "$LIBS"/res/*/res; do
+    [ -d "$d" ] || continue
+    n="$(basename "$(dirname "$d")")"
+    "$BT/aapt2" compile --dir "$d" -o "$OUT/libres/$n.zip"
+    LIBRES+=("$OUT/libres/$n.zip")
+done
+EXTRA="$(cat "$LIBS/packages.txt" 2>/dev/null || true)"
+EXTRA_ARGS=()
+[ -n "$EXTRA" ] && EXTRA_ARGS=(--extra-packages "$EXTRA")
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$JAR" --manifest "$SRC/AndroidManifest.xml" \
     --java "$OUT/gen" --min-sdk-version 22 --target-sdk-version 28 \
-    --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
-    -A "$SRC/assets" -0 jpg -0 jpeg -0 webp -0 png -0 gif -0 webm -0 mp4 "$OUT/res.zip"
+    --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" --auto-add-overlay "${EXTRA_ARGS[@]}" \
+    -A "$SRC/assets" -0 jpg -0 jpeg -0 webp -0 png -0 gif -0 webm -0 mp4 "${LIBRES[@]}" "$OUT/res.zip"
 
 # the TMDB key for Watch, from AURA_TMDB_KEY or tmdb.key beside the README (never committed)
 TMDB="${AURA_TMDB_KEY:-}"
@@ -41,9 +55,6 @@ PKG_DIR="$OUT/gen/$(echo "$PKG" | tr . /)"
 mkdir -p "$PKG_DIR"
 printf 'package %s;\n\n/** Made by tools/build.sh at build time; never committed. */\nfinal class Keys {\n    static final String TMDB = "%s";\n\n    private Keys() { }\n}\n' "$PKG" "$TMDB" > "$PKG_DIR/Keys.java"
 
-# the libraries (the player, ExoPlayer): fetched once into launcher/libs by tools/deps.py
-LIBS="$PROJ/libs"
-if [ -z "$(ls "$LIBS"/*.jar 2>/dev/null)" ]; then python3 "$ROOT/tools/deps.py"; fi
 LIBCP="$(ls "$LIBS"/*.jar | tr '\n' ':')"
 find "$SRC/java" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
 javac -nowarn -Xlint:-options -encoding UTF-8 -source 8 -target 8 \
