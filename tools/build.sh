@@ -16,8 +16,11 @@ PROJ="$ROOT/launcher"
 SRC="$PROJ/src/main"
 OUT="$PROJ/build"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
-BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"
-JAR="$(ls -d "$SDK"/platforms/android-* | sort -t- -k2 -n | tail -1)/android.jar"
+# BUILD_TOOLS / ANDROID_PLATFORM pick exact versions (36.0.0, android-36); otherwise the newest installed
+if [ -n "${BUILD_TOOLS:-}" ]; then BT="$SDK/build-tools/$BUILD_TOOLS"; else BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"; fi
+if [ -n "${ANDROID_PLATFORM:-}" ]; then JAR="$SDK/platforms/$ANDROID_PLATFORM/android.jar"
+else JAR="$(ls -d "$SDK"/platforms/android-[0-9]* | sort -V | tail -1)/android.jar"; fi
+[ -f "$JAR" ] || { echo "No android.jar at $JAR"; exit 1; }
 PKG="$(sed -n 's/.*package="\([^"]*\)".*/\1/p' "$SRC/AndroidManifest.xml" | head -1)"
 NAME="$(sed -n 's/.*NAME = "\([^"]*\)".*/\1/p' "$(find "$SRC/java" -name Brand.java)" | head -1 | tr -d ' ')"
 APK="$PROJ/$NAME.apk"
