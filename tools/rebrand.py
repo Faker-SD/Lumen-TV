@@ -50,8 +50,9 @@ def current():
 
 
 def name_in(text, old, new):
-    """The user-visible name, as a whole word; never the X-<name> header the phone pages send."""
-    return re.sub(r'(?<![-\w])%s\b' % re.escape(old), new, text)
+    """The user-visible name, as a whole word; never the X-<name> header the phone pages send, nor a
+    resource's own name (name="Aura", @style/Aura), which the manifest and code refer to."""
+    return re.sub(r'(?<![-\w/])(?<!name=")%s\b' % re.escape(old), new, text)
 
 
 def java_literals(src, old, new):
