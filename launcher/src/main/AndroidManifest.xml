@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.lumen.tv">
+
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- the Wi-Fi sheet: join, leave and switch networks; Android only lists nearby networks to apps with location -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Continue Watching: read Android TV's Watch Next list (granted at setup) -->
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- hold OK on an app, then Uninstall: Android shows its own confirmation -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Settings > Updates: installs a newer release from GitHub, after Android's own confirmation -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Settings > Block ads switches the TV's Private DNS to AdGuard DNS; granted once over ADB at setup -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- the Wi-Fi sheet reads the connected network's name from the Wi-Fi status report; granted over ADB at setup -->
+    <uses-permission android:name="android.permission.DUMP" />
+    <!-- the remote's profile button: this TV's firmware opens Google TV's profile picker for it, and the
+         system log is the only place that says so; granted over ADB at setup (ProfileButton) -->
+    <uses-permission android:name="android.permission.READ_LOGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- usage history for For You and Today; activated once over ADB with "appops set ... GET_USAGE_STATS allow" -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <!-- Wikimedia Picture of the Day, fetched in a background job that survives reboots -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- DLNA: phones and computers find the TV by multicast, which Wi-Fi drops unless asked to keep it -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Beat glow (off unless switched on): the light follows the music's bass, read from Android's
+         own visualizer of what the TV plays. Nothing is recorded or kept -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <application
+        android:name=".AuraApp"
+        android:label="@string/app_name"
+        android:icon="@drawable/app_icon"
+        android:banner="@drawable/banner"
+        android:theme="@style/Aura"
+        android:allowBackup="false"
+        android:largeHeap="@bool/large_heap"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:hardwareAccelerated="true">
+
+        <activity
+            android:name=".HomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:excludeFromRecents="true"
+            android:resumeWhilePausing="true"
+            android:windowSoftInputMode="adjustNothing"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|layoutDirection|locale">
+            <!-- CVTE boards send Home (and boot) as COMMON_HOME; OPPO's TV firmware only promotes a
+                 home that declares MODERN_HOME. Never LAUNCHER here: the .Open alias gives that -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.COMMON_HOME" />
+                <category android:name="com.heytap.tv.launcher.category.MODERN_HOME" />
+            </intent-filter>
+        </activity>
+
+        <!-- The TV's own notifications and inputs buttons: handed on to the one home screen. Sent
+             to the home screen directly, Android made a second copy of it each time -->
+        <activity
+            android:name=".PanelBridge"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.app.action.TOGGLE_NOTIFICATION_HANDLER_PANEL" />
+                <action android:name="android.app.action.OPEN_NOTIFICATION_HANDLER_PANEL" />
+                <action android:name="com.amazon.tv.action.NAVIGATE_TO_INPUTS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- what a phone or computer plays on the TV over DLNA: its own task, so Back returns to whatever was on -->
+        <activity
+            android:name=".Cast"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="app.lumen.tv.cast"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale" />
+
+        <!-- Play: Stremio / Nuvio add-ons and M3U live TV, opened from its tile on home -->
+        <activity
+            android:name=".PlayHub"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="app.lumen.tv.play"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustPan|stateHidden"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale" />
+        <activity
+            android:name=".PlayVideo"
+            android:exported="false"
+            android:taskAffinity="app.lumen.tv.play"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale" />
+
+        <!-- Aura in the TV's own app list, with an Open button after installing: without it a TV
+             that keeps Home for its own launcher gave no way to open Aura at all -->
+        <activity-alias
+            android:name=".Open"
+            android:targetActivity=".HomeActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- the screensaver's settings link (res/xml/dream.xml): Aura opens on its Wallpaper page -->
+        <activity-alias
+            android:name=".SaverSettings"
+            android:targetActivity=".HomeActivity"
+            android:exported="true"
+            android:label="@string/app_name" />
+
+        <service
+            android:name=".Ambient"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.dream"
+                android:resource="@xml/dream" />
+        </service>
+
+        <!-- Home twice from inside an app: the switcher straight over it (optional, Settings) -->
+        <service
+            android:name=".HomeKeys"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/home_keys" />
+        </service>
+
+        <receiver
+            android:name=".SleepAdmin"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".SleepReceiver" android:exported="false" />
+        <!-- after a restart, on Google TV: Aura's Home button service back on if the TV dropped it -->
+        <receiver android:name=".Boot" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".Updater$Done" android:exported="false" />
+
+        <!-- Now Playing: approved over ADB as a notification listener so Android shares media sessions -->
+        <service
+            android:name=".MediaWatch"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".DailyJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- restore script hook: only the system / ADB shell hold DUMP -->
+        <receiver
+            android:name=".Release"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

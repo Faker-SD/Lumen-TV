@@ -1,0 +1,472 @@
+package app.lumen.tv;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Add-ons in Stremio's open protocol, the same ones Stremio and Nuvio install: each is a web
+ * address serving a {@code manifest.json} and then catalogs, details ("meta") and streams as plain
+ * JSON. Nothing runs on the TV but these requests: an add-on is its address and its manifest,
+ * kept per profile. Cinemeta (Stremio's own catalog of films and series) is there from the start,
+ * so the screen has something to show before any other add-on is added.
+ *
+ * <p>Protocol: https://github.com/Stremio/stremio-addon-sdk/blob/master/docs/protocol.md
+ */
+final class Stremio {
+    static final String CINEMETA = "https://v3-cinemeta.strem.io/manifest.json";
+    private static final String KEY = "play_addons", SEEDED = "play_addons_seeded";
+    private static final int MAX_JSON = 4 << 20;
+
+    private Stremio() { }
+
+    // ---- what an add-on is -------------------------------------------------------------------
+
+    static final class Catalog {
+        final String type, id, name;
+        /** Extras it can take (search, skip, genre) and the ones it must have. */
+        final List<String> extras = new ArrayList<>(), required = new ArrayList<>();
+        final List<String> genres = new ArrayList<>();
+
+        Catalog(String type, String id, String name) {
+            this.type = type;
+            this.id = id;
+            this.name = name;
+        }
+
+        boolean searchable() {
+            return extras.contains("search");
+        }
+
+        /** Shown as a row by itself: it needs nothing (search, a genre) to answer. */
+        boolean browsable() {
+            for (String r : required) if (!r.equals("skip")) return false;
+            return true;
+        }
+
+        boolean pages() {
+            return extras.contains("skip");
+        }
+    }
+
+    static final class Resource {
+        final String name;
+        /** Empty: the add-on's own types and prefixes apply. */
+        final List<String> types = new ArrayList<>(), prefixes = new ArrayList<>();
+
+        Resource(String name) {
+            this.name = name;
+        }
+    }
+
+    static final class Addon {
+        /** The manifest's address, as installed. */
+        final String url;
+        final JSONObject manifest;
+        final String id, name, version, description, logo;
+        final List<String> types = new ArrayList<>(), prefixes = new ArrayList<>();
+        final List<Catalog> catalogs = new ArrayList<>();
+        final List<Resource> resources = new ArrayList<>();
+        final boolean needsSetup, configurable;
+
+        Addon(String url, JSONObject m) {
+            this.url = url;
+            manifest = m;
+            id = m.optString("id", url);
+            name = m.optString("name", id);
+            version = m.optString("version", "");
+            description = m.optString("description", "");
+            logo = m.optString("logo", "");
+            strings(m.optJSONArray("types"), types);
+            strings(m.optJSONArray("idPrefixes"), prefixes);
+            JSONArray cs = m.optJSONArray("catalogs");
+            for (int i = 0; cs != null && i < cs.length(); i++) {
+                JSONObject c = cs.optJSONObject(i);
+                if (c == null || c.optString("type").isEmpty() || c.optString("id").isEmpty()) continue;
+                Catalog k = new Catalog(c.optString("type"), c.optString("id"), c.optString("name", c.optString("id")));
+                JSONArray ex = c.optJSONArray("extra");
+                if (ex != null) {
+                    for (int j = 0; j < ex.length(); j++) {
+                        JSONObject e = ex.optJSONObject(j);
+                        if (e == null) continue;
+                        String n = e.optString("name");
+                        if (n.isEmpty()) continue;
+                        k.extras.add(n);
+                        if (e.optBoolean("isRequired")) k.required.add(n);
+                        if (n.equals("genre")) strings(e.optJSONArray("options"), k.genres);
+                    }
+                }
+                // the older way of saying the same
+                strings(c.optJSONArray("extraSupported"), k.extras);
+                strings(c.optJSONArray("extraRequired"), k.required);
+                k.extras.addAll(k.required);
+                catalogs.add(k);
+            }
+            JSONArray rs = m.optJSONArray("resources");
+            for (int i = 0; rs != null && i < rs.length(); i++) {
+                Object o = rs.opt(i);
+                if (o instanceof String) {
+                    resources.add(new Resource((String) o));
+                } else if (o instanceof JSONObject) {
+                    JSONObject r = (JSONObject) o;
+                    Resource res = new Resource(r.optString("name"));
+                    strings(r.optJSONArray("types"), res.types);
+                    strings(r.optJSONArray("idPrefixes"), res.prefixes);
+                    resources.add(res);
+                }
+            }
+            JSONObject hints = m.optJSONObject("behaviorHints");
+            needsSetup = hints != null && hints.optBoolean("configurationRequired");
+            configurable = hints != null && hints.optBoolean("configurable");
+        }
+
+        /** Where its routes start: the manifest's address without {@code /manifest.json}. */
+        String base() {
+            return baseOf(url);
+        }
+
+        /** It answers {@code resource} for things of {@code type} whose id is {@code id} (null: any id). */
+        boolean serves(String resource, String type, String id) {
+            for (Resource r : resources) {
+                if (!r.name.equals(resource)) continue;
+                List<String> ts = r.types.isEmpty() ? types : r.types;
+                List<String> ps = r.prefixes.isEmpty() ? prefixes : r.prefixes;
+                if (!ts.isEmpty() && !ts.contains(type)) continue;
+                if (id == null || ps.isEmpty()) return true;
+                for (String p : ps) if (id.startsWith(p)) return true;
+            }
+            return false;
+        }
+
+        /** What it gives, for its line in the list: "Catalogs · Streams · Films, Series". */
+        String gives() {
+            List<String> r = new ArrayList<>();
+            for (Resource x : resources) if (!r.contains(x.name)) r.add(x.name);
+            StringBuilder b = new StringBuilder();
+            for (String s : r) b.append(b.length() > 0 ? " · " : "").append(s);
+            if (!types.isEmpty()) {
+                b.append(b.length() > 0 ? "  —  " : "");
+                for (int i = 0; i < types.size(); i++) b.append(i > 0 ? ", " : "").append(types.get(i));
+            }
+            return b.toString();
+        }
+    }
+
+    /** A title in a catalog: enough for its poster. */
+    static final class Preview {
+        final String id, type, name, poster, shape, year;
+        final JSONObject raw;
+
+        Preview(JSONObject o, String fallbackType) {
+            raw = o;
+            id = o.optString("id");
+            type = o.optString("type", fallbackType);
+            name = o.optString("name", id);
+            poster = o.optString("poster", "");
+            shape = o.optString("posterShape", "poster");
+            year = o.optString("releaseInfo", "");
+        }
+    }
+
+    /** One episode (or, for a channel, one video). */
+    static final class Video {
+        final String id, title, released, thumbnail, overview;
+        final int season, episode;
+
+        Video(JSONObject o) {
+            id = o.optString("id");
+            title = o.optString("title", o.optString("name", ""));
+            released = o.optString("released", "");
+            thumbnail = o.optString("thumbnail", "");
+            overview = o.optString("overview", o.optString("description", ""));
+            season = o.optInt("season", 0);
+            episode = o.optInt("episode", o.optInt("number", 0));
+        }
+    }
+
+    /** A title's details. */
+    static final class Meta {
+        final String id, type, name, poster, background, logo, description, year, rating, runtime, genres;
+        final List<Video> videos = new ArrayList<>();
+
+        Meta(JSONObject o, String fallbackType) {
+            id = o.optString("id");
+            type = o.optString("type", fallbackType);
+            name = o.optString("name", id);
+            poster = o.optString("poster", "");
+            background = o.optString("background", "");
+            logo = o.optString("logo", "");
+            description = o.optString("description", "");
+            year = o.optString("releaseInfo", o.optString("year", ""));
+            rating = o.optString("imdbRating", "");
+            runtime = o.optString("runtime", "");
+            List<String> g = new ArrayList<>();
+            strings(o.optJSONArray("genres"), g);
+            if (g.isEmpty()) strings(o.optJSONArray("genre"), g);
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < g.size() && i < 3; i++) b.append(i > 0 ? ", " : "").append(g.get(i));
+            genres = b.toString();
+            JSONArray vs = o.optJSONArray("videos");
+            for (int i = 0; vs != null && i < vs.length(); i++) {
+                JSONObject v = vs.optJSONObject(i);
+                if (v != null && !v.optString("id").isEmpty()) videos.add(new Video(v));
+            }
+            Collections.sort(videos, (a, b2) -> a.season != b2.season ? Integer.compare(a.season, b2.season) : Integer.compare(a.episode, b2.episode));
+        }
+
+        /** The seasons it has, in order; specials (season 0) last. */
+        List<Integer> seasons() {
+            List<Integer> s = new ArrayList<>();
+            for (Video v : videos) if (!s.contains(v.season)) s.add(v.season);
+            if (s.remove(Integer.valueOf(0))) s.add(0);
+            return s;
+        }
+    }
+
+    /** A way to play something, as one add-on found it. */
+    static final class Stream {
+        final String addon, name, title, url, ytId, infoHash, externalUrl, filename;
+        final int fileIdx;
+        final List<String> trackers = new ArrayList<>();
+        final java.util.Map<String, String> headers = new java.util.LinkedHashMap<>();
+
+        Stream(String addon, JSONObject o) {
+            this.addon = addon;
+            name = o.optString("name", addon);
+            title = o.optString("description", o.optString("title", ""));
+            url = o.optString("url", "");
+            ytId = o.optString("ytId", "");
+            infoHash = o.optString("infoHash", "").toLowerCase(Locale.ROOT);
+            externalUrl = o.optString("externalUrl", "");
+            fileIdx = o.optInt("fileIdx", -1);
+            JSONArray src = o.optJSONArray("sources");
+            for (int i = 0; src != null && i < src.length(); i++) {
+                String s = src.optString(i);
+                if (s.startsWith("tracker:")) trackers.add(s.substring(8));
+            }
+            JSONObject hints = o.optJSONObject("behaviorHints");
+            filename = hints != null ? hints.optString("filename", "") : "";
+            JSONObject proxy = hints != null ? hints.optJSONObject("proxyHeaders") : null;
+            JSONObject req = proxy != null ? proxy.optJSONObject("request") : null;
+            if (req != null) {
+                JSONArray names = req.names();
+                for (int i = 0; names != null && i < names.length(); i++) headers.put(names.optString(i), req.optString(names.optString(i)));
+            }
+        }
+
+        boolean torrent() {
+            return url.isEmpty() && !infoHash.isEmpty();
+        }
+
+        /** A magnet link for a torrent stream, with the trackers it named. */
+        String magnet() {
+            StringBuilder b = new StringBuilder("magnet:?xt=urn:btih:").append(infoHash);
+            String dn = !filename.isEmpty() ? filename : name;
+            b.append("&dn=").append(enc(dn));
+            for (String t : trackers) b.append("&tr=").append(enc(t));
+            return b.toString();
+        }
+    }
+
+    // ---- the add-ons kept on this profile ----------------------------------------------------
+
+    /** The add-ons installed, in their order; Cinemeta the first time. */
+    static synchronized List<Addon> installed(Context c) {
+        SharedPreferences sp = Prefs.of(c);
+        List<Addon> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(sp.getString(KEY, "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o != null && o.optJSONObject("manifest") != null) out.add(new Addon(o.optString("url"), o.optJSONObject("manifest")));
+            }
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
+    /** Cinemeta once, in the background, the first time the screen opens on this profile; true when it was added now. */
+    static boolean seed(Context c) throws IOException {
+        if (Prefs.of(c).getBoolean(SEEDED, false)) return false;
+        install(c, CINEMETA);
+        Prefs.of(c).edit().putBoolean(SEEDED, true).apply();
+        return true;
+    }
+
+    static synchronized void save(Context c, List<Addon> list) {
+        JSONArray a = new JSONArray();
+        for (Addon x : list) {
+            try {
+                a.put(new JSONObject().put("url", x.url).put("manifest", x.manifest));
+            } catch (JSONException ignored) {
+            }
+        }
+        Prefs.of(c).edit().putString(KEY, a.toString()).apply();
+    }
+
+    /**
+     * Fetches the manifest at {@code typed} (a manifest's address, a stremio:// link, or the
+     * add-on's address without /manifest.json) and keeps it; one already there is updated in place.
+     */
+    static Addon install(Context c, String typed) throws IOException {
+        String url = manifestUrl(typed);
+        if (url == null) throw new PlayNet.Failed("not an address", 0);
+        JSONObject m;
+        try {
+            m = new JSONObject(PlayNet.text(url, MAX_JSON));
+        } catch (JSONException e) {
+            throw new PlayNet.Failed("not an add-on", 0);
+        }
+        if (m.optString("id").isEmpty() || m.optJSONArray("resources") == null) throw new PlayNet.Failed("not an add-on", 0);
+        Addon a = new Addon(url, m);
+        synchronized (Stremio.class) {
+            List<Addon> list = installed(c);
+            boolean replaced = false;
+            for (int i = 0; i < list.size(); i++) {
+                if (list.get(i).url.equals(url)) {
+                    list.set(i, a);
+                    replaced = true;
+                }
+            }
+            if (!replaced) list.add(a);
+            save(c, list);
+        }
+        return a;
+    }
+
+    static synchronized void remove(Context c, String url) {
+        List<Addon> list = installed(c);
+        for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).url.equals(url)) list.remove(i);
+        save(c, list);
+    }
+
+    /** Moves an add-on one place earlier: its streams and catalogs come first. */
+    static synchronized void raise(Context c, String url) {
+        List<Addon> list = installed(c);
+        for (int i = 1; i < list.size(); i++) {
+            if (list.get(i).url.equals(url)) {
+                Collections.swap(list, i, i - 1);
+                break;
+            }
+        }
+        save(c, list);
+    }
+
+    // ---- addresses ---------------------------------------------------------------------------
+
+    /** What someone typed or pasted, as a manifest's https address; null when it can't be one. */
+    static String manifestUrl(String typed) {
+        if (typed == null) return null;
+        String s = typed.trim();
+        if (s.isEmpty() || s.contains(" ")) return null;
+        if (s.startsWith("stremio://")) s = "https://" + s.substring("stremio://".length());
+        if (!s.startsWith("http://") && !s.startsWith("https://")) s = "https://" + s;
+        int q = s.indexOf('?');
+        String query = q >= 0 ? s.substring(q) : "";
+        if (q >= 0) s = s.substring(0, q);
+        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        if (!s.endsWith("/manifest.json")) s = s + "/manifest.json";
+        // just a scheme and nothing else isn't an address
+        if (s.length() <= "https:///manifest.json".length()) return null;
+        return s + query;
+    }
+
+    static String baseOf(String manifestUrl) {
+        String s = manifestUrl;
+        int q = s.indexOf('?');
+        if (q >= 0) s = s.substring(0, q);
+        if (s.endsWith("/manifest.json")) s = s.substring(0, s.length() - "/manifest.json".length());
+        return s;
+    }
+
+    /** {@code base}/{@code resource}/{@code type}/{@code id}[/{@code extra}].json, each part encoded. */
+    static String route(String base, String resource, String type, String id, String extra) {
+        // ids keep their colons (tt0903747:1:2), as Stremio itself sends them
+        StringBuilder b = new StringBuilder(base).append('/').append(resource).append('/').append(enc(type)).append('/').append(enc(id).replace("%3A", ":"));
+        if (extra != null && !extra.isEmpty()) b.append('/').append(extra);
+        return b.append(".json").toString();
+    }
+
+    /** "search=the%20bear&skip=100": a catalog's extras, as its route takes them. */
+    static String extra(String... pairs) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            if (pairs[i + 1] == null || pairs[i + 1].isEmpty()) continue;
+            b.append(b.length() > 0 ? "&" : "").append(pairs[i]).append('=').append(enc(pairs[i + 1]));
+        }
+        return b.toString();
+    }
+
+    static String enc(String s) {
+        try {
+            return URLEncoder.encode(s, "UTF-8").replace("+", "%20");
+        } catch (UnsupportedEncodingException e) {
+            return s;
+        }
+    }
+
+    // ---- asking add-ons ----------------------------------------------------------------------
+
+    static List<Preview> catalog(Addon a, Catalog k, String search, int skip) throws IOException {
+        String ex = extra("search", search, "skip", skip > 0 ? String.valueOf(skip) : null);
+        JSONObject o = json(route(a.base(), "catalog", k.type, k.id, ex));
+        List<Preview> out = new ArrayList<>();
+        JSONArray metas = o.optJSONArray("metas");
+        for (int i = 0; metas != null && i < metas.length(); i++) {
+            JSONObject m = metas.optJSONObject(i);
+            if (m != null && !m.optString("id").isEmpty()) out.add(new Preview(m, k.type));
+        }
+        return out;
+    }
+
+    /** The details from the first add-on that has them for this id; null when none does. */
+    static Meta meta(List<Addon> addons, String type, String id) {
+        for (Addon a : addons) {
+            if (!a.serves("meta", type, id)) continue;
+            try {
+                JSONObject m = json(route(a.base(), "meta", type, id, null)).optJSONObject("meta");
+                if (m != null) return new Meta(m, type);
+            } catch (IOException ignored) {
+            }
+        }
+        return null;
+    }
+
+    static List<Stream> streams(Addon a, String type, String id) throws IOException {
+        JSONArray s = json(route(a.base(), "stream", type, id, null)).optJSONArray("streams");
+        List<Stream> out = new ArrayList<>();
+        for (int i = 0; s != null && i < s.length(); i++) {
+            JSONObject o = s.optJSONObject(i);
+            if (o == null) continue;
+            Stream x = new Stream(a.name, o);
+            if (!x.url.isEmpty() || !x.infoHash.isEmpty() || !x.externalUrl.isEmpty() || !x.ytId.isEmpty()) out.add(x);
+        }
+        return out;
+    }
+
+    private static JSONObject json(String url) throws IOException {
+        try {
+            return new JSONObject(PlayNet.text(url, MAX_JSON));
+        } catch (JSONException e) {
+            throw new PlayNet.Failed("bad answer", 0);
+        }
+    }
+
+    private static void strings(JSONArray a, List<String> into) {
+        for (int i = 0; a != null && i < a.length(); i++) {
+            String s = a.optString(i, "");
+            if (!s.isEmpty() && !into.contains(s)) into.add(s);
+        }
+    }
+}

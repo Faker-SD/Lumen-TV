@@ -1,0 +1,847 @@
+package app.lumen.tv;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ComposeShader;
+import android.graphics.LightingColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
+import android.graphics.Outline;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A smart stack, like Apple's: one card at a time, each full-bleed (a show's artwork, or an app's
+ * own colour with its white mark), turning to the next on its own. Cards flip vertically: the old
+ * one lifts away as the new one rises in, its picture moving a little further than its words for
+ * depth, while a pill slides down the indicator on the right. Up on the remote flips by hand. It
+ * holds still while focused, so OK always opens the card you're looking at, and between flips it
+ * costs nothing: no animation runs while a card is simply on show.
+ */
+final class SmartStack extends FrameLayout {
+    static final class Slide {
+        String kicker, title, sub;
+        Bitmap art;          // a show's artwork, drawn edge to edge
+        Tiles.Painter mark;  // or an app's mark, on its colour
+        Drawable icon;       // the app's own icon, in the chip beside the kicker
+        int color = 0xFF8AA0C0;
+        float progress;
+        Intent intent;
+        String label;
+        /** Something new (an episode out today): a small badge says so. */
+        boolean fresh;
+        /** How long it stays before the stack turns; things you're watching stay longer. */
+        long dwellMs = 7_000;
+        /** The shade's colour, taken from the artwork once and kept. */
+        int tone;
+        /** A tiny blurred copy of the artwork, for the fill beside a picture narrower than the card. */
+        Bitmap blur;
+        /** What the stack learns this card as (see {@link Taste}): a title's key, or an app's. */
+        String key;
+        /** Holding OK offers to leave it out with these words ("Not interested"), or null. */
+        String decline;
+        /** A few lines about the episode or film (and how much is left), shown on hold-OK. */
+        String note;
+        /** What OK does when it isn't opening something (a sheet in Control Center), or null. */
+        Runnable action;
+        /** {@code art} was painted before the app's logo was lifted: it's painted again once it is, and never carried over. */
+        boolean partial;
+    }
+
+    interface Listener {
+        void onSlide(Slide s);
+    }
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Page[] pages = new Page[2];
+    private final Dots dots;
+    private final List<Slide> slides = new ArrayList<>();
+    private final Path clipPath = new Path();
+    private final GradientDrawable bg;
+    /** The colour {@link #bg} was last given: setColor asks for a frame even when it's the same one. */
+    private int bgColor = 0x3810131A;
+    private final float cornerRadius;
+    private int at, front;
+    private boolean held, running, flipping, wasOpaque;
+    Listener listener;
+
+    private final Runnable advance = new Runnable() {
+        @Override
+        public void run() {
+            if (!held && slides.size() > 1 && isShown()) show(at + 1, 1);
+            schedule();
+        }
+    };
+
+    SmartStack(Context c, float radiusDp) {
+        super(c);
+        cornerRadius = Ui.dpf(radiusDp);
+        final float r = cornerRadius;
+        setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r);
+            }
+        });
+        setClipToOutline(true);
+        // Rounded translucent smoked glass lets Widget's live wallpaper blur harmonise across all corners.
+        bg = new GradientDrawable();
+        bg.setCornerRadius(r);
+        bg.setColor(0x3810131A);
+        setBackground(bg);
+        for (int i = 0; i < 2; i++) {
+            pages[i] = new Page(c, this::syncOpaque);
+            addView(pages[i], new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        pages[1].setAlpha(0f);
+        pages[1].setVisibility(View.INVISIBLE);
+        dots = new Dots(c);
+        LayoutParams dl = new LayoutParams(Ui.dp(6), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
+        dl.rightMargin = Ui.dp(12);
+        addView(dots, dl);
+    }
+
+    boolean coversOpaque() {
+        return Ui.light && !flipping && pages[front].getVisibility() == View.VISIBLE
+                && pages[front].getAlpha() == 1f && pages[front].art.hasOpaqueBaked();
+    }
+
+    private void syncOpaque() {
+        boolean now = coversOpaque();
+        tintBg(now);
+        if (now != wasOpaque) {
+            wasOpaque = now;
+            invalidate();
+            if (getParent() instanceof View) ((View) getParent()).invalidate();
+        }
+    }
+
+    @Override
+    public void draw(Canvas c) {
+        tintBg(coversOpaque());
+        super.draw(c);
+    }
+
+    /**
+     * The smoked glass behind the cards, gone while an opaque card covers it (Light mode). Only
+     * when it changes: a drawable given a colour asks for another frame, and asked on every draw
+     * the stack, and with it the whole screen on a TV that redraws all of it, never stopped drawing.
+     */
+    private void tintBg(boolean opaque) {
+        int want = opaque ? 0 : 0x3810131A;
+        if (want == bgColor) return;
+        bgColor = want;
+        bg.setColor(want);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        clipPath.reset();
+        clipPath.addRoundRect(0, 0, w, h, cornerRadius, cornerRadius, Path.Direction.CW);
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas c) {
+        if (!c.isHardwareAccelerated() && !clipPath.isEmpty()) {
+            int sc = c.save();
+            c.clipPath(clipPath);
+            super.dispatchDraw(c);
+            c.restoreToCount(sc);
+            return;
+        }
+        super.dispatchDraw(c);
+    }
+
+    /** Fades between pages without an offscreen layer, like the other glass. */
+    @Override
+    public boolean hasOverlappingRendering() {
+        return false;
+    }
+
+    /**
+     * New cards. The same cards in the same order (a routine refresh) keep the one on show
+     * exactly as it is: no flicker, no restart, only a progress bar that moved is redrawn.
+     */
+    void setSlides(List<Slide> next) {
+        Slide keep = current();
+        boolean same = next.size() == slides.size();
+        for (int i = 0; same && i < next.size(); i++) same = sameCard(next.get(i), slides.get(i));
+        if (same && !slides.isEmpty()) {
+            for (int i = 0; i < next.size(); i++) {
+                Slide old = slides.get(i), n = next.get(i);
+                // an app card's picture and every card's tone are worked out once; keep them
+                if (n.art == null && n.mark != null && !old.partial) n.art = old.art;
+                if (n.tone == 0) n.tone = old.tone;
+                if (n.blur == null && n.art == old.art) n.blur = old.blur;
+            }
+            slides.clear();
+            slides.addAll(next);
+            pages[front].refresh(slides.get(at));
+            return;
+        }
+        slides.clear();
+        slides.addAll(next);
+        int to = 0;
+        for (int i = 0; keep != null && i < slides.size(); i++) if (sameCard(slides.get(i), keep)) to = i;
+        dots.setCount(slides.size());
+        // fresh cards arriving while one is on show (a new episode, something just watched) fade in
+        // over it rather than cutting; the first cards, or an unseen stack, just appear
+        show(to, keep != null && isShown() && !sameCard(slides.get(to), keep) ? 2 : 0);
+        if (running) schedule();
+    }
+
+    /** What TalkBack says for a card: its kind, title and line, without the marks drawn around them. */
+    private static String spoken(Slide s) {
+        StringBuilder b = new StringBuilder();
+        for (String part : new String[]{s.kicker, s.title, s.sub}) {
+            if (part == null) continue;
+            String said = part.replaceAll("\\s*\u00B7\\s*", ", ").replaceAll("^[^\\p{L}\\p{N}]+", "").trim();
+            if (said.isEmpty()) continue;
+            if (b.length() > 0) b.append(", ");
+            b.append(said);
+        }
+        return b.toString();
+    }
+
+    private static boolean sameCard(Slide a, Slide b) {
+        return TextUtils.equals(a.title, b.title) && TextUtils.equals(a.kicker, b.kicker) && TextUtils.equals(a.sub, b.sub);
+    }
+
+    Slide current() {
+        return slides.isEmpty() ? null : slides.get(Compat.mod(at, slides.size()));
+    }
+
+    /**
+     * While focused, covered or resting (home racked in Light mode) the stack holds still: no turn,
+     * no clock left waking it, and a flip under way goes straight to its end.
+     */
+    void hold(boolean h) {
+        boolean was = held;
+        held = h;
+        dots.setLit(h);
+        if (h == was) return;
+        if (h) {
+            handler.removeCallbacks(advance);
+            settle();
+        } else if (running) {
+            schedule();
+        }
+    }
+
+    /** Both pages at rest, the one on show in front, and the pill on its dot. */
+    private void settle() {
+        flipping = false;
+        for (int i = 0; i < pages.length; i++) {
+            Page pg = pages[i];
+            pg.animate().cancel();
+            pg.art.animate().cancel();
+            pg.settle();
+            pg.setAlpha(i == front ? 1f : 0f);
+            pg.setVisibility(i == front ? View.VISIBLE : View.INVISIBLE);
+        }
+        dots.settle();
+        syncOpaque();
+    }
+
+    /** Up on the remote: the next card now, and the clock starts again from it. */
+    void flip() {
+        if (slides.size() < 2) return;
+        show(at + 1, 1);
+        if (running) schedule();
+    }
+
+    void start() {
+        running = true;
+        schedule();
+    }
+
+    void stop() {
+        running = false;
+        handler.removeCallbacks(advance);
+        dots.settle();
+    }
+
+    private void schedule() {
+        handler.removeCallbacks(advance);
+        // held, the clock starts again when the hold ends (see hold)
+        if (held) return;
+        Slide s = current();
+        handler.postDelayed(advance, s != null ? s.dwellMs : 7_000);
+    }
+
+    /** Shows card {@code i}; {@code dir} 1 flips up to it, 2 fades to it in place, 0 shows it in place. */
+    private void show(int i, int dir) {
+        if (slides.isEmpty()) return;
+        at = Compat.mod(i, slides.size());
+        Slide s = slides.get(at);
+        setContentDescription(spoken(s));
+        dots.moveTo(at, dir != 0);
+        if (dir == 0) {
+            // straight to it, even if a flip was under way: both pages back to rest first
+            flipping = false;
+            for (Page pg : pages) {
+                pg.animate().cancel();
+                pg.art.animate().cancel();
+                pg.settle();
+            }
+            pages[front].setVisibility(View.VISIBLE);
+            pages[front].bind(s);
+            pages[front].setAlpha(1f);
+            pages[1 - front].setAlpha(0f);
+            pages[1 - front].setVisibility(View.INVISIBLE);
+            syncOpaque();
+        } else {
+            Page in = pages[1 - front], out = pages[front];
+            in.animate().cancel();
+            out.animate().cancel();
+            flipping = true;
+            in.setVisibility(View.VISIBLE);
+            out.setVisibility(View.VISIBLE);
+            in.bind(s);
+            in.bringToFront();
+            dots.bringToFront();
+            float lift = dir == 2 ? 0f : Ui.dpf(26);
+            Runnable endOut = () -> {
+                out.settle();
+                out.setVisibility(View.INVISIBLE);
+                flipping = false;
+                syncOpaque();
+            };
+            if (Ui.light) {
+                out.animate().translationY(-lift).alpha(0f).setStartDelay(0)
+                        .setDuration(Ui.CLOSE).setInterpolator(Ui.EASE_STANDARD).withEndAction(endOut).start();
+                in.setTranslationY(lift);
+                in.setAlpha(0f);
+                in.animate().translationY(0f).alpha(1f).setStartDelay(0)
+                        .setDuration(200).setInterpolator(Ui.EASE_DECEL).start();
+                in.art.animate().cancel();
+                in.art.setTranslationY(0f);
+            } else {
+                // the old card lifts away as the new one rises from just below. Only position and
+                // fade move: no scaling and no offscreen layers, which cost this TV's GPU a frame each
+                out.animate().translationY(-lift).alpha(0f).setStartDelay(0)
+                        .setDuration(520).setInterpolator(Ui.EMPHASIZED).withEndAction(endOut).start();
+                in.setTranslationY(lift);
+                in.setAlpha(0f);
+                in.animate().translationY(0f).alpha(1f).setStartDelay(60)
+                        .setDuration(640).setInterpolator(Ui.EMPHASIZED).start();
+                // the picture travels further than the words: depth without any extra drawing later
+                in.art.setTranslationY(lift * 0.6f);
+                in.art.animate().translationY(0f).setStartDelay(60).setDuration(760).setInterpolator(Ui.EMPHASIZED).start();
+            }
+            front = 1 - front;
+            syncOpaque();
+        }
+        if (listener != null) listener.onSlide(s);
+    }
+
+    /** One card: the picture, a shade in its own colour, a header chip, the words, and how far along. */
+    private static final class Page extends FrameLayout {
+        final ArtView art;
+        final ImageView icon;
+        final View tint, floor;
+        final TextView kicker, badge, title, sub;
+        final HomeActivity.Meter bar;
+
+        Page(Context c, Runnable onStateChange) {
+            super(c);
+            // the stack says what's on its card (see show): its words aren't read out a second time
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            art = new ArtView(c);
+            addView(art, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            // two soft shades: the card's own colour from the left, and a darker floor for the words
+            tint = new View(c);
+            addView(tint, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            floor = new View(c);
+            floor.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xB3000000, 0x33000000, 0x00000000}));
+            addView(floor, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            art.bindOverlays(tint, floor, onStateChange);
+
+            LinearLayout content = new LinearLayout(c);
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setPadding(Ui.dp(18), Ui.dp(15), Ui.dp(30), Ui.dp(16));
+
+            LinearLayout head = new LinearLayout(c);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            icon = new ImageView(c);
+            icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            icon.setClipToOutline(true);
+            icon.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View v, Outline o) {
+                    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.dpf(4.5f));
+                }
+            });
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Ui.dp(16), Ui.dp(16));
+            il.rightMargin = Ui.dp(7);
+            head.addView(icon, il);
+            kicker = Ui.caps(c, 7.5f, 0xD9FFFFFF, 0.22f);
+            kicker.setShadowLayer(0, 0, 0, 0);
+            Ui.shrinkToWidth(kicker, 6f);
+            head.addView(kicker, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            badge = Ui.text(c, 7, Ui.heavy, 0xFF15171B);
+            badge.setText(R.string.new_badge);
+            badge.setLetterSpacing(0.14f);
+            badge.setPadding(Ui.dp(6), Ui.dp(2), Ui.dp(6), Ui.dp(2));
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(0xF2FFFFFF);
+            pill.setCornerRadius(Ui.dpf(8));
+            badge.setBackground(pill);
+            badge.setVisibility(View.GONE);
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bl.leftMargin = Ui.dp(8);
+            head.addView(badge, bl);
+            content.addView(head, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            content.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
+            title = Ui.text(c, 20, Ui.heavy, 0xFFFFFFFF);
+            title.setIncludeFontPadding(true);
+            title.setLetterSpacing(-0.02f);
+            title.setEllipsize(TextUtils.TruncateAt.END);
+            title.setMaxWidth(Ui.dp(250));
+            content.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            sub = Ui.text(c, 11, Ui.medium, 0xD9FFFFFF);
+            sub.setEllipsize(TextUtils.TruncateAt.END);
+            sub.setMaxWidth(Ui.dp(250));
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sl.topMargin = Ui.dp(2);
+            content.addView(sub, sl);
+            bar = new HomeActivity.Meter(c);
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(150), Ui.dp(3));
+            pl.topMargin = Ui.dp(9);
+            content.addView(bar, pl);
+            addView(content, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+
+        @Override
+        public boolean hasOverlappingRendering() {
+            return false;
+        }
+
+        /** Back to rest after a flip, ready to be used again. */
+        void settle() {
+            setTranslationY(0f);
+            setScaleX(1f);
+            setScaleY(1f);
+            art.setTranslationY(0f);
+        }
+
+        /** The slide on this page now: a picture finished for one dealt away since is not put up. */
+        private Slide bound;
+
+        void bind(Slide s) {
+            bound = s;
+            kicker.setText(s.kicker);
+            badge.setVisibility(s.fresh ? View.VISIBLE : View.GONE);
+            // its own copy: a drawable shared with the app's tile would fight over bounds and redraws
+            Drawable.ConstantState cs = s.icon != null ? s.icon.getConstantState() : null;
+            icon.setImageDrawable(cs != null ? cs.newDrawable(getResources()).mutate() : s.icon);
+            icon.setVisibility(s.icon != null ? View.VISIBLE : View.GONE);
+            // a long name (a film's full title) takes a second line rather than being cut short
+            String name = s.title == null ? "" : s.title;
+            android.graphics.Paint m = new android.graphics.Paint(title.getPaint());
+            m.setTextSize(Ui.scaled * 17);
+            if (m.measureText(name) <= Ui.dp(250)) Ui.fit(title, name, Ui.dp(250), 20, 17);
+            else Ui.fitLines(title, name, Ui.dp(250), 2, 17, 13);
+            refresh(s);
+            if (s.art != null) {
+                shade(s);
+                art.set(s);
+            } else {
+                art.set(null);
+                // an app card's picture is drawn once, then kept on the slide and reused
+                post(() -> drawArt(s));
+            }
+        }
+
+        /**
+         * Draws an app card's picture at the page's size. A page with no size yet (the widgets are
+         * hidden in the tvOS style) draws it the moment it's laid out, never at a pixel's width.
+         */
+        private void drawArt(Slide s) {
+            if (s != bound) return;
+            if (getWidth() <= 0 || getHeight() <= 0) {
+                addOnLayoutChangeListener(new OnLayoutChangeListener() {
+                    @Override
+                    public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                        if (r - l <= 0 || b - t <= 0) return;
+                        removeOnLayoutChangeListener(this);
+                        drawArt(s);
+                    }
+                });
+                return;
+            }
+            if (s.art == null) s.art = markArt(s, getWidth(), getHeight());
+            shade(s);
+            art.set(s);
+        }
+
+        /** What can change on a card while it's on show: its line and how far along. */
+        void refresh(Slide s) {
+            Ui.fit(sub, s.sub == null ? "" : s.sub, Ui.dp(250), 11, 9);
+            sub.setVisibility(s.sub == null || s.sub.isEmpty() ? View.GONE : View.VISIBLE);
+            bar.set(s.progress);
+            bar.setVisibility(s.progress > 0f ? View.VISIBLE : View.GONE);
+        }
+
+        /** The left shade takes the artwork's own colour, deepened, so each card has its mood. */
+        private void shade(Slide s) {
+            // an app card is already its own colour; a show's artwork gives up its average
+            if (s.tone == 0) s.tone = s.mark != null ? s.color : Ui.tone(s.art, s.color);
+            int deep = Ui.mix(s.tone, 0xFF000000, 0.62f);
+            tint.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{
+                    Ui.withAlpha(deep, 0xF0), Ui.withAlpha(deep, 0xA6), Ui.withAlpha(deep, 0x1F)}));
+        }
+
+        /** An app's card: its colour as a deep gradient, its white mark on the right; null when memory is short. */
+        private Bitmap markArt(Slide s, int w, int h) {
+            Bitmap b = null;
+            try {
+                b = Bitmap.createBitmap(w, h, Ui.light ? Bitmap.Config.RGB_565 : Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b);
+                Paint p = new Paint();
+                p.setShader(new LinearGradient(0, 0, w, h, Ui.mix(s.color, 0xFF000000, 0.72f), Ui.mix(s.color, 0xFF000000, 0.35f),
+                        Shader.TileMode.CLAMP));
+                c.drawRect(0, 0, w, h, p);
+                int mw = Math.round(w * 0.42f), mh = Math.round(mw * 9 / 16f);
+                s.partial = false;
+                if (s.mark != null && mw > 0 && mh > 0) {
+                    c.save();
+                    c.translate(w - mw - w * 0.09f, (h - mh) / 2f);
+                    // a logo not lifted yet is lifted behind the screen and left out for now; once it
+                    // lands the card is painted again, whole, into a bitmap of its own (this one may
+                    // be on screen until then)
+                    s.partial = !Tiles.paint(s.mark, c, mw, mh, () -> {
+                        s.art = null;
+                        if (bound == s) drawArt(s);
+                    });
+                    c.restore();
+                } else if (s.mark == null) {
+                    // Ambient focal glow and subtle glass halo when a status/alert slide has no logo mark.
+                    Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    glow.setShader(new android.graphics.RadialGradient(
+                            w * 0.82f, h * 0.34f, Math.max(1f, w * 0.56f),
+                            Ui.withAlpha(s.color, 0x6E), 0x00000000, Shader.TileMode.CLAMP));
+                    c.drawRect(0, 0, w, h, glow);
+                    Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    ring.setStyle(Paint.Style.STROKE);
+                    ring.setStrokeWidth(Math.max(1f, Ui.dpf(1f)));
+                    ring.setColor(0x16FFFFFF);
+                    c.drawCircle(w * 0.84f, h * 0.36f, Math.min(w, h) * 0.30f, ring);
+                    ring.setColor(0x0DFFFFFF);
+                    c.drawCircle(w * 0.84f, h * 0.36f, Math.min(w, h) * 0.48f, ring);
+                }
+                return b;
+            } catch (OutOfMemoryError e) {
+                // a 1 GB TV short of room: the card stands on its shade alone, and its next showing tries again
+                if (b != null) b.recycle();
+                return null;
+            }
+        }
+    }
+
+    /**
+     * A card's picture. One about as wide as the card fills it. A narrower one (a poster, or any
+     * picture on a stack widened to the whole row) is never stretched or cropped to a strip: it
+     * stands at full height on the right, its left edge fading into a dimmed, blurred copy of itself
+     * that fills the rest, as a streaming app's billboard does. All of it is worked out when the
+     * picture or the size changes; a frame is at most two bitmap draws.
+     */
+    private static final class ArtView extends View {
+        private final Paint fill = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final Paint pic = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Matrix fillMatrix = new Matrix(), picMatrix = new Matrix();
+        private final RectF picRect = new RectF();
+        private View tintView, floorView;
+        private Runnable onStateChange;
+        private Slide slide;
+        private Bitmap fillArt, baked;
+        private boolean bakedOpaque;
+
+        ArtView(Context c) {
+            super(c);
+            // the fill is backdrop: dimmed, so the picture and the words stand in front of it
+            fill.setColorFilter(new LightingColorFilter(0xFF7A7A7A, 0));
+        }
+
+        void bindOverlays(View tint, View floor, Runnable onChange) {
+            tintView = tint;
+            floorView = floor;
+            onStateChange = onChange;
+        }
+
+        boolean hasOpaqueBaked() {
+            return Ui.light && baked != null && bakedOpaque;
+        }
+
+        @Override
+        public boolean hasOverlappingRendering() {
+            return false;
+        }
+
+        void set(Slide s) {
+            slide = s;
+            arrange();
+            invalidate();
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int ow, int oh) {
+            // the stack widens and narrows as other widgets are hidden or brought back
+            arrange();
+        }
+
+        private void arrange() {
+            Bitmap b = slide != null ? slide.art : null;
+            int w = getWidth(), h = getHeight();
+            pic.setShader(null);
+            fillArt = null;
+            bakedOpaque = false;
+            if (b == null || w == 0 || h == 0) {
+                syncBaked(false);
+                return;
+            }
+            float bw = b.getWidth(), bh = b.getHeight();
+            BitmapShader shader = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            if (slide.mark != null || bw / bh >= w / (float) h * 0.8f) {
+                // wide enough: it fills the card, centred
+                float k = Math.max(w / bw, h / bh);
+                picMatrix.setScale(k, k);
+                picMatrix.postTranslate((w - bw * k) / 2f, (h - bh * k) / 2f);
+                shader.setLocalMatrix(picMatrix);
+                pic.setShader(shader);
+                picRect.set(0, 0, w, h);
+            } else {
+                if (slide.blur == null) slide.blur = soften(b);
+                fillArt = slide.blur;
+                float f = Math.max(w / (float) fillArt.getWidth(), h / (float) fillArt.getHeight());
+                fillMatrix.setScale(f, f);
+                fillMatrix.postTranslate((w - fillArt.getWidth() * f) / 2f, (h - fillArt.getHeight() * f) / 2f);
+                // full height on the right, its left side fading into the fill
+                float k = h / bh, pw = bw * k, x = w - pw;
+                picMatrix.setScale(k, k);
+                picMatrix.postTranslate(x, 0);
+                shader.setLocalMatrix(picMatrix);
+                LinearGradient fade = new LinearGradient(x, 0, x + pw * 0.45f, 0, 0x00000000, 0xFF000000, Shader.TileMode.CLAMP);
+                pic.setShader(new ComposeShader(shader, fade, PorterDuff.Mode.DST_IN));
+                picRect.set(x, 0, w, h);
+            }
+            if (Ui.light) {
+                try {
+                    if (baked == null || baked.getWidth() != w || baked.getHeight() != h) {
+                        if (baked != null) baked.recycle();
+                        baked = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                    } else {
+                        baked.eraseColor(0);
+                    }
+                    Canvas bc = new Canvas(baked);
+                    if (fillArt != null) bc.drawBitmap(fillArt, fillMatrix, fill);
+                    bc.drawRect(picRect, pic);
+                    if (tintView != null && tintView.getBackground() != null) {
+                        Drawable td = tintView.getBackground();
+                        td.setBounds(0, 0, w, h);
+                        td.draw(bc);
+                    }
+                    if (floorView != null && floorView.getBackground() != null) {
+                        Drawable fd = floorView.getBackground();
+                        fd.setBounds(0, 0, w, h);
+                        fd.draw(bc);
+                    }
+                    bakedOpaque = fillArt != null || !b.hasAlpha()
+                            || ((baked.getPixel(0, 0) >>> 24) == 255
+                            && (baked.getPixel(w / 2, h / 2) >>> 24) == 255
+                            && (baked.getPixel(w - 1, h - 1) >>> 24) == 255);
+                    syncBaked(true);
+                    return;
+                } catch (OutOfMemoryError e) {
+                    if (baked != null) {
+                        baked.recycle();
+                        baked = null;
+                    }
+                }
+            }
+            syncBaked(false);
+        }
+
+        private void syncBaked(boolean active) {
+            if (!active && baked != null) {
+                baked.recycle();
+                baked = null;
+            }
+            if (tintView != null) tintView.setVisibility(active ? View.INVISIBLE : View.VISIBLE);
+            if (floorView != null) floorView.setVisibility(active ? View.INVISIBLE : View.VISIBLE);
+            if (onStateChange != null) onStateChange.run();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            if (!Ui.light && baked != null) syncBaked(false);
+            if (baked != null) {
+                c.drawBitmap(baked, 0f, 0f, null);
+                return;
+            }
+            if (pic.getShader() == null) return;
+            if (fillArt != null) c.drawBitmap(fillArt, fillMatrix, fill);
+            c.drawRect(picRect, pic);
+        }
+
+        /** A tiny, blurred copy: stretched across the card it is only colour and light. */
+        private static Bitmap soften(Bitmap b) {
+            int w = 64, h = Math.max(2, Math.round(64f * b.getHeight() / b.getWidth()));
+            Bitmap small = Bitmap.createScaledBitmap(b, w, h, true);
+            int[] px = new int[w * h], tmp = new int[w * h];
+            small.getPixels(px, 0, w, 0, 0, w, h);
+            if (small != b) small.recycle();
+            for (int pass = 0; pass < 2; pass++) {
+                blur(px, tmp, w, h, true);
+                blur(tmp, px, w, h, false);
+            }
+            return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+        }
+
+        /** One box-blur pass (radius 3) along rows or columns, edges held. */
+        private static void blur(int[] in, int[] out, int w, int h, boolean rows) {
+            int len = rows ? w : h, lines = rows ? h : w, r = 3;
+            for (int line = 0; line < lines; line++) {
+                for (int i = 0; i < len; i++) {
+                    int sr = 0, sg = 0, sb = 0;
+                    for (int k = -r; k <= r; k++) {
+                        int j = Math.max(0, Math.min(len - 1, i + k));
+                        int p = in[rows ? line * w + j : j * w + line];
+                        sr += (p >> 16) & 255;
+                        sg += (p >> 8) & 255;
+                        sb += p & 255;
+                    }
+                    int n = 2 * r + 1;
+                    out[rows ? line * w + i : i * w + line] = 0xFF000000 | ((sr / n) << 16) | ((sg / n) << 8) | (sb / n);
+                }
+            }
+        }
+    }
+
+    /**
+     * The page indicator on the right edge, as on iOS: small dots in a column, the current card a
+     * longer pill that glides to its place. It brightens while the stack is focused.
+     */
+    private static final class Dots extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private int count;
+        private float pos, litFrac, litFrom, litTo;
+        private boolean lit;
+        private ValueAnimator glide, litAnim;
+
+        Dots(Context c) {
+            super(c);
+        }
+
+        void setCount(int n) {
+            count = n;
+            setVisibility(n > 1 ? VISIBLE : GONE);
+            invalidate();
+        }
+
+        void setLit(boolean on) {
+            if (lit == on) return;
+            lit = on;
+            if (Ui.light) {
+                if (litAnim != null) litAnim.cancel();
+                litFrac = on ? 1f : 0f;
+                invalidate();
+                return;
+            }
+            if (litAnim == null) {
+                litAnim = ValueAnimator.ofFloat(0f, 1f);
+                litAnim.addUpdateListener(a -> {
+                    litFrac = litFrom + (litTo - litFrom) * a.getAnimatedFraction();
+                    invalidate();
+                });
+            }
+            litAnim.cancel();
+            litFrom = litFrac;
+            litTo = on ? 1f : 0f;
+            litAnim.setDuration(on ? Ui.CTRL_HILITE_IN : Ui.CTRL_HILITE_OUT);
+            litAnim.setInterpolator(on ? Ui.EASE_DECEL : Ui.EASE_STANDARD);
+            litAnim.start();
+        }
+
+        void moveTo(int i, boolean animate) {
+            if (glide != null) glide.cancel();
+            if (!animate || count < 2) {
+                pos = i;
+                invalidate();
+                return;
+            }
+            // the pill always glides forward, wrapping from the last card to the first
+            float from = pos, to = i;
+            if (to < from) from = -1;
+            if (glide == null) {
+                glide = new ValueAnimator();
+                glide.addUpdateListener(a -> {
+                    pos = (float) a.getAnimatedValue();
+                    invalidate();
+                });
+            }
+            glide.setFloatValues(from, to);
+            glide.setDuration(Ui.light ? 200 : 560);
+            glide.setInterpolator(Ui.light ? Ui.EASE_DECEL : Ui.EMPHASIZED);
+            glide.start();
+        }
+
+        /** A glide under way ends at once with the pill on its dot: never left between two, nor running on unseen. */
+        void settle() {
+            if (glide != null && glide.isRunning()) glide.end();
+            if (litAnim != null && litAnim.isRunning()) litAnim.end();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            settle();
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            if (count < 2) return;
+            float w = getWidth(), dot = Ui.dpf(4.5f), gap = Ui.dpf(6), pill = Ui.dpf(14);
+            float total = (count - 1) * (dot + gap) + pill;
+            float y = (getHeight() - total) / 2f, cx = w / 2f;
+            float baseA = 80f + 30f * litFrac;
+            float spanA = 150f - 5f * litFrac;
+            for (int i = 0; i < count; i++) {
+                // how much of the pill sits on this dot right now, 0 to 1
+                float k = Math.max(0f, 1f - Math.abs(pos - i));
+                float h = dot + (pill - dot) * k;
+                p.setColor(Ui.withAlpha(0xFFFFFFFF, Math.round(baseA + spanA * k)));
+                r.set(cx - dot / 2f, y, cx + dot / 2f, y + h);
+                c.drawRoundRect(r, dot / 2f, dot / 2f, p);
+                y += h + gap;
+            }
+        }
+    }
+}

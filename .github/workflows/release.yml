@@ -1,0 +1,66 @@
+# A tag like v1.1 builds the APK, signs it with your key and publishes a GitHub release with it.
+# Every TV running the app sees it in Settings → Updates (Brand.java says which repository to ask).
+#
+# Once, in the repository's Settings → Secrets and variables → Actions, add:
+#   KEYSTORE_B64   your keystore, as base64  (base64 -w0 app.keystore)
+#   KEYSTORE_PASS  its password
+#   KEY_ALIAS      the key's alias (app, if tools/build.sh made it)
+#   KEY_PASS       the key's password (often the same as KEYSTORE_PASS)
+# Optional: TMDB_KEY, for the Watch tab.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: SDK parts
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Version from the tag
+        id: v
+        run: |
+          NAME="${GITHUB_REF_NAME#v}"
+          [[ "$GITHUB_REF_TYPE" == "tag" ]] || NAME="0.0.${GITHUB_RUN_NUMBER}"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          # 1.2.3 -> 10203: always rising when the version does
+          IFS=. read -r A B C <<< "$NAME"
+          echo "code=$(( ${A:-0} * 10000 + ${B:-0} * 100 + ${C:-0} ))" >> "$GITHUB_OUTPUT"
+      - name: Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "Add the KEYSTORE_B64 secret first (see the top of this file)"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/app.keystore"
+      - name: Build
+        env:
+          KEYSTORE: ${{ runner.temp }}/app.keystore
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+          AURA_TMDB_KEY: ${{ secrets.TMDB_KEY }}
+        run: bash tools/build.sh "${{ steps.v.outputs.code }}" "${{ steps.v.outputs.name }}"
+      - name: Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: launcher/*.apk
+          generate_release_notes: true
+      - name: Keep the APK (manual runs)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: launcher/*.apk

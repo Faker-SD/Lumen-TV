@@ -1,0 +1,848 @@
+package app.lumen.tv;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * "From your phone": a tiny web server inside Aura, open only while its page is on screen. The phone
+ * scans a QR code, picks photos or GIFs in its own browser and they arrive on the TV. No app, no
+ * account and no cloud: it all stays on the local network, behind a one-time code in the link,
+ * and nothing but pictures is accepted.
+ */
+final class Drop {
+    /** Called on the main thread. */
+    interface Listener {
+        void onProgress(String name, long done, long total, int index, int count);
+
+        void onAdded(JSONObject entry, int index, int count);
+
+        void onFailed(String name, String why);
+
+        void onChanged();
+
+        /** An app arrived and Android is asking, on the TV, whether to install it. */
+        void onApk(String name);
+
+        /** Text typed on the phone's key page (a TMDB key): the TV checks and keeps it. */
+        default void onKey(String text) {
+        }
+
+        /** A saved setup was brought back from the phone: {@code count} settings. */
+        default void onRestored(int count) {
+        }
+
+        /** A picture for an app's tile arrived and was kept. */
+        default void onArt(String pkg) {
+        }
+
+        /** The 6-digit code from the TV's wireless debugging, typed on the phone. */
+        /** Text typed on the phone's "Type on the TV" field; returns true when Aura handled it directly. */
+        default boolean onType(String text) {
+            return false;
+        }
+
+        default void onPairCode(String code) {
+        }
+
+        /** An add-on's address ({@code kind} "addon") or an M3U list's ("m3u"), sent from the phone's page for Play. */
+        default void onLink(String kind, String url, String name) {
+        }
+
+        /** Too many requests came with the wrong code: the page closed, and a new code is needed. */
+        default void onShut() {
+        }
+    }
+
+    /** A listener for the small pages (a key, a backup, a tile's picture): the photo calls do nothing. */
+    static class Quiet implements Listener {
+        @Override
+        public void onProgress(String name, long done, long total, int index, int count) {
+        }
+
+        @Override
+        public void onAdded(JSONObject entry, int index, int count) {
+        }
+
+        @Override
+        public void onFailed(String name, String why) {
+        }
+
+        @Override
+        public void onChanged() {
+        }
+
+        @Override
+        public void onApk(String name) {
+        }
+    }
+
+    /** The app whose tile the art page is for, while it's open. */
+    volatile String artFor;
+
+    /**
+     * The routes this server answers, when it was opened for one thing (a key, a pairing code, a
+     * tile's picture, a backup): null for the full phone page. A code for pairing then can't also
+     * fetch the backup, restore one, or send an app to install.
+     */
+    private volatile java.util.Set<String> only;
+
+    Drop only(String... routes) {
+        only = new java.util.HashSet<>(java.util.Arrays.asList(routes));
+        return this;
+    }
+
+    private static final int PORT = 8686, MAX_MISSES = 40;
+    private final java.util.concurrent.atomic.AtomicInteger misses = new java.util.concurrent.atomic.AtomicInteger();
+    private static final long MAX_APK = 500L << 20;
+    /** How long a request has once a thread takes it up, unless it's bringing a file. */
+    private static final long REQUEST_MS = 15_000;
+    private static final String ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+
+    private final Context app;
+    private final Listener listener;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService pool = Compat.pool("phone-link", 3);
+    private final String token;
+    private volatile ServerSocket server;
+    private String url;
+
+    Drop(Context c, Listener l) {
+        app = c.getApplicationContext();
+        listener = l;
+        SecureRandom r = new SecureRandom();
+        StringBuilder t = new StringBuilder();
+        for (int i = 0; i < 6; i++) t.append(ALPHABET.charAt(r.nextInt(ALPHABET.length())));
+        token = t.toString();
+    }
+
+    /** The link the page is served at while the server is open, else null. */
+    String url() {
+        return server != null ? url : null;
+    }
+
+    /** Opens the server; returns the link to show, or null when the TV has no local address. */
+    String start() {
+        String ip = address(app);
+        if (ip == null) return null;
+        ServerSocket ss = null;
+        // on the Wi-Fi or Ethernet address the QR code names, so a VPN's or a hotspot's side of the
+        // TV never answers; every interface only if that address won't take it
+        InetAddress[] on;
+        try {
+            on = new InetAddress[]{InetAddress.getByName(ip), null};
+        } catch (IOException e) {
+            on = new InetAddress[]{null};
+        }
+        bind:
+        for (InetAddress at : on) {
+            for (int port : new int[]{PORT, 0}) {
+                try {
+                    ss = new ServerSocket();
+                    ss.setReuseAddress(true);
+                    ss.bind(at != null ? new InetSocketAddress(at, port) : new InetSocketAddress(port));
+                    break bind;
+                } catch (IOException e) {
+                    close(ss);
+                    ss = null;
+                }
+            }
+        }
+        if (ss == null) return null;
+        server = ss;
+        url = "http://" + ip + ":" + ss.getLocalPort() + "/" + token;
+        final ServerSocket s = ss;
+        Thread t = new SafeThread(() -> {
+            while (server == s) {
+                try {
+                    Socket c = s.accept();
+                    if (pool.isShutdown()) close(c);
+                    else pool.execute(() -> serve(c));
+                } catch (IOException e) {
+                    break;
+                }
+            }
+        }, "drop");
+        t.setDaemon(true);
+        t.start();
+        return url;
+    }
+
+    /** Stops taking new connections; an upload already under way still finishes. */
+    void stop() {
+        ServerSocket s = server;
+        server = null;
+        close(s);
+        pool.shutdown();
+    }
+
+    // ---- requests ----------------------------------------------------------------------------
+
+    /** Connections being served right now: a few more than the pool's threads wait, any beyond that are turned away. */
+    private final java.util.concurrent.atomic.AtomicInteger busy = new java.util.concurrent.atomic.AtomicInteger();
+
+    private void serve(Socket s) {
+        if (busy.incrementAndGet() > 4) {
+            busy.decrementAndGet();
+            close(s);
+            return;
+        }
+        try {
+            // the request line and headers must arrive promptly, and a short request be whole soon
+            // after (a connection that trickles it in would hold one of the few threads); a photo or
+            // an app on its way in may take its time on slow Wi-Fi, so long as it keeps coming
+            Timed timed = new Timed(s, 10_000, SystemClock.uptimeMillis() + REQUEST_MS);
+            InputStream in = new BufferedInputStream(timed);
+            String[] req = line(in).split(" ");
+            Map<String, String> head = new HashMap<>();
+            int headers = 0;
+            for (String h; !(h = line(in)).isEmpty(); ) {
+                if (++headers > 64) throw new IOException("too many headers");
+                int colon = h.indexOf(':');
+                if (colon > 0) head.put(h.substring(0, colon).trim().toLowerCase(Locale.ROOT), h.substring(colon + 1).trim());
+            }
+            timed.idle = 30_000;
+            if (req.length < 2) return;
+            String method = req[0], target = req[1], query = "";
+            int q = target.indexOf('?');
+            if (q >= 0) {
+                query = target.substring(q + 1);
+                target = target.substring(0, q);
+            }
+            String base = "/" + token;
+            if (!target.equals(base) && !target.startsWith(base + "/")) {
+                send(s, 404, "text/html; charset=utf-8", expired());
+                // the code in the link is all that guards it: someone on the network trying codes
+                // finds the door shut after a few dozen tries. What a phone's browser asks for by
+                // itself doesn't count: its icons (three on an iPhone, at every load) and newer
+                // Chrome's try at a secure connection first (not HTTP at all). Counted, a few scans
+                // or reloads shut the page with nothing said on the TV
+                if (guess(method, target) && misses.incrementAndGet() == MAX_MISSES) {
+                    Trouble.note("PHONE LINK", "closed after " + MAX_MISSES + " requests with the wrong code");
+                    stop();
+                    main.post(listener::onShut);
+                }
+                return;
+            }
+            String rest = target.substring(base.length());
+            // every change comes from Aura's own page, which sends this header; a page from anywhere
+            // else can't (a custom header needs the TV's leave to cross sites, and it never gives it)
+            if (method.equals("POST") && !"1".equals(head.get("x-aura"))) {
+                send(s, 403, "text/plain", new byte[0]);
+                return;
+            }
+            Map<String, String> args = args(query);
+            java.util.Set<String> allowed = only;
+            if (allowed != null && !rest.isEmpty() && !allowed.contains(rest)) {
+                send(s, 404, "text/plain", new byte[0]);
+                return;
+            }
+            if (rest.isEmpty()) {
+                send(s, 302, "text/plain", new byte[0], "Location: " + base + "/\r\n");
+            } else if (rest.equals("/")) {
+                send(s, 200, "text/html; charset=utf-8", asset("drop.html"));
+            } else if (rest.equals("/list")) {
+                JSONObject o = new JSONObject().put("items", Mine.list(app)).put("only", Prefs.on(app, Prefs.MINE_ONLY)).put("keep", Mine.keep(app));
+                send(s, 200, "application/json", o.toString().getBytes(StandardCharsets.UTF_8));
+            } else if (rest.startsWith("/t/")) {
+                File f = Mine.thumb(app, rest.substring(3));
+                if (f.isFile()) send(s, 200, "image/jpeg", read(f));
+                else send(s, 404, "text/plain", new byte[0]);
+            } else if (method.equals("POST") && rest.equals("/up")) {
+                timed.deadline = Long.MAX_VALUE;
+                upload(s, in, head, args);
+            } else if (method.equals("POST") && rest.startsWith("/del/")) {
+                boolean ok = Mine.remove(app, rest.substring(5));
+                if (ok) main.post(listener::onChanged);
+                send(s, ok ? 200 : 404, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+            } else if (rest.equals("/key")) {
+                if (method.equals("POST")) {
+                    String text = new String(body(in, head, 4096), StandardCharsets.UTF_8).trim();
+                    main.post(() -> listener.onKey(text));
+                    send(s, 200, "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
+                } else {
+                    String page = unsplashKey ? KEY_PAGE.replace("TMDB key", "Unsplash key")
+                            .replace("<p>On <a href=\"https://www.themoviedb.org/settings/api\"", "<p>On <a href=\"https://unsplash.com/oauth/applications\"")
+                            .replace("themoviedb.org → Settings → API</a> (a free account), copy the <b>API Key</b> or the <b>API Read Access Token</b>",
+                                    "unsplash.com → Your apps</a> (a free account), create an app and copy its <b>Access Key</b>") : KEY_PAGE;
+                    send(s, 200, "text/html; charset=utf-8", page.getBytes(StandardCharsets.UTF_8));
+                }
+            } else if (rest.equals("/link")) {
+                if (method.equals("POST")) {
+                    boolean ok = false;
+                    try {
+                        JSONObject o = new JSONObject(new String(body(in, head, 8192), StandardCharsets.UTF_8));
+                        final String kind = "m3u".equals(o.optString("kind")) ? "m3u" : "addon";
+                        final String link = o.optString("url").trim(), name = o.optString("name").trim();
+                        ok = !link.isEmpty() && link.length() < 4000 && !link.contains(" ");
+                        if (ok) main.post(() -> listener.onLink(kind, link, name));
+                    } catch (JSONException ignored) {
+                    }
+                    send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+                } else {
+                    send(s, 200, "text/html; charset=utf-8", page("Add to Play", "Paste the address of a Stremio / Nuvio add-on (it ends in manifest.json) or of an M3U list, and send it to the TV.",
+                            "<div style=\"display:flex;gap:10px;margin-bottom:12px\"><label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"addon\" checked> Add-on</label>"
+                                    + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"m3u\"> M3U list</label></div>"
+                                    + "<textarea id=\"u\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" placeholder=\"https://…\" style=\"width:100%;box-sizing:border-box;min-height:96px;padding:14px 16px;border-radius:18px;"
+                                    + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px/1.4 ui-monospace,Menlo,monospace;word-break:break-all\"></textarea>"
+                                    + "<input id=\"n\" placeholder=\"Name (optional, for a list)\" style=\"width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
+                                    + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\">"
+                                    + "<button class=\"b\" id=\"b\" style=\"border:0\">Send to the TV</button>",
+                            "b.onclick=async()=>{const v=u.value.trim();if(!v){s.textContent='Paste an address first.';return}"
+                                    + "const kind=document.querySelector('input[name=k]:checked').value;s.textContent='Sending…';"
+                                    + "try{const r=await fetch('link',{method:'POST',headers:{'X-Aura':'1'},body:JSON.stringify({kind:kind,url:v,name:n.value.trim()})});"
+                                    + "const j=await r.json();s.textContent=j.ok?'Sent. Look at the TV.':'That is not an address.'}catch(e){s.textContent='Could not reach the TV. Same Wi-Fi?'}}"));
+                }
+            } else if (rest.equals("/pair")) {
+                if (method.equals("POST")) {
+                    String code = new String(body(in, head, 64), StandardCharsets.UTF_8).replaceAll("[^0-9]", "");
+                    boolean ok = code.length() == 6;
+                    if (ok) main.post(() -> listener.onPairCode(code));
+                    send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+                } else {
+                    send(s, 200, "text/html; charset=utf-8", page("The pairing code", "On the TV: Developer options, Wireless debugging, Pair device with pairing code. Leave that open, and type the six digits it shows here.",
+                            "<input id=\"k\" inputmode=\"numeric\" autocomplete=\"one-time-code\" maxlength=\"6\" placeholder=\"123456\" style=\"width:100%;box-sizing:border-box;font:600 34px/1 ui-monospace,monospace;"
+                                    + "letter-spacing:.3em;text-align:center;padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff\">"
+                                    + "<button class=\"b\" id=\"b\" style=\"border:0\">Pair</button>",
+                            "b.onclick=async()=>{const v=k.value.replace(/[^0-9]/g,'');if(v.length!=6){s.textContent='Six digits, as the TV shows them.';return}"
+                                    + "s.textContent='Pairing… look at the TV.';try{const r=await fetch('pair',{method:'POST',headers:{'X-Aura':'1'},body:v});const j=await r.json();"
+                                    + "s.textContent=j.ok?'Sent. The TV takes it from here.':'Six digits, as the TV shows them.'}catch(e){s.textContent='Could not reach the TV.'}}"));
+                }
+            } else if (rest.equals("/backup")) {
+                send(s, 200, "text/html; charset=utf-8", page("Your Lumen setup", "Save a copy of your profiles, app order, folders, tiles and choices to this phone, or bring one back. Photos stay where they are.",
+                        "<a class=\"b\" href=\"backup.json\" download=\"aura-setup.json\">Save a copy</a>"
+                                + "<label class=\"b ghost\">Bring one back<input id=\"f\" type=\"file\" accept=\".json,application/json\" hidden></label>",
+                        "f.onchange=async()=>{const x=f.files[0];if(!x)return;s.textContent='Sending…';try{const r=await fetch('restore',{method:'POST',headers:{'X-Aura':'1'},body:await x.text()});"
+                                + "const j=await r.json();s.textContent=j.ok?'Back on the TV: '+j.count+' settings. Lumen is starting again.':'That file is not an Lumen setup.'}catch(e){s.textContent='Could not reach the TV.'}}"));
+            } else if (rest.equals("/backup.json")) {
+                send(s, 200, "application/json", Backup.export(app).getBytes(StandardCharsets.UTF_8),
+                        "Content-Disposition: attachment; filename=\"aura-setup.json\"\r\n");
+            } else if (method.equals("POST") && rest.equals("/restore")) {
+                int n;
+                try {
+                    n = Backup.restore(app, new String(body(in, head, 2 << 20), StandardCharsets.UTF_8));
+                } catch (JSONException e) {
+                    n = -1;
+                }
+                send(s, 200, "application/json", ("{\"ok\":" + (n >= 0) + ",\"count\":" + Math.max(n, 0) + "}").getBytes(StandardCharsets.UTF_8));
+                final int count = n;
+                if (count >= 0) main.postDelayed(() -> listener.onRestored(count), 600);
+            } else if (rest.equals("/report")) {
+                send(s, 200, "text/html; charset=utf-8", reportPage(app));
+            } else if (rest.equals("/report.txt")) {
+                send(s, 200, "text/plain; charset=utf-8", Trouble.report(app).getBytes(StandardCharsets.UTF_8),
+                        "Content-Disposition: attachment; filename=\"aura-report.txt\"\r\n");
+            } else if (rest.equals("/art")) {
+                String pkg = artFor;
+                if (pkg == null) {
+                    send(s, 404, "text/plain", new byte[0]);
+                } else if (method.equals("POST")) {
+                    timed.deadline = Long.MAX_VALUE;
+                    boolean ok = Art.save(app, pkg, body(in, head, 25 << 20));
+                    if (ok) main.post(() -> listener.onArt(pkg));
+                    send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+                } else {
+                    send(s, 200, "text/html; charset=utf-8", page("A picture for its tile", "Choose a photo or a banner: it's cropped to fit the tile, wide like a TV.",
+                            "<label class=\"b\">Choose a picture<input id=\"f\" type=\"file\" accept=\"image/*\" hidden></label>",
+                            "f.onchange=async()=>{const x=f.files[0];if(!x)return;s.textContent='Sending…';try{const r=await fetch('art',{method:'POST',headers:{'X-Aura':'1'},body:x});"
+                                    + "const j=await r.json();s.textContent=j.ok?'On the TV now.':'The TV could not read that picture.'}catch(e){s.textContent='Could not reach the TV.'}}"));
+                }
+            } else if (method.equals("POST") && rest.equals("/type")) {
+                String text = new String(body(in, head, 4096), StandardCharsets.UTF_8).trim();
+                boolean ok = !text.isEmpty() && typeToTv(text);
+                send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+            } else if (method.equals("POST") && rest.equals("/only")) {
+                Prefs.set(app, Prefs.MINE_ONLY, "1".equals(args.get("on")));
+                main.post(listener::onChanged);
+                send(s, 200, "application/json", "{\"ok\":true}".getBytes(StandardCharsets.UTF_8));
+            } else {
+                send(s, 404, "text/plain", new byte[0]);
+            }
+        } catch (IOException | JSONException | RuntimeException ignored) {
+        } finally {
+            busy.decrementAndGet();
+            close(s);
+        }
+    }
+
+    /** A short request body, up to {@code max} bytes. */
+    /** Routes text typed on the phone to Aura's active field/search first, then to Android's ADB input shell. */
+    private boolean typeToTv(String text) {
+        final boolean[] handled = new boolean[1];
+        final Object lock = new Object();
+        main.post(() -> {
+            try {
+                handled[0] = listener.onType(text);
+            } finally {
+                synchronized (lock) {
+                    lock.notifyAll();
+                }
+            }
+        });
+        synchronized (lock) {
+            try {
+                lock.wait(1500);
+            } catch (InterruptedException ignored) {
+            }
+        }
+        return handled[0] || Adb.type(app, text);
+    }
+
+    private static byte[] body(InputStream in, Map<String, String> head, int max) throws IOException {
+        int len;
+        try {
+            len = Integer.parseInt(head.containsKey("content-length") ? head.get("content-length") : "0");
+        } catch (NumberFormatException e) {
+            len = 0;
+        }
+        len = Math.max(0, Math.min(len, max));
+        byte[] b = new byte[len];
+        int done = 0;
+        while (done < len) {
+            int n = in.read(b, done, len - done);
+            if (n < 0) break;
+            done += n;
+        }
+        return done == len ? b : Arrays.copyOf(b, done);
+    }
+
+    /** A small page for the phone in Aura's look: a title, a line, its buttons, a status line and a script. */
+    /**
+     * The problem report on the phone: the text itself, to copy (the page is plain http on the home
+     * network, where browsers keep the clipboard API away, so it selects and copies the old way),
+     * save, or take to a new GitHub issue.
+     */
+    private static String esc(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
+    /** One problem as a card: what it was and when, and under it, opened with a tap, the error itself. */
+    private static void card(StringBuilder b, Context c, Trouble.Item i) {
+        b.append("<details class=\"t").append(i.problem ? "" : " n").append("\"><summary><b>").append(esc(Trouble.title(c, i))).append("</b><i>")
+                .append(esc(i.seen())).append(i.clockUnset ? " · clock not set yet" : "").append("</i></summary><pre>")
+                .append(esc(i.kind + (i.where.isEmpty() ? "" : "  " + i.where) + (i.detail.isEmpty() ? "" : "\n" + i.detail))).append("</pre></details>");
+    }
+
+    /**
+     * The report on the phone: how many problems and on what TV, each problem a card that opens,
+     * what was only noted folded away beneath, then the whole text to copy, save or put in an issue.
+     */
+    private static byte[] reportPage(Context c) {
+        List<Trouble.Item> items = Trouble.items(c);
+        int problems = 0;
+        for (Trouble.Item i : items) if (i.problem) problems++;
+        String tv = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
+        StringBuilder b = new StringBuilder("<style>"
+                + ".sum{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:22px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);margin-bottom:14px}"
+                + ".sum b{font-size:34px;line-height:1;letter-spacing:-.03em}.sum.ok b{color:#8fe3a6}.sum span{color:rgba(255,255,255,.7);font-size:14px}"
+                + ".t{border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);margin-top:8px;overflow:hidden}"
+                + ".t summary{list-style:none;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:2px}.t summary::-webkit-details-marker{display:none}"
+                + ".t summary b{font-weight:650}.t summary i{font-style:normal;font-size:13px;color:rgba(255,255,255,.55)}.t.n summary b{font-weight:500;color:rgba(255,255,255,.8)}"
+                + ".t pre{margin:0;padding:12px 16px 16px;border-top:1px solid rgba(255,255,255,.1);font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;color:rgba(255,255,255,.8)}"
+                + "h2{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.5);margin:26px 0 4px}"
+                + "</style>");
+        b.append("<div class=\"sum").append(problems == 0 ? " ok" : "").append("\"><b>").append(problems == 0 ? "✓" : String.valueOf(problems)).append("</b><span>")
+                .append(problems == 0 ? "Nothing has gone wrong lately" : problems == 1 ? "problem lately" : "problems lately")
+                .append("<br>Lumen ").append(esc(Updater.installed(c))).append(" · ").append(esc(tv)).append("</span></div>");
+        String first = null;
+        for (Trouble.Item i : items) {
+            if (!i.problem) continue;
+            if (first == null) first = Trouble.title(c, i);
+            card(b, c, i);
+        }
+        if (problems < items.size()) {
+            b.append("<h2>Also noted, not problems</h2>");
+            for (Trouble.Item i : items) if (!i.problem) card(b, c, i);
+        }
+        String issue = Brand.repoUrl() + "/issues/new";
+        if (first != null) issue += "?title=" + android.net.Uri.encode(first + " (Lumen " + Updater.installed(c) + ")");
+        String text = esc(Trouble.report(c, items));
+        b.append("<h2>The whole report</h2>");
+        return page("Problem report", "What went wrong lately on this TV, and what TV it is. Nothing is sent by itself: copy it into a GitHub issue or a message to the developer.",
+                b + "<textarea id=\"r\" readonly style=\"width:100%;height:30vh;box-sizing:border-box;padding:14px;border-radius:18px;"
+                        + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:12px/1.45 ui-monospace,Menlo,monospace\">"
+                        + text + "</textarea>"
+                        + "<button class=\"b\" id=\"c\" style=\"border:0\">Copy</button>"
+                        + "<a class=\"b ghost\" href=\"report.txt\" download=\"aura-report.txt\">Save as a file</a>"
+                        + "<a class=\"b ghost\" href=\"" + issue + "\" target=\"_blank\" rel=\"noopener\">Open a GitHub issue</a>",
+                "c.onclick=()=>{r.focus();r.select();r.setSelectionRange(0,r.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}"
+                        + "s.textContent=ok?'Copied. Paste it into the issue or message.':'Select the text and copy it.'}");
+    }
+
+    private static byte[] page(String title, String lede, String buttons, String script) {
+        return ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+                + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"theme-color\" content=\"#070a12\">"
+                + "<title>Lumen</title><style>"
+                + "body{margin:0;min-height:100vh;padding:32px 18px;box-sizing:border-box;background:radial-gradient(120% 60% at 80% -10%,rgba(255,166,92,.22),transparent 60%),#070a12;"
+                + "color:#fff;font:16px/1.45 -apple-system,BlinkMacSystemFont,Inter,'Segoe UI',Roboto,system-ui,sans-serif}"
+                + "main{max-width:520px;margin:0 auto}small{color:rgba(255,255,255,.62);font-weight:700;letter-spacing:.28em;text-transform:uppercase;font-size:12px}"
+                + "h1{font-size:36px;line-height:1.05;letter-spacing:-.03em;margin:16px 0 10px}p{color:rgba(255,255,255,.62);margin:0 0 22px}"
+                + ".b{display:block;box-sizing:border-box;text-align:center;margin-top:12px;width:100%;padding:18px;border-radius:22px;font-weight:750;font-size:17px;"
+                + "color:#1b0f05;text-decoration:none;background:linear-gradient(135deg,#ffc27a,#ff8c5a);cursor:pointer}"
+                + ".ghost{color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}#s{margin-top:18px;min-height:1.4em;color:rgba(255,255,255,.75)}"
+                + "</style></head><body><main><small>Lumen</small><h1>" + title + "</h1><p>" + lede + "</p>" + buttons
+                + "<div id=\"s\"></div></main><script>" + script + "</script></body></html>").getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** The key page asks for an Unsplash key rather than a TMDB one (Settings → Wallpaper sources). */
+    boolean unsplashKey;
+
+    /** The phone's page for a TMDB key: paste it (copied from TMDB's own settings page), send it to the TV. */
+    private static final String KEY_PAGE = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+            + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"theme-color\" content=\"#070a12\">"
+            + "<title>Lumen · TMDB key</title><style>"
+            + "body{margin:0;min-height:100vh;padding:32px 18px;box-sizing:border-box;background:radial-gradient(120% 60% at 80% -10%,rgba(255,166,92,.22),transparent 60%),#070a12;"
+            + "color:#fff;font:16px/1.45 -apple-system,BlinkMacSystemFont,Inter,'Segoe UI',Roboto,system-ui,sans-serif}"
+            + "main{max-width:520px;margin:0 auto}small{color:rgba(255,255,255,.62);font-weight:700;letter-spacing:.28em;text-transform:uppercase;font-size:12px}"
+            + "h1{font-size:36px;line-height:1.05;letter-spacing:-.03em;margin:16px 0 10px}p{color:rgba(255,255,255,.62);margin:0 0 20px}a{color:#ffc27a}"
+            + "textarea{width:100%;box-sizing:border-box;min-height:110px;padding:14px 16px;border-radius:18px;border:1px solid rgba(255,255,255,.18);"
+            + "background:rgba(255,255,255,.07);color:#fff;font:15px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;resize:vertical}"
+            + "button{margin-top:14px;width:100%;padding:18px;border:0;border-radius:22px;font-weight:750;font-size:17px;color:#1b0f05;"
+            + "background:linear-gradient(135deg,#ffc27a,#ff8c5a)}#s{margin-top:16px;min-height:1.4em;color:rgba(255,255,255,.75)}</style></head>"
+            + "<body><main><small>Lumen</small><h1>Your TMDB key</h1>"
+            + "<p>On <a href=\"https://www.themoviedb.org/settings/api\" target=\"_blank\" rel=\"noopener\">themoviedb.org → Settings → API</a> "
+            + "(a free account), copy the <b>API Key</b> or the <b>API Read Access Token</b> and paste it here.</p>"
+            + "<textarea id=\"k\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" placeholder=\"Paste your key\"></textarea>"
+            + "<button id=\"b\">Send to the TV</button><div id=\"s\"></div></main><script>"
+            + "b.onclick=async()=>{const v=k.value.trim();if(!v){s.textContent='Paste the key first.';return}"
+            + "s.textContent='Sending…';try{const r=await fetch(location.pathname,{method:'POST',headers:{'X-Aura':'1'},body:v});"
+            + "s.textContent=r.ok?'Sent. The TV checks it now: look at the screen.':'The TV did not take it. Try again.'}"
+            + "catch(e){s.textContent='Could not reach the TV. Same Wi-Fi?'}}</script></body></html>";
+
+    private void upload(Socket s, InputStream in, Map<String, String> head, Map<String, String> args)
+            throws IOException, JSONException {
+        long len;
+        try {
+            len = Long.parseLong(head.containsKey("content-length") ? head.get("content-length") : "-1");
+        } catch (NumberFormatException e) {
+            len = -1;
+        }
+        String name = args.containsKey("name") ? args.get("name") : "";
+        int index = number(args.get("i")), count = Math.max(1, number(args.get("n")));
+        if (name.toLowerCase(Locale.ROOT).endsWith(".apk")) {
+            apk(s, in, len, name, index, count);
+            return;
+        }
+        if (len <= 0 || len > Mine.MAX_BYTES) {
+            fail(s, name, 413, len <= 0 ? app.getString(R.string.nothing_arrived) : app.getString(R.string.too_big_for_the_tv));
+            return;
+        }
+        File part = Mine.part(app);
+        final long total = len;
+        try (OutputStream out = new FileOutputStream(part)) {
+            byte[] buf = new byte[64 * 1024];
+            long done = 0, shown = 0;
+            while (done < len) {
+                int n = in.read(buf, 0, (int) Math.min(buf.length, len - done));
+                if (n < 0) throw new IOException("cut short");
+                out.write(buf, 0, n);
+                done += n;
+                long now = SystemClock.uptimeMillis();
+                if (now - shown > 120 || done == len) {
+                    shown = now;
+                    final long d = done;
+                    main.post(() -> listener.onProgress(name, d, total, index, count));
+                }
+            }
+        } catch (IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+            main.post(() -> listener.onFailed(name, app.getString(R.string.the_upload_stopped_part_way)));
+            throw e;
+        }
+        try {
+            JSONObject e = Mine.add(app, part, name, args.containsKey("title") ? args.get("title") : "");
+            main.post(() -> listener.onAdded(e, index, count));
+            send(s, 200, "application/json", new JSONObject().put("ok", true).put("id", e.optString("id"))
+                    .put("title", e.optString("place")).toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Mine.Full e) {
+            // the page stops its queue on this, rather than sending on and on into a full TV
+            fail(s, name, 409, e.getMessage());
+        } catch (Mine.Unsupported e) {
+            fail(s, name, 415, e.getMessage());
+        } catch (OutOfMemoryError e) {
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+            fail(s, name, 413, app.getString(R.string.too_big_for_the_tv));
+        }
+    }
+
+    /**
+     * An app sent from the phone streams straight into Android's installer, which then asks on
+     * the TV whether to install it. Nothing installs without that confirmation.
+     */
+    private void apk(Socket s, InputStream in, long len, String name, int index, int count) throws IOException, JSONException {
+        if (len <= 0 || len > MAX_APK) {
+            fail(s, name, 413, len <= 0 ? app.getString(R.string.nothing_arrived) : app.getString(R.string.too_big_500_mb_at));
+            return;
+        }
+        if (!Updater.allowed(app)) {
+            fail(s, name, 403, app.getString(R.string.the_tv_doesnt_let_aura));
+            return;
+        }
+        final long[] shown = {0};
+        try {
+            Updater.stream(app, new Body(in, len), len, null, (done, total) -> {
+                long now = SystemClock.uptimeMillis();
+                if (now - shown[0] > 120 || done == total) {
+                    shown[0] = now;
+                    main.post(() -> listener.onProgress(name, done, total, index, count));
+                }
+            });
+        } catch (IOException e) {
+            main.post(() -> listener.onFailed(name, app.getString(R.string.the_upload_stopped_part_way)));
+            throw e;
+        }
+        main.post(() -> listener.onApk(name));
+        send(s, 200, "application/json", new JSONObject().put("ok", true).put("apk", true).put("title", name)
+                .toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void fail(Socket s, String name, int code, String why) throws IOException, JSONException {
+        main.post(() -> listener.onFailed(name, why));
+        send(s, code, "application/json", new JSONObject().put("ok", false).put("error", why).toString()
+                .getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** A request that could be someone trying codes, rather than a browser fetching its icons. */
+    private static boolean guess(String method, String target) {
+        return (method.equals("GET") || method.equals("POST") || method.equals("HEAD")) && target.startsWith("/")
+                && !target.matches("/(favicon\\.ico|apple-touch-icon[-a-z0-9]*\\.png|robots\\.txt|\\.well-known/.*)");
+    }
+
+    private byte[] expired() {
+        return ("<!doctype html><meta name=viewport content='width=device-width'><body style='background:#05070c;"
+                + "color:#fff;font:16px -apple-system,system-ui,sans-serif;display:grid;place-items:center;height:90vh;"
+                + "text-align:center;padding:24px'><div><b style='font-size:22px'>This code has expired</b><p style='opacity:.6'>"
+                + "On the TV, open Settings, then From your phone, and scan the new code.</p></div>")
+                .getBytes(StandardCharsets.UTF_8);
+    }
+
+    // ---- plumbing ----------------------------------------------------------------------------
+
+    /**
+     * The TV's address on the local network: that of the Wi-Fi or Ethernet network Android is
+     * using. Picking by the connection's name alone ("wlan", "eth") missed TVs that name theirs
+     * otherwise, and the address of a side connection (Wi-Fi Direct, a VPN, USB) went into the
+     * code instead: a phone scanning it couldn't reach the TV.
+     */
+    static String address(Context c) {
+        android.net.ConnectivityManager cm = c != null ? Compat.svc(c, android.net.ConnectivityManager.class) : null;
+        if (cm != null) {
+            try {
+                // a VPN's network is the active one while it's up: the Wi-Fi or Ethernet under it is wanted
+                android.net.Network active = android.os.Build.VERSION.SDK_INT >= 23 ? cm.getActiveNetwork() : null;
+                String first = null;
+                for (android.net.Network n : cm.getAllNetworks()) {
+                    android.net.NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+                    if (caps == null || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)
+                            || !caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                            && !caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) continue;
+                    String ip = ipv4(cm.getLinkProperties(n));
+                    if (ip == null) continue;
+                    if (n.equals(active)) return ip;
+                    if (first == null) first = ip;
+                }
+                if (first != null) return first;
+            } catch (RuntimeException ignored) {
+                // Android wouldn't say: the connections are looked at one by one, as before
+            }
+        }
+        return byName();
+    }
+
+    private static String ipv4(android.net.LinkProperties lp) {
+        if (lp == null) return null;
+        for (android.net.LinkAddress la : lp.getLinkAddresses()) {
+            InetAddress a = la.getAddress();
+            if (a instanceof Inet4Address && !a.isLoopbackAddress() && !a.isLinkLocalAddress()) return a.getHostAddress();
+        }
+        return null;
+    }
+
+    /** The first address on a connection named like Wi-Fi or Ethernet, else any on the local network. */
+    private static String byName() {
+        String any = null;
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                    if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
+                    String n = ni.getName();
+                    if (n.startsWith("wlan") || n.startsWith("eth")) return a.getHostAddress();
+                    if (any == null) any = a.getHostAddress();
+                }
+            }
+        } catch (IOException | RuntimeException ignored) {
+        }
+        return any;
+    }
+
+    /**
+     * A connection's reads: each waits at most {@code idle} ms, and none goes on past {@code deadline}
+     * (uptime), however slowly the bytes keep coming.
+     */
+    private static final class Timed extends java.io.FilterInputStream {
+        private final Socket socket;
+        int idle;
+        long deadline;
+
+        Timed(Socket socket, int idle, long deadline) throws IOException {
+            super(socket.getInputStream());
+            this.socket = socket;
+            this.idle = idle;
+            this.deadline = deadline;
+        }
+
+        private void arm() throws IOException {
+            long left = deadline - SystemClock.uptimeMillis();
+            if (left <= 0) throw new java.net.SocketTimeoutException("request took too long");
+            socket.setSoTimeout((int) Math.min(idle, left));
+        }
+
+        @Override
+        public int read() throws IOException {
+            arm();
+            return super.read();
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            arm();
+            return super.read(b, off, len);
+        }
+    }
+
+    /**
+     * A request's body and nothing past it: the phone keeps the connection open for the answer,
+     * so a reader looking for the end of the stream would otherwise wait out the idle limit.
+     */
+    private static final class Body extends java.io.FilterInputStream {
+        private long left;
+
+        Body(InputStream in, long len) {
+            super(in);
+            left = len;
+        }
+
+        @Override
+        public int read() throws IOException {
+            if (left <= 0) return -1;
+            int b = super.read();
+            if (b >= 0) left--;
+            return b;
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            if (left <= 0) return -1;
+            int n = super.read(b, off, (int) Math.min(len, left));
+            if (n > 0) left -= n;
+            return n;
+        }
+    }
+
+    private static String line(InputStream in) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        int c = in.read();
+        if (c == -1) throw new java.io.EOFException();
+        while (c != -1 && c != '\n') {
+            if (c != '\r') b.write(c);
+            if (b.size() > 8192) throw new IOException("header too long");
+            c = in.read();
+        }
+        return b.toString("ISO-8859-1");
+    }
+
+    private static Map<String, String> args(String query) {
+        Map<String, String> m = new HashMap<>();
+        for (String kv : query.split("&")) {
+            int eq = kv.indexOf('=');
+            if (eq <= 0) continue;
+            try {
+                m.put(kv.substring(0, eq), URLDecoder.decode(kv.substring(eq + 1), "UTF-8"));
+            } catch (IOException | IllegalArgumentException ignored) {
+            }
+        }
+        return m;
+    }
+
+    private static int number(String s) {
+        try {
+            return s == null ? 0 : Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private byte[] asset(String name) throws IOException {
+        try (InputStream in = app.getAssets().open(name)) {
+            return readAll(in);
+        }
+    }
+
+    private static byte[] read(File f) throws IOException {
+        try (InputStream in = new FileInputStream(f)) {
+            return readAll(in);
+        }
+    }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[16 * 1024];
+        for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
+        return b.toByteArray();
+    }
+
+    private static void send(Socket s, int code, String type, byte[] body) throws IOException {
+        send(s, code, type, body, "");
+    }
+
+    private static void send(Socket s, int code, String type, byte[] body, String extra) throws IOException {
+        String reason = code == 200 ? "OK" : code == 302 ? "Found" : code == 404 ? "Not Found"
+                : code == 403 ? "Forbidden" : code == 409 ? "Conflict" : code == 413 ? "Payload Too Large" : code == 415 ? "Unsupported Media Type" : "Error";
+        String h = "HTTP/1.1 " + code + " " + reason + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length
+                + "\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n" + extra + "\r\n";
+        OutputStream o = s.getOutputStream();
+        o.write(h.getBytes(StandardCharsets.ISO_8859_1));
+        o.write(body);
+        o.flush();
+    }
+
+    private static void close(java.io.Closeable c) {
+        try {
+            if (c != null) c.close();
+        } catch (IOException ignored) {
+        }
+    }
+}
