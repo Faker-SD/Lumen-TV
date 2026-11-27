@@ -12,6 +12,9 @@ name: release
 on:
   push:
     tags: ["v*"]
+  # a release published on GitHub's page (Releases -> Draft a new release, tag v1.1) works the same
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
