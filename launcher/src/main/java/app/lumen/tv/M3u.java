@@ -66,11 +66,22 @@ final class M3u {
         }
     }
 
+    private static final Map<String, String> NO_HEADERS = java.util.Collections.emptyMap();
+
     static final class Channel {
         String name = "", url = "", logo = "", group = "", tvgId = "";
-        /** What the stream wants sent with it (#EXTVLCOPT http-user-agent / http-referrer, or pipe headers). */
-        final Map<String, String> headers = new LinkedHashMap<>();
+        /**
+         * What the stream wants sent with it (#EXTVLCOPT http-user-agent / http-referrer, or pipe
+         * headers). One shared empty map until a channel has some: a list of 100,000 channels
+         * otherwise holds 100,000 empty maps.
+         */
+        Map<String, String> headers = NO_HEADERS;
         int number;
+
+        void header(String k, String v) {
+            if (headers == NO_HEADERS) headers = new LinkedHashMap<>();
+            headers.put(k, v);
+        }
     }
 
     // ---- the lists kept on this profile ------------------------------------------------------
@@ -272,8 +283,36 @@ final class M3u {
         return new File(d, id.replaceAll("[^A-Za-z0-9_-]", "") + ".m3u");
     }
 
-    /** The channels of a kept list, read from the TV; empty when it isn't there. */
+    /**
+     * The lists read last, kept while their files don't change: the Live TV and Sports tabs, Play
+     * and the player share one copy of each list instead of reading it again each.
+     */
+    private static final Map<String, Object[]> read = new java.util.HashMap<>();
+
+    /** The channels of a kept list, read from the TV (once, then shared); empty when it isn't there. Don't change it. */
     static List<Channel> channels(Context c, Playlist p) {
+        File f = file(c, p.id);
+        String stamp = f.lastModified() + ":" + f.length();
+        synchronized (read) {
+            Object[] kept = read.get(p.id);
+            if (kept != null && kept[0].equals(stamp)) {
+                @SuppressWarnings("unchecked") List<Channel> l = (List<Channel>) kept[1];
+                return l;
+            }
+        }
+        List<Channel> l = readChannels(c, p);
+        f = file(c, p.id);
+        synchronized (read) {
+            // only the lists in use stay: a removed one goes
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            for (Playlist x : lists(c)) ids.add(x.id);
+            read.keySet().retainAll(ids);
+            read.put(p.id, new Object[]{f.lastModified() + ":" + f.length(), java.util.Collections.unmodifiableList(l)});
+        }
+        return java.util.Collections.unmodifiableList(l);
+    }
+
+    private static List<Channel> readChannels(Context c, Playlist p) {
         File f = file(c, p.id);
         if (!f.isFile()) {
             try {
@@ -328,9 +367,9 @@ final class M3u {
                 int eq = opt.indexOf('=');
                 if (eq > 0) {
                     String k = opt.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT), v = opt.substring(eq + 1).trim();
-                    if (k.equals("http-user-agent")) pending.headers.put("User-Agent", v);
-                    else if (k.equals("http-referrer") || k.equals("http-referer")) pending.headers.put("Referer", v);
-                    else if (k.equals("http-origin")) pending.headers.put("Origin", v);
+                    if (k.equals("http-user-agent")) pending.header("User-Agent", v);
+                    else if (k.equals("http-referrer") || k.equals("http-referer")) pending.header("Referer", v);
+                    else if (k.equals("http-origin")) pending.header("Origin", v);
                 }
             } else if (line.startsWith("#")) {
                 // #EXTM3U, #KODIPROP and the rest: nothing a plain player uses
@@ -342,7 +381,7 @@ final class M3u {
                 if (bar > 0) {
                     for (String kv : url.substring(bar + 1).split("&")) {
                         int eq = kv.indexOf('=');
-                        if (eq > 0) ch.headers.put(kv.substring(0, eq).trim(), decode(kv.substring(eq + 1).trim()));
+                        if (eq > 0) ch.header(kv.substring(0, eq).trim(), decode(kv.substring(eq + 1).trim()));
                     }
                     url = url.substring(0, bar);
                 }
@@ -390,11 +429,11 @@ final class M3u {
                     break;
                 case "user-agent":
                 case "http-user-agent":
-                    ch.headers.put("User-Agent", v);
+                    ch.header("User-Agent", v);
                     break;
                 case "http-referrer":
                 case "referer":
-                    ch.headers.put("Referer", v);
+                    ch.header("Referer", v);
                     break;
                 default:
                     break;

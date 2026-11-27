@@ -26,3 +26,6 @@ __pycache__/
 # Test output
 /tests/target/
 /tests/hs_err_pid*.log
+
+# The libraries tools/deps.py fetches at build time
+/launcher/libs/

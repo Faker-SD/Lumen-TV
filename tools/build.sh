@@ -41,13 +41,18 @@ PKG_DIR="$OUT/gen/$(echo "$PKG" | tr . /)"
 mkdir -p "$PKG_DIR"
 printf 'package %s;\n\n/** Made by tools/build.sh at build time; never committed. */\nfinal class Keys {\n    static final String TMDB = "%s";\n\n    private Keys() { }\n}\n' "$PKG" "$TMDB" > "$PKG_DIR/Keys.java"
 
+# the libraries (the player, ExoPlayer): fetched once into launcher/libs by tools/deps.py
+LIBS="$PROJ/libs"
+if [ -z "$(ls "$LIBS"/*.jar 2>/dev/null)" ]; then python3 "$ROOT/tools/deps.py"; fi
+LIBCP="$(ls "$LIBS"/*.jar | tr '\n' ':')"
 find "$SRC/java" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
 javac -nowarn -Xlint:-options -encoding UTF-8 -source 8 -target 8 \
-    -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" -classpath "$JAR" -d "$OUT/classes" @"$OUT/sources.txt"
+    -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" -classpath "$JAR:$LIBCP" -d "$OUT/classes" @"$OUT/sources.txt"
 (cd "$OUT/classes" && jar --create --file "$OUT/classes.jar" .)
-"$BT/d8" --release --min-api 22 --lib "$JAR" --output "$OUT/dex" "$OUT/classes.jar"
+# the app and its libraries in one go; past 64K methods d8 writes classes2.dex and on (Android 5 reads them all)
+"$BT/d8" --release --min-api 22 --lib "$JAR" --output "$OUT/dex" "$OUT/classes.jar" "$LIBS"/*.jar
 cp "$OUT/base.apk" "$OUT/unsigned.apk"
-(cd "$OUT/dex" && zip -q -j "$OUT/unsigned.apk" classes.dex)
+(cd "$OUT/dex" && zip -q -j "$OUT/unsigned.apk" classes*.dex)
 "$BT/zipalign" -p -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 
 KS="${KEYSTORE:-$PROJ/app.keystore}"

@@ -1247,4 +1247,8 @@
     <string name="play_n_addons">%1$d add-ons</string>
     <string name="play_vesper_done">Desde Vesper</string>
     <string name="play_vesper_result">Se añadieron %1$d add-ons y %2$d listas de canales. %3$d ya estaban o no son algo que Lumen lea; %4$d no respondieron.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_reconnecting">Reconectando…  %1$d de %2$d</string>
+    <string name="play_cant_open_that">No se pudo abrir eso.</string>
 </resources>

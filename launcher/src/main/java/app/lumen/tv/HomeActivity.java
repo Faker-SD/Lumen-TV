@@ -3181,6 +3181,16 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     /** A content tile chosen: a channel plays (Up and Down then step through all of them), a game finds its channel, a title opens in Play. */
     private void openFeedItem(HomeFeeds.Item it, HomeFeeds.Feed feed, View from) {
+        // whatever a list or an add-on holds, home itself never falls over for it
+        try {
+            openFeedItemNow(it, feed, from);
+        } catch (RuntimeException | OutOfMemoryError e) {
+            Trouble.caught("home tile", e);
+            hud(R.drawable.ic_info, getString(R.string.play_cant_open_that));
+        }
+    }
+
+    private void openFeedItemNow(HomeFeeds.Item it, HomeFeeds.Feed feed, View from) {
         if (it.channel != null) {
             int at = feed.channels.indexOf(it.channel);
             if (at < 0) {

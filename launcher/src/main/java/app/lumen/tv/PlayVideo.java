@@ -5,39 +5,61 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.SurfaceView;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.VideoView;
+
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Play's own player: a stream from an add-on or a channel from an M3U list, full screen through
- * Android's player (HLS, MP4, most TS streams). The remote works as on a TV: on a channel Up and
- * Down (or CH+ / CH−) change channel; on a film OK pauses and Left / Right skip ten seconds. Menu,
- * or OK after an error, hands the stream to another app (VLC, MX Player, Just Player) that may play
- * more formats.
+ * Play's player, on ExoPlayer (AndroidX Media3): HLS, DASH, MPEG-TS, MP4 and MKV, with the headers
+ * a stream asks for. It keeps going the way Vesper's engine does: a picture that hasn't moved for
+ * 12 seconds is a stall and the stream is opened again, a dropped connection reconnects with a
+ * longer wait each time, and once a stream has played 20 seconds without trouble its count starts
+ * over. Only when that fails does it say so; then OK (or Menu at any time) hands the stream to
+ * another app (VLC, MX Player, Just Player).
+ *
+ * <p>The remote as on a TV: on a channel Up and Down (or CH+ / CH−) change channel; on a film OK
+ * pauses and Left / Right skip ten seconds. Back stops.
  */
 public class PlayVideo extends Activity {
     private static final long SKIP_MS = 10_000, BAR_MS = 4_000;
+    /** Vesper's numbers: a still picture this long is a stall; this long without one, and the tries start over. */
+    private static final long STALL_MS = 12_000, STABLE_MS = 20_000;
+    private static final int LIVE_TRIES = 6, FILM_TRIES = 2;
 
     static final class Item {
         final String title, url, logo, kicker;
-        final Map<String, String> headers = new LinkedHashMap<>();
+        final Map<String, String> headers;
         final boolean live;
 
         Item(String title, String url, String logo, String kicker, boolean live, Map<String, String> headers) {
@@ -46,7 +68,8 @@ public class PlayVideo extends Activity {
             this.logo = logo == null ? "" : logo;
             this.kicker = kicker == null ? "" : kicker;
             this.live = live;
-            if (headers != null) this.headers.putAll(headers);
+            // the channel's own map, not a copy: a queue of a whole list stays small
+            this.headers = headers != null ? headers : java.util.Collections.<String, String>emptyMap();
         }
     }
 
@@ -55,7 +78,7 @@ public class PlayVideo extends Activity {
     private static int startAt;
 
     static void start(Context c, List<Item> items, int at) {
-        queue = new ArrayList<>(items);
+        queue = items;
         startAt = Math.max(0, Math.min(at, items.size() - 1));
         Intent i = new Intent(c, PlayVideo.class);
         if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -82,32 +105,46 @@ public class PlayVideo extends Activity {
     }
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private VideoView video;
+    private FrameLayout root;
+    private SurfaceView surface;
     private LinearLayout bar;
     private TextView kicker, title, status;
     private ImageView logo;
     private Posters art;
+    private ExoPlayer player;
     private int at;
-    private boolean failed, prepared;
+    /** Given up on this stream: OK hands it to another app. */
+    private boolean failed;
+    private int tries;
+    /** When the picture last moved, and where it was then; when the stream last (re)opened. */
+    private long movedAt, lastPos = -1, openedAt;
+    private int videoW, videoH;
     private final Runnable hideBar = () -> bar.animate().alpha(0f).setDuration(400).start();
     /** Channel keys pressed quickly: only the last one is tuned, a moment after. */
-    private final Runnable tune = this::load;
+    private final Runnable tune = () -> open(true);
+    private final Runnable watch = new Runnable() {
+        @Override
+        public void run() {
+            check();
+            main.postDelayed(this, 1000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Ui.init(this);
-        if (queue.isEmpty()) {
+        if (queue == null || queue.isEmpty()) {
             finish();
             return;
         }
         art = new Posters();
         at = startAt;
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
-        video = new VideoView(this);
-        root.addView(video, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        surface = new SurfaceView(this);
+        root.addView(surface, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
         status = Ui.text(this, 16, Ui.semibold, 0xE6FFFFFF);
         status.setGravity(Gravity.CENTER);
         status.setSingleLine(false);
@@ -133,59 +170,179 @@ public class PlayVideo extends Activity {
         bar.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         setContentView(root);
-        video.setOnPreparedListener(mp -> {
-            prepared = true;
-            status.setText("");
-            video.start();
-            main.removeCallbacks(hideBar);
-            main.postDelayed(hideBar, BAR_MS);
-        });
-        video.setOnInfoListener((mp, what, extra) -> {
-            if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) status.setText(R.string.play_loading);
-            else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END || what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) status.setText("");
-            return false;
-        });
-        video.setOnErrorListener((mp, what, extra) -> {
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitPicture());
+        try {
+            makePlayer();
+        } catch (RuntimeException | LinkageError e) {
+            // a TV whose decoders refuse even to be asked: the stream goes to another app
+            Trouble.caught("player", e);
             failed = true;
-            Trouble.note("PLAY", "couldn't play a stream (" + what + ", " + extra + ")");
-            status.setText(getString(R.string.play_cant_here));
-            showBar(false);
-            return true;
+            status.setText(R.string.play_cant_here);
+            return;
+        }
+        open(true);
+        main.postDelayed(watch, 1000);
+    }
+
+    private void makePlayer() {
+        DefaultRenderersFactory renderers = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
+        // a few seconds to start, up to a minute ahead: room for an IPTV server's slow moments
+        DefaultLoadControl load = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(15_000, 60_000, 1_500, 3_000)
+                .build();
+        player = new ExoPlayer.Builder(this, renderers).setLoadControl(load).build();
+        player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
+        player.setVideoSurfaceView(surface);
+        player.addListener(new Player.Listener() {
+            @Override
+            public void onPlaybackStateChanged(int s) {
+                if (s == Player.STATE_BUFFERING) {
+                    status.setText(R.string.play_loading);
+                } else if (s == Player.STATE_READY) {
+                    status.setText("");
+                    main.removeCallbacks(hideBar);
+                    main.postDelayed(hideBar, BAR_MS);
+                } else if (s == Player.STATE_ENDED) {
+                    // a channel that "ends" dropped: back on it; a film is over
+                    if (item().live) retry("ended");
+                    else finish();
+                }
+            }
+
+            @Override
+            public void onPlayerError(PlaybackException e) {
+                // a live window the player fell behind: straight back to the live edge, not a failure
+                if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                    player.seekToDefaultPosition();
+                    player.prepare();
+                    return;
+                }
+                Trouble.note("PLAY", "stream error " + e.getErrorCodeName());
+                retry(e.getErrorCodeName());
+            }
+
+            @Override
+            public void onVideoSizeChanged(VideoSize size) {
+                videoW = Math.round(size.width * (size.pixelWidthHeightRatio > 0 ? size.pixelWidthHeightRatio : 1f));
+                videoH = size.height;
+                fitPicture();
+            }
         });
-        video.setOnCompletionListener(mp -> {
-            if (!item().live) finish();
-        });
-        load();
+    }
+
+    /** The picture as large as fits, its shape kept, centred. */
+    private void fitPicture() {
+        if (videoW <= 0 || videoH <= 0 || root.getWidth() == 0) return;
+        float sw = root.getWidth(), sh = root.getHeight();
+        float s = Math.min(sw / videoW, sh / videoH);
+        int w = Math.round(videoW * s), h = Math.round(videoH * s);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) surface.getLayoutParams();
+        if (lp.width == w && lp.height == h) return;
+        lp.width = w;
+        lp.height = h;
+        lp.gravity = Gravity.CENTER;
+        surface.setLayoutParams(lp);
     }
 
     private Item item() {
         return queue.get(at);
     }
 
-    private void load() {
+    /** The current item opened from the start ({@code fresh}: a new item, its tries counted from none). */
+    private void open(boolean fresh) {
         Item it = item();
+        if (fresh) {
+            tries = 0;
+            showItem(it);
+        }
         failed = false;
-        prepared = false;
-        video.stopPlayback();
+        status.setText(R.string.play_loading);
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setUserAgent(PlayNet.UA)
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(15_000)
+                .setReadTimeoutMs(20_000);
+        if (!it.headers.isEmpty()) http.setDefaultRequestProperties(it.headers);
+        DefaultMediaSourceFactory sources = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, http));
+        MediaItem.Builder mi = new MediaItem.Builder().setUri(Uri.parse(it.url));
+        String path = Uri.parse(it.url).getPath();
+        String low = (path != null ? path : it.url).toLowerCase(Locale.ROOT);
+        // addresses without a telling ending: say what they are when the address does
+        if (low.endsWith(".m3u8") || low.contains("/hls/") || it.url.toLowerCase(Locale.ROOT).contains("m3u8")) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
+        else if (low.endsWith(".mpd")) mi.setMimeType(MimeTypes.APPLICATION_MPD);
+        try {
+            player.setMediaSource(sources.createMediaSource(mi.build()));
+            player.prepare();
+            player.setPlayWhenReady(true);
+        } catch (RuntimeException e) {
+            Trouble.caught("player open", e);
+            giveUp();
+            return;
+        }
+        openedAt = movedAt = SystemClock.uptimeMillis();
+        lastPos = -1;
+    }
+
+    /** Opened again after a wait that grows with each try, as Vesper does; past the tries, given up. */
+    private void retry(String why) {
+        if (failed) return;
+        int max = item().live ? LIVE_TRIES : FILM_TRIES;
+        if (tries >= max) {
+            giveUp();
+            return;
+        }
+        tries++;
+        status.setText(getString(R.string.play_reconnecting, tries, max));
+        showBar(false);
+        main.removeCallbacks(tune);
+        main.postDelayed(() -> {
+            if (!isFinishing()) open(false);
+        }, Math.min(8, tries) * 1000L);
+    }
+
+    private void giveUp() {
+        failed = true;
+        if (player != null) player.stop();
+        status.setText(getString(R.string.play_cant_here));
+        showBar(false);
+    }
+
+    /** Once a second: a picture that stopped moving while it should play is a stall; a good run resets the tries. */
+    private void check() {
+        if (player == null || failed) return;
+        long now = SystemClock.uptimeMillis();
+        boolean wants = player.getPlayWhenReady();
+        long pos = player.getCurrentPosition();
+        if (!wants || player.getPlaybackState() == Player.STATE_IDLE) {
+            movedAt = now;
+            return;
+        }
+        if (pos != lastPos) {
+            lastPos = pos;
+            movedAt = now;
+        }
+        if (now - movedAt > STALL_MS) {
+            movedAt = now;
+            Trouble.note("PLAY", "the picture stalled");
+            retry("stall");
+        } else if (tries > 0 && now - openedAt > STABLE_MS && now - movedAt < 2000) {
+            tries = 0;
+        }
+    }
+
+    private void showItem(Item it) {
         kicker.setText(it.live ? (queue.size() > 1 ? (at + 1) + "  ·  " : "") + it.kicker : it.kicker);
         title.setText(it.title);
-        logo.setVisibility(it.logo.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        logo.setVisibility(it.logo.isEmpty() ? View.GONE : View.VISIBLE);
         art.into(logo, it.logo, Ui.dp(96));
-        status.setText(R.string.play_loading);
         showBar(true);
-        try {
-            video.setVideoURI(Uri.parse(it.url), it.headers.isEmpty() ? null : it.headers);
-        } catch (RuntimeException e) {
-            failed = true;
-            status.setText(getString(R.string.play_cant_here));
-        }
     }
 
     private void showBar(boolean thenHide) {
         main.removeCallbacks(hideBar);
         bar.animate().cancel();
         bar.setAlpha(1f);
-        if (thenHide && prepared) main.postDelayed(hideBar, BAR_MS);
+        if (thenHide && player != null && player.getPlaybackState() == Player.STATE_READY) main.postDelayed(hideBar, BAR_MS);
     }
 
     private void step(int by) {
@@ -194,8 +351,10 @@ public class PlayVideo extends Activity {
         Item it = item();
         kicker.setText((at + 1) + "  ·  " + it.kicker);
         title.setText(it.title);
+        logo.setVisibility(it.logo.isEmpty() ? View.GONE : View.VISIBLE);
         art.into(logo, it.logo, Ui.dp(96));
         showBar(false);
+        if (player != null) player.stop();
         main.removeCallbacks(tune);
         main.postDelayed(tune, 450);
     }
@@ -216,16 +375,11 @@ public class PlayVideo extends Activity {
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-                if (failed) {
+                if (failed || player == null) {
                     openElsewhere();
-                } else if (!live && prepared) {
-                    if (video.isPlaying()) {
-                        video.pause();
-                        showBar(false);
-                    } else {
-                        video.start();
-                        showBar(true);
-                    }
+                } else if (!live) {
+                    player.setPlayWhenReady(!player.getPlayWhenReady());
+                    showBar(player.getPlayWhenReady());
                 } else {
                     showBar(true);
                 }
@@ -247,10 +401,10 @@ public class PlayVideo extends Activity {
             case KeyEvent.KEYCODE_MEDIA_REWIND:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
             case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
-                if (!live && prepared) {
+                if (!live && player != null && player.isCurrentMediaItemSeekable()) {
                     boolean back = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_MEDIA_REWIND;
-                    int to = video.getCurrentPosition() + (int) (back ? -SKIP_MS : SKIP_MS);
-                    video.seekTo(Math.max(0, to));
+                    long to = player.getCurrentPosition() + (back ? -SKIP_MS : SKIP_MS);
+                    player.seekTo(Math.max(0, to));
                 }
                 showBar(true);
                 return true;
@@ -263,7 +417,6 @@ public class PlayVideo extends Activity {
     protected void onStop() {
         super.onStop();
         // a stream left behind keeps the network and the decoder busy for nothing
-        if (video != null) video.stopPlayback();
         finish();
     }
 
@@ -271,6 +424,12 @@ public class PlayVideo extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
+        if (player != null) {
+            player.release();
+            player = null;
+        }
         if (art != null) art.release();
+        // the queue can be a whole list: let it go with the player
+        queue = new ArrayList<>();
     }
 }

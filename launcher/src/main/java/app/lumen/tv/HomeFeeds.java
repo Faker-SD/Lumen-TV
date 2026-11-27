@@ -57,8 +57,8 @@ final class HomeFeeds {
 
     static final class Feed {
         final List<Item> items = new ArrayList<>();
-        /** Every channel of the lists, in order: what the player steps through on a channel tile. */
-        final List<M3u.Channel> channels = new ArrayList<>();
+        /** Every channel of the lists, in order: what the player steps through on a channel tile. M3u's own lists, not copies. */
+        List<M3u.Channel> channels = new ArrayList<>();
         long at;
     }
 
@@ -119,7 +119,7 @@ final class HomeFeeds {
                 f.items.add(add);
                 return f;
             }
-            for (M3u.Playlist p : lists) f.channels.addAll(M3u.channels(c, p));
+            f.channels = allChannels(c, lists);
             Item all = new Item("action", "alllive", c.getString(R.string.play_all), c.getString(R.string.play_n_channels, f.channels.size()));
             all.section = PlayHub.LIVE;
             f.items.add(all);
@@ -132,7 +132,7 @@ final class HomeFeeds {
             }
             for (M3u.Channel ch : shown) f.items.add(channelItem(ch, favs.contains(ch.url) ? "★  " + ch.group : ch.group, artW));
         } else if (SPORTS.equals(tab)) {
-            for (M3u.Playlist p : M3u.lists(c)) f.channels.addAll(M3u.channels(c, p));
+            f.channels = allChannels(c, M3u.lists(c));
             List<Sports.Game> games = Sports.today();
             for (int i = 0; i < games.size() && i < SPORT_GAMES; i++) {
                 Sports.Game g = games.get(i);
@@ -184,6 +184,14 @@ final class HomeFeeds {
             }
         }
         return f;
+    }
+
+    /** One list as it is (shared, no copy); several joined into one, the only copy then. */
+    private static List<M3u.Channel> allChannels(Context c, List<M3u.Playlist> lists) {
+        if (lists.size() == 1) return M3u.channels(c, lists.get(0));
+        List<M3u.Channel> all = new ArrayList<>();
+        for (M3u.Playlist p : lists) all.addAll(M3u.channels(c, p));
+        return all;
     }
 
     private static int kindRank(String type) {

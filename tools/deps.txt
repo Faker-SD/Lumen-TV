@@ -1,0 +1,5 @@
+# The libraries the app is built with; tools/deps.py fetches them and what they need.
+# The player: ExoPlayer (AndroidX Media3), with HLS and DASH, the version Nuvio uses.
+androidx.media3:media3-exoplayer:1.8.0
+androidx.media3:media3-exoplayer-hls:1.8.0
+androidx.media3:media3-exoplayer-dash:1.8.0
