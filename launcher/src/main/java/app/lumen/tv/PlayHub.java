@@ -32,6 +32,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -56,7 +58,18 @@ public class PlayHub extends Activity {
     static final String PLAYER = "play_player";
     private static final String[] PLAYERS = {"internal", "ask", "external"};
     private static final String LAST_LIST = "play_m3u_last";
-    private static final int DISCOVER = 0, SEARCH = 1, LIVE = 2, ADDONS = 3;
+    static final int DISCOVER = 0, SEARCH = 1, LIVE = 2, ADDONS = 3;
+    private static final String SECTION = "section", FILM_TYPE = "film_type", FILM_ID = "film_id", FILM_NAME = "film_name", FILM_POSTER = "film_poster";
+
+    /** Play opened at {@code section} (from a tab on home). */
+    static Intent at(Context c, int section) {
+        return new Intent(c, PlayHub.class).putExtra(SECTION, section);
+    }
+
+    /** Play opened on a title's details (a poster on home's Movies tab). */
+    static Intent film(Context c, Stremio.Preview p) {
+        return at(c, DISCOVER).putExtra(FILM_TYPE, p.type).putExtra(FILM_ID, p.id).putExtra(FILM_NAME, p.name).putExtra(FILM_POSTER, p.poster);
+    }
     private static final int ROWS_MAX = 18;
     private static final int INK = 0xFFFFFFFF, SOFT = 0xA6FFFFFF, FAINT = 0x66FFFFFF, ACCENT = 0xFFFF9A5C;
 
@@ -94,8 +107,31 @@ public class PlayHub extends Activity {
                 if (!isDestroyed() && section == DISCOVER && stack.isEmpty()) show(DISCOVER);
             });
         });
-        show(DISCOVER);
-        navs.get(DISCOVER).requestFocus();
+        handle(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handle(intent);
+    }
+
+    /** The section asked for, and a title's details over it when one was. */
+    private void handle(Intent i) {
+        int s = i != null ? i.getIntExtra(SECTION, DISCOVER) : DISCOVER;
+        if (s < DISCOVER || s > ADDONS) s = DISCOVER;
+        show(s);
+        navs.get(s).requestFocus();
+        String id = i != null ? i.getStringExtra(FILM_ID) : null;
+        if (id != null) {
+            try {
+                JSONObject o = new JSONObject().put("id", id).put("type", i.getStringExtra(FILM_TYPE))
+                        .put("name", i.getStringExtra(FILM_NAME)).put("poster", i.getStringExtra(FILM_POSTER));
+                details(new Stremio.Preview(o, i.getStringExtra(FILM_TYPE)));
+            } catch (org.json.JSONException ignored) {
+            }
+        }
     }
 
     @Override
@@ -591,29 +627,42 @@ public class PlayHub extends Activity {
         }
     }
 
-    /** Plays {@code items[at]} the way Add-ons → Player says: here, in another app, or asked each time. */
     private void play(List<PlayVideo.Item> items, int at) {
-        String how = Prefs.of(this).getString(PLAYER, "internal");
+        play(this, items, at);
+    }
+
+    /** Plays {@code items[at]} the way Add-ons → Player says: here, in another app, or asked each time. Home uses it too. */
+    static void play(Activity a, List<PlayVideo.Item> items, int at) {
+        if (items.isEmpty()) return;
+        String how = Prefs.of(a).getString(PLAYER, "internal");
         if (how.equals("external")) {
-            external(items.get(at));
+            external(a, items.get(at));
         } else if (how.equals("ask")) {
-            new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            new AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert)
                     .setTitle(R.string.play_how_title)
-                    .setItems(new String[]{getString(R.string.play_player_internal), getString(R.string.play_player_external)}, (d, w) -> {
-                        if (w == 0) PlayVideo.start(this, items, at);
-                        else external(items.get(at));
+                    .setItems(new String[]{a.getString(R.string.play_player_internal), a.getString(R.string.play_player_external)}, (d, w) -> {
+                        if (w == 0) PlayVideo.start(a, items, at);
+                        else external(a, items.get(at));
                     })
                     .show();
         } else {
-            PlayVideo.start(this, items, at);
+            PlayVideo.start(a, items, at);
         }
     }
 
-    private void external(PlayVideo.Item it) {
+    /** Channels as the player takes them: Xtream addresses built now, with the login, and never kept. */
+    static List<PlayVideo.Item> channelItems(Context c, List<M3u.Channel> chans) {
+        List<PlayVideo.Item> items = new ArrayList<>();
+        List<M3u.Playlist> lists = M3u.lists(c);
+        for (M3u.Channel ch : chans) items.add(new PlayVideo.Item(ch.name, M3u.resolve(lists, ch.url), ch.logo, ch.group, true, ch.headers));
+        return items;
+    }
+
+    private static void external(Activity a, PlayVideo.Item it) {
         try {
-            startActivity(PlayVideo.external(it));
+            a.startActivity(PlayVideo.external(it));
         } catch (ActivityNotFoundException e) {
-            toast(getString(R.string.play_no_player));
+            Toast.makeText(a, R.string.play_no_player, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -628,6 +677,7 @@ public class PlayHub extends Activity {
         if (lists.isEmpty()) {
             heading(page, getString(R.string.play_live), null);
             empty(page, getString(R.string.play_no_lists), getString(R.string.play_no_lists_body), getString(R.string.play_add_m3u), () -> askUrl(false));
+            page.addView(button(getString(R.string.play_add_xtream), false, this::askXtream), lp(-2, -2, 0, 10, 0, 0));
             page.addView(button(getString(R.string.play_from_phone), false, () -> openPhone()), lp(-2, -2, 0, 10, 0, 0));
             return page;
         }
@@ -703,11 +753,7 @@ public class PlayHub extends Activity {
                     pick[0].run();
                     chans.requestFocus();
                 });
-                chans.setOnItemClickListener((parent, view, position, id) -> {
-                    List<PlayVideo.Item> items = new ArrayList<>();
-                    for (M3u.Channel c : ca.shown) items.add(new PlayVideo.Item(c.name, c.url, c.logo, c.group, true, c.headers));
-                    play(items, position);
-                });
+                chans.setOnItemClickListener((parent, view, position, id) -> play(channelItems(app, ca.shown), position));
                 chans.setOnItemLongClickListener((parent, view, position, id) -> {
                     favourite(ca, position);
                     return true;
@@ -728,6 +774,7 @@ public class PlayHub extends Activity {
     private void favourite(ChannelAdapter ca, int position) {
         if (position < 0 || position >= ca.shown.size()) return;
         boolean now = M3u.toggleFavourite(this, ca.shown.get(position).url);
+        HomeFeeds.forget(HomeFeeds.LIVE);
         ca.favs = M3u.favourites(this);
         ca.notifyDataSetChanged();
         toast(getString(now ? R.string.play_fav_added : R.string.play_fav_removed));
@@ -873,6 +920,7 @@ public class PlayHub extends Activity {
         section(col, getString(R.string.play_m3u_lists));
         LinearLayout m3uActions = new LinearLayout(this);
         m3uActions.addView(button(getString(R.string.play_add_m3u), false, () -> askUrl(false)));
+        m3uActions.addView(button(getString(R.string.play_add_xtream), false, this::askXtream));
         m3uActions.addView(button(getString(R.string.play_from_phone), false, this::openPhone));
         col.addView(m3uActions, lp(-1, -2, 0, 0, 0, 14));
         final LinearLayout lists = new LinearLayout(this);
@@ -919,6 +967,7 @@ public class PlayHub extends Activity {
                                 installAddon(a.url, () -> fillAddons(into));
                             } else {
                                 Stremio.remove(app, a.url);
+                                HomeFeeds.forget(HomeFeeds.MOVIES);
                                 toast(getString(R.string.play_removed));
                                 fillAddons(into);
                             }
@@ -937,7 +986,7 @@ public class PlayHub extends Activity {
         into.removeAllViews();
         final Context app = getApplicationContext();
         for (M3u.Playlist p : M3u.lists(app)) {
-            into.addView(listRow(p.name, p.url, "", () -> {
+            into.addView(listRow(p.name, p.where(), "", () -> {
                 String[] items = {getString(R.string.play_update), getString(R.string.play_remove)};
                 new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                         .setTitle(p.name)
@@ -951,11 +1000,13 @@ public class PlayHub extends Activity {
                                     } catch (IOException e) {
                                         err = e.getMessage();
                                     }
-                                    final String why = err;
+                                    final String why = PlayNet.clean(err);
+                                    HomeFeeds.forget();
                                     main.post(() -> toast(why == null ? getString(R.string.play_updated) : getString(R.string.play_add_failed, why)));
                                 });
                             } else {
                                 M3u.remove(app, p.id);
+                                HomeFeeds.forget();
                                 toast(getString(R.string.play_removed));
                                 fillLists(into);
                             }
@@ -996,6 +1047,63 @@ public class PlayHub extends Activity {
         url.requestFocus();
     }
 
+    /** An Xtream Codes account: server, user and password, typed with the TV's keyboard. */
+    private void askXtream() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
+        EditText server = new EditText(this);
+        server.setHint(R.string.play_xtream_server);
+        server.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        server.setSingleLine(true);
+        box.addView(server);
+        EditText user = new EditText(this);
+        user.setHint(R.string.play_xtream_user);
+        user.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        user.setSingleLine(true);
+        box.addView(user);
+        EditText pass = new EditText(this);
+        pass.setHint(R.string.play_xtream_pass);
+        pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        pass.setSingleLine(true);
+        box.addView(pass);
+        EditText name = new EditText(this);
+        name.setHint(R.string.play_name_hint);
+        name.setSingleLine(true);
+        box.addView(name);
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.play_add_xtream)
+                .setView(box)
+                .setPositiveButton(R.string.play_add, (d, w) -> addXtream(server.getText().toString(), user.getText().toString(),
+                        pass.getText().toString(), name.getText().toString()))
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+        server.requestFocus();
+    }
+
+    private void addXtream(String server, String user, String pass, String name) {
+        if (server.trim().isEmpty() || user.trim().isEmpty() || pass.isEmpty()) return;
+        toast(getString(R.string.play_adding));
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            String ok = null, err = null;
+            try {
+                M3u.Playlist p = M3u.addXtream(app, server, user, pass, name);
+                ok = p.name;
+                Prefs.of(app).edit().putString(LAST_LIST, p.id).apply();
+                HomeFeeds.forget();
+            } catch (IOException | RuntimeException e) {
+                err = PlayNet.clean(e.getMessage());
+            }
+            final String n = ok, why = err;
+            main.post(() -> {
+                if (isDestroyed()) return;
+                toast(n != null ? getString(R.string.play_added, n) : getString(R.string.play_add_failed, why));
+                if (n != null) refreshSection();
+            });
+        });
+    }
+
     private void refreshSection() {
         if (stack.isEmpty() && section >= 0) show(section);
     }
@@ -1007,8 +1115,9 @@ public class PlayHub extends Activity {
             String ok = null, err = null;
             try {
                 ok = Stremio.install(app, url).name;
+                HomeFeeds.forget(HomeFeeds.MOVIES);
             } catch (IOException | RuntimeException e) {
-                err = e.getMessage();
+                err = PlayNet.clean(e.getMessage());
             }
             final String name = ok, why = err;
             main.post(() -> {
@@ -1028,8 +1137,9 @@ public class PlayHub extends Activity {
                 M3u.Playlist p = M3u.add(app, url, name);
                 ok = p.name;
                 Prefs.of(app).edit().putString(LAST_LIST, p.id).apply();
+                HomeFeeds.forget();
             } catch (IOException | RuntimeException e) {
-                err = e.getMessage();
+                err = PlayNet.clean(e.getMessage());
             }
             final String n = ok, why = err;
             main.post(() -> {
@@ -1044,6 +1154,12 @@ public class PlayHub extends Activity {
     private void openPhone() {
         stopPhone();
         drop = new Drop(this, new Drop.Quiet() {
+            @Override
+            public void onXtream(String server, String user, String pass, String name) {
+                if (phoneDialog != null) phoneDialog.dismiss();
+                addXtream(server, user, pass, name);
+            }
+
             @Override
             public void onLink(String kind, String url, String name) {
                 if (phoneDialog != null) phoneDialog.dismiss();

@@ -1216,4 +1216,22 @@
     <string name="play_is_off">"Play ist aus  ·  Einstellungen, Startbildschirm bringt es zurück"</string>
     <string name="play_setting">Play: Add-ons und Live-TV</string>
     <string name="help_play">Eine Kachel auf dem Startbildschirm mit deinen Stremio-/Nuvio-Add-ons und M3U-Senderlisten. Aus, läuft nichts davon.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_add_xtream">Xtream hinzufügen</string>
+    <string name="play_xtream_server">Server (http://host:port)</string>
+    <string name="play_xtream_user">Benutzer</string>
+    <string name="play_xtream_pass">Passwort</string>
+    <string name="home_tab_live">Live-TV</string>
+    <string name="home_tab_sports">Sport</string>
+    <string name="home_tab_movies">Filme</string>
+    <string name="home_live_tag">LIVE</string>
+    <string name="home_add_channels">Sender hinzufügen</string>
+    <string name="home_add_channels_sub">Eine M3U-Liste oder dein Xtream-Login</string>
+    <string name="home_no_games">Gerade keine Spiele</string>
+    <string name="home_no_games_sub">Deine Sender sind unter Live-TV</string>
+    <string name="home_where_game">Wo es läuft</string>
+    <string name="home_no_channel_for_game">Keiner deiner Sender scheint dieses Spiel zu zeigen. Es läuft auf: %1$s</string>
+    <string name="home_no_channel_no_net">Keiner deiner Sender scheint dieses Spiel zu zeigen.</string>
+    <string name="home_loading_tab">Lädt…</string>
 </resources>

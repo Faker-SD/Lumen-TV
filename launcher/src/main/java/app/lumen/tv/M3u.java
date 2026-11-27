@@ -38,12 +38,31 @@ final class M3u {
     private M3u() { }
 
     static final class Playlist {
+        /** {@code url}: the list's address, or for Xtream the server ("http://host:port"). */
         final String id, name, url;
+        /** "m3u", or "xtream" with its login. */
+        final String kind, user, pass;
 
         Playlist(String id, String name, String url) {
+            this(id, name, url, "m3u", "", "");
+        }
+
+        Playlist(String id, String name, String url, String kind, String user, String pass) {
             this.id = id;
             this.name = name;
             this.url = url;
+            this.kind = kind == null || kind.isEmpty() ? "m3u" : kind;
+            this.user = user == null ? "" : user;
+            this.pass = pass == null ? "" : pass;
+        }
+
+        boolean xtream() {
+            return kind.equals("xtream");
+        }
+
+        /** What a list shows of itself: its address, or for Xtream the server and the user (never the password). */
+        String where() {
+            return xtream() ? "Xtream · " + url + " · " + user : url;
         }
     }
 
@@ -62,7 +81,8 @@ final class M3u {
             JSONArray a = new JSONArray(Prefs.of(c).getString(KEY, "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.optJSONObject(i);
-                if (o != null) out.add(new Playlist(o.optString("id"), o.optString("name"), o.optString("url")));
+                if (o != null) out.add(new Playlist(o.optString("id"), o.optString("name"), o.optString("url"),
+                        o.optString("kind", "m3u"), o.optString("user"), o.optString("pass")));
             }
         } catch (JSONException ignored) {
         }
@@ -73,7 +93,9 @@ final class M3u {
         JSONArray a = new JSONArray();
         for (Playlist p : list) {
             try {
-                a.put(new JSONObject().put("id", p.id).put("name", p.name).put("url", p.url));
+                JSONObject o = new JSONObject().put("id", p.id).put("name", p.name).put("url", p.url).put("kind", p.kind);
+                if (p.xtream()) o.put("user", p.user).put("pass", p.pass);
+                a.put(o);
             } catch (JSONException ignored) {
             }
         }
@@ -107,7 +129,132 @@ final class M3u {
     }
 
     static void refresh(Context c, Playlist p) throws IOException {
-        PlayNet.save(p.url, file(c, p.id), MAX_BYTES);
+        if (p.xtream()) xtreamFetch(c, p);
+        else PlayNet.save(p.url, file(c, p.id), MAX_BYTES);
+    }
+
+    // ---- Xtream Codes ------------------------------------------------------------------------
+
+    /** What a channel's address holds for an Xtream list: the list and the stream, never the login. */
+    static final String XTREAM = "xtream:";
+
+    /** "host:8080", "http://host:8080/", ".../player_api.php?...", ".../get.php?...": the server alone. */
+    static String xtreamServer(String typed) {
+        String s = typed == null ? "" : typed.trim();
+        if (s.isEmpty()) return "";
+        if (!s.matches("(?i)^https?://.*")) s = "http://" + s;
+        int q = s.indexOf('?');
+        if (q >= 0) s = s.substring(0, q);
+        s = s.replaceAll("(?i)/(player_api|get|xmltv)\\.php$", "");
+        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        return s;
+    }
+
+    /** Signs in to check the login, fetches the live channels, and keeps the account as a list. */
+    static Playlist addXtream(Context c, String server, String user, String pass, String name) throws IOException {
+        String base = xtreamServer(server);
+        if (base.isEmpty() || user.trim().isEmpty() || pass.isEmpty()) throw new PlayNet.Failed("server, user and password", 0);
+        String id = Long.toString(System.currentTimeMillis(), 36);
+        String n = name == null || name.trim().isEmpty() ? guessHost(base) : name.trim();
+        Playlist p = new Playlist(id, n, base, "xtream", user.trim(), pass);
+        JSONObject login = xtreamJson(p, null);
+        JSONObject info = login != null ? login.optJSONObject("user_info") : null;
+        if (info == null) throw new PlayNet.Failed("not an Xtream server", 0);
+        if ("0".equals(info.optString("auth"))) throw new PlayNet.Failed("wrong user or password", 0);
+        String status = info.optString("status", "");
+        if (!status.isEmpty() && !status.equalsIgnoreCase("Active")) throw new PlayNet.Failed("account " + status, 0);
+        xtreamFetch(c, p);
+        synchronized (M3u.class) {
+            List<Playlist> list = lists(c);
+            list.add(p);
+            save(c, list);
+        }
+        return p;
+    }
+
+    /** The live channels, by category, written to the list's file as M3U whose addresses are xtream:list:stream. */
+    static void xtreamFetch(Context c, Playlist p) throws IOException {
+        java.util.Map<String, String> cats = new java.util.HashMap<>();
+        JSONArray ca = xtreamArray(p, "get_live_categories");
+        for (int i = 0; ca != null && i < ca.length(); i++) {
+            JSONObject o = ca.optJSONObject(i);
+            if (o != null) cats.put(o.optString("category_id"), o.optString("category_name"));
+        }
+        JSONArray streams = xtreamArray(p, "get_live_streams");
+        if (streams == null || streams.length() == 0) throw new PlayNet.Failed("no channels", 0);
+        StringBuilder b = new StringBuilder("#EXTM3U\n");
+        int n = 0;
+        for (int i = 0; i < streams.length() && n < MAX_CHANNELS; i++) {
+            JSONObject o = streams.optJSONObject(i);
+            if (o == null || o.optString("stream_id").isEmpty()) continue;
+            String nm = o.optString("name", "").replace('\n', ' ').replace(",", " ").trim();
+            String group = cats.containsKey(o.optString("category_id")) ? cats.get(o.optString("category_id")) : "";
+            b.append("#EXTINF:-1 tvg-id=\"").append(attr(o.optString("epg_channel_id"))).append("\" tvg-logo=\"")
+                    .append(attr(o.optString("stream_icon"))).append("\" group-title=\"").append(attr(group)).append("\",")
+                    .append(nm).append('\n').append(XTREAM).append(p.id).append(':').append(o.optString("stream_id")).append('\n');
+            n++;
+        }
+        File f = file(c, p.id), part = new File(f.getPath() + ".part");
+        try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(part), StandardCharsets.UTF_8)) {
+            w.write(b.toString());
+        }
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+        if (!part.renameTo(f)) throw new IOException("couldn't keep the list");
+    }
+
+    /**
+     * A channel's real address, built only now: an Xtream one carries the login, so it is never
+     * kept or shown. Anything else is as it is.
+     */
+    static String resolve(Context c, String url) {
+        if (url == null || !url.startsWith(XTREAM)) return url;
+        return resolve(lists(c), url);
+    }
+
+    /** The same with the lists read once, for many channels at a time. */
+    static String resolve(List<Playlist> lists, String url) {
+        if (url == null || !url.startsWith(XTREAM)) return url;
+        String[] parts = url.substring(XTREAM.length()).split(":", 2);
+        if (parts.length < 2) return url;
+        for (Playlist p : lists) {
+            if (p.id.equals(parts[0]) && p.xtream()) {
+                return p.url + "/live/" + Stremio.enc(p.user) + "/" + Stremio.enc(p.pass) + "/" + parts[1] + ".m3u8";
+            }
+        }
+        return url;
+    }
+
+    private static JSONObject xtreamJson(Playlist p, String action) throws IOException {
+        try {
+            return new JSONObject(PlayNet.text(xtreamApi(p, action), 64 << 20));
+        } catch (JSONException e) {
+            throw new PlayNet.Failed("not an Xtream server", 0);
+        }
+    }
+
+    private static JSONArray xtreamArray(Playlist p, String action) throws IOException {
+        String body = PlayNet.text(xtreamApi(p, action), 96 << 20).trim();
+        try {
+            return body.startsWith("[") ? new JSONArray(body) : new JSONArray();
+        } catch (JSONException e) {
+            throw new PlayNet.Failed("not an Xtream server", 0);
+        }
+    }
+
+    private static String xtreamApi(Playlist p, String action) {
+        return p.url + "/player_api.php?username=" + Stremio.enc(p.user) + "&password=" + Stremio.enc(p.pass)
+                + (action != null ? "&action=" + action : "");
+    }
+
+    private static String attr(String s) {
+        return s == null ? "" : s.replace('"', '\'').replace('\n', ' ');
+    }
+
+    private static String guessHost(String base) {
+        String s = base.replaceFirst("(?i)^https?://", "");
+        int colon = s.indexOf(':');
+        return colon > 0 ? s.substring(0, colon) : s;
     }
 
     static synchronized void remove(Context c, String id) {

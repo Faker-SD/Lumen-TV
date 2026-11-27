@@ -1216,4 +1216,22 @@
     <string name="play_is_off">"Play is off  ·  Settings, Home screen brings it back"</string>
     <string name="play_setting">Play: add-ons and live TV</string>
     <string name="help_play">A tile on home with your Stremio / Nuvio add-ons and your M3U channel lists. Switched off, nothing of it runs.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_add_xtream">Add Xtream</string>
+    <string name="play_xtream_server">Server (http://host:port)</string>
+    <string name="play_xtream_user">User</string>
+    <string name="play_xtream_pass">Password</string>
+    <string name="home_tab_live">Live TV</string>
+    <string name="home_tab_sports">Sports</string>
+    <string name="home_tab_movies">Movies</string>
+    <string name="home_live_tag">LIVE</string>
+    <string name="home_add_channels">Add your channels</string>
+    <string name="home_add_channels_sub">An M3U list or your Xtream login</string>
+    <string name="home_no_games">No games right now</string>
+    <string name="home_no_games_sub">Your channels are in Live TV</string>
+    <string name="home_where_game">Where to watch</string>
+    <string name="home_no_channel_for_game">None of your channels seems to carry this game. It\'s on: %1$s</string>
+    <string name="home_no_channel_no_net">None of your channels seems to carry this game.</string>
+    <string name="home_loading_tab">Loading…</string>
 </resources>

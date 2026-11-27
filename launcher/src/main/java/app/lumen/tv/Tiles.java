@@ -751,6 +751,147 @@ final class Tiles {
         };
     }
 
+    // ---- the home screen's content tabs (HomeFeeds) -----------------------------------------
+
+    /** Text cut to fit {@code max} px, with an ellipsis. */
+    private static String fit(Paint t, String s, float max) {
+        if (s == null) return "";
+        if (t.measureText(s) <= max) return s;
+        int n = t.breakText(s, true, max - t.measureText("…"), null);
+        return s.substring(0, Math.max(0, n)) + "…";
+    }
+
+    private static Paint words(android.graphics.Typeface face, float size, int color) {
+        Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+        t.setTypeface(face);
+        t.setTextSize(size);
+        t.setColor(color);
+        return t;
+    }
+
+    /** A channel: its logo on dark glass (or its name, large, without one), the name and group under it. */
+    static Painter channel(String name, String group, Bitmap logo) {
+        return (c, w, h) -> {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+            p.setShader(new LinearGradient(0, 0, w, h, 0xFF1D2233, 0xFF0C0E15, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            p.setShader(null);
+            float pad = w * 0.07f;
+            if (logo != null && logo.getWidth() > 0) {
+                float boxW = w - pad * 2, boxH = h * 0.5f;
+                float s = Math.min(boxW / logo.getWidth(), boxH / logo.getHeight());
+                float lw = logo.getWidth() * s, lh = logo.getHeight() * s;
+                p.setFilterBitmap(true);
+                c.drawBitmap(logo, null, new RectF((w - lw) / 2f, h * 0.1f + (boxH - lh) / 2f, (w + lw) / 2f, h * 0.1f + (boxH + lh) / 2f), p);
+            } else {
+                Paint big = words(Ui.heavy, h * 0.2f, 0xFFFFFFFF);
+                big.setTextAlign(Paint.Align.CENTER);
+                c.drawText(fit(big, name, w - pad * 2), w / 2f, h * 0.44f, big);
+            }
+            Paint t = words(Ui.semibold, h * 0.1f, 0xFFFFFFFF);
+            c.drawText(fit(t, name, w - pad * 2), pad, h * 0.8f, t);
+            Paint g = words(Ui.medium, h * 0.075f, 0x99FFFFFF);
+            c.drawText(fit(g, group, w - pad * 2), pad, h * 0.92f, g);
+        };
+    }
+
+    private static int team(String hex, int fallback) {
+        try {
+            return hex == null || hex.isEmpty() ? fallback : 0xFF000000 | Integer.parseInt(hex, 16);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    /** A game: the two teams' colours meeting, the league, LIVE (red) or the start time, the teams and the score. */
+    static Painter game(Sports.Game g, String liveWord, String when) {
+        return (c, w, h) -> {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+            int a = Ui.mix(team(g.awayColor, 0xFF2A3350), 0xFF000000, 0.45f), b = Ui.mix(team(g.homeColor, 0xFF3A2440), 0xFF000000, 0.45f);
+            p.setShader(new LinearGradient(0, 0, w, h, a, b, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            p.setShader(new LinearGradient(0, 0, 0, h, 0x33000000, 0xB3000000, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            p.setShader(null);
+            float pad = w * 0.07f;
+            Paint lg = words(Ui.bold, h * 0.08f, 0xCCFFFFFF);
+            lg.setLetterSpacing(0.12f);
+            c.drawText(fit(lg, g.league.toUpperCase(java.util.Locale.ROOT), w * 0.55f), pad, h * 0.17f, lg);
+            if (g.live()) tag(c, liveWord, w, h, 0xFFE5304A);
+            else tag(c, when, w, h, 0x40FFFFFF);
+            boolean scores = !g.state.equals("pre") && !g.homeScore.isEmpty();
+            Paint nm = words(Ui.bold, h * 0.135f, 0xFFFFFFFF);
+            Paint sc = words(Ui.heavy, h * 0.15f, 0xFFFFFFFF);
+            sc.setTextAlign(Paint.Align.RIGHT);
+            float nameMax = w - pad * 2 - (scores ? sc.measureText("888") + pad * 0.5f : 0);
+            String away = g.away.length() > 16 && !g.awayShort.isEmpty() ? g.awayShort : g.away;
+            String home = g.home.length() > 16 && !g.homeShort.isEmpty() ? g.homeShort : g.home;
+            c.drawText(fit(nm, away, nameMax), pad, h * 0.44f, nm);
+            c.drawText(fit(nm, home, nameMax), pad, h * 0.64f, nm);
+            if (scores) {
+                c.drawText(g.awayScore, w - pad, h * 0.445f, sc);
+                c.drawText(g.homeScore, w - pad, h * 0.645f, sc);
+            }
+            Paint ck = words(Ui.medium, h * 0.085f, 0xB3FFFFFF);
+            String foot = g.live() || g.state.equals("post") ? g.clock : (g.networks.isEmpty() ? g.clock : android.text.TextUtils.join(" · ", g.networks));
+            c.drawText(fit(ck, foot, w - pad * 2), pad, h * 0.88f, ck);
+        };
+    }
+
+    /** A film or series: its poster at the left, blurred-looking colour from it behind, the name beside. */
+    static Painter film(String name, String year, Bitmap poster) {
+        return (c, w, h) -> {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+            int tone = poster != null ? Ui.tone(poster, 0xFF1C2030) : 0xFF1C2030;
+            p.setShader(new LinearGradient(0, 0, w, h, Ui.mix(tone, 0xFF000000, 0.35f), Ui.mix(tone, 0xFF000000, 0.8f), Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            p.setShader(null);
+            float pw = 0;
+            if (poster != null && poster.getHeight() > 0) {
+                pw = h * poster.getWidth() / (float) poster.getHeight();
+                pw = Math.min(pw, w * 0.45f);
+                p.setFilterBitmap(true);
+                c.drawBitmap(poster, null, new RectF(0, 0, pw, h), p);
+            }
+            float x = pw + w * 0.06f, max = w - x - w * 0.05f;
+            Paint t = words(Ui.bold, h * 0.12f, 0xFFFFFFFF);
+            // the name over up to three lines
+            String rest = name == null ? "" : name;
+            float y = h * 0.3f;
+            for (int line = 0; line < 3 && !rest.isEmpty(); line++) {
+                int n = t.breakText(rest, true, max, null);
+                if (n < rest.length() && line < 2) {
+                    int sp = rest.lastIndexOf(' ', n);
+                    if (sp > 0) n = sp;
+                }
+                String part = line == 2 ? fit(t, rest, max) : rest.substring(0, n);
+                c.drawText(part.trim(), x, y, t);
+                rest = n < rest.length() ? rest.substring(n).trim() : "";
+                y += h * 0.15f;
+            }
+            if (year != null && !year.isEmpty()) {
+                Paint s = words(Ui.medium, h * 0.085f, 0xB3FFFFFF);
+                c.drawText(fit(s, year, max), x, h * 0.88f, s);
+            }
+        };
+    }
+
+    /** An action at the head of a tab (All channels, Search, Add a list): a mark in a ring, its name and a line under it. */
+    static Painter action(String label, String sub, int color) {
+        return (c, w, h) -> {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+            p.setShader(new LinearGradient(0, 0, w, h, Ui.mix(color, 0xFF000000, 0.55f), 0xFF0A0A10, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            p.setShader(null);
+            float r = h * 0.14f;
+            playMark(c, p, w * 0.09f + r, h * 0.18f + r, r, Math.max(1.5f, h * 0.02f));
+            Paint t = words(Ui.heavy, h * 0.16f, 0xFFFFFFFF);
+            c.drawText(fit(t, label, w * 0.84f), w * 0.09f, h * 0.74f, t);
+            Paint s = words(Ui.semibold, h * 0.08f, 0xB3FFFFFF);
+            c.drawText(fit(s, sub, w * 0.84f), w * 0.09f, h * 0.88f, s);
+        };
+    }
+
     /** A tile's tag at its top right (LIVE, BETA): white capitals on a capsule of {@code fill}. */
     private static void tag(Canvas c, String word, int w, int h, int fill) {
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);

@@ -32,6 +32,12 @@ final class PlayNet {
         }
     }
 
+    /** An error's words as they may be shown: no login from an address in them. */
+    static String clean(String why) {
+        if (why == null) return null;
+        return why.replaceAll("(?i)(password|username)=[^&\\s]*", "$1=…").replaceAll("/(live|movie|series)/[^/\\s]+/[^/\\s]+/", "/$1/…/…/");
+    }
+
     static HttpURLConnection open(String url, Map<String, String> headers) throws IOException {
         String at = url;
         for (int hop = 0; hop < MAX_HOPS; hop++) {

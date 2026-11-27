@@ -1103,7 +1103,10 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             @Override
             public void hold(int k, View tab) {
                 swallow(heldConfirm);
-                categoryMenu(homeTabIds.get(k), tab);
+                String id = homeTabIds.get(k);
+                // Live TV, Sports, Movies: held, their full screen in Play
+                if (HomeFeeds.isTab(id)) openPlay(PlayHub.at(HomeActivity.this, HomeFeeds.MOVIES.equals(id) ? PlayHub.DISCOVER : PlayHub.LIVE), tab);
+                else categoryMenu(id, tab);
             }
         });
         homeTabs.setVisibility(View.GONE);
@@ -2900,6 +2903,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 }
             }
         }
+        // Live TV, Sports, Movies: their tiles instead of apps
+        if (homeTab != null && HomeFeeds.isTab(homeTab)) contentCells(old, tvosTiles, nameMode, calm);
         // the tile in focus is going: focus waits on the page meanwhile, as in leanback's grid, rather
         // than Android handing it to the first view it finds (the sidebar sliding in, the zone changing)
         boolean parked = false;
@@ -2907,7 +2912,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // tiles nothing kept: gone from the page, pooled for category tab switches
         for (Cell c : old.values()) {
             page.removeView(c);
-            if (c.sig != null && (find(c.tag) != null || c.tag.startsWith("folder:") || c.tag.startsWith("input:") || WATCH_TAG.equals(c.tag) || PLAY_TAG.equals(c.tag))) {
+            if (c.sig != null && (find(c.tag) != null || c.tag.startsWith("folder:") || c.tag.startsWith("input:") || WATCH_TAG.equals(c.tag) || PLAY_TAG.equals(c.tag)
+                    || c.tag.startsWith(HomeFeeds.TAG))) {
                 cellPool.put(c.key(), c);
             } else {
                 c.card.release();
@@ -3081,15 +3087,136 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     private void openPlay(View from) {
+        openPlay(new Intent(this, PlayHub.class), from);
+    }
+
+    private void openPlay(Intent intent, View from) {
         if (!Prefs.play(this)) return;
         try {
             Bundle opts = ActivityOptions.makeScaleUpAnimation(from, 0, 0, from.getWidth(), from.getHeight()).toBundle();
-            startActivity(new Intent(this, PlayHub.class), opts);
+            startActivity(intent, opts);
             recede();
         } catch (RuntimeException e) {
             Trouble.caught("opening Play", e);
             hud(R.drawable.ic_info, getString(R.string.couldnt_open_that));
         }
+    }
+
+    /**
+     * The Aura home's tabs: with Play on, All apps then Live TV, Sports and Movies (Play's content
+     * as tiles in the grid); without it, the app categories as before.
+     */
+    private List<AllApps.Tab> homeTabList() {
+        List<AllApps.Tab> cats = allAppsTabs();
+        if (!Prefs.play(this)) return cats;
+        List<AllApps.Tab> out = new ArrayList<>();
+        for (AllApps.Tab t : cats) if (t.id.equals(Categories.ALL)) out.add(t);
+        List<AppRepo.App> none = java.util.Collections.emptyList();
+        out.add(new AllApps.Tab(HomeFeeds.LIVE, getString(R.string.home_tab_live), none));
+        out.add(new AllApps.Tab(HomeFeeds.SPORTS, getString(R.string.home_tab_sports), none));
+        out.add(new AllApps.Tab(HomeFeeds.MOVIES, getString(R.string.home_tab_movies), none));
+        return out;
+    }
+
+    /** A content tab's tiles, from what {@link HomeFeeds} keeps; one "Loading" tile until it's read, and the grid filled again then. */
+    private void contentCells(Map<String, Cell> old, boolean tvosTiles, String nameMode, boolean calm) {
+        final String tab = homeTab;
+        HomeFeeds.Feed feed = HomeFeeds.get(this, tab, (t, f) -> {
+            if (!isDestroyed() && t.equals(homeTab)) {
+                populate(false);
+                if (zone == GRID && !cells.isEmpty()) focusGrid(Math.min(gridAt, cells.size() - 1));
+            }
+        });
+        if (feed == null) {
+            String label = getString(R.string.home_loading_tab);
+            Cell wait = new Cell(this, Tiles.action(label, "", Tiles.PLAY), Tiles.PLAY, label, HomeFeeds.TAG + "loading", TILE_W, TILE_H);
+            wait.card.setGrowRoom(GAP / 2f);
+            wait.card.opaque = true;
+            wait.card.tvos = tvosTiles;
+            wait.setNameMode(nameMode, false);
+            cells.add(wait);
+            return;
+        }
+        Set<String> tags = new HashSet<>();
+        java.text.DateFormat clock = android.text.format.DateFormat.getTimeFormat(this);
+        String liveWord = getString(R.string.home_live_tag);
+        for (HomeFeeds.Item it : feed.items) {
+            final String tag = it.tag();
+            if (!tags.add(tag)) continue;
+            String sig = "feed|" + tvosTiles + "|" + it.title + "|" + it.sub + "|" + feed.at;
+            Cell cell = reuse(old, tag, sig);
+            if (cell == null) {
+                Tiles.Painter painter;
+                int color;
+                if (it.game != null) {
+                    painter = Tiles.game(it.game, liveWord, it.game.startMs > 0 ? clock.format(new java.util.Date(it.game.startMs)) : "");
+                    color = 0xFFE5304A;
+                } else if (it.channel != null) {
+                    painter = Tiles.channel(it.title, it.sub, it.art);
+                    color = 0xFF46D7C8;
+                } else if (it.film != null) {
+                    painter = Tiles.film(it.title, it.sub, it.art);
+                    color = it.art != null ? Ui.tone(it.art, Tiles.PLAY) : Tiles.PLAY;
+                } else {
+                    painter = Tiles.action(it.title, it.sub, Tiles.PLAY);
+                    color = Tiles.PLAY;
+                }
+                cell = new Cell(this, painter, color, it.title, tag, TILE_W, TILE_H);
+                cell.card.setGrowRoom(GAP / 2f);
+                cell.sig = sig;
+                cell.card.opaque = true;
+                behindScreen(old, tag, cell);
+                cell.card.tvos = tvosTiles;
+                final Card card = cell.card;
+                final HomeFeeds.Item item = it;
+                final HomeFeeds.Feed from = feed;
+                cell.card.onClick = () -> openFeedItem(item, from, card);
+                cell.card.onLongClick = it.channel != null ? () -> favouriteFromHome(item) : null;
+            }
+            cell.setNameMode(nameMode, false);
+            cell.card.sway = !calm;
+            cells.add(cell);
+        }
+    }
+
+    /** A content tile chosen: a channel plays (Up and Down then step through all of them), a game finds its channel, a title opens in Play. */
+    private void openFeedItem(HomeFeeds.Item it, HomeFeeds.Feed feed, View from) {
+        if (it.channel != null) {
+            int at = feed.channels.indexOf(it.channel);
+            if (at < 0) {
+                PlayHub.play(this, PlayHub.channelItems(this, java.util.Collections.singletonList(it.channel)), 0);
+            } else {
+                PlayHub.play(this, PlayHub.channelItems(this, feed.channels), at);
+            }
+        } else if (it.game != null) {
+            final List<M3u.Channel> found = Sports.channelsFor(it.game, feed.channels);
+            if (found.isEmpty()) {
+                String nets = android.text.TextUtils.join(", ", it.game.networks);
+                hud(R.drawable.ic_info, nets.isEmpty() ? getString(R.string.home_no_channel_no_net) : getString(R.string.home_no_channel_for_game, nets));
+            } else if (found.size() == 1) {
+                PlayHub.play(this, PlayHub.channelItems(this, found), 0);
+            } else {
+                String[] names = new String[found.size()];
+                for (int i = 0; i < names.length; i++) names[i] = found.get(i).name + (found.get(i).group.isEmpty() ? "" : "   ·   " + found.get(i).group);
+                new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                        .setTitle(getString(R.string.home_where_game) + "  ·  " + it.game.title())
+                        .setItems(names, (d, w) -> PlayHub.play(this, PlayHub.channelItems(this, found), w))
+                        .show();
+            }
+        } else if (it.film != null) {
+            openPlay(PlayHub.film(this, it.film), from);
+        } else if (!it.key.equals("loading")) {
+            openPlay(PlayHub.at(this, it.section), from);
+        }
+    }
+
+    /** OK held on a channel tile: a favourite now (first on Live TV), or no longer. */
+    private void favouriteFromHome(HomeFeeds.Item it) {
+        swallow(heldConfirm);
+        boolean now = M3u.toggleFavourite(this, it.channel.url);
+        HomeFeeds.forget(HomeFeeds.LIVE);
+        hud(R.drawable.ic_star, getString(now ? R.string.play_fav_added : R.string.play_fav_removed));
+        if (HomeFeeds.LIVE.equals(homeTab)) populate(false);
     }
 
     /** How many tiles at the head of the grid keep their place: the live inputs, then Watch. */
@@ -5633,8 +5760,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private final Runnable shelfLoad = () -> {
         final String pkg = shelfWanted;
         if (pkg == null) return;
-        // Play's tile has no cards of its own
-        if (PLAY_TAG.equals(pkg)) {
+        // Play's tile and the content tabs' tiles have no cards of their own
+        if (PLAY_TAG.equals(pkg) || pkg.startsWith(HomeFeeds.TAG)) {
             hideShelf();
             return;
         }
@@ -6049,6 +6176,11 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private void openMenu() {
         if (editing || ccOpen || menu.isOpen() || zone != GRID || cells.isEmpty()) return;
         Cell c = cells.get(gridAt);
+        // a content tab's tile: a channel's one choice is to be a favourite; the rest have no menu
+        if (c.tag.startsWith(HomeFeeds.TAG)) {
+            if (c.card.onLongClick != null) c.card.onLongClick.run();
+            return;
+        }
         if (c.tag.startsWith("input:")) {
             // an input: it can't move (switched-on sources stand first) but it can leave the home screen;
             // not from a kids' profile, where hiding is a grown-up's to do: its one choice gone, no menu opens
@@ -6490,7 +6622,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     /** A tile that isn't an app or a folder: a live input, or Watch. It keeps its place and has no app's menu. */
     private static boolean fixedTile(String tag) {
-        return tag.startsWith("input:") || tag.equals(WATCH_TAG) || tag.equals(PLAY_TAG);
+        return tag.startsWith("input:") || tag.equals(WATCH_TAG) || tag.equals(PLAY_TAG) || tag.startsWith(HomeFeeds.TAG);
     }
 
     private boolean watchOpen() {
@@ -6726,7 +6858,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
      * the tab the grid should show alone, or null for every app (All apps).
      */
     private AllApps.Tab refreshHomeTabs() {
-        List<AllApps.Tab> list = dock ? java.util.Collections.<AllApps.Tab>emptyList() : allAppsTabs();
+        List<AllApps.Tab> list = dock ? java.util.Collections.<AllApps.Tab>emptyList() : homeTabList();
         if (list.size() < 2) {
             homeTabs.setVisibility(View.GONE);
             if (homeTabBar != null) homeTabBar.setVisibility(View.GONE);

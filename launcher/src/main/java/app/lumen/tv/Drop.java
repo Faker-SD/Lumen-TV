@@ -79,6 +79,10 @@ final class Drop {
         default void onLink(String kind, String url, String name) {
         }
 
+        /** An Xtream Codes login sent from the phone's page for Play. */
+        default void onXtream(String server, String user, String pass, String name) {
+        }
+
         /** Too many requests came with the wrong code: the page closed, and a new code is needed. */
         default void onShut() {
         }
@@ -302,25 +306,34 @@ final class Drop {
                     boolean ok = false;
                     try {
                         JSONObject o = new JSONObject(new String(body(in, head, 8192), StandardCharsets.UTF_8));
-                        final String kind = "m3u".equals(o.optString("kind")) ? "m3u" : "addon";
+                        final String kind = "m3u".equals(o.optString("kind")) ? "m3u" : "xtream".equals(o.optString("kind")) ? "xtream" : "addon";
                         final String link = o.optString("url").trim(), name = o.optString("name").trim();
-                        ok = !link.isEmpty() && link.length() < 4000 && !link.contains(" ");
-                        if (ok) main.post(() -> listener.onLink(kind, link, name));
+                        final String user = o.optString("user").trim(), pass = o.optString("pass");
+                        ok = !link.isEmpty() && link.length() < 4000 && !link.contains(" ") && (!kind.equals("xtream") || !user.isEmpty() && !pass.isEmpty());
+                        if (ok && kind.equals("xtream")) main.post(() -> listener.onXtream(link, user, pass, name));
+                        else if (ok) main.post(() -> listener.onLink(kind, link, name));
                     } catch (JSONException ignored) {
                     }
                     send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
                 } else {
                     send(s, 200, "text/html; charset=utf-8", page("Add to Play", "Paste the address of a Stremio / Nuvio add-on (it ends in manifest.json) or of an M3U list, and send it to the TV.",
                             "<div style=\"display:flex;gap:10px;margin-bottom:12px\"><label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"addon\" checked> Add-on</label>"
-                                    + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"m3u\"> M3U list</label></div>"
+                                    + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"m3u\"> M3U list</label>"
+                                    + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"xtream\"> Xtream</label></div>"
                                     + "<textarea id=\"u\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" placeholder=\"https://…\" style=\"width:100%;box-sizing:border-box;min-height:96px;padding:14px 16px;border-radius:18px;"
                                     + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px/1.4 ui-monospace,Menlo,monospace;word-break:break-all\"></textarea>"
+                                    + "<div id=\"x\" style=\"display:none\"><input id=\"xu\" placeholder=\"Xtream user\" autocapitalize=\"off\" style=\"width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
+                                    + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\">"
+                                    + "<input id=\"xp\" type=\"password\" placeholder=\"Xtream password\" style=\"width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
+                                    + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\"></div>"
                                     + "<input id=\"n\" placeholder=\"Name (optional, for a list)\" style=\"width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
                                     + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\">"
                                     + "<button class=\"b\" id=\"b\" style=\"border:0\">Send to the TV</button>",
-                            "b.onclick=async()=>{const v=u.value.trim();if(!v){s.textContent='Paste an address first.';return}"
-                                    + "const kind=document.querySelector('input[name=k]:checked').value;s.textContent='Sending…';"
-                                    + "try{const r=await fetch('link',{method:'POST',headers:{'X-Aura':'1'},body:JSON.stringify({kind:kind,url:v,name:n.value.trim()})});"
+                            "document.querySelectorAll('input[name=k]').forEach(r=>r.onchange=()=>{const xt=document.querySelector('input[name=k]:checked').value=='xtream';"
+                                    + "x.style.display=xt?'block':'none';u.placeholder=xt?'Server, like http://host:8080':'https://…'});"
+                                    + "b.onclick=async()=>{const v=u.value.trim();if(!v){s.textContent='Paste an address first.';return}"
+                                    + "const kind=document.querySelector('input[name=k]:checked').value;if(kind=='xtream'&&(!xu.value.trim()||!xp.value)){s.textContent='The user and password too.';return}s.textContent='Sending…';"
+                                    + "try{const r=await fetch('link',{method:'POST',headers:{'X-Aura':'1'},body:JSON.stringify({kind:kind,url:v,name:n.value.trim(),user:xu.value.trim(),pass:xp.value})});"
                                     + "const j=await r.json();s.textContent=j.ok?'Sent. Look at the TV.':'That is not an address.'}catch(e){s.textContent='Could not reach the TV. Same Wi-Fi?'}}"));
                 }
             } else if (rest.equals("/pair")) {

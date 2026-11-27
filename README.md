@@ -4,6 +4,21 @@ Un launcher tranquilo para Android TV, Google TV y Fire TV, con **add-ons de Str
 
 Basado en [Aura](https://github.com/cookedzera/aura-tv) (MIT). Todo lo de Aura sigue ahí: mosaicos de cristal sobre fotos que siguen al sol, Control Center, perfiles, salvapantallas, bloqueo de anuncios, envío desde el teléfono.
 
+## Pestañas del inicio
+
+Arriba del inicio: **All apps · Live TV · Sports · Movies**.
+
+| Pestaña | Qué muestra |
+|---|---|
+| **All apps** | Tus apps, como siempre. |
+| **Live TV** | Tus canales (lista M3U o cuenta **Xtream**) como mosaicos: favoritos primero y luego el resto. *Todos los canales* abre la guía por grupos. Mantén OK sobre un canal para hacerlo favorito. Mientras ves uno, Arriba/Abajo cambian de canal. |
+| **Sports** | Los partidos de hoy (NFL, NBA, MLB, NHL, Liga MX, MLS, Premier, LaLiga, Champions…) del marcador público de ESPN, los que están en juego con **LIVE** y el marcador. Al elegir uno, Lumen busca en tu lista el canal que lo pasa. Debajo, tus canales de deportes. |
+| **Movies** | Pósters de los catálogos de tus add-ons de Stremio/Nuvio, y *Buscar*. Un póster abre su ficha y sus fuentes. |
+
+Mantener OK sobre Live TV, Sports o Movies abre su pantalla completa. Para volver a las pestañas de categorías de apps (Música, Juegos…), apaga *Ajustes → Pantalla de inicio → Play*.
+
+**Xtream:** en *Add-ons → Listas*, *Añadir Xtream* pide servidor, usuario y contraseña (también desde el teléfono con el código QR). La contraseña se guarda solo en la TV; las direcciones de los canales, que la llevan dentro, se arman al momento de reproducir y nunca se guardan ni se muestran.
+
 ## Lo nuevo: Play
 
 Un mosaico **Play** en el inicio (justo después de *Watch*) abre una pantalla con cuatro secciones:

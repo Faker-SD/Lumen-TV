@@ -1216,4 +1216,22 @@
     <string name="play_is_off">"Play está desligado  ·  Configurações, Tela inicial traz de volta"</string>
     <string name="play_setting">Play: add-ons e TV ao vivo</string>
     <string name="help_play">Um bloco no início com seus add-ons do Stremio / Nuvio e suas listas de canais M3U. Desligado, nada dele roda.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_add_xtream">Adicionar Xtream</string>
+    <string name="play_xtream_server">Servidor (http://host:porta)</string>
+    <string name="play_xtream_user">Usuário</string>
+    <string name="play_xtream_pass">Senha</string>
+    <string name="home_tab_live">TV ao vivo</string>
+    <string name="home_tab_sports">Esportes</string>
+    <string name="home_tab_movies">Filmes</string>
+    <string name="home_live_tag">AO VIVO</string>
+    <string name="home_add_channels">Adicione seus canais</string>
+    <string name="home_add_channels_sub">Uma lista M3U ou sua conta Xtream</string>
+    <string name="home_no_games">Nenhum jogo agora</string>
+    <string name="home_no_games_sub">Seus canais estão em TV ao vivo</string>
+    <string name="home_where_game">Onde assistir</string>
+    <string name="home_no_channel_for_game">Nenhum dos seus canais parece passar este jogo. Passa em: %1$s</string>
+    <string name="home_no_channel_no_net">Nenhum dos seus canais parece passar este jogo.</string>
+    <string name="home_loading_tab">Carregando…</string>
 </resources>

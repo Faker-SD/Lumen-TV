@@ -1216,4 +1216,22 @@
     <string name="play_is_off">"Play está apagado  ·  Ajustes, Pantalla de inicio lo recupera"</string>
     <string name="play_setting">Play: add-ons y TV en vivo</string>
     <string name="help_play">Un mosaico en el inicio con tus add-ons de Stremio / Nuvio y tus listas de canales M3U. Apagado, no se ejecuta nada.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_add_xtream">Añadir Xtream</string>
+    <string name="play_xtream_server">Servidor (http://host:puerto)</string>
+    <string name="play_xtream_user">Usuario</string>
+    <string name="play_xtream_pass">Contraseña</string>
+    <string name="home_tab_live">Live TV</string>
+    <string name="home_tab_sports">Sports</string>
+    <string name="home_tab_movies">Movies</string>
+    <string name="home_live_tag">LIVE</string>
+    <string name="home_add_channels">Añade tus canales</string>
+    <string name="home_add_channels_sub">Una lista M3U o tu cuenta Xtream</string>
+    <string name="home_no_games">No hay partidos ahora</string>
+    <string name="home_no_games_sub">Tus canales están en Live TV</string>
+    <string name="home_where_game">Dónde verlo</string>
+    <string name="home_no_channel_for_game">Ninguno de tus canales parece pasar este partido. Lo pasan: %1$s</string>
+    <string name="home_no_channel_no_net">Ninguno de tus canales parece pasar este partido.</string>
+    <string name="home_loading_tab">Cargando…</string>
 </resources>
