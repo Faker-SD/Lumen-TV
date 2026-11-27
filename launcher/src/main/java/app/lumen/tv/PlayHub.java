@@ -651,11 +651,21 @@ public class PlayHub extends Activity {
     }
 
     /** Channels as the player takes them: Xtream addresses built now, with the login, and never kept. */
-    static List<PlayVideo.Item> channelItems(Context c, List<M3u.Channel> chans) {
-        List<PlayVideo.Item> items = new ArrayList<>();
-        List<M3u.Playlist> lists = M3u.lists(c);
-        for (M3u.Channel ch : chans) items.add(new PlayVideo.Item(ch.name, M3u.resolve(lists, ch.url), ch.logo, ch.group, true, ch.headers));
-        return items;
+    static List<PlayVideo.Item> channelItems(Context c, final List<M3u.Channel> chans) {
+        final List<M3u.Playlist> lists = M3u.lists(c);
+        // made as the player reaches each one: a list of 100,000 channels costs nothing up front
+        return new java.util.AbstractList<PlayVideo.Item>() {
+            @Override
+            public PlayVideo.Item get(int i) {
+                M3u.Channel ch = chans.get(i);
+                return new PlayVideo.Item(ch.name, M3u.resolve(lists, ch.url), ch.logo, ch.group, true, ch.headers);
+            }
+
+            @Override
+            public int size() {
+                return chans.size();
+            }
+        };
     }
 
     private static void external(Activity a, PlayVideo.Item it) {

@@ -77,6 +77,8 @@ final class M3u {
          */
         Map<String, String> headers = NO_HEADERS;
         int number;
+        /** Its name, words and group as Sports matches them; made the first time they're needed. */
+        volatile String[] matchNames;
 
         void header(String k, String v) {
             if (headers == NO_HEADERS) headers = new LinkedHashMap<>();

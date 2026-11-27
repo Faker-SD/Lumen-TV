@@ -5,7 +5,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -251,25 +250,78 @@ final class Sports {
     }
 
     /** Lower case, no accents, letters and digits only, single spaces. */
+    /**
+     * One pass over the characters, no regular expressions: called for every channel of a list
+     * that can hold 100,000 (a regex per call there kept the remote waiting past Android's limit).
+     * Accented Latin letters lose their accent; anything else not a letter or digit is a space.
+     */
     static String norm(String s) {
-        if (s == null) return "";
-        String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-        n = n.toLowerCase(Locale.ROOT).replace('+', ' ');
-        n = n.replaceAll("[^a-z0-9]+", " ").trim();
-        return n;
+        if (s == null || s.isEmpty()) return "";
+        StringBuilder b = new StringBuilder(s.length());
+        boolean space = true;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= 'A' && c <= 'Z') c = (char) (c + 32);
+            else if (c >= 0xC0) c = plain(c);
+            if (c >= 'a' && c <= 'z' || c >= '0' && c <= '9') {
+                b.append(c);
+                space = false;
+            } else if (!space) {
+                b.append(' ');
+                space = true;
+            }
+        }
+        int n = b.length();
+        if (n > 0 && b.charAt(n - 1) == ' ') b.setLength(n - 1);
+        return b.toString();
     }
+
+    private static final String ACCENTED = "àáâãäåāăąçćčďèéêëēęěìíîïīñńňòóôõöøōŕřśšťùúûüūůýÿźżž";
+    private static final String PLAIN = "aaaaaaaaacccdeeeeeeeiiiiinnnooooooorrsstuuuuuuyyzzz";
+
+    private static char plain(char c) {
+        char l = Character.toLowerCase(c);
+        int k = ACCENTED.indexOf(l);
+        if (k >= 0) return PLAIN.charAt(k);
+        if (l == 'ß') return 's';
+        return l >= 'a' && l <= 'z' ? l : ' ';
+    }
+
+    private static final java.util.Set<String> REGIONS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "us", "usa", "mx", "es", "latam", "lat", "ca", "uk", "ar", "co", "cl"));
+    private static final java.util.Set<String> TAGS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "hd", "fhd", "uhd", "sd", "4k", "hevc", "h265", "backup", "east", "720p", "1080p", "60fps", "vip"));
 
     /** A channel name without the tags lists add: "US: ESPN FHD" → "espn". */
     static String channelWords(String name) {
-        String n = norm(name);
-        n = n.replaceAll("^(us|usa|mx|es|latam|lat|ca|uk|ar|co|cl)\\s+", "");
-        n = n.replaceAll("\\b(hd|fhd|uhd|sd|4k|hevc|h265|backup|east|720p|1080p|60fps|vip)\\b", " ");
-        return n.replaceAll("\\s+", " ").trim();
+        String[] w = norm(name).split(" ");
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < w.length; i++) {
+            if (w[i].isEmpty() || i == 0 && w.length > 1 && REGIONS.contains(w[i]) || TAGS.contains(w[i])) continue;
+            if (b.length() > 0) b.append(' ');
+            b.append(w[i]);
+        }
+        return b.toString();
     }
 
+    /** A channel's names as matching reads them, worked out once per channel and kept on it. */
+    private static String[] names(M3u.Channel c) {
+        String[] n = c.matchNames;
+        if (n == null) {
+            n = new String[]{norm(c.name), channelWords(c.name), norm(c.group)};
+            c.matchNames = n;
+        }
+        return n;
+    }
+
+    /** {@code needle} as whole words in {@code hay} (both normalized). */
     private static boolean words(String hay, String needle) {
-        if (needle.isEmpty()) return false;
-        return (" " + hay + " ").contains(" " + needle + " ");
+        if (needle.isEmpty() || hay.length() < needle.length()) return false;
+        for (int at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + 1)) {
+            int end = at + needle.length();
+            if ((at == 0 || hay.charAt(at - 1) == ' ') && (end == hay.length() || hay.charAt(end) == ' ')) return true;
+        }
+        return false;
     }
 
     /**
@@ -287,11 +339,12 @@ final class Sports {
         String home = teamWord(g.home), away = teamWord(g.away), league = norm(g.league);
         final Map<M3u.Channel, Integer> score = new HashMap<>();
         for (M3u.Channel c : all) {
-            String cw = channelWords(c.name), full = norm(c.name);
+            String[] nm = names(c);
+            String full = nm[0], cw = nm[1];
             int s = 0;
             boolean h = !home.isEmpty() && words(full, home), a = !away.isEmpty() && words(full, away);
             if (h && a) s += 10;
-            else if ((h || a) && (words(full, league) || words(norm(c.group), league))) s += 6;
+            else if ((h || a) && (words(full, league) || words(nm[2], league))) s += 6;
             for (String n : nets) {
                 if (cw.equals(n)) {
                     s += 5;
@@ -342,7 +395,8 @@ final class Sports {
     static List<M3u.Channel> sportsChannels(List<M3u.Channel> all, int max) {
         List<M3u.Channel> out = new ArrayList<>();
         for (M3u.Channel c : all) {
-            String g = norm(c.group), n = norm(c.name);
+            String[] nm = names(c);
+            String g = nm[2], n = nm[0];
             for (String w : SPORT_WORDS) {
                 if (words(g, w) || words(n, w)) {
                     out.add(c);

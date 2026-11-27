@@ -3199,24 +3199,36 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 PlayHub.play(this, PlayHub.channelItems(this, feed.channels), at);
             }
         } else if (it.game != null) {
-            final List<M3u.Channel> found = Sports.channelsFor(it.game, feed.channels);
-            if (found.isEmpty()) {
-                String nets = android.text.TextUtils.join(", ", it.game.networks);
-                hud(R.drawable.ic_info, nets.isEmpty() ? getString(R.string.home_no_channel_no_net) : getString(R.string.home_no_channel_for_game, nets));
-            } else if (found.size() == 1) {
-                PlayHub.play(this, PlayHub.channelItems(this, found), 0);
-            } else {
-                String[] names = new String[found.size()];
-                for (int i = 0; i < names.length; i++) names[i] = found.get(i).name + (found.get(i).group.isEmpty() ? "" : "   ·   " + found.get(i).group);
-                new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                        .setTitle(getString(R.string.home_where_game) + "  ·  " + it.game.title())
-                        .setItems(names, (d, w) -> PlayHub.play(this, PlayHub.channelItems(this, found), w))
-                        .show();
-            }
+            // the list can be long: searched behind the screen, the remote free meanwhile
+            hud(R.drawable.ic_search, getString(R.string.home_finding_channel));
+            final Sports.Game game = it.game;
+            worker.execute(() -> {
+                final List<M3u.Channel> found = Sports.channelsFor(game, feed.channels);
+                runOnUiThread(() -> {
+                    if (!isDestroyed()) showGameChannels(game, found);
+                });
+            });
         } else if (it.film != null) {
             openPlay(PlayHub.film(this, it.film), from);
         } else if (!it.key.equals("loading")) {
             openPlay(PlayHub.at(this, it.section), from);
+        }
+    }
+
+    /** What the search for a game's channel found: nothing (and where it's on), one (it plays), or several to choose from. */
+    private void showGameChannels(Sports.Game game, List<M3u.Channel> found) {
+        if (found.isEmpty()) {
+            String nets = android.text.TextUtils.join(", ", game.networks);
+            hud(R.drawable.ic_info, nets.isEmpty() ? getString(R.string.home_no_channel_no_net) : getString(R.string.home_no_channel_for_game, nets));
+        } else if (found.size() == 1) {
+            PlayHub.play(this, PlayHub.channelItems(this, found), 0);
+        } else {
+            String[] names = new String[found.size()];
+            for (int i = 0; i < names.length; i++) names[i] = found.get(i).name + (found.get(i).group.isEmpty() ? "" : "   ·   " + found.get(i).group);
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                    .setTitle(getString(R.string.home_where_game) + "  ·  " + game.title())
+                    .setItems(names, (d, w) -> PlayHub.play(this, PlayHub.channelItems(this, found), w))
+                    .show();
         }
     }
 
