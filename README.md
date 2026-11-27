@@ -34,7 +34,7 @@ Un mosaico **Play** en el inicio (justo después de *Watch*) abre una pantalla c
 
 Abrir un título muestra su ficha (temporadas y episodios en las series) y luego **todas las fuentes** que encontraron tus add-ons:
 
-- **Enlaces directos** (HLS, MP4, los de add-ons con debrid): se reproducen en el reproductor integrado o en otra app (VLC, MX Player, Just Player). Se elige en *Add-ons → Reproductor*.
+- **Enlaces directos** (HLS, DASH, TS, MP4, MKV, los de add-ons con debrid): se reproducen en el reproductor integrado, ExoPlayer (Media3, el de Nuvio), o en otra app (VLC, MX Player, Just Player). Se elige en *Add-ons → Reproductor*. Como en Vesper, si la imagen se queda quieta 12 segundos o se cae la conexión, se reconecta solo.
 - **Torrents**: se abren en Stremio o en una app de torrents (Play no descarga torrents por sí mismo).
 - **YouTube / enlaces web**: se abren en su app.
 - Si tienes **Stremio** o **Nuvio** instalados, la ficha ofrece abrirlos.
