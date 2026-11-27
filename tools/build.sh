@@ -78,3 +78,15 @@ fi
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass "pass:$KS_PASS" --key-pass "pass:$K_PASS" \
     --out "$APK" "$OUT/aligned.apk"
 echo "Built $APK ($(du -k "$APK" | cut -f1) KB)"
+
+# what was built, checked: signed, and the player and its parts inside it
+"$BT/apksigner" verify "$APK"
+unzip -l "$APK" | grep -E ' classes[0-9]*\.dex$'
+CLASSES="$OUT/dexclasses.txt"
+: > "$CLASSES"
+for d in "$OUT"/dex/classes*.dex; do "$BT/dexdump" "$d" 2>/dev/null | sed -n "s/^  Class descriptor  : 'L\(.*\);'/\1/p" >> "$CLASSES"; done
+for c in "$(echo "$PKG" | tr . /)/PlayVideo" androidx/media3/exoplayer/ExoPlayerImpl androidx/media3/exoplayer/hls/HlsMediaSource \
+    androidx/media3/extractor/ts/TsExtractor androidx/media3/exoplayer/R androidx/core/R com/google/common/collect/ImmutableList; do
+    grep -qx "$c" "$CLASSES" || { echo "Missing from the APK: $c"; exit 1; }
+done
+echo "Checked: $(wc -l < "$CLASSES") classes, the player and its parts present"
