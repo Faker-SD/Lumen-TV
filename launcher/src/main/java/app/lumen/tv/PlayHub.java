@@ -914,6 +914,8 @@ public class PlayHub extends Activity {
         actions.addView(button(getString(R.string.play_add_addon), true, () -> askUrl(true)));
         actions.addView(button(getString(R.string.play_from_phone), false, this::openPhone));
         col.addView(actions, lp(-1, -2, 0, 0, 0, 18));
+        // a Vesper account: its lists and a profile's add-ons, brought in at once
+        col.addView(listRow(getString(R.string.play_vesper_import), getString(R.string.play_vesper_import_sub), "", this::askVesper), lp(-1, -2, 0, 0, 0, 12));
         final LinearLayout addonList = new LinearLayout(this);
         addonList.setOrientation(LinearLayout.VERTICAL);
         col.addView(addonList, lp(-1, -2, 0, 0, 0, 0));
@@ -1047,6 +1049,90 @@ public class PlayHub extends Activity {
         url.requestFocus();
     }
 
+    /** A Vesper account's email and password, typed with the TV's keyboard (or sent from the phone). */
+    private void askVesper() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
+        TextView why = new TextView(this);
+        why.setText(R.string.play_vesper_body);
+        why.setPadding(0, 0, 0, Ui.dp(8));
+        box.addView(why);
+        EditText email = new EditText(this);
+        email.setHint(R.string.play_vesper_email);
+        email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        email.setSingleLine(true);
+        box.addView(email);
+        EditText pass = new EditText(this);
+        pass.setHint(R.string.play_xtream_pass);
+        pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        pass.setSingleLine(true);
+        box.addView(pass);
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.play_vesper_import)
+                .setView(box)
+                .setPositiveButton(R.string.play_vesper_go, (d, w) -> importVesper(email.getText().toString(), pass.getText().toString()))
+                .setNeutralButton(R.string.play_from_phone, (d, w) -> openPhone())
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+        email.requestFocus();
+    }
+
+    /** Signs in to Vesper, then (asking which profile when there are several) adds its lists and add-ons here. */
+    private void importVesper(String email, String pass) {
+        if (email.trim().isEmpty() || pass.isEmpty()) return;
+        toast(getString(R.string.play_vesper_signing_in));
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            VesperAccount.Copy copy = null;
+            String err = null;
+            try {
+                copy = VesperAccount.fetch(email, pass);
+            } catch (IOException | RuntimeException e) {
+                err = PlayNet.clean(e.getMessage());
+            }
+            final VesperAccount.Copy got = copy;
+            final String why = err;
+            main.post(() -> {
+                if (isDestroyed()) return;
+                if (got == null) {
+                    toast(getString(R.string.play_vesper_failed, why));
+                    return;
+                }
+                final List<VesperAccount.Profile> withAddons = new ArrayList<>();
+                for (VesperAccount.Profile p : got.profiles) if (!p.addons.isEmpty()) withAddons.add(p);
+                if (withAddons.size() > 1) {
+                    String[] names = new String[withAddons.size()];
+                    for (int i = 0; i < names.length; i++) names[i] = withAddons.get(i).name + "   ·   " + getString(R.string.play_n_addons, withAddons.get(i).addons.size());
+                    new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(R.string.play_vesper_which)
+                            .setItems(names, (d, w) -> bringIn(got, withAddons.get(w)))
+                            .setNegativeButton(R.string.play_cancel, null)
+                            .show();
+                } else {
+                    bringIn(got, withAddons.isEmpty() ? null : withAddons.get(0));
+                }
+            });
+        });
+    }
+
+    private void bringIn(VesperAccount.Copy copy, VesperAccount.Profile profile) {
+        toast(getString(R.string.play_adding));
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            VesperAccount.Result r = VesperAccount.bringIn(app, copy, profile);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                        .setTitle(R.string.play_vesper_done)
+                        .setMessage(getString(R.string.play_vesper_result, r.addons, r.lists, r.skipped, r.failed))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+                refreshSection();
+            });
+        });
+    }
+
     /** An Xtream Codes account: server, user and password, typed with the TV's keyboard. */
     private void askXtream() {
         LinearLayout box = new LinearLayout(this);
@@ -1154,6 +1240,12 @@ public class PlayHub extends Activity {
     private void openPhone() {
         stopPhone();
         drop = new Drop(this, new Drop.Quiet() {
+            @Override
+            public void onVesper(String email, String pass) {
+                if (phoneDialog != null) phoneDialog.dismiss();
+                importVesper(email, pass);
+            }
+
             @Override
             public void onXtream(String server, String user, String pass, String name) {
                 if (phoneDialog != null) phoneDialog.dismiss();

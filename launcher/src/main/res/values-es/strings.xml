@@ -1234,4 +1234,17 @@
     <string name="home_no_channel_for_game">Ninguno de tus canales parece pasar este partido. Lo pasan: %1$s</string>
     <string name="home_no_channel_no_net">Ninguno de tus canales parece pasar este partido.</string>
     <string name="home_loading_tab">Cargando…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_vesper_import">Importar desde Vesper</string>
+    <string name="play_vesper_import_sub">Inicia sesión con tu cuenta de Vesper: tus listas de TV en vivo (M3U, Xtream) y los add-ons de un perfil llegan aquí</string>
+    <string name="play_vesper_body">Lumen lee tu cuenta de Vesper una vez y añade lo que aún no tiene. Tu contraseña de Vesper no se guarda.</string>
+    <string name="play_vesper_email">Correo</string>
+    <string name="play_vesper_go">Importar</string>
+    <string name="play_vesper_signing_in">Iniciando sesión en Vesper…</string>
+    <string name="play_vesper_failed">No se pudo importar: %1$s</string>
+    <string name="play_vesper_which">¿Los add-ons de qué perfil?</string>
+    <string name="play_n_addons">%1$d add-ons</string>
+    <string name="play_vesper_done">Desde Vesper</string>
+    <string name="play_vesper_result">Se añadieron %1$d add-ons y %2$d listas de canales. %3$d ya estaban o no son algo que Lumen lea; %4$d no respondieron.</string>
 </resources>

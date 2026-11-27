@@ -17,6 +17,8 @@ Arriba del inicio: **All apps · Live TV · Sports · Movies**.
 
 Mantener OK sobre Live TV, Sports o Movies abre su pantalla completa. Para volver a las pestañas de categorías de apps (Música, Juegos…), apaga *Ajustes → Pantalla de inicio → Play*.
 
+**Desde Vesper:** en *Add-ons*, *Importar desde Vesper* inicia sesión con tu cuenta de Vesper (en la TV o desde el teléfono con el código QR) y trae tus listas de TV en vivo (M3U y Xtream) y los add-ons del perfil que elijas. Lee la cuenta una sola vez, no escribe nada en ella y no guarda tu contraseña de Vesper. Las cuentas de Nuvio no se pueden leer: su servidor no es público.
+
 **Xtream:** en *Add-ons → Listas*, *Añadir Xtream* pide servidor, usuario y contraseña (también desde el teléfono con el código QR). La contraseña se guarda solo en la TV; las direcciones de los canales, que la llevan dentro, se arman al momento de reproducir y nunca se guardan ni se muestran.
 
 ## Lo nuevo: Play

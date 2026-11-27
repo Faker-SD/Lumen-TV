@@ -1234,4 +1234,17 @@
     <string name="home_no_channel_for_game">None of your channels seems to carry this game. It\'s on: %1$s</string>
     <string name="home_no_channel_no_net">None of your channels seems to carry this game.</string>
     <string name="home_loading_tab">Loading…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_vesper_import">Bring in from Vesper</string>
+    <string name="play_vesper_import_sub">Sign in with your Vesper account: your Live TV lists (M3U, Xtream) and a profile\'s add-ons come here</string>
+    <string name="play_vesper_body">Lumen reads your Vesper account once and adds what it doesn\'t have yet. Your Vesper password isn\'t kept.</string>
+    <string name="play_vesper_email">Email</string>
+    <string name="play_vesper_go">Bring in</string>
+    <string name="play_vesper_signing_in">Signing in to Vesper…</string>
+    <string name="play_vesper_failed">Couldn\'t bring it in: %1$s</string>
+    <string name="play_vesper_which">Whose add-ons?</string>
+    <string name="play_n_addons">%1$d add-ons</string>
+    <string name="play_vesper_done">From Vesper</string>
+    <string name="play_vesper_result">Added %1$d add-ons and %2$d channel lists. %3$d were already here or aren\'t something Lumen reads; %4$d didn\'t answer.</string>
 </resources>
