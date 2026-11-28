@@ -1092,7 +1092,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         shelf = new TopShelf(this);
         page.addView(shelf, frame(Ui.dp(WIDGET_ROW), Ui.dp(WIDGET_H), Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(WIDGET_Y), 0, 0));
         gridLabel = Ui.caps(this, 7.5f, 0xB3FFFFFF, 0.26f);
-        page.addView(gridLabel, frame(WRAP, WRAP, Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(GRID_Y - 28), 0, 0));
+        page.addView(gridLabel, frame(WRAP, WRAP, Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(gridY() - 28), 0, 0));
         // Aura's sticky header scrim & soft bottom horizon feather (tiles scroll beneath the docked categories)
         stickyTopScrim = new Shade(this, new int[]{0xCC07090E, 0x8007090E, 0x0007090E});
         stickyTopScrim.setAlpha(0f);
@@ -2079,6 +2079,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         int now = !dock && widgets.isEmpty() ? WIDGET_H + 14 : 0;
         if (now == lift) return;
         lift = now;
+        // still being built (the first layout, before the grid and the shelf exist): they're placed with it as made
+        if (shelf == null) return;
         if (gridLabel != null) {
             FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) gridLabel.getLayoutParams();
             l.topMargin = Ui.dp(gridY() - 28);
