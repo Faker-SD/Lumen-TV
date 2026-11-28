@@ -167,14 +167,21 @@ final class GamePage {
             for (String x : g.awayGoals) all.add(new String[]{x, aw});
             for (String x : g.homeGoals) all.add(new String[]{x, ho});
             java.util.Collections.sort(all, (p, q) -> minute(p[0]) - minute(q[0]));
-            TextView t = Ui.text(hub, 10.5f, Ui.medium, PlayHub.SOFT);
-            t.setGravity(Gravity.CENTER_HORIZONTAL);
-            t.setMaxLines(5);
-            t.setEllipsize(TextUtils.TruncateAt.END);
-            StringBuilder sb = new StringBuilder();
-            for (String[] x : all) sb.append(sb.length() > 0 ? "\n" : "").append("⚽ ").append(x[0]).append("  ·  ").append(x[1]);
-            t.setText(sb);
-            col.addView(t, PlayHub.lp(-1, -2, 0, 2, 0, 4));
+            // a line each, one under the other, centred under the score
+            LinearLayout list = new LinearLayout(hub);
+            list.setOrientation(LinearLayout.VERTICAL);
+            list.setGravity(Gravity.CENTER_HORIZONTAL);
+            int shown = Math.min(all.size(), 4);
+            for (int i = 0; i < shown; i++) {
+                String[] x = all.get(i);
+                TextView t = Ui.text(hub, 10.5f, Ui.medium, PlayHub.SOFT);
+                t.setSingleLine(true);
+                t.setEllipsize(TextUtils.TruncateAt.END);
+                t.setGravity(Gravity.CENTER_HORIZONTAL);
+                t.setText("⚽  " + x[0] + "  ·  " + x[1] + (i == shown - 1 && all.size() > shown ? "   +" + (all.size() - shown) : ""));
+                list.addView(t, new LinearLayout.LayoutParams(-1, -2));
+            }
+            col.addView(list, PlayHub.lp(-1, -2, 0, 2, 0, 2));
         }
         if (!g.networks.isEmpty()) {
             TextView nets = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
@@ -195,7 +202,8 @@ final class GamePage {
         LinearLayout t = new LinearLayout(hub);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
-        t.addView(badge(logo), new LinearLayout.LayoutParams(Ui.dp(62), Ui.dp(62)));
+        int bs = Ui.dp(g.awayGoals.isEmpty() && g.homeGoals.isEmpty() ? 62 : 44);
+        t.addView(badge(logo), new LinearLayout.LayoutParams(bs, bs));
         TextView n = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
         n.setGravity(Gravity.CENTER);
         n.setMaxLines(2);
@@ -421,12 +429,30 @@ final class GamePage {
                     // no picture: why, as Vesper says it (the account's connections all in use, most often)
                     String why = Why.words(hub, e);
                     if (Why.code(e) == 403 || Why.code(e) == 401) PlayVideo.liveAgent++;
+                    // the other ending (.ts / .m3u8), once
+                    if (!flipped && PlayVideo.otherExt(hub, it.url)) {
+                        flipped = true;
+                        M3u.Channel again = previewing;
+                        previewing = null;
+                        preview(again, order);
+                        return;
+                    }
                     state.setText(why != null ? why : hub.getString(R.string.game_preview_failed));
                 }
             });
             p.setMediaSource(PlayVideo.source(app, it));
             p.prepare();
             p.setPlayWhenReady(true);
+            // no picture after a while: the other ending, once
+            box.postDelayed(() -> {
+                if (pv != p || flipped || p.getPlaybackState() == androidx.media3.common.Player.STATE_READY) return;
+                if (PlayVideo.otherExt(hub, it.url)) {
+                    flipped = true;
+                    M3u.Channel again = previewing;
+                    previewing = null;
+                    preview(again, order);
+                }
+            }, 9_000);
         } catch (RuntimeException | LinkageError e) {
             spin.setVisibility(View.GONE);
             state.setVisibility(View.VISIBLE);
@@ -450,6 +476,9 @@ final class GamePage {
         stopPreview();
         PlayHub.playOptions(hub.act, items, at);
     }
+
+    /** The other ending tried already on this page. */
+    private boolean flipped;
 
     private void stopPreview() {
         previewing = null;

@@ -323,6 +323,30 @@ public class PlayVideo extends Activity {
         findNext();
     }
 
+    /**
+     * An Xtream live channel's ending, .ts or .m3u8: servers differ in which they serve (some have
+     * HLS off for the account, others won't stream TS to every player). The one that last showing a
+     * picture is kept; a channel that shows nothing tries the other.
+     */
+    static final String LIVE_EXT = "live_ext";
+    private static final java.util.regex.Pattern XT_LIVE = java.util.regex.Pattern.compile("(/live/[^/]+/[^/]+/[^/?.]+)\\.(ts|m3u8)$");
+
+    static String liveUrl(Context c, String url) {
+        java.util.regex.Matcher m = XT_LIVE.matcher(url);
+        if (!m.find()) return url;
+        String ext = Prefs.of(c).getString(LIVE_EXT, "ts");
+        return url.substring(0, m.start()) + m.group(1) + "." + ext;
+    }
+
+    /** The other ending next time (this one showed nothing); true when the address is an Xtream channel's. */
+    static boolean otherExt(Context c, String url) {
+        if (!XT_LIVE.matcher(url).find()) return false;
+        String now = Prefs.of(c).getString(LIVE_EXT, "ts");
+        Prefs.of(c).edit().putString(LIVE_EXT, now.equals("ts") ? "m3u8" : "ts").apply();
+        Trouble.note("PLAY", "live channels: trying ." + (now.equals("ts") ? "m3u8" : "ts"));
+        return true;
+    }
+
     /** The names a live channel is asked under, in turn after a refusal. */
     static final String[] LIVE_AGENTS = {"libmpv", "VLC/3.0.20 LibVLC/3.0.20", PlayNet.UA};
     /** The one that worked last (kept for the next channel). */
@@ -330,6 +354,8 @@ public class PlayVideo extends Activity {
 
     /** A player handed over by the game page, playing {@link #handOffUrl}; taken (or let go) by the next player screen. */
     static ExoPlayer handOff;
+    private static final long LIVE_START_MS = 9_000;
+    private int extFlips;
     static String handOffUrl;
     private boolean took;
 
@@ -407,6 +433,12 @@ public class PlayVideo extends Activity {
                 lastWhy = Why.words(PlayVideo.this, e);
                 // refused: the next try under another player's name
                 if (item().live && (Why.code(e) == 403 || Why.code(e) == 401)) liveAgent++;
+                // never started: the other ending (.ts / .m3u8), once
+                if (item().live && !started && extFlips < 1 && otherExt(PlayVideo.this, item().url)) {
+                    extFlips++;
+                    open(false);
+                    return;
+                }
                 retry(e.getErrorCodeName());
             }
 
@@ -442,6 +474,7 @@ public class PlayVideo extends Activity {
         Item it = item();
         if (fresh) {
             tries = 0;
+            extFlips = 0;
             showItem(it);
         }
         failed = false;
@@ -475,11 +508,12 @@ public class PlayVideo extends Activity {
                 .setReadTimeoutMs(20_000);
         if (!it.headers.isEmpty()) http.setDefaultRequestProperties(it.headers);
         DefaultMediaSourceFactory sources = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(c, http));
-        MediaItem.Builder mi = new MediaItem.Builder().setUri(Uri.parse(it.url));
-        String path = Uri.parse(it.url).getPath();
-        String low = (path != null ? path : it.url).toLowerCase(Locale.ROOT);
+        String url = it.live ? liveUrl(c, it.url) : it.url;
+        MediaItem.Builder mi = new MediaItem.Builder().setUri(Uri.parse(url));
+        String path = Uri.parse(url).getPath();
+        String low = (path != null ? path : url).toLowerCase(Locale.ROOT);
         // addresses without a telling ending: say what they are when the address does
-        if (low.endsWith(".m3u8") || low.contains("/hls/") || it.url.toLowerCase(Locale.ROOT).contains("m3u8")) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
+        if (low.endsWith(".m3u8") || low.contains("/hls/") || url.toLowerCase(Locale.ROOT).contains("m3u8")) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
         else if (low.endsWith(".mpd")) mi.setMimeType(MimeTypes.APPLICATION_MPD);
         if (subs != null) mi.setSubtitleConfigurations(subs);
         return sources.createMediaSource(mi.build());
@@ -545,6 +579,12 @@ public class PlayVideo extends Activity {
             movedAt = now;
         }
         // a source still not showing anything after its time: as if it failed
+        if (item().live && !started && extFlips < 1 && now - openedAt > LIVE_START_MS && otherExt(this, item().url)) {
+            extFlips++;
+            openedAt = now;
+            open(false);
+            return;
+        }
         if (sources && !started && now - openedAt > START_MS) {
             openedAt = now;
             tries = 1;
