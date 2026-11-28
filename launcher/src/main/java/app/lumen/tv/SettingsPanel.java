@@ -862,6 +862,12 @@ final class SettingsPanel {
                 View from = act.getCurrentFocus();
                 host.open(PlayHub.at(act, PlayHub.ADDONS).putExtra(PlayHub.PHONE, true), from != null ? from : rows);
             });
+            final boolean asList = LivePage.isList(act);
+            add(act.getString(R.string.set_live_view), act.getString(asList ? R.string.set_view_list : R.string.set_view_grid), LivePage.VIEW, () -> {
+                Prefs.of(act).edit().putString(LivePage.VIEW, asList ? "grid" : "list").apply();
+                build();
+                focusTag(LivePage.VIEW);
+            });
             boolean clean = Prefs.of(act).getBoolean(Countries.CLEAN, true);
             add(act.getString(R.string.set_clean_names), act.getString(clean ? R.string.set_clean_on : R.string.off), Countries.CLEAN, () -> {
                 Prefs.of(act).edit().putBoolean(Countries.CLEAN, !clean).apply();

@@ -35,9 +35,9 @@ import java.util.Set;
 final class LivePage {
     private static final String FAVS = "\u0000fav", ALL = "\u0000all", OTHER = "\u0000other", HIDDEN = "\u0000hidden";
     /** What you've hidden (OK held): channels by address, folders by name, countries by code; per profile. */
-    private static final String HID_CH = "live_hidden_channels", HID_GR = "live_hidden_groups", HID_CO = "live_hidden_countries";
+    static final String HID_CH = "live_hidden_channels", HID_GR = "live_hidden_groups", HID_CO = "live_hidden_countries";
     /** Folders brought out to the left column on their own (OK held on one), and the column's own order. */
-    private static final String PROMOTED = "live_promoted_groups", ORDER = "live_column_order", PROMO = "\u0000g:";
+    static final String PROMOTED = "live_promoted_groups", ORDER = "live_column_order", PROMO = "\u0000g:";
     private Set<String> promoted = new java.util.HashSet<>();
     /** The entry being moved (Move, then Up / Down, OK to leave it), or null. */
     private String moving;
@@ -86,9 +86,11 @@ final class LivePage {
         hs.addView(groupRow);
         right.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 10));
         grid = new GridView(hub);
-        grid.setNumColumns(4);
+        // Settings → Live TV → View: a list as Vesper's (number, logo with its flag, what's on, until when), or squares
+        listMode = isList(hub);
+        grid.setNumColumns(listMode ? 1 : 4);
         grid.setHorizontalSpacing(Ui.dp(14));
-        grid.setVerticalSpacing(Ui.dp(14));
+        grid.setVerticalSpacing(Ui.dp(listMode ? 6 : 14));
         grid.setSelector(PlayHub.pill(Color.TRANSPARENT, 12));
         grid.setDrawSelectorOnTop(true);
         grid.setClipToPadding(false);
@@ -318,7 +320,7 @@ final class LivePage {
 
     // ---- hiding: OK held on a channel, a folder or a country ----------------------------------
 
-    private static Set<String> set(Context c, String key) {
+    static Set<String> set(Context c, String key) {
         return new java.util.HashSet<>(Prefs.of(c).getStringSet(key, new java.util.HashSet<>()));
     }
 
@@ -353,7 +355,7 @@ final class LivePage {
     }
 
     /** Where a channel sits in the left column: a folder brought out on its own, else its country, else Other. */
-    private static String codeOf(M3u.Channel c, Set<String> up) {
+    static String codeOf(M3u.Channel c, Set<String> up) {
         if (!c.group.isEmpty() && up.contains(c.group)) return PROMO + c.group;
         Countries.Country k = Countries.of(c.group.isEmpty() ? c.name : c.group);
         return k != null ? k.code : OTHER;
@@ -405,6 +407,29 @@ final class LivePage {
         } else if (!k.equals(FAVS) && !k.equals(ALL) && !k.startsWith(KIND)) {
             labels.add(hub.getString(R.string.live_move));
             acts.add(() -> startMove(k));
+            labels.add(hub.getString(R.string.move_top));
+            acts.add(() -> sendSide(k, true));
+            labels.add(hub.getString(R.string.move_bottom));
+            acts.add(() -> sendSide(k, false));
+            // its folders (Other's, say): one brought out to the column on its own
+            final Map<String, List<M3u.Channel>> gs = groupsOf(k);
+            if (gs != null && !k.startsWith(PROMO) && !gs.isEmpty() && !(gs.size() == 1 && gs.containsKey(""))) {
+                labels.add(hub.getString(R.string.live_promote_pick));
+                acts.add(() -> {
+                    final List<String> names = new ArrayList<>();
+                    for (String g : gs.keySet()) if (!g.isEmpty()) names.add(g);
+                    String[] shown = new String[names.size()];
+                    for (int i = 0; i < shown.length; i++) shown[i] = Countries.label(names.get(i)) + "   ·   " + gs.get(names.get(i)).size();
+                    new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(R.string.live_promote_pick)
+                            .setItems(shown, (d, w) -> {
+                                country = PROMO + names.get(w);
+                                change(PROMOTED, names.get(w), true);
+                            })
+                            .setNegativeButton(R.string.play_cancel, null)
+                            .show();
+                });
+            }
             if (k.startsWith(PROMO)) {
                 labels.add(hub.getString(R.string.live_put_back));
                 acts.add(() -> change(PROMOTED, k.substring(PROMO.length()), false));
@@ -427,9 +452,107 @@ final class LivePage {
             country = PROMO + g;
             change(PROMOTED, g, true);
         });
+        labels.add(hub.getString(R.string.live_move));
+        acts.add(() -> startChipMove(g));
+        labels.add(hub.getString(R.string.move_first));
+        acts.add(() -> sendChip(g, true));
+        labels.add(hub.getString(R.string.move_last));
+        acts.add(() -> sendChip(g, false));
         labels.add(hub.getString(R.string.live_hide_group, Countries.label(g)));
         acts.add(() -> change(HID_GR, g, true));
         menu(Countries.label(g), labels, acts);
+    }
+
+    // ---- the column's order: all the way up or down; the folders' order within a country ---------
+
+    private void saveSide() {
+        StringBuilder b = new StringBuilder();
+        for (String x : keys) if (!x.equals(FAVS) && !x.equals(ALL) && !x.equals(HIDDEN) && !x.startsWith(KIND)) b.append(b.length() > 0 ? "\u0001" : "").append(x);
+        Prefs.of(hub).edit().putString(ORDER, b.toString()).apply();
+    }
+
+    private void sendSide(String k, boolean top) {
+        int first = 0, last = keys.size() - 1;
+        while (first < keys.size() && (keys.get(first).equals(FAVS) || keys.get(first).equals(ALL) || keys.get(first).startsWith(KIND))) first++;
+        if (last >= 0 && keys.get(last).equals(HIDDEN)) last--;
+        keys.remove(k);
+        keys.add(top ? first : Math.min(keys.size(), last), k);
+        saveSide();
+        ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
+        side.requestFocus();
+        side.setSelection(keys.indexOf(k));
+    }
+
+    private static final String GROUP_ORDER = "live_group_order";
+
+    /** A country's folders in your order (the list's own for the rest). */
+    private List<String> groupOrder(String key, java.util.Collection<String> names) {
+        List<String> mine = new ArrayList<>();
+        try {
+            org.json.JSONArray a = new org.json.JSONObject(Prefs.of(hub).getString(GROUP_ORDER, "{}")).optJSONArray(key);
+            for (int i = 0; a != null && i < a.length(); i++) mine.add(a.optString(i));
+        } catch (org.json.JSONException ignored) {
+        }
+        List<String> out = new ArrayList<>();
+        for (String x : mine) if (names.contains(x)) out.add(x);
+        for (String x : names) if (!out.contains(x)) out.add(x);
+        return out;
+    }
+
+    private void saveGroupOrder(String key, List<String> order) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(Prefs.of(hub).getString(GROUP_ORDER, "{}"));
+            o.put(key, new org.json.JSONArray(order));
+            Prefs.of(hub).edit().putString(GROUP_ORDER, o.toString()).apply();
+        } catch (org.json.JSONException ignored) {
+        }
+    }
+
+    private void sendChip(String g, boolean first) {
+        Map<String, List<M3u.Channel>> gs = groupsOf(country);
+        if (gs == null) return;
+        List<String> order = groupOrder(country, gs.keySet());
+        order.remove(g);
+        order.add(first ? 0 : order.size(), g);
+        saveGroupOrder(country, order);
+        groups(country);
+        View b = groupRow.findViewWithTag(g);
+        if (b != null) b.requestFocus();
+    }
+
+    /** A folder chip carried along its row: Left / Right, OK (or Back) leaves it. */
+    private void startChipMove(final String g) {
+        hub.toast(hub.getString(R.string.move_how_side));
+        final View start = groupRow.findViewWithTag(g);
+        if (start != null) start.requestFocus();
+        hub.grab = code -> {
+            if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                Map<String, List<M3u.Channel>> gs = groupsOf(country);
+                if (gs == null) return true;
+                List<String> order = groupOrder(country, gs.keySet());
+                int i = order.indexOf(g), j = i + (code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                if (i >= 0 && j >= 0 && j < order.size()) {
+                    order.remove(i);
+                    order.add(j, g);
+                    saveGroupOrder(country, order);
+                    groups(country);
+                }
+                View b = groupRow.findViewWithTag(g);
+                if (b != null) {
+                    b.requestFocus();
+                    b.setBackground(PlayHub.pill(Ui.withAlpha(PlayHub.ACCENT, 0xCC), 18));
+                }
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_A) {
+                hub.grab = null;
+                groups(country);
+                View b = groupRow.findViewWithTag(g);
+                if (b != null) b.requestFocus();
+                return true;
+            }
+            return true;
+        };
     }
 
     // ---- moving an entry of the left column, as the apps move ---------------------------------
@@ -510,7 +633,7 @@ final class LivePage {
             Map<String, List<M3u.Channel>> groups = groupsOf(key);
             if (groups != null) {
                 if (g != null && groups.containsKey(g)) out.addAll(groups.get(g));
-                else for (List<M3u.Channel> l : groups.values()) out.addAll(l);
+                else for (String gg : key.startsWith(KIND) ? new ArrayList<>(groups.keySet()) : groupOrder(key, groups.keySet())) out.addAll(groups.get(gg));
             }
         }
         shown = out;
@@ -522,7 +645,7 @@ final class LivePage {
     private void groups(String key) {
         groupRow.removeAllViews();
         Map<String, List<M3u.Channel>> groups = key.equals(FAVS) || key.equals(ALL) || key.equals(HIDDEN) ? null : groupsOf(key);
-        if (groups == null || groups.size() < 2) return;
+        if (groups == null || groups.isEmpty() || groups.size() < 2 && !key.equals(OTHER)) return;
         groupRow.addView(chip(hub.getString(R.string.play_all), null));
         if (key.startsWith(KIND)) {
             // a category: its countries as the chips, the most channels first
@@ -530,7 +653,7 @@ final class LivePage {
             Collections.sort(cs, (a, b) -> groups.get(b).size() - groups.get(a).size());
             for (String code : cs) groupRow.addView(chip((code.equals(OTHER) ? "🌐" : countryName(code)) + "  " + groups.get(code).size(), code));
         } else {
-            for (String g : groups.keySet()) groupRow.addView(chip(g.isEmpty() ? "—" : Countries.label(g) + "  " + groups.get(g).size(), g));
+            for (String g : groupOrder(key, groups.keySet())) groupRow.addView(chip(g.isEmpty() ? "—" : Countries.label(g) + "  " + groups.get(g).size(), g));
         }
         styleGroups();
     }
@@ -642,6 +765,126 @@ final class LivePage {
 
     // ---- the channels -------------------------------------------------------------------------
 
+    /** One channel as a line of the list: number, logo (its flag on the corner), name and what's on, quality, until when. */
+    private View line(int i, View convert) {
+        LinearLayout row;
+        if (convert instanceof LinearLayout && "line".equals(convert.getTag())) {
+            row = (LinearLayout) convert;
+        } else {
+            row = new LinearLayout(hub);
+            row.setTag("line");
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(Ui.dp(10), Ui.dp(8), Ui.dp(14), Ui.dp(8));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0x14FFFFFF);
+            bg.setCornerRadius(Ui.dpf(12));
+            row.setBackground(bg);
+            TextView num = Ui.text(hub, 11, Ui.medium, PlayHub.FAINT);
+            num.setGravity(Gravity.END);
+            row.addView(num, new LinearLayout.LayoutParams(Ui.dp(34), -2));
+            FrameLayout pic = new FrameLayout(hub);
+            ImageView logo = new ImageView(hub);
+            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            GradientDrawable lb = new GradientDrawable();
+            lb.setColor(0x33FFFFFF);
+            lb.setCornerRadius(Ui.dpf(9));
+            logo.setBackground(lb);
+            logo.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
+            pic.addView(logo, new FrameLayout.LayoutParams(Ui.dp(46), Ui.dp(46)));
+            TextView letter = Ui.text(hub, 16, Ui.bold, PlayHub.SOFT);
+            letter.setGravity(Gravity.CENTER);
+            pic.addView(letter, new FrameLayout.LayoutParams(Ui.dp(46), Ui.dp(46)));
+            ImageView flag = new ImageView(hub);
+            flag.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            pic.addView(flag, new FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(12), Gravity.BOTTOM | Gravity.END));
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(52), Ui.dp(50));
+            pl.leftMargin = Ui.dp(12);
+            row.addView(pic, pl);
+            LinearLayout mid = new LinearLayout(hub);
+            mid.setOrientation(LinearLayout.VERTICAL);
+            TextView name = Ui.text(hub, 14, Ui.bold, PlayHub.INK);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            mid.addView(name);
+            TextView on = Ui.text(hub, 11.5f, Ui.regular, PlayHub.SOFT);
+            on.setSingleLine(true);
+            on.setEllipsize(TextUtils.TruncateAt.END);
+            mid.addView(on, PlayHub.lp(-1, -2, 0, 2, 0, 0));
+            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, -2, 1f);
+            ml.leftMargin = Ui.dp(12);
+            row.addView(mid, ml);
+            TextView q = Ui.text(hub, 9.5f, Ui.bold, PlayHub.SOFT);
+            q.setPadding(Ui.dp(6), Ui.dp(2), Ui.dp(6), Ui.dp(2));
+            GradientDrawable qb = new GradientDrawable();
+            qb.setCornerRadius(Ui.dpf(5));
+            qb.setStroke(Ui.dp(1), 0x66FFFFFF);
+            q.setBackground(qb);
+            row.addView(q, PlayHub.lp(-2, -2, 10, 0, 0, 0));
+            LinearLayout when = new LinearLayout(hub);
+            when.setOrientation(LinearLayout.VERTICAL);
+            TextView until = Ui.text(hub, 10, Ui.medium, PlayHub.FAINT);
+            when.addView(until);
+            android.widget.ProgressBar bar = new android.widget.ProgressBar(hub, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(1000);
+            bar.setProgressDrawable(barDrawable());
+            when.addView(bar, PlayHub.lp(-1, Ui.dp(3), 0, 4, 0, 0));
+            row.addView(when, PlayHub.lp(Ui.dp(78), -2, 12, 0, 0, 0));
+        }
+        M3u.Channel c = shown.get(i);
+        ((TextView) row.getChildAt(0)).setText(c.number > 0 ? String.valueOf(c.number) : String.valueOf(i + 1));
+        FrameLayout pic = (FrameLayout) row.getChildAt(1);
+        ImageView logo = (ImageView) pic.getChildAt(0);
+        TextView letter = (TextView) pic.getChildAt(1);
+        ImageView flag = (ImageView) pic.getChildAt(2);
+        String plain = Countries.shown(hub, c.name);
+        hub.art.into(logo, c.logo, Ui.dp(92));
+        letter.setText(c.logo.isEmpty() && !plain.isEmpty() ? plain.substring(0, 1).toUpperCase(java.util.Locale.ROOT) : "");
+        Countries.Country co = countryOf.get(codeOf(c));
+        String f = co != null ? co.flagUrl() : "";
+        flag.setVisibility(f.isEmpty() ? View.GONE : View.VISIBLE);
+        hub.art.into(flag, f, Ui.dp(36));
+        LinearLayout mid = (LinearLayout) row.getChildAt(2);
+        ((TextView) mid.getChildAt(0)).setText((favs.contains(c.url) ? "★ " : "") + plain);
+        Guide.Show[] now = Guide.now(c);
+        ((TextView) mid.getChildAt(1)).setText(now != null ? now[0].title : Countries.label(c.group));
+        TextView q = (TextView) row.getChildAt(3);
+        String qual = Countries.quality(c.name);
+        q.setText(qual);
+        q.setVisibility(qual.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+        LinearLayout when = (LinearLayout) row.getChildAt(4);
+        android.widget.ProgressBar bar = (android.widget.ProgressBar) when.getChildAt(1);
+        if (now != null && now[0].stop > now[0].start) {
+            long t = System.currentTimeMillis();
+            ((TextView) when.getChildAt(0)).setText(hub.getString(R.string.live_until, android.text.format.DateFormat.getTimeFormat(hub).format(new java.util.Date(now[0].stop))));
+            bar.setProgress((int) Math.max(0, Math.min(1000, (t - now[0].start) * 1000 / (now[0].stop - now[0].start))));
+            when.setVisibility(View.VISIBLE);
+        } else {
+            when.setVisibility(View.INVISIBLE);
+        }
+        return row;
+    }
+
+    private static android.graphics.drawable.Drawable barDrawable() {
+        GradientDrawable track = new GradientDrawable();
+        track.setColor(0x33FFFFFF);
+        track.setCornerRadius(Ui.dpf(2));
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(0xFFF2B33D);
+        fill.setCornerRadius(Ui.dpf(2));
+        android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                track, new android.graphics.drawable.ClipDrawable(fill, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL)});
+        l.setId(0, android.R.id.background);
+        l.setId(1, android.R.id.progress);
+        return l;
+    }
+
+    static final String VIEW = "live_view";
+    private boolean listMode;
+
+    static boolean isList(Context c) {
+        return "list".equals(Prefs.of(c).getString(VIEW, "grid"));
+    }
+
     private final class Channels extends BaseAdapter {
         @Override
         public int getCount() {
@@ -660,6 +903,7 @@ final class LivePage {
 
         @Override
         public View getView(int i, View convert, ViewGroup parent) {
+            if (listMode) return line(i, convert);
             LinearLayout card;
             if (convert instanceof LinearLayout) {
                 card = (LinearLayout) convert;

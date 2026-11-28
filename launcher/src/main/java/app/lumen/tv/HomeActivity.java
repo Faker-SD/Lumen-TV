@@ -433,6 +433,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // tiles on screen at once, the rows and columns past them once the remote rests
         started = true;
         if (fondo != null) fondo.apply();
+        if (panel != null && panelShown()) panel.cameBack();
         speedWatch = watchSpeed();
         filledAt = SystemClock.uptimeMillis();
         paintNext();

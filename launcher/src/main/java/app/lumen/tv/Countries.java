@@ -173,4 +173,14 @@ final class Countries {
         if (PLAIN.size() < 200_000) PLAIN.put(name, out);
         return out;
     }
+
+    private static final Pattern QUALITY = Pattern.compile("(?i)\\b(8K|4K|UHD|FHD|HD|SD|1080p|720p|2160p)\\b");
+
+    /** The quality a channel's name says (FHD, HD…), or "". */
+    static String quality(String name) {
+        Matcher m = QUALITY.matcher(name == null ? "" : name);
+        if (!m.find()) return "";
+        String q = m.group(1).toUpperCase(Locale.ROOT);
+        return q.equals("1080P") ? "FHD" : q.equals("720P") ? "HD" : q.equals("2160P") ? "4K" : q;
+    }
 }

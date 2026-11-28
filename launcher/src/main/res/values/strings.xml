@@ -1449,4 +1449,22 @@
     <string name="kind_music">Music</string>
     <string name="kind_docs">Documentaries</string>
     <string name="kind_ppv">Events and PPV</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="clean_title">Clean up the channels</string>
+    <string name="clean_hint">OK on Shown / Hidden switches it. OK on a name goes in: its folders, then their channels.</string>
+    <string name="clean_hint_channels">OK on Shown / Hidden switches each channel.</string>
+    <string name="clean_shown">Shown</string>
+    <string name="clean_hidden">Hidden</string>
+    <string name="move_top">Send it all the way up</string>
+    <string name="move_bottom">Send it all the way down</string>
+    <string name="move_first">Send it to the start</string>
+    <string name="move_last">Send it to the end</string>
+    <string name="live_promote_pick">Bring a folder out to the list…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_until">until %1$s</string>
+    <string name="set_live_view">View</string>
+    <string name="set_view_list">List</string>
+    <string name="set_view_grid">Squares</string>
 </resources>

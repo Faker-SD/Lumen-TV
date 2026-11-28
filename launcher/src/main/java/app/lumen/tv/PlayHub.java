@@ -71,6 +71,9 @@ final class PlayHub extends android.content.ContextWrapper {
     private static final String[] PLAYERS = {"internal", "ask", "external"};
     private static final String LAST_LIST = "play_m3u_last";
     static final int DISCOVER = 0, SEARCH = 1, LIVE = 2, ADDONS = 3, SPORTS = 4;
+    static final String FILM_ONLY = "film_only";
+    /** Opened for one title (from home's Movies): Back from its page closes the screen. */
+    private boolean filmOnly;
     private static final String SECTION = "section", FILM_TYPE = "film_type", FILM_ID = "film_id", FILM_NAME = "film_name", FILM_POSTER = "film_poster";
 
     /** Play opened at {@code section} (from a tab on home). */
@@ -185,6 +188,7 @@ final class PlayHub extends android.content.ContextWrapper {
         show(s);
         navFor(s).requestFocus();
         if (i != null && i.getBooleanExtra(PHONE, false)) main.postDelayed(this::openPhone, 300);
+        filmOnly = i != null && i.getBooleanExtra(FILM_ONLY, false);
         String id = i != null ? i.getStringExtra(FILM_ID) : null;
         if (id != null) {
             try {
@@ -243,6 +247,10 @@ final class PlayHub extends android.content.ContextWrapper {
         bar.addView(strip, sl);
         LinearLayout icons = new LinearLayout(this);
         icons.setGravity(Gravity.CENTER_VERTICAL);
+        // Live TV's clean-up, beside the magnifier (only on Live TV)
+        cleanIcon = icon(R.drawable.ic_tune, CLEAN);
+        cleanIcon.setVisibility(section == LIVE ? View.VISIBLE : View.GONE);
+        icons.addView(cleanIcon);
         icons.addView(icon(R.drawable.ic_search, SEARCH));
         icons.addView(icon(R.drawable.ic_settings, ADDONS));
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
@@ -257,6 +265,10 @@ final class PlayHub extends android.content.ContextWrapper {
         FrameLayout bar = new FrameLayout(this);
         LinearLayout icons = new LinearLayout(this);
         icons.setGravity(Gravity.CENTER_VERTICAL);
+        // Live TV's clean-up, beside the magnifier (only on Live TV)
+        cleanIcon = icon(R.drawable.ic_tune, CLEAN);
+        cleanIcon.setVisibility(section == LIVE ? View.VISIBLE : View.GONE);
+        icons.addView(cleanIcon);
         icons.addView(icon(R.drawable.ic_search, SEARCH));
         icons.addView(icon(R.drawable.ic_settings, ADDONS));
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.END);
@@ -314,6 +326,10 @@ final class PlayHub extends android.content.ContextWrapper {
         f.setClickable(true);
         f.setBackground(pill(0x1FFFFFFF, 20));
         f.setOnClickListener(v -> {
+            if (sec == CLEAN) {
+                push(new CleanPage(this).view());
+                return;
+            }
             // the magnifier searches what's on show: games in Sports, channels in Live TV, films elsewhere
             if (sec == SEARCH && embedded) {
                 push(section == SPORTS ? findPage(SPORTS) : section == LIVE ? findPage(LIVE) : search());
@@ -342,8 +358,15 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** One of the four sections, fresh, with what was opened over the last one closed. */
+    /** The clean-up button (Live TV only), and whether it changed what Live TV shows. */
+    private View cleanIcon;
+    boolean liveChanged;
+    static final int CLEAN = -7;
+
     void show(int s) {
         section = s;
+        liveChanged = false;
+        if (cleanIcon != null) cleanIcon.setVisibility(s == LIVE ? View.VISIBLE : View.GONE);
         stack.clear();
         content.removeAllViews();
         int k = tabIndex(s);
@@ -450,6 +473,15 @@ final class PlayHub extends android.content.ContextWrapper {
         View under = content.getChildAt(content.getChildCount() - 1);
         if (under != null) under.setVisibility(View.VISIBLE);
         if (top[1] != null && top[1].isAttachedToWindow()) top[1].requestFocus();
+        // back on Live TV after the clean-up changed it: read again
+        if (stack.isEmpty() && section == LIVE && liveChanged) {
+            show(LIVE);
+            content.post(() -> {
+                View first = firstFocusable(content);
+                if (first != null) first.requestFocus();
+            });
+            return true;
+        }
         // back on Movies after watching: Continue watching shows where it was left
         if (stack.isEmpty() && section == DISCOVER && watchedSince) {
             watchedSince = false;
@@ -464,6 +496,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Back: the page opened last closes, then focus goes up to the tabs; false when it's time to leave. */
     boolean back() {
+        if (filmOnly && stack.size() <= 1) return false;
         if (pop()) return true;
         View f = getCurrentFocus();
         View nav = section >= 0 ? navFor(section) : null;
@@ -832,7 +865,26 @@ final class PlayHub extends android.content.ContextWrapper {
     // ---- a title -----------------------------------------------------------------------------
 
     void details(Stremio.Preview p) {
+        // inside home the panel is a box under the tabs: a title's page opens full screen instead
+        if (embedded) {
+            watchedSince = true;
+            act.startActivity(film(this, p).putExtra(FILM_ONLY, true));
+            return;
+        }
         push(new DetailsPage(this, p).view());
+    }
+
+    /** Back from home's Movies after a title's own screen: Continue watching read again. */
+    void cameBack() {
+        if (!embedded || !watchedSince || section != DISCOVER || !stack.isEmpty()) return;
+        watchedSince = false;
+        View f = getCurrentFocus();
+        boolean inside = f != null && contains(f);
+        show(DISCOVER);
+        if (inside) content.post(() -> {
+            View first = firstFocusable(content);
+            if (first != null) first.requestFocus();
+        });
     }
 
     /** Seasons as a row of buttons; the season chosen lists its episodes below. */
