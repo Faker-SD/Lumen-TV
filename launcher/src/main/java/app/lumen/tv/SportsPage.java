@@ -613,8 +613,12 @@ final class SportsPage {
         }
         // as ESPN's: the scores strip up top; then what's on now in big cards, each competition on its own row
         bigRow(live);
-        byLeague(later, false);
-        byLeague(over, true);
+        // then each competition on its own row with all of its games of the day: live ones (with their
+        // score) first, then those still to come, then those over, so nothing's far down (owner, 2026-11-28)
+        List<Sports.Game> all = new ArrayList<>(live);
+        all.addAll(later);
+        all.addAll(over);
+        byLeague(all, false);
     }
 
     /** ESPN's scores strip: every game of the day in a small cell (who, the score, the time), OK opens it. */
