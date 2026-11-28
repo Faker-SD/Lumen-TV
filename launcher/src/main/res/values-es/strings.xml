@@ -1572,4 +1572,8 @@
     <string name="pc_finding_subs">Buscando subtítulos en tus add-ons…</string>
     <string name="pc_one_audio">Este tiene una sola pista de audio.</string>
     <string name="pc_normal">Normal</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="key_lumen_tab">Una pestaña de Lumen</string>
+    <string name="key_all_apps">Todas las apps</string>
 </resources>

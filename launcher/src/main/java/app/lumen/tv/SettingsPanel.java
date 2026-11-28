@@ -1911,6 +1911,16 @@ final class SettingsPanel {
         if (newKey != null) {
             final String id = HomeKeys.id(newKey[0], newKey[1]);
             note.setText(act.getString(R.string.which_app_should_open, HomeKeys.keyName(id)));
+            // Lumen's own tabs first: the remote's YouTube or Netflix button straight to Movies, say
+            for (final String[] tab : tabTargets()) {
+                add(tab[1], act.getString(R.string.key_lumen_tab), "ka:" + tab[0], () -> {
+                    HomeKeys.give(act, newKey[0], newKey[1], tab[0]);
+                    host.hud(R.drawable.ic_check, act.getString(R.string.key_opens_app, HomeKeys.keyName(id), tab[1]));
+                    newKey = null;
+                    build();
+                    focusTag("key:" + id);
+                });
+            }
             for (AppRepo.App a : host.apps()) {
                 add(a.label, "", "ka:" + a.pkg, () -> {
                     HomeKeys.give(act, newKey[0], newKey[1], a.pkg);
@@ -1941,7 +1951,17 @@ final class SettingsPanel {
         add(act.getString(R.string.add_a_button), teachingKey ? act.getString(R.string.press_it_now) : "", "keys:add", this::teachKey);
     }
 
+    /** Lumen's tabs a button can open: what's kept, and its name. */
+    private String[][] tabTargets() {
+        return new String[][]{
+                {HomeKeys.TAB + HomeFeeds.MOVIES, act.getString(R.string.home_tab_movies)},
+                {HomeKeys.TAB + HomeFeeds.SPORTS, act.getString(R.string.home_tab_sports)},
+                {HomeKeys.TAB + HomeFeeds.LIVE, act.getString(R.string.home_tab_live)},
+                {HomeKeys.TAB + Categories.ALL, act.getString(R.string.key_all_apps)}};
+    }
+
     private String appLabel(String pkg) {
+        for (String[] t : tabTargets()) if (t[0].equals(pkg)) return "Lumen · " + t[1];
         for (AppRepo.App a : host.apps()) if (a.pkg.equals(pkg)) return a.label;
         return pkg;
     }

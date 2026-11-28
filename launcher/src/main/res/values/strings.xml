@@ -1572,4 +1572,8 @@
     <string name="pc_finding_subs">Looking for subtitles in your add-ons…</string>
     <string name="pc_one_audio">This one has a single audio track.</string>
     <string name="pc_normal">Normal</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="key_lumen_tab">A Lumen tab</string>
+    <string name="key_all_apps">All apps</string>
 </resources>

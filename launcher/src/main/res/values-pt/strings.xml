@@ -1572,4 +1572,8 @@
     <string name="pc_finding_subs">Buscando legendas nos seus add-ons…</string>
     <string name="pc_one_audio">Este tem uma só faixa de áudio.</string>
     <string name="pc_normal">Normal</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="key_lumen_tab">Uma aba do Lumen</string>
+    <string name="key_all_apps">Todos os apps</string>
 </resources>

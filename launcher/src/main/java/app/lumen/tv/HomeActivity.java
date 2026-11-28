@@ -891,6 +891,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             wakeQuietScreen();
             return;
         }
+        // a remote button given a tab (Settings → Remote buttons): Lumen comes forward on that tab
+        final String tabId = intent.getStringExtra(HomeKeys.TAB_EXTRA);
+        if (tabId != null) {
+            handler.postDelayed(() -> openTabById(tabId), 250);
+            return;
+        }
         // see What's new again: am start -n app.lumen.tv/.HomeActivity --es aura_news show
         if (intent.hasExtra("aura_news")) {
             handler.postDelayed(this::openNews, 500);
@@ -3212,6 +3218,18 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     /** Started: on the first tab of your order, when that's Live TV, Sports or Movies. */
+    /** One of home's tabs by its id (Movies, Sports, Live TV, All apps), as if picked. */
+    private void openTabById(String id) {
+        int k = homeTabIds.indexOf(id);
+        if (k < 0 || homeTabs == null) return;
+        if (settings != null && settings.isOpen()) closeSettings();
+        if (allApps != null && allApps.isOpen()) closeAllApps();
+        View t = homeTabs.tab(k);
+        if (t == null) return;
+        t.requestFocus();
+        homeTabs.pickNow();
+    }
+
     private void openFirstTab() {
         if (homeTabIds.isEmpty() || panelShown()) return;
         String id = homeTabIds.get(0);

@@ -1271,8 +1271,19 @@ public class HomeKeys extends AccessibilityService {
         return !Profiles.kids(c) || !Prefs.hidden(c).contains(pkg);
     }
 
-    static void launch(Context c, String pkg) {
+    /** A button given one of Lumen's tabs keeps "tab:" and the tab's id in place of an app. */
+    static final String TAB = "tab:", TAB_EXTRA = "lumen_tab";
+
+        static void launch(Context c, String pkg) {
         if (pkg == null || pkg.isEmpty()) return;
+        if (pkg.startsWith(TAB)) {
+            try {
+                c.startActivity(new Intent(c, HomeActivity.class).putExtra(TAB_EXTRA, pkg.substring(TAB.length()))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            } catch (RuntimeException ignored) {
+            }
+            return;
+        }
         Intent i = c.getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
         if (i == null) i = c.getPackageManager().getLaunchIntentForPackage(pkg);
         if (i == null) return;
