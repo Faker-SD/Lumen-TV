@@ -150,7 +150,8 @@ final class LivePage {
                 note.setText(hub.getString(R.string.play_n_channels, all.size()));
                 buildSide();
                 pick(ALL, null);
-                side.requestFocus();
+                // inside home, focus stays on home's tab until Down
+                if (hub.mayTakeFocus()) side.requestFocus();
                 // the guides, when the lists have them: what's on comes under each channel once read
                 hub.net.execute(() -> {
                     Guide.ready(app);

@@ -193,7 +193,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private final Runnable rack = () -> setRacked(true);
     private final Runnable goPhoto = () -> {
         // the photograph alone isn't for while Live TV, Sports or Movies is on screen
-        if (this.panel == null) setPhoto(true);
+        if (!panelShown()) setPhoto(true);
     };
     private final Runnable hideHud = this::hideHud;
     private final Runnable warmCc = new Runnable() {
@@ -228,8 +228,6 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     private View[] behindCc() {
-        // Play's panel open: home's widgets and tiles stay put away under it, whatever closes over it
-        if (panel != null) return Perf.light(this) ? new View[]{backdrop, scrim} : new View[]{backdrop, bloom, scrim};
         // Light mode keeps the bloom gone (applyLight): a panel closing mustn't bring a full-screen layer back
         return Perf.light(this) ? new View[]{home, backdrop, scrim} : new View[]{home, backdrop, bloom, scrim};
     }
@@ -1106,24 +1104,24 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 // Live TV, Sports, Movies: their own screen, with the same tabs on top
                 String id = k >= 0 && k < homeTabIds.size() ? homeTabIds.get(k) : null;
                 if (id != null && HomeFeeds.isTab(id)) {
-                    openPanel(playSection(id));
+                    // Live TV, Sports, Movies: their content under home's tabs, in place of the apps
+                    homeTab = id;
+                    homeTabs.choose(k, true);
+                    showPanel(playSection(id));
                     return;
                 }
+                if (panelShown()) hidePanel();
                 pickHomeTab(k);
             }
 
-            @Override
-            public boolean picksOnRest(int k) {
-                return !(k >= 0 && k < homeTabIds.size() && HomeFeeds.isTab(homeTabIds.get(k)));
-            }
+
 
             @Override
             public void hold(int k, View tab) {
                 swallow(heldConfirm);
                 String id = homeTabIds.get(k);
                 // Live TV, Sports, Movies: held, their full screen in Play
-                if (HomeFeeds.isTab(id)) openPanel(playSection(id));
-                else categoryMenu(id, tab);
+                if (!HomeFeeds.isTab(id)) categoryMenu(id, tab);
             }
 
 
@@ -2830,7 +2828,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             rowIdx = colIdx = new int[0];
         }
         // Live TV, Sports, Movies go down the screen, never off to the side on pages
-        paged = !rows && !dock && Prefs.on(this, Prefs.GRID_PAGES) && !(homeTab != null && HomeFeeds.isTab(homeTab));
+        // with Live TV, Sports and Movies on, the apps go down the screen too, never off to the side on pages
+        paged = !rows && !dock && Prefs.on(this, Prefs.GRID_PAGES) && !Prefs.play(this);
         if (!paged && pageShift != 0f) {
             // pages switched off: the grid lies flat again, from the first column
             if (pageGlide != null) pageGlide.stop();
@@ -2923,8 +2922,6 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 }
             }
         }
-        // Live TV, Sports, Movies: their tiles instead of apps
-        if (homeTab != null && HomeFeeds.isTab(homeTab)) contentCells(old, tvosTiles, nameMode, calm);
         // the tile in focus is going: focus waits on the page meanwhile, as in leanback's grid, rather
         // than Android handing it to the first view it finds (the sidebar sliding in, the zone changing)
         boolean parked = false;
@@ -3143,37 +3140,59 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     /** Play's screens over the photograph, home's tabs on top of them; null while home shows the apps. */
     private PlayHub panel;
 
-    /** A content tab chosen: its screen on home itself, over the photograph, home's widgets and tiles put away under it. */
-    private void openPanel(int section) {
-        if (ccOpen || settings.isOpen() || welcome != null || !Prefs.play(this)) return;
-        handler.removeCallbacks(rack);
+    /** Its content showing under home's tabs (the apps put away). */
+    private boolean panelShown() {
+        return panel != null && panel.view().getVisibility() == View.VISIBLE;
+    }
+
+    /**
+     * A content tab chosen: its content under home's tabs, docked at the top as when the apps scroll,
+     * the apps, the widgets and the side menu put away. Focus stays on the tab; Down goes in.
+     */
+    private void showPanel(int section) {
+        if (!Prefs.play(this)) return;
         handler.removeCallbacks(goPhoto);
         stopPreview();
         hideShelf();
         if (panel == null) {
-            panel = new PlayHub(this, this::closePanel, true);
-            // over home and All Apps, under everything that opens over home (the switcher, Control Center, Settings)
-            root.addView(panel.view(), root.indexOfChild(allApps) + 1, match());
+            panel = new PlayHub(this, () -> {
+                homeTabs.tab(0).requestFocus();
+                homeTabs.pickNow();
+            }, true);
+            // under the tabs (added before them in home: beneath them), the whole width, from below their docked place
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(MATCH, MATCH);
+            lp.topMargin = Ui.dp(TABS_DOCK_Y + 50);
+            home.addView(panel.view(), home.indexOfChild(homeTabBar), lp);
         }
-        home.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        home.setVisibility(View.INVISIBLE);
-        stack.hold(true);
-        panel.open(section);
+        panel.view().setVisibility(View.VISIBLE);
+        for (View v : new View[]{page, sidebar, pageDots, bottomFeather}) if (v != null) v.setVisibility(View.INVISIBLE);
+        positionHomeTabs(scrollY + giveY);
+        panel.showSection(section);
     }
 
-    /** All apps (or Back out of the panel): home's apps again, its tabs in focus on All apps. */
-    private void closePanel() {
+    /** Back to the apps (All apps or another category): the content goes, the apps, widgets and side menu come back. */
+    private void hidePanel() {
         if (panel == null) return;
-        final PlayHub gone = panel;
+        panel.view().setVisibility(View.GONE);
+        for (View v : new View[]{page, sidebar, bottomFeather}) if (v != null) v.setVisibility(View.VISIBLE);
+        if (pageDots != null && paged) pageDots.setVisibility(View.VISIBLE);
+        positionHomeTabs(scrollY + giveY);
+        // what it held (posters, lists) goes a moment later, unless a content tab comes straight back
+        handler.removeCallbacks(dropPanel);
+        handler.postDelayed(dropPanel, Perf.light(this) ? 2_000 : 30_000);
+    }
+
+    private final Runnable dropPanel = () -> {
+        if (panel == null || panelShown()) return;
+        home.removeView(panel.view());
+        panel.release();
         panel = null;
-        root.removeView(gone.view());
-        gone.release();
-        home.setVisibility(View.VISIBLE);
-        home.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        stack.hold(false);
-        if (homeTabs.size() > 0 && homeTabs.getVisibility() == View.VISIBLE) homeTabs.tab(Math.max(0, homeTabIds.indexOf(homeTab))).requestFocus();
-        else focusGrid(gridAt);
-        wake();
+    };
+
+    /** From the content up to home's tabs, on the content's own tab. */
+    private void focusTabsFromPanel() {
+        zone = TABS;
+        homeTabs.tab(Math.max(0, homeTabIds.indexOf(homeTab))).requestFocus();
     }
 
     /** The screen in Play a content tab opens fully. */
@@ -4645,6 +4664,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     private void focusGrid(int i) {
+        // the apps are put away under Live TV, Sports or Movies: focus never goes to a tile out of sight
+        if (panelShown()) {
+            View f = getCurrentFocus();
+            if (f == null || !panel.contains(f) && homeTabs.focused() < 0) focusTabsFromPanel();
+            return;
+        }
         if (cells.isEmpty() || ccOpen) return;
         gridAt = Math.max(0, Math.min(cells.size() - 1, i));
         reveal(gridAt);
@@ -4699,7 +4724,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private void positionHomeTabs(float ty) {
         if (homeTabBar == null || dock) return;
         float rest = Ui.dpf(TABS_REST_Y), dockY = Ui.dpf(TABS_DOCK_Y);
-        float raw = rest + ty;
+        // content under the tabs: they stay docked at the top, as when the apps have scrolled
+        float raw = panelShown() ? dockY - 1 : rest + ty;
         float y = Math.max(dockY, raw);
         if (homeTabBar.getTranslationY() != y) homeTabBar.setTranslationY(y);
         float dockFrac = Ui.clamp((rest - raw) / Math.max(1f, rest - dockY), 0f, 1f);
@@ -5148,7 +5174,6 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 || switcher != null && switcher.isOpen() || nowPlaying != null && nowPlaying.isOpen()
                 || menu != null && menu.isOpen() || ask != null && ask.isOpen() || findPanel != null && findPanel.isOpen()
                 || weatherSheet != null && weatherSheet.isOpen() || who != null && who.isOpen() || allApps != null && allApps.isOpen()
-                || panel != null
                 || watchOpen() || news != null;
     }
 
@@ -5188,8 +5213,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             backdrop.setDefocus(homeDefocus(), 520);
             bloom.setStrength(glow(), 520);
             story.hide(300);
-            if (panel == null) home.setVisibility(View.VISIBLE);
-            if (!ccOpen && !overlayOpen() && panel == null) returnToContent();
+            home.setVisibility(View.VISIBLE);
+            if (!ccOpen && !overlayOpen() && !panelShown()) returnToContent();
         }
         home.animate().alpha(on ? 0f : 1f).translationY(on && dock ? Ui.dpf(140) : 0f).setDuration(on ? (dock ? 680 : 1600) : 420).setStartDelay(0).setInterpolator(dock ? Ui.EMPHASIZED : Ui.SOFT)
                 .withEndAction(on ? () -> {
@@ -5405,18 +5430,31 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             }
             return super.dispatchKeyEvent(e);
         }
-        // Live TV, Sports, Movies: Play's panel over the photograph has the arrows and OK; Back walks out of it
-        if (panel != null) {
-            if (code == KeyEvent.KEYCODE_BACK) {
+        // Live TV, Sports, Movies: inside their content the arrows and OK are its own; Up off its top,
+        // or Back past its first page, goes back to home's tabs. Back on the tabs goes to All apps
+        if (panelShown() && !ccOpen && !settings.isOpen() && !menu.isOpen()) {
+            View f = getCurrentFocus();
+            if (f != null && panel.contains(f)) {
+                if (code == KeyEvent.KEYCODE_BACK) {
+                    if (!down) return true;
+                    if (!panel.back()) focusTabsFromPanel();
+                    return swallow(code);
+                }
+                if (code == KeyEvent.KEYCODE_DPAD_UP && down) {
+                    View next = f.focusSearch(View.FOCUS_UP);
+                    if (next == null || !panel.contains(next)) {
+                        focusTabsFromPanel();
+                        return true;
+                    }
+                }
+                if (code != KeyEvent.KEYCODE_MENU && code != KeyEvent.KEYCODE_SETTINGS && code != KeyEvent.KEYCODE_HOME) return super.dispatchKeyEvent(e);
+            } else if (code == KeyEvent.KEYCODE_BACK && homeTabs.focused() >= 0) {
                 if (!down) return true;
-                if (!panel.back()) closePanel();
+                // to All apps, the first tab: the apps come back
+                homeTabs.tab(0).requestFocus();
+                homeTabs.pickNow();
                 return swallow(code);
             }
-            if (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_SETTINGS) {
-                if (down) closePanel();
-                return swallow(code);
-            }
-            return super.dispatchKeyEvent(e);
         }
         if (watchOpen()) {
             if (code == KeyEvent.KEYCODE_BACK && watch.back()) return swallow(code);
@@ -5583,6 +5621,11 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 } else if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
                     // a tab picked a moment ago: its apps come in now, focus on them where it came up from
                     homeTabs.pickNow();
+                    // Live TV, Sports, Movies: into their content
+                    if (panelShown()) {
+                        panel.focusContent();
+                        return;
+                    }
                     if (cells.isEmpty()) landEmpty();
                     else focusGrid(Math.min(Math.max(0, lastCol), cells.size() - 1));
                 } else if (code == KeyEvent.KEYCODE_DPAD_UP && !held) {

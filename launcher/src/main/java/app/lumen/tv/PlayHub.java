@@ -63,6 +63,8 @@ final class PlayHub extends android.content.ContextWrapper {
 
     final Activity act;
     private final Host host;
+    /** Inside home, under home's tabs: no tabs of its own. */
+    private final boolean embedded;
     private final LinearLayout root;
     private boolean closed;
     static final String PLAYER = "play_player";
@@ -101,14 +103,16 @@ final class PlayHub extends android.content.ContextWrapper {
         super(a);
         act = a;
         host = h;
+        embedded = overPhoto;
         Ui.init(a);
         art = new Posters();
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(overPhoto
-                ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x9907090E, 0xD907090E, 0xF207090E})
+                ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x8007090E, 0xCC07090E, 0xEB07090E})
                 : new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF121520, 0xFF07080C}));
-        root.addView(topBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(72)));
+        // on home, home's own tabs are above it: only the two icons here
+        root.addView(overPhoto ? iconsBar() : topBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(overPhoto ? 44 : 72)));
         content = new FrameLayout(this);
         root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         final Context app = getApplicationContext();
@@ -143,7 +147,7 @@ final class PlayHub extends android.content.ContextWrapper {
         if (s != section || !stack.isEmpty()) show(s);
         View f = firstFocusable(content);
         if (f != null) f.requestFocus();
-        else navFor(s).requestFocus();
+        else if (navFor(s) != null) navFor(s).requestFocus();
     }
 
     /** The section asked for, and a title's details over it when one was. */
@@ -219,13 +223,52 @@ final class PlayHub extends android.content.ContextWrapper {
         return bar;
     }
 
+    /** Inside home: search and the add-ons at the right, nothing else (home's tabs are above). */
+    private View iconsBar() {
+        FrameLayout bar = new FrameLayout(this);
+        LinearLayout icons = new LinearLayout(this);
+        icons.setGravity(Gravity.CENTER_VERTICAL);
+        icons.addView(icon(R.drawable.ic_search, SEARCH));
+        icons.addView(icon(R.drawable.ic_settings, ADDONS));
+        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.END);
+        il.rightMargin = Ui.dp(40);
+        bar.addView(icons, il);
+        return bar;
+    }
+
+    /** Inside home: the section a home tab chose, focus left where it is (on the tab). */
+    void showSection(int s) {
+        if (s != section || !stack.isEmpty()) show(s);
+    }
+
+    /** Down from home's tabs: into the content, its first thing in focus. */
+    boolean focusContent() {
+        View f = firstFocusable(content);
+        if (f == null) return false;
+        f.requestFocus();
+        return true;
+    }
+
+    /** Whether a page that has just loaded may take focus: always on its own screen, inside home only when focus is already in it. */
+    boolean mayTakeFocus() {
+        return !embedded || contains(getCurrentFocus());
+    }
+
+    boolean contains(View v) {
+        return isInside(v, root);
+    }
+
+    int section() {
+        return section;
+    }
+
     private static int tabIndex(int sec) {
         for (int i = 0; i < TABS.length; i++) if (TABS[i] == sec) return i;
         return -1;
     }
 
     private boolean isTop(View f) {
-        if (strip.focused() >= 0) return true;
+        if (strip != null && strip.focused() >= 0) return true;
         for (View v : iconBy) if (v == f) return true;
         return false;
     }
@@ -256,7 +299,8 @@ final class PlayHub extends android.content.ContextWrapper {
     /** What focus goes back to for {@code s}: its tab, or its icon. */
     private View navFor(int s) {
         int k = tabIndex(s);
-        return k >= 0 ? strip.tab(k) : iconBy[s];
+        if (k >= 0) return strip != null ? strip.tab(k) : null;
+        return iconBy[s];
     }
 
     /** One of the four sections, fresh, with what was opened over the last one closed. */
@@ -265,7 +309,7 @@ final class PlayHub extends android.content.ContextWrapper {
         stack.clear();
         content.removeAllViews();
         int k = tabIndex(s);
-        if (k >= 0) strip.choose(k, true);
+        if (k >= 0 && strip != null) strip.choose(k, true);
         View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? new LivePage(this).view() : s == SPORTS ? new SportsPage(this).view() : addons();
         content.addView(page, match());
     }
@@ -359,8 +403,10 @@ final class PlayHub extends android.content.ContextWrapper {
     boolean back() {
         if (pop()) return true;
         View f = getCurrentFocus();
-        if (f != null && section >= 0 && !isTop(f)) {
-            navFor(section).requestFocus();
+        View nav = section >= 0 ? navFor(section) : null;
+        // inside home there's no tab of its own: home puts focus back on its tab
+        if (f != null && nav != null && !isTop(f)) {
+            nav.requestFocus();
             return true;
         }
         return false;
