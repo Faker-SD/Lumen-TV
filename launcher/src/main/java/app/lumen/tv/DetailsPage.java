@@ -156,11 +156,7 @@ final class DetailsPage {
         }
         // the sources to choose from by hand, and the same title in Stremio or Nuvio
         if (!series) buttons.addView(hub.button(hub.getString(R.string.play_sources), false, () -> hub.sources(p.type, p.id, title, poster)));
-        if (hub.has("com.stremio.one") || hub.handles("stremio:///detail/" + p.type + "/" + p.id)) {
-            buttons.addView(hub.button("Stremio", false, () -> hub.openUri("stremio:///detail/" + p.type + "/" + p.id)));
-        }
-        final String nuvio = hub.packageLike("nuvio");
-        if (nuvio != null) buttons.addView(hub.button("Nuvio", false, () -> hub.launchPackage(nuvio)));
+        // no Stremio or Nuvio buttons here (owner, 2026-11-28): Lumen plays it itself
         if (series) seasons(m, title, poster);
         if (m != null) {
             // the trailers after the cast, also when the faces come a moment later

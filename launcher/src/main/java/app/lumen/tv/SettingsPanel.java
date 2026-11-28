@@ -299,7 +299,9 @@ final class SettingsPanel {
      */
     void open(String at) {
         open();
-        go(at);
+        // the problem report: its QR code and the phone page with Copy and Open a GitHub issue
+        if (at.equals("trouble")) openTrouble();
+        else go(at);
         entry = at;
     }
 

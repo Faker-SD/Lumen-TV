@@ -356,7 +356,13 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // a fresh Picture of the Day every day, imported in the background
         worker.execute(() -> Daily.schedule(getApplicationContext()));
         // Android's own record of how Aura's last runs ended (Android 11+), for Problem reports
-        worker.execute(() -> Trouble.exits(getApplicationContext()));
+        worker.execute(() -> {
+            Trouble.exits(getApplicationContext());
+            // something went wrong since the last look (closed by Android, a crash): offered to send
+            final int now = Trouble.count(getApplicationContext());
+            if (now > Prefs.device(this).getInt("trouble_offered", 0)) handler.postDelayed(() -> offerReport(now), 4_000);
+            else Prefs.device(this).edit().putInt("trouble_offered", now).apply();
+        });
         IntentFilter pf = new IntentFilter();
         pf.addAction(Intent.ACTION_PACKAGE_ADDED);
         pf.addAction(Intent.ACTION_PACKAGE_REMOVED);
@@ -3218,6 +3224,24 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     /** Started: on the first tab of your order, when that's Live TV, Sports or Movies. */
+    /** After a crash or Android closing Lumen: send the report (phone page, then a GitHub issue) or not now. */
+    private void offerReport(final int count) {
+        if (isFinishing() || isDestroyed()) return;
+        Prefs.device(this).edit().putInt("trouble_offered", count).apply();
+        try {
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                    .setTitle(R.string.report_offer_title)
+                    .setMessage(R.string.report_offer_body)
+                    .setPositiveButton(R.string.report_offer_send, (d, w) -> {
+                        openSettings("trouble");
+                    })
+                    .setNegativeButton(R.string.report_offer_later, null)
+                    .show();
+        } catch (RuntimeException e) {
+            Trouble.caught("report offer", e);
+        }
+    }
+
     /** One of home's tabs by its id (Movies, Sports, Live TV, All apps), as if picked. */
     private void openTabById(String id) {
         int k = homeTabIds.indexOf(id);

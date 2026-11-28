@@ -1581,4 +1581,10 @@
     <string name="sp_settings">Ajustes</string>
     <string name="sp_settings_hint">Ative ou remova esportes e escolha as competições de cada um.</string>
     <string name="sp_more_settings">Mais ajustes de Sports</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="report_offer_title">O Lumen teve um problema</string>
+    <string name="report_offer_body">Enviar o relatório? Escaneie o código com o celular e toque em Open a GitHub issue. Nada é enviado sozinho.</string>
+    <string name="report_offer_send">Enviar relatório</string>
+    <string name="report_offer_later">Agora não</string>
 </resources>
