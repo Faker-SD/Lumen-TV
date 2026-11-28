@@ -73,27 +73,31 @@ final class PlayHub extends android.content.ContextWrapper {
     /** The menu, made once; home places it over the left of the screen. */
     View menuView() {
         if (menu != null) return menu;
+        // icons only, in a pill down the middle of the left edge, as home's own side menu
         menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setPadding(Ui.dp(14), Ui.dp(56), Ui.dp(14), Ui.dp(20));
-        menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFA0B0B0D, 0xF00B0B0D, 0xD90B0B0D}));
-        TextView brand = Ui.text(this, 15, Ui.heavy, INK);
-        brand.setText(R.string.menu_title);
-        menu.addView(brand, lp(-1, -2, 10, 0, 0, 18));
-        menu.addView(menuRow(R.drawable.ic_home, R.string.menu_home, () -> {
+        menu.setGravity(Gravity.CENTER);
+        LinearLayout pillBox = new LinearLayout(this);
+        pillBox.setOrientation(LinearLayout.VERTICAL);
+        pillBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        pillBox.setPadding(Ui.dp(8), Ui.dp(12), Ui.dp(8), Ui.dp(12));
+        pillBox.setBackground(pill(0xE61C1E24, 30));
+        menu.addView(pillBox, lp(-2, -2, 18, 0, 0, 0));
+        final LinearLayout menuInner = pillBox;
+        menuInner.addView(menuRow(R.drawable.ic_home, R.string.menu_home, () -> {
             closeMenu();
             show(DISCOVER);
             content.post(this::focusContent);
         }));
-        menu.addView(menuRow(R.drawable.ic_search, R.string.menu_search, () -> {
+        menuInner.addView(menuRow(R.drawable.ic_search, R.string.menu_search, () -> {
             closeMenu();
             push(search());
         }));
-        menu.addView(menuRow(R.drawable.ic_star, R.string.menu_library, () -> {
+        menuInner.addView(menuRow(R.drawable.ic_star, R.string.menu_library, () -> {
             closeMenu();
             push(library());
         }));
-        menu.addView(menuRow(R.drawable.ic_settings, R.string.menu_settings, () -> {
+        menuInner.addView(menuRow(R.drawable.ic_settings, R.string.menu_settings, () -> {
             closeMenu();
             host.settings("movies");
         }));
@@ -102,25 +106,20 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private View menuRow(int icon, int label, Runnable click) {
-        final LinearLayout r = new LinearLayout(this);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
+        final FrameLayout r = new FrameLayout(this);
         final ImageView ic = new ImageView(this);
         ic.setImageResource(icon);
         ic.setColorFilter(INK);
-        r.addView(ic, new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18)));
-        final TextView t = Ui.text(this, 13.5f, Ui.semibold, INK);
-        t.setText(label);
-        r.addView(t, lp(-2, -2, 14, 0, 0, 0));
+        r.addView(ic, new FrameLayout.LayoutParams(Ui.dp(20), Ui.dp(20), Gravity.CENTER));
+        r.setContentDescription(getString(label));
         r.setFocusable(true);
         r.setClickable(true);
         r.setOnClickListener(v -> click.run());
         r.setOnFocusChangeListener((v, has) -> {
-            r.setBackground(has ? pill(Ui.RING_TOP, 12) : null);
-            t.setTextColor(has ? 0xFF111111 : INK);
+            r.setBackground(has ? pill(Ui.RING_TOP, 22) : null);
             ic.setColorFilter(has ? 0xFF111111 : INK);
         });
-        r.setLayoutParams(lp(-1, -2, 0, 0, 0, 4));
+        r.setLayoutParams(lp(Ui.dp(44), Ui.dp(44), 0, 3, 0, 3));
         menuRows.add(r);
         return r;
     }

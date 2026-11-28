@@ -2558,7 +2558,14 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         r.addView(stTime);
         status.addView(r, new FrameLayout.LayoutParams(WRAP, MATCH));
         home.addView(status, frame(WRAP, Ui.dp(40), Gravity.TOP | Gravity.END, 0, Ui.dp(26), Ui.dp(40), 0));
+        // Lumen: only the time, in the very corner, always (owner, 2026-11-27); the status pill stays away
+        status.setVisibility(View.GONE);
+        cornerClock = Ui.text(this, 15, Ui.semibold, 0xF2FFFFFF);
+        cornerClock.setShadowLayer(Ui.dpf(6), 0, Ui.dpf(1), 0x99000000);
+        home.addView(cornerClock, frame(WRAP, WRAP, Gravity.TOP | Gravity.END, 0, Ui.dp(10), Ui.dp(22), 0));
     }
+
+    private TextView cornerClock;
 
     // ---- sky moments -------------------------------------------------------------------------
 
@@ -3334,15 +3341,15 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             // Movies' own menu, over the left side when Left reaches the edge
             View mv = panel.menuView();
             if (mv.getParent() != null) ((ViewGroup) mv.getParent()).removeView(mv);
-            home.addView(mv, home.indexOfChild(pv) + 1, new FrameLayout.LayoutParams(Ui.dp(230), -1, Gravity.START));
+            home.addView(mv, home.indexOfChild(pv) + 1, new FrameLayout.LayoutParams(Ui.dp(90), -1, Gravity.START));
             page.setVisibility(View.INVISIBLE);
             panel.setWhole(true);
-            if (status != null) status.setVisibility(View.VISIBLE);
+            if (status != null) status.setVisibility(View.GONE);
         } else {
             page.addView(pv, frame(Ui.dp(WIDGET_ROW), Ui.dp(h), Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(gridY()), 0, 0));
             page.setVisibility(View.VISIBLE);
             panel.setWhole(false);
-            if (status != null) status.setVisibility(View.VISIBLE);
+            if (status != null) status.setVisibility(View.GONE);
         }
         pv.setVisibility(View.VISIBLE);
         // the side menu steps away while the content shows; Left at its edge brings it back
@@ -3364,7 +3371,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         panel.closeMenu();
         fullPanel = false;
         page.setVisibility(View.VISIBLE);
-        if (status != null) status.setVisibility(View.VISIBLE);
+        if (status != null) status.setVisibility(View.GONE);
         if (!dock) sideShown(true, true);
         for (Cell c : cells) c.setVisibility(View.VISIBLE);
         if (gridLabel != null && homeTab == null) gridLabel.setVisibility(View.VISIBLE);
@@ -4953,9 +4960,10 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         boolean whole = fullPanel && panelShown();
         float raw = whole ? dockY - 1 : rest + ty;
         // over Movies and Sports: right up at the top edge, out of the way
-        float y = whole ? Ui.dpf(2) : Math.max(dockY, raw);
+        // Lumen: home's tabs pinned up at the top edge on every tab (owner, 2026-11-27)
+        float y = Ui.dpf(2);
         if (homeTabBar.getTranslationY() != y) homeTabBar.setTranslationY(y);
-        float dockFrac = Ui.clamp((rest - raw) / Math.max(1f, rest - dockY), 0f, 1f);
+        float dockFrac = 1f;
         if (homeTabs != null) homeTabs.setDocked(dockFrac);
         if (stickyTopScrim != null) {
             // Even without category tabs, a soft top scrim cushions scrolling tiles below the edge.
@@ -7893,6 +7901,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         boolean h24 = false;
         String t = new SimpleDateFormat(h24 ? "H:mm" : "h:mm", Locale.getDefault()).format(now.getTime());
         stTime.setText(h24 ? t : t + " " + new java.text.DateFormatSymbols().getAmPmStrings()[now.get(Calendar.AM_PM)]);
+        if (cornerClock != null) cornerClock.setText(stTime.getText());
         int hour = now.get(Calendar.HOUR_OF_DAY);
         String greet = hour >= 5 && hour < 12 ? getString(R.string.good_morning)
                 : hour >= 12 && hour < 17 ? getString(R.string.good_afternoon)
