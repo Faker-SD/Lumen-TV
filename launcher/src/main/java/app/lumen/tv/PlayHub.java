@@ -367,6 +367,9 @@ final class PlayHub extends android.content.ContextWrapper {
         section = s;
         liveChanged = false;
         if (cleanIcon != null) cleanIcon.setVisibility(s == LIVE ? View.VISIBLE : View.GONE);
+        // Movies on black, as Vesper's (the posters carry the colour); the rest over home's picture
+        if (embedded) root.setBackground(s == DISCOVER || s == SEARCH ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE6050506, 0xFA050506, 0xFF050506})
+                : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0007090E, 0x6607090E, 0xA607090E}));
         stack.clear();
         content.removeAllViews();
         int k = tabIndex(s);
@@ -678,6 +681,13 @@ final class PlayHub extends android.content.ContextWrapper {
         more[0].run();
     }
 
+    /** A poster at a size that stays sharp on a TV: metahub's and TMDB's bigger ones in place of the small. */
+    static String sharper(String url) {
+        if (url == null) return "";
+        return url.replace("/poster/small/", "/poster/medium/")
+                .replaceAll("image\\.tmdb\\.org/t/p/w(92|154|185)/", "image.tmdb.org/t/p/w342/");
+    }
+
     View poster(Stremio.Preview p, Runnable click) {
         return poster(p, click, true);
     }
@@ -706,14 +716,26 @@ final class PlayHub extends android.content.ContextWrapper {
         ImageView img = new ImageView(this);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         frame.addView(img, new FrameLayout.LayoutParams(-1, -1));
-        art.into(img, p.poster, Ui.dp(w));
+        art.into(img, sharper(p.poster), Ui.dp(w));
         card.addView(frame, new LinearLayout.LayoutParams(Ui.dp(w), Ui.dp(h)));
-        TextView name = Ui.text(this, 11, Ui.medium, SOFT);
+        // the name, and the year under it in grey, as Vesper's rows
+        TextView name = Ui.text(this, 12, Ui.semibold, INK);
+        name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        name.setText(p.year.isEmpty() ? p.name : p.name + "  ·  " + p.year);
+        name.setText(p.name);
         card.addView(name, new LinearLayout.LayoutParams(Ui.dp(w), -2));
         ((LinearLayout.LayoutParams) name.getLayoutParams()).topMargin = Ui.dp(8);
-        if (!named) name.setVisibility(View.GONE);
+        TextView year = Ui.text(this, 10.5f, Ui.regular, FAINT);
+        year.setSingleLine(true);
+        year.setEllipsize(TextUtils.TruncateAt.END);
+        year.setText(p.year);
+        card.addView(year, new LinearLayout.LayoutParams(Ui.dp(w), -2));
+        ((LinearLayout.LayoutParams) year.getLayoutParams()).topMargin = Ui.dp(2);
+        if (!named) {
+            name.setVisibility(View.GONE);
+            year.setVisibility(View.GONE);
+        }
+        if (p.year.isEmpty()) year.setVisibility(View.GONE);
         card.setFocusable(true);
         card.setClickable(true);
         card.setOnClickListener(v -> click.run());
@@ -723,7 +745,7 @@ final class PlayHub extends android.content.ContextWrapper {
         ring.setStroke(Ui.dp(3), Ui.RING_TOP);
         card.setOnFocusChangeListener((v, has) -> {
             frame.setForeground(has ? ring : null);
-            name.setTextColor(has ? INK : SOFT);
+            name.setTextColor(INK);
             v.animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).setDuration(140).start();
         });
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);

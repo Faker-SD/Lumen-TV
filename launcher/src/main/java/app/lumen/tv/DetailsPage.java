@@ -86,7 +86,7 @@ final class DetailsPage {
         below = new LinearLayout(hub);
         below.setOrientation(LinearLayout.VERTICAL);
         col.addView(below, PlayHub.lp(-1, -2, 0, 26, 0, 0));
-        hub.art.into(back, p.poster, Ui.dp(320));
+        hub.art.into(back, PlayHub.sharper(p.poster), Ui.dp(320));
         // Watch is there from the start: a film plays even before its details have come
         final Progress.Entry was = Progress.of(hub, p.id);
         if (!p.type.equals("series")) buttons.addView(primary(was != null
