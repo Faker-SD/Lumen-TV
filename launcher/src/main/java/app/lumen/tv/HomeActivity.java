@@ -3486,6 +3486,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (panel == null) return;
         panel.view().setVisibility(View.GONE);
         panel.closeMenu();
+        // a game's page left open under All apps would keep its preview (a connection) running
+        panel.dropPages();
         fullPanel = false;
         page.setVisibility(View.VISIBLE);
         if (status != null) status.setVisibility(View.GONE);

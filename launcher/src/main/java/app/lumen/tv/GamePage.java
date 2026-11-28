@@ -162,26 +162,12 @@ final class GamePage {
         col.addView(mid, ml);
         // who scored: one under the other, by the minute, under the score (soccer)
         if (!g.awayGoals.isEmpty() || !g.homeGoals.isEmpty()) {
-            List<String[]> all = new ArrayList<>();
-            String aw = g.awayShort.isEmpty() ? g.away : g.awayShort, ho = g.homeShort.isEmpty() ? g.home : g.homeShort;
-            for (String x : g.awayGoals) all.add(new String[]{x, aw});
-            for (String x : g.homeGoals) all.add(new String[]{x, ho});
-            java.util.Collections.sort(all, (p, q) -> minute(p[0]) - minute(q[0]));
-            // a line each, one under the other, centred under the score
-            LinearLayout list = new LinearLayout(hub);
-            list.setOrientation(LinearLayout.VERTICAL);
-            list.setGravity(Gravity.CENTER_HORIZONTAL);
-            int shown = Math.min(all.size(), 4);
-            for (int i = 0; i < shown; i++) {
-                String[] x = all.get(i);
-                TextView t = Ui.text(hub, 10.5f, Ui.medium, PlayHub.SOFT);
-                t.setSingleLine(true);
-                t.setEllipsize(TextUtils.TruncateAt.END);
-                t.setGravity(Gravity.CENTER_HORIZONTAL);
-                t.setText("⚽  " + x[0] + "  ·  " + x[1] + (i == shown - 1 && all.size() > shown ? "   +" + (all.size() - shown) : ""));
-                list.addView(t, new LinearLayout.LayoutParams(-1, -2));
-            }
-            col.addView(list, PlayHub.lp(-1, -2, 0, 2, 0, 2));
+            // under each side, its own goals, a line each, one under the other
+            LinearLayout sides = new LinearLayout(hub);
+            sides.addView(goalList(g.awayGoals), new LinearLayout.LayoutParams(0, -2, 1f));
+            sides.addView(new View(hub), new LinearLayout.LayoutParams(Ui.dp(130), 1));
+            sides.addView(goalList(g.homeGoals), new LinearLayout.LayoutParams(0, -2, 1f));
+            col.addView(sides, PlayHub.lp(-1, -2, 0, 2, 0, 2));
         }
         if (!g.networks.isEmpty()) {
             TextView nets = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
@@ -190,6 +176,24 @@ final class GamePage {
         }
         f.addView(col, PlayHub.match());
         return f;
+    }
+
+    private View goalList(List<String> lines) {
+        LinearLayout list = new LinearLayout(hub);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setGravity(Gravity.CENTER_HORIZONTAL);
+        List<String> sorted = new ArrayList<>(lines);
+        java.util.Collections.sort(sorted, (p, q) -> minute(p) - minute(q));
+        int shown = Math.min(sorted.size(), 4);
+        for (int i = 0; i < shown; i++) {
+            TextView t = Ui.text(hub, 10.5f, Ui.medium, PlayHub.SOFT);
+            t.setSingleLine(true);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setGravity(Gravity.CENTER_HORIZONTAL);
+            t.setText("⚽  " + sorted.get(i) + (i == shown - 1 && sorted.size() > shown ? "   +" + (sorted.size() - shown) : ""));
+            list.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        }
+        return list;
     }
 
     /** The minute a goal line ends with ("L. Messi 45'+2'"): 45; a line without one goes last. */

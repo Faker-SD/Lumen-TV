@@ -888,6 +888,14 @@ final class PlayHub extends android.content.ContextWrapper {
         return page;
     }
 
+    /** Back to the tab's own page: whatever was opened over it (a game, its preview) goes. */
+    void dropPages() {
+        if (stack.isEmpty()) return;
+        Object[] k = kept.get(section);
+        if (k != null) restore(section, (View) k[1]);
+        else show(section);
+    }
+
     /** The tab's own page in view (no game, search or list opened over it). */
     boolean atTop() {
         return stack.isEmpty();
