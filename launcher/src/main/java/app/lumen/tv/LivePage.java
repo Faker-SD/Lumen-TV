@@ -51,6 +51,9 @@ final class LivePage {
     private List<M3u.Channel> all = new ArrayList<>();
     /** Countries by code (OTHER for none), each with its groups and their channels, in the list's order. */
     private final Map<String, Map<String, List<M3u.Channel>>> by = new LinkedHashMap<>();
+    /** Categories: "\u0000k:Sports" → country code → channels. */
+    private final Map<String, Map<String, List<M3u.Channel>>> byKind = new LinkedHashMap<>();
+    private static final String KIND = "\u0000k:";
     private final Map<String, Countries.Country> countryOf = new HashMap<>();
     private final List<String> keys = new ArrayList<>();
     private Set<String> favs;
@@ -166,6 +169,19 @@ final class LivePage {
                 if (l == null) groups.put(g, l = new ArrayList<>());
                 l.add(c);
             }
+            // categories (Sports, News…) across every country, each split by country for its chips
+            Map<String, Map<String, List<M3u.Channel>>> kinds = new LinkedHashMap<>();
+            for (String k : Kinds.ORDER) kinds.put(KIND + k, new LinkedHashMap<>());
+            for (M3u.Channel c : got) {
+                String k = Kinds.of(c);
+                if (k == null) continue;
+                String code = codeOf(c, up);
+                Map<String, List<M3u.Channel>> byc = kinds.get(KIND + k);
+                List<M3u.Channel> l = byc.get(code);
+                if (l == null) byc.put(code, l = new ArrayList<>());
+                l.add(c);
+            }
+            for (String k : Kinds.ORDER) if (kinds.get(KIND + k).isEmpty()) kinds.remove(KIND + k);
             final Set<String> f = M3u.favourites(app);
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
@@ -178,6 +194,8 @@ final class LivePage {
                 favs = f;
                 by.clear();
                 by.putAll(map);
+                byKind.clear();
+                byKind.putAll(kinds);
                 countryOf.clear();
                 countryOf.putAll(cs);
                 if (all.isEmpty() && hidden.isEmpty()) {
@@ -204,9 +222,13 @@ final class LivePage {
         });
     }
 
+    private Map<String, List<M3u.Channel>> groupsOf(String key) {
+        return key.startsWith(KIND) ? byKind.get(key) : by.get(key);
+    }
+
     private int count(String code) {
         int n = 0;
-        Map<String, List<M3u.Channel>> g = by.get(code);
+        Map<String, List<M3u.Channel>> g = groupsOf(code);
         if (g != null) for (List<M3u.Channel> l : g.values()) n += l.size();
         return n;
     }
@@ -215,6 +237,7 @@ final class LivePage {
         keys.clear();
         keys.add(FAVS);
         keys.add(ALL);
+        keys.addAll(byKind.keySet());
         List<String> codes = new ArrayList<>(by.keySet());
         codes.remove(OTHER);
         // the countries with the most channels first, as the list's own order would be arbitrary
@@ -379,7 +402,7 @@ final class LivePage {
         if (k.equals(HIDDEN)) {
             labels.add(hub.getString(R.string.live_show_all));
             acts.add(this::showAll);
-        } else if (!k.equals(FAVS) && !k.equals(ALL)) {
+        } else if (!k.equals(FAVS) && !k.equals(ALL) && !k.startsWith(KIND)) {
             labels.add(hub.getString(R.string.live_move));
             acts.add(() -> startMove(k));
             if (k.startsWith(PROMO)) {
@@ -484,7 +507,7 @@ final class LivePage {
         } else if (key.equals(ALL)) {
             out = g == null ? all : new ArrayList<>();
         } else {
-            Map<String, List<M3u.Channel>> groups = by.get(key);
+            Map<String, List<M3u.Channel>> groups = groupsOf(key);
             if (groups != null) {
                 if (g != null && groups.containsKey(g)) out.addAll(groups.get(g));
                 else for (List<M3u.Channel> l : groups.values()) out.addAll(l);
@@ -498,10 +521,17 @@ final class LivePage {
 
     private void groups(String key) {
         groupRow.removeAllViews();
-        Map<String, List<M3u.Channel>> groups = key.equals(FAVS) || key.equals(ALL) || key.equals(HIDDEN) ? null : by.get(key);
+        Map<String, List<M3u.Channel>> groups = key.equals(FAVS) || key.equals(ALL) || key.equals(HIDDEN) ? null : groupsOf(key);
         if (groups == null || groups.size() < 2) return;
         groupRow.addView(chip(hub.getString(R.string.play_all), null));
-        for (String g : groups.keySet()) groupRow.addView(chip(g.isEmpty() ? "—" : Countries.label(g) + "  " + groups.get(g).size(), g));
+        if (key.startsWith(KIND)) {
+            // a category: its countries as the chips, the most channels first
+            List<String> cs = new ArrayList<>(groups.keySet());
+            Collections.sort(cs, (a, b) -> groups.get(b).size() - groups.get(a).size());
+            for (String code : cs) groupRow.addView(chip((code.equals(OTHER) ? "🌐" : countryName(code)) + "  " + groups.get(code).size(), code));
+        } else {
+            for (String g : groups.keySet()) groupRow.addView(chip(g.isEmpty() ? "—" : Countries.label(g) + "  " + groups.get(g).size(), g));
+        }
         styleGroups();
     }
 
@@ -581,6 +611,10 @@ final class LivePage {
                 n.setText(hub.getString(R.string.play_all));
                 count = all.size();
                 hub.art.into(flag, "", 0);
+            } else if (k.startsWith(KIND)) {
+                n.setText(Kinds.icon(k.substring(KIND.length())) + "  " + hub.getString(Kinds.name(k.substring(KIND.length()))));
+                count = count(k);
+                hub.art.into(flag, "", 0);
             } else if (k.startsWith(PROMO)) {
                 n.setText("▸  " + countryName(k));
                 count = count(k);
@@ -646,6 +680,11 @@ final class LivePage {
                 big.setSingleLine(false);
                 big.setMaxLines(2);
                 box.addView(big, new FrameLayout.LayoutParams(-1, -1));
+                // the country's flag in the corner, when the channels shown aren't one country's
+                ImageView flag = new ImageView(hub);
+                flag.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(Ui.dp(20), Ui.dp(14), Gravity.TOP | Gravity.END);
+                box.addView(flag, fl);
                 card.addView(box, new LinearLayout.LayoutParams(-1, Ui.dp(58)));
                 TextView name = Ui.text(hub, 12, Ui.semibold, PlayHub.INK);
                 name.setEllipsize(TextUtils.TruncateAt.END);
@@ -659,6 +698,12 @@ final class LivePage {
             ImageView logo = (ImageView) box.getChildAt(0);
             TextView big = (TextView) box.getChildAt(1);
             hub.art.into(logo, c.logo, Ui.dp(120));
+            ImageView flag = (ImageView) box.getChildAt(2);
+            boolean mixed = !countryOf.containsKey(country) && !country.startsWith(PROMO) && !country.equals(OTHER);
+            Countries.Country co = mixed ? countryOf.get(codeOf(c)) : null;
+            String f = co != null ? co.flagUrl() : "";
+            flag.setVisibility(f.isEmpty() ? View.GONE : View.VISIBLE);
+            hub.art.into(flag, f, Ui.dp(40));
             String plain = Countries.shown(hub, c.name);
             big.setText(c.logo.isEmpty() ? plain : "");
             ((TextView) card.getChildAt(1)).setText((favs.contains(c.url) ? "★ " : "") + plain);

@@ -1439,4 +1439,14 @@
     <string name="comp_england">England</string>
     <string name="comp_scotland">Scotland</string>
     <string name="comp_international">International</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="kind_sports">Sports</string>
+    <string name="kind_news">News</string>
+    <string name="kind_entertainment">Entertainment</string>
+    <string name="kind_movies">Movies</string>
+    <string name="kind_kids">Kids</string>
+    <string name="kind_music">Music</string>
+    <string name="kind_docs">Documentaries</string>
+    <string name="kind_ppv">Events and PPV</string>
 </resources>
