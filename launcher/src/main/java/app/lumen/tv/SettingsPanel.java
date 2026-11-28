@@ -858,7 +858,6 @@ final class SettingsPanel {
             Ui.fit(title, act.getString(R.string.play_live), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.set_live_note));
             add(act.getString(R.string.set_lists), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "lists", () -> openPlay(PlayHub.ADDONS));
-            add(act.getString(R.string.set_add_guide), act.getString(R.string.set_add_guide_sub), "addguide", this::addGuide);
             add(act.getString(R.string.set_guide_phone), act.getString(R.string.set_guide_phone_sub), "guidephone", () -> {
                 View from = act.getCurrentFocus();
                 host.open(PlayHub.at(act, PlayHub.ADDONS).putExtra(PlayHub.PHONE, true), from != null ? from : rows);

@@ -43,7 +43,7 @@ final class AccountSync {
     }
 
     static String email(Context c) {
-        return sp(c).getString(EMAIL, "");
+        return VesperAccount.shown(sp(c).getString(EMAIL, ""));
     }
 
     /** The account profile whose add-ons are Lumen's ("" for the first one there). */
@@ -62,7 +62,7 @@ final class AccountSync {
     static void signIn(Context c, String email, String password) throws IOException {
         JSONObject t;
         try {
-            t = token("password", new JSONObject().put("email", email.trim().toLowerCase(Locale.ROOT)).put("password", password));
+            t = token("password", new JSONObject().put("email", VesperAccount.login(email)).put("password", password));
         } catch (JSONException e) {
             throw new PlayNet.Failed("the sign-in couldn't be made", 0);
         }
@@ -73,7 +73,7 @@ final class AccountSync {
         String a = t.optString("access_token", ""), r = t.optString("refresh_token", "");
         JSONObject u = t.optJSONObject("user");
         String id = u != null ? u.optString("id", "") : sp(c).getString(USER, "");
-        if (a.isEmpty() || r.isEmpty() || id.isEmpty()) throw new PlayNet.Failed("that email and password do not match an account", 401);
+        if (a.isEmpty() || r.isEmpty() || id.isEmpty()) throw new PlayNet.Failed("that username and password do not match an account", 401);
         synchronized (LOCK) {
             access = a;
             accessUntil = System.currentTimeMillis() + Math.max(60, t.optLong("expires_in", 3600) - 60) * 1000L;
@@ -296,8 +296,8 @@ final class AccountSync {
                     why = e.optString("error_description", e.optString("msg", e.optString("message", "")));
                 } catch (JSONException ignored) {
                 }
-                if (why.contains("Invalid login")) throw new PlayNet.Failed("that email and password do not match an account", code);
-                if (why.contains("not confirmed")) throw new PlayNet.Failed("confirm the email Vesper's account server sent first", code);
+                if (why.contains("Invalid login")) throw new PlayNet.Failed("that username and password do not match an account", code);
+                if (why.contains("not confirmed")) throw new PlayNet.Failed("the account isn't confirmed yet on the account server", code);
                 throw new PlayNet.Failed("the account server answered " + code, code);
             }
             return new JSONObject(text);

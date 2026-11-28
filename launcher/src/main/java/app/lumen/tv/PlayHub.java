@@ -1389,10 +1389,6 @@ final class PlayHub extends android.content.ContextWrapper {
             name.setHint(R.string.play_name_hint);
             name.setSingleLine(true);
             box.addView(name);
-            guide.setHint(R.string.play_guide_hint);
-            guide.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-            guide.setSingleLine(true);
-            box.addView(guide);
         }
         new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(addon ? R.string.play_add_addon : R.string.play_add_m3u)
@@ -1419,7 +1415,7 @@ final class PlayHub extends android.content.ContextWrapper {
         box.addView(why);
         EditText email = new EditText(this);
         email.setHint(R.string.play_vesper_email);
-        email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         email.setSingleLine(true);
         box.addView(email);
         EditText pass = new EditText(this);
@@ -1612,7 +1608,13 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** A list's guide (XMLTV) address: typed, or emptied for the list's own (or the Xtream server's). */
+    /** A list's guide: only from the phone, by the QR (owner, 2026-11-27), for this list. */
     private void askGuide(M3u.Playlist p, Runnable then) {
+        guideFor = p.id;
+        openPhone();
+    }
+
+    private void askGuideTyped(M3u.Playlist p, Runnable then) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
@@ -1680,10 +1682,6 @@ final class PlayHub extends android.content.ContextWrapper {
         name.setSingleLine(true);
         box.addView(name);
         EditText guide = new EditText(this);
-        guide.setHint(R.string.play_guide_hint);
-        guide.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        guide.setSingleLine(true);
-        box.addView(guide);
         new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(R.string.play_add_xtream)
                 .setView(scrolling(box))
@@ -1746,6 +1744,39 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private void refreshSection() {
         if (stack.isEmpty() && section >= 0) show(section);
+    }
+
+    /** Several add-ons sent from the phone at once: each installed in turn, one summary at the end. */
+    private void installMany(final List<String> urls) {
+        if (urls.size() == 1) {
+            installAddon(urls.get(0), this::refreshSection);
+            return;
+        }
+        working(getString(R.string.busy_addons, urls.size()));
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            final List<String> added = new ArrayList<>(), failed = new ArrayList<>();
+            for (String u : urls) {
+                try {
+                    added.add(Stremio.install(app, u).name);
+                } catch (IOException | RuntimeException e) {
+                    failed.add(u + "  —  " + PlayNet.clean(e.getMessage()));
+                }
+            }
+            HomeFeeds.forget(HomeFeeds.MOVIES);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                done();
+                StringBuilder b = new StringBuilder(getString(R.string.addons_many_done, added.size(), urls.size()));
+                if (!added.isEmpty()) b.append("\n\n").append(android.text.TextUtils.join("\n", added));
+                if (!failed.isEmpty()) b.append("\n\n").append(getString(R.string.addons_many_failed)).append("\n").append(android.text.TextUtils.join("\n", failed));
+                say(b.toString(), true);
+                if (!added.isEmpty()) {
+                    AccountSync.pushSoon(app);
+                    refreshSection();
+                }
+            });
+        });
     }
 
     private void installAddon(String url, Runnable then) {
@@ -1825,7 +1856,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (phoneDialog != null) phoneDialog.dismiss();
                 if ("m3u".equals(kind)) addList(url, name, PlayHub.this::refreshSection);
                 else if ("guide".equals(kind)) guideFromPhone(url);
-                else installAddon(url, PlayHub.this::refreshSection);
+                else installMany(java.util.Arrays.asList(url.split("\n")));
             }
         });
         drop.only("/link");

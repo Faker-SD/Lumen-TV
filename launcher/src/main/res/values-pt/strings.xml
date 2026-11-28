@@ -1239,7 +1239,7 @@
     <string name="play_vesper_import">Importar do Vesper</string>
     <string name="play_vesper_import_sub">Entre com sua conta Vesper: suas listas de TV ao vivo (M3U, Xtream) e os add-ons de um perfil vêm para cá</string>
     <string name="play_vesper_body">O Lumen lê sua conta Vesper uma vez e adiciona o que ainda não tem. Sua senha do Vesper não é guardada.</string>
-    <string name="play_vesper_email">E-mail</string>
+    <string name="play_vesper_email">Usuário</string>
     <string name="play_vesper_go">Importar</string>
     <string name="play_vesper_signing_in">Entrando no Vesper…</string>
     <string name="play_vesper_failed">Não foi possível importar: %1$s</string>
@@ -1343,7 +1343,7 @@
     <string name="busy_list">Carregando a lista… uma grande leva um minuto</string>
     <string name="busy_addon">Adicionando o add-on…</string>
     <string name="busy_vesper">Trazendo suas listas e add-ons do Vesper…</string>
-    <string name="vesper_need_both">Digite o e-mail e a senha da sua conta Vesper.</string>
+    <string name="vesper_need_both">Digite o usuário e a senha da sua conta Vesper.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="sports_move_up">Subir um</string>
@@ -1427,4 +1427,9 @@
     <string name="acct_syncing">Sincronizando com sua conta…</string>
     <string name="acct_synced">Sincronizado: vieram %1$d, subiram %2$d</string>
     <string name="acct_sent">%1$d daqui subiram para a conta.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="busy_addons">Adicionando %1$d add-ons…</string>
+    <string name="addons_many_done">%1$d de %2$d add-ons adicionados.</string>
+    <string name="addons_many_failed">Estes não puderam ser adicionados:</string>
 </resources>

@@ -55,16 +55,33 @@ final class VesperAccount {
     }
 
     /** Signs in and reads the account's copy. Throws with a reason in plain words. */
+    /**
+     * What the account server is given for what was typed: a username (no @) becomes Vesper's
+     * address for it on a domain that takes no mail, as Vesper does since 2026-11-24.
+     */
+    static String login(String typed) {
+        String t = typed == null ? "" : typed.trim();
+        return t.contains("@") ? t : t.toLowerCase(java.util.Locale.ROOT) + "@" + USERNAME_DOMAIN;
+    }
+
+    static final String USERNAME_DOMAIN = "users.vesper.invalid";
+
+    /** How an account is shown: its username, or its email if it was made with one. */
+    static String shown(String email) {
+        String e = email == null ? "" : email;
+        return e.toLowerCase(java.util.Locale.ROOT).endsWith("@" + USERNAME_DOMAIN) ? e.substring(0, e.length() - USERNAME_DOMAIN.length() - 1) : e;
+    }
+
     static Copy fetch(String email, String password) throws IOException {
         JSONObject token;
         try {
             token = new JSONObject(post(URL + "/auth/v1/token?grant_type=password",
-                    new JSONObject().put("email", email.trim().toLowerCase(java.util.Locale.ROOT)).put("password", password).toString()));
+                    new JSONObject().put("email", VesperAccount.login(email)).put("password", password).toString()));
         } catch (JSONException e) {
             throw new PlayNet.Failed("the account server gave an odd answer", 0);
         }
         String access = token.optString("access_token", ""), user = token.optJSONObject("user") != null ? token.optJSONObject("user").optString("id", "") : "";
-        if (access.isEmpty() || user.isEmpty()) throw new PlayNet.Failed("that email and password do not match an account", 401);
+        if (access.isEmpty() || user.isEmpty()) throw new PlayNet.Failed("that username and password do not match an account", 401);
         HttpURLConnection c = (HttpURLConnection) new URL(URL + "/rest/v1/vesper_sync?select=data&user_id=eq." + Stremio.enc(user)).openConnection();
         c.setConnectTimeout(15_000);
         c.setReadTimeout(30_000);
@@ -229,7 +246,7 @@ final class VesperAccount {
                     why = e.optString("error_description", e.optString("msg", e.optString("message", "")));
                 } catch (JSONException ignored) {
                 }
-                if (why.contains("Invalid login")) throw new PlayNet.Failed("that email and password do not match an account", code);
+                if (why.contains("Invalid login")) throw new PlayNet.Failed("that username and password do not match an account", code);
                 if (why.contains("not confirmed")) throw new PlayNet.Failed("confirm the email Vesper's account server sent first", code);
                 throw new PlayNet.Failed("the account server answered " + code, code);
             }
