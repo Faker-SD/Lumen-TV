@@ -1471,4 +1471,7 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="sports_hero_watch">Onde assistir</string>
     <string name="sports_hero_next">Próximo jogo ›</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="tab_more">Opções de Todos os apps…</string>
 </resources>

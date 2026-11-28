@@ -368,6 +368,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         Previews.listener = shotTaken;
         Ambient.makeRoom = makeRoom;
         Ambient.homeComing = homeComing;
+        // your first tab, when it's Live TV, Sports or Movies, is where home opens
+        handler.postDelayed(this::openFirstTab, 600);
     }
 
     /**
@@ -1128,8 +1130,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 swallow(heldConfirm);
                 String id = homeTabIds.get(k);
                 // Live TV, Sports, Movies: held, their full screen in Play
-                if (!HomeFeeds.isTab(id)) categoryMenu(id, tab);
-                else moveTabMenu(id);
+                if (HomeFeeds.isTab(id) || id.equals(Categories.ALL) && Prefs.playTabs(HomeActivity.this)) moveTabMenu(id);
+                else categoryMenu(id, tab);
             }
 
 
@@ -3171,9 +3173,13 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         List<AllApps.Tab> cats = allAppsTabs();
         if (!Prefs.playTabs(this)) return cats;
         List<AllApps.Tab> out = new ArrayList<>();
-        for (AllApps.Tab t : cats) if (t.id.equals(Categories.ALL)) out.add(t);
         List<AppRepo.App> none = java.util.Collections.emptyList();
         for (String id : contentTabOrder()) {
+            // All apps too has its place in your order (first, unless moved)
+            if (id.equals(Categories.ALL)) {
+                for (AllApps.Tab t : cats) if (t.id.equals(Categories.ALL)) out.add(t);
+                continue;
+            }
             int name = id.equals(HomeFeeds.LIVE) ? R.string.home_tab_live : id.equals(HomeFeeds.SPORTS) ? R.string.home_tab_sports : R.string.home_tab_movies;
             out.add(new AllApps.Tab(id, getString(name), none));
         }
@@ -3184,7 +3190,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     /** Live TV, Sports and Movies in your order (OK held on one moves it). */
     private List<String> contentTabOrder() {
-        List<String> all = java.util.Arrays.asList(HomeFeeds.LIVE, HomeFeeds.SPORTS, HomeFeeds.MOVIES);
+        List<String> all = java.util.Arrays.asList(Categories.ALL, HomeFeeds.LIVE, HomeFeeds.SPORTS, HomeFeeds.MOVIES);
         List<String> out = new ArrayList<>();
         for (String x : Prefs.of(this).getString(TAB_ORDER, "").split(",")) if (all.contains(x) && !out.contains(x)) out.add(x);
         for (String x : all) if (!out.contains(x)) out.add(x);
@@ -3192,10 +3198,31 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     /** OK held on Live TV, Sports or Movies: Move (Left / Right carry it, OK leaves it), or back to the first order. */
+    private int allAppsAt() {
+        return Math.max(0, homeTabIds.indexOf(Categories.ALL));
+    }
+
+    /** Started: on the first tab of your order, when that's Live TV, Sports or Movies. */
+    private void openFirstTab() {
+        if (homeTabIds.isEmpty() || panelShown()) return;
+        String id = homeTabIds.get(0);
+        if (!HomeFeeds.isTab(id)) return;
+        homeTab = id;
+        homeTabs.choose(0, false);
+        showPanel(playSection(id));
+    }
+
     private void moveTabMenu(final String id) {
-        String[] items = {getString(R.string.live_move), getString(R.string.tab_order_reset)};
+        String[] items = id.equals(Categories.ALL)
+                ? new String[]{getString(R.string.live_move), getString(R.string.tab_order_reset), getString(R.string.tab_more)}
+                : new String[]{getString(R.string.live_move), getString(R.string.tab_order_reset)};
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setItems(items, (d, w) -> {
+                    if (w == 2) {
+                        int k = allAppsAt();
+                        categoryMenu(id, homeTabs.tab(k));
+                        return;
+                    }
                     if (w == 0) {
                         movingTab = id;
                         markMovingTab();
@@ -3282,7 +3309,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         int h = Math.round(screen - PANEL_TOP - 6);
         if (panel == null) {
             panel = new PlayHub(this, () -> {
-                homeTabs.tab(0).requestFocus();
+                homeTabs.tab(allAppsAt()).requestFocus();
                 homeTabs.pickNow();
             }, true);
             page.addView(panel.view(), frame(Ui.dp(WIDGET_ROW), Ui.dp(h), Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(gridY()), 0, 0));
@@ -5627,8 +5654,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 if (code != KeyEvent.KEYCODE_MENU && code != KeyEvent.KEYCODE_SETTINGS && code != KeyEvent.KEYCODE_HOME) return super.dispatchKeyEvent(e);
             } else if (code == KeyEvent.KEYCODE_BACK && homeTabs.focused() >= 0) {
                 if (!down) return true;
-                // to All apps, the first tab: the apps come back
-                homeTabs.tab(0).requestFocus();
+                // to All apps: the apps come back
+                homeTabs.tab(allAppsAt()).requestFocus();
                 homeTabs.pickNow();
                 return swallow(code);
             }
@@ -7196,8 +7223,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         int at = homeTab == null ? -1 : ids.indexOf(homeTab);
         // none chosen yet, or its category gone (deleted, hidden, emptied): every app
         if (at < 0) {
-            at = 0;
-            homeTab = ids.get(0);
+            at = Math.max(0, ids.indexOf(Categories.ALL));
+            homeTab = ids.get(at);
         }
         if (changed) {
             boolean had = homeTabs.focused() >= 0;
