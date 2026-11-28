@@ -83,8 +83,17 @@ public class PlayVideo extends Activity {
     /** What the player says back when no source it tried would play: show them all. */
     static final int NONE_PLAYED = Activity.RESULT_FIRST_USER;
 
+    /** What's playing, for Continue watching (a film or an episode; null for a channel), and where it starts. */
+    private static Progress.Entry watching;
+
     /** A film's sources: the first that plays, trying the next when one won't; NONE_PLAYED back when none did. */
     static void startSources(Activity a, List<Item> items, int request) {
+        startSources(a, items, request, null);
+    }
+
+    /** The same, remembered in Continue watching as {@code what} and opened at its {@code pos}. */
+    static void startSources(Activity a, List<Item> items, int request, Progress.Entry what) {
+        watching = what;
         queue = items;
         startAt = 0;
         sources = true;
@@ -93,6 +102,7 @@ public class PlayVideo extends Activity {
 
     static void start(Context c, List<Item> items, int at) {
         sources = false;
+        watching = null;
         queue = items;
         startAt = Math.max(0, Math.min(at, items.size() - 1));
         Intent i = new Intent(c, PlayVideo.class);
@@ -137,6 +147,9 @@ public class PlayVideo extends Activity {
     /** This stream showed a picture; and how many sources have been tried. */
     private boolean started;
     private int triedSources = 1;
+    /** Gone back to where Continue watching left it; when it was last saved. */
+    private boolean resumed;
+    private long savedAt;
     /** A source that hasn't started in this long counts as not working. */
     private static final long START_MS = 20_000;
     private final Runnable hideBar = () -> bar.animate().alpha(0f).setDuration(400).start();
@@ -219,6 +232,11 @@ public class PlayVideo extends Activity {
                 if (s == Player.STATE_BUFFERING) {
                     status.setText(R.string.play_loading);
                 } else if (s == Player.STATE_READY) {
+                    // Continue watching: back where it was left, once
+                    if (!started && watching != null && watching.pos > Progress.MIN_MS && !resumed) {
+                        resumed = true;
+                        player.seekTo(watching.pos);
+                    }
                     started = true;
                     status.setText("");
                     main.removeCallbacks(hideBar);
@@ -347,6 +365,10 @@ public class PlayVideo extends Activity {
     private void check() {
         if (player == null || failed) return;
         long now = SystemClock.uptimeMillis();
+        if (now - savedAt > 10_000) {
+            savedAt = now;
+            remember();
+        }
         boolean wants = player.getPlayWhenReady();
         long pos = player.getCurrentPosition();
         if (!wants || player.getPlaybackState() == Player.STATE_IDLE) {
@@ -461,8 +483,19 @@ public class PlayVideo extends Activity {
         }
     }
 
+    /** Where a film or an episode is, kept for Continue watching (past its first half minute). */
+    private void remember() {
+        if (watching == null || player == null || !started || item().live) return;
+        long pos = player.getCurrentPosition(), dur = player.getDuration();
+        if (pos <= 0 || dur <= 0) return;
+        watching.pos = pos;
+        watching.dur = dur;
+        Progress.save(this, watching);
+    }
+
     @Override
     protected void onStop() {
+        remember();
         super.onStop();
         // a stream left behind keeps the network and the decoder busy for nothing
         finish();

@@ -84,6 +84,8 @@ final class PlayHub extends android.content.ContextWrapper {
     }
     private static final int ROWS_MAX = 18;
     static final int INK = 0xFFFFFFFF, SOFT = 0xA6FFFFFF, FAINT = 0x66FFFFFF, ACCENT = 0xFFFF9A5C;
+    /** dp: a poster's width in the rows, as Vesper's (its height half as much again). */
+    static final int POSTER_W = 100;
 
     final Handler main = new Handler(Looper.getMainLooper());
     final ExecutorService net = Compat.pool("play-net", 4);
@@ -109,7 +111,7 @@ final class PlayHub extends android.content.ContextWrapper {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(overPhoto
-                ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x8007090E, 0xCC07090E, 0xEB07090E})
+                ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0007090E, 0x6607090E, 0xA607090E})
                 : new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF121520, 0xFF07080C}));
         // on home, home's own tabs are above it: only the two icons here
         root.addView(overPhoto ? iconsBar() : topBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(overPhoto ? 44 : 72)));
@@ -238,7 +240,9 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Inside home: the section a home tab chose, focus left where it is (on the tab). */
     void showSection(int s) {
-        if (s != section || !stack.isEmpty()) show(s);
+        boolean stale = s == DISCOVER && watchedSince;
+        if (stale) watchedSince = false;
+        if (s != section || !stack.isEmpty() || stale) show(s);
     }
 
     /** Down from home's tabs: into the content, its first thing in focus. */
@@ -325,6 +329,18 @@ final class PlayHub extends android.content.ContextWrapper {
      * choose from. With no link at all (torrents only, say) the sources show straight away.
      */
     void watch(String type, String id, String title, String poster) {
+        Progress.Entry e = new Progress.Entry();
+        e.type = type;
+        e.metaId = id.contains(":") ? id.substring(0, id.indexOf(':')) : id;
+        e.videoId = id;
+        e.name = title;
+        e.poster = poster;
+        watch(e);
+    }
+
+    /** Watch, remembered in Continue watching as {@code e} (and opened at its place, when it has one). */
+    void watch(final Progress.Entry w) {
+        final String type = w.type, id = w.videoId, title = w.what.isEmpty() ? w.name : w.name + "  ·  " + w.what, poster = w.poster;
         toast(getString(R.string.play_finding_source));
         final Context app = getApplicationContext();
         net.execute(() -> {
@@ -361,14 +377,18 @@ final class PlayHub extends android.content.ContextWrapper {
                 } else if (Prefs.of(this).getString(PLAYER, "internal").equals("external")) {
                     external(act, links.get(0));
                 } else {
-                    PlayVideo.startSources(act, links, REQ_SOURCES);
+                    PlayVideo.startSources(act, links, REQ_SOURCES, w);
                 }
             });
         });
     }
 
     /** The player's answer, passed on by the activity it came back to. */
+    /** Something was watched: Movies' Continue watching is out of date until it's built again. */
+    private boolean watchedSince;
+
     void result(int request, int result) {
+        if (request == REQ_SOURCES) watchedSince = true;
         // none of the first sources played: all of them, to choose from
         if (request == REQ_SOURCES && result == PlayVideo.NONE_PLAYED && pending != null) {
             toast(getString(R.string.play_none_played));
@@ -396,6 +416,15 @@ final class PlayHub extends android.content.ContextWrapper {
         View under = content.getChildAt(content.getChildCount() - 1);
         if (under != null) under.setVisibility(View.VISIBLE);
         if (top[1] != null && top[1].isAttachedToWindow()) top[1].requestFocus();
+        // back on Movies after watching: Continue watching shows where it was left
+        if (stack.isEmpty() && section == DISCOVER && watchedSince) {
+            watchedSince = false;
+            show(DISCOVER);
+            content.post(() -> {
+                View first = firstFocusable(content);
+                if (first != null) first.requestFocus();
+            });
+        }
         return true;
     }
 
@@ -420,8 +449,10 @@ final class PlayHub extends android.content.ContextWrapper {
         final Context app = getApplicationContext();
         net.execute(() -> {
             List<Stremio.Addon> list = Stremio.installed(app);
+            final List<Progress.Entry> going = Progress.all(app);
             main.post(() -> {
                 if (isDestroyed()) return;
+                if (!going.isEmpty()) continueRow(col, going);
                 int rows = 0;
                 // the first catalog add-on (Cinemeta) as Vesper's rows: popular films, popular series, then the rest of it
                 List<Object[]> leadRows = new ArrayList<>(), more = new ArrayList<>();
@@ -459,6 +490,44 @@ final class PlayHub extends android.content.ContextWrapper {
             });
         });
         return sv;
+    }
+
+    /** Continue watching: what was left part way, newest first, each where it was. */
+    private void continueRow(LinearLayout col, List<Progress.Entry> going) {
+        TextView t = Ui.text(this, 18, Ui.bold, INK);
+        t.setText(R.string.cw_title);
+        col.addView(t, lp(-1, -2, 4, 0, 0, 8));
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        LinearLayout strip = new LinearLayout(this);
+        strip.setClipChildren(false);
+        strip.setPadding(Ui.dp(4), Ui.dp(8), Ui.dp(40), Ui.dp(8));
+        hs.addView(strip);
+        col.addView(hs, lp(-1, -2, 0, 0, 0, 22));
+        for (final Progress.Entry e : going) {
+            try {
+                JSONObject o = new JSONObject().put("id", e.metaId).put("type", e.type).put("name", e.name).put("poster", e.poster)
+                        .put("releaseInfo", (e.what.isEmpty() ? "" : e.what + " · ") + Progress.left(this, e));
+                Stremio.Preview p = new Stremio.Preview(o, e.type);
+                View card = poster(p, () -> watch(e), true);
+                // how far along, under the cover
+                View bar = new View(this);
+                GradientDrawable track = new GradientDrawable();
+                track.setColor(0x40FFFFFF);
+                track.setCornerRadius(Ui.dpf(2));
+                LinearLayout c = (LinearLayout) card;
+                FrameLayout under = new FrameLayout(this);
+                under.setBackground(track);
+                View fill = new View(this);
+                fill.setBackground(pill(ACCENT, 2));
+                under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(POSTER_W) * e.done()), -1));
+                c.addView(under, 1, lp(Ui.dp(POSTER_W), Ui.dp(4), 0, 6, 0, 0));
+                strip.addView(card);
+            } catch (org.json.JSONException ignored) {
+            }
+        }
     }
 
     private static int rank(String name) {
@@ -527,7 +596,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                     for (Stremio.Preview p : items) {
                         final int index = strip.getChildCount();
-                        View card = poster(p, () -> details(p), search != null);
+                        View card = poster(p, () -> details(p), true);
                         card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
                             if (has && index >= strip.getChildCount() - 4 && k.pages()) more[0].run();
                         }));
@@ -548,8 +617,8 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** A poster; {@code named}: its name and year under it (search), or the cover alone (Movies' rows, as Vesper). */
     View poster(Stremio.Preview p, Runnable click, boolean named) {
-        int w = p.shape.equals("landscape") ? 240 : p.shape.equals("square") ? 150 : 140;
-        int h = p.shape.equals("landscape") ? 135 : p.shape.equals("square") ? 150 : 210;
+        int w = p.shape.equals("landscape") ? 180 : p.shape.equals("square") ? 108 : POSTER_W;
+        int h = p.shape.equals("landscape") ? 101 : p.shape.equals("square") ? 108 : POSTER_W * 3 / 2;
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));

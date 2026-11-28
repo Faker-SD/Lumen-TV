@@ -1,0 +1,108 @@
+package app.lumen.tv;
+
+import android.content.Context;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Continue watching, as Vesper keeps it: a film or an episode watched for more than half a minute
+ * is remembered where it was left, newest first, per profile; one watched nearly to the end is
+ * done and leaves the list. Movies shows them first; a title's page offers Resume.
+ */
+final class Progress {
+    private static final String KEY = "play_progress";
+    private static final int MAX = 30;
+    static final long MIN_MS = 30_000;
+
+    /** What's being watched: enough to show it again and to open it where it was. */
+    static final class Entry {
+        String type = "", metaId = "", videoId = "", name = "", what = "", poster = "";
+        long pos, dur, at;
+
+        long left() {
+            return Math.max(0, dur - pos);
+        }
+
+        float done() {
+            return dur > 0 ? Math.min(1f, pos / (float) dur) : 0f;
+        }
+
+        JSONObject json() throws JSONException {
+            return new JSONObject().put("type", type).put("meta", metaId).put("video", videoId).put("name", name)
+                    .put("what", what).put("poster", poster).put("pos", pos).put("dur", dur).put("at", at);
+        }
+
+        static Entry of(JSONObject o) {
+            Entry e = new Entry();
+            e.type = o.optString("type");
+            e.metaId = o.optString("meta");
+            e.videoId = o.optString("video");
+            e.name = o.optString("name");
+            e.what = o.optString("what");
+            e.poster = o.optString("poster");
+            e.pos = o.optLong("pos");
+            e.dur = o.optLong("dur");
+            e.at = o.optLong("at");
+            return e;
+        }
+    }
+
+    private Progress() { }
+
+    static synchronized List<Entry> all(Context c) {
+        List<Entry> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(Prefs.of(c).getString(KEY, "[]"));
+            for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i) != null) out.add(Entry.of(a.optJSONObject(i)));
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
+    /** The title's place, if it has one (any of its episodes, the latest). */
+    static Entry of(Context c, String metaId) {
+        for (Entry e : all(c)) if (e.metaId.equals(metaId)) return e;
+        return null;
+    }
+
+    /** Where {@code e} is now: first in the list; past 92 % it's done and goes. */
+    static synchronized void save(Context c, Entry e) {
+        if (e.metaId.isEmpty() || e.pos < MIN_MS) return;
+        List<Entry> list = all(c);
+        for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).metaId.equals(e.metaId)) list.remove(i);
+        boolean finished = e.dur > 0 && e.pos > e.dur * 0.92f;
+        if (!finished) {
+            e.at = System.currentTimeMillis();
+            list.add(0, e);
+        }
+        while (list.size() > MAX) list.remove(list.size() - 1);
+        JSONArray a = new JSONArray();
+        for (Entry x : list) {
+            try {
+                a.put(x.json());
+            } catch (JSONException ignored) {
+            }
+        }
+        Prefs.of(c).edit().putString(KEY, a.toString()).apply();
+    }
+
+    static synchronized void forget(Context c, String metaId) {
+        Entry gone = new Entry();
+        gone.metaId = metaId;
+        gone.pos = Long.MAX_VALUE;
+        gone.dur = 1;
+        save(c, gone);
+    }
+
+    /** "1h 35m left", "19m left". */
+    static String left(Context c, Entry e) {
+        long m = Math.max(1, e.left() / 60_000);
+        String t = m >= 60 ? (m / 60) + "h " + (m % 60) + "m" : m + "m";
+        return c.getString(R.string.cw_left, t);
+    }
+}

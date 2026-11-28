@@ -88,7 +88,10 @@ final class DetailsPage {
         col.addView(below, PlayHub.lp(-1, -2, 0, 26, 0, 0));
         hub.art.into(back, p.poster, Ui.dp(320));
         // Watch is there from the start: a film plays even before its details have come
-        if (!p.type.equals("series")) buttons.addView(primary(hub.getString(R.string.play_watch_now), () -> hub.watch(p.type, p.id, p.name, p.poster)));
+        final Progress.Entry was = Progress.of(hub, p.id);
+        if (!p.type.equals("series")) buttons.addView(primary(was != null
+                ? hub.getString(R.string.cw_resume) + "  ·  " + Progress.left(hub, was)
+                : hub.getString(R.string.play_watch_now), () -> hub.watch(was != null ? was : entry(p.type, p.id, p.name, "", p.poster))));
         load();
     }
 
@@ -144,7 +147,10 @@ final class DetailsPage {
         View first = buttons.getChildCount() > 0 ? buttons.getChildAt(0) : null;
         if (series) {
             final Stremio.Video next = firstEpisode(m);
-            View w = primary(hub.getString(R.string.play_watch_episode, next.season, next.episode), () -> hub.watch(m.type, next.id, title + "  ·  S" + next.season + " E" + next.episode, poster));
+            final Progress.Entry left = Progress.of(hub, p.id);
+            View w = left != null && left.type.equals(m.type)
+                    ? primary(hub.getString(R.string.cw_resume) + "  " + left.what + "  ·  " + Progress.left(hub, left), () -> hub.watch(left))
+                    : primary(hub.getString(R.string.play_watch_episode, next.season, next.episode), () -> hub.watch(entry(m.type, next.id, title, "S" + next.season + " E" + next.episode, poster)));
             buttons.addView(w, 0);
             first = w;
         }
@@ -215,8 +221,8 @@ final class DetailsPage {
                     String ep = (v.episode > 0 ? hub.getString(R.string.play_episode, v.episode) + "   " : "") + v.title;
                     String when = v.released.length() >= 10 ? v.released.substring(0, 10) : v.released;
                     String sub = v.overview.isEmpty() ? when : when + (when.isEmpty() ? "" : "  ·  ") + v.overview;
-                    final String what = title + "  ·  " + (season > 0 ? "S" + season + " " : "") + ep.trim();
-                    list.addView(hub.listRow(ep.trim().isEmpty() ? v.id : ep.trim(), sub, v.thumbnail, () -> hub.watch(m.type, v.id, what, poster)));
+                    final String what = season > 0 && v.episode > 0 ? "S" + season + " E" + v.episode : ep.trim();
+                    list.addView(hub.listRow(ep.trim().isEmpty() ? v.id : ep.trim(), sub, v.thumbnail, () -> hub.watch(entry(m.type, v.id, title, what, poster))));
                 }
             }));
         }
@@ -340,5 +346,17 @@ final class DetailsPage {
             v.setLayoutParams(l);
             row.addView(v);
         }
+    }
+
+    /** A title (or one of its episodes) to watch, kept in Continue watching under the title's id. */
+    private Progress.Entry entry(String type, String videoId, String name, String what, String poster) {
+        Progress.Entry e = new Progress.Entry();
+        e.type = type;
+        e.metaId = p.id;
+        e.videoId = videoId;
+        e.name = name;
+        e.what = what;
+        e.poster = poster == null ? "" : poster;
+        return e;
     }
 }

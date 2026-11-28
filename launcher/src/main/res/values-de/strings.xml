@@ -1313,4 +1313,11 @@
     <string name="game_very_likely">Sehr wahrscheinlich</string>
     <string name="game_likely">Wahrscheinlich</string>
     <string name="game_maybe">Vielleicht</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_title">Weiterschauen</string>
+    <string name="cw_left">noch %1$s</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_resume">Fortsetzen</string>
 </resources>
