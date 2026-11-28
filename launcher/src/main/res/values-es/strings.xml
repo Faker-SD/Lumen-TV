@@ -1495,4 +1495,13 @@
     <string name="tmdb_family">Películas familiares</string>
     <string name="tmdb_docs">Documentales</string>
     <string name="tmdb_no_imdb">Este título aún no lo conocen los add-ons.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_on_networks">Por %1$s</string>
+    <string name="game_others">También en vivo</string>
+    <string name="game_watch">Ver</string>
+    <string name="game_preview">Vista previa</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sports_watch_now">Ver ahora</string>
 </resources>

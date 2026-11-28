@@ -125,7 +125,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0007090E, 0x6607090E, 0xA607090E})
                 : new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF121520, 0xFF07080C}));
         // on home, home's own tabs are above it: only the two icons here
-        root.addView(overPhoto ? iconsBar() : topBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(overPhoto ? 44 : 72)));
+        bar = overPhoto ? iconsBar() : topBar();
+        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(overPhoto ? 44 : 72)));
         // at the top while a list, a login or an add-on is being brought in: what's happening, until it's done
         busy = new LinearLayout(this);
         busy.setGravity(Gravity.CENTER_VERTICAL);
@@ -361,10 +362,25 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Over the whole screen (Movies, Sports): black, its icons up on the tabs' line, room left for them. */
     private boolean whole;
 
+    private View bar;
+
     void setWhole(boolean w) {
         whole = w;
-        root.setPadding(w ? Ui.dp(60) : 0, w ? Ui.dp(14) : 0, w ? Ui.dp(24) : 0, 0);
+        root.setPadding(0, 0, 0, 0);
+        // the page runs up under the icons (and home's tabs), as Nuvio's spotlight does; the icons stay above it
+        bar.setTranslationZ(w ? Ui.dpf(8) : 0f);
+        inset();
         paintBack();
+    }
+
+    /** Only Movies' own page runs up under the icons (its spotlight); every other page starts below them. */
+    private void inset() {
+        if (content == null || !(content.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+        LinearLayout.LayoutParams cl = (LinearLayout.LayoutParams) content.getLayoutParams();
+        int want = whole && section == DISCOVER && stack.isEmpty() ? -Ui.dp(44) : 0;
+        if (cl.topMargin == want) return;
+        cl.topMargin = want;
+        content.setLayoutParams(cl);
     }
 
     private void paintBack() {
@@ -383,6 +399,7 @@ final class PlayHub extends android.content.ContextWrapper {
         section = s;
         liveChanged = false;
         if (cleanIcon != null) cleanIcon.setVisibility(s == LIVE ? View.VISIBLE : View.GONE);
+        inset();
         // Movies on black, as Vesper's (the posters carry the colour); the rest over home's picture
         paintBack();
         stack.clear();
@@ -477,6 +494,7 @@ final class PlayHub extends android.content.ContextWrapper {
         View focus = getCurrentFocus();
         if (top != null) top.setVisibility(View.GONE);
         stack.push(new View[]{page, focus});
+        inset();
         content.addView(page, match());
         page.post(() -> {
             View first = firstFocusable(page);
@@ -488,6 +506,7 @@ final class PlayHub extends android.content.ContextWrapper {
         if (stack.isEmpty()) return false;
         View[] top = stack.pop();
         content.removeView(top[0]);
+        inset();
         View under = content.getChildAt(content.getChildCount() - 1);
         if (under != null) under.setVisibility(View.VISIBLE);
         if (top[1] != null && top[1].isAttachedToWindow()) top[1].requestFocus();
@@ -594,7 +613,37 @@ final class PlayHub extends android.content.ContextWrapper {
         return sv;
     }
 
-    private static final int HERO_H = 300;
+    private static final int HERO_H = 330;
+
+    /** A row's title, as Nuvio's and Vesper's: bold, larger, a little arrow after it. */
+    private TextView rowTitleView() {
+        TextView t = Ui.text(this, 17, Ui.heavy, INK);
+        t.setCompoundDrawablePadding(Ui.dp(8));
+        return t;
+    }
+
+    /** Vesper's spotlight buttons: Play white with dark words, More info glass; the ring when in focus. */
+    private TextView heroButton(String text, final boolean main, Runnable click) {
+        final TextView b = Ui.text(this, 14.5f, Ui.bold, main ? 0xFF0A0A0A : INK);
+        b.setText(text);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(Ui.dp(26), Ui.dp(11), Ui.dp(28), Ui.dp(11));
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnClickListener(v -> click.run());
+        final int rest = main ? 0xF2FFFFFF : 0x40FFFFFF;
+        b.setBackground(pill(rest, 26));
+        b.setOnFocusChangeListener((v, has) -> {
+            GradientDrawable g = pill(has ? (main ? 0xFFFFFFFF : 0x66FFFFFF) : rest, 26);
+            if (has) g.setStroke(Ui.dp(3), Ui.RING_TOP);
+            b.setBackground(g);
+            v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
+        });
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
+        l.rightMargin = Ui.dp(14);
+        b.setLayoutParams(l);
+        return b;
+    }
 
     /** The hero from TMDB's trending: the week's titles, each with its logo when TMDB has one. */
     private void tmdbHero(final FrameLayout box) {
@@ -640,7 +689,7 @@ final class PlayHub extends android.content.ContextWrapper {
     private void tmdbRow(LinearLayout col, final Tmdb.List_ r) {
         final LinearLayout block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
-        TextView t = Ui.text(this, 18, Ui.bold, INK);
+        TextView t = rowTitleView();
         t.setText(r.title);
         block.addView(t, lp(-1, -2, 4, 0, 0, 8));
         HorizontalScrollView hs = new Smooth.Horizontal(this);
@@ -781,13 +830,13 @@ final class PlayHub extends android.content.ContextWrapper {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.BOTTOM);
-        col.setPadding(Ui.dp(44), Ui.dp(20), Ui.dp(40), Ui.dp(22));
+        col.setPadding(Ui.dp(48), Ui.dp(60), Ui.dp(40), Ui.dp(30));
         String logo = p.raw.optString("logo", "");
         if (!logo.isEmpty()) {
             ImageView lg = new ImageView(this);
             lg.setScaleType(ImageView.ScaleType.FIT_START);
             lg.setAdjustViewBounds(true);
-            col.addView(lg, new LinearLayout.LayoutParams(Ui.dp(320), Ui.dp(86)));
+            col.addView(lg, new LinearLayout.LayoutParams(Ui.dp(380), Ui.dp(100)));
             art.into(lg, logo, Ui.dp(640));
         } else {
             TextView t = Ui.text(this, 30, Ui.heavy, INK);
@@ -802,32 +851,29 @@ final class PlayHub extends android.content.ContextWrapper {
         if (!p.year.isEmpty()) what.append("  ·  ").append(p.year);
         LinearLayout meta = new LinearLayout(this);
         meta.setGravity(Gravity.CENTER_VERTICAL);
-        TextView w = Ui.text(this, 13, Ui.medium, SOFT);
+        TextView w = Ui.text(this, 14, Ui.medium, 0xD9FFFFFF);
         w.setText(what);
         meta.addView(w);
         String imdb = p.raw.optString("imdbRating", "");
         if (!imdb.isEmpty()) {
-            TextView r = Ui.text(this, 13, Ui.heavy, 0xFFF5C518);
+            TextView r = Ui.text(this, 14, Ui.heavy, 0xFFF5C518);
             r.setText("   IMDb " + imdb);
             meta.addView(r);
         }
         col.addView(meta, lp(-2, -2, 0, 10, 0, 0));
         String about = p.raw.optString("description", "");
         if (!about.isEmpty()) {
-            TextView d = Ui.text(this, 12.5f, Ui.regular, 0xD9FFFFFF);
+            TextView d = Ui.text(this, 13.5f, Ui.regular, 0xE6FFFFFF);
+            d.setLineSpacing(Ui.dpf(2), 1f);
             d.setMaxLines(3);
             d.setEllipsize(TextUtils.TruncateAt.END);
             d.setText(about);
-            col.addView(d, lp(Ui.dp(520), -2, 0, 8, 0, 0));
+            col.addView(d, lp(Ui.dp(560), -2, 0, 10, 0, 0));
         }
         LinearLayout buttons = new LinearLayout(this);
-        TextView play = button("▶  " + getString(R.string.hero_play), true, () -> asImdb(p, q -> watch(q.type, q.id, q.name, q.poster)));
-        play.setTextSize(13);
-        play.setPadding(Ui.dp(22), Ui.dp(9), Ui.dp(22), Ui.dp(9));
+        TextView play = heroButton("▶   " + getString(R.string.hero_play), true, () -> asImdb(p, q -> watch(q.type, q.id, q.name, q.poster)));
         buttons.addView(play);
-        TextView info = button("ⓘ  " + getString(R.string.hero_info), false, () -> details(p));
-        info.setTextSize(13);
-        info.setPadding(Ui.dp(20), Ui.dp(9), Ui.dp(20), Ui.dp(9));
+        TextView info = heroButton("ⓘ   " + getString(R.string.hero_info), false, () -> details(p));
         buttons.addView(info);
         col.addView(buttons, lp(-2, -2, 0, 14, 0, 0));
         box.addView(col, match());
@@ -853,7 +899,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Continue watching: what was left part way, newest first, each where it was. */
     private void continueRow(LinearLayout col, List<Progress.Entry> going) {
-        TextView t = Ui.text(this, 18, Ui.bold, INK);
+        TextView t = rowTitleView();
         t.setText(R.string.cw_title);
         col.addView(t, lp(-1, -2, 4, 0, 0, 8));
         HorizontalScrollView hs = new Smooth.Horizontal(this);
@@ -915,7 +961,7 @@ final class PlayHub extends android.content.ContextWrapper {
     private void row(LinearLayout col, Stremio.Addon a, Stremio.Catalog k, String search, String title) {
         final LinearLayout block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
-        TextView t = Ui.text(this, 18, Ui.bold, INK);
+        TextView t = rowTitleView();
         t.setText(title);
         block.addView(t, lp(-1, -2, 4, 0, 0, 8));
         HorizontalScrollView hs = new Smooth.Horizontal(this);
@@ -988,11 +1034,11 @@ final class PlayHub extends android.content.ContextWrapper {
         int h = p.shape.equals("landscape") ? pw : p.shape.equals("square") ? pw * 108 / 100 : pw * 3 / 2;
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
+        card.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(2), Ui.dp(4));
         FrameLayout frame = new FrameLayout(this);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF1C2030);
-        bg.setCornerRadius(Ui.dpf(10));
+        bg.setCornerRadius(Ui.dpf(8));
         frame.setBackground(bg);
         frame.setClipToOutline(true);
         TextView fallback = Ui.text(this, 12, Ui.semibold, SOFT);
@@ -1029,16 +1075,17 @@ final class PlayHub extends android.content.ContextWrapper {
         card.setClickable(true);
         card.setOnClickListener(v -> click.run());
         GradientDrawable ring = new GradientDrawable();
-        ring.setCornerRadius(Ui.dpf(10));
+        ring.setCornerRadius(Ui.dpf(8));
         ring.setColor(Color.TRANSPARENT);
         ring.setStroke(Ui.dp(3), Ui.RING_TOP);
         card.setOnFocusChangeListener((v, has) -> {
             frame.setForeground(has ? ring : null);
             name.setTextColor(INK);
+            v.setTranslationZ(has ? Ui.dpf(6) : 0f);
             v.animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).setDuration(140).start();
         });
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
-        l.rightMargin = Ui.dp(10);
+        l.rightMargin = Ui.dp(6);
         card.setLayoutParams(l);
         return card;
     }

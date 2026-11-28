@@ -139,7 +139,7 @@ final class SportsPage {
             render();
             toFirstGame();
         }, null, "live"));
-        List<Sports.Game> shown = byDay();
+        List<Sports.Game> shown = dayGames();
         final java.util.Set<String> away = hiddenSports();
         for (final String s : ordered(Sports.sportsIn(shown))) {
             if (away.contains(s)) continue;
@@ -366,6 +366,14 @@ final class SportsPage {
         }
     }
 
+    /** The day's games, the switched-off competitions out (Live now or not: the column's own). */
+    private List<Sports.Game> dayGames() {
+        final java.util.Set<String> off = Prefs.of(hub).getStringSet(OFF_LEAGUES, java.util.Collections.<String>emptySet());
+        List<Sports.Game> out = new ArrayList<>();
+        for (Sports.Game g : games) if (!off.contains(g.league)) out.add(g);
+        return out;
+    }
+
     private List<Sports.Game> byDay() {
         // competitions switched off (in a sport's Competitions) leave with their games
         final java.util.Set<String> off = Prefs.of(hub).getStringSet(OFF_LEAGUES, java.util.Collections.<String>emptySet());
@@ -529,14 +537,201 @@ final class SportsPage {
             body.addView(t);
             return;
         }
-        // up top, as a sports app's: one game large (live ones first), the others a press away
-        List<Sports.Game> star = new ArrayList<>(live);
-        for (Sports.Game g : later) if (star.size() < 6) star.add(g);
-        if (star.isEmpty()) for (Sports.Game g : over) if (star.size() < 3) star.add(g);
-        if (!star.isEmpty()) hero(star.subList(0, Math.min(6, star.size())));
-        section(hub.getString(R.string.sports_live_now), live);
-        section(hub.getString(day == 0 ? R.string.sports_later : R.string.sports_games), later);
-        section(hub.getString(R.string.sports_over), over);
+        // as ESPN's: the scores strip up top; then what's on now in big cards, each competition on its own row
+        List<Sports.Game> strip = new ArrayList<>(live);
+        strip.addAll(over);
+        strip.addAll(later);
+        ticker(strip);
+        bigRow(live);
+        byLeague(later, false);
+        byLeague(over, true);
+    }
+
+    /** ESPN's scores strip: every game of the day in a small cell (who, the score, the time), OK opens it. */
+    private void ticker(List<Sports.Game> list) {
+        if (list.isEmpty()) return;
+        Smooth.Horizontal hs = new Smooth.Horizontal(hub);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        LinearLayout row = new LinearLayout(hub);
+        row.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(40), Ui.dp(4));
+        hs.addView(row);
+        for (int i = 0; i < Math.min(40, list.size()); i++) row.addView(cell(list.get(i)), PlayHub.lp(Ui.dp(132), -2, 0, 0, 6, 0));
+        body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 8));
+    }
+
+    private View cell(final Sports.Game g) {
+        final LinearLayout c = new LinearLayout(hub);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(Ui.dp(10), Ui.dp(6), Ui.dp(10), Ui.dp(6));
+        final int rest = 0xFF14171F;
+        c.setBackground(PlayHub.pill(rest, 8));
+        TextView st = Ui.text(hub, 9, Ui.bold, g.live() ? 0xFFFF4D5E : PlayHub.FAINT);
+        st.setSingleLine(true);
+        st.setEllipsize(TextUtils.TruncateAt.END);
+        st.setText((g.live() ? "● " : "") + status(g));
+        c.addView(st);
+        boolean scores = !g.state.equals("pre") && !g.homeScore.isEmpty();
+        for (int i = 0; i < 2; i++) {
+            LinearLayout r = new LinearLayout(hub);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            ImageView b = new ImageView(hub);
+            b.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            r.addView(b, new LinearLayout.LayoutParams(Ui.dp(14), Ui.dp(14)));
+            hub.art.into(b, i == 0 ? g.awayLogo : g.homeLogo, Ui.dp(28));
+            TextView n = Ui.text(hub, 11, Ui.bold, PlayHub.INK);
+            n.setSingleLine(true);
+            String sh = i == 0 ? g.awayShort : g.homeShort;
+            n.setText(sh.isEmpty() ? (i == 0 ? g.away : g.home) : sh);
+            r.addView(n, PlayHub.lp(0, -2, 6, 0, 0, 0));
+            ((LinearLayout.LayoutParams) n.getLayoutParams()).weight = 1f;
+            TextView sc = Ui.text(hub, 11.5f, Ui.heavy, PlayHub.INK);
+            sc.setText(scores ? (i == 0 ? g.awayScore : g.homeScore) : "");
+            r.addView(sc);
+            c.addView(r, PlayHub.lp(-1, -2, 0, 3, 0, 0));
+        }
+        c.setFocusable(true);
+        c.setClickable(true);
+        c.setOnClickListener(v -> hub.push(new GamePage(hub, g).view()));
+        c.setOnFocusChangeListener((v, has) -> {
+            GradientDrawable d = PlayHub.pill(has ? 0xFF262B38 : rest, 8);
+            if (has) d.setStroke(Ui.dp(2), Ui.RING_TOP);
+            c.setBackground(d);
+        });
+        return c;
+    }
+
+    /** Live now: large cards, the teams' colours, crests, the score and Watch now. */
+    private void bigRow(List<Sports.Game> list) {
+        if (list.isEmpty()) return;
+        head(hub.getString(R.string.sports_live_now), list.size(), "", true);
+        Smooth.Horizontal hs = new Smooth.Horizontal(hub);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        LinearLayout row = new LinearLayout(hub);
+        row.setClipChildren(false);
+        row.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(40), Ui.dp(8));
+        hs.addView(row);
+        for (Sports.Game g : list) {
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(290), Ui.dp(178));
+            l.rightMargin = Ui.dp(12);
+            row.addView(big(g), l);
+        }
+        body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+    }
+
+    private View big(final Sports.Game g) {
+        FrameLayout f = new FrameLayout(hub);
+        f.setClipToOutline(true);
+        f.setBackground(PlayHub.pill(0xFF1A1D26, 16));
+        int away = Ui.mix(team(g.awayColor, 0xFF2A3350), 0xFF000000, 0.1f), home = Ui.mix(team(g.homeColor, 0xFF4A2440), 0xFF000000, 0.1f);
+        f.addView(new Banner(hub, away, home), PlayHub.match());
+        View shade = new View(hub);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0x33000000, 0xCC000000}));
+        f.addView(shade, PlayHub.match());
+        LinearLayout crests = new LinearLayout(hub);
+        crests.setGravity(Gravity.CENTER_VERTICAL);
+        crests.addView(badge(g.awayLogo, g.awayShort, 62, 52), new LinearLayout.LayoutParams(0, Ui.dp(72), 1f));
+        crests.addView(badge(g.homeLogo, g.homeShort, 62, 52), new LinearLayout.LayoutParams(0, Ui.dp(72), 1f));
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        cl.topMargin = Ui.dp(16);
+        f.addView(crests, cl);
+        TextView pill = Ui.text(hub, 9.5f, Ui.bold, 0xFFFFFFFF);
+        pill.setPadding(Ui.dp(8), Ui.dp(3), Ui.dp(8), Ui.dp(3));
+        pill.setText("● " + status(g));
+        pill.setBackground(PlayHub.pill(0xFFE5304A, 10));
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        pl.setMargins(Ui.dp(10), Ui.dp(10), 0, 0);
+        f.addView(pill, pl);
+        LinearLayout info = new LinearLayout(hub);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(Ui.dp(12), 0, Ui.dp(12), Ui.dp(10));
+        info.addView(side(g.away, g.awayScore, false));
+        info.addView(side(g.home, g.homeScore, false), PlayHub.lp(-1, -2, 0, 2, 0, 0));
+        LinearLayout foot = new LinearLayout(hub);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        TextView go = Ui.text(hub, 10.5f, Ui.bold, 0xFF0B2A12);
+        go.setText("▶  " + hub.getString(R.string.sports_watch_now));
+        go.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4));
+        go.setBackground(PlayHub.pill(0xFFB8F36A, 10));
+        foot.addView(go);
+        TextView lg = Ui.text(hub, 9.5f, Ui.medium, PlayHub.SOFT);
+        lg.setSingleLine(true);
+        lg.setEllipsize(TextUtils.TruncateAt.END);
+        lg.setText("   " + g.league + (g.networks.isEmpty() ? "" : "  ·  " + TextUtils.join(", ", g.networks)));
+        foot.addView(lg, new LinearLayout.LayoutParams(0, -2, 1f));
+        info.addView(foot, PlayHub.lp(-1, -2, 0, 6, 0, 0));
+        f.addView(info, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        f.setFocusable(true);
+        f.setClickable(true);
+        f.setOnClickListener(v -> hub.push(new GamePage(hub, g).view()));
+        GradientDrawable ring = new GradientDrawable();
+        ring.setCornerRadius(Ui.dpf(16));
+        ring.setColor(Color.TRANSPARENT);
+        ring.setStroke(Ui.dp(3), Ui.RING_TOP);
+        f.setOnFocusChangeListener((v, has) -> {
+            f.setForeground(has ? ring : null);
+            v.animate().scaleX(has ? 1.04f : 1f).scaleY(has ? 1.04f : 1f).setDuration(160).start();
+        });
+        return f;
+    }
+
+    /** Games split by competition, each its own row under its badge and name, in the leagues' order. */
+    private void byLeague(List<Sports.Game> list, boolean over) {
+        if (list.isEmpty()) return;
+        java.util.LinkedHashMap<String, List<Sports.Game>> by = new java.util.LinkedHashMap<>();
+        for (Sports.League l : Sports.LEAGUES) by.put(l.name, new ArrayList<>());
+        for (Sports.Game g : list) {
+            List<Sports.Game> x = by.get(g.league);
+            if (x == null) by.put(g.league, x = new ArrayList<>());
+            x.add(g);
+        }
+        if (over) {
+            TextView t = Ui.text(hub, 15, Ui.heavy, PlayHub.SOFT);
+            t.setText(hub.getString(R.string.sports_over));
+            body.addView(t, PlayHub.lp(-1, -2, 4, 18, 0, 2));
+        }
+        for (java.util.Map.Entry<String, List<Sports.Game>> e : by.entrySet()) {
+            if (e.getValue().isEmpty()) continue;
+            String logo = Sports.LEAGUE_LOGOS.get(e.getKey());
+            head(e.getKey(), e.getValue().size(), logo != null ? logo : "", false);
+            Smooth.Horizontal hs = new Smooth.Horizontal(hub);
+            hs.setClipToPadding(false);
+            hs.setClipChildren(false);
+            LinearLayout row = new LinearLayout(hub);
+            row.setClipChildren(false);
+            row.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(40), Ui.dp(6));
+            hs.addView(row);
+            for (Sports.Game g : e.getValue()) {
+                LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(CARD_W), -2);
+                l.rightMargin = Ui.dp(12);
+                row.addView(card(g), l);
+            }
+            body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 4));
+        }
+    }
+
+    /** A row's heading: a dot for Live now, or the competition's badge, its name and how many. */
+    private void head(String title, int n, String logo, boolean live) {
+        LinearLayout head = new LinearLayout(hub);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        if (live) {
+            View dot = new View(hub);
+            dot.setBackground(PlayHub.pill(0xFFFF4D5E, 4));
+            head.addView(dot, PlayHub.lp(Ui.dp(8), Ui.dp(8), 4, 0, 8, 0));
+        } else if (!logo.isEmpty()) {
+            ImageView b = new ImageView(hub);
+            b.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            head.addView(b, PlayHub.lp(Ui.dp(20), Ui.dp(20), 4, 0, 8, 0));
+            hub.art.into(b, logo, Ui.dp(40));
+        }
+        TextView t = Ui.text(hub, live ? 16 : 14, Ui.heavy, PlayHub.INK);
+        t.setText(title);
+        head.addView(t);
+        TextView c = Ui.text(hub, 11, Ui.medium, PlayHub.FAINT);
+        c.setText("   " + n);
+        head.addView(c);
+        body.addView(head, PlayHub.lp(-1, -2, 4, 12, 0, 6));
     }
 
     /** A row of cards, sideways, as a sports app's (Live now, Starting soon, Finished). */

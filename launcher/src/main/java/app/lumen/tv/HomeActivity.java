@@ -4930,8 +4930,10 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (homeTabBar == null || dock) return;
         float rest = Ui.dpf(TABS_REST_Y - lift), dockY = Ui.dpf(TABS_DOCK_Y);
         // over Movies and Sports the tabs stay docked at the top, as an app's own
-        float raw = fullPanel && panelShown() ? dockY - 1 : rest + ty;
-        float y = Math.max(dockY, raw);
+        boolean whole = fullPanel && panelShown();
+        float raw = whole ? dockY - 1 : rest + ty;
+        // over Movies and Sports: right up at the top edge, out of the way
+        float y = whole ? Ui.dpf(2) : Math.max(dockY, raw);
         if (homeTabBar.getTranslationY() != y) homeTabBar.setTranslationY(y);
         float dockFrac = Ui.clamp((rest - raw) / Math.max(1f, rest - dockY), 0f, 1f);
         if (homeTabs != null) homeTabs.setDocked(dockFrac);
