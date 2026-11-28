@@ -497,7 +497,7 @@ final class PlayHub extends android.content.ContextWrapper {
         TextView t = Ui.text(this, 18, Ui.bold, INK);
         t.setText(R.string.cw_title);
         col.addView(t, lp(-1, -2, 4, 0, 0, 8));
-        HorizontalScrollView hs = new HorizontalScrollView(this);
+        HorizontalScrollView hs = new Smooth.Horizontal(this);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setClipToPadding(false);
         hs.setClipChildren(false);
@@ -559,7 +559,7 @@ final class PlayHub extends android.content.ContextWrapper {
         TextView t = Ui.text(this, 18, Ui.bold, INK);
         t.setText(title);
         block.addView(t, lp(-1, -2, 4, 0, 0, 8));
-        HorizontalScrollView hs = new HorizontalScrollView(this);
+        HorizontalScrollView hs = new Smooth.Horizontal(this);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setClipToPadding(false);
         hs.setClipChildren(false);
@@ -732,7 +732,7 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Seasons as a row of buttons; the season chosen lists its episodes below. */
     private void seasons(LinearLayout into, Stremio.Meta m, String title, String poster) {
         List<Integer> seasons = m.seasons();
-        HorizontalScrollView hs = new HorizontalScrollView(this);
+        HorizontalScrollView hs = new Smooth.Horizontal(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(this);
         row.setPadding(0, Ui.dp(4), Ui.dp(40), Ui.dp(4));
@@ -1638,7 +1638,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     ScrollView scroller() {
-        ScrollView sv = new ScrollView(this);
+        ScrollView sv = new Smooth.Vertical(this);
         sv.setVerticalScrollBarEnabled(false);
         sv.setFillViewport(true);
         sv.setClipChildren(false);

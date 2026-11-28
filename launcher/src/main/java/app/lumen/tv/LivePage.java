@@ -71,7 +71,7 @@ final class LivePage {
         note.setText(R.string.play_loading);
         head.addView(note, PlayHub.lp(-2, -2, 16, 0, 0, 0));
         right.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 10));
-        HorizontalScrollView hs = new HorizontalScrollView(hub);
+        HorizontalScrollView hs = new Smooth.Horizontal(hub);
         hs.setHorizontalScrollBarEnabled(false);
         groupRow = new LinearLayout(hub);
         groupRow.setPadding(0, Ui.dp(3), Ui.dp(40), Ui.dp(3));
@@ -88,6 +88,19 @@ final class LivePage {
         grid.setVerticalScrollBarEnabled(false);
         grid.setSelector(ring());
         right.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // the chosen row glides to the middle, as a TV's guide does, instead of the grid jumping a row at its edge
+        grid.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int i, long id) {
+                if (view == null || grid.getHeight() == 0) return;
+                int mid = (grid.getHeight() - view.getHeight()) / 2;
+                if (Math.abs(view.getTop() - mid) > view.getHeight() / 2) grid.smoothScrollToPositionFromTop(i, mid, 220);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
         load();
     }
 
@@ -211,12 +224,26 @@ final class LivePage {
             public void onItemSelected(AdapterView<?> parent, View view, int i, long id) {
                 final String k = keys.get(i);
                 hub.main.removeCallbacks(later);
-                later = () -> pick(k, null);
+                // only while the list still has focus: a country picked late, after Right into the
+                // channels, swapped the grid from under the focus
+                later = () -> {
+                    if (side.hasFocus()) pick(k, null);
+                };
                 hub.main.postDelayed(later, 250);
             }
 
             @Override
             public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+        // into the channels before the country under focus was shown: shown first, so they're its own
+        grid.setOnFocusChangeListener((v, has) -> {
+            if (!has) return;
+            hub.main.removeCallbacks(later);
+            int at = side.getSelectedItemPosition();
+            if (at >= 0 && at < keys.size() && !keys.get(at).equals(country)) {
+                pick(keys.get(at), null);
+                grid.setSelection(0);
             }
         });
         grid.setOnItemClickListener((p, v, i, id) -> PlayHub.play(hub.act, PlayHub.channelItems(hub.getApplicationContext(), shown), i));

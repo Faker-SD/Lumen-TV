@@ -5517,6 +5517,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 }
                 int dir = code == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : code == KeyEvent.KEYCODE_DPAD_DOWN ? View.FOCUS_DOWN
                         : code == KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : code == KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT : 0;
+                // a list in focus with nothing chosen yet (just filled): its first item, not a jump out of it
+                if (dir != 0 && down && f instanceof android.widget.AbsListView && ((android.widget.AbsListView) f).getSelectedItemPosition() < 0
+                        && ((android.widget.AbsListView) f).getCount() > 0) {
+                    ((android.widget.AbsListView) f).setSelection(0);
+                    return true;
+                }
                 if (dir != 0 && down && !listMoves(f, dir)) {
                     // the nearest thing that way inside the content, wherever it has scrolled to; only past
                     // the content's top edge do the tabs take focus (and nothing else outside it ever does)

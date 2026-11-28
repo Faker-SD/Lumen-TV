@@ -81,7 +81,7 @@ final class SportsPage {
     }
 
     private LinearLayout chipRow(LinearLayout into) {
-        HorizontalScrollView hs = new HorizontalScrollView(hub);
+        HorizontalScrollView hs = new Smooth.Horizontal(hub);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setClipToPadding(false);
         LinearLayout row = new LinearLayout(hub);

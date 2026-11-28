@@ -192,7 +192,7 @@ final class DetailsPage {
     }
 
     private LinearLayout strip() {
-        HorizontalScrollView hs = new HorizontalScrollView(hub);
+        HorizontalScrollView hs = new Smooth.Horizontal(hub);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setClipToPadding(false);
         hs.setClipChildren(false);
