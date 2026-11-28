@@ -306,7 +306,14 @@ final class PlayHub extends android.content.ContextWrapper {
         f.setFocusable(true);
         f.setClickable(true);
         f.setBackground(pill(0x1FFFFFFF, 20));
-        f.setOnClickListener(v -> show(sec));
+        f.setOnClickListener(v -> {
+            // the magnifier searches what's on show: games in Sports, channels in Live TV, films elsewhere
+            if (sec == SEARCH && embedded) {
+                push(section == SPORTS ? findPage(SPORTS) : section == LIVE ? findPage(LIVE) : search());
+            } else {
+                show(sec);
+            }
+        });
         f.setOnFocusChangeListener((v, has) -> {
             f.setBackground(pill(has ? Ui.RING_TOP : 0x1FFFFFFF, 20));
             ic.setColorFilter(has ? 0xFF111111 : INK);
@@ -686,6 +693,77 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     // ---- Search ------------------------------------------------------------------------------
+
+    /** Search over Sports' games (today to the day after) or Live TV's channels, as typed. */
+    private View findPage(final int what) {
+        ScrollView sv = scroller();
+        LinearLayout col = column(sv);
+        heading(col, getString(what == SPORTS ? R.string.find_games : R.string.find_channels), null);
+        EditText box = field(getString(what == SPORTS ? R.string.find_games_hint : R.string.find_channels_hint), InputType.TYPE_CLASS_TEXT);
+        box.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        col.addView(box, lp(-1, -2, 0, 0, 0, 18));
+        final LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        col.addView(results, lp(-1, -2, 0, 0, 0, 0));
+        final Context app = getApplicationContext();
+        Runnable go = () -> {
+            final String q = Sports.norm(box.getText().toString().trim());
+            results.removeAllViews();
+            if (q.isEmpty()) return;
+            working(getString(R.string.find_looking));
+            net.execute(() -> {
+                final List<Sports.Game> games = new ArrayList<>();
+                final List<M3u.Channel> chans = new ArrayList<>();
+                if (what == SPORTS) {
+                    for (int d = 0; d < 3; d++) {
+                        for (Sports.Game g : Sports.day(d)) {
+                            if (Sports.norm(g.home + " " + g.away + " " + g.league + " " + g.homeShort + " " + g.awayShort).contains(q)) games.add(g);
+                        }
+                    }
+                    Sports.sort(games);
+                } else {
+                    for (M3u.Playlist p : M3u.lists(app)) {
+                        for (M3u.Channel c : M3u.channels(app, p)) {
+                            if (chans.size() >= 200) break;
+                            if (Sports.norm(c.name).contains(q)) chans.add(c);
+                        }
+                    }
+                }
+                main.post(() -> {
+                    if (isDestroyed()) return;
+                    done();
+                    if (games.isEmpty() && chans.isEmpty()) {
+                        TextView t = Ui.text(this, 13, Ui.regular, SOFT);
+                        t.setText(R.string.find_nothing);
+                        results.addView(t);
+                        return;
+                    }
+                    for (final Sports.Game g : games) {
+                        String when = g.live() ? "● " + g.clock : g.state.equals("post") ? g.awayScore + " – " + g.homeScore + "  ·  " + g.clock
+                                : new java.text.SimpleDateFormat("EEE d MMM, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(g.startMs));
+                        results.addView(listRow(g.away + "  v  " + g.home, g.league + "  ·  " + when, g.homeLogo,
+                                () -> push(new GamePage(this, g).view())));
+                    }
+                    for (int i = 0; i < chans.size(); i++) {
+                        final int at = i;
+                        M3u.Channel c = chans.get(i);
+                        results.addView(listRow(Countries.shown(app, c.name), Countries.label(c.group), c.logo,
+                                () -> play(act, channelItems(app, chans), at)));
+                    }
+                });
+            });
+        };
+        box.setOnEditorActionListener((v, action, e) -> {
+            if (action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_DONE
+                    || e != null && e.getKeyCode() == KeyEvent.KEYCODE_ENTER && e.getAction() == KeyEvent.ACTION_DOWN) {
+                go.run();
+                return true;
+            }
+            return false;
+        });
+        box.post(box::requestFocus);
+        return sv;
+    }
 
     private View search() {
         ScrollView sv = scroller();

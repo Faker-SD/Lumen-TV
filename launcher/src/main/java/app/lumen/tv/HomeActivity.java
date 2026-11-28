@@ -1128,6 +1128,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 String id = homeTabIds.get(k);
                 // Live TV, Sports, Movies: held, their full screen in Play
                 if (!HomeFeeds.isTab(id)) categoryMenu(id, tab);
+                else moveTabMenu(id);
             }
 
 
@@ -3171,10 +3172,64 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         List<AllApps.Tab> out = new ArrayList<>();
         for (AllApps.Tab t : cats) if (t.id.equals(Categories.ALL)) out.add(t);
         List<AppRepo.App> none = java.util.Collections.emptyList();
-        out.add(new AllApps.Tab(HomeFeeds.LIVE, getString(R.string.home_tab_live), none));
-        out.add(new AllApps.Tab(HomeFeeds.SPORTS, getString(R.string.home_tab_sports), none));
-        out.add(new AllApps.Tab(HomeFeeds.MOVIES, getString(R.string.home_tab_movies), none));
+        for (String id : contentTabOrder()) {
+            int name = id.equals(HomeFeeds.LIVE) ? R.string.home_tab_live : id.equals(HomeFeeds.SPORTS) ? R.string.home_tab_sports : R.string.home_tab_movies;
+            out.add(new AllApps.Tab(id, getString(name), none));
+        }
         return out;
+    }
+
+    private static final String TAB_ORDER = "home_content_tab_order";
+
+    /** Live TV, Sports and Movies in your order (OK held on one moves it). */
+    private List<String> contentTabOrder() {
+        List<String> all = java.util.Arrays.asList(HomeFeeds.LIVE, HomeFeeds.SPORTS, HomeFeeds.MOVIES);
+        List<String> out = new ArrayList<>();
+        for (String x : Prefs.of(this).getString(TAB_ORDER, "").split(",")) if (all.contains(x) && !out.contains(x)) out.add(x);
+        for (String x : all) if (!out.contains(x)) out.add(x);
+        return out;
+    }
+
+    /** OK held on Live TV, Sports or Movies: left, right, or back to the first order. */
+    private void moveTabMenu(final String id) {
+        final List<String> order = contentTabOrder();
+        final int i = order.indexOf(id);
+        List<String> labels = new ArrayList<>();
+        final List<Runnable> acts = new ArrayList<>();
+        if (i > 0) {
+            labels.add(getString(R.string.tab_move_left));
+            acts.add(() -> {
+                order.remove(i);
+                order.add(i - 1, id);
+                saveTabOrder(order, id);
+            });
+        }
+        if (i < order.size() - 1) {
+            labels.add(getString(R.string.tab_move_right));
+            acts.add(() -> {
+                order.remove(i);
+                order.add(i + 1, id);
+                saveTabOrder(order, id);
+            });
+        }
+        labels.add(getString(R.string.tab_order_reset));
+        acts.add(() -> {
+            Prefs.of(this).edit().remove(TAB_ORDER).apply();
+            refreshHomeTabs();
+            homeTabs.tab(Math.max(0, homeTabIds.indexOf(id))).requestFocus();
+        });
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setItems(labels.toArray(new String[0]), (d, w) -> acts.get(w).run())
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
+    private void saveTabOrder(List<String> order, String id) {
+        Prefs.of(this).edit().putString(TAB_ORDER, android.text.TextUtils.join(",", order)).apply();
+        refreshHomeTabs();
+        int k = Math.max(0, homeTabIds.indexOf(id));
+        homeTabs.choose(k, false);
+        homeTabs.tab(k).requestFocus();
     }
 
     // ---- Live TV, Sports, Movies: Play's panel, on home's own screen ----------------------------

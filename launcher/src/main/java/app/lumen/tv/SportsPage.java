@@ -139,7 +139,9 @@ final class SportsPage {
             toFirstGame();
         }, null, "live"));
         List<Sports.Game> shown = byDay();
+        final java.util.Set<String> away = hiddenSports();
         for (final String s : ordered(Sports.sportsIn(shown))) {
+            if (away.contains(s)) continue;
             int n = 0;
             for (Sports.Game g : shown) if (g.sport.equals(s)) n++;
             sportsRow.addView(side(icon(s), n, s.equals(sport), PlayHub.INK, () -> {
@@ -163,7 +165,12 @@ final class SportsPage {
 
     // ---- the sports' order: yours (OK held: up, to the top), then the most games first ----------
 
-    private static final String ORDER = "sports_order";
+    private static final String ORDER = "sports_order", HIDDEN_SPORTS = "sports_hidden";
+
+    /** Sports put away (OK held, Hide): not in the column, their games not shown. */
+    private java.util.Set<String> hiddenSports() {
+        return new java.util.HashSet<>(Prefs.of(hub).getStringSet(HIDDEN_SPORTS, new java.util.HashSet<>()));
+    }
 
     private List<String> savedOrder() {
         List<String> out = new ArrayList<>();
@@ -185,10 +192,25 @@ final class SportsPage {
     }
 
     private void moveMenu(final String s) {
-        String[] items = {hub.getString(R.string.sports_move_up), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset)};
+        final boolean anyHidden = !hiddenSports().isEmpty();
+        String[] items = anyHidden
+                ? new String[]{hub.getString(R.string.sports_move_up), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset), hub.getString(R.string.sports_hide), hub.getString(R.string.sports_show_hidden)}
+                : new String[]{hub.getString(R.string.sports_move_up), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset), hub.getString(R.string.sports_hide)};
         new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(icon(s) + "  " + sportName(s))
                 .setItems(items, (d, w) -> {
+                    if (w == 3 || w == 4) {
+                        java.util.Set<String> h = hiddenSports();
+                        if (w == 3) h.add(s);
+                        else h.clear();
+                        Prefs.of(hub).edit().putStringSet(HIDDEN_SPORTS, h).apply();
+                        if (w == 3 && s.equals(sport)) sport = null;
+                        buildSports();
+                        render();
+                        View first = PlayHub.firstFocusable(sportsRow);
+                        if (first != null) first.requestFocus();
+                        return;
+                    }
                     if (w == 2) {
                         Prefs.of(hub).edit().remove(ORDER).apply();
                     } else {
@@ -247,7 +269,8 @@ final class SportsPage {
         cm.setSaturation(0f);
         android.graphics.Paint gp = new android.graphics.Paint();
         gp.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
-        n.setLayerType(View.LAYER_TYPE_HARDWARE, gp);
+        // Live now keeps its red
+        if (!"live".equals(tag)) n.setLayerType(View.LAYER_TYPE_HARDWARE, gp);
         n.setAlpha(on ? 1f : 0.75f);
         r.addView(n, new LinearLayout.LayoutParams(-2, -2));
         TextView c = Ui.text(hub, 9.5f, on ? Ui.bold : Ui.medium, on ? color : PlayHub.FAINT);
@@ -311,8 +334,9 @@ final class SportsPage {
     private void render() {
         body.removeAllViews();
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();
+        final java.util.Set<String> away = hiddenSports();
         for (Sports.Game g : byDay()) {
-            if (sport != null && !g.sport.equals(sport)) continue;
+            if (sport != null && !g.sport.equals(sport) || away.contains(g.sport)) continue;
             (g.live() ? live : g.state.equals("pre") ? later : over).add(g);
         }
         if (live.isEmpty() && later.isEmpty() && over.isEmpty()) {

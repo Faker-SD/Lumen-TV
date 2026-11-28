@@ -1384,4 +1384,17 @@
     <string name="set_n_sources">%1$d, luego eliges tú</string>
     <string name="set_cw_clear">%1$d · OK lo borra</string>
     <string name="set_cw_cleared">Seguir viendo borrado</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="tab_move_left">Mover a la izquierda</string>
+    <string name="tab_move_right">Mover a la derecha</string>
+    <string name="tab_order_reset">Volver al orden original</string>
+    <string name="sports_hide">Quitar este deporte</string>
+    <string name="sports_show_hidden">Volver a mostrar los deportes quitados</string>
+    <string name="find_games">Buscar un partido</string>
+    <string name="find_channels">Buscar un canal</string>
+    <string name="find_games_hint">Un equipo o una liga</string>
+    <string name="find_channels_hint">El nombre de un canal</string>
+    <string name="find_looking">Buscando…</string>
+    <string name="find_nothing">No hay nada con eso.</string>
 </resources>
