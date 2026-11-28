@@ -1,0 +1,239 @@
+package app.lumen.tv;
+
+import android.content.Context;
+import android.util.Xml;
+
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.GZIPInputStream;
+
+/**
+ * The TV guide (EPG) for a channel list, from an XMLTV address: the list's own (an M3U's
+ * url-tvg), one typed in Add-ons, or an Xtream server's (built from the login when it's needed,
+ * never kept). It's read as it downloads, gzipped or not, and only what's on now and over the
+ * next hours is kept, for the channels the list has: a guide of a few hundred megabytes becomes
+ * a small file on the TV, read again only when it's half a day old.
+ */
+final class Guide {
+    private static final long FRESH_MS = 12 * 3600_000L, AHEAD_MS = 10 * 3600_000L;
+    private static final long MAX_BYTES = 600L << 20;
+
+    static final class Show {
+        final long start, stop;
+        final String title;
+
+        Show(long start, long stop, String title) {
+            this.start = start;
+            this.stop = stop;
+            this.title = title;
+        }
+    }
+
+    private Guide() { }
+
+    /** By channel id (tvg-id, lower case): its shows in order. */
+    private static final Map<String, List<Show>> shows = new HashMap<>();
+    private static final Set<String> loaded = new HashSet<>();
+
+    /** The address to read for {@code p}: its own, or an Xtream server's guide. Empty when it has none. */
+    static String address(M3u.Playlist p) {
+        if (!p.epg.isEmpty()) return p.epg;
+        if (p.xtream()) return p.url + "/xmltv.php?username=" + Stremio.enc(p.user) + "&password=" + Stremio.enc(p.pass);
+        return "";
+    }
+
+    private static File file(Context c, String id) {
+        File d = new File(c.getFilesDir(), "guide");
+        //noinspection ResultOfMethodCallIgnored
+        d.mkdirs();
+        return new File(d, id.replaceAll("[^A-Za-z0-9_-]", "") + ".tsv");
+    }
+
+    /** What's on now on {@code ch}, and next; null when the guide doesn't know it. Off the main thread for the first call of a list. */
+    static Show[] now(M3u.Channel ch) {
+        if (ch.tvgId.isEmpty()) return null;
+        List<Show> l;
+        synchronized (shows) {
+            l = shows.get(ch.tvgId.toLowerCase(Locale.ROOT));
+        }
+        if (l == null) return null;
+        long t = System.currentTimeMillis();
+        for (int i = 0; i < l.size(); i++) {
+            Show s = l.get(i);
+            if (s.stop > t && s.start <= t) return new Show[]{s, i + 1 < l.size() ? l.get(i + 1) : null};
+        }
+        return null;
+    }
+
+    /** Readies the guides of every list: read from the TV, fetched again when old. Off the main thread. */
+    static void ready(Context c) {
+        for (M3u.Playlist p : M3u.lists(c)) {
+            try {
+                ready(c, p, false);
+            } catch (IOException | RuntimeException e) {
+                Trouble.note("GUIDE", "a guide couldn't be read: " + PlayNet.clean(e.getMessage()));
+            }
+        }
+    }
+
+    /** {@code p}'s guide in memory; {@code again}: fetched now whatever its age. */
+    static void ready(Context c, M3u.Playlist p, boolean again) throws IOException {
+        String url = address(p);
+        if (url.isEmpty()) return;
+        File f = file(c, p.id);
+        boolean fresh = f.isFile() && System.currentTimeMillis() - f.lastModified() < FRESH_MS;
+        if (!fresh || again) fetch(c, p, url, f);
+        synchronized (loaded) {
+            if (loaded.contains(p.id + f.lastModified()) && !again) return;
+            loaded.add(p.id + f.lastModified());
+        }
+        readFile(f);
+    }
+
+    private static void readFile(File f) throws IOException {
+        Map<String, List<Show>> got = new HashMap<>();
+        long t = System.currentTimeMillis();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
+            for (String line; (line = r.readLine()) != null; ) {
+                String[] x = line.split("\t", 4);
+                if (x.length < 4) continue;
+                long start = Long.parseLong(x[1]), stop = Long.parseLong(x[2]);
+                if (stop < t) continue;
+                List<Show> l = got.get(x[0]);
+                if (l == null) got.put(x[0], l = new ArrayList<>());
+                l.add(new Show(start, stop, x[3]));
+            }
+        } catch (NumberFormatException e) {
+            throw new IOException("guide file unreadable");
+        }
+        synchronized (shows) {
+            shows.putAll(got);
+        }
+    }
+
+    /** Downloads and reads the XMLTV, keeping now and the next hours of the list's own channels, written as id, start, stop, title. */
+    private static void fetch(Context c, M3u.Playlist p, String url, File to) throws IOException {
+        Set<String> want = new HashSet<>();
+        for (M3u.Channel ch : M3u.channels(c, p)) if (!ch.tvgId.isEmpty()) want.add(ch.tvgId.toLowerCase(Locale.ROOT));
+        if (want.isEmpty()) return;
+        File part = new File(to.getPath() + ".part");
+        HttpURLConnection con = PlayNet.open(url, null);
+        long now = System.currentTimeMillis(), until = now + AHEAD_MS;
+        int kept = 0;
+        try (InputStream raw = new Limit(new BufferedInputStream(con.getInputStream(), 64 * 1024), MAX_BYTES);
+             Writer out = new OutputStreamWriter(new FileOutputStream(part), StandardCharsets.UTF_8)) {
+            InputStream in = gunzipIfNeeded(raw);
+            XmlPullParser x = Xml.newPullParser();
+            x.setInput(in, null);
+            String chan = null, title = null;
+            long start = 0, stop = 0;
+            boolean inTitle = false;
+            for (int ev = x.getEventType(); ev != XmlPullParser.END_DOCUMENT; ev = x.next()) {
+                if (ev == XmlPullParser.START_TAG) {
+                    String n = x.getName();
+                    if ("programme".equals(n)) {
+                        chan = x.getAttributeValue(null, "channel");
+                        start = time(x.getAttributeValue(null, "start"));
+                        stop = time(x.getAttributeValue(null, "stop"));
+                        title = null;
+                    } else if ("title".equals(n) && chan != null && title == null) {
+                        inTitle = true;
+                    }
+                } else if (ev == XmlPullParser.TEXT && inTitle) {
+                    title = x.getText();
+                } else if (ev == XmlPullParser.END_TAG) {
+                    String n = x.getName();
+                    if ("title".equals(n)) inTitle = false;
+                    else if ("programme".equals(n)) {
+                        if (chan != null && title != null && stop > now && start < until && want.contains(chan.toLowerCase(Locale.ROOT))) {
+                            out.write(chan.toLowerCase(Locale.ROOT) + "\t" + start + "\t" + stop + "\t" + title.replace('\t', ' ').replace('\n', ' ').trim() + "\n");
+                            kept++;
+                        }
+                        chan = null;
+                    }
+                }
+            }
+        } catch (XmlPullParserException e) {
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+            throw new IOException("not a guide (XMLTV)");
+        } finally {
+            con.disconnect();
+        }
+        if (kept == 0) {
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+            throw new IOException("the guide has nothing for these channels");
+        }
+        //noinspection ResultOfMethodCallIgnored
+        to.delete();
+        if (!part.renameTo(to)) throw new IOException("couldn't keep the guide");
+    }
+
+    private static InputStream gunzipIfNeeded(InputStream in) throws IOException {
+        in.mark(2);
+        int a = in.read(), b = in.read();
+        in.reset();
+        return a == 0x1f && b == 0x8b ? new BufferedInputStream(new GZIPInputStream(in, 64 * 1024), 64 * 1024) : in;
+    }
+
+    /** XMLTV's "20261127180000 +0000" (the zone may be missing, then UTC). */
+    static long time(String s) {
+        if (s == null || s.length() < 14) return 0;
+        String zone = s.length() >= 20 ? s.substring(15).trim() : "+0000";
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US);
+            return f.parse(s.substring(0, 14) + " " + (zone.matches("[+-]\\d{4}") ? zone : "+0000")).getTime();
+        } catch (ParseException e) {
+            return 0;
+        }
+    }
+
+    /** At most {@code max} bytes: a guide that never ends doesn't fill the TV. */
+    private static final class Limit extends java.io.FilterInputStream {
+        private long left;
+
+        Limit(InputStream in, long max) {
+            super(in);
+            left = max;
+        }
+
+        @Override
+        public int read() throws IOException {
+            if (left <= 0) return -1;
+            int b = super.read();
+            if (b >= 0) left--;
+            return b;
+        }
+
+        @Override
+        public int read(byte[] buf, int off, int len) throws IOException {
+            if (left <= 0) return -1;
+            int n = super.read(buf, off, (int) Math.min(len, left));
+            if (n > 0) left -= n;
+            return n;
+        }
+    }
+}

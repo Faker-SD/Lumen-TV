@@ -1097,7 +1097,18 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         homeTabs = new TabStrip(this, 10.5f, 13, 6, new TabStrip.Listener() {
             @Override
             public void pick(int k) {
+                // Live TV, Sports, Movies: their own screen, with the same tabs on top
+                String id = k >= 0 && k < homeTabIds.size() ? homeTabIds.get(k) : null;
+                if (id != null && HomeFeeds.isTab(id)) {
+                    openPlay(PlayHub.at(HomeActivity.this, playSection(id)), homeTabs.tab(k));
+                    return;
+                }
                 pickHomeTab(k);
+            }
+
+            @Override
+            public boolean picksOnRest(int k) {
+                return !(k >= 0 && k < homeTabIds.size() && HomeFeeds.isTab(homeTabIds.get(k)));
             }
 
             @Override
@@ -1109,12 +1120,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 else categoryMenu(id, tab);
             }
 
-            @Override
-            public void ok(int k, View tab) {
-                // Sports and Movies: OK opens their full screen (resting on the tab shows its tiles here)
-                String id = k < homeTabIds.size() ? homeTabIds.get(k) : null;
-                if (HomeFeeds.SPORTS.equals(id) || HomeFeeds.MOVIES.equals(id)) openPlay(PlayHub.at(HomeActivity.this, playSection(id)), tab);
-            }
+
         });
         homeTabs.setVisibility(View.GONE);
         homeTabBar.addView(homeTabs, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER_HORIZONTAL | Gravity.TOP));

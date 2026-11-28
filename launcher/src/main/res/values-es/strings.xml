@@ -1284,4 +1284,33 @@
     <string name="home_all_sports">Todos los deportes</string>
     <string name="home_all_sports_sub">En vivo, hoy y mañana, por deporte</string>
     <string name="home_all_movies">Todas las películas y series</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_collections">Colecciones</string>
+    <string name="row_trending_movies">Películas en tendencia</string>
+    <string name="row_trending_series">Series en tendencia</string>
+    <string name="row_popular_movies">Películas populares</string>
+    <string name="row_popular_series">Series populares</string>
+    <string name="row_new_movies">Películas nuevas</string>
+    <string name="row_new_series">Series nuevas</string>
+    <string name="row_featured_movies">Películas destacadas</string>
+    <string name="row_featured_series">Series destacadas</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sports_every">Todos</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_other">Otros</string>
+    <string name="play_guide">Guía (EPG)</string>
+    <string name="play_guide_hint">Enlace de la guía (XMLTV), opcional</string>
+    <string name="play_guide_body">Un enlace XMLTV (.xml o .xml.gz). Vacío: el de la propia lista, o el del servidor Xtream.</string>
+    <string name="play_guide_saved">Guía guardada: leyéndola…</string>
+    <string name="play_guide_read">Guía lista</string>
+    <string name="play_now_next">Ahora: %1$s   ·   Después: %2$s</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_n_feeds">%1$d canales podrían pasarlo</string>
+    <string name="game_very_likely">Muy probable</string>
+    <string name="game_likely">Probable</string>
+    <string name="game_maybe">Posible</string>
 </resources>

@@ -34,7 +34,7 @@ import java.util.Locale;
 final class SportsPage {
     private static final int COLS = 3;
     private final PlayHub hub;
-    private final ScrollView root;
+    private final LinearLayout root;
     private final LinearLayout col, sportsRow, daysRow, body;
     private final TextView note;
     /** null: every sport. */
@@ -46,8 +46,18 @@ final class SportsPage {
 
     SportsPage(PlayHub hub) {
         this.hub = hub;
-        root = hub.scroller();
-        col = hub.column(root);
+        // the sports down the left, as Vesper's sidebar; the day and the games on the right
+        root = new LinearLayout(hub);
+        ScrollView side = hub.scroller();
+        side.setBackgroundColor(0x33000000);
+        sportsRow = new LinearLayout(hub);
+        sportsRow.setOrientation(LinearLayout.VERTICAL);
+        sportsRow.setPadding(Ui.dp(16), Ui.dp(20), Ui.dp(12), Ui.dp(40));
+        side.addView(sportsRow, new FrameLayout.LayoutParams(-1, -2));
+        root.addView(side, new LinearLayout.LayoutParams(Ui.dp(220), -1));
+        ScrollView main = hub.scroller();
+        root.addView(main, new LinearLayout.LayoutParams(0, -1, 1f));
+        col = hub.column(main);
         LinearLayout head = new LinearLayout(hub);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = Ui.text(hub, 26, Ui.heavy, PlayHub.INK);
@@ -58,7 +68,6 @@ final class SportsPage {
         head.addView(new View(hub), new LinearLayout.LayoutParams(0, 1, 1f));
         head.addView(hub.button("↻", false, () -> load(true)));
         col.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 16));
-        sportsRow = chipRow();
         daysRow = chipRow();
         body = new LinearLayout(hub);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -99,20 +108,14 @@ final class SportsPage {
 
     private void buildDays() {
         daysRow.removeAllViews();
-        daysRow.addView(chip("● " + hub.getString(R.string.home_live_tag), liveOnly, () -> {
-            liveOnly = true;
-            day = 0;
-            buildDays();
-            load(false);
-        }));
         String[] names = {hub.getString(R.string.sports_today), hub.getString(R.string.sports_tomorrow), null};
         Calendar c = Calendar.getInstance();
         c.add(Calendar.DAY_OF_YEAR, 2);
         names[2] = new java.text.SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(c.getTime());
         for (int i = 0; i < names.length; i++) {
             final int d = i;
-            daysRow.addView(chip(names[i], !liveOnly && day == d, () -> {
-                liveOnly = false;
+            daysRow.addView(chip(names[i], day == d, () -> {
+                if (d != 0) liveOnly = false;
                 day = d;
                 buildDays();
                 load(false);
@@ -120,23 +123,59 @@ final class SportsPage {
         }
     }
 
+    /** The left column: live now, everything, then each sport with its games' count. */
     private void buildSports() {
         sportsRow.removeAllViews();
-        List<Sports.Game> shown = byDay();
-        sportsRow.addView(chip(hub.getString(R.string.sports_all, shown.size()), sport == null, () -> {
+        int live = 0;
+        for (Sports.Game g : games) if (g.live()) live++;
+        if (day == 0) sportsRow.addView(side("●  " + hub.getString(R.string.sports_live_now), live, liveOnly && sport == null, 0xFFE5304A, () -> {
+            liveOnly = true;
             sport = null;
             buildSports();
             render();
         }));
+        sportsRow.addView(side(hub.getString(R.string.sports_every), games.size(), !liveOnly && sport == null, PlayHub.INK, () -> {
+            liveOnly = false;
+            sport = null;
+            buildSports();
+            render();
+        }));
+        List<Sports.Game> shown = byDay();
         for (final String s : Sports.sportsIn(shown)) {
             int n = 0;
             for (Sports.Game g : shown) if (g.sport.equals(s)) n++;
-            sportsRow.addView(chip(sportName(s) + "  " + n, s.equals(sport), () -> {
+            sportsRow.addView(side(sportName(s), n, s.equals(sport), PlayHub.INK, () -> {
                 sport = s;
                 buildSports();
                 render();
             }));
         }
+    }
+
+    /** A row of the left column: its name, its count at the right, lit when chosen. */
+    private View side(String name, int count, boolean on, int color, Runnable pick) {
+        LinearLayout r = new LinearLayout(hub);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(14), Ui.dp(11), Ui.dp(14), Ui.dp(11));
+        TextView n = Ui.text(hub, 13.5f, on ? Ui.bold : Ui.semibold, on ? color : PlayHub.SOFT);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        n.setText(name);
+        r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView c = Ui.text(hub, 11.5f, Ui.medium, PlayHub.FAINT);
+        c.setText(String.valueOf(count));
+        r.addView(c);
+        final int rest = on ? 0x33FFFFFF : Color.TRANSPARENT;
+        r.setBackground(PlayHub.pill(rest, 12));
+        r.setFocusable(true);
+        r.setClickable(true);
+        r.setOnClickListener(v -> pick.run());
+        r.setOnFocusChangeListener((v, has) -> {
+            r.setBackground(PlayHub.pill(has ? Ui.RING_TOP : rest, 12));
+            n.setTextColor(has ? 0xFF111111 : on ? color : PlayHub.SOFT);
+            c.setTextColor(has ? 0x99111111 : PlayHub.FAINT);
+        });
+        r.setLayoutParams(PlayHub.lp(-1, -2, 0, 0, 0, 4));
+        return r;
     }
 
     private String sportName(String s) {
@@ -168,6 +207,7 @@ final class SportsPage {
             hub.main.post(() -> {
                 if (hub.isDestroyed() || mine != gen) return;
                 games = got;
+                if (day != 0) liveOnly = false;
                 if (sport != null && !Sports.sportsIn(byDay()).contains(sport)) sport = null;
                 note.setText("");
                 buildSports();
@@ -372,29 +412,8 @@ final class SportsPage {
 
     // ---- where it's on --------------------------------------------------------------------
 
+    /** A game chosen: its own page, with where to watch it. */
     private void watch(Sports.Game g) {
-        hub.toast(hub.getString(R.string.home_finding_channel));
-        final Context app = hub.getApplicationContext();
-        hub.net.execute(() -> {
-            List<M3u.Channel> all = new ArrayList<>();
-            for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
-            final List<M3u.Channel> found = Sports.channelsFor(g, all);
-            hub.main.post(() -> {
-                if (hub.isDestroyed()) return;
-                if (found.isEmpty()) {
-                    String nets = TextUtils.join(", ", g.networks);
-                    hub.toast(nets.isEmpty() ? hub.getString(R.string.home_no_channel_no_net) : hub.getString(R.string.home_no_channel_for_game, nets));
-                } else if (found.size() == 1) {
-                    PlayHub.play(hub, PlayHub.channelItems(app, found), 0);
-                } else {
-                    String[] names = new String[found.size()];
-                    for (int i = 0; i < names.length; i++) names[i] = found.get(i).name + (found.get(i).group.isEmpty() ? "" : "   ·   " + found.get(i).group);
-                    new AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
-                            .setTitle(hub.getString(R.string.home_where_game) + "  ·  " + g.title())
-                            .setItems(names, (d, w) -> PlayHub.play(hub, PlayHub.channelItems(app, found), w))
-                            .show();
-                }
-            });
-        });
+        hub.push(new GamePage(hub, g).view());
     }
 }

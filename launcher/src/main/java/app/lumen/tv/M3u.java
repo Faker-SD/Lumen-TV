@@ -42,6 +42,8 @@ final class M3u {
         final String id, name, url;
         /** "m3u", or "xtream" with its login. */
         final String kind, user, pass;
+        /** The guide's (XMLTV) address: typed, or the list's own url-tvg; empty for none (an Xtream server has its own). */
+        String epg = "";
 
         Playlist(String id, String name, String url) {
             this(id, name, url, "m3u", "", "");
@@ -94,8 +96,12 @@ final class M3u {
             JSONArray a = new JSONArray(Prefs.of(c).getString(KEY, "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.optJSONObject(i);
-                if (o != null) out.add(new Playlist(o.optString("id"), o.optString("name"), o.optString("url"),
-                        o.optString("kind", "m3u"), o.optString("user"), o.optString("pass")));
+                if (o != null) {
+                    Playlist p = new Playlist(o.optString("id"), o.optString("name"), o.optString("url"),
+                            o.optString("kind", "m3u"), o.optString("user"), o.optString("pass"));
+                    p.epg = o.optString("epg", "");
+                    out.add(p);
+                }
             }
         } catch (JSONException ignored) {
         }
@@ -108,6 +114,7 @@ final class M3u {
             try {
                 JSONObject o = new JSONObject().put("id", p.id).put("name", p.name).put("url", p.url).put("kind", p.kind);
                 if (p.xtream()) o.put("user", p.user).put("pass", p.pass);
+                if (!p.epg.isEmpty()) o.put("epg", p.epg);
                 a.put(o);
             } catch (JSONException ignored) {
             }
@@ -117,6 +124,11 @@ final class M3u {
 
     /** Downloads the list at {@code url}, checks it holds channels, and keeps it under {@code name}. */
     static Playlist add(Context c, String url, String name) throws IOException {
+        return add(c, url, name, "");
+    }
+
+    /** The same with a guide's address ({@code epg}); empty: the list's own url-tvg, if it names one. */
+    static Playlist add(Context c, String url, String name, String epg) throws IOException {
         String u = url.trim();
         if (!u.matches("(?i)^(https?|file)://.+")) u = "http://" + u;
         String id = Long.toString(System.currentTimeMillis(), 36);
@@ -133,12 +145,42 @@ final class M3u {
         }
         String n = name == null || name.trim().isEmpty() ? guessName(u) : name.trim();
         Playlist p = new Playlist(id, n, u);
+        p.epg = epg != null && !epg.trim().isEmpty() ? epg.trim() : headerGuide(f);
         synchronized (M3u.class) {
             List<Playlist> list = lists(c);
             list.add(p);
             save(c, list);
         }
         return p;
+    }
+
+    /** The guide a list names in its first line: #EXTM3U url-tvg="…" (or x-tvg-url); the first of several. */
+    static String headerGuide(File f) {
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
+            for (int i = 0; i < 5; i++) {
+                String line = r.readLine();
+                if (line == null) break;
+                if (!line.contains("#EXTM3U")) continue;
+                Matcher m = ATTR.matcher(line);
+                while (m.find()) {
+                    String k = m.group(1).toLowerCase(java.util.Locale.ROOT);
+                    if (k.equals("url-tvg") || k.equals("x-tvg-url") || k.equals("tvg-url")) {
+                        String v = m.group(2).trim();
+                        int comma = v.indexOf(',');
+                        return comma > 0 ? v.substring(0, comma).trim() : v;
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+        }
+        return "";
+    }
+
+    /** A list's guide address set (empty: none, or the Xtream server's own). */
+    static synchronized void setGuide(Context c, String id, String epg) {
+        List<Playlist> list = lists(c);
+        for (Playlist p : list) if (p.id.equals(id)) p.epg = epg == null ? "" : epg.trim();
+        save(c, list);
     }
 
     static void refresh(Context c, Playlist p) throws IOException {
@@ -165,11 +207,16 @@ final class M3u {
 
     /** Signs in to check the login, fetches the live channels, and keeps the account as a list. */
     static Playlist addXtream(Context c, String server, String user, String pass, String name) throws IOException {
+        return addXtream(c, server, user, pass, name, "");
+    }
+
+    static Playlist addXtream(Context c, String server, String user, String pass, String name, String epg) throws IOException {
         String base = xtreamServer(server);
         if (base.isEmpty() || user.trim().isEmpty() || pass.isEmpty()) throw new PlayNet.Failed("server, user and password", 0);
         String id = Long.toString(System.currentTimeMillis(), 36);
         String n = name == null || name.trim().isEmpty() ? guessHost(base) : name.trim();
         Playlist p = new Playlist(id, n, base, "xtream", user.trim(), pass);
+        if (epg != null) p.epg = epg.trim();
         JSONObject login = xtreamJson(p, null);
         JSONObject info = login != null ? login.optJSONObject("user_info") : null;
         if (info == null) throw new PlayNet.Failed("not an Xtream server", 0);

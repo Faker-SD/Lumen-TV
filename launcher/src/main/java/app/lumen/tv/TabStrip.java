@@ -34,6 +34,11 @@ final class TabStrip extends LinearLayout {
         /** OK pressed (and let go) on tab {@code k}, after it's picked: some tabs open a screen of their own then. */
         default void ok(int k, View tab) {
         }
+
+        /** Whether focus resting on tab {@code k} picks it; a tab that opens a screen waits for OK (or Down). */
+        default boolean picksOnRest(int k) {
+            return true;
+        }
     }
 
     /** A tab taken by focus waits this long before it's picked. */
@@ -153,7 +158,7 @@ final class TabStrip extends LinearLayout {
         if (!gained) return;
         glideTo(v, true);
         removeCallbacks(pick);
-        if (k != current) postDelayed(pick, PICK_MS);
+        if (k != current && listener.picksOnRest(k)) postDelayed(pick, PICK_MS);
     }
 
     int size() {

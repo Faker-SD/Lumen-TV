@@ -463,6 +463,14 @@ final class Sports {
      * teams, or one team with the league), then the networks the scoreboard lists.
      */
     static List<M3u.Channel> channelsFor(Game g, List<M3u.Channel> all) {
+        final Map<M3u.Channel, Integer> score = scores(g, all);
+        List<M3u.Channel> out = new ArrayList<>(score.keySet());
+        Collections.sort(out, (x, y) -> score.get(y) - score.get(x));
+        return out.size() > MAX_FOUND ? new ArrayList<>(out.subList(0, MAX_FOUND)) : out;
+    }
+
+    /** Each channel that may carry {@code g}, with how well it matched. */
+    private static Map<M3u.Channel, Integer> scores(Game g, List<M3u.Channel> all) {
         List<String> nets = new ArrayList<>();
         for (String n : g.networks) {
             String k = norm(n);
@@ -491,9 +499,68 @@ final class Sports {
             }
             if (s > 0) score.put(c, s);
         }
-        List<M3u.Channel> out = new ArrayList<>(score.keySet());
-        Collections.sort(out, (x, y) -> score.get(y) - score.get(x));
-        return out.size() > 12 ? new ArrayList<>(out.subList(0, 12)) : out;
+        return score;
+    }
+
+    /** How many channels a game is offered on at most. 10 points: its own channel; 6: a team and the league; 5 / 3: a network. */
+    private static final int MAX_FOUND = 40;
+
+    /** The channels for {@code g} in groups of one channel's versions ("ESPN FHD", "ESPN HD"), best first. */
+    static final class Feed {
+        final String name, country;
+        final int score;
+        /** The versions, by their quality word ("FHD", "HD", "RAW"; "" for one with none). */
+        final Map<String, M3u.Channel> versions = new LinkedHashMap<>();
+
+        Feed(String name, String country, int score) {
+            this.name = name;
+            this.country = country;
+            this.score = score;
+        }
+    }
+
+    private static final java.util.List<String> QUALITY = java.util.Arrays.asList(
+            "8k", "4k", "uhd", "fhd", "hd", "sd", "raw", "hevc", "h265", "1080p", "720p", "60fps", "50fps", "backup", "vip");
+
+    static List<Feed> feeds(Game g, List<M3u.Channel> all) {
+        final Map<M3u.Channel, Integer> sc = scores(g, all);
+        List<M3u.Channel> found = new ArrayList<>(sc.keySet());
+        Collections.sort(found, (x, y) -> sc.get(y) - sc.get(x));
+        if (found.size() > MAX_FOUND) found = new ArrayList<>(found.subList(0, MAX_FOUND));
+        Map<String, Feed> by = new LinkedHashMap<>();
+        for (M3u.Channel c : found) {
+            String[] w = norm(c.name).split(" ");
+            StringBuilder base = new StringBuilder(), q = new StringBuilder();
+            for (int i = 0; i < w.length; i++) {
+                if (QUALITY.contains(w[i])) q.append(q.length() > 0 ? " " : "").append(w[i].toUpperCase(Locale.ROOT));
+                else if (!(i == 0 && w.length > 1 && REGIONS.contains(w[i]))) base.append(base.length() > 0 ? " " : "").append(w[i]);
+            }
+            Countries.Country k = Countries.of(c.name);
+            if (k == null) k = Countries.of(c.group);
+            String country = k != null ? k.code : "";
+            String key = base + "|" + country;
+            Feed f = by.get(key);
+            if (f == null) {
+                // shown with the channel's own spelling, less its quality words
+                String shownName = c.name.replaceAll("(?i)\\b(8K|4K|UHD|FHD|HD|SD|RAW|HEVC|H265|1080p|720p|60fps|50fps|BACKUP|VIP)\\b", "").replaceAll("\\s{2,}", " ").trim();
+                shownName = Countries.label(shownName.isEmpty() ? c.name : shownName);
+                by.put(key, f = new Feed(shownName, country, sc.containsKey(c) ? sc.get(c) : 0));
+            }
+            String qual = q.toString();
+            if (!f.versions.containsKey(qual)) f.versions.put(qual, c);
+        }
+        // each feed's versions best first: RAW, 8K, 4K, UHD, FHD, HD, SD, then the rest
+        final List<String> order = java.util.Arrays.asList("RAW", "8K", "4K", "UHD", "FHD", "HD", "SD");
+        for (Feed f : by.values()) {
+            List<Map.Entry<String, M3u.Channel>> v = new ArrayList<>(f.versions.entrySet());
+            Collections.sort(v, (x, y) -> {
+                int a = order.indexOf(x.getKey()), b = order.indexOf(y.getKey());
+                return Integer.compare(a < 0 ? 99 : a, b < 0 ? 99 : b);
+            });
+            f.versions.clear();
+            for (Map.Entry<String, M3u.Channel> e : v) f.versions.put(e.getKey(), e.getValue());
+        }
+        return new ArrayList<>(by.values());
     }
 
     /** Words a channel may add to a network's name and still be it: "ESPN USA", "TUDN Mexico". Never a number (ESPN 2). */
