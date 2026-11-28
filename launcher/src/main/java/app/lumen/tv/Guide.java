@@ -181,12 +181,12 @@ final class Guide {
              Writer out = new OutputStreamWriter(new FileOutputStream(part), StandardCharsets.UTF_8)) {
             InputStream in = gunzipIfNeeded(raw);
             XmlPullParser x = Xml.newPullParser();
-            x.setInput(in, null);
             String chan = null, title = null;
             long start = 0, stop = 0;
             boolean inTitle = false;
             int ev;
             try {
+                x.setInput(in, null);
                 ev = x.getEventType();
             } catch (XmlPullParserException e) {
                 throw new IOException("not a guide (XMLTV)");
