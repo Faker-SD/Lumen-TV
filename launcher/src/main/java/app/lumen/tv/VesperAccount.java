@@ -40,7 +40,7 @@ final class VesperAccount {
 
     /** One profile's add-ons, in its order. */
     static final class Profile {
-        String name = "";
+        String name = "", key = "";
         final List<String> addons = new ArrayList<>();
     }
 
@@ -117,6 +117,7 @@ final class VesperAccount {
             if (p == null) continue;
             Profile pr = new Profile();
             pr.name = p.optString("name", pk.optString(i));
+            pr.key = pk.optString(i);
             JSONObject addons = p.optJSONObject("addons");
             JSONArray ak = addons != null ? addons.names() : null;
             final Map<String, Double> pos = new LinkedHashMap<>();

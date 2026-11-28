@@ -1415,4 +1415,16 @@
     <string name="guide_which_list">Für welche Liste ist dieser Guide?</string>
     <string name="set_guide_phone">Guide vom Telefon hinzufügen</string>
     <string name="set_guide_phone_sub">Ein QR-Code: Adresse am Telefon einfügen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="acct_title">Vesper-Konto</string>
+    <string name="acct_sign_in">Mit dem Vesper-Konto anmelden</string>
+    <string name="acct_sign_in_sub">Listen, Guides und Add-ons auf jedem TV und in Vesper</string>
+    <string name="acct_signed_in">Angemeldet als %1$s · OK: abgleichen oder abmelden</string>
+    <string name="acct_sync_now">Jetzt abgleichen</string>
+    <string name="acct_sign_out">Abmelden (alles bleibt hier)</string>
+    <string name="acct_signed_out">Abgemeldet</string>
+    <string name="acct_syncing">Abgleich mit dem Konto…</string>
+    <string name="acct_synced">Abgeglichen: %1$d geholt, %2$d hochgeladen</string>
+    <string name="acct_sent">%1$d von hier ins Konto hochgeladen.</string>
 </resources>

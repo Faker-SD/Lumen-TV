@@ -140,6 +140,10 @@ final class PlayHub extends android.content.ContextWrapper {
         content = new FrameLayout(this);
         root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         final Context app = getApplicationContext();
+        // signed in to the account: what's new there comes in, now and then
+        if (AccountSync.pullDue(app)) main.postDelayed(() -> {
+            if (!isDestroyed()) syncNow(false);
+        }, 4_000);
         // Cinemeta, the first time: a screen with something on it before any other add-on
         net.execute(() -> {
             boolean added = false;
@@ -1258,7 +1262,11 @@ final class PlayHub extends android.content.ContextWrapper {
         actions.addView(button(getString(R.string.play_from_phone), false, this::openPhone));
         col.addView(actions, lp(-1, -2, 0, 0, 0, 18));
         // a Vesper account: its lists and a profile's add-ons, brought in at once
-        col.addView(listRow(getString(R.string.play_vesper_import), getString(R.string.play_vesper_import_sub), "", this::askVesper), lp(-1, -2, 0, 0, 0, 12));
+        if (AccountSync.signedIn(this)) {
+            col.addView(listRow(getString(R.string.acct_title), getString(R.string.acct_signed_in, AccountSync.email(this)), "", this::accountMenu), lp(-1, -2, 0, 0, 0, 12));
+        } else {
+            col.addView(listRow(getString(R.string.acct_sign_in), getString(R.string.acct_sign_in_sub), "", this::askVesper), lp(-1, -2, 0, 0, 0, 12));
+        }
         final LinearLayout addonList = new LinearLayout(this);
         addonList.setOrientation(LinearLayout.VERTICAL);
         col.addView(addonList, lp(-1, -2, 0, 0, 0, 0));
@@ -1429,7 +1437,10 @@ final class PlayHub extends android.content.ContextWrapper {
         email.requestFocus();
     }
 
-    /** Signs in to Vesper, then (asking which profile when there are several) adds its lists and add-ons here. */
+    /**
+     * Signs in to the Vesper account (kept, on this TV), then (asking which profile when there are
+     * several) brings in what it holds, and sends up what's here that it lacks.
+     */
     private void importVesper(String email, String pass) {
         if (email.trim().isEmpty() || pass.isEmpty()) {
             say(getString(R.string.vesper_need_both), true);
@@ -1441,7 +1452,9 @@ final class PlayHub extends android.content.ContextWrapper {
             VesperAccount.Copy copy = null;
             String err = null;
             try {
-                copy = VesperAccount.fetch(email, pass);
+                AccountSync.signIn(app, email, pass);
+                org.json.JSONObject data = AccountSync.fetch(app);
+                copy = data != null ? VesperAccount.read(data) : new VesperAccount.Copy();
             } catch (IOException | RuntimeException e) {
                 err = PlayNet.clean(e.getMessage());
             }
@@ -1462,12 +1475,64 @@ final class PlayHub extends android.content.ContextWrapper {
                     for (int i = 0; i < names.length; i++) names[i] = withAddons.get(i).name + "   ·   " + getString(R.string.play_n_addons, withAddons.get(i).addons.size());
                     new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                             .setTitle(R.string.play_vesper_which)
-                            .setItems(names, (d, w) -> bringIn(got, withAddons.get(w)))
-                            .setNegativeButton(R.string.play_cancel, null)
+                            .setItems(names, (d, w) -> {
+                                AccountSync.setProfile(app, withAddons.get(w).key);
+                                bringIn(got, withAddons.get(w));
+                            })
+                            .setCancelable(false)
                             .show();
                 } else {
-                    bringIn(got, withAddons.isEmpty() ? null : withAddons.get(0));
+                    VesperAccount.Profile only = withAddons.isEmpty() ? (got.profiles.isEmpty() ? null : got.profiles.get(0)) : withAddons.get(0);
+                    if (only != null) AccountSync.setProfile(app, only.key);
+                    bringIn(got, only);
                 }
+            });
+        });
+    }
+
+    /** Signed in: sync now, or sign out (what's here stays). */
+    private void accountMenu() {
+        String[] items = {getString(R.string.acct_sync_now), getString(R.string.acct_sign_out)};
+        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(getString(R.string.acct_title) + "  ·  " + AccountSync.email(this))
+                .setItems(items, (d, w) -> {
+                    if (w == 0) syncNow(true);
+                    else {
+                        AccountSync.signOut(this);
+                        toast(getString(R.string.acct_signed_out));
+                        refreshSection();
+                    }
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
+    /** Down from the account what's new, then up what it lacks. {@code loud}: a bar while it runs, and the result. */
+    void syncNow(final boolean loud) {
+        if (!AccountSync.signedIn(this)) return;
+        if (loud) working(getString(R.string.acct_syncing));
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            VesperAccount.Result r = null;
+            int up = 0;
+            String err = null;
+            try {
+                r = AccountSync.pull(app);
+                up = AccountSync.push(app);
+            } catch (IOException | RuntimeException e) {
+                err = PlayNet.clean(e.getMessage());
+            }
+            final VesperAccount.Result got = r;
+            final int sent = up;
+            final String why = err;
+            main.post(() -> {
+                if (isDestroyed()) return;
+                if (loud) {
+                    done();
+                    if (why != null) say(getString(R.string.play_vesper_failed, why), true);
+                    else say(getString(R.string.acct_synced, got.addons + got.lists, sent), false);
+                }
+                if (got != null && got.addons + got.lists > 0) refreshSection();
             });
         });
     }
@@ -1477,12 +1542,18 @@ final class PlayHub extends android.content.ContextWrapper {
         final Context app = getApplicationContext();
         net.execute(() -> {
             VesperAccount.Result r = VesperAccount.bringIn(app, copy, profile);
+            int sent = 0;
+            try {
+                sent = AccountSync.push(app);
+            } catch (IOException | RuntimeException ignored) {
+            }
+            final int up = sent;
             main.post(() -> {
                 if (isDestroyed()) return;
                 done();
                 new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                         .setTitle(R.string.play_vesper_done)
-                        .setMessage(getString(R.string.play_vesper_result, r.addons, r.lists, r.skipped, r.failed))
+                        .setMessage(getString(R.string.play_vesper_result, r.addons, r.lists, r.skipped, r.failed) + "\n\n" + getString(R.string.acct_sent, up))
                         .setPositiveButton(android.R.string.ok, null)
                         .show();
                 refreshSection();
@@ -1534,6 +1605,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (isDestroyed()) return;
                 done();
                 say(why == null ? getString(R.string.play_guide_saved) + "  ·  " + p.name : getString(R.string.play_add_failed, why), why != null);
+                AccountSync.pushSoon(app);
                 refreshSection();
             });
         });
@@ -1652,7 +1724,10 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (isDestroyed()) return;
                 done();
                 say(n != null ? getString(R.string.play_added, n) : getString(R.string.play_add_failed, why), n == null);
-                if (n != null) refreshSection();
+                if (n != null) {
+                    refreshSection();
+                    AccountSync.pushSoon(app);
+                }
             });
         });
     }
@@ -1689,6 +1764,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (isDestroyed()) return;
                 done();
                 say(name != null ? getString(R.string.play_added, name) : getString(R.string.play_add_failed, why), name == null);
+                if (name != null) AccountSync.pushSoon(app);
                 if (name != null && then != null) then.run();
             });
         });
@@ -1716,6 +1792,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (isDestroyed()) return;
                 done();
                 say(n != null ? getString(R.string.play_added, n) : getString(R.string.play_add_failed, why), n == null);
+                if (n != null) AccountSync.pushSoon(app);
                 if (n != null && then != null) then.run();
             });
         });
