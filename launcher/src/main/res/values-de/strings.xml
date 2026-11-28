@@ -1349,4 +1349,9 @@
     <string name="sports_move_up">Nach oben</string>
     <string name="sports_move_top">Ganz nach oben</string>
     <string name="sports_order_reset">Zurück: meiste Spiele zuerst</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_preview_hint">OK auf einer Quelle zeigt sie hier</string>
+    <string name="game_preview_again">Nochmal OK: Vollbild</string>
+    <string name="game_preview_failed">Diese spielt nicht. Nimm eine andere.</string>
 </resources>

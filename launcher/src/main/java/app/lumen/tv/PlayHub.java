@@ -863,6 +863,16 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Plays {@code items[at]} the way Add-ons → Player says: here, in another app, or asked each time. Home uses it too. */
+    /** A game's ways to watch: in Lumen's player Up and Down move between them. */
+    static void playOptions(Activity a, List<PlayVideo.Item> items, int at) {
+        if (items.isEmpty()) return;
+        if (!Prefs.of(a).getString(PLAYER, "internal").equals("internal")) {
+            play(a, items, at);
+            return;
+        }
+        PlayVideo.start(a, items, at, true);
+    }
+
     static void play(Activity a, List<PlayVideo.Item> items, int at) {
         if (items.isEmpty()) return;
         String how = Prefs.of(a).getString(PLAYER, "internal");

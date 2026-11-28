@@ -1349,4 +1349,9 @@
     <string name="sports_move_up">Subir uno</string>
     <string name="sports_move_top">Poner hasta arriba</string>
     <string name="sports_order_reset">Volver al orden por número de partidos</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_preview_hint">OK en una fuente la muestra aquí</string>
+    <string name="game_preview_again">OK otra vez: pantalla completa</string>
+    <string name="game_preview_failed">Esta no se pudo ver. Prueba otra.</string>
 </resources>

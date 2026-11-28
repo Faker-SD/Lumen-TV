@@ -78,6 +78,8 @@ public class PlayVideo extends Activity {
     private static int startAt;
     /** The queue is a film's sources, best first: one that won't play gives way to the next. */
     private static boolean sources;
+    /** A game's options (its feeds and their versions): Up and Down step through them, as the remote's channel keys do. */
+    private static boolean options;
     /** How many sources are tried before the list is shown to choose from. */
     static final int SOURCES_TRIED = 3;
     /** What the player says back when no source it tried would play: show them all. */
@@ -93,6 +95,7 @@ public class PlayVideo extends Activity {
 
     /** The same, remembered in Continue watching as {@code what} and opened at its {@code pos}. */
     static void startSources(Activity a, List<Item> items, int request, Progress.Entry what) {
+        options = false;
         watching = what;
         queue = items;
         startAt = 0;
@@ -101,6 +104,12 @@ public class PlayVideo extends Activity {
     }
 
     static void start(Context c, List<Item> items, int at) {
+        start(c, items, at, false);
+    }
+
+    /** {@code gameOptions}: the list is the ways to watch one game, and Up / Down move between them. */
+    static void start(Context c, List<Item> items, int at, boolean gameOptions) {
+        options = gameOptions;
         sources = false;
         watching = null;
         queue = items;
@@ -297,21 +306,8 @@ public class PlayVideo extends Activity {
         failed = false;
         started = false;
         status.setText(R.string.play_loading);
-        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                .setUserAgent(PlayNet.UA)
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(15_000)
-                .setReadTimeoutMs(20_000);
-        if (!it.headers.isEmpty()) http.setDefaultRequestProperties(it.headers);
-        DefaultMediaSourceFactory sources = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, http));
-        MediaItem.Builder mi = new MediaItem.Builder().setUri(Uri.parse(it.url));
-        String path = Uri.parse(it.url).getPath();
-        String low = (path != null ? path : it.url).toLowerCase(Locale.ROOT);
-        // addresses without a telling ending: say what they are when the address does
-        if (low.endsWith(".m3u8") || low.contains("/hls/") || it.url.toLowerCase(Locale.ROOT).contains("m3u8")) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
-        else if (low.endsWith(".mpd")) mi.setMimeType(MimeTypes.APPLICATION_MPD);
         try {
-            player.setMediaSource(sources.createMediaSource(mi.build()));
+            player.setMediaSource(source(this, it));
             player.prepare();
             player.setPlayWhenReady(true);
         } catch (RuntimeException e) {
@@ -321,6 +317,24 @@ public class PlayVideo extends Activity {
         }
         openedAt = movedAt = SystemClock.uptimeMillis();
         lastPos = -1;
+    }
+
+    /** What ExoPlayer reads {@code it} from: its headers, and its kind when the address tells. Also the game page's preview. */
+    static androidx.media3.exoplayer.source.MediaSource source(Context c, Item it) {
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setUserAgent(PlayNet.UA)
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(15_000)
+                .setReadTimeoutMs(20_000);
+        if (!it.headers.isEmpty()) http.setDefaultRequestProperties(it.headers);
+        DefaultMediaSourceFactory sources = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(c, http));
+        MediaItem.Builder mi = new MediaItem.Builder().setUri(Uri.parse(it.url));
+        String path = Uri.parse(it.url).getPath();
+        String low = (path != null ? path : it.url).toLowerCase(Locale.ROOT);
+        // addresses without a telling ending: say what they are when the address does
+        if (low.endsWith(".m3u8") || low.contains("/hls/") || it.url.toLowerCase(Locale.ROOT).contains("m3u8")) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
+        else if (low.endsWith(".mpd")) mi.setMimeType(MimeTypes.APPLICATION_MPD);
+        return sources.createMediaSource(mi.build());
     }
 
     /** Opened again after a wait that grows with each try, as Vesper does; past the tries, given up. */
@@ -455,7 +469,9 @@ public class PlayVideo extends Activity {
             // Up and Down only show what's on; the remote's own channel keys change channel
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                showBar(true);
+                // a game's options: the next or the one before, among the ways to watch it only
+                if (options && live && queue.size() > 1) step(code == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
+                else showBar(true);
                 return true;
             case KeyEvent.KEYCODE_CHANNEL_UP:
             case KeyEvent.KEYCODE_PAGE_UP:

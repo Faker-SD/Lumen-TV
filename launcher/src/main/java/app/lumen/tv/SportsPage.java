@@ -32,7 +32,7 @@ import java.util.Locale;
  * carries it, in the background.
  */
 final class SportsPage {
-    private static final int COLS = 3;
+    private static final int COLS = 4;
     private final PlayHub hub;
     private final LinearLayout root;
     private final LinearLayout col, sportsRow, daysRow, body;
@@ -131,27 +131,34 @@ final class SportsPage {
         int live = 0;
         for (Sports.Game g : games) if (g.live()) live++;
         if (day == 0) sportsRow.addView(side("🔴", live, liveOnly && sport == null, 0xFFE5304A, () -> {
-            liveOnly = true;
+            // chosen again: back to every game
+            liveOnly = !(liveOnly && sport == null);
             sport = null;
             buildSports();
             render();
+            toFirstGame();
         }, null, "live"));
-        sportsRow.addView(side("🏆", games.size(), !liveOnly && sport == null, PlayHub.INK, () -> {
-            liveOnly = false;
-            sport = null;
-            buildSports();
-            render();
-        }, null, "all"));
         List<Sports.Game> shown = byDay();
         for (final String s : ordered(Sports.sportsIn(shown))) {
             int n = 0;
             for (Sports.Game g : shown) if (g.sport.equals(s)) n++;
             sportsRow.addView(side(icon(s), n, s.equals(sport), PlayHub.INK, () -> {
-                sport = s;
+                // chosen again: back to every sport
+                sport = s.equals(sport) ? null : s;
+                liveOnly = false;
                 buildSports();
                 render();
+                toFirstGame();
             }, () -> moveMenu(s), s));
         }
+    }
+
+    /** After a sport is chosen: the first of its games has focus, not the page's top. */
+    private void toFirstGame() {
+        body.post(() -> {
+            View f = PlayHub.firstFocusable(body);
+            if (f != null) f.requestFocus();
+        });
     }
 
     // ---- the sports' order: yours (OK held: up, to the top), then the most games first ----------
@@ -235,6 +242,13 @@ final class SportsPage {
         TextView n = Ui.text(hub, 20, Ui.regular, PlayHub.INK);
         n.setGravity(Gravity.CENTER);
         n.setText(icon);
+        // without colour: drawn grey, as the rest of the column
+        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+        cm.setSaturation(0f);
+        android.graphics.Paint gp = new android.graphics.Paint();
+        gp.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+        n.setLayerType(View.LAYER_TYPE_HARDWARE, gp);
+        n.setAlpha(on ? 1f : 0.75f);
         r.addView(n, new LinearLayout.LayoutParams(-2, -2));
         TextView c = Ui.text(hub, 9.5f, on ? Ui.bold : Ui.medium, on ? color : PlayHub.FAINT);
         c.setText(String.valueOf(count));
@@ -402,19 +416,19 @@ final class SportsPage {
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
         pl.setMargins(Ui.dp(10), Ui.dp(10), 0, 0);
         top.addView(pill, pl);
-        card.addView(top, new LinearLayout.LayoutParams(-1, Ui.dp(88)));
+        card.addView(top, new LinearLayout.LayoutParams(-1, Ui.dp(62)));
         // the teams and the score
         LinearLayout info = new LinearLayout(hub);
         info.setOrientation(LinearLayout.VERTICAL);
-        info.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
+        info.setPadding(Ui.dp(10), Ui.dp(7), Ui.dp(10), Ui.dp(7));
         boolean scores = !g.state.equals("pre") && !g.homeScore.isEmpty();
         int a = num(g.awayScore), h = num(g.homeScore);
         info.addView(side(g.away, scores ? g.awayScore : "", g.state.equals("post") && a > h));
-        info.addView(side(g.home, scores ? g.homeScore : "", g.state.equals("post") && h > a), PlayHub.lp(-1, -2, 0, 6, 0, 0));
-        TextView foot = Ui.text(hub, 10.5f, Ui.medium, PlayHub.FAINT);
+        info.addView(side(g.home, scores ? g.homeScore : "", g.state.equals("post") && h > a), PlayHub.lp(-1, -2, 0, 3, 0, 0));
+        TextView foot = Ui.text(hub, 9, Ui.medium, PlayHub.FAINT);
         foot.setEllipsize(TextUtils.TruncateAt.END);
         foot.setText(g.league + (g.networks.isEmpty() ? "" : "   " + TextUtils.join(", ", g.networks)));
-        info.addView(foot, PlayHub.lp(-1, -2, 0, 8, 0, 0));
+        info.addView(foot, PlayHub.lp(-1, -2, 0, 5, 0, 0));
         card.addView(info);
         outer.setFocusable(true);
         outer.setClickable(true);
@@ -425,7 +439,7 @@ final class SportsPage {
         ring.setStroke(Ui.dp(3), Ui.RING_TOP);
         outer.setOnFocusChangeListener((v, has) -> {
             outer.setForeground(has ? ring : null);
-            v.animate().scaleX(has ? 1.04f : 1f).scaleY(has ? 1.04f : 1f).setDuration(140).start();
+            v.animate().scaleX(has ? 1.05f : 1f).scaleY(has ? 1.05f : 1f).setDuration(160).start();
         });
         return outer;
     }
@@ -435,18 +449,18 @@ final class SportsPage {
         TextView ab = Ui.text(hub, 15, Ui.heavy, 0xE6FFFFFF);
         ab.setGravity(Gravity.CENTER);
         ab.setText(shortName);
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(Ui.dp(58), Ui.dp(58), Gravity.CENTER);
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(Ui.dp(42), Ui.dp(42), Gravity.CENTER);
         View circle = new View(hub);
         GradientDrawable o = new GradientDrawable();
         o.setShape(GradientDrawable.OVAL);
         o.setColor(0x33000000);
         circle.setBackground(o);
         f.addView(circle, cl);
-        f.addView(ab, new FrameLayout.LayoutParams(Ui.dp(58), Ui.dp(58), Gravity.CENTER));
+        f.addView(ab, new FrameLayout.LayoutParams(Ui.dp(42), Ui.dp(42), Gravity.CENTER));
         if (logo != null && !logo.isEmpty()) {
             ImageView img = new ImageView(hub);
             img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            f.addView(img, new FrameLayout.LayoutParams(Ui.dp(44), Ui.dp(44), Gravity.CENTER));
+            f.addView(img, new FrameLayout.LayoutParams(Ui.dp(32), Ui.dp(32), Gravity.CENTER));
             hub.art.into(img, logo, Ui.dp(64));
             ab.setVisibility(View.INVISIBLE);
             img.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> ab.setVisibility(img.getDrawable() == null ? View.VISIBLE : View.INVISIBLE));
@@ -457,11 +471,11 @@ final class SportsPage {
     private View side(String name, String score, boolean won) {
         LinearLayout r = new LinearLayout(hub);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        TextView n = Ui.text(hub, 13.5f, won ? Ui.bold : Ui.semibold, PlayHub.INK);
+        TextView n = Ui.text(hub, 11.5f, won ? Ui.bold : Ui.semibold, PlayHub.INK);
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setText(name);
         r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView s = Ui.text(hub, 15, Ui.heavy, PlayHub.INK);
+        TextView s = Ui.text(hub, 12.5f, Ui.heavy, PlayHub.INK);
         s.setText(score);
         r.addView(s, PlayHub.lp(-2, -2, 10, 0, 0, 0));
         return r;

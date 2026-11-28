@@ -24,15 +24,52 @@ import java.util.Map;
 final class GamePage {
     private final PlayHub hub;
     private final Sports.Game g;
-    private final ScrollView root;
+    private final FrameLayout root;
+    /** The corner preview: a source's picture, muted, chosen once; chosen again, it fills the screen. */
+    private final FrameLayout box;
+    private final android.view.TextureView tex;
+    private final TextView cap;
+    private androidx.media3.exoplayer.ExoPlayer pv;
+    private M3u.Channel previewing;
+    private static final int PREVIEW_W = 300;
     private final LinearLayout list;
     private final TextView note;
 
     GamePage(PlayHub hub, Sports.Game g) {
         this.hub = hub;
         this.g = g;
-        root = hub.scroller();
-        LinearLayout col = hub.column(root);
+        root = new FrameLayout(hub) {
+            @Override
+            protected void onWindowVisibilityChanged(int v) {
+                super.onWindowVisibilityChanged(v);
+                // home left for another app, or the player: the preview lets its decoder go
+                if (v != VISIBLE) stopPreview();
+            }
+
+            @Override
+            protected void onDetachedFromWindow() {
+                stopPreview();
+                super.onDetachedFromWindow();
+            }
+        };
+        ScrollView scroll = hub.scroller();
+        root.addView(scroll, PlayHub.match());
+        LinearLayout col = hub.column(scroll);
+        // the right side is the preview's
+        col.setPadding(col.getPaddingLeft(), Ui.dp(10), Ui.dp(PREVIEW_W + 56), col.getPaddingBottom());
+        LinearLayout side = new LinearLayout(hub);
+        side.setOrientation(LinearLayout.VERTICAL);
+        box = new FrameLayout(hub);
+        box.setBackground(PlayHub.pill(0xFF000000, 12));
+        box.setClipToOutline(true);
+        tex = new android.view.TextureView(hub);
+        box.addView(tex, PlayHub.match());
+        side.addView(box, new LinearLayout.LayoutParams(Ui.dp(PREVIEW_W), Ui.dp(PREVIEW_W * 9 / 16)));
+        cap = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
+        cap.setText(R.string.game_preview_hint);
+        side.addView(cap, PlayHub.lp(Ui.dp(PREVIEW_W), -2, 2, 8, 0, 0));
+        root.addView(side, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END));
+        ((FrameLayout.LayoutParams) side.getLayoutParams()).setMargins(0, Ui.dp(10), Ui.dp(36), 0);
         col.addView(header(), PlayHub.lp(-1, -2, 0, 0, 0, 22));
         TextView h = Ui.text(hub, 12, Ui.bold, PlayHub.SOFT);
         h.setLetterSpacing(0.16f);
@@ -43,7 +80,7 @@ final class GamePage {
         col.addView(note, PlayHub.lp(-1, -2, 4, 0, 0, 12));
         list = new LinearLayout(hub);
         list.setOrientation(LinearLayout.VERTICAL);
-        col.addView(list, new LinearLayout.LayoutParams(Ui.dp(620), -2));
+        col.addView(list, new LinearLayout.LayoutParams(-1, -2));
         find();
     }
 
@@ -145,14 +182,14 @@ final class GamePage {
     private View card(Sports.Feed f, List<M3u.Channel> order) {
         LinearLayout c = new LinearLayout(hub);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(Ui.dp(16), Ui.dp(12), Ui.dp(16), Ui.dp(12));
+        c.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), Ui.dp(8));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF1A1D26);
         bg.setCornerRadius(Ui.dpf(12));
         c.setBackground(bg);
         LinearLayout top = new LinearLayout(hub);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView n = Ui.text(hub, 14.5f, Ui.bold, PlayHub.INK);
+        TextView n = Ui.text(hub, 12.5f, Ui.bold, PlayHub.INK);
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setText(f.name);
         top.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -164,25 +201,70 @@ final class GamePage {
             top.addView(k, PlayHub.lp(-2, -2, 10, 0, 0, 0));
         }
         c.addView(top);
-        TextView sure = Ui.text(hub, 11.5f, Ui.regular, f.score >= 10 ? 0xFF7BE495 : PlayHub.FAINT);
+        TextView sure = Ui.text(hub, 10, Ui.regular, f.score >= 10 ? 0xFF7BE495 : PlayHub.FAINT);
         sure.setText(f.score >= 10 ? R.string.game_very_likely : f.score >= 5 ? R.string.game_likely : R.string.game_maybe);
-        c.addView(sure, PlayHub.lp(-1, -2, 0, 4, 0, 10));
+        c.addView(sure, PlayHub.lp(-1, -2, 0, 2, 0, 6));
         LinearLayout chips = new LinearLayout(hub);
         boolean firstOne = true;
         for (Map.Entry<String, M3u.Channel> v : f.versions.entrySet()) {
             final M3u.Channel ch = v.getValue();
             String label = "▶  " + (v.getKey().isEmpty() ? hub.getString(R.string.play_watch_now) : v.getKey());
-            TextView b = hub.button(label, firstOne, () -> {
-                int at = Math.max(0, order.indexOf(ch));
-                PlayHub.play(hub.act, PlayHub.channelItems(hub.getApplicationContext(), order), at);
-            });
-            b.setTextSize(12);
-            b.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8));
+            TextView b = hub.button(label, firstOne, () -> preview(ch, order));
+            b.setTextSize(10.5f);
+            b.setPadding(Ui.dp(11), Ui.dp(5), Ui.dp(11), Ui.dp(5));
+            ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(6);
             if (firstOne) b.setTag("first");
             firstOne = false;
             chips.addView(b);
         }
         c.addView(chips);
         return c;
+    }
+
+    /** First OK on a source: it plays in the corner, muted. OK on the same one again: full screen, Up / Down through the game's options. */
+    private void preview(M3u.Channel ch, List<M3u.Channel> order) {
+        final Context app = hub.getApplicationContext();
+        if (ch == previewing) {
+            stopPreview();
+            PlayHub.playOptions(hub.act, PlayHub.channelItems(app, order), Math.max(0, order.indexOf(ch)));
+            return;
+        }
+        stopPreview();
+        previewing = ch;
+        cap.setText(ch.name + "\n" + hub.getString(R.string.game_preview_again));
+        try {
+            PlayVideo.Item it = PlayHub.channelItems(app, java.util.Collections.singletonList(ch)).get(0);
+            androidx.media3.exoplayer.ExoPlayer p = new androidx.media3.exoplayer.ExoPlayer.Builder(hub,
+                    new androidx.media3.exoplayer.DefaultRenderersFactory(hub).setEnableDecoderFallback(true))
+                    .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(4_000, 20_000, 1_000, 2_000).build())
+                    .build();
+            pv = p;
+            p.setVideoTextureView(tex);
+            p.setVolume(0f);
+            p.addListener(new androidx.media3.common.Player.Listener() {
+                @Override
+                public void onPlayerError(androidx.media3.common.PlaybackException e) {
+                    if (pv == p) cap.setText(ch.name + "\n" + hub.getString(R.string.game_preview_failed));
+                }
+            });
+            p.setMediaSource(PlayVideo.source(app, it));
+            p.prepare();
+            p.setPlayWhenReady(true);
+        } catch (RuntimeException | LinkageError e) {
+            cap.setText(ch.name + "\n" + hub.getString(R.string.game_preview_failed));
+        }
+    }
+
+    private void stopPreview() {
+        previewing = null;
+        androidx.media3.exoplayer.ExoPlayer p = pv;
+        pv = null;
+        if (p != null) {
+            try {
+                p.release();
+            } catch (RuntimeException ignored) {
+            }
+        }
+        cap.setText(R.string.game_preview_hint);
     }
 }
