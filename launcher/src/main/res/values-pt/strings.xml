@@ -1607,4 +1607,7 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_feed_dead">Não funciona</string>
     <string name="game_next_feed">Essa não deu imagem: tentando a próxima fonte…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_reading_guide">lendo o guia para achar mais…</string>
 </resources>

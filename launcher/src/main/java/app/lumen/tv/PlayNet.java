@@ -39,11 +39,16 @@ final class PlayNet {
     }
 
     static HttpURLConnection open(String url, Map<String, String> headers) throws IOException {
+        return open(url, headers, READ_MS);
+    }
+
+    /** {@code readMs}: how long to wait on the server, as for a guide it builds before sending. */
+    static HttpURLConnection open(String url, Map<String, String> headers, int readMs) throws IOException {
         String at = url;
         for (int hop = 0; hop < MAX_HOPS; hop++) {
             HttpURLConnection c = (HttpURLConnection) new URL(at).openConnection();
             c.setConnectTimeout(CONNECT_MS);
-            c.setReadTimeout(READ_MS);
+            c.setReadTimeout(readMs);
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent", UA);
             c.setRequestProperty("Accept", "*/*");

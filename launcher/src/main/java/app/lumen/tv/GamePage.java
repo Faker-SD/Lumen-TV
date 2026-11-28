@@ -316,28 +316,60 @@ final class GamePage {
             List<M3u.Channel> all = new ArrayList<>();
             for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
             final List<Sports.Feed> feeds = Sports.feeds(g, all);
+            final boolean guided = Guide.any();
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
-                if (feeds.isEmpty()) {
-                    String nets = TextUtils.join(", ", g.networks);
-                    note.setText(nets.isEmpty() ? hub.getString(R.string.home_no_channel_no_net) : hub.getString(R.string.home_no_channel_for_game, nets));
-                    return;
+                show(feeds, true);
+                // no guide in memory yet: read now, then the feeds again with what it lists (event
+                // channels, "SOCCER PPV 105", are only known by their listing)
+                if (!guided) {
+                    note.setText(note.getText() + "  ·  " + hub.getString(R.string.game_reading_guide));
+                    hub.net.execute(() -> {
+                        try {
+                            Guide.ready(app);
+                        } catch (RuntimeException ignored) {
+                        }
+                        if (!Guide.any()) {
+                            hub.main.post(() -> { if (!hub.isDestroyed()) show(feeds, false); });
+                            return;
+                        }
+                        final List<Sports.Feed> more = Sports.feeds(g, all);
+                        hub.main.post(() -> {
+                            if (hub.isDestroyed() || !root.isAttachedToWindow()) return;
+                            if (more.size() > feeds.size()) show(more, false);
+                            else show(feeds, false);
+                        });
+                    });
                 }
-                note.setText(hub.getString(R.string.game_n_feeds, feeds.size()));
-                // every version of every feed, in order: what CH+ / CH- step through once one plays
-                final List<M3u.Channel> order = new ArrayList<>();
-                for (Sports.Feed f : feeds) order.addAll(f.versions.values());
-                View first = null;
-                for (Sports.Feed f : feeds) {
-                    View c = card(f, order);
-                    list.addView(c, PlayHub.lp(-1, -2, 0, 0, 0, 10));
-                    if (first == null) first = c.findViewWithTag("first");
-                }
-                if (first != null) first.requestFocus();
-                // the first feed starts in the preview by itself, muted (owner, 2026-11-28, as Vesper's)
-                if (!order.isEmpty() && root.isAttachedToWindow()) preview(order.get(0), order);
             });
         });
+    }
+
+    /** The feeds on the page; {@code first}: the first time (focus and the preview go to the best). */
+    private void show(List<Sports.Feed> feeds, boolean first) {
+        if (feeds.isEmpty()) {
+            String nets = TextUtils.join(", ", g.networks);
+            note.setText(nets.isEmpty() ? hub.getString(R.string.home_no_channel_no_net) : hub.getString(R.string.home_no_channel_for_game, nets));
+            return;
+        }
+        note.setText(hub.getString(R.string.game_n_feeds, feeds.size()));
+        if (!first && list.getChildCount() == feeds.size()) return;
+        boolean had = list.hasFocus();
+        list.removeAllViews();
+        looks.clear();
+        // every version of every feed, in order: what CH+ / CH- step through once one plays
+        final List<M3u.Channel> order = new ArrayList<>();
+        for (Sports.Feed f : feeds) order.addAll(f.versions.values());
+        View top = null;
+        for (Sports.Feed f : feeds) {
+            View c = card(f, order);
+            list.addView(c, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+            if (top == null) top = c.findViewWithTag("first");
+        }
+        if (top != null && (first || had)) top.requestFocus();
+        paintLooks();
+        // the first feed starts in the preview by itself, muted (owner, 2026-11-28, as Vesper's)
+        if (!order.isEmpty() && root.isAttachedToWindow() && (first || previewing == null)) preview(order.get(0), order);
     }
 
     private View card(Sports.Feed f, List<M3u.Channel> order) {

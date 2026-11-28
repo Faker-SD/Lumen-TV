@@ -604,13 +604,15 @@ final class Sports {
             if (names != null) Collections.addAll(nets, names);
             else nets.add(k);
         }
-        String home = teamWord(g.home), away = teamWord(g.away), league = norm(g.league);
+        String league = norm(g.league);
+        // each side by every name it goes by: "Houston Dynamo FC" is also "Houston" and "Dynamo"
+        final List<String> home = teamKeys(g.home, g.homeShort), away = teamKeys(g.away, g.awayShort);
         final Map<M3u.Channel, Integer> score = new HashMap<>();
         for (M3u.Channel c : all) {
             String[] nm = names(c);
             String full = nm[0], cw = nm[1];
             int s = 0;
-            boolean h = !home.isEmpty() && words(full, home), a = !away.isEmpty() && words(full, away);
+            boolean h = any(full, home), a = any(full, away);
             if (h && a) s += 10;
             else if ((h || a) && (words(full, league) || words(nm[2], league))) s += 6;
             boolean onNet = false;
@@ -632,7 +634,7 @@ final class Sports {
                 for (String title : Guide.during(c, g.startMs - 15 * 60_000L, g.startMs + 3 * 3600_000L)) {
                     String t = norm(title);
                     if (wrongKind(t, league)) continue;
-                    boolean th = !home.isEmpty() && words(t, home), ta = !away.isEmpty() && words(t, away);
+                    boolean th = any(t, home), ta = any(t, away);
                     boolean tl = !league.isEmpty() && words(t, league);
                     int x = th && ta ? 12 : (th || ta) && (tl || onNet || sporty(cw)) ? 7 : tl && onNet ? 6 : tl ? 4 : 0;
                     if (x > best) best = x;
@@ -718,6 +720,36 @@ final class Sports {
     }
 
     /** The word a team goes by in channel names: its last word ("Lakers", "America"), or the whole of a short name. */
+    /** The ways a team is written: its whole name, without the club letters, its city, its nickname, ESPN's short name. */
+    static List<String> teamKeys(String team, String shortName) {
+        List<String> out = new ArrayList<>();
+        String n = norm(team);
+        if (n.isEmpty()) return out;
+        out.add(n);
+        List<String> w = new ArrayList<>(java.util.Arrays.asList(n.split(" ")));
+        java.util.Set<String> club = new java.util.HashSet<>(java.util.Arrays.asList("fc", "cf", "sc", "ac", "afc", "cd", "club", "de", "the"));
+        while (w.size() > 1 && club.contains(w.get(w.size() - 1))) w.remove(w.size() - 1);
+        while (w.size() > 1 && club.contains(w.get(0))) w.remove(0);
+        String bare = android.text.TextUtils.join(" ", w);
+        if (!out.contains(bare)) out.add(bare);
+        if (w.size() > 1) {
+            String last = w.get(w.size() - 1);
+            if (last.length() >= 4 && !last.equals("united") && !last.equals("city")) out.add(last);
+            String city = android.text.TextUtils.join(" ", w.subList(0, w.size() - 1));
+            if (city.length() >= 4) out.add(city);
+        }
+        String sh = norm(shortName);
+        if (sh.length() >= 4 && !out.contains(sh)) out.add(sh);
+        String old = teamWord(team);
+        if (!old.isEmpty() && !out.contains(old)) out.add(old);
+        return out;
+    }
+
+    private static boolean any(String hay, List<String> keys) {
+        for (String k : keys) if (words(hay, k)) return true;
+        return false;
+    }
+
     static String teamWord(String team) {
         String n = norm(team);
         if (n.isEmpty()) return "";

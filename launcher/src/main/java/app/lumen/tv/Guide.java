@@ -108,7 +108,7 @@ final class Guide {
     }
 
     /** Readies the guides of every list: read from the TV, fetched again when old. Off the main thread. */
-    static void ready(Context c) {
+    static synchronized void ready(Context c) {
         for (M3u.Playlist p : M3u.lists(c)) {
             // a guide that just failed isn't asked again each time Live TV opens: once an hour
             Long bad;
@@ -197,7 +197,9 @@ final class Guide {
         java.util.Map<String, String> h = new java.util.HashMap<>();
         // asked as the player the live channels go as: some servers turn a browser's name away
         h.put("User-Agent", PlayVideo.liveAgent(c));
-        HttpURLConnection con = PlayNet.open(url, h);
+        // an Xtream server builds its whole guide before the first byte: minutes on a big account (as
+        // Vesper waits); twenty seconds lost it every time
+        HttpURLConnection con = PlayNet.open(url, h, 180_000);
         long now = System.currentTimeMillis(), until = now + AHEAD_MS;
         int kept = 0;
         try (InputStream raw = new Limit(new BufferedInputStream(con.getInputStream(), 64 * 1024), MAX_BYTES);
