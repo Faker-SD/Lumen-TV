@@ -164,7 +164,8 @@ final class AccountSync {
 
     private static VesperAccount.Profile profileOf(Context c, VesperAccount.Copy copy) {
         String want = sp(c).getString(PROFILE, "");
-        for (VesperAccount.Profile p : copy.profiles) if (p.key.equals(want)) return p;
+        // the one chosen, while it has add-ons; else the one that has them (Vesper sends only its open profile's)
+        for (VesperAccount.Profile p : copy.profiles) if (p.key.equals(want) && !p.addons.isEmpty()) return p;
         for (VesperAccount.Profile p : copy.profiles) if (!p.addons.isEmpty()) return p;
         return copy.profiles.isEmpty() ? null : copy.profiles.get(0);
     }

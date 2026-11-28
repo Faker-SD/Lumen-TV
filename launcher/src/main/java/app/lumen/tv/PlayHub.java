@@ -275,6 +275,7 @@ final class PlayHub extends android.content.ContextWrapper {
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.END);
         il.rightMargin = Ui.dp(40);
         bar.addView(icons, il);
+        barIcons = icons;
         return bar;
     }
 
@@ -371,7 +372,11 @@ final class PlayHub extends android.content.ContextWrapper {
         bar.setTranslationZ(w ? Ui.dpf(8) : 0f);
         inset();
         paintBack();
+        // Movies and Sports: no magnifier, no cog; their settings are in home's Settings
+        if (barIcons != null) barIcons.setVisibility(w ? View.INVISIBLE : View.VISIBLE);
     }
+
+    private View barIcons;
 
     /** Only Movies' own page runs up under the icons (its spotlight); every other page starts below them. */
     private void inset() {
@@ -1943,7 +1948,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (loud) {
                     done();
                     if (why != null) say(getString(R.string.play_vesper_failed, why), true);
-                    else say(getString(R.string.acct_synced, got.addons + got.lists, sent), false);
+                    else say(getString(R.string.acct_synced, got.addons + got.lists, sent) + "\n\n" + got.report(PlayHub.this), true);
                 }
                 if (got != null && got.addons + got.lists > 0 || !hadKey && Tmdb.on(app)) refreshSection();
             });
@@ -1966,7 +1971,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 done();
                 new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                         .setTitle(R.string.play_vesper_done)
-                        .setMessage(getString(R.string.play_vesper_result, r.addons, r.lists, r.skipped, r.failed) + "\n\n" + getString(R.string.acct_sent, up))
+                        .setMessage(getString(R.string.play_vesper_result, r.addons, r.lists, r.skipped, r.failed) + "\n\n" + r.report(PlayHub.this) + "\n\n" + getString(R.string.acct_sent, up))
                         .setPositiveButton(android.R.string.ok, null)
                         .show();
                 refreshSection();

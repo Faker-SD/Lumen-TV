@@ -1504,4 +1504,15 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="sports_watch_now">Ver ahora</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_sports_sub">Deportes, competencias y vistas previas</string>
+    <string name="set_sports_note">Lo que muestra Sports. Dejando OK en un deporte lo mueves, lo quitas o abres sus competencias.</string>
+    <string name="set_sports_hidden">Deportes quitados</string>
+    <string name="set_comps_off">Competencias apagadas</string>
+    <string name="set_comps_on_all">%1$d · OK las prende todas</string>
+    <string name="set_sports_order">Orden de los deportes</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="acct_report">La cuenta tiene %1$d perfiles. Lumen leyó “%2$s”: tiene %3$d add-ons, y la cuenta tiene %4$d listas de canales.</string>
 </resources>

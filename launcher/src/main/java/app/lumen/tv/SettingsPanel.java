@@ -908,6 +908,32 @@ final class SettingsPanel {
                 focusTag(PlayVideo.UPDOWN);
             });
             playerRow();
+        } else if (page.equals("sports")) {
+            Ui.fit(title, act.getString(R.string.home_tab_sports), Ui.dp(300), 52, 30);
+            note.setText(act.getString(R.string.set_sports_note));
+            final android.content.SharedPreferences sp = Prefs.of(act);
+            int hs = sp.getStringSet("sports_hidden", java.util.Collections.<String>emptySet()).size();
+            add(act.getString(R.string.set_sports_hidden), hs == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_hidden_show, hs), "shidden", () -> {
+                sp.edit().remove("sports_hidden").apply();
+                build();
+                focusTag("shidden");
+            });
+            int off = sp.getStringSet("sports_off_leagues", java.util.Collections.<String>emptySet()).size();
+            add(act.getString(R.string.set_comps_off), off == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_comps_on_all, off), "scomps", () -> {
+                sp.edit().remove("sports_off_leagues").apply();
+                build();
+                focusTag("scomps");
+            });
+            add(act.getString(R.string.set_sports_order), act.getString(R.string.sports_order_reset), "sorder", () -> {
+                sp.edit().remove("sports_order").apply();
+                host.hud(R.drawable.ic_check, act.getString(R.string.sports_order_reset));
+            });
+            boolean sound = Prefs.of(act).getBoolean(GamePage.SOUND, false);
+            add(act.getString(R.string.set_preview_sound), act.getString(sound ? R.string.on : R.string.set_muted), GamePage.SOUND, () -> {
+                Prefs.of(act).edit().putBoolean(GamePage.SOUND, !sound).apply();
+                build();
+                focusTag(GamePage.SOUND);
+            });
         } else if (page.equals("movies")) {
             Ui.fit(title, act.getString(R.string.home_tab_movies), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.set_movies_note));
@@ -1298,6 +1324,8 @@ final class SettingsPanel {
                 section(act.getString(R.string.set_play_section));
                 add(act.getString(R.string.play_live), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "live", () -> go("live"));
                 add(act.getString(R.string.home_tab_movies), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "movies", () -> go("movies"));
+                add(act.getString(R.string.home_tab_sports), act.getString(R.string.set_sports_sub), "sports", () -> go("sports"));
+                add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "account", () -> openPlay(PlayHub.ADDONS));
             }
             section(act.getString(R.string.you));
             add(act.getString(R.string.profile), Profiles.name(act), "profiles", host::whoIsWatching);

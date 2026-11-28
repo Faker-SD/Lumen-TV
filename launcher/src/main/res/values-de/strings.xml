@@ -1504,4 +1504,15 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="sports_watch_now">Jetzt ansehen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_sports_sub">Sportarten, Wettbewerbe, Vorschau</string>
+    <string name="set_sports_note">Was Sport zeigt. OK gedrückt halten auf einer Sportart: verschieben, ausblenden, Wettbewerbe.</string>
+    <string name="set_sports_hidden">Ausgeblendete Sportarten</string>
+    <string name="set_comps_off">Ausgeschaltete Wettbewerbe</string>
+    <string name="set_comps_on_all">%1$d · OK schaltet alle ein</string>
+    <string name="set_sports_order">Reihenfolge der Sportarten</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="acct_report">Das Konto hat %1$d Profile. Lumen las „%2$s“: %3$d Add-ons, und %4$d Senderlisten im Konto.</string>
 </resources>

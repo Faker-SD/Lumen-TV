@@ -52,6 +52,17 @@ final class VesperAccount {
     /** What an import did, for the message after it. */
     static final class Result {
         int addons, lists, skipped, failed;
+        /** What the account itself holds, and why each one that failed did: so the box says plainly. */
+        String profile = "";
+        int inAccount, profiles, sourcesInAccount;
+        final List<String> why = new ArrayList<>();
+
+        /** "The account has 2 profiles; Lumen read 'Faker': 9 add-ons. …" */
+        String report(Context c) {
+            StringBuilder b = new StringBuilder(c.getString(R.string.acct_report, profiles, profile.isEmpty() ? "—" : profile, inAccount, sourcesInAccount));
+            for (int i = 0; i < Math.min(6, why.size()); i++) b.append("\n• ").append(why.get(i));
+            return b.toString();
+        }
     }
 
     /** Signs in and reads the account's copy. Throws with a reason in plain words. */
@@ -167,6 +178,12 @@ final class VesperAccount {
      */
     static Result bringIn(Context c, Copy copy, Profile profile) {
         Result r = new Result();
+        r.profiles = copy.profiles.size();
+        r.sourcesInAccount = copy.sources.size();
+        if (profile != null) {
+            r.profile = profile.name;
+            r.inAccount = profile.addons.size();
+        }
         List<M3u.Playlist> have = M3u.lists(c);
         for (Source s : copy.sources) {
             try {
@@ -196,6 +213,11 @@ final class VesperAccount {
             List<String> mine = new ArrayList<>();
             for (Stremio.Addon a : Stremio.installed(c)) mine.add(a.url);
             for (String link : profile.addons) {
+                if (link.startsWith("vesper://")) {
+                    // Vesper's own catalog: here it's Movies' TMDB rows, with the account's key
+                    r.skipped++;
+                    continue;
+                }
                 String url = Stremio.manifestUrl(link);
                 if (url == null || mine.contains(url)) {
                     r.skipped++;
@@ -207,6 +229,12 @@ final class VesperAccount {
                     r.addons++;
                 } catch (IOException | RuntimeException e) {
                     r.failed++;
+                    String host = url;
+                    try {
+                        host = new java.net.URL(url).getHost();
+                    } catch (java.net.MalformedURLException ignored) {
+                    }
+                    r.why.add(host + ": " + PlayNet.clean(e.getMessage()));
                 }
             }
         }

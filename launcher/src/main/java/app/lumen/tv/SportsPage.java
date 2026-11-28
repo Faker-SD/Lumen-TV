@@ -538,10 +538,6 @@ final class SportsPage {
             return;
         }
         // as ESPN's: the scores strip up top; then what's on now in big cards, each competition on its own row
-        List<Sports.Game> strip = new ArrayList<>(live);
-        strip.addAll(over);
-        strip.addAll(later);
-        ticker(strip);
         bigRow(live);
         byLeague(later, false);
         byLeague(over, true);

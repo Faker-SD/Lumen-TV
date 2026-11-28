@@ -3325,7 +3325,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             home.addView(pv, Math.max(0, home.indexOfChild(homeTabBar)), new FrameLayout.LayoutParams(-1, -1));
             page.setVisibility(View.INVISIBLE);
             panel.setWhole(true);
-            if (status != null) status.setVisibility(View.INVISIBLE);
+            if (status != null) status.setVisibility(View.VISIBLE);
         } else {
             page.addView(pv, frame(Ui.dp(WIDGET_ROW), Ui.dp(h), Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(gridY()), 0, 0));
             page.setVisibility(View.VISIBLE);
@@ -3342,6 +3342,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         page.requestLayout();
         if (scrollTarget != 0f && homeTabs.focused() >= 0) scrollTo(0);
         panel.showSection(section);
+        positionHomeTabs(scrollY + giveY);
     }
 
     /** Back to the apps (All apps or another category): the content goes, the tiles come back. */
@@ -3356,6 +3357,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (gridLabel != null && homeTab == null) gridLabel.setVisibility(View.VISIBLE);
         if (pageDots != null && paged) pageDots.setVisibility(View.VISIBLE);
         scrollTo(0);
+        positionHomeTabs(scrollY + giveY);
         // what it held (posters, lists) goes a moment later, unless a content tab comes straight back
         handler.removeCallbacks(dropPanel);
         handler.postDelayed(dropPanel, Perf.light(this) ? 2_000 : 30_000);
@@ -5037,8 +5039,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (top != greetingShown) {
             greetingShown = top;
             fade(greeting, top);
-            if (!dock) fade(status, top);
-            else if (tvosHint != null) fade(tvosHint, top && zone != TOP);
+            // the clock stays in the corner, scrolled or not (owner, 2026-11-27)
+            if (dock && tvosHint != null) fade(tvosHint, top && zone != TOP);
         }
         if (shown != dashboard) {
             dashboard = shown;
@@ -5405,6 +5407,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     private void setPhoto(boolean on) {
+        // Lumen: no photo mode (the wallpaper with the clock, from Up at the top or left idle), owner 2026-11-27
+        if (on) return;
         if (photo == on) return;
         stack.hold(on || getCurrentFocus() == fyW); // nothing changes behind the title card
         photo = on;
@@ -7850,7 +7854,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     private void tick() {
         Calendar now = Calendar.getInstance();
-        boolean h24 = DateFormat.is24HourFormat(this);
+        // always 12 hours, as the owner wants it (10:37 PM)
+        boolean h24 = false;
         String t = new SimpleDateFormat(h24 ? "H:mm" : "h:mm", Locale.getDefault()).format(now.getTime());
         stTime.setText(h24 ? t : t + " " + new java.text.DateFormatSymbols().getAmPmStrings()[now.get(Calendar.AM_PM)]);
         int hour = now.get(Calendar.HOUR_OF_DAY);
