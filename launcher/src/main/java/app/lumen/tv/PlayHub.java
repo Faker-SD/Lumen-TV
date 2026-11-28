@@ -522,7 +522,7 @@ final class PlayHub extends android.content.ContextWrapper {
     private void inset() {
         if (content == null || !(content.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
         LinearLayout.LayoutParams cl = (LinearLayout.LayoutParams) content.getLayoutParams();
-        int want = whole && section == DISCOVER && stack.isEmpty() ? -Ui.dp(44) : 0;
+        int want = whole && section == DISCOVER && stack.isEmpty() ? -(bar.getLayoutParams() != null ? bar.getLayoutParams().height : Ui.dp(44)) : 0;
         if (cl.topMargin == want) return;
         cl.topMargin = want;
         content.setLayoutParams(cl);
@@ -544,10 +544,11 @@ final class PlayHub extends android.content.ContextWrapper {
         section = s;
         liveChanged = false;
         if (cleanIcon != null) cleanIcon.setVisibility(s == LIVE ? View.VISIBLE : View.GONE);
-        inset();
         // Movies on black, as Vesper's (the posters carry the colour); the rest over home's picture
         paintBack();
         stack.clear();
+        // after the pages are cleared: Movies' own page runs up under the tabs
+        inset();
         content.removeAllViews();
         int k = tabIndex(s);
         if (k >= 0 && strip != null) strip.choose(k, true);
@@ -626,6 +627,13 @@ final class PlayHub extends android.content.ContextWrapper {
 
     void result(int request, int result) {
         if (request == REQ_SOURCES) watchedSince = true;
+        // ⏭ in the player: the next episode, its sources found as Watch finds them
+        if (request == REQ_SOURCES && result == PlayVideo.NEXT_EPISODE && PlayVideo.nextUp != null) {
+            Progress.Entry n = PlayVideo.nextUp;
+            PlayVideo.nextUp = null;
+            watch(n);
+            return;
+        }
         // none of the first sources played: all of them, to choose from
         if (request == REQ_SOURCES && result == PlayVideo.NONE_PLAYED && pending != null) {
             toast(getString(R.string.play_none_played));

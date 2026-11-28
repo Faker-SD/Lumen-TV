@@ -13,6 +13,8 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.SurfaceView;
+import java.io.IOException;
+import android.widget.Toast;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -166,7 +168,40 @@ public class PlayVideo extends Activity {
     private long savedAt;
     /** A source that hasn't started in this long counts as not working. */
     private static final long START_MS = 20_000;
-    private final Runnable hideBar = () -> bar.animate().alpha(0f).setDuration(400).start();
+    private final Runnable hideBar = () -> {
+        // not while the controls have focus: they stay until left
+        if (controlsFocused()) {
+            main.postDelayed(this.hideBar, BAR_MS);
+            return;
+        }
+        this.panel.animate().alpha(0f).setDuration(400).start();
+    };
+    private LinearLayout panel, controls, buttons;
+    private android.widget.ProgressBar seek;
+    private TextView clock, subs;
+    /** Picture: 0 fit, 1 fill (cropped), 2 stretched. */
+    private int aspect;
+    private float speed = 1f;
+    /** Subtitles from the add-ons (url, language, add-on), read once per title; the one chosen. */
+    private List<String[]> extSubs;
+    private String extChosen;
+    /** The next episode, when this is one and the series has another. */
+    static Progress.Entry nextUp;
+    static final int NEXT_EPISODE = Activity.RESULT_FIRST_USER + 1;
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            if (player != null && !item().live) {
+                long pos = player.getCurrentPosition(), dur = player.getDuration();
+                if (dur > 0) {
+                    seek.setProgress((int) (pos * 1000 / dur));
+                    seek.setSecondaryProgress((int) (Math.min(dur, player.getBufferedPosition()) * 1000 / dur));
+                    clock.setText(time(pos) + " / " + time(dur));
+                }
+            }
+            main.postDelayed(this, 500);
+        }
+    };
     /** Channel keys pressed quickly: only the last one is tuned, a moment after. */
     private final Runnable tune = () -> open(true);
     private final Runnable watch = new Runnable() {
@@ -215,7 +250,45 @@ public class PlayVideo extends Activity {
         tl.topMargin = Ui.dp(6);
         col.addView(title, tl);
         bar.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        // a film's controls, as Nuvio's and Vesper's: the time line, then play, next episode, subtitles, audio, speed, picture, sources
+        controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout line = new LinearLayout(this);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        seek = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        seek.setMax(1000);
+        seek.setProgressDrawable(seekDrawable());
+        line.addView(seek, new LinearLayout.LayoutParams(0, Ui.dp(4), 1f));
+        clock = Ui.text(this, 13, Ui.semibold, 0xE6FFFFFF);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cl.leftMargin = Ui.dp(16);
+        line.addView(clock, cl);
+        controls.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        buttons = new LinearLayout(this);
+        buttons.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bl.topMargin = Ui.dp(14);
+        controls.addView(buttons, bl);
+        LinearLayout full = new LinearLayout(this);
+        full.setOrientation(LinearLayout.VERTICAL);
+        full.setPadding(Ui.dp(48), Ui.dp(50), Ui.dp(48), Ui.dp(28));
+        full.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xE6000000, 0x99000000, 0x00000000}));
+        bar.setPadding(0, 0, 0, 0);
+        bar.setBackground(null);
+        full.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams ctl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ctl.topMargin = Ui.dp(14);
+        full.addView(controls, ctl);
+        panel = full;
+        // the subtitles, drawn here (Lumen has no player screen of Media3's own)
+        subs = Ui.text(this, 22, Ui.semibold, 0xFFFFFFFF);
+        subs.setGravity(Gravity.CENTER);
+        subs.setShadowLayer(Ui.dpf(4), 0, Ui.dpf(1), 0xFF000000);
+        subs.setBackgroundColor(0x00000000);
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        sl.setMargins(Ui.dp(80), 0, Ui.dp(80), Ui.dp(56));
+        root.addView(subs, sl);
+        root.addView(full, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         setContentView(root);
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitPicture());
         try {
@@ -229,6 +302,9 @@ public class PlayVideo extends Activity {
         }
         open(true);
         main.postDelayed(watch, 1000);
+        main.post(ticker);
+        extSubs = null;
+        findNext();
     }
 
     private void makePlayer() {
@@ -241,6 +317,13 @@ public class PlayVideo extends Activity {
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
         player.setVideoSurfaceView(surface);
         player.addListener(new Player.Listener() {
+            @Override
+            public void onCues(androidx.media3.common.text.CueGroup g) {
+                StringBuilder b = new StringBuilder();
+                for (androidx.media3.common.text.Cue cue : g.cues) if (cue.text != null) b.append(b.length() > 0 ? "\n" : "").append(cue.text);
+                subs.setText(b);
+            }
+
             @Override
             public void onPlaybackStateChanged(int s) {
                 if (s == Player.STATE_BUFFERING) {
@@ -287,8 +370,8 @@ public class PlayVideo extends Activity {
     private void fitPicture() {
         if (videoW <= 0 || videoH <= 0 || root.getWidth() == 0) return;
         float sw = root.getWidth(), sh = root.getHeight();
-        float s = Math.min(sw / videoW, sh / videoH);
-        int w = Math.round(videoW * s), h = Math.round(videoH * s);
+        float s = aspect == 1 ? Math.max(sw / videoW, sh / videoH) : Math.min(sw / videoW, sh / videoH);
+        int w = aspect == 2 ? (int) sw : Math.round(videoW * s), h = aspect == 2 ? (int) sh : Math.round(videoH * s);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) surface.getLayoutParams();
         if (lp.width == w && lp.height == h) return;
         lp.width = w;
@@ -326,6 +409,10 @@ public class PlayVideo extends Activity {
 
     /** What ExoPlayer reads {@code it} from: its headers, and its kind when the address tells. Also the game page's preview. */
     static androidx.media3.exoplayer.source.MediaSource source(Context c, Item it) {
+        return source(c, it, null);
+    }
+
+    static androidx.media3.exoplayer.source.MediaSource source(Context c, Item it, List<MediaItem.SubtitleConfiguration> subs) {
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(PlayNet.UA)
                 .setAllowCrossProtocolRedirects(true)
@@ -339,6 +426,7 @@ public class PlayVideo extends Activity {
         // addresses without a telling ending: say what they are when the address does
         if (low.endsWith(".m3u8") || low.contains("/hls/") || it.url.toLowerCase(Locale.ROOT).contains("m3u8")) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
         else if (low.endsWith(".mpd")) mi.setMimeType(MimeTypes.APPLICATION_MPD);
+        if (subs != null) mi.setSubtitleConfigurations(subs);
         return sources.createMediaSource(mi.build());
     }
 
@@ -419,13 +507,15 @@ public class PlayVideo extends Activity {
         title.setText(it.title);
         logo.setVisibility(it.logo.isEmpty() ? View.GONE : View.VISIBLE);
         art.into(logo, it.logo, Ui.dp(96));
+        controls.setVisibility(it.live ? View.GONE : View.VISIBLE);
+        if (!it.live) buildButtons();
         showBar(true);
     }
 
     private void showBar(boolean thenHide) {
         main.removeCallbacks(hideBar);
-        bar.animate().cancel();
-        bar.setAlpha(1f);
+        panel.animate().cancel();
+        panel.setAlpha(1f);
         if (thenHide && player != null && player.getPlaybackState() == Player.STATE_READY) main.postDelayed(hideBar, BAR_MS);
     }
 
@@ -452,9 +542,316 @@ public class PlayVideo extends Activity {
         }
     }
 
+    // ---- a film's controls -----------------------------------------------------------------------
+
+    private boolean controlsFocused() {
+        View f = getCurrentFocus();
+        for (View v = f; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) if (v == buttons) return true;
+        return false;
+    }
+
+    private void hideControls() {
+        View f = getCurrentFocus();
+        if (f != null) f.clearFocus();
+        root.requestFocus();
+        main.removeCallbacks(hideBar);
+        main.postDelayed(hideBar, 600);
+    }
+
+    private static String time(long ms) {
+        long s = ms / 1000, h = s / 3600, m = s / 60 % 60, x = s % 60;
+        return h > 0 ? String.format(Locale.ROOT, "%d:%02d:%02d", h, m, x) : String.format(Locale.ROOT, "%02d:%02d", m, x);
+    }
+
+    private static android.graphics.drawable.Drawable seekDrawable() {
+        GradientDrawable track = new GradientDrawable();
+        track.setColor(0x40FFFFFF);
+        track.setCornerRadius(Ui.dpf(2));
+        GradientDrawable buf = new GradientDrawable();
+        buf.setColor(0x66FFFFFF);
+        buf.setCornerRadius(Ui.dpf(2));
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(0xFF4A9BFF);
+        fill.setCornerRadius(Ui.dpf(2));
+        android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{track,
+                new android.graphics.drawable.ClipDrawable(buf, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL),
+                new android.graphics.drawable.ClipDrawable(fill, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL)});
+        l.setId(0, android.R.id.background);
+        l.setId(1, android.R.id.secondaryProgress);
+        l.setId(2, android.R.id.progress);
+        return l;
+    }
+
+    private void buildButtons() {
+        buttons.removeAllViews();
+        button(player != null && !player.getPlayWhenReady() ? "▶" : "❚❚", getString(R.string.pc_play), () -> {
+            player.setPlayWhenReady(!player.getPlayWhenReady());
+            buildButtons();
+            buttons.getChildAt(0).requestFocus();
+        });
+        if (nextUp != null) button("⏭", getString(R.string.pc_next), this::playNext);
+        button("⟲10", getString(R.string.pc_back10), () -> player.seekTo(Math.max(0, player.getCurrentPosition() - SKIP_MS)));
+        button("10⟳", getString(R.string.pc_fwd10), () -> player.seekTo(player.getCurrentPosition() + SKIP_MS));
+        button("CC", getString(R.string.pc_subs), this::chooseSubs);
+        button("♪", getString(R.string.pc_audio), this::chooseAudio);
+        button(speed == 1f ? "1×" : String.format(Locale.ROOT, "%.2g×", speed), getString(R.string.pc_speed), this::chooseSpeed);
+        button("⛶", getString(R.string.pc_aspect), () -> {
+            aspect = (aspect + 1) % 3;
+            fitPicture();
+            Toast.makeText(this, getString(aspect == 0 ? R.string.pc_fit : aspect == 1 ? R.string.pc_fill : R.string.pc_stretch), Toast.LENGTH_SHORT).show();
+        });
+        if (queue.size() > 1) button("☰", getString(R.string.pc_sources), this::chooseSource);
+    }
+
+    /** A round button with its sign, and its name under it while in focus. */
+    private void button(String sign, String name, Runnable click) {
+        final LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setGravity(Gravity.CENTER_HORIZONTAL);
+        final TextView t = Ui.text(this, sign.length() > 2 ? 12 : 16, Ui.heavy, 0xFFFFFFFF);
+        t.setGravity(Gravity.CENTER);
+        t.setText(sign);
+        t.setBackground(circle(0x33FFFFFF));
+        b.addView(t, new LinearLayout.LayoutParams(Ui.dp(46), Ui.dp(46)));
+        final TextView n = Ui.text(this, 10.5f, Ui.semibold, 0xCCFFFFFF);
+        n.setText(name);
+        n.setVisibility(View.INVISIBLE);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nl.topMargin = Ui.dp(5);
+        b.addView(n, nl);
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnClickListener(v -> {
+            showBar(true);
+            click.run();
+        });
+        b.setOnFocusChangeListener((v, has) -> {
+            t.setBackground(circle(has ? 0xFFFFFFFF : 0x33FFFFFF));
+            t.setTextColor(has ? 0xFF111111 : 0xFFFFFFFF);
+            n.setVisibility(has ? View.VISIBLE : View.INVISIBLE);
+        });
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.rightMargin = Ui.dp(14);
+        buttons.addView(b, l);
+    }
+
+    private static GradientDrawable circle(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        return g;
+    }
+
+    private void pick(String title, List<String> labels, int checked, android.content.DialogInterface.OnClickListener l) {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(title)
+                .setSingleChoiceItems(labels.toArray(new String[0]), checked, (d, w) -> {
+                    d.dismiss();
+                    l.onClick(d, w);
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
+    private static String lang(String code) {
+        if (code == null || code.isEmpty() || code.equals("und")) return "";
+        String n = new Locale(code.length() > 3 ? code.substring(0, 2) : code).getDisplayLanguage();
+        return n.isEmpty() ? code : n.substring(0, 1).toUpperCase(Locale.getDefault()) + n.substring(1);
+    }
+
+    /** Subtitles: off, the stream's own, and the add-ons' (Subdivx, OpenSubtitles, SubMaker…). */
+    private void chooseSubs() {
+        final List<String> labels = new ArrayList<>();
+        final List<Runnable> acts = new ArrayList<>();
+        labels.add(getString(R.string.pc_off));
+        acts.add(() -> {
+            extChosen = null;
+            player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build());
+            subs.setText("");
+        });
+        int checked = 0;
+        for (final androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
+            if (g.getType() != C.TRACK_TYPE_TEXT) continue;
+            for (int i = 0; i < g.length; i++) {
+                if (!g.isTrackSupported(i)) continue;
+                androidx.media3.common.Format f = g.getTrackFormat(i);
+                String name = f.label != null ? f.label : lang(f.language);
+                if (g.isTrackSelected(i)) checked = labels.size();
+                labels.add(name.isEmpty() ? getString(R.string.pc_track, labels.size()) : name);
+                final int k = i;
+                acts.add(() -> player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                        .setOverrideForType(new androidx.media3.common.TrackSelectionOverride(g.getMediaTrackGroup(), k)).build()));
+            }
+        }
+        final int sel = checked;
+        if (extSubs == null && watching != null) {
+            // the add-ons' subtitles, asked once for this title
+            Toast.makeText(this, R.string.pc_finding_subs, Toast.LENGTH_SHORT).show();
+            final String type = watching.type, id = watching.videoId;
+            new SafeThread(() -> {
+                List<String[]> got = new ArrayList<>();
+                for (Stremio.Addon a : Stremio.installed(this)) {
+                    if (!a.serves("subtitles", type, id)) continue;
+                    try {
+                        got.addAll(Stremio.subtitles(a, type, id));
+                    } catch (IOException | RuntimeException ignored) {
+                    }
+                }
+                final List<String[]> all = got;
+                main.post(() -> {
+                    if (isFinishing()) return;
+                    extSubs = all;
+                    chooseSubs();
+                });
+            }, "subs").start();
+            return;
+        }
+        if (extSubs != null) {
+            // the preferred language first, as Vesper does
+            final String mine = Locale.getDefault().getLanguage();
+            List<String[]> sorted = new ArrayList<>(extSubs);
+            java.util.Collections.sort(sorted, (a, b) -> Boolean.compare(!a[1].startsWith(mine) && !lang(a[1]).equalsIgnoreCase(new Locale(mine).getDisplayLanguage()),
+                    !b[1].startsWith(mine) && !lang(b[1]).equalsIgnoreCase(new Locale(mine).getDisplayLanguage())));
+            for (final String[] x : sorted) {
+                if (labels.size() > 60) break;
+                if (x[0].equals(extChosen)) checked = labels.size();
+                labels.add((lang(x[1]).isEmpty() ? x[1] : lang(x[1])) + "  ·  " + x[2]);
+                acts.add(() -> useSubtitle(x));
+            }
+        }
+        pick(getString(R.string.pc_subs), labels, extChosen != null ? checked : sel, (d, w) -> acts.get(w).run());
+    }
+
+    /** An add-on's subtitle file: the title opened again with it, where it was. */
+    private void useSubtitle(String[] x) {
+        extChosen = x[0];
+        long pos = player.getCurrentPosition();
+        String low = x[0].toLowerCase(Locale.ROOT);
+        String mime = low.contains(".vtt") ? MimeTypes.TEXT_VTT : low.contains(".ass") || low.contains(".ssa") ? MimeTypes.TEXT_SSA : MimeTypes.APPLICATION_SUBRIP;
+        MediaItem.SubtitleConfiguration sub = new MediaItem.SubtitleConfiguration.Builder(Uri.parse(x[0])).setMimeType(mime)
+                .setLanguage(x[1]).setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build();
+        try {
+            player.setMediaSource(source(this, item(), java.util.Collections.singletonList(sub)));
+            player.prepare();
+            player.seekTo(pos);
+            player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).build());
+            player.setPlayWhenReady(true);
+        } catch (RuntimeException e) {
+            Trouble.caught("subtitle", e);
+        }
+    }
+
+    private void chooseAudio() {
+        final List<String> labels = new ArrayList<>();
+        final List<Runnable> acts = new ArrayList<>();
+        int checked = -1;
+        for (final androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
+            if (g.getType() != C.TRACK_TYPE_AUDIO) continue;
+            for (int i = 0; i < g.length; i++) {
+                if (!g.isTrackSupported(i)) continue;
+                androidx.media3.common.Format f = g.getTrackFormat(i);
+                String name = f.label != null ? f.label : lang(f.language);
+                if (f.channelCount > 2) name = (name.isEmpty() ? "" : name + "  ·  ") + (f.channelCount == 6 ? "5.1" : f.channelCount == 8 ? "7.1" : f.channelCount + " ch");
+                if (g.isTrackSelected(i)) checked = labels.size();
+                labels.add(name.isEmpty() ? getString(R.string.pc_track, labels.size() + 1) : name);
+                final int k = i;
+                acts.add(() -> player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                        .setOverrideForType(new androidx.media3.common.TrackSelectionOverride(g.getMediaTrackGroup(), k)).build()));
+            }
+        }
+        if (labels.isEmpty()) {
+            Toast.makeText(this, R.string.pc_one_audio, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        pick(getString(R.string.pc_audio), labels, checked, (d, w) -> acts.get(w).run());
+    }
+
+    private void chooseSpeed() {
+        final float[] speeds = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f};
+        List<String> labels = new ArrayList<>();
+        int checked = 2;
+        for (int i = 0; i < speeds.length; i++) {
+            labels.add(speeds[i] == 1f ? getString(R.string.pc_normal) : String.format(Locale.ROOT, "%sx", speeds[i]));
+            if (speeds[i] == speed) checked = i;
+        }
+        pick(getString(R.string.pc_speed), labels, checked, (d, w) -> {
+            speed = speeds[w];
+            player.setPlaybackSpeed(speed);
+            buildButtons();
+        });
+    }
+
+    private void chooseSource() {
+        List<String> labels = new ArrayList<>();
+        for (Item it : queue) labels.add(it.kicker.isEmpty() ? it.title : it.kicker);
+        pick(getString(R.string.pc_sources), labels, at, (d, w) -> {
+            if (w == at) return;
+            long pos = player.getCurrentPosition();
+            at = w;
+            open(true);
+            if (pos > 0) player.seekTo(pos);
+        });
+    }
+
+    /** Next episode: the screen closes and Play finds its sources, as Watch does. */
+    private void playNext() {
+        remember();
+        setResult(NEXT_EPISODE);
+        finish();
+    }
+
+    /** The episode after this one, looked up in the series (off the main thread), for ⏭. */
+    private void findNext() {
+        nextUp = null;
+        final Progress.Entry w = watching;
+        if (w == null || !w.type.equals("series") || !w.videoId.contains(":")) return;
+        new SafeThread(() -> {
+            Stremio.Meta m = Stremio.meta(Stremio.installed(this), w.type, w.metaId);
+            if (m == null) return;
+            List<Stremio.Video> vs = new ArrayList<>(m.videos);
+            java.util.Collections.sort(vs, (a, b) -> a.season != b.season ? a.season - b.season : a.episode - b.episode);
+            for (int i = 0; i < vs.size() - 1; i++) {
+                if (!vs.get(i).id.equals(w.videoId)) continue;
+                Stremio.Video n = vs.get(i + 1);
+                Progress.Entry e = new Progress.Entry();
+                e.type = w.type;
+                e.metaId = w.metaId;
+                e.videoId = n.id;
+                e.name = w.name;
+                e.what = "S" + n.season + " E" + n.episode;
+                e.poster = w.poster;
+                main.post(() -> {
+                    nextUp = e;
+                    if (!item().live) buildButtons();
+                });
+                return;
+            }
+        }, "next").start();
+    }
+
     @Override
     public boolean onKeyDown(int code, KeyEvent e) {
         boolean live = item().live;
+        // the controls in focus: the arrows move between them, Back puts them away
+        if (!live && controlsFocused()) {
+            if (code == KeyEvent.KEYCODE_BACK) {
+                hideControls();
+                return true;
+            }
+            showBar(true);
+            if (code == KeyEvent.KEYCODE_DPAD_UP) {
+                hideControls();
+                return true;
+            }
+            return super.onKeyDown(code, e);
+        }
+        if (!live && player != null && !failed && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_DPAD_DOWN)) {
+            // a film: OK (or Down) brings the controls, Play in focus
+            showBar(true);
+            if (buttons.getChildCount() > 0) buttons.getChildAt(0).requestFocus();
+            return true;
+        }
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:

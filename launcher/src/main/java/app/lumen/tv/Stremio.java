@@ -446,6 +446,18 @@ final class Stremio {
         return null;
     }
 
+    /** An add-on's subtitles for a title ({@code subtitles} resource): url, language. */
+    static List<String[]> subtitles(Addon a, String type, String id) throws IOException {
+        List<String[]> out = new ArrayList<>();
+        JSONArray arr = json(route(a.base(), "subtitles", type, id, null)).optJSONArray("subtitles");
+        for (int i = 0; arr != null && i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null || o.optString("url", "").isEmpty()) continue;
+            out.add(new String[]{o.optString("url"), o.optString("lang", o.optString("id", "")), a.name});
+        }
+        return out;
+    }
+
     static List<Stream> streams(Addon a, String type, String id) throws IOException {
         JSONArray s = json(route(a.base(), "stream", type, id, null)).optJSONArray("streams");
         List<Stream> out = new ArrayList<>();

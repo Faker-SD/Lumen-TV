@@ -1553,4 +1553,23 @@
     <string name="row_down">Bajarla una</string>
     <string name="row_hide">Ocultar esta fila</string>
     <string name="row_reset">Volver todas las filas, en el orden original</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="pc_play">Reproducir / pausa</string>
+    <string name="pc_next">Siguiente episodio</string>
+    <string name="pc_back10">Atrás 10 s</string>
+    <string name="pc_fwd10">Adelante 10 s</string>
+    <string name="pc_subs">Subtítulos</string>
+    <string name="pc_audio">Audio</string>
+    <string name="pc_speed">Velocidad</string>
+    <string name="pc_aspect">Imagen</string>
+    <string name="pc_fit">Imagen: completa</string>
+    <string name="pc_fill">Imagen: llena la pantalla</string>
+    <string name="pc_stretch">Imagen: estirada</string>
+    <string name="pc_sources">Fuentes</string>
+    <string name="pc_off">Apagados</string>
+    <string name="pc_track">Pista %1$d</string>
+    <string name="pc_finding_subs">Buscando subtítulos en tus add-ons…</string>
+    <string name="pc_one_audio">Este tiene una sola pista de audio.</string>
+    <string name="pc_normal">Normal</string>
 </resources>
