@@ -9,6 +9,7 @@ import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -194,8 +195,8 @@ final class SportsPage {
     private void moveMenu(final String s) {
         final boolean anyHidden = !hiddenSports().isEmpty();
         String[] items = anyHidden
-                ? new String[]{hub.getString(R.string.sports_move_up), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset), hub.getString(R.string.sports_hide), hub.getString(R.string.sports_show_hidden)}
-                : new String[]{hub.getString(R.string.sports_move_up), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset), hub.getString(R.string.sports_hide)};
+                ? new String[]{hub.getString(R.string.live_move), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset), hub.getString(R.string.sports_hide), hub.getString(R.string.sports_show_hidden)}
+                : new String[]{hub.getString(R.string.live_move), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset), hub.getString(R.string.sports_hide)};
         new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(icon(s) + "  " + sportName(s))
                 .setItems(items, (d, w) -> {
@@ -209,6 +210,10 @@ final class SportsPage {
                         render();
                         View first = PlayHub.firstFocusable(sportsRow);
                         if (first != null) first.requestFocus();
+                        return;
+                    }
+                    if (w == 0) {
+                        startMove(s);
                         return;
                     }
                     if (w == 2) {
@@ -234,6 +239,55 @@ final class SportsPage {
                 .show();
     }
 
+    /** The sport being moved: Up / Down carry it along the column, OK (or Back) leaves it there. */
+    private String moving;
+
+    private void startMove(final String s) {
+        moving = s;
+        buildSports();
+        focusRow(s);
+        hub.toast(hub.getString(R.string.move_how));
+        hub.grab = code -> {
+            if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
+                List<String> now = shownOrder();
+                int i = now.indexOf(moving), j = i + (code == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
+                if (i >= 0 && j >= 0 && j < now.size()) {
+                    now.remove(i);
+                    now.add(j, moving);
+                    for (String x : savedOrder()) if (!now.contains(x)) now.add(x);
+                    StringBuilder b = new StringBuilder();
+                    for (String x : now) b.append(b.length() > 0 ? "," : "").append(x);
+                    Prefs.of(hub).edit().putString(ORDER, b.toString()).apply();
+                    buildSports();
+                    focusRow(moving);
+                }
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK
+                    || code == KeyEvent.KEYCODE_BUTTON_A) {
+                String was = moving;
+                moving = null;
+                hub.grab = null;
+                buildSports();
+                focusRow(was);
+                return true;
+            }
+            return true;
+        };
+    }
+
+    /** The sports in the column as it stands (the hidden ones left out). */
+    private List<String> shownOrder() {
+        List<String> out = new ArrayList<>(ordered(Sports.sportsIn(byDay())));
+        out.removeAll(hiddenSports());
+        return out;
+    }
+
+    private void focusRow(String tag) {
+        View row = sportsRow.findViewWithTag(tag);
+        if (row != null) row.requestFocus();
+    }
+
     /** Each sport's picture, in place of its name. */
     static String icon(String s) {
         switch (s) {
@@ -249,6 +303,8 @@ final class SportsPage {
             case "Golf": return "⛳";
             case "Racing": return "🏎️";
             case "Rugby": return "🏉";
+            case "Aussie rules": return "🏉";
+            case "Field hockey": return "🏑";
             case "Cricket": return "🏏";
             default: return "🏅";
         }
@@ -274,9 +330,10 @@ final class SportsPage {
         n.setAlpha(on ? 1f : 0.75f);
         r.addView(n, new LinearLayout.LayoutParams(-2, -2));
         TextView c = Ui.text(hub, 9.5f, on ? Ui.bold : Ui.medium, on ? color : PlayHub.FAINT);
-        c.setText(String.valueOf(count));
+        boolean mv = tag.equals(moving);
+        c.setText(mv ? "▲▼" : String.valueOf(count));
         r.addView(c, PlayHub.lp(-2, -2, 0, 2, 0, 0));
-        final int rest = on ? 0x33FFFFFF : Color.TRANSPARENT;
+        final int rest = mv ? Ui.withAlpha(PlayHub.ACCENT, 0x66) : on ? 0x33FFFFFF : Color.TRANSPARENT;
         r.setBackground(PlayHub.pill(rest, 14));
         r.setFocusable(true);
         r.setClickable(true);
@@ -286,7 +343,7 @@ final class SportsPage {
             return true;
         });
         r.setOnFocusChangeListener((v, has) -> {
-            r.setBackground(PlayHub.pill(has ? Ui.RING_TOP : rest, 14));
+            r.setBackground(PlayHub.pill(has ? (mv ? PlayHub.ACCENT : Ui.RING_TOP) : rest, 14));
             c.setTextColor(has ? 0x99111111 : on ? color : PlayHub.FAINT);
         });
         r.setLayoutParams(PlayHub.lp(-1, -2, 0, 0, 0, 4));

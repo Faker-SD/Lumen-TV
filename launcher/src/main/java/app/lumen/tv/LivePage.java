@@ -36,6 +36,11 @@ final class LivePage {
     private static final String FAVS = "\u0000fav", ALL = "\u0000all", OTHER = "\u0000other", HIDDEN = "\u0000hidden";
     /** What you've hidden (OK held): channels by address, folders by name, countries by code; per profile. */
     private static final String HID_CH = "live_hidden_channels", HID_GR = "live_hidden_groups", HID_CO = "live_hidden_countries";
+    /** Folders brought out to the left column on their own (OK held on one), and the column's own order. */
+    private static final String PROMOTED = "live_promoted_groups", ORDER = "live_column_order", PROMO = "\u0000g:";
+    private Set<String> promoted = new java.util.HashSet<>();
+    /** The entry being moved (Move, then Up / Down, OK to leave it), or null. */
+    private String moving;
     private List<M3u.Channel> hidden = new ArrayList<>();
     private Set<String> hidCh, hidGr, hidCo;
     private final PlayHub hub;
@@ -139,15 +144,12 @@ final class LivePage {
         final Context app = hub.getApplicationContext();
         hub.net.execute(() -> {
             List<M3u.Channel> got = new ArrayList<>(), away = new ArrayList<>();
-            final Set<String> hc = set(app, HID_CH), hg = set(app, HID_GR), hco = set(app, HID_CO);
+            final Set<String> hc = set(app, HID_CH), hg = set(app, HID_GR), hco = set(app, HID_CO), up = set(app, PROMOTED);
             for (M3u.Playlist p : M3u.lists(app)) {
                 for (M3u.Channel c : M3u.channels(app, p)) {
                     if (Countries.divider(c.name)) continue;
                     boolean off = hc.contains(c.url) || (!c.group.isEmpty() && hg.contains(c.group));
-                    if (!off && !hco.isEmpty()) {
-                        Countries.Country k = Countries.of(c.group.isEmpty() ? c.name : c.group);
-                        off = hco.contains(k != null ? k.code : OTHER);
-                    }
+                    if (!off && !hco.isEmpty()) off = hco.contains(codeOf(c, up));
                     (off ? away : got).add(c);
                 }
             }
@@ -155,9 +157,8 @@ final class LivePage {
             Map<String, Map<String, List<M3u.Channel>>> map = new LinkedHashMap<>();
             Map<String, Countries.Country> cs = new HashMap<>();
             for (M3u.Channel c : got) {
-                Countries.Country k = Countries.of(c.group.isEmpty() ? c.name : c.group);
-                String code = k != null ? k.code : OTHER;
-                if (k != null) cs.put(code, k);
+                String code = codeOf(c, up);
+                if (!code.startsWith(PROMO) && !code.equals(OTHER)) cs.put(code, Countries.of(c.group.isEmpty() ? c.name : c.group));
                 Map<String, List<M3u.Channel>> groups = map.get(code);
                 if (groups == null) map.put(code, groups = new LinkedHashMap<>());
                 String g = c.group.isEmpty() ? "" : c.group;
@@ -173,6 +174,7 @@ final class LivePage {
                 hidCh = hc;
                 hidGr = hg;
                 hidCo = hco;
+                promoted = up;
                 favs = f;
                 by.clear();
                 by.putAll(map);
@@ -216,7 +218,14 @@ final class LivePage {
         List<String> codes = new ArrayList<>(by.keySet());
         codes.remove(OTHER);
         // the countries with the most channels first, as the list's own order would be arbitrary
-        Collections.sort(codes, (a, b) -> count(b) - count(a));
+        final List<String> mine = new ArrayList<>(java.util.Arrays.asList(Prefs.of(hub).getString(ORDER, "").split("\u0001")));
+        Collections.sort(codes, (a, b) -> {
+            int ia = mine.indexOf(a), ib = mine.indexOf(b);
+            if (ia >= 0 && ib >= 0) return ia - ib;
+            if (ia >= 0) return -1;
+            if (ib >= 0) return 1;
+            return count(b) - count(a);
+        });
         keys.addAll(codes);
         if (by.containsKey(OTHER)) keys.add(OTHER);
         if (!hidden.isEmpty()) keys.add(HIDDEN);
@@ -296,7 +305,8 @@ final class LivePage {
         else s.remove(value);
         Prefs.of(hub).edit().putStringSet(key, s).apply();
         HomeFeeds.forget(HomeFeeds.LIVE);
-        hub.toast(hub.getString(hide ? R.string.live_hidden_done : R.string.live_shown_done));
+        hub.toast(hub.getString(key.equals(PROMOTED) ? (hide ? R.string.live_promoted_done : R.string.live_shown_done)
+                : hide ? R.string.live_hidden_done : R.string.live_shown_done));
         reload();
     }
 
@@ -309,12 +319,19 @@ final class LivePage {
     }
 
     private String countryName(String code) {
+        if (code.startsWith(PROMO)) return Countries.label(code.substring(PROMO.length()));
         Countries.Country co = countryOf.get(code);
         if (co == null) co = Countries.byCode(code);
         return co != null ? co.name : code.equals(OTHER) ? hub.getString(R.string.live_other) : code;
     }
 
     private String codeOf(M3u.Channel c) {
+        return codeOf(c, promoted);
+    }
+
+    /** Where a channel sits in the left column: a folder brought out on its own, else its country, else Other. */
+    private static String codeOf(M3u.Channel c, Set<String> up) {
+        if (!c.group.isEmpty() && up.contains(c.group)) return PROMO + c.group;
         Countries.Country k = Countries.of(c.group.isEmpty() ? c.name : c.group);
         return k != null ? k.code : OTHER;
     }
@@ -363,6 +380,12 @@ final class LivePage {
             labels.add(hub.getString(R.string.live_show_all));
             acts.add(this::showAll);
         } else if (!k.equals(FAVS) && !k.equals(ALL)) {
+            labels.add(hub.getString(R.string.live_move));
+            acts.add(() -> startMove(k));
+            if (k.startsWith(PROMO)) {
+                labels.add(hub.getString(R.string.live_put_back));
+                acts.add(() -> change(PROMOTED, k.substring(PROMO.length()), false));
+            }
             labels.add(hub.getString(R.string.live_hide_country, countryName(k)));
             acts.add(() -> change(HID_CO, k, true));
         } else {
@@ -373,8 +396,54 @@ final class LivePage {
 
     private void groupMenu(final String g) {
         if (g == null || g.isEmpty()) return;
-        menu(Countries.label(g), java.util.Collections.singletonList(hub.getString(R.string.live_hide_group, Countries.label(g))),
-                java.util.Collections.singletonList(() -> change(HID_GR, g, true)));
+        List<String> labels = new ArrayList<>();
+        List<Runnable> acts = new ArrayList<>();
+        // a folder (from Other, say) out to the left column, on its own
+        labels.add(hub.getString(R.string.live_promote, Countries.label(g)));
+        acts.add(() -> {
+            country = PROMO + g;
+            change(PROMOTED, g, true);
+        });
+        labels.add(hub.getString(R.string.live_hide_group, Countries.label(g)));
+        acts.add(() -> change(HID_GR, g, true));
+        menu(Countries.label(g), labels, acts);
+    }
+
+    // ---- moving an entry of the left column, as the apps move ---------------------------------
+
+    private void startMove(final String k) {
+        moving = k;
+        ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
+        side.requestFocus();
+        side.setSelection(keys.indexOf(k));
+        hub.toast(hub.getString(R.string.move_how));
+        hub.grab = code -> {
+            if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
+                int i = keys.indexOf(moving), j = i + (code == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
+                // Favourites and All stay first, Hidden last
+                if (j >= 2 && j < keys.size() && !keys.get(j).equals(HIDDEN)) {
+                    keys.remove(i);
+                    keys.add(j, moving);
+                    ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
+                    side.setSelection(j);
+                }
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK
+                    || code == KeyEvent.KEYCODE_BUTTON_A) {
+                StringBuilder b = new StringBuilder();
+                for (String x : keys) if (!x.equals(FAVS) && !x.equals(ALL) && !x.equals(HIDDEN)) b.append(b.length() > 0 ? "\u0001" : "").append(x);
+                Prefs.of(hub).edit().putString(ORDER, b.toString()).apply();
+                int at = keys.indexOf(moving);
+                moving = null;
+                hub.grab = null;
+                ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
+                side.setSelection(at);
+                return true;
+            }
+            // nothing else while moving
+            return true;
+        };
     }
 
     static int hiddenCount(Context c) {
@@ -512,6 +581,10 @@ final class LivePage {
                 n.setText(hub.getString(R.string.play_all));
                 count = all.size();
                 hub.art.into(flag, "", 0);
+            } else if (k.startsWith(PROMO)) {
+                n.setText("▸  " + countryName(k));
+                count = count(k);
+                hub.art.into(flag, "", 0);
             } else if (k.equals(HIDDEN)) {
                 n.setText("⊘  " + hub.getString(R.string.live_hidden));
                 count = hidden.size();
@@ -527,7 +600,8 @@ final class LivePage {
                 hub.art.into(flag, co != null ? co.flagUrl() : "", Ui.dp(32));
             }
             n.setTypeface(k.equals(country) ? Ui.bold : Ui.semibold);
-            c.setText(String.valueOf(count));
+            c.setText(k.equals(moving) ? "▲▼" : String.valueOf(count));
+            row.setBackground(k.equals(moving) ? PlayHub.pill(Ui.withAlpha(PlayHub.ACCENT, 0x66), 12) : null);
             return row;
         }
     }

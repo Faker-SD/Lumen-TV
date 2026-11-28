@@ -453,6 +453,54 @@ final class SettingsPanel {
         });
     }
 
+    /** A list's guide (XMLTV) address: which list, then the address; read straight away. */
+    private void addGuide() {
+        final List<M3u.Playlist> lists = M3u.lists(act);
+        if (lists.isEmpty()) {
+            host.hud(R.drawable.ic_info, act.getString(R.string.play_no_lists));
+            return;
+        }
+        String[] names = new String[lists.size()];
+        for (int i = 0; i < names.length; i++) names[i] = lists.get(i).name + (lists.get(i).epg.isEmpty() ? "" : "   ·   " + act.getString(R.string.play_guide));
+        new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.set_add_guide)
+                .setItems(names, (d, w) -> {
+                    final M3u.Playlist pl = lists.get(w);
+                    final android.widget.EditText url = new android.widget.EditText(act);
+                    url.setHint("http://…/epg.xml.gz");
+                    url.setSingleLine(true);
+                    url.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+                    url.setText(pl.epg);
+                    android.widget.FrameLayout box = new android.widget.FrameLayout(act);
+                    box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
+                    box.addView(url);
+                    new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(act.getString(R.string.play_guide) + "  ·  " + pl.name)
+                            .setMessage(R.string.play_guide_body)
+                            .setView(box)
+                            .setPositiveButton(R.string.play_add, (d2, w2) -> {
+                                final android.content.Context app = act.getApplicationContext();
+                                M3u.setGuide(app, pl.id, url.getText().toString());
+                                host.hud(R.drawable.ic_info, act.getString(R.string.set_guides_going));
+                                new SafeThread(() -> {
+                                    for (M3u.Playlist x : M3u.lists(app)) {
+                                        if (!x.id.equals(pl.id)) continue;
+                                        try {
+                                            Guide.ready(app, x, true);
+                                        } catch (java.io.IOException | RuntimeException ignored) {
+                                        }
+                                    }
+                                }, "guide").start();
+                                build();
+                            })
+                            .setNegativeButton(R.string.play_cancel, null)
+                            .show();
+                    url.requestFocus();
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
     /** Live TV's and Movies' player: Lumen's own, another app, or ask each time. */
     private void playerRow() {
         final String[] ways = {"internal", "external", "ask"};
@@ -810,6 +858,7 @@ final class SettingsPanel {
             Ui.fit(title, act.getString(R.string.play_live), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.set_live_note));
             add(act.getString(R.string.set_lists), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "lists", () -> openPlay(PlayHub.ADDONS));
+            add(act.getString(R.string.set_add_guide), act.getString(R.string.set_add_guide_sub), "addguide", this::addGuide);
             boolean clean = Prefs.of(act).getBoolean(Countries.CLEAN, true);
             add(act.getString(R.string.set_clean_names), act.getString(clean ? R.string.set_clean_on : R.string.off), Countries.CLEAN, () -> {
                 Prefs.of(act).edit().putBoolean(Countries.CLEAN, !clean).apply();

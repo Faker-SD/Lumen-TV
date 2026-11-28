@@ -3190,38 +3190,55 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         return out;
     }
 
-    /** OK held on Live TV, Sports or Movies: left, right, or back to the first order. */
+    /** OK held on Live TV, Sports or Movies: Move (Left / Right carry it, OK leaves it), or back to the first order. */
     private void moveTabMenu(final String id) {
-        final List<String> order = contentTabOrder();
-        final int i = order.indexOf(id);
-        List<String> labels = new ArrayList<>();
-        final List<Runnable> acts = new ArrayList<>();
-        if (i > 0) {
-            labels.add(getString(R.string.tab_move_left));
-            acts.add(() -> {
-                order.remove(i);
-                order.add(i - 1, id);
-                saveTabOrder(order, id);
-            });
-        }
-        if (i < order.size() - 1) {
-            labels.add(getString(R.string.tab_move_right));
-            acts.add(() -> {
-                order.remove(i);
-                order.add(i + 1, id);
-                saveTabOrder(order, id);
-            });
-        }
-        labels.add(getString(R.string.tab_order_reset));
-        acts.add(() -> {
-            Prefs.of(this).edit().remove(TAB_ORDER).apply();
-            refreshHomeTabs();
-            homeTabs.tab(Math.max(0, homeTabIds.indexOf(id))).requestFocus();
-        });
+        String[] items = {getString(R.string.live_move), getString(R.string.tab_order_reset)};
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setItems(labels.toArray(new String[0]), (d, w) -> acts.get(w).run())
+                .setItems(items, (d, w) -> {
+                    if (w == 0) {
+                        movingTab = id;
+                        markMovingTab();
+                        hud(R.drawable.ic_move, getString(R.string.move_how_side));
+                    } else {
+                        Prefs.of(this).edit().remove(TAB_ORDER).apply();
+                        refreshHomeTabs();
+                        homeTabs.tab(Math.max(0, homeTabIds.indexOf(id))).requestFocus();
+                    }
+                })
                 .setNegativeButton(R.string.play_cancel, null)
                 .show();
+    }
+
+    /** The tab being moved, or null. */
+    private String movingTab;
+
+    private boolean moveTabKey(KeyEvent e) {
+        int code = e.getKeyCode();
+        if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
+        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            List<String> order = contentTabOrder();
+            int i = order.indexOf(movingTab), j = i + (code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+            if (i >= 0 && j >= 0 && j < order.size()) {
+                order.remove(i);
+                order.add(j, movingTab);
+                saveTabOrder(order, movingTab);
+                markMovingTab();
+            }
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_A) {
+            String id = movingTab;
+            movingTab = null;
+            for (int k = 0; k < homeTabs.size(); k++) homeTabs.tab(k).setAlpha(1f);
+            homeTabs.tab(Math.max(0, homeTabIds.indexOf(id))).requestFocus();
+            return true;
+        }
+        return true;
+    }
+
+    /** While one moves, the others dim. */
+    private void markMovingTab() {
+        for (int k = 0; k < homeTabs.size(); k++) homeTabs.tab(k).setAlpha(homeTabIds.get(k).equals(movingTab) ? 1f : 0.45f);
     }
 
     private void saveTabOrder(List<String> order, String id) {
@@ -5384,6 +5401,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             }
         }
         try {
+            if (movingTab != null) return moveTabKey(e);
             return handleKey(e);
         } catch (RuntimeException ex) {
             Trouble.caught("key " + KeyEvent.keyCodeToString(e.getKeyCode()), ex);
@@ -5577,6 +5595,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (panelShown() && !ccOpen && !settings.isOpen() && !menu.isOpen()) {
             View f = getCurrentFocus();
             if (f != null && panel.contains(f)) {
+                if (panel.grabbed(e)) return true;
                 if (code == KeyEvent.KEYCODE_BACK) {
                     if (!down) return true;
                     if (!panel.back()) focusTabsFromPanel();

@@ -698,8 +698,8 @@ final class PlayHub extends android.content.ContextWrapper {
     private View findPage(final int what) {
         ScrollView sv = scroller();
         LinearLayout col = column(sv);
-        heading(col, getString(what == SPORTS ? R.string.find_games : R.string.find_channels), null);
-        EditText box = field(getString(what == SPORTS ? R.string.find_games_hint : R.string.find_channels_hint), InputType.TYPE_CLASS_TEXT);
+        heading(col, getString(R.string.find_channels), null);
+        EditText box = field(getString(what == SPORTS ? R.string.find_sports_hint : R.string.find_channels_hint), InputType.TYPE_CLASS_TEXT);
         box.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         col.addView(box, lp(-1, -2, 0, 0, 0, 18));
         final LinearLayout results = new LinearLayout(this);
@@ -714,6 +714,13 @@ final class PlayHub extends android.content.ContextWrapper {
             net.execute(() -> {
                 final List<Sports.Game> games = new ArrayList<>();
                 final List<M3u.Channel> chans = new ArrayList<>();
+                // channels first (in Sports too: what you'd watch the game on), then the games
+                for (M3u.Playlist p : M3u.lists(app)) {
+                    for (M3u.Channel c : M3u.channels(app, p)) {
+                        if (chans.size() >= 200) break;
+                        if (!Countries.divider(c.name) && Sports.norm(c.name).contains(q)) chans.add(c);
+                    }
+                }
                 if (what == SPORTS) {
                     for (int d = 0; d < 3; d++) {
                         for (Sports.Game g : Sports.day(d)) {
@@ -721,13 +728,6 @@ final class PlayHub extends android.content.ContextWrapper {
                         }
                     }
                     Sports.sort(games);
-                } else {
-                    for (M3u.Playlist p : M3u.lists(app)) {
-                        for (M3u.Channel c : M3u.channels(app, p)) {
-                            if (chans.size() >= 200) break;
-                            if (Sports.norm(c.name).contains(q)) chans.add(c);
-                        }
-                    }
                 }
                 main.post(() -> {
                     if (isDestroyed()) return;
@@ -738,17 +738,17 @@ final class PlayHub extends android.content.ContextWrapper {
                         results.addView(t);
                         return;
                     }
-                    for (final Sports.Game g : games) {
-                        String when = g.live() ? "● " + g.clock : g.state.equals("post") ? g.awayScore + " – " + g.homeScore + "  ·  " + g.clock
-                                : new java.text.SimpleDateFormat("EEE d MMM, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(g.startMs));
-                        results.addView(listRow(g.away + "  v  " + g.home, g.league + "  ·  " + when, g.homeLogo,
-                                () -> push(new GamePage(this, g).view())));
-                    }
                     for (int i = 0; i < chans.size(); i++) {
                         final int at = i;
                         M3u.Channel c = chans.get(i);
                         results.addView(listRow(Countries.shown(app, c.name), Countries.label(c.group), c.logo,
                                 () -> play(act, channelItems(app, chans), at)));
+                    }
+                    for (final Sports.Game g : games) {
+                        String when = g.live() ? "● " + g.clock : g.state.equals("post") ? g.awayScore + " – " + g.homeScore + "  ·  " + g.clock
+                                : new java.text.SimpleDateFormat("EEE d MMM, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(g.startMs));
+                        results.addView(listRow(g.away + "  v  " + g.home, g.league + "  ·  " + when, g.homeLogo,
+                                () -> push(new GamePage(this, g).view())));
                     }
                 });
             });
@@ -1935,6 +1935,23 @@ final class PlayHub extends android.content.ContextWrapper {
             }
         }
         return null;
+    }
+
+    /**
+     * Move mode (a sport, a country being moved, as the apps are): while set it has the remote's
+     * keys first; true when it used one. Cleared by itself when the move ends.
+     */
+    interface Grab {
+        boolean key(int code);
+    }
+
+    Grab grab;
+
+    /** The hosts (home, Play's own screen) offer each key press here first. */
+    boolean grabbed(KeyEvent e) {
+        if (grab == null) return false;
+        if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
+        return grab.key(e.getKeyCode());
     }
 
     private LinearLayout busy;

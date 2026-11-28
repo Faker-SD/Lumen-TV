@@ -27,6 +27,12 @@ public class PlayScreen extends Activity {
     }
 
     @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (hub != null && hub.grabbed(e)) return true;
+        return super.dispatchKeyEvent(e);
+    }
+
+    @Override
     public void onBackPressed() {
         if (!hub.back()) finish();
     }

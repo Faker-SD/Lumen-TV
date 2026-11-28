@@ -142,6 +142,24 @@ final class Sports {
             new League("lacrosse/pll", "PLL", "Lacrosse"),
             new League("lacrosse/nll", "NLL", "Lacrosse"),
             new League("australian-football/afl", "AFL", "Aussie rules"),
+            // as Vesper has them: tennis draws, golf weeks, race weekends, fight cards, more rugby and cricket
+            new League("tennis/atp", "ATP", "Tennis"),
+            new League("tennis/wta", "WTA", "Tennis"),
+            new League("golf/pga", "PGA Tour", "Golf"),
+            new League("golf/lpga", "LPGA", "Golf"),
+            new League("golf/eur", "DP World Tour", "Golf"),
+            new League("golf/liv", "LIV Golf", "Golf"),
+            new League("golf/champions-tour", "PGA Tour Champions", "Golf"),
+            new League("racing/f1", "Formula 1", "Racing"),
+            new League("racing/nascar-premier", "NASCAR Cup", "Racing"),
+            new League("racing/irl", "IndyCar", "Racing"),
+            new League("racing/nascar-secondary", "NASCAR Xfinity", "Racing"),
+            new League("racing/nascar-truck", "NASCAR Trucks", "Racing"),
+            new League("mma/bellator", "Bellator", "Fighting"),
+            new League("rugby/164205", "Rugby World Cup", "Rugby"),
+            new League("rugby-league/3", "Rugby League", "Rugby"),
+            new League("cricket/8048", "IPL", "Cricket"),
+            new League("field-hockey/womens-college-field-hockey", "NCAA Field Hockey", "Field hockey"),
     };
 
     static final class Game {
@@ -255,18 +273,28 @@ final class Sports {
         JSONArray events = new JSONObject(body).optJSONArray("events");
         for (int i = 0; events != null && i < events.length(); i++) {
             JSONObject e = events.optJSONObject(i);
-            JSONArray comps = e != null ? e.optJSONArray("competitions") : null;
-            for (int j = 0; comps != null && j < comps.length(); j++) {
-                JSONObject c = comps.optJSONObject(j);
-                JSONArray sides = c != null ? c.optJSONArray("competitors") : null;
-                if (sides == null || sides.length() != 2) continue;
-                JSONObject h = side(sides, "home", 0), a = side(sides, "away", 1);
+            if (e == null) continue;
+            // a tennis draw keeps its matches in groupings; everything else in competitions
+            List<JSONObject> all = new ArrayList<>();
+            JSONArray groups = e.optJSONArray("groupings");
+            for (int k = 0; groups != null && k < groups.length(); k++) {
+                JSONArray gc = groups.optJSONObject(k) != null ? groups.optJSONObject(k).optJSONArray("competitions") : null;
+                for (int m = 0; gc != null && m < gc.length(); m++) if (gc.optJSONObject(m) != null) all.add(gc.optJSONObject(m));
+            }
+            JSONArray comps0 = e.optJSONArray("competitions");
+            for (int k = 0; comps0 != null && k < comps0.length(); k++) if (comps0.optJSONObject(k) != null) all.add(comps0.optJSONObject(k));
+            for (JSONObject c : all) {
+                JSONArray sides = c.optJSONArray("competitors");
+                if (sides == null || sides.length() < 2) continue;
+                // a field (a golf week, a race): one card for the event, its name and the league
+                boolean field = sides.length() != 2;
+                JSONObject h = field ? new JSONObject() : side(sides, "home", 0), a = field ? new JSONObject() : side(sides, "away", 1);
                 Game g = new Game();
                 g.id = l.name + ":" + c.optString("id", e.optString("id"));
                 g.league = l.name;
                 g.sport = l.sport;
-                g.home = name(h);
-                g.away = name(a);
+                g.home = field ? l.name : name(h);
+                g.away = field ? e.optString("name", e.optString("shortName", "")) : name(a);
                 g.homeShort = shortName(h);
                 g.awayShort = shortName(a);
                 g.homeScore = h.optString("score", "");

@@ -1397,4 +1397,17 @@
     <string name="find_channels_hint">Der Name eines Senders</string>
     <string name="find_looking">Suche…</string>
     <string name="find_nothing">Nichts gefunden.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_move">Verschieben</string>
+    <string name="move_how">Hoch/Runter verschiebt · OK lässt es dort</string>
+    <string name="move_how_side">Links/Rechts verschiebt · OK lässt es dort</string>
+    <string name="live_put_back">Zurück in sein Land</string>
+    <string name="live_promote">„%1$s“ in die linke Liste holen</string>
+    <string name="live_promoted_done">Jetzt in der linken Liste</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_add_guide">Guide hinzufügen</string>
+    <string name="set_add_guide_sub">Eine XMLTV-Adresse (EPG) für eine Liste</string>
+    <string name="find_sports_hint">Ein Sender (Sky, DAZN…) oder ein Team</string>
 </resources>

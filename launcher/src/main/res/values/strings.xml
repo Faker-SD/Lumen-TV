@@ -1397,4 +1397,17 @@
     <string name="find_channels_hint">A channel’s name</string>
     <string name="find_looking">Looking…</string>
     <string name="find_nothing">Nothing matches that.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_move">Move</string>
+    <string name="move_how">Up and Down move it · OK leaves it there</string>
+    <string name="move_how_side">Left and Right move it · OK leaves it there</string>
+    <string name="live_put_back">Put it back in its country</string>
+    <string name="live_promote">Bring “%1$s” out to the list on the left</string>
+    <string name="live_promoted_done">It’s in the list on the left now</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_add_guide">Add a guide</string>
+    <string name="set_add_guide_sub">An XMLTV (EPG) address for one of your lists</string>
+    <string name="find_sports_hint">A channel (ESPN, TUDN…) or a team</string>
 </resources>
