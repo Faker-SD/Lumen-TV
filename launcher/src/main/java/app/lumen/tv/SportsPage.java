@@ -634,7 +634,7 @@ final class SportsPage {
         }
         // as ESPN's: the scores strip up top; then what's on now in big cards, each competition on its own row
         // Live now in the column's order: your first sport's games first
-        final List<String> rank = ordered(Sports.sportsIn(byDay()));
+        final List<String> rank = ordered(Sports.sportsIn(dayGames()));
         java.util.Collections.sort(live, (a, b) -> rank.indexOf(a.sport) - rank.indexOf(b.sport));
         bigRow(live);
         // then each competition on its own row with all of its games of the day: live ones (with their
@@ -789,7 +789,16 @@ final class SportsPage {
             t.setText(hub.getString(R.string.sports_over));
             body.addView(t, PlayHub.lp(-1, -2, 4, 18, 0, 2));
         }
-        for (java.util.Map.Entry<String, List<Sports.Game>> e : by.entrySet()) {
+        // the competitions in the column's sport order (Soccer first when it's first there), each
+        // sport's in Lumen's own order within it
+        final List<String> rank = ordered(Sports.sportsIn(dayGames()));
+        List<java.util.Map.Entry<String, List<Sports.Game>>> rows = new ArrayList<>();
+        for (java.util.Map.Entry<String, List<Sports.Game>> e : by.entrySet()) if (!e.getValue().isEmpty()) rows.add(e);
+        java.util.Collections.sort(rows, (a, b) -> {
+            int ra = rank.indexOf(a.getValue().get(0).sport), rb = rank.indexOf(b.getValue().get(0).sport);
+            return (ra < 0 ? 999 : ra) - (rb < 0 ? 999 : rb);
+        });
+        for (java.util.Map.Entry<String, List<Sports.Game>> e : rows) {
             if (e.getValue().isEmpty()) continue;
             String logo = Sports.LEAGUE_LOGOS.get(e.getKey());
             head(e.getKey(), e.getValue().size(), logo != null ? logo : "", false);

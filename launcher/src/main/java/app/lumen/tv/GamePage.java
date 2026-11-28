@@ -160,14 +160,21 @@ final class GamePage {
         mid.addView(team(g.homeLogo, g.home), new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, 0, 1f);
         col.addView(mid, ml);
-        // who scored, under each side (soccer)
+        // who scored: one under the other, by the minute, under the score (soccer)
         if (!g.awayGoals.isEmpty() || !g.homeGoals.isEmpty()) {
-            LinearLayout goals = new LinearLayout(hub);
-            goals.addView(scorers(g.awayGoals, Gravity.CENTER_HORIZONTAL), new LinearLayout.LayoutParams(0, -2, 1f));
-            View ball = new View(hub);
-            goals.addView(ball, new LinearLayout.LayoutParams(Ui.dp(130), 1));
-            goals.addView(scorers(g.homeGoals, Gravity.CENTER_HORIZONTAL), new LinearLayout.LayoutParams(0, -2, 1f));
-            col.addView(goals, PlayHub.lp(-1, -2, 0, 2, 0, 4));
+            List<String[]> all = new ArrayList<>();
+            String aw = g.awayShort.isEmpty() ? g.away : g.awayShort, ho = g.homeShort.isEmpty() ? g.home : g.homeShort;
+            for (String x : g.awayGoals) all.add(new String[]{x, aw});
+            for (String x : g.homeGoals) all.add(new String[]{x, ho});
+            java.util.Collections.sort(all, (p, q) -> minute(p[0]) - minute(q[0]));
+            TextView t = Ui.text(hub, 10.5f, Ui.medium, PlayHub.SOFT);
+            t.setGravity(Gravity.CENTER_HORIZONTAL);
+            t.setMaxLines(5);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            StringBuilder sb = new StringBuilder();
+            for (String[] x : all) sb.append(sb.length() > 0 ? "\n" : "").append("⚽ ").append(x[0]).append("  ·  ").append(x[1]);
+            t.setText(sb);
+            col.addView(t, PlayHub.lp(-1, -2, 0, 2, 0, 4));
         }
         if (!g.networks.isEmpty()) {
             TextView nets = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
@@ -178,15 +185,10 @@ final class GamePage {
         return f;
     }
 
-    private View scorers(List<String> lines, int gravity) {
-        TextView t = Ui.text(hub, 10.5f, Ui.medium, PlayHub.SOFT);
-        t.setGravity(gravity);
-        t.setMaxLines(4);
-        t.setEllipsize(TextUtils.TruncateAt.END);
-        StringBuilder b = new StringBuilder();
-        for (String l : lines) b.append(b.length() > 0 ? "\n" : "").append("⚽ ").append(l);
-        t.setText(b);
-        return t;
+    /** The minute a goal line ends with ("L. Messi 45'+2'"): 45; a line without one goes last. */
+    private static int minute(String line) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)'").matcher(line);
+        return m.find() ? Integer.parseInt(m.group(1)) : 999;
     }
 
     private View team(String logo, String name) {
@@ -418,6 +420,7 @@ final class GamePage {
                     state.setVisibility(View.VISIBLE);
                     // no picture: why, as Vesper says it (the account's connections all in use, most often)
                     String why = Why.words(hub, e);
+                    if (Why.code(e) == 403 || Why.code(e) == 401) PlayVideo.liveAgent++;
                     state.setText(why != null ? why : hub.getString(R.string.game_preview_failed));
                 }
             });

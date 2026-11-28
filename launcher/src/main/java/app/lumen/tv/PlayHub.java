@@ -564,6 +564,8 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Live TV keeps its clean-up, search and cog even full screen. */
     private void icons() {
         if (barIcons != null) barIcons.setVisibility(whole && section != LIVE ? View.INVISIBLE : View.VISIBLE);
+        // full screen, the clock sits in the top right corner: the icons stand clear to its left
+        if (barIcons != null) barIcons.setTranslationX(whole && section == LIVE ? -Ui.dp(150) : 0);
     }
 
     private View barIcons;

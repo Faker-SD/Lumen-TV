@@ -323,6 +323,11 @@ public class PlayVideo extends Activity {
         findNext();
     }
 
+    /** The names a live channel is asked under, in turn after a refusal. */
+    static final String[] LIVE_AGENTS = {"libmpv", "VLC/3.0.20 LibVLC/3.0.20", PlayNet.UA};
+    /** The one that worked last (kept for the next channel). */
+    static volatile int liveAgent;
+
     /** A player handed over by the game page, playing {@link #handOffUrl}; taken (or let go) by the next player screen. */
     static ExoPlayer handOff;
     static String handOffUrl;
@@ -400,6 +405,8 @@ public class PlayVideo extends Activity {
                 Trouble.note("PLAY", "stream error " + e.getErrorCodeName() + (Why.code(e) > 0 ? " http " + Why.code(e) : ""));
                 // the reason in plain words, kept for the screen (Vesper's: too many connections, refused…)
                 lastWhy = Why.words(PlayVideo.this, e);
+                // refused: the next try under another player's name
+                if (item().live && (Why.code(e) == 403 || Why.code(e) == 401)) liveAgent++;
                 retry(e.getErrorCodeName());
             }
 
@@ -459,8 +466,10 @@ public class PlayVideo extends Activity {
     }
 
     static androidx.media3.exoplayer.source.MediaSource source(Context c, Item it, List<MediaItem.SubtitleConfiguration> subs) {
+        // a live channel goes out as a player, not a browser: many IPTV servers turn a browser's name
+        // away (403) while letting a player in, as the owner's did (Vesper plays as libmpv)
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                .setUserAgent(PlayNet.UA)
+                .setUserAgent(it.live ? LIVE_AGENTS[liveAgent % LIVE_AGENTS.length] : PlayNet.UA)
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15_000)
                 .setReadTimeoutMs(20_000);
