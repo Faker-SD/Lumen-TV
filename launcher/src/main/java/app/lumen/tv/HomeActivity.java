@@ -191,7 +191,10 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     };
 
     private final Runnable rack = () -> setRacked(true);
-    private final Runnable goPhoto = () -> setPhoto(true);
+    private final Runnable goPhoto = () -> {
+        // the photograph alone isn't for while Live TV, Sports or Movies is on screen
+        if (this.panel == null) setPhoto(true);
+    };
     private final Runnable hideHud = this::hideHud;
     private final Runnable warmCc = new Runnable() {
         @Override
@@ -225,6 +228,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     private View[] behindCc() {
+        // Play's panel open: home's widgets and tiles stay put away under it, whatever closes over it
+        if (panel != null) return Perf.light(this) ? new View[]{backdrop, scrim} : new View[]{backdrop, bloom, scrim};
         // Light mode keeps the bloom gone (applyLight): a panel closing mustn't bring a full-screen layer back
         return Perf.light(this) ? new View[]{home, backdrop, scrim} : new View[]{home, backdrop, bloom, scrim};
     }
@@ -483,6 +488,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (panel != null) panel.result(request, result);
         if (request != HomeRole.REQUEST) return;
         if (HomeRole.held(this)) {
             hud(R.drawable.ic_check, getString(R.string.home_now_opens_aura));
@@ -1100,7 +1106,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 // Live TV, Sports, Movies: their own screen, with the same tabs on top
                 String id = k >= 0 && k < homeTabIds.size() ? homeTabIds.get(k) : null;
                 if (id != null && HomeFeeds.isTab(id)) {
-                    openPlay(PlayHub.at(HomeActivity.this, playSection(id)), homeTabs.tab(k));
+                    openPanel(playSection(id));
                     return;
                 }
                 pickHomeTab(k);
@@ -1116,7 +1122,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 swallow(heldConfirm);
                 String id = homeTabIds.get(k);
                 // Live TV, Sports, Movies: held, their full screen in Play
-                if (HomeFeeds.isTab(id)) openPlay(PlayHub.at(HomeActivity.this, playSection(id)), tab);
+                if (HomeFeeds.isTab(id)) openPanel(playSection(id));
                 else categoryMenu(id, tab);
             }
 
@@ -3101,7 +3107,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     private void openPlay(View from) {
-        openPlay(new Intent(this, PlayHub.class), from);
+        openPlay(new Intent(this, PlayScreen.class), from);
     }
 
     private void openPlay(Intent intent, View from) {
@@ -3130,6 +3136,44 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         out.add(new AllApps.Tab(HomeFeeds.SPORTS, getString(R.string.home_tab_sports), none));
         out.add(new AllApps.Tab(HomeFeeds.MOVIES, getString(R.string.home_tab_movies), none));
         return out;
+    }
+
+    // ---- Live TV, Sports, Movies: Play's panel, on home's own screen ----------------------------
+
+    /** Play's screens over the photograph, home's tabs on top of them; null while home shows the apps. */
+    private PlayHub panel;
+
+    /** A content tab chosen: its screen on home itself, over the photograph, home's widgets and tiles put away under it. */
+    private void openPanel(int section) {
+        if (ccOpen || settings.isOpen() || welcome != null || !Prefs.play(this)) return;
+        handler.removeCallbacks(rack);
+        handler.removeCallbacks(goPhoto);
+        stopPreview();
+        hideShelf();
+        if (panel == null) {
+            panel = new PlayHub(this, this::closePanel, true);
+            // over home and All Apps, under everything that opens over home (the switcher, Control Center, Settings)
+            root.addView(panel.view(), root.indexOfChild(allApps) + 1, match());
+        }
+        home.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        home.setVisibility(View.INVISIBLE);
+        stack.hold(true);
+        panel.open(section);
+    }
+
+    /** All apps (or Back out of the panel): home's apps again, its tabs in focus on All apps. */
+    private void closePanel() {
+        if (panel == null) return;
+        final PlayHub gone = panel;
+        panel = null;
+        root.removeView(gone.view());
+        gone.release();
+        home.setVisibility(View.VISIBLE);
+        home.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        stack.hold(false);
+        if (homeTabs.size() > 0 && homeTabs.getVisibility() == View.VISIBLE) homeTabs.tab(Math.max(0, homeTabIds.indexOf(homeTab))).requestFocus();
+        else focusGrid(gridAt);
+        wake();
     }
 
     /** The screen in Play a content tab opens fully. */
@@ -5104,6 +5148,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 || switcher != null && switcher.isOpen() || nowPlaying != null && nowPlaying.isOpen()
                 || menu != null && menu.isOpen() || ask != null && ask.isOpen() || findPanel != null && findPanel.isOpen()
                 || weatherSheet != null && weatherSheet.isOpen() || who != null && who.isOpen() || allApps != null && allApps.isOpen()
+                || panel != null
                 || watchOpen() || news != null;
     }
 
@@ -5143,8 +5188,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             backdrop.setDefocus(homeDefocus(), 520);
             bloom.setStrength(glow(), 520);
             story.hide(300);
-            home.setVisibility(View.VISIBLE);
-            if (!ccOpen && !overlayOpen()) returnToContent();
+            if (panel == null) home.setVisibility(View.VISIBLE);
+            if (!ccOpen && !overlayOpen() && panel == null) returnToContent();
         }
         home.animate().alpha(on ? 0f : 1f).translationY(on && dock ? Ui.dpf(140) : 0f).setDuration(on ? (dock ? 680 : 1600) : 420).setStartDelay(0).setInterpolator(dock ? Ui.EMPHASIZED : Ui.SOFT)
                 .withEndAction(on ? () -> {
@@ -5356,6 +5401,19 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_SETTINGS
                     || code == KeyEvent.KEYCODE_INFO) {
                 closeNews();
+                return swallow(code);
+            }
+            return super.dispatchKeyEvent(e);
+        }
+        // Live TV, Sports, Movies: Play's panel over the photograph has the arrows and OK; Back walks out of it
+        if (panel != null) {
+            if (code == KeyEvent.KEYCODE_BACK) {
+                if (!down) return true;
+                if (!panel.back()) closePanel();
+                return swallow(code);
+            }
+            if (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_SETTINGS) {
+                if (down) closePanel();
                 return swallow(code);
             }
             return super.dispatchKeyEvent(e);

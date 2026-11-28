@@ -197,7 +197,7 @@ final class LivePage {
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
-        grid.setOnItemClickListener((p, v, i, id) -> PlayHub.play(hub, PlayHub.channelItems(hub.getApplicationContext(), shown), i));
+        grid.setOnItemClickListener((p, v, i, id) -> PlayHub.play(hub.act, PlayHub.channelItems(hub.getApplicationContext(), shown), i));
         grid.setOnItemLongClickListener((p, v, i, id) -> {
             favourite(i);
             return true;

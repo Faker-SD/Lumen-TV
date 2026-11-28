@@ -174,7 +174,7 @@ final class GamePage {
             String label = "▶  " + (v.getKey().isEmpty() ? hub.getString(R.string.play_watch_now) : v.getKey());
             TextView b = hub.button(label, firstOne, () -> {
                 int at = Math.max(0, order.indexOf(ch));
-                PlayHub.play(hub, PlayHub.channelItems(hub.getApplicationContext(), order), at);
+                PlayHub.play(hub.act, PlayHub.channelItems(hub.getApplicationContext(), order), at);
             });
             b.setTextSize(12);
             b.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8));

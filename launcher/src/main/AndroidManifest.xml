@@ -101,7 +101,7 @@
 
         <!-- Play: Stremio / Nuvio add-ons and M3U live TV, opened from its tile on home -->
         <activity
-            android:name=".PlayHub"
+            android:name=".PlayScreen"
             android:exported="false"
             android:launchMode="singleTask"
             android:taskAffinity="app.lumen.tv.play"

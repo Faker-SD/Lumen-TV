@@ -54,7 +54,17 @@ import java.util.concurrent.atomic.AtomicInteger;
  * A title opens its details (seasons and episodes for a series), then the sources every add-on
  * found for it. Links play here or in another player; torrents go to Stremio or a torrent app.
  */
-public class PlayHub extends Activity {
+final class PlayHub extends android.content.ContextWrapper {
+    /** Where the panel lives: home itself, or {@link PlayScreen} for the Play tile. */
+    interface Host {
+        /** All apps (or Back past the first page): the panel goes away. */
+        void close();
+    }
+
+    final Activity act;
+    private final Host host;
+    private final LinearLayout root;
+    private boolean closed;
     static final String PLAYER = "play_player";
     private static final String[] PLAYERS = {"internal", "ask", "external"};
     private static final String LAST_LIST = "play_m3u_last";
@@ -63,7 +73,7 @@ public class PlayHub extends Activity {
 
     /** Play opened at {@code section} (from a tab on home). */
     static Intent at(Context c, int section) {
-        return new Intent(c, PlayHub.class).putExtra(SECTION, section);
+        return new Intent(c, PlayScreen.class).putExtra(SECTION, section);
     }
 
     /** Play opened on a title's details (a poster on home's Movies tab). */
@@ -83,18 +93,24 @@ public class PlayHub extends Activity {
     private Drop drop;
     private AlertDialog phoneDialog;
 
-    @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        Ui.init(this);
+    /**
+     * Play's screens in {@code a}'s window. {@code overPhoto}: home's photograph shows through, under
+     * a shade that keeps the words legible; otherwise a dark background of its own.
+     */
+    PlayHub(Activity a, Host h, boolean overPhoto) {
+        super(a);
+        act = a;
+        host = h;
+        Ui.init(a);
         art = new Posters();
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF121520, 0xFF07080C}));
-        root.addView(topBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(64)));
+        root.setBackground(overPhoto
+                ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x9907090E, 0xD907090E, 0xF207090E})
+                : new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF121520, 0xFF07080C}));
+        root.addView(topBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(72)));
         content = new FrameLayout(this);
         root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(root);
         final Context app = getApplicationContext();
         // Cinemeta, the first time: a screen with something on it before any other add-on
         net.execute(() -> {
@@ -107,18 +123,31 @@ public class PlayHub extends Activity {
                 if (!isDestroyed() && section == DISCOVER && stack.isEmpty()) show(DISCOVER);
             });
         });
-        handle(getIntent());
     }
 
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        setIntent(intent);
-        handle(intent);
+    View view() {
+        return root;
+    }
+
+    boolean isDestroyed() {
+        return closed || act.isDestroyed();
+    }
+
+    View getCurrentFocus() {
+        return act.getCurrentFocus();
+    }
+
+    /** {@code section} on show, its tab in focus. */
+    void open(int s) {
+        if (s < DISCOVER || s > SPORTS) s = DISCOVER;
+        if (s != section || !stack.isEmpty()) show(s);
+        View f = firstFocusable(content);
+        if (f != null) f.requestFocus();
+        else navFor(s).requestFocus();
     }
 
     /** The section asked for, and a title's details over it when one was. */
-    private void handle(Intent i) {
+    void handle(Intent i) {
         int s = i != null ? i.getIntExtra(SECTION, DISCOVER) : DISCOVER;
         if (s < DISCOVER || s > SPORTS) s = DISCOVER;
         show(s);
@@ -134,9 +163,9 @@ public class PlayHub extends Activity {
         }
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
+    /** Gone for good: its threads end and its pictures go. */
+    void release() {
+        closed = true;
         stopPhone();
         net.shutdownNow();
         art.release();
@@ -145,65 +174,60 @@ public class PlayHub extends Activity {
 
     // ---- frame -------------------------------------------------------------------------------
 
+    /** The tabs' sections, in order: All apps (home) first. */
+    private static final int[] TABS = {-1, LIVE, SPORTS, DISCOVER};
+    private TabStrip strip;
+
     /**
-     * Home's tabs across the top (All apps, Live TV, Sports, Movies), so this reads as the same
-     * screen: All apps goes back home. Search and the add-ons and lists are icons at the right.
+     * Home's own tabs across the top (All apps, Live TV, Sports, Movies), the same glass capsule:
+     * this is home's screen with other content. All apps, with OK, goes back to the apps; resting on
+     * another tab shows it. Search and the add-ons and lists are icons at the right.
      */
     private View topBar() {
         FrameLayout bar = new FrameLayout(this);
-        LinearLayout capsule = new LinearLayout(this);
-        capsule.setGravity(Gravity.CENTER_VERTICAL);
-        capsule.setPadding(Ui.dp(5), Ui.dp(5), Ui.dp(5), Ui.dp(5));
-        GradientDrawable glass = new GradientDrawable();
-        glass.setColor(0x26FFFFFF);
-        glass.setCornerRadius(Ui.dpf(24));
-        glass.setStroke(Math.max(1, Ui.hair()), 0x33FFFFFF);
-        capsule.setBackground(glass);
-        int[] order = {-1, LIVE, SPORTS, DISCOVER};
-        int[] labels = {R.string.cat_all_apps, R.string.home_tab_live, R.string.home_tab_sports, R.string.home_tab_movies};
-        for (int i = 0; i < order.length; i++) {
-            final int sec = order[i];
-            TextView t = Ui.text(this, 13, Ui.semibold, SOFT);
-            t.setText(labels[i]);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(Ui.dp(18), Ui.dp(8), Ui.dp(18), Ui.dp(8));
-            t.setFocusable(true);
-            t.setClickable(true);
-            t.setOnClickListener(v -> {
-                if (sec < 0) finish();
-                else show(sec);
-            });
-            t.setOnFocusChangeListener((v, has) -> styleTab(t, sec));
-            capsule.addView(t);
-            if (sec >= 0) tabBy[sec] = t;
-            else allAppsTab = t;
-        }
-        bar.addView(capsule, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        strip = new TabStrip(this, 10.5f, 13, 6, new TabStrip.Listener() {
+            @Override
+            public void pick(int k) {
+                if (k == 0) host.close();
+                else if (k > 0 && k < TABS.length && TABS[k] != section) show(TABS[k]);
+            }
+
+            @Override
+            public void hold(int k, View tab) {
+            }
+
+            @Override
+            public boolean picksOnRest(int k) {
+                // resting on All apps doesn't leave: OK does
+                return k != 0;
+            }
+        });
+        List<String> titles = new ArrayList<>();
+        for (int r : new int[]{R.string.cat_all_apps, R.string.home_tab_live, R.string.home_tab_sports, R.string.home_tab_movies}) titles.add(getString(r));
+        strip.set(titles);
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        sl.topMargin = Ui.dp(18);
+        bar.addView(strip, sl);
         LinearLayout icons = new LinearLayout(this);
         icons.setGravity(Gravity.CENTER_VERTICAL);
         icons.addView(icon(R.drawable.ic_search, SEARCH));
         icons.addView(icon(R.drawable.ic_settings, ADDONS));
-        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.END);
-        il.rightMargin = Ui.dp(32);
+        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        il.rightMargin = Ui.dp(40);
+        il.topMargin = Ui.dp(20);
         bar.addView(icons, il);
         return bar;
     }
 
-    private boolean isTop(View f) {
-        for (View v : tabBy) if (v == f) return true;
-        for (View v : iconBy) if (v == f) return true;
-        return false;
+    private static int tabIndex(int sec) {
+        for (int i = 0; i < TABS.length; i++) if (TABS[i] == sec) return i;
+        return -1;
     }
 
-    /** The tab for each section (null for those reached by an icon), and All apps. */
-    private final TextView[] tabBy = new TextView[5];
-    private TextView allAppsTab;
-
-    private void styleTab(TextView t, int sec) {
-        boolean focused = t.isFocused(), on = sec >= 0 && sec == section;
-        t.setBackground(pill(focused ? Ui.RING_TOP : on ? 0x40FFFFFF : Color.TRANSPARENT, 20));
-        t.setTextColor(focused ? 0xFF111111 : on ? INK : SOFT);
-        t.setTypeface(on || focused ? Ui.bold : Ui.semibold);
+    private boolean isTop(View f) {
+        if (strip.focused() >= 0) return true;
+        for (View v : iconBy) if (v == f) return true;
+        return false;
     }
 
     private View icon(int drawable, final int sec) {
@@ -231,7 +255,8 @@ public class PlayHub extends Activity {
 
     /** What focus goes back to for {@code s}: its tab, or its icon. */
     private View navFor(int s) {
-        return tabBy[s] != null ? tabBy[s] : iconBy[s];
+        int k = tabIndex(s);
+        return k >= 0 ? strip.tab(k) : iconBy[s];
     }
 
     /** One of the four sections, fresh, with what was opened over the last one closed. */
@@ -239,7 +264,8 @@ public class PlayHub extends Activity {
         section = s;
         stack.clear();
         content.removeAllViews();
-        for (int i = 0; i < tabBy.length; i++) if (tabBy[i] != null) styleTab(tabBy[i], i);
+        int k = tabIndex(s);
+        if (k >= 0) strip.choose(k, true);
         View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? new LivePage(this).view() : s == SPORTS ? new SportsPage(this).view() : addons();
         content.addView(page, match());
     }
@@ -289,17 +315,16 @@ public class PlayHub extends Activity {
                 if (links.isEmpty()) {
                     sources(type, id, title, poster);
                 } else if (Prefs.of(this).getString(PLAYER, "internal").equals("external")) {
-                    external(this, links.get(0));
+                    external(act, links.get(0));
                 } else {
-                    PlayVideo.startSources(this, links, REQ_SOURCES);
+                    PlayVideo.startSources(act, links, REQ_SOURCES);
                 }
             });
         });
     }
 
-    @Override
-    protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
+    /** The player's answer, passed on by the activity it came back to. */
+    void result(int request, int result) {
         // none of the first sources played: all of them, to choose from
         if (request == REQ_SOURCES && result == PlayVideo.NONE_PLAYED && pending != null) {
             toast(getString(R.string.play_none_played));
@@ -330,15 +355,15 @@ public class PlayHub extends Activity {
         return true;
     }
 
-    @Override
-    public void onBackPressed() {
-        if (pop()) return;
+    /** Back: the page opened last closes, then focus goes up to the tabs; false when it's time to leave. */
+    boolean back() {
+        if (pop()) return true;
         View f = getCurrentFocus();
-        if (f != null && section >= 0 && f != navFor(section) && f != allAppsTab && !isTop(f)) {
+        if (f != null && section >= 0 && !isTop(f)) {
             navFor(section).requestFocus();
-            return;
+            return true;
         }
-        super.onBackPressed();
+        return false;
     }
 
     // ---- Discover ----------------------------------------------------------------------------
@@ -695,7 +720,7 @@ public class PlayHub extends Activity {
             }
             items.add(getString(R.string.play_open_torrent_app));
             acts.add(() -> openUri(s.magnet()));
-            new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                     .setTitle(R.string.play_torrent_title)
                     .setMessage(R.string.play_torrent_body)
                     .setItems(items.toArray(new String[0]), (d, w) -> acts.get(w).run())
@@ -705,7 +730,7 @@ public class PlayHub extends Activity {
     }
 
     void play(List<PlayVideo.Item> items, int at) {
-        play(this, items, at);
+        play(act, items, at);
     }
 
     /** Plays {@code items[at]} the way Add-ons → Player says: here, in another app, or asked each time. Home uses it too. */
@@ -1050,7 +1075,7 @@ public class PlayHub extends Activity {
                     + (a.description.isEmpty() ? "" : a.description + "\n") + a.gives();
             into.addView(listRow(a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, a.logo, () -> {
                 String[] items = {getString(R.string.play_move_up), getString(R.string.play_update), getString(R.string.play_remove)};
-                new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                         .setTitle(a.name)
                         .setItems(items, (d, w) -> {
                             if (w == 0) {
@@ -1082,7 +1107,7 @@ public class PlayHub extends Activity {
             String guide = Guide.address(p).isEmpty() ? "" : "\n" + getString(R.string.play_guide) + ": " + (p.epg.isEmpty() ? "Xtream" : PlayNet.clean(p.epg));
             into.addView(listRow(p.name, p.where() + guide, "", () -> {
                 String[] items = {getString(R.string.play_update), getString(R.string.play_guide), getString(R.string.play_remove)};
-                new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                         .setTitle(p.name)
                         .setItems(items, (d, w) -> {
                             if (w == 0) {
@@ -1134,7 +1159,7 @@ public class PlayHub extends Activity {
             guide.setSingleLine(true);
             box.addView(guide);
         }
-        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(addon ? R.string.play_add_addon : R.string.play_add_m3u)
                 .setView(box)
                 .setPositiveButton(R.string.play_add, (d, w) -> {
@@ -1167,7 +1192,7 @@ public class PlayHub extends Activity {
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         pass.setSingleLine(true);
         box.addView(pass);
-        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(R.string.play_vesper_import)
                 .setView(box)
                 .setPositiveButton(R.string.play_vesper_go, (d, w) -> importVesper(email.getText().toString(), pass.getText().toString()))
@@ -1203,7 +1228,7 @@ public class PlayHub extends Activity {
                 if (withAddons.size() > 1) {
                     String[] names = new String[withAddons.size()];
                     for (int i = 0; i < names.length; i++) names[i] = withAddons.get(i).name + "   ·   " + getString(R.string.play_n_addons, withAddons.get(i).addons.size());
-                    new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                    new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                             .setTitle(R.string.play_vesper_which)
                             .setItems(names, (d, w) -> bringIn(got, withAddons.get(w)))
                             .setNegativeButton(R.string.play_cancel, null)
@@ -1222,7 +1247,7 @@ public class PlayHub extends Activity {
             VesperAccount.Result r = VesperAccount.bringIn(app, copy, profile);
             main.post(() -> {
                 if (isDestroyed()) return;
-                new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                         .setTitle(R.string.play_vesper_done)
                         .setMessage(getString(R.string.play_vesper_result, r.addons, r.lists, r.skipped, r.failed))
                         .setPositiveButton(android.R.string.ok, null)
@@ -1247,7 +1272,7 @@ public class PlayHub extends Activity {
         url.setText(p.epg);
         box.addView(url);
         final Context app = getApplicationContext();
-        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(getString(R.string.play_guide) + "  ·  " + p.name)
                 .setView(box)
                 .setPositiveButton(R.string.play_add, (d, w) -> {
@@ -1301,7 +1326,7 @@ public class PlayHub extends Activity {
         guide.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         guide.setSingleLine(true);
         box.addView(guide);
-        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(R.string.play_add_xtream)
                 .setView(box)
                 .setPositiveButton(R.string.play_add, (d, w) -> addXtream(server.getText().toString(), user.getText().toString(),
@@ -1423,7 +1448,7 @@ public class PlayHub extends Activity {
         t.setText(url != null ? getString(R.string.play_phone_body) + "\n\n" + url + "/link" : getString(R.string.play_no_network));
         box.addView(t, lp(0, -2, 20, 0, 0, 0));
         ((LinearLayout.LayoutParams) t.getLayoutParams()).weight = 1f;
-        phoneDialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        phoneDialog = new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(R.string.play_phone_title)
                 .setView(box)
                 .setNegativeButton(R.string.play_cancel, null)
