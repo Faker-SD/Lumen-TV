@@ -19,7 +19,14 @@ import java.util.concurrent.ExecutorService;
  */
 final class Posters {
     private static final int MAX_BYTES = 6 << 20;
-    private final ExecutorService pool = Compat.pool("play-art", 3);
+    /** Newest first: what's on screen now comes before what scrolled past (and dead logo hosts don't hold up the rest). */
+    private final ExecutorService pool = new java.util.concurrent.ThreadPoolExecutor(4, 4, 30, java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.LinkedBlockingDeque<Runnable>() {
+                @Override
+                public boolean offer(Runnable r) {
+                    return offerFirst(r);
+                }
+            }, r -> new SafeThread(r, "play-art"));
     private final Handler main = new Handler(Looper.getMainLooper());
     private final LruCache<String, Bitmap> cache;
 
@@ -59,18 +66,45 @@ final class Posters {
         });
     }
 
+    /**
+     * Some picture servers (ESPN's among them) turn away a browser's name that comes without a
+     * browser's other signs: a plain app's name is asked first, then a browser's. {@code url} may
+     * hold more than one address, split by " | ", tried in turn.
+     */
+    private static final String[] AGENTS = {"Lumen/" + "1" + " (Linux; Android TV)", PlayNet.UA};
+
     static Bitmap fetch(String url, int widthPx) {
+        for (String one : url.split(" \\| ")) {
+            for (String agent : AGENTS) {
+                int[] code = {0};
+                Bitmap b = fetchOnce(one.trim(), widthPx, agent, code);
+                if (b != null) return b;
+                // only a refusal is worth asking again under another name; a dead host isn't
+                if (code[0] < 400 || code[0] >= 500) break;
+            }
+        }
+        return null;
+    }
+
+    private static Bitmap fetchOnce(String url, int widthPx, String agent, int[] code) {
         byte[] data;
         try {
-            HttpURLConnection c = PlayNet.open(url, null);
+            java.util.Map<String, String> h = new java.util.HashMap<>();
+            h.put("User-Agent", agent);
+            h.put("Accept", "image/webp,image/png,image/*;q=0.9,*/*;q=0.5");
+            HttpURLConnection c = PlayNet.open(url, h);
             try (InputStream in = c.getInputStream()) {
                 data = PlayNet.read(in, MAX_BYTES);
             } finally {
                 c.disconnect();
             }
+        } catch (PlayNet.Failed e) {
+            code[0] = e.code;
+            return null;
         } catch (IOException | RuntimeException e) {
             return null;
         }
+        if (data == null || data.length == 0) return null;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(data, 0, data.length, o);

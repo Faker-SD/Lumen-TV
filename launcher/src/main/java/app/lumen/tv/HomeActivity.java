@@ -98,6 +98,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     private SharedPreferences prefs;
     private FrameLayout root, home, page;
+    private Fondos.Layer fondo;
     private Backdrop backdrop;
     private Bloom bloom;
     private Scrim scrim;
@@ -431,6 +432,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // what was let go behind the app comes back behind the screen: Top Shelf's cards and the
         // tiles on screen at once, the rows and columns past them once the remote rests
         started = true;
+        if (fondo != null) fondo.apply();
         speedWatch = watchSpeed();
         filledAt = SystemClock.uptimeMillis();
         paintNext();
@@ -725,6 +727,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         super.onStop();
         leftApp = true;
         started = false;
+        if (fondo != null) fondo.pause();
         // a grown-up's errand in the TV's own settings, or anywhere else, locks a kids' profile behind it
         unlockedUntil = 0;
         handler.removeCallbacks(paintNext);
@@ -1057,6 +1060,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         backdrop.setSteadyDefocus(homeDefocus());
         backdrop.setListener(this);
         root.addView(backdrop, match());
+        // a moving EmuScape wallpaper, when one is chosen: over the photograph, under everything else
+        fondo = new Fondos.Layer(this);
+        root.addView(fondo, match());
         bloom = new Bloom(this);
         backdrop.addTick(bloom);
         root.addView(bloom, match());
@@ -2062,7 +2068,34 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
      * The widgets you keep, in your order, sharing the row in proportion to their natural widths:
      * hide one and the others widen to fill its place. With {@code animate}, they glide there.
      */
+    /**
+     * dp everything below the widgets moves up by when none shows (Lumen starts with them off):
+     * the tabs and the apps, or Live TV, Sports and Movies, take the widgets' place.
+     */
+    private int lift;
+
     private void layoutWidgets(boolean animate) {
+        layoutWidgetsNow(animate);
+        int now = !dock && widgets.isEmpty() ? WIDGET_H + 14 : 0;
+        if (now == lift) return;
+        lift = now;
+        if (gridLabel != null) {
+            FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) gridLabel.getLayoutParams();
+            l.topMargin = Ui.dp(gridY() - 28);
+            gridLabel.setLayoutParams(l);
+        }
+        for (int i = 0; i < cells.size(); i++) cells.get(i).setTranslationY(cellY(i));
+        if (panel != null) {
+            FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) panel.view().getLayoutParams();
+            l.topMargin = Ui.dp(gridY());
+            panel.view().setLayoutParams(l);
+        }
+        if (lift > 0) hideShelf();
+        if (dockGlass != null && shelf != null) placeDock();
+        positionHomeTabs(scrollY + giveY);
+    }
+
+    private void layoutWidgetsNow(boolean animate) {
         // music playing: the listening card alone, across the whole row
         if (listening != null && listenW != null) {
             for (Widget w : allWidgets) w.setVisibility(View.GONE);
@@ -2140,7 +2173,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     /** Where the first row of apps sits: under the widgets, or low on the screen on the dock with the second row peeking below. */
     private int gridY() {
-        return dock ? 514 - ROW_H : GRID_Y;
+        return dock ? 514 - ROW_H : GRID_Y - lift;
     }
 
 
@@ -2966,7 +2999,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             for (Cell c : cells) c.setVisibility(View.INVISIBLE);
             gridLabel.setVisibility(View.GONE);
             float screen = root.getHeight() > 0 ? root.getHeight() / Ui.dpf(1) : 540f;
-            page.getLayoutParams().height = Math.max(page.getLayoutParams().height, Ui.dp(GRID_Y + screen - PANEL_TOP + 14));
+            page.getLayoutParams().height = Math.max(page.getLayoutParams().height, Ui.dp(gridY() + screen - PANEL_TOP + 14));
         }
         placeDock();
         int pages = paged ? (cells.size() + perPage() - 1) / perPage() : 1;
@@ -3156,7 +3189,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private static final int PANEL_TOP = 26 + 52;
 
     private int panelRise() {
-        return GRID_Y - PANEL_TOP;
+        return gridY() - PANEL_TOP;
     }
 
     /**
@@ -3177,13 +3210,13 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 homeTabs.tab(0).requestFocus();
                 homeTabs.pickNow();
             }, true);
-            page.addView(panel.view(), frame(Ui.dp(WIDGET_ROW), Ui.dp(h), Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(GRID_Y), 0, 0));
+            page.addView(panel.view(), frame(Ui.dp(WIDGET_ROW), Ui.dp(h), Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(gridY()), 0, 0));
         }
         panel.view().setVisibility(View.VISIBLE);
         for (Cell c : cells) c.setVisibility(View.INVISIBLE);
         for (View v : new View[]{gridLabel, pageDots}) if (v != null) v.setVisibility(View.INVISIBLE);
         // room on the page for the whole of it once risen
-        page.getLayoutParams().height = Ui.dp(GRID_Y + h + 20);
+        page.getLayoutParams().height = Ui.dp(gridY() + h + 20);
         page.requestLayout();
         if (scrollTarget != 0f && homeTabs.focused() >= 0) scrollTo(0);
         panel.showSection(section);
@@ -3208,6 +3241,21 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         panel.release();
         panel = null;
     };
+
+    /** A list or grid in focus that moves its own selection {@code dir} (it isn't at its edge). */
+    private static boolean listMoves(View f, int dir) {
+        if (!(f instanceof android.widget.AbsListView)) return false;
+        android.widget.AbsListView l = (android.widget.AbsListView) f;
+        int pos = l.getSelectedItemPosition(), n = l.getCount();
+        if (pos < 0 || n == 0) return false;
+        int cols = f instanceof android.widget.GridView ? Math.max(1, ((android.widget.GridView) f).getNumColumns()) : 1;
+        switch (dir) {
+            case View.FOCUS_UP: return pos >= cols;
+            case View.FOCUS_DOWN: return pos / cols < (n - 1) / cols;
+            case View.FOCUS_LEFT: return cols > 1 && pos % cols > 0;
+            default: return cols > 1 && pos % cols < cols - 1 && pos + 1 < n;
+        }
+    }
 
     /** Down from the tabs: the page rises (tabs docked, widgets away) and focus goes into the content. */
     private void enterPanel() {
@@ -4751,7 +4799,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     /** Moves the centered category bar smoothly upward with scroll until it docks cleanly at the header. */
     private void positionHomeTabs(float ty) {
         if (homeTabBar == null || dock) return;
-        float rest = Ui.dpf(TABS_REST_Y), dockY = Ui.dpf(TABS_DOCK_Y);
+        float rest = Ui.dpf(TABS_REST_Y - lift), dockY = Ui.dpf(TABS_DOCK_Y);
         float raw = rest + ty;
         float y = Math.max(dockY, raw);
         if (homeTabBar.getTranslationY() != y) homeTabBar.setTranslationY(y);
@@ -5467,16 +5515,18 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                     if (!panel.back()) focusTabsFromPanel();
                     return swallow(code);
                 }
-                if (code == KeyEvent.KEYCODE_DPAD_UP && down) {
-                    View next = f.focusSearch(View.FOCUS_UP);
-                    if (next == null || !panel.contains(next)) {
+                int dir = code == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : code == KeyEvent.KEYCODE_DPAD_DOWN ? View.FOCUS_DOWN
+                        : code == KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : code == KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT : 0;
+                if (dir != 0 && down && !listMoves(f, dir)) {
+                    // the nearest thing that way inside the content, wherever it has scrolled to; only past
+                    // the content's top edge do the tabs take focus (and nothing else outside it ever does)
+                    View next = android.view.FocusFinder.getInstance().findNextFocus((ViewGroup) panel.view(), f, dir);
+                    if (next != null) {
+                        next.requestFocus(dir);
+                    } else if (dir == View.FOCUS_UP) {
                         focusTabsFromPanel();
-                        return true;
                     }
-                }
-                if ((code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_DOWN) && down) {
-                    View next = f.focusSearch(code == KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : code == KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT : View.FOCUS_DOWN);
-                    if (next != null && !panel.contains(next)) return true;
+                    return true;
                 }
                 if (code != KeyEvent.KEYCODE_MENU && code != KeyEvent.KEYCODE_SETTINGS && code != KeyEvent.KEYCODE_HOME) return super.dispatchKeyEvent(e);
             } else if (code == KeyEvent.KEYCODE_BACK && homeTabs.focused() >= 0) {
@@ -5911,7 +5961,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             return;
         }
         Cell c = cells.get(i);
-        boolean top = rowOf(i) == 0 && !c.tag.startsWith("input:") && Prefs.on(this, Prefs.TOP_SHELF) && !editing;
+        // with the widgets off the tabs sit in their place: no room for an app's cards above it
+        boolean top = rowOf(i) == 0 && lift == 0 && !c.tag.startsWith("input:") && Prefs.on(this, Prefs.TOP_SHELF) && !editing;
         if (!top) {
             hideShelf();
             return;
@@ -7898,6 +7949,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             case "daily":
                 // pure black, your own photos only, Picture of the Day, or one removed: the wall moves on to the new set
                 backdrop.reload();
+                if (fondo != null) fondo.apply();
                 break;
             case "moments":
                 // switched off while one was up: it goes now, not eight seconds later

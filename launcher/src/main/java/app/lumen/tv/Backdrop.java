@@ -248,7 +248,9 @@ final class Backdrop extends View implements Choreographer.FrameCallback {
     private void refreshWalls() {
         Context c = getContext();
         boolean daily = Prefs.on(c, Prefs.DAILY), only = Prefs.on(c, Prefs.MINE_ONLY), black = Prefs.on(c, Prefs.BLACK);
-        long stamp = (((Daily.stamp(c) * 31 + Gallery.stamp(c)) * 31 + Mine.stamp(c)) * 4 + (daily ? 1 : 0) + (only ? 2 : 0)) * 2 + (black ? 1 : 0);
+        String[] fondo = Fondos.chosen(c);
+        long stamp = ((((Daily.stamp(c) * 31 + Gallery.stamp(c)) * 31 + Mine.stamp(c)) * 4 + (daily ? 1 : 0) + (only ? 2 : 0)) * 2 + (black ? 1 : 0)) * 31
+                + (fondo == null ? 0 : fondo[0].hashCode());
         if (stamp == wallStamp && !walls.isEmpty()) return;
         wallStamp = stamp;
         walls.clear();
@@ -257,6 +259,12 @@ final class Backdrop extends View implements Choreographer.FrameCallback {
                 walls.add(new Wallpaper(new JSONObject().put("kind", "black").put("accent", "#5A6A8C")));
             } catch (org.json.JSONException ignored) {
             }
+            return;
+        }
+        // one of Lumen's own wallpapers chosen: it alone, for as long as it's chosen
+        Wallpaper f = fondo != null ? Fondos.wall(fondo) : null;
+        if (f != null) {
+            walls.add(f);
             return;
         }
         List<Wallpaper> mine = Mine.walls(c);

@@ -1320,4 +1320,22 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_resume">Reanudar</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_fav">Añadir a favoritos ★</string>
+    <string name="live_hide_channel">Ocultar este canal</string>
+    <string name="live_hide_group">Ocultar la carpeta “%1$s”</string>
+    <string name="live_hide_country">Ocultar todo %1$s</string>
+    <string name="live_hidden">Ocultos</string>
+    <string name="live_show_channel">Volver a mostrar este canal</string>
+    <string name="live_show_group">Volver a mostrar la carpeta “%1$s”</string>
+    <string name="live_show_country">Volver a mostrar %1$s</string>
+    <string name="live_show_all">Mostrar todo lo oculto</string>
+    <string name="live_hidden_done">Oculto. Lo encuentras en Ocultos para recuperarlo</string>
+    <string name="live_shown_done">Se muestra de nuevo</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="fondo_title">Fondo de Lumen</string>
+    <string name="fondo_moving">En movimiento</string>
+    <string name="fondo_still">Imagen fija</string>
 </resources>

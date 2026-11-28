@@ -33,7 +33,11 @@ import java.util.Set;
  * on screen are made (a list can hold 100,000).
  */
 final class LivePage {
-    private static final String FAVS = "\u0000fav", ALL = "\u0000all", OTHER = "\u0000other";
+    private static final String FAVS = "\u0000fav", ALL = "\u0000all", OTHER = "\u0000other", HIDDEN = "\u0000hidden";
+    /** What you've hidden (OK held): channels by address, folders by name, countries by code; per profile. */
+    private static final String HID_CH = "live_hidden_channels", HID_GR = "live_hidden_groups", HID_CO = "live_hidden_countries";
+    private List<M3u.Channel> hidden = new ArrayList<>();
+    private Set<String> hidCh, hidGr, hidCo;
     private final PlayHub hub;
     private final LinearLayout root, groupRow;
     private final ListView side;
@@ -115,8 +119,19 @@ final class LivePage {
     private void load() {
         final Context app = hub.getApplicationContext();
         hub.net.execute(() -> {
-            List<M3u.Channel> got = new ArrayList<>();
-            for (M3u.Playlist p : M3u.lists(app)) for (M3u.Channel c : M3u.channels(app, p)) if (!Countries.divider(c.name)) got.add(c);
+            List<M3u.Channel> got = new ArrayList<>(), away = new ArrayList<>();
+            final Set<String> hc = set(app, HID_CH), hg = set(app, HID_GR), hco = set(app, HID_CO);
+            for (M3u.Playlist p : M3u.lists(app)) {
+                for (M3u.Channel c : M3u.channels(app, p)) {
+                    if (Countries.divider(c.name)) continue;
+                    boolean off = hc.contains(c.url) || (!c.group.isEmpty() && hg.contains(c.group));
+                    if (!off && !hco.isEmpty()) {
+                        Countries.Country k = Countries.of(c.group.isEmpty() ? c.name : c.group);
+                        off = hco.contains(k != null ? k.code : OTHER);
+                    }
+                    (off ? away : got).add(c);
+                }
+            }
             // the countries and their groups, read once
             Map<String, Map<String, List<M3u.Channel>>> map = new LinkedHashMap<>();
             Map<String, Countries.Country> cs = new HashMap<>();
@@ -135,12 +150,16 @@ final class LivePage {
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
                 all = got;
+                hidden = away;
+                hidCh = hc;
+                hidGr = hg;
+                hidCo = hco;
                 favs = f;
                 by.clear();
                 by.putAll(map);
                 countryOf.clear();
                 countryOf.putAll(cs);
-                if (all.isEmpty()) {
+                if (all.isEmpty() && hidden.isEmpty()) {
                     note.setText(R.string.play_no_lists);
                     shown = new ArrayList<>();
                     grid.setAdapter(new Channels());
@@ -148,8 +167,9 @@ final class LivePage {
                     return;
                 }
                 note.setText(hub.getString(R.string.play_n_channels, all.size()));
+                final String was = country;
                 buildSide();
-                pick(ALL, null);
+                pick(keys.contains(was) ? was : ALL, null);
                 // inside home, focus stays on home's tab until Down
                 if (hub.mayTakeFocus()) side.requestFocus();
                 // the guides, when the lists have them: what's on comes under each channel once read
@@ -180,6 +200,7 @@ final class LivePage {
         Collections.sort(codes, (a, b) -> count(b) - count(a));
         keys.addAll(codes);
         if (by.containsKey(OTHER)) keys.add(OTHER);
+        if (!hidden.isEmpty()) keys.add(HIDDEN);
         side.setAdapter(new Side());
         side.setOnItemClickListener((p, v, i, id) -> {
             pick(keys.get(i), null);
@@ -200,15 +221,19 @@ final class LivePage {
         });
         grid.setOnItemClickListener((p, v, i, id) -> PlayHub.play(hub.act, PlayHub.channelItems(hub.getApplicationContext(), shown), i));
         grid.setOnItemLongClickListener((p, v, i, id) -> {
-            favourite(i);
+            channelMenu(i);
             return true;
         });
         grid.setOnKeyListener((v, code, e) -> {
             if (code == KeyEvent.KEYCODE_MENU && e.getAction() == KeyEvent.ACTION_UP) {
-                favourite(grid.getSelectedItemPosition());
+                channelMenu(grid.getSelectedItemPosition());
                 return true;
             }
             return false;
+        });
+        side.setOnItemLongClickListener((p, v, i, id) -> {
+            countryMenu(keys.get(i));
+            return true;
         });
     }
 
@@ -224,13 +249,124 @@ final class LivePage {
         hub.toast(hub.getString(now ? R.string.play_fav_added : R.string.play_fav_removed));
     }
 
+    // ---- hiding: OK held on a channel, a folder or a country ----------------------------------
+
+    private static Set<String> set(Context c, String key) {
+        return new java.util.HashSet<>(Prefs.of(c).getStringSet(key, new java.util.HashSet<>()));
+    }
+
+    private void change(String key, String value, boolean hide) {
+        Set<String> s = set(hub, key);
+        if (hide) s.add(value);
+        else s.remove(value);
+        Prefs.of(hub).edit().putStringSet(key, s).apply();
+        HomeFeeds.forget(HomeFeeds.LIVE);
+        hub.toast(hub.getString(hide ? R.string.live_hidden_done : R.string.live_shown_done));
+        reload();
+    }
+
+    private void reload() {
+        note.setText(R.string.play_loading);
+        load();
+        hub.main.postDelayed(() -> {
+            if (!hub.isDestroyed()) (shown.isEmpty() ? side : grid).requestFocus();
+        }, 400);
+    }
+
+    private String countryName(String code) {
+        Countries.Country co = countryOf.get(code);
+        if (co == null) co = Countries.byCode(code);
+        return co != null ? co.name : code.equals(OTHER) ? hub.getString(R.string.live_other) : code;
+    }
+
+    private String codeOf(M3u.Channel c) {
+        Countries.Country k = Countries.of(c.group.isEmpty() ? c.name : c.group);
+        return k != null ? k.code : OTHER;
+    }
+
+    private void channelMenu(int i) {
+        if (i < 0 || i >= shown.size()) return;
+        final M3u.Channel c = shown.get(i);
+        final List<String> labels = new ArrayList<>();
+        final List<Runnable> acts = new ArrayList<>();
+        final String code = codeOf(c);
+        if (country.equals(HIDDEN)) {
+            if (hidCh.contains(c.url)) {
+                labels.add(hub.getString(R.string.live_show_channel));
+                acts.add(() -> change(HID_CH, c.url, false));
+            }
+            if (!c.group.isEmpty() && hidGr.contains(c.group)) {
+                labels.add(hub.getString(R.string.live_show_group, Countries.label(c.group)));
+                acts.add(() -> change(HID_GR, c.group, false));
+            }
+            if (hidCo.contains(code)) {
+                labels.add(hub.getString(R.string.live_show_country, countryName(code)));
+                acts.add(() -> change(HID_CO, code, false));
+            }
+            labels.add(hub.getString(R.string.live_show_all));
+            acts.add(this::showAll);
+        } else {
+            labels.add(hub.getString(favs.contains(c.url) ? R.string.play_fav_removed : R.string.live_fav));
+            final int at = i;
+            acts.add(() -> favourite(at));
+            labels.add(hub.getString(R.string.live_hide_channel));
+            acts.add(() -> change(HID_CH, c.url, true));
+            if (!c.group.isEmpty()) {
+                labels.add(hub.getString(R.string.live_hide_group, Countries.label(c.group)));
+                acts.add(() -> change(HID_GR, c.group, true));
+            }
+            labels.add(hub.getString(R.string.live_hide_country, countryName(code)));
+            acts.add(() -> change(HID_CO, code, true));
+        }
+        menu(c.name, labels, acts);
+    }
+
+    private void countryMenu(final String k) {
+        final List<String> labels = new ArrayList<>();
+        final List<Runnable> acts = new ArrayList<>();
+        if (k.equals(HIDDEN)) {
+            labels.add(hub.getString(R.string.live_show_all));
+            acts.add(this::showAll);
+        } else if (!k.equals(FAVS) && !k.equals(ALL)) {
+            labels.add(hub.getString(R.string.live_hide_country, countryName(k)));
+            acts.add(() -> change(HID_CO, k, true));
+        } else {
+            return;
+        }
+        menu(k.equals(HIDDEN) ? hub.getString(R.string.live_hidden) : countryName(k), labels, acts);
+    }
+
+    private void groupMenu(final String g) {
+        if (g == null || g.isEmpty()) return;
+        menu(Countries.label(g), java.util.Collections.singletonList(hub.getString(R.string.live_hide_group, Countries.label(g))),
+                java.util.Collections.singletonList(() -> change(HID_GR, g, true)));
+    }
+
+    private void showAll() {
+        Prefs.of(hub).edit().remove(HID_CH).remove(HID_GR).remove(HID_CO).apply();
+        HomeFeeds.forget(HomeFeeds.LIVE);
+        hub.toast(hub.getString(R.string.live_shown_done));
+        country = ALL;
+        reload();
+    }
+
+    private void menu(String title, List<String> labels, final List<Runnable> acts) {
+        new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(title)
+                .setItems(labels.toArray(new String[0]), (d, w) -> acts.get(w).run())
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
     /** A country (or favourites, or everything) and one of its groups (null: all of them). */
     private void pick(String key, String g) {
         boolean newCountry = !key.equals(country) || groupRow.getChildCount() == 0;
         country = key;
         group = g;
         List<M3u.Channel> out = new ArrayList<>();
-        if (key.equals(FAVS)) {
+        if (key.equals(HIDDEN)) {
+            out = hidden;
+        } else if (key.equals(FAVS)) {
             for (M3u.Channel c : all) if (favs.contains(c.url)) out.add(c);
         } else if (key.equals(ALL)) {
             out = g == null ? all : new ArrayList<>();
@@ -249,7 +385,7 @@ final class LivePage {
 
     private void groups(String key) {
         groupRow.removeAllViews();
-        Map<String, List<M3u.Channel>> groups = key.equals(FAVS) || key.equals(ALL) ? null : by.get(key);
+        Map<String, List<M3u.Channel>> groups = key.equals(FAVS) || key.equals(ALL) || key.equals(HIDDEN) ? null : by.get(key);
         if (groups == null || groups.size() < 2) return;
         groupRow.addView(chip(hub.getString(R.string.play_all), null));
         for (String g : groups.keySet()) groupRow.addView(chip(g.isEmpty() ? "—" : Countries.label(g) + "  " + groups.get(g).size(), g));
@@ -261,6 +397,10 @@ final class LivePage {
         b.setTextSize(12);
         b.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
         b.setTag(g == null ? ALL : g);
+        b.setOnLongClickListener(v -> {
+            groupMenu(g);
+            return true;
+        });
         ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(8);
         return b;
     }
@@ -327,6 +467,10 @@ final class LivePage {
             } else if (k.equals(ALL)) {
                 n.setText(hub.getString(R.string.play_all));
                 count = all.size();
+                hub.art.into(flag, "", 0);
+            } else if (k.equals(HIDDEN)) {
+                n.setText("⊘  " + hub.getString(R.string.live_hidden));
+                count = hidden.size();
                 hub.art.into(flag, "", 0);
             } else if (k.equals(OTHER)) {
                 n.setText(R.string.live_other);

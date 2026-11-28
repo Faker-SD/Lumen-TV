@@ -24,8 +24,12 @@ final class Countries {
             this.flag = flag;
         }
 
+        /** The flag: flagcdn's (by ISO code), ESPN's if that won't come. */
         String flagUrl() {
-            return flag == null ? "" : "https://a.espncdn.com/i/teamlogos/countries/500/" + flag + ".png";
+            if (flag == null) return "";
+            String iso = code.equals("UK") ? "gb" : code.equals("ARG") ? "ar" : code.length() == 2 ? code.toLowerCase(java.util.Locale.ROOT) : "";
+            String espn = "https://a.espncdn.com/i/teamlogos/countries/500/" + flag + ".png";
+            return iso.isEmpty() ? espn : "https://flagcdn.com/w80/" + iso + ".png | " + espn;
         }
     }
 
@@ -91,7 +95,7 @@ final class Countries {
 
     private Countries() { }
 
-    private static Country byCode(String t) {
+    static Country byCode(String t) {
         String c = ALIASES.containsKey(t) ? ALIASES.get(t) : t;
         return CODES.get(c);
     }

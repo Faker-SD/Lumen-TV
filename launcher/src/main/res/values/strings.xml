@@ -1320,4 +1320,22 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_resume">Resume</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_fav">Add to favourites ★</string>
+    <string name="live_hide_channel">Hide this channel</string>
+    <string name="live_hide_group">Hide the folder “%1$s”</string>
+    <string name="live_hide_country">Hide all of %1$s</string>
+    <string name="live_hidden">Hidden</string>
+    <string name="live_show_channel">Show this channel again</string>
+    <string name="live_show_group">Show the folder “%1$s” again</string>
+    <string name="live_show_country">Show %1$s again</string>
+    <string name="live_show_all">Show everything hidden</string>
+    <string name="live_hidden_done">Hidden. Find it under Hidden to bring it back</string>
+    <string name="live_shown_done">Showing again</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="fondo_title">Lumen wallpaper</string>
+    <string name="fondo_moving">Moving</string>
+    <string name="fondo_still">Still picture</string>
 </resources>

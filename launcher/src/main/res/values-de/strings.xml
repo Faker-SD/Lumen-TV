@@ -1320,4 +1320,22 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_resume">Fortsetzen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_fav">Zu Favoriten ★</string>
+    <string name="live_hide_channel">Diesen Sender ausblenden</string>
+    <string name="live_hide_group">Ordner „%1$s“ ausblenden</string>
+    <string name="live_hide_country">Ganz %1$s ausblenden</string>
+    <string name="live_hidden">Ausgeblendet</string>
+    <string name="live_show_channel">Sender wieder zeigen</string>
+    <string name="live_show_group">Ordner „%1$s“ wieder zeigen</string>
+    <string name="live_show_country">%1$s wieder zeigen</string>
+    <string name="live_show_all">Alles Ausgeblendete zeigen</string>
+    <string name="live_hidden_done">Ausgeblendet. Unter „Ausgeblendet“ zurückholen</string>
+    <string name="live_shown_done">Wieder sichtbar</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="fondo_title">Lumen-Hintergrund</string>
+    <string name="fondo_moving">Bewegt</string>
+    <string name="fondo_still">Standbild</string>
 </resources>

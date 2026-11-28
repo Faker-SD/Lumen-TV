@@ -792,6 +792,19 @@ final class SettingsPanel {
             note.setText(act.getString(R.string.photographs_that_follow_the_sky));
             toggle(act.getString(R.string.wallpaper), Prefs.BLACK, act.getString(R.string.pure_black), act.getString(R.string.photographs), "photos");
             if (!Prefs.on(act, Prefs.BLACK)) {
+                // Lumen's own EmuScape wallpapers: the photographs, or one of them fixed on the wall
+                add(act.getString(R.string.fondo_title), Fondos.name(act), Fondos.KEY, () -> {
+                    Fondos.next(act);
+                    host.applied("photos");
+                    build();
+                    focusTag(Fondos.KEY);
+                });
+                String[] fondo = Fondos.chosen(act);
+                if (fondo != null && fondo[3] != null && android.os.Build.VERSION.SDK_INT >= 21) {
+                    toggle(act.getString(R.string.fondo_moving), Fondos.MOVE, act.getString(R.string.on), act.getString(R.string.fondo_still), "photos");
+                }
+            }
+            if (!Prefs.on(act, Prefs.BLACK) && Fondos.chosen(act) == null) {
                 toggle(act.getString(R.string.fresh_hd_photographs), Prefs.DAILY, act.getString(R.string.on), act.getString(R.string.off), "daily");
                 if (Prefs.on(act, Prefs.DAILY)) {
                     List<String> on = Gallery.sources(act);
@@ -1123,7 +1136,7 @@ final class SettingsPanel {
             }
             section(act.getString(R.string.you));
             add(act.getString(R.string.profile), Profiles.name(act), "profiles", host::whoIsWatching);
-            add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : act.getString(R.string.photographs), "wallpaper", () -> go("wallpaper"));
+            add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
             int mine = Mine.count(act);
             add(act.getString(R.string.from_your_phone), mine > 0 ? act.getString(R.string.n_of_m_on_the_tv, mine, Mine.keep(act)) : act.getString(R.string.photos_gifs_apps), "drop", this::openDrop);
             toggle(act.getString(R.string.play_from_phones_pcs), Prefs.DLNA, act.getString(R.string.on_dlna), act.getString(R.string.off), "dlna");

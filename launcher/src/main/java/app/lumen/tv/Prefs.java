@@ -200,7 +200,9 @@ final class Prefs {
     }
 
     static Set<String> hiddenWidgets(Context c) {
-        return new HashSet<>(of(c).getStringSet(WIDGETS_HIDDEN, new HashSet<>()));
+        // Lumen starts with them off, so Live TV, Sports and Movies have the room; Settings brings them back
+        Set<String> none = new HashSet<>(java.util.Arrays.asList(HomeActivity.WIDGET_IDS));
+        return new HashSet<>(of(c).getStringSet(WIDGETS_HIDDEN, none));
     }
 
     static void hideWidget(Context c, String id, boolean hide) {

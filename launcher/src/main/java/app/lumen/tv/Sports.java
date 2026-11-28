@@ -320,10 +320,16 @@ final class Sports {
         return t != null ? t.optString("abbreviation", t.optString("shortDisplayName", "")) : "";
     }
 
+    /** ESPN's own resizer first (a small PNG comes quicker), the full one after. */
+    static String withSmall(String url) {
+        String path = url.startsWith("https://a.espncdn.com/i/") ? url.substring("https://a.espncdn.com".length()) : "";
+        return path.isEmpty() ? url : "https://a.espncdn.com/combiner/i?img=" + path + "&w=96&h=96 | " + url;
+    }
+
     private static String logo(JSONObject side) {
         JSONObject t = side.optJSONObject("team");
         if (t != null) {
-            if (!t.optString("logo", "").isEmpty()) return t.optString("logo");
+            if (!t.optString("logo", "").isEmpty()) return withSmall(t.optString("logo"));
             JSONArray ls = t.optJSONArray("logos");
             if (ls != null && ls.optJSONObject(0) != null) return ls.optJSONObject(0).optString("href", "");
         }
