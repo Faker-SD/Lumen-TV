@@ -348,7 +348,36 @@ public class PlayVideo extends Activity {
     }
 
     /** The names a live channel is asked under, in turn after a refusal. */
-    static final String[] LIVE_AGENTS = {"libmpv", "VLC/3.0.20 LibVLC/3.0.20", PlayNet.UA};
+    static final String[] LIVE_AGENTS = {"libmpv", "VLC/3.0.20 LibVLC/3.0.20", "okhttp/4.12.0", "Dalvik/2.1.0 (Linux; U; Android 11)", "Lavf/60.16.100", PlayNet.UA};
+    static final String AGENT_KEY = "live_agent";
+
+    /** How many ways a live channel is tried before giving up: each name with each ending. */
+    static final int LIVE_WAYS = 2 * 6;
+
+    /**
+     * The next way to ask for a live channel that showed nothing: the other ending (.ts / .m3u8),
+     * and every second time the next player's name too, so each name meets each ending. Kept, so
+     * the way that works is the one every channel starts with.
+     */
+    static void nextLiveWay(Context c, String url) {
+        boolean xt = otherExt(c, url);
+        if (!xt || Prefs.of(c).getString(LIVE_EXT, "ts").equals("ts")) liveAgent = (liveAgent + 1) % LIVE_AGENTS.length;
+        Prefs.of(c).edit().putInt(AGENT_KEY, liveAgent).apply();
+        Trouble.note("PLAY", "live channels: asking as " + LIVE_AGENTS[liveAgent].split("/")[0]);
+    }
+
+    static String liveAgent(Context c) {
+        loadAgent(c);
+        return LIVE_AGENTS[liveAgent % LIVE_AGENTS.length];
+    }
+
+    static void loadAgent(Context c) {
+        if (agentLoaded) return;
+        agentLoaded = true;
+        liveAgent = Math.max(0, Prefs.of(c).getInt(AGENT_KEY, 0)) % LIVE_AGENTS.length;
+    }
+
+    private static volatile boolean agentLoaded;
     /** The one that worked last (kept for the next channel). */
     static volatile int liveAgent;
 
@@ -431,11 +460,10 @@ public class PlayVideo extends Activity {
                 Trouble.note("PLAY", "stream error " + e.getErrorCodeName() + (Why.code(e) > 0 ? " http " + Why.code(e) : ""));
                 // the reason in plain words, kept for the screen (Vesper's: too many connections, refused…)
                 lastWhy = Why.words(PlayVideo.this, e);
-                // refused: the next try under another player's name
-                if (item().live && (Why.code(e) == 403 || Why.code(e) == 401)) liveAgent++;
-                // never started: the other ending (.ts / .m3u8), once
-                if (item().live && !started && extFlips < 1 && otherExt(PlayVideo.this, item().url)) {
+                // never started: the next way to ask (the other ending, another player's name)
+                if (item().live && !started && extFlips < LIVE_WAYS - 1) {
                     extFlips++;
+                    nextLiveWay(PlayVideo.this, item().url);
                     open(false);
                     return;
                 }
@@ -502,7 +530,7 @@ public class PlayVideo extends Activity {
         // a live channel goes out as a player, not a browser: many IPTV servers turn a browser's name
         // away (403) while letting a player in, as the owner's did (Vesper plays as libmpv)
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                .setUserAgent(it.live ? LIVE_AGENTS[liveAgent % LIVE_AGENTS.length] : PlayNet.UA)
+                .setUserAgent(it.live ? liveAgent(c) : PlayNet.UA)
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15_000)
                 .setReadTimeoutMs(20_000);
@@ -579,8 +607,9 @@ public class PlayVideo extends Activity {
             movedAt = now;
         }
         // a source still not showing anything after its time: as if it failed
-        if (item().live && !started && extFlips < 1 && now - openedAt > LIVE_START_MS && otherExt(this, item().url)) {
+        if (item().live && !started && extFlips < LIVE_WAYS - 1 && now - openedAt > LIVE_START_MS) {
             extFlips++;
+            nextLiveWay(this, item().url);
             openedAt = now;
             open(false);
             return;

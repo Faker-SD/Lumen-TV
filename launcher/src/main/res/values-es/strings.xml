@@ -1600,4 +1600,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_stop_preview">Parar vista previa</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_trying_way">Probando otra forma de pedirle al servidor (%1$d)…</string>
 </resources>

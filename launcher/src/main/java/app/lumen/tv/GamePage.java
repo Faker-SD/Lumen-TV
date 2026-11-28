@@ -432,13 +432,14 @@ final class GamePage {
                     state.setVisibility(View.VISIBLE);
                     // no picture: why, as Vesper says it (the account's connections all in use, most often)
                     String why = Why.words(hub, e);
-                    if (Why.code(e) == 403 || Why.code(e) == 401) PlayVideo.liveAgent++;
-                    // the other ending (.ts / .m3u8), once
-                    if (!flipped && PlayVideo.otherExt(hub, it.url)) {
-                        flipped = true;
+                    // the next way to ask (other ending, another player's name), a few times
+                    if (flipped < PlayVideo.LIVE_WAYS - 1) {
+                        flipped++;
+                        PlayVideo.nextLiveWay(hub, it.url);
                         M3u.Channel again = previewing;
                         previewing = null;
                         preview(again, order);
+                        state.setText(hub.getString(R.string.game_trying_way, flipped + 1));
                         return;
                     }
                     state.setText(why != null ? why : hub.getString(R.string.game_preview_failed));
@@ -449,12 +450,14 @@ final class GamePage {
             p.setPlayWhenReady(true);
             // no picture after a while: the other ending, once
             box.postDelayed(() -> {
-                if (pv != p || flipped || p.getPlaybackState() == androidx.media3.common.Player.STATE_READY) return;
-                if (PlayVideo.otherExt(hub, it.url)) {
-                    flipped = true;
+                if (pv != p || flipped >= PlayVideo.LIVE_WAYS - 1 || p.getPlaybackState() == androidx.media3.common.Player.STATE_READY) return;
+                {
+                    flipped++;
+                    PlayVideo.nextLiveWay(hub, it.url);
                     M3u.Channel again = previewing;
                     previewing = null;
                     preview(again, order);
+                        state.setText(hub.getString(R.string.game_trying_way, flipped + 1));
                 }
             }, 9_000);
         } catch (RuntimeException | LinkageError e) {
@@ -482,7 +485,7 @@ final class GamePage {
     }
 
     /** The other ending tried already on this page. */
-    private boolean flipped;
+    private int flipped;
 
     private void stopPreview() {
         previewing = null;

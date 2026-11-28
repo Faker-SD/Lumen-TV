@@ -1600,4 +1600,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_stop_preview">Vorschau stoppen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_trying_way">Andere Anfrageart wird probiert (%1$d)…</string>
 </resources>
