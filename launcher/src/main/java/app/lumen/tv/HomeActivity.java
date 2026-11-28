@@ -2864,7 +2864,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         }
         // Live TV, Sports, Movies go down the screen, never off to the side on pages
         // with Live TV, Sports and Movies on, the apps go down the screen too, never off to the side on pages
-        paged = !rows && !dock && Prefs.on(this, Prefs.GRID_PAGES) && !Prefs.play(this);
+        paged = !rows && !dock && Prefs.on(this, Prefs.GRID_PAGES) && !Prefs.playTabs(this);
         if (!paged && pageShift != 0f) {
             // pages switched off: the grid lies flat again, from the first column
             if (pageGlide != null) pageGlide.stop();
@@ -3150,7 +3150,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     private void openPlay(Intent intent, View from) {
-        if (!Prefs.play(this)) return;
+        if (!Prefs.playTabs(this)) return;
         try {
             Bundle opts = ActivityOptions.makeScaleUpAnimation(from, 0, 0, from.getWidth(), from.getHeight()).toBundle();
             startActivity(intent, opts);
@@ -3167,7 +3167,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
      */
     private List<AllApps.Tab> homeTabList() {
         List<AllApps.Tab> cats = allAppsTabs();
-        if (!Prefs.play(this)) return cats;
+        if (!Prefs.playTabs(this)) return cats;
         List<AllApps.Tab> out = new ArrayList<>();
         for (AllApps.Tab t : cats) if (t.id.equals(Categories.ALL)) out.add(t);
         List<AppRepo.App> none = java.util.Collections.emptyList();
@@ -3200,7 +3200,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
      * for the apps, the tabs docking at the top. Focus stays on the tab until Down.
      */
     private void showPanel(int section) {
-        if (!Prefs.play(this)) return;
+        if (!Prefs.playTabs(this)) return;
         handler.removeCallbacks(goPhoto);
         handler.removeCallbacks(dropPanel);
         stopPreview();

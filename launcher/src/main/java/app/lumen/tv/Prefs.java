@@ -62,6 +62,11 @@ final class Prefs {
         return on(c, PLAY) && !Profiles.kids(c);
     }
 
+    /** Home's Live TV, Sports and Movies tabs: always there (but in a kids' profile), whether or not the Play tile is kept among the apps. */
+    static boolean playTabs(Context c) {
+        return !Profiles.kids(c);
+    }
+
     /** Watch is switched on, and this isn't a kids' profile (nothing vouches for what a shelf holds). */
     static boolean watch(Context c) {
         return on(c, WATCH) && !Profiles.kids(c);
