@@ -129,6 +129,8 @@ final class SportsPage {
     /** The left column: live now, everything, then each sport with its games' count. */
     private void buildSports() {
         sportsRow.removeAllViews();
+        // the magnifier first: search games and channels, the column's only other thing (owner, 2026-11-27)
+        sportsRow.addView(side("🔍", -1, false, PlayHub.INK, () -> hub.push(hub.findSports()), null, "find"));
         int live = 0;
         for (Sports.Game g : games) if (g.live()) live++;
         if (day == 0) sportsRow.addView(side("🔴", live, liveOnly && sport == null, 0xFFE5304A, () -> {
@@ -335,7 +337,7 @@ final class SportsPage {
         r.addView(n, new LinearLayout.LayoutParams(-2, -2));
         TextView c = Ui.text(hub, 9.5f, on ? Ui.bold : Ui.medium, on ? color : PlayHub.FAINT);
         boolean mv = tag.equals(moving);
-        c.setText(mv ? "▲▼" : String.valueOf(count));
+        c.setText(mv ? "▲▼" : count < 0 ? "" : String.valueOf(count));
         r.addView(c, PlayHub.lp(-2, -2, 0, 2, 0, 0));
         final int rest = mv ? Ui.withAlpha(PlayHub.ACCENT, 0x66) : on ? 0x33FFFFFF : Color.TRANSPARENT;
         r.setBackground(PlayHub.pill(rest, 14));

@@ -33,7 +33,7 @@ import java.util.Set;
  * on screen are made (a list can hold 100,000).
  */
 final class LivePage {
-    private static final String FAVS = "\u0000fav", ALL = "\u0000all", OTHER = "\u0000other", HIDDEN = "\u0000hidden";
+    private static final String FAVS = "\u0000fav", ALL = "\u0000all", OTHER = "\u0000other", HIDDEN = "\u0000hidden", SETTINGS = "\u0000settings";
     /** What you've hidden (OK held): channels by address, folders by name, countries by code; per profile. */
     static final String HID_CH = "live_hidden_channels", HID_GR = "live_hidden_groups", HID_CO = "live_hidden_countries";
     /** Folders brought out to the left column on their own (OK held on one), and the column's own order. */
@@ -254,8 +254,14 @@ final class LivePage {
         keys.addAll(codes);
         if (by.containsKey(OTHER)) keys.add(OTHER);
         if (!hidden.isEmpty()) keys.add(HIDDEN);
+        // at the very bottom: Live TV's settings in home's Settings
+        if (hub.embedded()) keys.add(SETTINGS);
         side.setAdapter(new Side());
         side.setOnItemClickListener((p, v, i, id) -> {
+            if (keys.get(i).equals(SETTINGS)) {
+                hub.settings("live");
+                return;
+            }
             pick(keys.get(i), null);
             grid.requestFocus();
         });
@@ -264,6 +270,7 @@ final class LivePage {
             public void onItemSelected(AdapterView<?> parent, View view, int i, long id) {
                 final String k = keys.get(i);
                 hub.main.removeCallbacks(later);
+                if (k.equals(SETTINGS)) return;
                 // only while the list still has focus: a country picked late, after Right into the
                 // channels, swapped the grid from under the focus
                 later = () -> {
@@ -734,6 +741,10 @@ final class LivePage {
                 n.setText(hub.getString(R.string.play_all));
                 count = all.size();
                 hub.art.into(flag, "", 0);
+            } else if (k.equals(SETTINGS)) {
+                n.setText("⚙  " + hub.getString(R.string.menu_settings));
+                count = -1;
+                hub.art.into(flag, "", 0);
             } else if (k.startsWith(KIND)) {
                 n.setText(Kinds.icon(k.substring(KIND.length())) + "  " + hub.getString(Kinds.name(k.substring(KIND.length()))));
                 count = count(k);
@@ -757,7 +768,7 @@ final class LivePage {
                 hub.art.into(flag, co != null ? co.flagUrl() : "", Ui.dp(32));
             }
             n.setTypeface(k.equals(country) ? Ui.bold : Ui.semibold);
-            c.setText(k.equals(moving) ? "▲▼" : String.valueOf(count));
+            c.setText(k.equals(moving) ? "▲▼" : (count < 0 ? "" : String.valueOf(count)));
             row.setBackground(k.equals(moving) ? PlayHub.pill(Ui.withAlpha(PlayHub.ACCENT, 0x66), 12) : null);
             return row;
         }

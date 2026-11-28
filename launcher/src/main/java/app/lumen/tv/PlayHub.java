@@ -59,6 +59,128 @@ final class PlayHub extends android.content.ContextWrapper {
     interface Host {
         /** All apps (or Back past the first page): the panel goes away. */
         void close();
+
+        /** Home's Settings, on one of its pages (Movies' own, from Movies' menu). */
+        default void settings(String page) {
+        }
+    }
+
+    // ---- Movies' own menu: Left at the edge, as Vesper's (Home, Search, Library, Settings) ---------
+
+    private LinearLayout menu;
+    private final List<View> menuRows = new ArrayList<>();
+
+    /** The menu, made once; home places it over the left of the screen. */
+    View menuView() {
+        if (menu != null) return menu;
+        menu = new LinearLayout(this);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setPadding(Ui.dp(14), Ui.dp(56), Ui.dp(14), Ui.dp(20));
+        menu.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFA0B0B0D, 0xF00B0B0D, 0xD90B0B0D}));
+        TextView brand = Ui.text(this, 15, Ui.heavy, INK);
+        brand.setText(R.string.menu_title);
+        menu.addView(brand, lp(-1, -2, 10, 0, 0, 18));
+        menu.addView(menuRow(R.drawable.ic_home, R.string.menu_home, () -> {
+            closeMenu();
+            show(DISCOVER);
+            content.post(this::focusContent);
+        }));
+        menu.addView(menuRow(R.drawable.ic_search, R.string.menu_search, () -> {
+            closeMenu();
+            push(search());
+        }));
+        menu.addView(menuRow(R.drawable.ic_star, R.string.menu_library, () -> {
+            closeMenu();
+            push(library());
+        }));
+        menu.addView(menuRow(R.drawable.ic_settings, R.string.menu_settings, () -> {
+            closeMenu();
+            host.settings("movies");
+        }));
+        menu.setVisibility(View.GONE);
+        return menu;
+    }
+
+    private View menuRow(int icon, int label, Runnable click) {
+        final LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
+        final ImageView ic = new ImageView(this);
+        ic.setImageResource(icon);
+        ic.setColorFilter(INK);
+        r.addView(ic, new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18)));
+        final TextView t = Ui.text(this, 13.5f, Ui.semibold, INK);
+        t.setText(label);
+        r.addView(t, lp(-2, -2, 14, 0, 0, 0));
+        r.setFocusable(true);
+        r.setClickable(true);
+        r.setOnClickListener(v -> click.run());
+        r.setOnFocusChangeListener((v, has) -> {
+            r.setBackground(has ? pill(Ui.RING_TOP, 12) : null);
+            t.setTextColor(has ? 0xFF111111 : INK);
+            ic.setColorFilter(has ? 0xFF111111 : INK);
+        });
+        r.setLayoutParams(lp(-1, -2, 0, 0, 0, 4));
+        menuRows.add(r);
+        return r;
+    }
+
+    boolean menuOpen() {
+        return menu != null && menu.getVisibility() == View.VISIBLE;
+    }
+
+    /** Left at Movies' edge: the menu slides in, focus on Home. */
+    boolean openMenu() {
+        if (!whole || section != DISCOVER || menu == null) return false;
+        menu.setVisibility(View.VISIBLE);
+        menu.setTranslationX(-Ui.dpf(60));
+        menu.setAlpha(0f);
+        menu.animate().translationX(0f).alpha(1f).setDuration(180).start();
+        menuRows.get(0).requestFocus();
+        return true;
+    }
+
+    void closeMenu() {
+        if (!menuOpen()) return;
+        menu.setVisibility(View.GONE);
+    }
+
+    /** Right or Back from the menu: back into Movies where it was. */
+    void leaveMenu() {
+        closeMenu();
+        View f = stack.isEmpty() ? null : stack.peek()[1];
+        if (!focusContent() && f != null) f.requestFocus();
+    }
+
+    /** The library: what you're watching, its posters in rows. */
+    private View library() {
+        ScrollView sv = scroller();
+        LinearLayout col = column(sv);
+        heading(col, getString(R.string.menu_library), null);
+        List<Progress.Entry> all = Progress.all(this);
+        if (all.isEmpty()) {
+            TextView t = Ui.text(this, 13, Ui.regular, SOFT);
+            t.setText(R.string.library_empty);
+            col.addView(t);
+            return sv;
+        }
+        LinearLayout row = null;
+        for (int i = 0; i < all.size(); i++) {
+            if (i % 7 == 0) {
+                row = new LinearLayout(this);
+                row.setClipChildren(false);
+                col.addView(row, lp(-1, -2, 0, 0, 0, 14));
+            }
+            final Progress.Entry e = all.get(i);
+            try {
+                org.json.JSONObject o = new org.json.JSONObject().put("id", e.metaId).put("type", e.type).put("name", e.name).put("poster", e.poster)
+                        .put("releaseInfo", (e.what.isEmpty() ? "" : e.what + " · ") + Progress.left(this, e));
+                final Stremio.Preview p = new Stremio.Preview(o, e.type);
+                row.addView(poster(p, () -> details(p), true));
+            } catch (org.json.JSONException ignored) {
+            }
+        }
+        return sv;
     }
 
     final Activity act;
@@ -92,6 +214,25 @@ final class PlayHub extends android.content.ContextWrapper {
     /** dp: a poster's width in the rows, as Vesper's (its height half as much again). */
     static final int POSTER_W = 100;
     static final String POSTER_KEY = "movies_poster_w", NAMES_KEY = "movies_poster_names";
+    /** Settings → Movies → Look, as Vesper's: accent, pure black, the banner, Continue watching's shape, corners, films not out yet. */
+    static final String ACCENT_KEY = "movies_accent", PURE_KEY = "movies_pure_black", BANNER_KEY = "movies_banner",
+            CW_KEY = "movies_cw", CORNERS_KEY = "movies_corners", SOON_KEY = "movies_hide_soon";
+    static final int[] ACCENTS = {0xFFFFFFFF, 0xFFE53935, 0xFF1E88E5, 0xFF8E24AA, 0xFF43A047, 0xFFFB8C00, 0xFFD81B60};
+
+    static int accent(Context c) {
+        int i = Prefs.of(c).getInt(ACCENT_KEY, 0);
+        return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, i))];
+    }
+
+    static float corners(Context c) {
+        int k = Prefs.of(c).getInt(CORNERS_KEY, 1);
+        return Ui.dpf(k == 0 ? 2 : k == 2 ? 12 : 7);
+    }
+
+    /** "changes" (one after another), "still" (the first only) or "off". */
+    static String banner(Context c) {
+        return Prefs.of(c).getString(BANNER_KEY, "changes");
+    }
 
     /** Settings → Movies: the posters' width (dp). */
     static int posterW(Context c) {
@@ -390,7 +531,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private void paintBack() {
         if (!embedded) return;
-        if (whole) root.setBackgroundColor(0xFF050506);
+        if (whole) root.setBackgroundColor(Prefs.of(this).getBoolean(PURE_KEY, false) ? 0xFF000000 : 0xFF050506);
         else root.setBackground(section == DISCOVER || section == SEARCH ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE6050506, 0xFA050506, 0xFF050506})
                 : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0007090E, 0x6607090E, 0xA607090E}));
     }
@@ -585,7 +726,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 // with the Vesper account's TMDB key: Vesper's own rows, as its Home has them; the add-ons' after
                 boolean tmdb = Tmdb.on(app);
                 if (tmdb) {
-                    tmdbHero(heroBox);
+                    if (!banner(app).equals("off")) tmdbHero(heroBox);
                     for (Tmdb.List_ r : Tmdb.ROWS) {
                         tmdbRow(col, r);
                         rows++;
@@ -594,7 +735,7 @@ final class PlayHub extends android.content.ContextWrapper {
                         more.addAll(0, leadRows);
                         leadRows.clear();
                     }
-                } else if (!leadRows.isEmpty()) movieHero(heroBox, (Stremio.Addon) leadRows.get(0)[0], (Stremio.Catalog) leadRows.get(0)[1]);
+                } else if (!leadRows.isEmpty() && !banner(app).equals("off")) movieHero(heroBox, (Stremio.Addon) leadRows.get(0)[0], (Stremio.Catalog) leadRows.get(0)[1]);
                 for (Object[] r : leadRows) {
                     if (rows++ >= ROWS_MAX) break;
                     Stremio.Catalog k = (Stremio.Catalog) r[1];
@@ -629,17 +770,19 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Vesper's spotlight buttons: Play white with dark words, More info glass; the ring when in focus. */
     private TextView heroButton(String text, final boolean main, Runnable click) {
-        final TextView b = Ui.text(this, 14.5f, Ui.bold, main ? 0xFF0A0A0A : INK);
+        final int acc = accent(this);
+        final boolean light = acc == 0xFFFFFFFF;
+        final TextView b = Ui.text(this, 14.5f, Ui.bold, main && light ? 0xFF0A0A0A : INK);
         b.setText(text);
         b.setGravity(Gravity.CENTER);
         b.setPadding(Ui.dp(26), Ui.dp(11), Ui.dp(28), Ui.dp(11));
         b.setFocusable(true);
         b.setClickable(true);
         b.setOnClickListener(v -> click.run());
-        final int rest = main ? 0xF2FFFFFF : 0x40FFFFFF;
+        final int rest = main ? acc : 0x40FFFFFF;
         b.setBackground(pill(rest, 26));
         b.setOnFocusChangeListener((v, has) -> {
-            GradientDrawable g = pill(has ? (main ? 0xFFFFFFFF : 0x66FFFFFF) : rest, 26);
+            GradientDrawable g = pill(has ? (main ? acc : 0x66FFFFFF) : rest, 26);
             if (has) g.setStroke(Ui.dp(3), Ui.RING_TOP);
             b.setBackground(g);
             v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
@@ -679,7 +822,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     @Override
                     public void run() {
                         if (isDestroyed() || !box.isAttachedToWindow()) return;
-                        if (!box.hasFocus()) {
+                        if (!box.hasFocus() && banner(PlayHub.this).equals("changes")) {
                             at[0] = (at[0] + 1) % picks.size();
                             fillHero(box, picks, at[0]);
                         }
@@ -805,7 +948,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     @Override
                     public void run() {
                         if (isDestroyed() || !box.isAttachedToWindow()) return;
-                        if (!box.hasFocus()) {
+                        if (!box.hasFocus() && banner(PlayHub.this).equals("changes")) {
                             at[0] = (at[0] + 1) % picks.size();
                             fillHero(box, picks, at[0]);
                         }
@@ -920,6 +1063,9 @@ final class PlayHub extends android.content.ContextWrapper {
             try {
                 JSONObject o = new JSONObject().put("id", e.metaId).put("type", e.type).put("name", e.name).put("poster", e.poster)
                         .put("releaseInfo", (e.what.isEmpty() ? "" : e.what + " · ") + Progress.left(this, e));
+                // Settings → Movies → Continue watching: Wide (the title's picture) or Poster
+                if (Prefs.of(this).getString(CW_KEY, "poster").equals("wide") && e.metaId.startsWith("tt"))
+                    o.put("poster", "https://images.metahub.space/background/medium/" + e.metaId + "/img").put("posterShape", "landscape");
                 Stremio.Preview p = new Stremio.Preview(o, e.type);
                 View card = poster(p, () -> watch(e), true);
                 // how far along, under the cover
@@ -931,7 +1077,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 FrameLayout under = new FrameLayout(this);
                 under.setBackground(track);
                 View fill = new View(this);
-                fill.setBackground(pill(ACCENT, 2));
+                fill.setBackground(pill(accent(this) == 0xFFFFFFFF ? ACCENT : accent(this), 2));
                 under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(posterW(this)) * e.done()), -1));
                 c.addView(under, 1, lp(Ui.dp(posterW(this)), Ui.dp(4), 0, 6, 0, 0));
                 strip.addView(card);
@@ -1043,7 +1189,7 @@ final class PlayHub extends android.content.ContextWrapper {
         FrameLayout frame = new FrameLayout(this);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF1C2030);
-        bg.setCornerRadius(Ui.dpf(8));
+        bg.setCornerRadius(corners(this));
         frame.setBackground(bg);
         frame.setClipToOutline(true);
         TextView fallback = Ui.text(this, 12, Ui.semibold, SOFT);
@@ -1080,7 +1226,7 @@ final class PlayHub extends android.content.ContextWrapper {
         card.setClickable(true);
         card.setOnClickListener(v -> click.run());
         GradientDrawable ring = new GradientDrawable();
-        ring.setCornerRadius(Ui.dpf(8));
+        ring.setCornerRadius(corners(this));
         ring.setColor(Color.TRANSPARENT);
         ring.setStroke(Ui.dp(3), Ui.RING_TOP);
         card.setOnFocusChangeListener((v, has) -> {
@@ -1096,6 +1242,18 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     // ---- Search ------------------------------------------------------------------------------
+
+    boolean embedded() {
+        return embedded;
+    }
+
+    void settings(String page) {
+        host.settings(page);
+    }
+
+    View findSports() {
+        return findPage(SPORTS);
+    }
 
     /** Search over Sports' games (today to the day after) or Live TV's channels, as typed. */
     private View findPage(final int what) {

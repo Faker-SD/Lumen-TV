@@ -916,9 +916,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // Home twice inside an app (HomeKeys): the switcher over it, the home screen never showing
         String over = intent.getStringExtra("aura_switcher");
         if (over != null) {
+            // Lumen: no switcher over apps either; Home simply comes home
             lastHomeAt = 0;
-            if (welcome == null && !switcher.isOpen()) openSwitcher(over);
-            return;
         }
         // Home held inside an app (HomeKeys): Control Center over it, Back returns to the app
         String ccFor = intent.getStringExtra("aura_cc");
@@ -999,7 +998,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (switcher.isLaunching()) return;
         // Home twice in quick succession opens the app switcher, as the TV button does on Apple TV
         long now = SystemClock.uptimeMillis();
-        boolean twice = now - lastHomeAt < 1300;
+        // Lumen: Home twice opens nothing (no switcher, no closing apps), owner 2026-11-27
+        boolean twice = false;
         lastHomeAt = twice ? 0 : now;
         // a switcher still waiting for its list stays shut after a third press
         if (!twice) openWhenWarm = false;
@@ -3310,9 +3310,17 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         float screen = root.getHeight() > 0 ? root.getHeight() / Ui.dpf(1) : 540f;
         int h = Math.round(screen - PANEL_TOP - 6);
         if (panel == null) {
-            panel = new PlayHub(this, () -> {
-                homeTabs.tab(allAppsAt()).requestFocus();
-                homeTabs.pickNow();
+            panel = new PlayHub(this, new PlayHub.Host() {
+                @Override
+                public void close() {
+                    homeTabs.tab(allAppsAt()).requestFocus();
+                    homeTabs.pickNow();
+                }
+
+                @Override
+                public void settings(String page) {
+                    openSettings(page);
+                }
             }, true);
         }
         // Movies and Sports take the whole screen, as apps of their own (owner, 2026-11-27), home's
@@ -3323,6 +3331,10 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (pv.getParent() != null) ((ViewGroup) pv.getParent()).removeView(pv);
         if (whole) {
             home.addView(pv, Math.max(0, home.indexOfChild(homeTabBar)), new FrameLayout.LayoutParams(-1, -1));
+            // Movies' own menu, over the left side when Left reaches the edge
+            View mv = panel.menuView();
+            if (mv.getParent() != null) ((ViewGroup) mv.getParent()).removeView(mv);
+            home.addView(mv, home.indexOfChild(pv) + 1, new FrameLayout.LayoutParams(Ui.dp(230), -1, Gravity.START));
             page.setVisibility(View.INVISIBLE);
             panel.setWhole(true);
             if (status != null) status.setVisibility(View.VISIBLE);
@@ -3349,6 +3361,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private void hidePanel() {
         if (panel == null) return;
         panel.view().setVisibility(View.GONE);
+        panel.closeMenu();
         fullPanel = false;
         page.setVisibility(View.VISIBLE);
         if (status != null) status.setVisibility(View.VISIBLE);
@@ -3372,6 +3385,11 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         panel.release();
         panel = null;
     };
+
+    private static boolean isInside(View v, View root) {
+        for (View x = v; x != null; x = x.getParent() instanceof View ? (View) x.getParent() : null) if (x == root) return true;
+        return false;
+    }
 
     /** A list or grid in focus that moves its own selection {@code dir} (it isn't at its edge). */
     private static boolean listMoves(View f, int dir) {
@@ -5653,6 +5671,21 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // or Back past its first page, goes back to home's tabs. Back on the tabs goes to All apps
         if (panelShown() && !ccOpen && !settings.isOpen() && !menu.isOpen()) {
             View f = getCurrentFocus();
+            // Movies' own menu open: Up / Down along it, OK on a line, Right or Back into Movies again
+            if (panel.menuOpen() && f != null && panel.menuView() != null && isInside(f, panel.menuView())) {
+                if (code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_BACK) {
+                    if (down) panel.leaveMenu();
+                    return true;
+                }
+                if ((code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) && down) {
+                    View next = android.view.FocusFinder.getInstance().findNextFocus((ViewGroup) panel.menuView(), f,
+                            code == KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : View.FOCUS_DOWN);
+                    if (next != null) next.requestFocus();
+                    return true;
+                }
+                if (code == KeyEvent.KEYCODE_DPAD_LEFT) return true;
+                return super.dispatchKeyEvent(e);
+            }
             if (f != null && panel.contains(f)) {
                 if (panel.grabbed(e)) return true;
                 if (code == KeyEvent.KEYCODE_BACK) {
@@ -5676,7 +5709,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                         next.requestFocus(dir);
                     } else if (dir == View.FOCUS_UP) {
                         focusTabsFromPanel();
-                    } else if (dir == View.FOCUS_LEFT && !sideHidden) {
+                    } else if (dir == View.FOCUS_LEFT && panel.openMenu()) {
+                        // Movies: its own menu (Home, Search, Library, Settings), not home's
+                    } else if (dir == View.FOCUS_LEFT && !sideHidden && !fullPanel) {
                         // already at the content's left edge: the side menu slides in
                         focusSide(sideAt);
                     }

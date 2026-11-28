@@ -1515,4 +1515,35 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="acct_report">La cuenta tiene %1$d perfiles. Lumen leyó “%2$s”: tiene %3$d add-ons, y la cuenta tiene %4$d listas de canales.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="menu_title">Películas y series</string>
+    <string name="menu_home">Inicio</string>
+    <string name="menu_search">Buscar</string>
+    <string name="menu_library">Biblioteca</string>
+    <string name="menu_settings">Ajustes</string>
+    <string name="library_empty">Aquí sale lo que empieces a ver.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_look">Apariencia</string>
+    <string name="set_media">Contenido y cuenta</string>
+    <string name="set_accent">Color de acento</string>
+    <string name="acc_white">Blanco</string>
+    <string name="acc_red">Rojo</string>
+    <string name="acc_blue">Azul</string>
+    <string name="acc_purple">Morado</string>
+    <string name="acc_green">Verde</string>
+    <string name="acc_orange">Naranja</string>
+    <string name="acc_pink">Rosa</string>
+    <string name="set_pure_black">Negro puro</string>
+    <string name="set_banner">Banner de inicio</string>
+    <string name="banner_changes">Cambia</string>
+    <string name="banner_still">Fijo</string>
+    <string name="cw_wide">Ancho</string>
+    <string name="cw_poster">Cartel</string>
+    <string name="set_corners">Esquinas</string>
+    <string name="corners_square">Cuadradas</string>
+    <string name="corners_soft">Suaves</string>
+    <string name="corners_round">Redondas</string>
+    <string name="set_hide_soon">Ocultar películas que no han salido</string>
 </resources>

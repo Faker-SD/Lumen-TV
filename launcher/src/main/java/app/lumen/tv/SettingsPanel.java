@@ -937,6 +937,51 @@ final class SettingsPanel {
         } else if (page.equals("movies")) {
             Ui.fit(title, act.getString(R.string.home_tab_movies), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.set_movies_note));
+            // Look, as Vesper's Settings → Look
+            section(act.getString(R.string.set_look));
+            final android.content.SharedPreferences mp = Prefs.of(act);
+            final int[] accNames = {R.string.acc_white, R.string.acc_red, R.string.acc_blue, R.string.acc_purple, R.string.acc_green, R.string.acc_orange, R.string.acc_pink};
+            final int acc = Math.max(0, Math.min(accNames.length - 1, mp.getInt(PlayHub.ACCENT_KEY, 0)));
+            add(act.getString(R.string.set_accent), act.getString(accNames[acc]), PlayHub.ACCENT_KEY, () -> {
+                mp.edit().putInt(PlayHub.ACCENT_KEY, (acc + 1) % accNames.length).apply();
+                build();
+                focusTag(PlayHub.ACCENT_KEY);
+            });
+            final boolean pure = mp.getBoolean(PlayHub.PURE_KEY, false);
+            add(act.getString(R.string.set_pure_black), act.getString(pure ? R.string.on : R.string.off), PlayHub.PURE_KEY, () -> {
+                mp.edit().putBoolean(PlayHub.PURE_KEY, !pure).apply();
+                build();
+                focusTag(PlayHub.PURE_KEY);
+            });
+            final String[] banners = {"changes", "still", "off"};
+            final int[] bannerNames = {R.string.banner_changes, R.string.banner_still, R.string.off};
+            final int bi = Math.max(0, java.util.Arrays.asList(banners).indexOf(PlayHub.banner(act)));
+            add(act.getString(R.string.set_banner), act.getString(bannerNames[bi]), PlayHub.BANNER_KEY, () -> {
+                mp.edit().putString(PlayHub.BANNER_KEY, banners[(bi + 1) % banners.length]).apply();
+                build();
+                focusTag(PlayHub.BANNER_KEY);
+            });
+            final boolean wide = mp.getString(PlayHub.CW_KEY, "poster").equals("wide");
+            add(act.getString(R.string.cw_title), act.getString(wide ? R.string.cw_wide : R.string.cw_poster), PlayHub.CW_KEY, () -> {
+                mp.edit().putString(PlayHub.CW_KEY, wide ? "poster" : "wide").apply();
+                build();
+                focusTag(PlayHub.CW_KEY);
+            });
+            final int[] cornerNames = {R.string.corners_square, R.string.corners_soft, R.string.corners_round};
+            final int ci = Math.max(0, Math.min(2, mp.getInt(PlayHub.CORNERS_KEY, 1)));
+            add(act.getString(R.string.set_corners), act.getString(cornerNames[ci]), PlayHub.CORNERS_KEY, () -> {
+                mp.edit().putInt(PlayHub.CORNERS_KEY, (ci + 1) % 3).apply();
+                build();
+                focusTag(PlayHub.CORNERS_KEY);
+            });
+            final boolean soon = mp.getBoolean(PlayHub.SOON_KEY, true);
+            add(act.getString(R.string.set_hide_soon), act.getString(soon ? R.string.on : R.string.off), PlayHub.SOON_KEY, () -> {
+                mp.edit().putBoolean(PlayHub.SOON_KEY, !soon).apply();
+                build();
+                focusTag(PlayHub.SOON_KEY);
+            });
+            section(act.getString(R.string.set_media));
+            add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "maccount", () -> openPlay(PlayHub.ADDONS));
             add(act.getString(R.string.play_addons), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "addons", () -> openPlay(PlayHub.ADDONS));
             final int[] sizes = {84, 100, 120};
             final int[] names = {R.string.set_small, R.string.set_medium, R.string.set_large};

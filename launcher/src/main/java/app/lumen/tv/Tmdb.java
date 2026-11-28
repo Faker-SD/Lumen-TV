@@ -102,6 +102,11 @@ final class Tmdb {
         for (int i = 0; res != null && i < res.length(); i++) {
             JSONObject x = res.optJSONObject(i);
             if (x == null || x.optString("poster_path", "").isEmpty()) continue;
+            // Settings → Movies: films not out yet leave the rows (on unless switched off)
+            if (r.type.equals("movie") && Prefs.of(c).getBoolean(PlayHub.SOON_KEY, true) && !r.path.contains("upcoming")) {
+                String d = x.optString("release_date", "");
+                if (d.length() >= 10 && d.compareTo(new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new java.util.Date())) > 0) continue;
+            }
             out.add(preview(x, r.type));
         }
         return out;
