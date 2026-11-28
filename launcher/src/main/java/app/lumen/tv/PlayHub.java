@@ -539,11 +539,15 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Only Movies' own page runs up under the icons (its spotlight); every other page starts below them. */
     private void inset() {
         if (content == null || !(content.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+        // the icons' strip itself steps aside: a negative margin left the page short of the bottom
+        // (LinearLayout never counts a weighted child's negative margins), a black band under the posters
         LinearLayout.LayoutParams cl = (LinearLayout.LayoutParams) content.getLayoutParams();
-        int want = whole && section == DISCOVER && stack.isEmpty() ? -(bar.getLayoutParams() != null ? bar.getLayoutParams().height : Ui.dp(44)) : 0;
-        if (cl.topMargin == want) return;
-        cl.topMargin = want;
-        content.setLayoutParams(cl);
+        if (cl.topMargin != 0) {
+            cl.topMargin = 0;
+            content.setLayoutParams(cl);
+        }
+        boolean under = whole && section == DISCOVER && stack.isEmpty();
+        if (!filmOnly) bar.setVisibility(under ? View.GONE : View.VISIBLE);
     }
 
     private void paintBack() {
