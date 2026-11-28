@@ -203,6 +203,8 @@ final class Sports {
         String state = "pre";
         long startMs;
         final List<String> networks = new ArrayList<>();
+        /** Who scored, and when ("L. Messi 23'"), each side's (soccer). */
+        final List<String> homeGoals = new ArrayList<>(), awayGoals = new ArrayList<>();
 
         boolean live() {
             return state.equals("in");
@@ -214,6 +216,21 @@ final class Sports {
     }
 
     private Sports() { }
+
+    /** The home side in the "away" (first) place and back: soccer reads home first. */
+    private static void homeFirst(Game g) {
+        String t;
+        t = g.home; g.home = g.away; g.away = t;
+        t = g.homeShort; g.homeShort = g.awayShort; g.awayShort = t;
+        t = g.homeScore; g.homeScore = g.awayScore; g.awayScore = t;
+        t = g.homeColor; g.homeColor = g.awayColor; g.awayColor = t;
+        t = g.homeLogo; g.homeLogo = g.awayLogo; g.awayLogo = t;
+        List<String> x = new ArrayList<>(g.homeGoals);
+        g.homeGoals.clear();
+        g.homeGoals.addAll(g.awayGoals);
+        g.awayGoals.clear();
+        g.awayGoals.addAll(x);
+    }
 
     private static final long KEEP_MS = 90_000;
     private static final Map<Integer, List<Game>> cached = new HashMap<>();
@@ -362,6 +379,24 @@ final class Sports {
                     if (media != null && !media.optString("shortName").isEmpty()) nets.add(media.optString("shortName"));
                 }
                 g.networks.addAll(nets);
+                // the goals: ESPN's scoring plays, each to its side
+                JSONArray det = c.optJSONArray("details");
+                String hid = h.optJSONObject("team") != null ? h.optJSONObject("team").optString("id") : "";
+                for (int k = 0; det != null && k < det.length(); k++) {
+                    JSONObject d = det.optJSONObject(k);
+                    if (d == null || !d.optBoolean("scoringPlay", false)) continue;
+                    JSONArray who = d.optJSONArray("athletesInvolved");
+                    JSONObject p0 = who != null ? who.optJSONObject(0) : null;
+                    String name = p0 == null ? "" : p0.optString("shortName", p0.optString("displayName", ""));
+                    if (name.isEmpty()) continue;
+                    String at = d.optJSONObject("clock") != null ? d.optJSONObject("clock").optString("displayValue", "") : "";
+                    String mark = d.optBoolean("ownGoal", false) ? " (OG)" : d.optBoolean("penaltyKick", false) ? " (P)" : "";
+                    String line = name + (at.isEmpty() ? "" : " " + at) + mark;
+                    String tid = d.optJSONObject("team") != null ? d.optJSONObject("team").optString("id") : "";
+                    (tid.equals(hid) ? g.homeGoals : g.awayGoals).add(line);
+                }
+                // soccer as it's said there: the home side first (ESPN lists the away side first)
+                if (l.sport.equals("Soccer")) homeFirst(g);
                 if (!g.home.isEmpty() && !g.away.isEmpty()) out.add(g);
             }
         }

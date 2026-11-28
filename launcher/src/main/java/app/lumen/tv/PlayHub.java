@@ -607,7 +607,7 @@ final class PlayHub extends android.content.ContextWrapper {
         content.removeAllViews();
         int k = tabIndex(s);
         if (k >= 0 && strip != null) strip.choose(k, true);
-        View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? new LivePage(this).view() : s == SPORTS ? new SportsPage(this).view() : addons();
+        View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? new LivePage(this).view() : s == SPORTS ? (sportsPage = new SportsPage(this)).view() : addons();
         content.addView(page, match());
         if (s == DISCOVER || s == LIVE || s == SPORTS) kept.put(s, new Object[]{SystemClock.uptimeMillis(), page});
     }
@@ -873,6 +873,14 @@ final class PlayHub extends android.content.ContextWrapper {
             }
         });
         return page;
+    }
+
+    /** The Sports page shown last, for Left back onto its sport. */
+    private SportsPage sportsPage;
+
+    /** Left on Sports' games at their edge: onto the sport chosen in the column. */
+    boolean leftToSport(View f) {
+        return section == SPORTS && stack.isEmpty() && sportsPage != null && sportsPage.leftToSport(f);
     }
 
     /** Movies' rows (the spotlight first), for Up / Down a row at a time. */

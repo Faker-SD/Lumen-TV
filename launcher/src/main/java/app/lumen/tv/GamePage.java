@@ -160,6 +160,15 @@ final class GamePage {
         mid.addView(team(g.homeLogo, g.home), new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, 0, 1f);
         col.addView(mid, ml);
+        // who scored, under each side (soccer)
+        if (!g.awayGoals.isEmpty() || !g.homeGoals.isEmpty()) {
+            LinearLayout goals = new LinearLayout(hub);
+            goals.addView(scorers(g.awayGoals, Gravity.CENTER_HORIZONTAL), new LinearLayout.LayoutParams(0, -2, 1f));
+            View ball = new View(hub);
+            goals.addView(ball, new LinearLayout.LayoutParams(Ui.dp(130), 1));
+            goals.addView(scorers(g.homeGoals, Gravity.CENTER_HORIZONTAL), new LinearLayout.LayoutParams(0, -2, 1f));
+            col.addView(goals, PlayHub.lp(-1, -2, 0, 2, 0, 4));
+        }
         if (!g.networks.isEmpty()) {
             TextView nets = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
             nets.setText(hub.getString(R.string.game_on_networks, TextUtils.join(", ", g.networks)));
@@ -167,6 +176,17 @@ final class GamePage {
         }
         f.addView(col, PlayHub.match());
         return f;
+    }
+
+    private View scorers(List<String> lines, int gravity) {
+        TextView t = Ui.text(hub, 10.5f, Ui.medium, PlayHub.SOFT);
+        t.setGravity(gravity);
+        t.setMaxLines(4);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        StringBuilder b = new StringBuilder();
+        for (String l : lines) b.append(b.length() > 0 ? "\n" : "").append("⚽ ").append(l);
+        t.setText(b);
+        return t;
     }
 
     private View team(String logo, String name) {
@@ -331,7 +351,12 @@ final class GamePage {
         chips.setGravity(Gravity.CENTER_VERTICAL);
         final M3u.Channel best = f.versions.values().iterator().next();
         // as Vesper's: Preview first, then Watch
-        TextView look = hub.button("◱  " + hub.getString(R.string.game_preview), false, () -> preview(best, order));
+        TextView look = hub.button("◱  " + hub.getString(R.string.game_preview), false, () -> {
+            // Preview, and on the one previewing, Stop preview
+            if (best == previewing) stopPreview();
+            else preview(best, order);
+        });
+        looks.put(best, look);
         look.setTextSize(11);
         look.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
         ((LinearLayout.LayoutParams) look.getLayoutParams()).rightMargin = Ui.dp(8);
@@ -360,13 +385,11 @@ final class GamePage {
     /** First OK on a source: it plays in the corner, muted. OK on the same one again: full screen, Up / Down through the game's options. */
     private void preview(M3u.Channel ch, List<M3u.Channel> order) {
         final Context app = hub.getApplicationContext();
-        if (ch == previewing) {
-            watchFrom(ch, order);
-            return;
-        }
+        if (ch == previewing) return;
         stopPreview();
         previewing = ch;
-        cap.setText(Countries.shown(hub, ch.name) + "\n" + hub.getString(R.string.game_preview_again));
+        paintLooks();
+        cap.setText(Countries.shown(hub, ch.name));
         spin.setVisibility(View.VISIBLE);
         state.setVisibility(View.VISIBLE);
         state.setText(R.string.play_loading);
@@ -439,5 +462,14 @@ final class GamePage {
         spin.setVisibility(View.GONE);
         state.setVisibility(View.VISIBLE);
         state.setText(R.string.game_preview_hint);
+        paintLooks();
+    }
+
+    /** Each feed's Preview button, so the one previewing reads Stop preview. */
+    private final java.util.Map<M3u.Channel, TextView> looks = new java.util.HashMap<>();
+
+    private void paintLooks() {
+        for (java.util.Map.Entry<M3u.Channel, TextView> e : looks.entrySet())
+            e.getValue().setText(e.getKey() == previewing ? "■  " + hub.getString(R.string.game_stop_preview) : "◱  " + hub.getString(R.string.game_preview));
     }
 }

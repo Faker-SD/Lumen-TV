@@ -1597,4 +1597,7 @@
     <string name="why_down">O servidor do provedor não está respondendo bem agora (erro %1$d). Tente mais tarde.</string>
     <string name="why_other">O servidor não reproduziu este canal (erro %1$d).</string>
     <string name="why_unreachable">O Lumen não conseguiu chegar ao servidor. Confira sua internet.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_stop_preview">Parar prévia</string>
 </resources>

@@ -5846,6 +5846,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 // Movies: Up / Down one row at a time, always (the nearest-thing search skipped a row,
                 // or none, while the page was still scrolling)
                 if (down && (dir == View.FOCUS_UP || dir == View.FOCUS_DOWN) && panel.rowStep(f, dir == View.FOCUS_DOWN)) return true;
+                if (down && dir == View.FOCUS_LEFT && panel.leftToSport(f)) return true;
                 if (dir != 0 && down && !listMoves(f, dir)) {
                     // the nearest thing that way inside the content, wherever it has scrolled to; only past
                     // the content's top edge do the tabs take focus (and nothing else outside it ever does)

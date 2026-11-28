@@ -260,6 +260,27 @@ final class SportsPage {
         return out;
     }
 
+    /**
+     * Left at the games' left edge: onto the sport being shown in the column (Soccer, say), not the
+     * one beside wherever the page has scrolled to. False when Left still has somewhere to go.
+     */
+    boolean leftToSport(View f) {
+        if (f == null || !isIn(f, body)) return false;
+        View next = android.view.FocusFinder.getInstance().findNextFocus(body, f, View.FOCUS_LEFT);
+        if (next != null) return false;
+        String tag = sport != null ? sport : liveOnly ? "live" : null;
+        View row = tag != null ? sportsRow.findViewWithTag(tag) : null;
+        if (row == null && sportsRow.getChildCount() > 1) row = sportsRow.getChildAt(1);
+        if (row == null) return false;
+        row.requestFocus();
+        return true;
+    }
+
+    private static boolean isIn(View v, View in) {
+        for (View x = v; x != null; x = x.getParent() instanceof View ? (View) x.getParent() : null) if (x == in) return true;
+        return false;
+    }
+
     private List<String> ordered(List<String> byCount) {
         final List<String> mine = savedOrder();
         List<String> out = new ArrayList<>(byCount);
@@ -612,6 +633,9 @@ final class SportsPage {
             return;
         }
         // as ESPN's: the scores strip up top; then what's on now in big cards, each competition on its own row
+        // Live now in the column's order: your first sport's games first
+        final List<String> rank = ordered(Sports.sportsIn(byDay()));
+        java.util.Collections.sort(live, (a, b) -> rank.indexOf(a.sport) - rank.indexOf(b.sport));
         bigRow(live);
         // then each competition on its own row with all of its games of the day: live ones (with their
         // score) first, then those still to come, then those over, so nothing's far down (owner, 2026-11-28)
