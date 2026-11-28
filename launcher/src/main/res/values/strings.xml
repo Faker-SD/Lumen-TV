@@ -1410,4 +1410,9 @@
     <string name="set_add_guide">Add a guide</string>
     <string name="set_add_guide_sub">An XMLTV (EPG) address for one of your lists</string>
     <string name="find_sports_hint">A channel (ESPN, TUDN…) or a team</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="guide_which_list">Which list is this guide for?</string>
+    <string name="set_guide_phone">Add a guide from your phone</string>
+    <string name="set_guide_phone_sub">A QR code: paste the address on the phone</string>
 </resources>

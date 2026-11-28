@@ -321,7 +321,7 @@ final class Drop {
                     try {
                         JSONObject o = new JSONObject(new String(body(in, head, 8192), StandardCharsets.UTF_8));
                         String k = o.optString("kind");
-                        final String kind = "m3u".equals(k) || "xtream".equals(k) || "vesper".equals(k) ? k : "addon";
+                        final String kind = "m3u".equals(k) || "xtream".equals(k) || "vesper".equals(k) || "guide".equals(k) ? k : "addon";
                         final String link = o.optString("url").trim(), name = o.optString("name").trim();
                         final String user = o.optString("user").trim(), pass = o.optString("pass"), epg = o.optString("epg").trim();
                         ok = !link.isEmpty() && link.length() < 4000 && !link.contains(" ") && (!kind.equals("xtream") || !user.isEmpty() && !pass.isEmpty())
@@ -335,9 +335,10 @@ final class Drop {
                     send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
                 } else {
                     send(s, 200, "text/html; charset=utf-8", page("Add to Play", "Paste the address of a Stremio / Nuvio add-on (it ends in manifest.json) or of an M3U list, and send it to the TV.",
-                            "<div style=\"display:flex;gap:10px;margin-bottom:12px\"><label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"addon\" checked> Add-on</label>"
+                            "<div style=\"display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px\"><label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"addon\" checked> Add-on</label>"
                                     + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"m3u\"> M3U list</label>"
                                     + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"xtream\"> Xtream</label>"
+                                    + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"guide\"> Guide (EPG)</label>"
                                     + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"vesper\"> Vesper</label></div>"
                                     + "<textarea id=\"u\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" placeholder=\"https://…\" style=\"width:100%;box-sizing:border-box;min-height:96px;padding:14px 16px;border-radius:18px;"
                                     + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px/1.4 ui-monospace,Menlo,monospace;word-break:break-all\"></textarea>"
@@ -352,7 +353,7 @@ final class Drop {
                                     + "<button class=\"b\" id=\"b\" style=\"border:0\">Send to the TV</button>",
                             "document.querySelectorAll('input[name=k]').forEach(r=>r.onchange=()=>{const xt=document.querySelector('input[name=k]:checked').value=='xtream';"
                                     + "const vs=document.querySelector('input[name=k]:checked').value=='vesper';x.style.display=xt||vs?'block':'none';g.style.display=xt||document.querySelector('input[name=k]:checked').value=='m3u'?'block':'none';xu.style.display=vs?'none':'block';"
-                                    + "u.placeholder=xt?'Server, like http://host:8080':vs?'Your Vesper email':'https://…';xp.placeholder=vs?'Your Vesper password':'Xtream password'});"
+                                    + "const gd=document.querySelector('input[name=k]:checked').value=='guide';u.placeholder=xt?'Server, like http://host:8080':vs?'Your Vesper email':gd?'The guide address, like http://…/epg.xml.gz':'https://…';xp.placeholder=vs?'Your Vesper password':'Xtream password'});"
                                     + "b.onclick=async()=>{const v=u.value.trim();if(!v){s.textContent='Paste an address first.';return}"
                                     + "const kind=document.querySelector('input[name=k]:checked').value;if(kind=='xtream'&&(!xu.value.trim()||!xp.value)){s.textContent='The user and password too.';return}if(kind=='vesper'&&!xp.value){s.textContent='The password too.';return}s.textContent='Sending…';"
                                     + "try{const r=await fetch('link',{method:'POST',headers:{'X-Aura':'1'},body:JSON.stringify({kind:kind,url:v,name:n.value.trim(),user:xu.value.trim(),pass:xp.value,epg:g.value.trim()})});"

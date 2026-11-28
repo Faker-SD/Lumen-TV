@@ -74,6 +74,8 @@ final class PlayHub extends android.content.ContextWrapper {
     private static final String SECTION = "section", FILM_TYPE = "film_type", FILM_ID = "film_id", FILM_NAME = "film_name", FILM_POSTER = "film_poster";
 
     /** Play opened at {@code section} (from a tab on home). */
+    static final String PHONE = "play_phone";
+
     static Intent at(Context c, int section) {
         return new Intent(c, PlayScreen.class).putExtra(SECTION, section);
     }
@@ -178,6 +180,7 @@ final class PlayHub extends android.content.ContextWrapper {
         if (s < DISCOVER || s > SPORTS) s = DISCOVER;
         show(s);
         navFor(s).requestFocus();
+        if (i != null && i.getBooleanExtra(PHONE, false)) main.postDelayed(this::openPhone, 300);
         String id = i != null ? i.getStringExtra(FILM_ID) : null;
         if (id != null) {
             try {
@@ -1487,6 +1490,55 @@ final class PlayHub extends android.content.ContextWrapper {
         });
     }
 
+    /** A guide's address sent from the phone: for the list it was asked for, else the only list, else the one chosen. */
+    private String guideFor;
+
+    private void guideFromPhone(final String url) {
+        final List<M3u.Playlist> lists = M3u.lists(this);
+        if (lists.isEmpty()) {
+            say(getString(R.string.play_no_lists), true);
+            return;
+        }
+        M3u.Playlist target = null;
+        for (M3u.Playlist p : lists) if (p.id.equals(guideFor)) target = p;
+        if (target == null && lists.size() == 1) target = lists.get(0);
+        if (target != null) {
+            setGuideNow(target, url);
+            return;
+        }
+        String[] names = new String[lists.size()];
+        for (int i = 0; i < names.length; i++) names[i] = lists.get(i).name;
+        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.guide_which_list)
+                .setItems(names, (d, w) -> setGuideNow(lists.get(w), url))
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
+    private void setGuideNow(final M3u.Playlist p, String url) {
+        final Context app = getApplicationContext();
+        M3u.setGuide(app, p.id, url);
+        working(getString(R.string.set_guides_going));
+        net.execute(() -> {
+            String err = null;
+            for (M3u.Playlist x : M3u.lists(app)) {
+                if (!x.id.equals(p.id)) continue;
+                try {
+                    Guide.ready(app, x, true);
+                } catch (IOException | RuntimeException e) {
+                    err = PlayNet.clean(e.getMessage());
+                }
+            }
+            final String why = err;
+            main.post(() -> {
+                if (isDestroyed()) return;
+                done();
+                say(why == null ? getString(R.string.play_guide_saved) + "  ·  " + p.name : getString(R.string.play_add_failed, why), why != null);
+                refreshSection();
+            });
+        });
+    }
+
     /** A list's guide (XMLTV) address: typed, or emptied for the list's own (or the Xtream server's). */
     private void askGuide(M3u.Playlist p, Runnable then) {
         LinearLayout box = new LinearLayout(this);
@@ -1505,6 +1557,10 @@ final class PlayHub extends android.content.ContextWrapper {
         new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(getString(R.string.play_guide) + "  ·  " + p.name)
                 .setView(box)
+                .setNeutralButton(R.string.play_from_phone, (d, w) -> {
+                    guideFor = p.id;
+                    openPhone();
+                })
                 .setPositiveButton(R.string.play_add, (d, w) -> {
                     M3u.setGuide(app, p.id, url.getText().toString());
                     toast(getString(R.string.play_guide_saved));
@@ -1691,6 +1747,7 @@ final class PlayHub extends android.content.ContextWrapper {
             public void onLink(String kind, String url, String name) {
                 if (phoneDialog != null) phoneDialog.dismiss();
                 if ("m3u".equals(kind)) addList(url, name, PlayHub.this::refreshSection);
+                else if ("guide".equals(kind)) guideFromPhone(url);
                 else installAddon(url, PlayHub.this::refreshSection);
             }
         });

@@ -859,6 +859,10 @@ final class SettingsPanel {
             note.setText(act.getString(R.string.set_live_note));
             add(act.getString(R.string.set_lists), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "lists", () -> openPlay(PlayHub.ADDONS));
             add(act.getString(R.string.set_add_guide), act.getString(R.string.set_add_guide_sub), "addguide", this::addGuide);
+            add(act.getString(R.string.set_guide_phone), act.getString(R.string.set_guide_phone_sub), "guidephone", () -> {
+                View from = act.getCurrentFocus();
+                host.open(PlayHub.at(act, PlayHub.ADDONS).putExtra(PlayHub.PHONE, true), from != null ? from : rows);
+            });
             boolean clean = Prefs.of(act).getBoolean(Countries.CLEAN, true);
             add(act.getString(R.string.set_clean_names), act.getString(clean ? R.string.set_clean_on : R.string.off), Countries.CLEAN, () -> {
                 Prefs.of(act).edit().putBoolean(Countries.CLEAN, !clean).apply();
