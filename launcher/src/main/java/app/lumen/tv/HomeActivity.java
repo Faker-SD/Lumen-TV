@@ -993,6 +993,15 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             handler.postDelayed(this::openWho, 120);
             return;
         }
+        // Home held 3 seconds (HomeKeys): the open apps, to close them
+        if (intent.hasExtra(HomeKeys.CLOSE_APPS)) {
+            lastHomeAt = 0;
+            if (welcome != null || switcher.isLaunching()) return;
+            if (ccOpen) closeCc(false);
+            if (settings.isOpen()) closeSettings();
+            if (!switcher.isOpen()) openSwitcher();
+            return;
+        }
         // the remote's Recents key on the home screen, and its Apps key anywhere (HomeKeys)
         if (intent.hasExtra("aura_recents") || intent.hasExtra("aura_apps")) {
             lastHomeAt = 0;

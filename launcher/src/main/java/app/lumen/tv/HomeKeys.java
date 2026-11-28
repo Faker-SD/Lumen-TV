@@ -341,13 +341,26 @@ public class HomeKeys extends AccessibilityService {
         home();
         refilterSoon();
     };
+    private boolean longDone;
+    private String holdFront;
+    static final String CLOSE_APPS = "lumen_close_apps";
+    private static final long CLOSE_HOLD_MS = 3_000;
     /** Still down after a moment: Control Center, over the app. */
     private final Runnable held = () -> {
         if (!waiting || released || !taken) return;
         handler.removeCallbacks(goHome);
         waiting = false;
         holding = true;
-        if (!open("aura_cc", front)) home();
+        // held on to 3 s: the apps, to close (owner, 2026-11-28); let go before: Control Center
+        longDone = false;
+        holdFront = front;
+        handler.postDelayed(this.longHeld, CLOSE_HOLD_MS - HOLD_MS);
+    };
+    /** Home held 3 seconds: the open apps, to close them (Lumen's switcher with Close all). */
+    private final Runnable longHeld = () -> {
+        if (!holding && !own) return;
+        longDone = true;
+        open(CLOSE_APPS, holdFront != null ? holdFront : "");
     };
     private final Runnable refilter = this::refilter;
     /** When the last key came through the filter, so it isn't switched under a held button. */
@@ -944,14 +957,20 @@ public class HomeKeys extends AccessibilityService {
             if (!taken) return false;
             taken = false;
             handler.removeCallbacks(held);
+            handler.removeCallbacks(longHeld);
             if (own) {
                 own = false;
-                if (!e.isCanceled()) home();
+                // held 3 s on Lumen's own screen: the apps are open now, no Home on top
+                if (!e.isCanceled() && !longDone) home();
+                longDone = false;
                 refilterSoon();
                 return true;
             }
             if (holding) {
                 holding = false;
+                // let go before 3 s: Control Center, as a held Home always gave
+                if (!longDone && !open("aura_cc", holdFront)) home();
+                longDone = false;
                 refilterSoon();
                 return true;
             }
@@ -984,6 +1003,12 @@ public class HomeKeys extends AccessibilityService {
         if (front == null || front.equals(getPackageName())) {
             own = takeover();
             taken = own;
+            if (own) {
+                longDone = false;
+                holdFront = "";
+                handler.removeCallbacks(longHeld);
+                handler.postDelayed(longHeld, CLOSE_HOLD_MS);
+            }
             return own;
         }
         taken = true;
