@@ -315,8 +315,14 @@ public class PlayVideo extends Activity {
     private void makePlayer() {
         DefaultRenderersFactory renderers = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
         // a few seconds to start, up to a minute ahead: room for an IPTV server's slow moments
+        // never more than about 48 MB held, whatever the minute holds: a 4K film's minute was hundreds
+        // of MB, and Android closed Lumen for it (out of memory, 900 MB)
+        long heap = Runtime.getRuntime().maxMemory() >> 20;
+        int cap = (int) Math.min(48L << 20, Math.max(16L << 20, (heap << 20) / 6));
         DefaultLoadControl load = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(15_000, 60_000, 1_500, 3_000)
+                .setBufferDurationsMs(15_000, 50_000, 1_500, 3_000)
+                .setTargetBufferBytes(cap)
+                .setPrioritizeTimeOverSizeThresholds(false)
                 .build();
         player = new ExoPlayer.Builder(this, renderers).setLoadControl(load).build();
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);

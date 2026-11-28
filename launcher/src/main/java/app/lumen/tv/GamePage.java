@@ -371,7 +371,7 @@ final class GamePage {
             PlayVideo.Item it = PlayHub.channelItems(app, java.util.Collections.singletonList(ch)).get(0);
             androidx.media3.exoplayer.ExoPlayer p = new androidx.media3.exoplayer.ExoPlayer.Builder(hub,
                     new androidx.media3.exoplayer.DefaultRenderersFactory(hub).setEnableDecoderFallback(true))
-                    .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(4_000, 20_000, 1_000, 2_000).build())
+                    .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(4_000, 20_000, 1_000, 2_000).setTargetBufferBytes(16 << 20).setPrioritizeTimeOverSizeThresholds(false).build())
                     .build();
             pv = p;
             p.setVideoTextureView(tex);

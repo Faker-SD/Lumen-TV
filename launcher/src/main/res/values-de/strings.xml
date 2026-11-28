@@ -1576,4 +1576,9 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="key_lumen_tab">Ein Lumen-Tab</string>
     <string name="key_all_apps">Alle Apps</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sp_settings">Einstellungen</string>
+    <string name="sp_settings_hint">Sportarten ein- oder ausschalten und ihre Wettbewerbe wählen.</string>
+    <string name="sp_more_settings">Weitere Sport-Einstellungen</string>
 </resources>

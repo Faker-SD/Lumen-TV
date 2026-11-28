@@ -3376,7 +3376,13 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         }
         pv.setVisibility(View.VISIBLE);
         // the side menu steps away while the content shows; Left at its edge brings it back
-        if (!dock && side.indexOf(getCurrentFocus()) < 0) sideShown(false, true);
+        // over a content tab the side menu is away (also on the first tab opened at start, before any focus moved)
+        if (side.indexOf(getCurrentFocus()) >= 0 && homeTabs.focused() < 0) {
+            int k = homeTabIds.indexOf(homeTab);
+            if (k >= 0 && homeTabs.tab(k) != null) homeTabs.tab(k).requestFocus();
+        }
+        if (!dock && side.indexOf(getCurrentFocus()) < 0) sideShown(false, false);
+        if (panel.menuView() != null && !isInside(getCurrentFocus(), panel.menuView())) panel.closeMenu();
         for (Cell c : cells) c.setVisibility(View.INVISIBLE);
         for (View v : new View[]{gridLabel, pageDots}) if (v != null) v.setVisibility(View.INVISIBLE);
         // room on the page for the whole of it once risen

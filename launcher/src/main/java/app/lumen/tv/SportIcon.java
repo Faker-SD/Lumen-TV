@@ -37,6 +37,7 @@ final class SportIcon extends View {
         switch (sport) {
             case "live": return R.drawable.mi_live_tv;
             case "find": return R.drawable.mi_search;
+            case "settings": return R.drawable.mi_settings;
             case "Football": return R.drawable.mi_sports_football;
             case "Basketball": return R.drawable.mi_sports_basketball;
             case "Baseball": return R.drawable.mi_sports_baseball;

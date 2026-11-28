@@ -156,6 +156,85 @@ final class SportsPage {
                 toFirstGame();
             }, () -> moveMenu(s), s));
         }
+        // at the bottom: Sports' settings (sports shown, each one's competitions, the rest in Settings)
+        sportsRow.addView(side("", -1, false, PlayHub.INK, () -> hub.push(sportsSettings()), null, "settings"));
+    }
+
+    // ---- Sports' settings: the sports shown, each sport's competitions -----------------------------
+
+    private View sportsSettings() {
+        android.widget.ScrollView sv = hub.scroller();
+        LinearLayout col = hub.column(sv);
+        TextView t = Ui.text(hub, 18, Ui.bold, PlayHub.INK);
+        t.setText(hub.getString(R.string.home_tab_sports) + "  ·  " + hub.getString(R.string.sp_settings));
+        col.addView(t, PlayHub.lp(-1, -2, 4, 0, 0, 4));
+        TextView hint = Ui.text(hub, 11.5f, Ui.regular, PlayHub.FAINT);
+        hint.setText(R.string.sp_settings_hint);
+        col.addView(hint, PlayHub.lp(-1, -2, 4, 0, 0, 14));
+        // every sport Lumen knows, and any with games today
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();
+        all.addAll(ordered(Sports.sportsIn(games)));
+        for (Sports.League l : Sports.LEAGUES) all.add(l.sport);
+        for (final String s : all) {
+            LinearLayout line = new LinearLayout(hub);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.addView(sportToggle(s), new LinearLayout.LayoutParams(0, -2, 1f));
+            boolean has = false;
+            for (Sports.League l : Sports.LEAGUES) if (l.sport.equals(s)) has = true;
+            if (has) {
+                TextView c = hub.button(hub.getString(R.string.comp_title) + "  ›", false, () -> hub.push(competitions(s)));
+                c.setTextSize(11.5f);
+                LinearLayout.LayoutParams cl = (LinearLayout.LayoutParams) c.getLayoutParams();
+                cl.leftMargin = Ui.dp(10);
+                cl.rightMargin = 0;
+                line.addView(c);
+            }
+            col.addView(line, PlayHub.lp(-1, -2, 0, 0, Ui.dp(0), 8));
+        }
+        TextView more = hub.button(hub.getString(R.string.sp_more_settings), false, () -> hub.settings("sports"));
+        col.addView(more, PlayHub.lp(-2, -2, 0, 16, 0, 0));
+        return sv;
+    }
+
+    /** A sport, shown in the column or not. */
+    private View sportToggle(final String s) {
+        final LinearLayout r = new LinearLayout(hub);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), Ui.dp(8));
+        r.setFocusable(true);
+        r.setClickable(true);
+        SportIcon ic = new SportIcon(hub, s, 0xFFFFFFFF);
+        r.addView(ic, new LinearLayout.LayoutParams(Ui.dp(22), Ui.dp(22)));
+        TextView n = Ui.text(hub, 13, Ui.semibold, PlayHub.INK);
+        n.setText(sportName(s));
+        r.addView(n, PlayHub.lp(0, -2, 12, 0, 8, 0));
+        ((LinearLayout.LayoutParams) n.getLayoutParams()).weight = 1f;
+        final FrameLayout track = new FrameLayout(hub);
+        final View knob = new View(hub);
+        knob.setBackground(PlayHub.pill(0xFFFFFFFF, 9));
+        track.addView(knob, new FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(18), Gravity.CENTER_VERTICAL));
+        r.addView(track, new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(22)));
+        final Runnable paint = () -> {
+            boolean on = !hiddenSports().contains(s);
+            track.setBackground(PlayHub.pill(on ? 0xFFF2B33D : 0x40FFFFFF, 11));
+            FrameLayout.LayoutParams kl = (FrameLayout.LayoutParams) knob.getLayoutParams();
+            kl.gravity = Gravity.CENTER_VERTICAL | (on ? Gravity.END : Gravity.START);
+            kl.leftMargin = kl.rightMargin = Ui.dp(2);
+            knob.requestLayout();
+        };
+        paint.run();
+        r.setOnClickListener(v -> {
+            java.util.Set<String> h = hiddenSports();
+            if (!h.remove(s)) h.add(s);
+            Prefs.of(hub).edit().putStringSet(HIDDEN_SPORTS, h).apply();
+            if (h.contains(s) && s.equals(sport)) sport = null;
+            paint.run();
+            buildSports();
+            render();
+        });
+        r.setBackground(PlayHub.pill(0x1FFFFFFF, 12));
+        r.setOnFocusChangeListener((v, has) -> r.setBackground(has ? ring(0x4DFFFFFF) : PlayHub.pill(0x1FFFFFFF, 12)));
+        return r;
     }
 
     /** After a sport is chosen: the first of its games has focus, not the page's top. */
