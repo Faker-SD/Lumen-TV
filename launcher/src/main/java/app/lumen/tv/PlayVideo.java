@@ -169,14 +169,19 @@ public class PlayVideo extends Activity {
     /** A source that hasn't started in this long counts as not working. */
     private static final long START_MS = 20_000;
     private final Runnable hideBar = () -> {
-        // not while the controls have focus: they stay until left
-        if (controlsFocused()) {
-            main.postDelayed(this.hideBar, BAR_MS);
-            return;
+        // the controls left alone a while: they go as Nuvio's do (paused, they stay)
+        if (this.ctlOpen) {
+            if (player != null && !player.getPlayWhenReady()) {
+                main.postDelayed(this.hideBar, BAR_MS);
+                return;
+            }
+            this.ctlOpen = false;
+            for (int i = 0; i < this.buttons.getChildCount(); i++) this.buttons.getChildAt(i).setFocusable(false);
         }
         this.panel.animate().alpha(0f).setDuration(400).start();
     };
     private LinearLayout panel, controls, buttons;
+    private boolean ctlOpen;
     private android.widget.ProgressBar seek;
     private TextView clock, subs;
     /** Picture: 0 fit, 1 fill (cropped), 2 stretched. */
@@ -544,16 +549,22 @@ public class PlayVideo extends Activity {
 
     // ---- a film's controls -----------------------------------------------------------------------
 
+    /** The controls open: only then can they take focus (else Android hands it to the first, and Back never left). */
+
+
     private boolean controlsFocused() {
-        View f = getCurrentFocus();
-        for (View v = f; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) if (v == buttons) return true;
-        return false;
+        return ctlOpen;
+    }
+
+    private void openControls() {
+        ctlOpen = true;
+        for (int i = 0; i < buttons.getChildCount(); i++) buttons.getChildAt(i).setFocusable(true);
+        if (buttons.getChildCount() > 0) buttons.getChildAt(0).requestFocus();
     }
 
     private void hideControls() {
-        View f = getCurrentFocus();
-        if (f != null) f.clearFocus();
-        root.requestFocus();
+        ctlOpen = false;
+        for (int i = 0; i < buttons.getChildCount(); i++) buttons.getChildAt(i).setFocusable(false);
         main.removeCallbacks(hideBar);
         main.postDelayed(hideBar, 600);
     }
@@ -621,7 +632,7 @@ public class PlayVideo extends Activity {
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         nl.topMargin = Ui.dp(3);
         b.addView(n, nl);
-        b.setFocusable(true);
+        b.setFocusable(ctlOpen);
         b.setClickable(true);
         b.setOnClickListener(v -> {
             showBar(true);
@@ -850,7 +861,7 @@ public class PlayVideo extends Activity {
         if (!live && player != null && !failed && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_DPAD_DOWN)) {
             // a film: OK (or Down) brings the controls, Play in focus
             showBar(true);
-            if (buttons.getChildCount() > 0) buttons.getChildAt(0).requestFocus();
+            openControls();
             return true;
         }
         switch (code) {

@@ -3233,7 +3233,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private void openFirstTab() {
         if (homeTabIds.isEmpty() || panelShown()) return;
         String id = homeTabIds.get(0);
-        if (!HomeFeeds.isTab(id)) return;
+        if (!HomeFeeds.isTab(id)) {
+            // All apps first: focus on its tab, not on the side menu (which then stays away)
+            if (side.indexOf(getCurrentFocus()) >= 0 && homeTabs.tab(0) != null) homeTabs.tab(0).requestFocus();
+            if (!dock) sideShown(side.indexOf(getCurrentFocus()) >= 0, true);
+            return;
+        }
         homeTab = id;
         homeTabs.choose(0, false);
         showPanel(playSection(id));

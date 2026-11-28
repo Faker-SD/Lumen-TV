@@ -237,12 +237,15 @@ final class DetailsPage {
     /** The cast; true when its faces are being fetched (the trailers then follow it). */
     private boolean cast(final JSONObject raw) {
         // names alone from the add-on (Cinemeta): the faces from TMDB, with the account's key, as Vesper's
-        if (raw.optJSONArray("credits_cast") == null && Tmdb.on(hub) && !askedFaces) {
+        if (raw.optJSONArray("credits_cast") == null && !askedFaces) {
             askedFaces = true;
             final String id = raw.optString("imdb_id", raw.optString("id", "")), type = raw.optString("type", p.type);
             final android.content.Context app = hub.getApplicationContext();
             new SafeThread(() -> {
-                final JSONArray got = Tmdb.cast(app, id, type);
+                // TMDB with the account's key; else Cinemeta's own cast with faces (app_extras)
+                JSONArray tm = Tmdb.cast(app, id, type);
+                if (tm == null || tm.length() == 0) tm = cinemetaCast(raw, type, id);
+                final JSONArray got = tm;
                 hub.main.post(() -> {
                     if (hub.isDestroyed()) return;
                     if (got != null && got.length() > 0) {
@@ -279,6 +282,35 @@ final class DetailsPage {
             row.addView(person(who, role, photo));
         }
         return false;
+    }
+
+    /** Cinemeta's cast with pictures: in the meta already, or asked of Cinemeta for this IMDb id. Off the main thread. */
+    private static JSONArray cinemetaCast(JSONObject raw, String type, String id) {
+        JSONObject ex = raw.optJSONObject("app_extras");
+        JSONArray c = ex != null ? ex.optJSONArray("cast") : null;
+        if ((c == null || c.length() == 0) && id.startsWith("tt")) {
+            try {
+                JSONObject m = new JSONObject(PlayNet.text("https://v3-cinemeta.strem.io/meta/" + ("series".equals(type) ? "series" : "movie") + "/" + id + ".json",
+                        new java.util.HashMap<String, String>(), 2 << 20)).optJSONObject("meta");
+                ex = m != null ? m.optJSONObject("app_extras") : null;
+                c = ex != null ? ex.optJSONArray("cast") : null;
+                if ((c == null || c.length() == 0) && m != null && raw.optJSONArray("cast") == null && m.optJSONArray("cast") != null) raw.put("cast", m.optJSONArray("cast"));
+            } catch (Exception e) {
+                c = null;
+            }
+        }
+        if (c == null) return null;
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < c.length(); i++) {
+            JSONObject x = c.optJSONObject(i);
+            if (x == null) continue;
+            try {
+                out.put(new JSONObject().put("name", x.optString("name")).put("character", x.optString("character"))
+                        .put("profile_path", x.optString("photo", "")));
+            } catch (org.json.JSONException ignored) {
+            }
+        }
+        return out;
     }
 
     private View person(String who, String role, String photo) {
