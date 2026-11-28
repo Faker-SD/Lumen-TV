@@ -150,13 +150,16 @@ final class AccountSync {
         JSONObject data = fetch(c);
         sp(c).edit().putLong(PULLED, System.currentTimeMillis()).apply();
         if (data == null) return new VesperAccount.Result();
+        JSONObject keys = data.optJSONObject("keys");
+        if (keys != null) Tmdb.setKey(c, keys.optString("tmdb", ""));
         VesperAccount.Copy copy = VesperAccount.read(data);
         return VesperAccount.bringIn(c, copy, profileOf(c, copy));
     }
 
     /** Pulled more than six hours ago (or never): due again. */
     static boolean pullDue(Context c) {
-        return signedIn(c) && System.currentTimeMillis() - sp(c).getLong(PULLED, 0) > 6 * 3600_000L;
+        // the TMDB key not here yet (signed in before Lumen read it): now
+        return signedIn(c) && (!Tmdb.on(c) || System.currentTimeMillis() - sp(c).getLong(PULLED, 0) > 6 * 3600_000L);
     }
 
     private static VesperAccount.Profile profileOf(Context c, VesperAccount.Copy copy) {

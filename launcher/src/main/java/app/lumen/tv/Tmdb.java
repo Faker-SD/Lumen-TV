@@ -1,0 +1,160 @@
+package app.lumen.tv;
+
+import android.content.Context;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Vesper's own catalog (lib/core/addons/vesper_catalog.dart): Movies' rows straight from TMDB with
+ * the TMDB key the Vesper account carries (its "keys" → "tmdb", synced to Lumen on sign-in), so
+ * Lumen's Movies shows what Vesper's Home does. A title is opened by its IMDb id, as add-ons know it.
+ */
+final class Tmdb {
+    static final String KEY = "tmdb_key";
+    private static final String BASE = "https://api.themoviedb.org/3";
+    private static final String IMG = "https://image.tmdb.org/t/p/";
+    private static final Map<String, String> IMDB = new ConcurrentHashMap<>();
+
+    /** One row: its title (a string resource), kind and path, with extra parameters. */
+    static final class List_ {
+        final int title;
+        final String type, path;
+        final Map<String, String> params;
+
+        List_(int title, String type, String path, String... kv) {
+            this.title = title;
+            this.type = type;
+            this.path = path;
+            params = new HashMap<>();
+            for (int i = 0; i + 1 < kv.length; i += 2) params.put(kv[i], kv[i + 1]);
+        }
+    }
+
+    static final List_[] ROWS = {
+            new List_(R.string.row_trending_movies, "movie", "/trending/movie/week"),
+            new List_(R.string.row_trending_series, "series", "/trending/tv/week"),
+            new List_(R.string.row_popular_movies, "movie", "/movie/popular"),
+            new List_(R.string.row_popular_series, "series", "/tv/popular"),
+            new List_(R.string.tmdb_cinemas, "movie", "/movie/now_playing", "region", "{region}"),
+            new List_(R.string.tmdb_new_episodes, "series", "/tv/on_the_air"),
+            new List_(R.string.tmdb_top_movies, "movie", "/movie/top_rated"),
+            new List_(R.string.tmdb_top_series, "series", "/tv/top_rated"),
+            new List_(R.string.tmdb_netflix, "movie", "/discover/movie", "with_watch_providers", "8", "watch_region", "{region}", "sort_by", "popularity.desc"),
+            new List_(R.string.tmdb_netflix_series, "series", "/discover/tv", "with_watch_providers", "8", "watch_region", "{region}", "sort_by", "popularity.desc"),
+            new List_(R.string.tmdb_disney, "movie", "/discover/movie", "with_watch_providers", "337", "watch_region", "{region}", "sort_by", "popularity.desc"),
+            new List_(R.string.tmdb_max, "series", "/discover/tv", "with_watch_providers", "1899", "watch_region", "{region}", "sort_by", "popularity.desc"),
+            new List_(R.string.tmdb_prime, "movie", "/discover/movie", "with_watch_providers", "9", "watch_region", "{region}", "sort_by", "popularity.desc"),
+            new List_(R.string.tmdb_anime, "series", "/discover/tv", "with_genres", "16", "with_original_language", "ja", "sort_by", "popularity.desc"),
+            new List_(R.string.tmdb_family, "movie", "/discover/movie", "with_genres", "10751", "sort_by", "popularity.desc"),
+            new List_(R.string.tmdb_docs, "movie", "/discover/movie", "with_genres", "99", "sort_by", "popularity.desc"),
+    };
+
+    private Tmdb() { }
+
+    static String key(Context c) {
+        return Prefs.device(c).getString(KEY, "").trim();
+    }
+
+    static boolean on(Context c) {
+        return !key(c).isEmpty();
+    }
+
+    static void setKey(Context c, String k) {
+        if (k == null || k.trim().isEmpty()) return;
+        Prefs.device(c).edit().putString(KEY, k.trim()).apply();
+    }
+
+    private static JSONObject get(Context c, String path, Map<String, String> params) throws IOException {
+        String k = key(c);
+        boolean token = k.startsWith("eyJ");
+        Locale l = Locale.getDefault();
+        String region = l.getCountry().isEmpty() ? "US" : l.getCountry();
+        StringBuilder u = new StringBuilder(BASE).append(path).append("?language=").append(l.getLanguage()).append(l.getCountry().isEmpty() ? "" : "-" + l.getCountry());
+        if (params != null) for (Map.Entry<String, String> e : params.entrySet()) u.append('&').append(e.getKey()).append('=').append(Stremio.enc(e.getValue().replace("{region}", region)));
+        if (!token) u.append("&api_key=").append(Stremio.enc(k));
+        Map<String, String> h = new HashMap<>();
+        h.put("Accept", "application/json");
+        if (token) h.put("Authorization", "Bearer " + k);
+        try {
+            return new JSONObject(PlayNet.text(u.toString(), h, 4 << 20));
+        } catch (JSONException e) {
+            throw new IOException("TMDB gave an odd answer");
+        }
+    }
+
+    /** A row's titles, as Movies' posters ("tmdb:movie:123"). */
+    static List<Stremio.Preview> list(Context c, List_ r, int page) throws IOException {
+        Map<String, String> p = new HashMap<>(r.params);
+        p.put("page", String.valueOf(Math.max(1, page)));
+        p.put("include_adult", "false");
+        JSONArray res = get(c, r.path, p).optJSONArray("results");
+        List<Stremio.Preview> out = new ArrayList<>();
+        for (int i = 0; res != null && i < res.length(); i++) {
+            JSONObject x = res.optJSONObject(i);
+            if (x == null || x.optString("poster_path", "").isEmpty()) continue;
+            out.add(preview(x, r.type));
+        }
+        return out;
+    }
+
+    static Stremio.Preview preview(JSONObject x, String type) {
+        boolean tv = type.equals("series");
+        JSONObject o = new JSONObject();
+        try {
+            String date = x.optString(tv ? "first_air_date" : "release_date", "");
+            o.put("id", "tmdb:" + (tv ? "tv" : "movie") + ":" + x.optLong("id"))
+                    .put("type", type)
+                    .put("name", x.optString(tv ? "name" : "title", x.optString("name", "")))
+                    .put("poster", IMG + "w342" + x.optString("poster_path"))
+                    .put("releaseInfo", date.length() >= 4 ? date.substring(0, 4) : "")
+                    .put("description", x.optString("overview", ""));
+            if (!x.optString("backdrop_path", "").isEmpty()) o.put("background", IMG + "w1280" + x.optString("backdrop_path"));
+            double v = x.optDouble("vote_average", 0);
+            if (v > 0) o.put("imdbRating", String.format(Locale.ROOT, "%.1f", v));
+        } catch (JSONException ignored) {
+        }
+        return new Stremio.Preview(o, type);
+    }
+
+    /** The IMDb id a TMDB title has (what add-ons and Cinemeta know it by), or null. Off the main thread. */
+    static String imdb(Context c, String tmdbId) throws IOException {
+        String hit = IMDB.get(tmdbId);
+        if (hit != null) return hit;
+        String[] p = tmdbId.split(":");
+        if (p.length < 3) return null;
+        String id = get(c, "/" + p[1] + "/" + p[2] + "/external_ids", null).optString("imdb_id", "");
+        if (id.isEmpty()) return null;
+        IMDB.put(tmdbId, id);
+        return id;
+    }
+
+    /** The title's logo (a picture of its name), best in the device's language, else English; "" for none. */
+    static String logo(Context c, String tmdbId) {
+        String[] p = tmdbId.split(":");
+        if (p.length < 3) return "";
+        try {
+            Map<String, String> q = new HashMap<>();
+            q.put("include_image_language", Locale.getDefault().getLanguage() + ",en,null");
+            JSONArray logos = get(c, "/" + p[1] + "/" + p[2] + "/images", q).optJSONArray("logos");
+            JSONObject best = null;
+            for (int i = 0; logos != null && i < logos.length(); i++) {
+                JSONObject l = logos.optJSONObject(i);
+                if (l == null) continue;
+                if (best == null || Locale.getDefault().getLanguage().equals(l.optString("iso_639_1")) && !Locale.getDefault().getLanguage().equals(best.optString("iso_639_1"))) best = l;
+            }
+            return best != null ? IMG + "w500" + best.optString("file_path") : "";
+        } catch (IOException | RuntimeException e) {
+            return "";
+        }
+    }
+}

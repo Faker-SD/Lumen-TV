@@ -358,6 +358,22 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** One of the four sections, fresh, with what was opened over the last one closed. */
+    /** Over the whole screen (Movies, Sports): black, its icons up on the tabs' line, room left for them. */
+    private boolean whole;
+
+    void setWhole(boolean w) {
+        whole = w;
+        root.setPadding(w ? Ui.dp(60) : 0, w ? Ui.dp(14) : 0, w ? Ui.dp(24) : 0, 0);
+        paintBack();
+    }
+
+    private void paintBack() {
+        if (!embedded) return;
+        if (whole) root.setBackgroundColor(0xFF050506);
+        else root.setBackground(section == DISCOVER || section == SEARCH ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE6050506, 0xFA050506, 0xFF050506})
+                : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0007090E, 0x6607090E, 0xA607090E}));
+    }
+
     /** The clean-up button (Live TV only), and whether it changed what Live TV shows. */
     private View cleanIcon;
     boolean liveChanged;
@@ -368,8 +384,7 @@ final class PlayHub extends android.content.ContextWrapper {
         liveChanged = false;
         if (cleanIcon != null) cleanIcon.setVisibility(s == LIVE ? View.VISIBLE : View.GONE);
         // Movies on black, as Vesper's (the posters carry the colour); the rest over home's picture
-        if (embedded) root.setBackground(s == DISCOVER || s == SEARCH ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE6050506, 0xFA050506, 0xFF050506})
-                : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0007090E, 0x6607090E, 0xA607090E}));
+        paintBack();
         stack.clear();
         content.removeAllViews();
         int k = tabIndex(s);
@@ -522,8 +537,12 @@ final class PlayHub extends android.content.ContextWrapper {
             final List<Progress.Entry> going = Progress.all(app);
             main.post(() -> {
                 if (isDestroyed()) return;
-                if (!going.isEmpty()) continueRow(col, going);
                 int rows = 0;
+                // up top, as Nuvio and Vesper: one title large (its picture, logo, what it is, Play, More info)
+                final FrameLayout heroBox = new FrameLayout(this);
+                col.addView(heroBox, lp(-1, Ui.dp(HERO_H), -40, -36, -40, 18));
+                heroBox.setVisibility(View.GONE);
+                if (!going.isEmpty()) continueRow(col, going);
                 // the first catalog add-on (Cinemeta) as Vesper's rows: popular films, popular series, then the rest of it
                 List<Object[]> leadRows = new ArrayList<>(), more = new ArrayList<>();
                 Stremio.Addon lead = null;
@@ -539,6 +558,19 @@ final class PlayHub extends android.content.ContextWrapper {
                     int r = Integer.compare(rank(a.name), rank(b.name));
                     return r != 0 ? r : Integer.compare(kind(a.type), kind(b.type));
                 });
+                // with the Vesper account's TMDB key: Vesper's own rows, as its Home has them; the add-ons' after
+                boolean tmdb = Tmdb.on(app);
+                if (tmdb) {
+                    tmdbHero(heroBox);
+                    for (Tmdb.List_ r : Tmdb.ROWS) {
+                        tmdbRow(col, r);
+                        rows++;
+                    }
+                    if (!leadRows.isEmpty()) {
+                        more.addAll(0, leadRows);
+                        leadRows.clear();
+                    }
+                } else if (!leadRows.isEmpty()) movieHero(heroBox, (Stremio.Addon) leadRows.get(0)[0], (Stremio.Catalog) leadRows.get(0)[1]);
                 for (Object[] r : leadRows) {
                     if (rows++ >= ROWS_MAX) break;
                     Stremio.Catalog k = (Stremio.Catalog) r[1];
@@ -551,7 +583,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     col.addView(h, lp(-1, -2, 4, 18, 0, 14));
                 }
                 for (Object[] r : more) {
-                    if (rows++ >= ROWS_MAX * 2) break;
+                    if (rows++ >= ROWS_MAX * 3) break;
                     Stremio.Catalog k = (Stremio.Catalog) r[1];
                     row(col, (Stremio.Addon) r[0], k, null, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name);
                 }
@@ -560,6 +592,263 @@ final class PlayHub extends android.content.ContextWrapper {
             });
         });
         return sv;
+    }
+
+    private static final int HERO_H = 300;
+
+    /** The hero from TMDB's trending: the week's titles, each with its logo when TMDB has one. */
+    private void tmdbHero(final FrameLayout box) {
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            final List<Stremio.Preview> picks = new ArrayList<>();
+            try {
+                for (Stremio.Preview p : Tmdb.list(app, Tmdb.ROWS[0], 1)) {
+                    if (picks.size() >= 8) break;
+                    if (p.raw.optString("background", "").isEmpty()) continue;
+                    String logo = Tmdb.logo(app, p.id);
+                    try {
+                        if (!logo.isEmpty()) p.raw.put("logo", logo);
+                    } catch (org.json.JSONException ignored) {
+                    }
+                    picks.add(p);
+                }
+            } catch (IOException | RuntimeException e) {
+                return;
+            }
+            if (picks.isEmpty()) return;
+            main.post(() -> {
+                if (isDestroyed()) return;
+                box.setVisibility(View.VISIBLE);
+                final int[] at = {0};
+                fillHero(box, picks, 0);
+                box.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isDestroyed() || !box.isAttachedToWindow()) return;
+                        if (!box.hasFocus()) {
+                            at[0] = (at[0] + 1) % picks.size();
+                            fillHero(box, picks, at[0]);
+                        }
+                        box.postDelayed(this, 10_000);
+                    }
+                }, 10_000);
+            });
+        });
+    }
+
+    /** A row of Vesper's catalog, a page at a time as it's scrolled. */
+    private void tmdbRow(LinearLayout col, final Tmdb.List_ r) {
+        final LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        TextView t = Ui.text(this, 18, Ui.bold, INK);
+        t.setText(r.title);
+        block.addView(t, lp(-1, -2, 4, 0, 0, 8));
+        HorizontalScrollView hs = new Smooth.Horizontal(this);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        final LinearLayout strip = new LinearLayout(this);
+        strip.setClipChildren(false);
+        strip.setPadding(Ui.dp(4), Ui.dp(8), Ui.dp(40), Ui.dp(8));
+        TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
+        wait.setText(R.string.play_loading);
+        strip.addView(wait);
+        hs.addView(strip);
+        block.addView(hs);
+        col.addView(block, lp(-1, -2, 0, 0, 0, 22));
+        final Context app = getApplicationContext();
+        final int[] state = {0, 0}; // [pages read, 1 while loading / 2 at the end]
+        final Runnable[] more = new Runnable[1];
+        more[0] = () -> {
+            if (state[1] != 0 || state[0] >= 5) return;
+            state[1] = 1;
+            final int page = state[0] + 1;
+            net.execute(() -> {
+                List<Stremio.Preview> got;
+                try {
+                    got = Tmdb.list(app, r, page);
+                } catch (IOException | RuntimeException e) {
+                    got = new ArrayList<>();
+                }
+                final List<Stremio.Preview> items = got;
+                main.post(() -> {
+                    if (isDestroyed()) return;
+                    if (page == 1) strip.removeAllViews();
+                    if (items.isEmpty() && page == 1) {
+                        col.removeView(block);
+                        return;
+                    }
+                    for (Stremio.Preview p : items) {
+                        final int index = strip.getChildCount();
+                        View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
+                        card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
+                            if (has && index >= strip.getChildCount() - 4) more[0].run();
+                        }));
+                        strip.addView(card);
+                    }
+                    state[0] = page;
+                    state[1] = items.isEmpty() ? 2 : 0;
+                });
+            });
+        };
+        more[0].run();
+    }
+
+    /** What's done with a title once it has its IMDb id (no java.util.function before Android 7). */
+    interface Took {
+        void take(Stremio.Preview p);
+    }
+
+    /** A TMDB title as add-ons know it (its IMDb id), then {@code then} with it; a word when it has none. */
+    private void asImdb(final Stremio.Preview p, final Took then) {
+        if (!p.id.startsWith("tmdb:")) {
+            then.take(p);
+            return;
+        }
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            String id = null;
+            try {
+                id = Tmdb.imdb(app, p.id);
+            } catch (IOException | RuntimeException ignored) {
+            }
+            final String imdb = id;
+            main.post(() -> {
+                if (isDestroyed()) return;
+                if (imdb == null) {
+                    toast(getString(R.string.tmdb_no_imdb));
+                    return;
+                }
+                try {
+                    org.json.JSONObject o = new org.json.JSONObject(p.raw.toString()).put("id", imdb);
+                    then.take(new Stremio.Preview(o, p.type));
+                } catch (org.json.JSONException ignored) {
+                }
+            });
+        });
+    }
+
+    /** The title up top: the first row's first few, each a moment, Play and More info under it. */
+    private void movieHero(final FrameLayout box, final Stremio.Addon a, final Stremio.Catalog k) {
+        net.execute(() -> {
+            List<Stremio.Preview> got;
+            try {
+                got = Stremio.catalog(a, k, null, 0);
+            } catch (IOException | RuntimeException e) {
+                return;
+            }
+            final List<Stremio.Preview> picks = new ArrayList<>();
+            for (Stremio.Preview p : got) {
+                if (picks.size() >= 8) break;
+                if (!p.raw.optString("background", "").isEmpty()) picks.add(p);
+            }
+            if (picks.isEmpty()) return;
+            main.post(() -> {
+                if (isDestroyed()) return;
+                box.setVisibility(View.VISIBLE);
+                final int[] at = {0};
+                fillHero(box, picks, 0);
+                Runnable turn = new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isDestroyed() || !box.isAttachedToWindow()) return;
+                        if (!box.hasFocus()) {
+                            at[0] = (at[0] + 1) % picks.size();
+                            fillHero(box, picks, at[0]);
+                        }
+                        box.postDelayed(this, 10_000);
+                    }
+                };
+                box.postDelayed(turn, 10_000);
+            });
+        });
+    }
+
+    private void fillHero(FrameLayout box, final List<Stremio.Preview> picks, final int at) {
+        final Stremio.Preview p = picks.get(at);
+        boolean keep = box.hasFocus();
+        box.removeAllViews();
+        ImageView back = new ImageView(this);
+        back.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        box.addView(back, match());
+        art.into(back, p.raw.optString("background"), Ui.dp(960));
+        // the picture fades to black at the left and the bottom, where the words are
+        View left = new View(this);
+        left.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xF2050506, 0x99050506, 0x00050506}));
+        box.addView(left, match());
+        View bottom = new View(this);
+        bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0x00050506, 0xFF050506}));
+        box.addView(bottom, match());
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.BOTTOM);
+        col.setPadding(Ui.dp(44), Ui.dp(20), Ui.dp(40), Ui.dp(22));
+        String logo = p.raw.optString("logo", "");
+        if (!logo.isEmpty()) {
+            ImageView lg = new ImageView(this);
+            lg.setScaleType(ImageView.ScaleType.FIT_START);
+            lg.setAdjustViewBounds(true);
+            col.addView(lg, new LinearLayout.LayoutParams(Ui.dp(320), Ui.dp(86)));
+            art.into(lg, logo, Ui.dp(640));
+        } else {
+            TextView t = Ui.text(this, 30, Ui.heavy, INK);
+            t.setText(p.name);
+            col.addView(t);
+        }
+        // Movie · Genre · Year   IMDb 7.8
+        StringBuilder what = new StringBuilder(getString(p.type.equals("series") ? R.string.hero_series : R.string.hero_movie));
+        org.json.JSONArray gs = p.raw.optJSONArray("genres");
+        if (gs == null) gs = p.raw.optJSONArray("genre");
+        if (gs != null && gs.length() > 0) what.append("  ·  ").append(gs.optString(0));
+        if (!p.year.isEmpty()) what.append("  ·  ").append(p.year);
+        LinearLayout meta = new LinearLayout(this);
+        meta.setGravity(Gravity.CENTER_VERTICAL);
+        TextView w = Ui.text(this, 13, Ui.medium, SOFT);
+        w.setText(what);
+        meta.addView(w);
+        String imdb = p.raw.optString("imdbRating", "");
+        if (!imdb.isEmpty()) {
+            TextView r = Ui.text(this, 13, Ui.heavy, 0xFFF5C518);
+            r.setText("   IMDb " + imdb);
+            meta.addView(r);
+        }
+        col.addView(meta, lp(-2, -2, 0, 10, 0, 0));
+        String about = p.raw.optString("description", "");
+        if (!about.isEmpty()) {
+            TextView d = Ui.text(this, 12.5f, Ui.regular, 0xD9FFFFFF);
+            d.setMaxLines(3);
+            d.setEllipsize(TextUtils.TruncateAt.END);
+            d.setText(about);
+            col.addView(d, lp(Ui.dp(520), -2, 0, 8, 0, 0));
+        }
+        LinearLayout buttons = new LinearLayout(this);
+        TextView play = button("▶  " + getString(R.string.hero_play), true, () -> asImdb(p, q -> watch(q.type, q.id, q.name, q.poster)));
+        play.setTextSize(13);
+        play.setPadding(Ui.dp(22), Ui.dp(9), Ui.dp(22), Ui.dp(9));
+        buttons.addView(play);
+        TextView info = button("ⓘ  " + getString(R.string.hero_info), false, () -> details(p));
+        info.setTextSize(13);
+        info.setPadding(Ui.dp(20), Ui.dp(9), Ui.dp(20), Ui.dp(9));
+        buttons.addView(info);
+        col.addView(buttons, lp(-2, -2, 0, 14, 0, 0));
+        box.addView(col, match());
+        LinearLayout dots = new LinearLayout(this);
+        for (int i = 0; i < picks.size(); i++) {
+            View d = new View(this);
+            d.setBackground(pill(i == at ? 0xFFFFFFFF : 0x55FFFFFF, 2));
+            dots.addView(d, lp(Ui.dp(i == at ? 18 : 8), Ui.dp(3), 0, 0, 5, 0));
+        }
+        FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+        dl.setMargins(0, 0, Ui.dp(46), Ui.dp(26));
+        box.addView(dots, dl);
+        // Left and Right on the buttons' edges: the one before or after
+        info.setOnKeyListener((v, code, e) -> {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_RIGHT && picks.size() > 1) {
+                fillHero(box, picks, (at + 1) % picks.size());
+                return true;
+            }
+            return false;
+        });
+        if (keep) play.requestFocus();
     }
 
     /** Continue watching: what was left part way, newest first, each where it was. */
@@ -887,6 +1176,10 @@ final class PlayHub extends android.content.ContextWrapper {
     // ---- a title -----------------------------------------------------------------------------
 
     void details(Stremio.Preview p) {
+        if (p.id.startsWith("tmdb:")) {
+            asImdb(p, this::details);
+            return;
+        }
         // inside home the panel is a box under the tabs: a title's page opens full screen instead
         if (embedded) {
             watchedSince = true;
@@ -1524,6 +1817,8 @@ final class PlayHub extends android.content.ContextWrapper {
             try {
                 AccountSync.signIn(app, email, pass);
                 org.json.JSONObject data = AccountSync.fetch(app);
+                org.json.JSONObject keys = data != null ? data.optJSONObject("keys") : null;
+                if (keys != null) Tmdb.setKey(app, keys.optString("tmdb", ""));
                 copy = data != null ? VesperAccount.read(data) : new VesperAccount.Copy();
             } catch (IOException | RuntimeException e) {
                 err = PlayNet.clean(e.getMessage());
@@ -1582,6 +1877,7 @@ final class PlayHub extends android.content.ContextWrapper {
         if (!AccountSync.signedIn(this)) return;
         if (loud) working(getString(R.string.acct_syncing));
         final Context app = getApplicationContext();
+        final boolean hadKey = Tmdb.on(app);
         net.execute(() -> {
             VesperAccount.Result r = null;
             int up = 0;
@@ -1602,7 +1898,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     if (why != null) say(getString(R.string.play_vesper_failed, why), true);
                     else say(getString(R.string.acct_synced, got.addons + got.lists, sent), false);
                 }
-                if (got != null && got.addons + got.lists > 0) refreshSection();
+                if (got != null && got.addons + got.lists > 0 || !hadKey && Tmdb.on(app)) refreshSection();
             });
         });
     }

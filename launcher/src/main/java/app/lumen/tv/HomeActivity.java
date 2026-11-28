@@ -3193,6 +3193,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         List<String> all = java.util.Arrays.asList(Categories.ALL, HomeFeeds.LIVE, HomeFeeds.SPORTS, HomeFeeds.MOVIES);
         List<String> out = new ArrayList<>();
         for (String x : Prefs.of(this).getString(TAB_ORDER, "").split(",")) if (all.contains(x) && !out.contains(x)) out.add(x);
+        // an order saved before All apps could move hasn't it: All apps stays first there
+        if (!out.contains(Categories.ALL)) out.add(0, Categories.ALL);
         for (String x : all) if (!out.contains(x)) out.add(x);
         return out;
     }
@@ -3312,9 +3314,25 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 homeTabs.tab(allAppsAt()).requestFocus();
                 homeTabs.pickNow();
             }, true);
-            page.addView(panel.view(), frame(Ui.dp(WIDGET_ROW), Ui.dp(h), Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(gridY()), 0, 0));
         }
-        panel.view().setVisibility(View.VISIBLE);
+        // Movies and Sports take the whole screen, as apps of their own (owner, 2026-11-27), home's
+        // tabs docked over them; Live TV sits where the apps were, on home's page
+        boolean whole = section == PlayHub.DISCOVER || section == PlayHub.SPORTS;
+        fullPanel = whole;
+        View pv = panel.view();
+        if (pv.getParent() != null) ((ViewGroup) pv.getParent()).removeView(pv);
+        if (whole) {
+            home.addView(pv, Math.max(0, home.indexOfChild(homeTabBar)), new FrameLayout.LayoutParams(-1, -1));
+            page.setVisibility(View.INVISIBLE);
+            panel.setWhole(true);
+            if (status != null) status.setVisibility(View.INVISIBLE);
+        } else {
+            page.addView(pv, frame(Ui.dp(WIDGET_ROW), Ui.dp(h), Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(gridY()), 0, 0));
+            page.setVisibility(View.VISIBLE);
+            panel.setWhole(false);
+            if (status != null) status.setVisibility(View.VISIBLE);
+        }
+        pv.setVisibility(View.VISIBLE);
         // the side menu steps away while the content shows; Left at its edge brings it back
         if (!dock && side.indexOf(getCurrentFocus()) < 0) sideShown(false, true);
         for (Cell c : cells) c.setVisibility(View.INVISIBLE);
@@ -3330,6 +3348,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private void hidePanel() {
         if (panel == null) return;
         panel.view().setVisibility(View.GONE);
+        fullPanel = false;
+        page.setVisibility(View.VISIBLE);
+        if (status != null) status.setVisibility(View.VISIBLE);
         if (!dock) sideShown(true, true);
         for (Cell c : cells) c.setVisibility(View.VISIBLE);
         if (gridLabel != null && homeTab == null) gridLabel.setVisibility(View.VISIBLE);
@@ -3340,9 +3361,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         handler.postDelayed(dropPanel, Perf.light(this) ? 2_000 : 30_000);
     }
 
+    /** Movies or Sports on show, over the whole screen. */
+    private boolean fullPanel;
+
     private final Runnable dropPanel = () -> {
         if (panel == null || panelShown()) return;
-        page.removeView(panel.view());
+        if (panel.view().getParent() != null) ((ViewGroup) panel.view().getParent()).removeView(panel.view());
         panel.release();
         panel = null;
     };
@@ -3366,14 +3390,14 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private void enterPanel() {
         if (!panel.focusContent()) return;
         zone = TABS;
-        scrollTo(panelRise());
+        if (!fullPanel) scrollTo(panelRise());
     }
 
     /** From the content up to home's tabs, on the content's own tab: the page comes back down. */
     private void focusTabsFromPanel() {
         zone = TABS;
         homeTabs.tab(Math.max(0, homeTabIds.indexOf(homeTab))).requestFocus();
-        scrollTo(0);
+        if (!fullPanel) scrollTo(0);
     }
 
     /** The screen in Play a content tab opens fully. */
@@ -4905,7 +4929,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private void positionHomeTabs(float ty) {
         if (homeTabBar == null || dock) return;
         float rest = Ui.dpf(TABS_REST_Y - lift), dockY = Ui.dpf(TABS_DOCK_Y);
-        float raw = rest + ty;
+        // over Movies and Sports the tabs stay docked at the top, as an app's own
+        float raw = fullPanel && panelShown() ? dockY - 1 : rest + ty;
         float y = Math.max(dockY, raw);
         if (homeTabBar.getTranslationY() != y) homeTabBar.setTranslationY(y);
         float dockFrac = Ui.clamp((rest - raw) / Math.max(1f, rest - dockY), 0f, 1f);

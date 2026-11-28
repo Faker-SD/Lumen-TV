@@ -75,6 +75,16 @@ final class PlayNet {
         }
     }
 
+    /** The same, with request headers. */
+    static String text(String url, java.util.Map<String, String> headers, int max) throws IOException {
+        HttpURLConnection c = open(url, headers);
+        try (InputStream in = c.getInputStream()) {
+            return new String(read(in, max), StandardCharsets.UTF_8);
+        } finally {
+            c.disconnect();
+        }
+    }
+
     /** Saved to {@code to} (through a part file), up to {@code max} bytes. */
     static void save(String url, File to, long max) throws IOException {
         File part = new File(to.getPath() + ".part");

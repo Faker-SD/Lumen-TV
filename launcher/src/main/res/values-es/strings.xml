@@ -1474,4 +1474,25 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="tab_more">Opciones de All apps…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="hero_movie">Película</string>
+    <string name="hero_series">Serie</string>
+    <string name="hero_play">Ver</string>
+    <string name="hero_info">Más info</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="tmdb_cinemas">En cines ahora</string>
+    <string name="tmdb_new_episodes">Series con episodios nuevos</string>
+    <string name="tmdb_top_movies">Películas mejor valoradas</string>
+    <string name="tmdb_top_series">Series mejor valoradas</string>
+    <string name="tmdb_netflix">Películas de Netflix</string>
+    <string name="tmdb_netflix_series">Series de Netflix</string>
+    <string name="tmdb_disney">Películas de Disney+</string>
+    <string name="tmdb_max">Series de Max</string>
+    <string name="tmdb_prime">Películas de Prime Video</string>
+    <string name="tmdb_anime">Series de anime</string>
+    <string name="tmdb_family">Películas familiares</string>
+    <string name="tmdb_docs">Documentales</string>
+    <string name="tmdb_no_imdb">Este título aún no lo conocen los add-ons.</string>
 </resources>
