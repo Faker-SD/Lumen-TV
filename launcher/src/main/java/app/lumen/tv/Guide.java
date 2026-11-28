@@ -90,26 +90,61 @@ final class Guide {
     /** Readies the guides of every list: read from the TV, fetched again when old. Off the main thread. */
     static void ready(Context c) {
         for (M3u.Playlist p : M3u.lists(c)) {
+            // a guide that just failed isn't asked again each time Live TV opens: once an hour
+            Long bad;
+            synchronized (failedAt) {
+                bad = failedAt.get(p.id);
+            }
+            if (bad != null && System.currentTimeMillis() - bad < 3600_000L && !file(c, p.id).isFile()) continue;
+            boolean wait = bad != null && System.currentTimeMillis() - bad < 3600_000L;
             try {
-                ready(c, p, false);
+                if (!ready(c, p, false, wait)) continue;
+                synchronized (failedAt) {
+                    failedAt.remove(p.id);
+                }
             } catch (IOException | RuntimeException e) {
+                synchronized (failedAt) {
+                    failedAt.put(p.id, System.currentTimeMillis());
+                }
                 Trouble.note("GUIDE", "a guide couldn't be read: " + PlayNet.clean(e.getMessage()));
             }
         }
     }
 
+    private static final java.util.Map<String, Long> failedAt = new java.util.HashMap<>();
+
     /** {@code p}'s guide in memory; {@code again}: fetched now whatever its age. */
     static void ready(Context c, M3u.Playlist p, boolean again) throws IOException {
+        ready(c, p, again, false);
+    }
+
+    /** {@code wait}: not fetched now even when old (it failed a moment ago). False when the old copy was used because fetching failed. */
+    private static boolean ready(Context c, M3u.Playlist p, boolean again, boolean wait) throws IOException {
         String url = address(p);
-        if (url.isEmpty()) return;
+        if (url.isEmpty()) return true;
         File f = file(c, p.id);
         boolean fresh = f.isFile() && System.currentTimeMillis() - f.lastModified() < FRESH_MS;
-        if (!fresh || again) fetch(c, p, url, f);
+        boolean ok = true;
+        if ((!fresh && !wait) || again) {
+            try {
+                fetch(c, p, url, f);
+            } catch (IOException e) {
+                // the copy from before still shows what's on, while the new one won't come
+                if (again || !f.isFile()) throw e;
+                synchronized (failedAt) {
+                    failedAt.put(p.id, System.currentTimeMillis());
+                }
+                Trouble.note("GUIDE", "a guide couldn't be read: " + PlayNet.clean(e.getMessage()));
+                ok = false;
+            }
+        }
+        if (!f.isFile()) return ok;
         synchronized (loaded) {
-            if (loaded.contains(p.id + f.lastModified()) && !again) return;
+            if (loaded.contains(p.id + f.lastModified()) && !again) return ok;
             loaded.add(p.id + f.lastModified());
         }
         readFile(f);
+        return ok;
     }
 
     private static void readFile(File f) throws IOException {
@@ -150,7 +185,13 @@ final class Guide {
             String chan = null, title = null;
             long start = 0, stop = 0;
             boolean inTitle = false;
-            for (int ev = x.getEventType(); ev != XmlPullParser.END_DOCUMENT; ev = x.next()) {
+            int ev;
+            try {
+                ev = x.getEventType();
+            } catch (XmlPullParserException e) {
+                throw new IOException("not a guide (XMLTV)");
+            }
+            for (; ev != XmlPullParser.END_DOCUMENT; ) {
                 if (ev == XmlPullParser.START_TAG) {
                     String n = x.getName();
                     if ("programme".equals(n)) {
@@ -174,11 +215,19 @@ final class Guide {
                         chan = null;
                     }
                 }
+                // a guide cut off or broken partway (too long, a bad character, the server hung up):
+                // what was read up to there is kept rather than all of it lost
+                try {
+                    ev = x.next();
+                } catch (XmlPullParserException | IOException e) {
+                    if (kept == 0) throw new IOException(e instanceof XmlPullParserException ? "not a guide (XMLTV)" : "the guide stopped coming");
+                    break;
+                }
             }
-        } catch (XmlPullParserException e) {
+        } catch (IOException e) {
             //noinspection ResultOfMethodCallIgnored
             part.delete();
-            throw new IOException("not a guide (XMLTV)");
+            throw e;
         } finally {
             con.disconnect();
         }

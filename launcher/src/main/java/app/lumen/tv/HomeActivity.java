@@ -1182,8 +1182,13 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         });
         tabCog.setVisibility(View.GONE);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(Ui.dp(32), Ui.dp(32));
-        gl.leftMargin = Ui.dp(8);
+        gl.leftMargin = Ui.dp(2);
+        gl.rightMargin = Ui.dp(4);
         tabRow.addView(tabCog, gl);
+        // inside the tabs' own capsule: the row draws it round the tabs and the cog
+        android.graphics.drawable.Drawable cap = homeTabs.getBackground();
+        homeTabs.setBackground(null);
+        tabRow.setBackground(cap);
         homeTabBar.addView(tabRow, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
         homeTabBar.setVisibility(View.GONE);
         homeTabBar.setTranslationY(Ui.dpf(TABS_REST_Y));
@@ -5591,6 +5596,21 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         keyAt = SystemClock.uptimeMillis();
         lastKeyAt = keyAt;
         backdrop.keyed(keyAt);
+        // Settings' cog, at the end of the tabs: Left back to the last tab, Down as from a tab, OK opens Settings
+        if (tabCog != null && getCurrentFocus() == tabCog) {
+            int c = e.getKeyCode();
+            if (c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_DOWN || c == KeyEvent.KEYCODE_DPAD_RIGHT || c == KeyEvent.KEYCODE_DPAD_UP) {
+                if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                    if (c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_DOWN) {
+                        int k = homeTabIds.indexOf(homeTab);
+                        View t = homeTabs.tab(c == KeyEvent.KEYCODE_DPAD_LEFT || k < 0 ? homeTabs.size() - 1 : k);
+                        if (t != null) t.requestFocus();
+                        if (c == KeyEvent.KEYCODE_DPAD_DOWN && panelShown()) enterPanel();
+                    } else bounce(false);
+                }
+                return true;
+            }
+        }
         if (e.getAction() == KeyEvent.ACTION_DOWN && Pad.isArrow(e.getKeyCode())) {
             Trouble.arrow(keyAt);
             // Light mode off: once the arrows stop, how their frames went is looked at
@@ -6012,6 +6032,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                     else if (!held) enterSide();
                 } else if (code == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     if (k < homeTabs.size() - 1) homeTabs.tab(k + 1).requestFocus();
+                    else if (tabCog != null && tabCog.getVisibility() == View.VISIBLE) tabCog.requestFocus();
                     else if (!held) bounce(false);
                 } else if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
                     // a tab picked a moment ago: its apps come in now, focus on them where it came up from
