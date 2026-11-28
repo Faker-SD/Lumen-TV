@@ -584,40 +584,42 @@ public class PlayVideo extends Activity {
 
     private void buildButtons() {
         buttons.removeAllViews();
-        button(player != null && !player.getPlayWhenReady() ? "▶" : "❚❚", getString(R.string.pc_play), () -> {
+        button(player != null && !player.getPlayWhenReady() ? R.drawable.mi_play_arrow : R.drawable.mi_pause, getString(R.string.pc_play), () -> {
             player.setPlayWhenReady(!player.getPlayWhenReady());
             buildButtons();
             buttons.getChildAt(0).requestFocus();
         });
-        if (nextUp != null) button("⏭", getString(R.string.pc_next), this::playNext);
-        button("⟲10", getString(R.string.pc_back10), () -> player.seekTo(Math.max(0, player.getCurrentPosition() - SKIP_MS)));
-        button("10⟳", getString(R.string.pc_fwd10), () -> player.seekTo(player.getCurrentPosition() + SKIP_MS));
-        button("CC", getString(R.string.pc_subs), this::chooseSubs);
-        button("♪", getString(R.string.pc_audio), this::chooseAudio);
-        button(speed == 1f ? "1×" : String.format(Locale.ROOT, "%.2g×", speed), getString(R.string.pc_speed), this::chooseSpeed);
-        button("⛶", getString(R.string.pc_aspect), () -> {
+        if (nextUp != null) button(R.drawable.mi_skip_next, getString(R.string.pc_next), this::playNext);
+        button(R.drawable.mi_replay_10, getString(R.string.pc_back10), () -> player.seekTo(Math.max(0, player.getCurrentPosition() - SKIP_MS)));
+        button(R.drawable.mi_forward_10, getString(R.string.pc_fwd10), () -> player.seekTo(player.getCurrentPosition() + SKIP_MS));
+        button(R.drawable.mi_closed_caption, getString(R.string.pc_subs), this::chooseSubs);
+        button(R.drawable.mi_audiotrack, getString(R.string.pc_audio), this::chooseAudio);
+        button(R.drawable.mi_speed, speed == 1f ? getString(R.string.pc_speed) : getString(R.string.pc_speed) + "  " + String.format(Locale.ROOT, "%sx", speed), this::chooseSpeed);
+        button(R.drawable.mi_aspect_ratio, getString(R.string.pc_aspect), () -> {
             aspect = (aspect + 1) % 3;
             fitPicture();
             Toast.makeText(this, getString(aspect == 0 ? R.string.pc_fit : aspect == 1 ? R.string.pc_fill : R.string.pc_stretch), Toast.LENGTH_SHORT).show();
         });
-        if (queue.size() > 1) button("☰", getString(R.string.pc_sources), this::chooseSource);
+        if (queue.size() > 1) button(R.drawable.mi_video_library, getString(R.string.pc_sources), this::chooseSource);
     }
 
-    /** A round button with its sign, and its name under it while in focus. */
-    private void button(String sign, String name, Runnable click) {
+    /** A plain icon, as Nuvio's and Vesper's: white, a soft circle behind it in focus, its name under it then. */
+    private void button(int icon, String name, Runnable click) {
         final LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.VERTICAL);
         b.setGravity(Gravity.CENTER_HORIZONTAL);
-        final TextView t = Ui.text(this, sign.length() > 2 ? 12 : 16, Ui.heavy, 0xFFFFFFFF);
-        t.setGravity(Gravity.CENTER);
-        t.setText(sign);
-        t.setBackground(circle(0x33FFFFFF));
-        b.addView(t, new LinearLayout.LayoutParams(Ui.dp(46), Ui.dp(46)));
-        final TextView n = Ui.text(this, 10.5f, Ui.semibold, 0xCCFFFFFF);
+        final ImageView t = new ImageView(this);
+        t.setImageResource(icon);
+        t.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        t.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
+        t.setColorFilter(0xE6FFFFFF);
+        b.addView(t, new LinearLayout.LayoutParams(Ui.dp(38), Ui.dp(38)));
+        final TextView n = Ui.text(this, 10, Ui.semibold, 0xCCFFFFFF);
         n.setText(name);
+        n.setSingleLine(true);
         n.setVisibility(View.INVISIBLE);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nl.topMargin = Ui.dp(5);
+        nl.topMargin = Ui.dp(3);
         b.addView(n, nl);
         b.setFocusable(true);
         b.setClickable(true);
@@ -626,12 +628,11 @@ public class PlayVideo extends Activity {
             click.run();
         });
         b.setOnFocusChangeListener((v, has) -> {
-            t.setBackground(circle(has ? 0xFFFFFFFF : 0x33FFFFFF));
-            t.setTextColor(has ? 0xFF111111 : 0xFFFFFFFF);
+            t.setBackground(has ? circle(0xFFFFFFFF) : null);
+            t.setColorFilter(has ? 0xFF111111 : 0xE6FFFFFF);
             n.setVisibility(has ? View.VISIBLE : View.INVISIBLE);
         });
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        l.rightMargin = Ui.dp(14);
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(64), ViewGroup.LayoutParams.WRAP_CONTENT);
         buttons.addView(b, l);
     }
 

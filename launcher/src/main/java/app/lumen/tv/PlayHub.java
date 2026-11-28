@@ -728,6 +728,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 col.addView(heroBox, lp(-1, Ui.dp(heroH()), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 14));
                 heroBox.setVisibility(View.GONE);
                 if (!going.isEmpty()) continueRow(col, going);
+                // where the spotlight's picture ends: at the first catalog row (Popular movies)
+                topEnd = going.isEmpty() ? heroBox : col.getChildAt(col.getChildCount() - 1);
                 // the first catalog add-on (Cinemeta) as Vesper's rows: popular films, popular series, then the rest of it
                 List<Object[]> leadRows = new ArrayList<>(), more = new ArrayList<>();
                 Stremio.Addon lead = null;
@@ -786,22 +788,39 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         // full screen, as Nuvio: the spotlight's picture fills the whole screen behind the rows,
         // darker towards the bottom and the left where the words are, so no part of it is bare black
+        // the picture runs edge to edge from the top down to where Popular movies starts (owner,
+        // 2026-11-28), fading into the black there, and scrolls with the page
         FrameLayout page = new FrameLayout(this);
+        final FrameLayout layer = new FrameLayout(this);
         screenBack = new ImageView(this);
         screenBack.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        page.addView(screenBack, match());
+        layer.addView(screenBack, match());
         View down = new View(this);
-        down.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0x1A050506, 0xB3050506, 0xEB050506}));
-        page.addView(down, match());
+        down.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0x00050506, 0x66050506, 0xFF050506}));
+        layer.addView(down, match());
         View side = new View(this);
         side.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xB3050506, 0x4D050506, 0x00050506}));
-        page.addView(side, match());
+        layer.addView(side, match());
+        page.addView(layer, new FrameLayout.LayoutParams(-1, 0, Gravity.TOP));
         page.addView(sv, match());
+        final LinearLayout c = col;
+        c.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            View end = topEnd;
+            int h = end == null || end.getParent() != c ? 0 : end.getVisibility() == View.GONE ? 0 : end.getBottom();
+            if (end == topEnd && end != null && end.getVisibility() == View.GONE) h = 0;
+            FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) layer.getLayoutParams();
+            if (l.height != h) {
+                l.height = h;
+                layer.setLayoutParams(l);
+            }
+        });
+        sv.getViewTreeObserver().addOnScrollChangedListener(() -> layer.setTranslationY(-sv.getScrollY()));
         return page;
     }
 
     /** Movies full screen: the spotlight's picture, behind the whole page. */
     private ImageView screenBack;
+    private View topEnd;
 
     // ---- Movies' rows: your order, and the ones you hid (OK held on a poster) ----------------------
 
