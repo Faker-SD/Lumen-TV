@@ -360,8 +360,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             Trouble.exits(getApplicationContext());
             // something went wrong since the last look (closed by Android, a crash): offered to send
             final int now = Trouble.count(getApplicationContext());
-            if (now > Prefs.device(this).getInt("trouble_offered", 0)) handler.postDelayed(() -> offerReport(now), 4_000);
-            else Prefs.device(this).edit().putInt("trouble_offered", now).apply();
+            // no "send the report" question (owner, 2026-11-28): it stays in Settings → Problem reports
+            Prefs.device(this).edit().putInt("trouble_offered", now).apply();
         });
         IntentFilter pf = new IntentFilter();
         pf.addAction(Intent.ACTION_PACKAGE_ADDED);
@@ -378,6 +378,14 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         handler.postDelayed(this::openFirstTab, 600);
         // the side menu away once home has settled, whatever took focus first (owner, 2026-11-28)
         handler.postDelayed(this::sideAway, 1_500);
+        Stremio.pageDir = getCacheDir();
+        // today's games asked early, so Sports opens with them ready
+        worker.execute(() -> {
+            try {
+                Sports.day(0);
+            } catch (RuntimeException ignored) {
+            }
+        });
         handler.postDelayed(this::sideAway, 4_000);
     }
 
@@ -1152,8 +1160,31 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
 
         });
-        homeTabs.setVisibility(View.GONE);
-        homeTabBar.addView(homeTabs, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
+        tabsVisible(View.GONE);
+        // the tabs, then Settings beside the last: a cog that's not a tab, so it never moves (owner, 2026-11-28)
+        LinearLayout tabRow = new LinearLayout(this);
+        tabRow.setGravity(Gravity.CENTER_VERTICAL);
+        tabRow.setClipChildren(false);
+        tabRow.setClipToPadding(false);
+        tabRow.addView(homeTabs, new LinearLayout.LayoutParams(WRAP, WRAP));
+        tabCog = new ImageView(this);
+        tabCog.setImageResource(R.drawable.mi_settings);
+        tabCog.setColorFilter(0xE6FFFFFF);
+        tabCog.setPadding(Ui.dp(7), Ui.dp(7), Ui.dp(7), Ui.dp(7));
+        tabCog.setBackground(cogBack(0x33FFFFFF));
+        tabCog.setFocusable(true);
+        tabCog.setClickable(true);
+        tabCog.setContentDescription(getString(R.string.sp_settings));
+        tabCog.setOnClickListener(v -> openSettings(null));
+        tabCog.setOnFocusChangeListener((v, has) -> {
+            tabCog.setBackground(cogBack(has ? 0xFFFFFFFF : 0x33FFFFFF));
+            tabCog.setColorFilter(has ? 0xFF111111 : 0xE6FFFFFF);
+        });
+        tabCog.setVisibility(View.GONE);
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(Ui.dp(32), Ui.dp(32));
+        gl.leftMargin = Ui.dp(8);
+        tabRow.addView(tabCog, gl);
+        homeTabBar.addView(tabRow, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER_HORIZONTAL | Gravity.TOP));
         homeTabBar.setVisibility(View.GONE);
         homeTabBar.setTranslationY(Ui.dpf(TABS_REST_Y));
         home.addView(homeTabBar, frame(Ui.dp(WIDGET_ROW), WRAP, Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), 0, 0, 0));
@@ -2216,7 +2247,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         }
         feather();
         if (dock) {
-            homeTabs.setVisibility(View.GONE);
+            tabsVisible(View.GONE);
             if (homeTabBar != null) homeTabBar.setVisibility(View.GONE);
         }
         layoutWidgets(false);
@@ -3253,6 +3284,21 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (f != null && side.indexOf(f) >= 0) return;
         sideIn = true;
         sideShown(false, true);
+    }
+
+    private ImageView tabCog;
+
+    private static android.graphics.drawable.GradientDrawable cogBack(int color) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        g.setColor(color);
+        return g;
+    }
+
+    /** Home's tabs shown or not, and Settings' cog beside them with them. */
+    private void tabsVisible(int v) {
+        homeTabs.setVisibility(v);
+        if (tabCog != null) tabCog.setVisibility(v);
     }
 
     /** One of home's tabs by its id (Movies, Sports, Live TV, All apps), as if picked. */
@@ -7352,7 +7398,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private AllApps.Tab refreshHomeTabs() {
         List<AllApps.Tab> list = dock ? java.util.Collections.<AllApps.Tab>emptyList() : homeTabList();
         if (list.size() < 2) {
-            homeTabs.setVisibility(View.GONE);
+            tabsVisible(View.GONE);
             if (homeTabBar != null) homeTabBar.setVisibility(View.GONE);
             homeTabIds.clear();
             homeTab = null;
@@ -7379,7 +7425,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             homeTabs.choose(at, false);
             if (had) homeTabs.tab(at).requestFocus();
         }
-        homeTabs.setVisibility(View.VISIBLE);
+        tabsVisible(View.VISIBLE);
         if (homeTabBar != null) homeTabBar.setVisibility(View.VISIBLE);
         positionHomeTabs(scrollY + giveY);
         return homeTab.equals(Categories.ALL) ? null : list.get(at);
@@ -8069,6 +8115,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private void closeSettings() {
         if (!settings.isOpen()) return;
         unlockedUntil = 0;
+        if (panel != null) panel.forget();
         handler.removeCallbacks(hideHome);
         settings.close();
         for (View v : behindCc()) v.setVisibility(View.VISIBLE);

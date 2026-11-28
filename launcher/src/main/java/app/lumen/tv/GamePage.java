@@ -328,20 +328,21 @@ final class GamePage {
         LinearLayout chips = new LinearLayout(hub);
         chips.setGravity(Gravity.CENTER_VERTICAL);
         final M3u.Channel best = f.versions.values().iterator().next();
+        // as Vesper's: Preview first, then Watch
+        TextView look = hub.button("◱  " + hub.getString(R.string.game_preview), false, () -> preview(best, order));
+        look.setTextSize(11);
+        look.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
+        ((LinearLayout.LayoutParams) look.getLayoutParams()).rightMargin = Ui.dp(8);
+        look.setTag(list.getChildCount() == 0 ? "first" : null);
+        chips.addView(look);
         TextView watch = hub.button("▶  " + hub.getString(R.string.game_watch), true, () -> {
             stopPreview();
             PlayHub.playOptions(hub.act, PlayHub.channelItems(hub.getApplicationContext(), order), Math.max(0, order.indexOf(best)));
         });
         watch.setTextSize(11);
         watch.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
-        ((LinearLayout.LayoutParams) watch.getLayoutParams()).rightMargin = Ui.dp(8);
-        watch.setTag(list.getChildCount() == 0 ? "first" : null);
+        ((LinearLayout.LayoutParams) watch.getLayoutParams()).rightMargin = Ui.dp(12);
         chips.addView(watch);
-        TextView look = hub.button("◱  " + hub.getString(R.string.game_preview), false, () -> preview(best, order));
-        look.setTextSize(11);
-        look.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
-        ((LinearLayout.LayoutParams) look.getLayoutParams()).rightMargin = Ui.dp(12);
-        chips.addView(look);
         // each quality on its own: straight to full screen
         if (f.versions.size() > 1) {
             for (Map.Entry<String, M3u.Channel> v : f.versions.entrySet()) {

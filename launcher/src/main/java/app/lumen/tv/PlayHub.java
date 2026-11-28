@@ -11,6 +11,7 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
@@ -430,7 +431,38 @@ final class PlayHub extends android.content.ContextWrapper {
     void showSection(int s) {
         boolean stale = s == DISCOVER && watchedSince;
         if (stale) watchedSince = false;
-        if (s != section || !stack.isEmpty() || stale) show(s);
+        if (s == section && stack.isEmpty() && !stale) return;
+        // a tab seen a moment ago: its page as it was, at once (moving between tabs stays smooth)
+        Object[] k = kept.get(s);
+        if (!stale && k != null && SystemClock.uptimeMillis() - (Long) k[0] < KEEP_PAGE_MS) {
+            restore(s, (View) k[1]);
+            return;
+        }
+        show(s);
+    }
+
+    /** Movies', Live TV's and Sports' pages, kept a few minutes for coming back to. */
+    private final android.util.SparseArray<Object[]> kept = new android.util.SparseArray<>();
+    private static final long KEEP_PAGE_MS = 5 * 60_000L;
+
+    /** Pages kept are built again next time (Settings changed how they look, say). */
+    void forget() {
+        kept.clear();
+    }
+
+    private void restore(int s, View page) {
+        section = s;
+        liveChanged = false;
+        if (cleanIcon != null) cleanIcon.setVisibility(s == LIVE ? View.VISIBLE : View.GONE);
+        icons();
+        paintBack();
+        stack.clear();
+        inset();
+        content.removeAllViews();
+        int k = tabIndex(s);
+        if (k >= 0 && strip != null) strip.choose(k, true);
+        if (page.getParent() instanceof ViewGroup) ((ViewGroup) page.getParent()).removeView(page);
+        content.addView(page, match());
     }
 
     /** Down from home's tabs: into the content, its first thing in focus. */
@@ -577,6 +609,7 @@ final class PlayHub extends android.content.ContextWrapper {
         if (k >= 0 && strip != null) strip.choose(k, true);
         View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? new LivePage(this).view() : s == SPORTS ? new SportsPage(this).view() : addons();
         content.addView(page, match());
+        if (s == DISCOVER || s == LIVE || s == SPORTS) kept.put(s, new Object[]{SystemClock.uptimeMillis(), page});
     }
 
     // ---- Watch: the first source that plays ---------------------------------------------------
@@ -960,7 +993,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
                 final int[] at = {0};
                 fillHero(box, picks, 0);
-                box.postDelayed(new Runnable() {
+                final Runnable turn = new Runnable() {
                     @Override
                     public void run() {
                         if (isDestroyed() || !box.isAttachedToWindow()) return;
@@ -970,7 +1003,21 @@ final class PlayHub extends android.content.ContextWrapper {
                         }
                         box.postDelayed(this, 10_000);
                     }
-                }, 10_000);
+                };
+                box.postDelayed(turn, 10_000);
+                // the page kept and shown again: the spotlight turns again
+                box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    @Override
+                    public void onViewAttachedToWindow(View v) {
+                        box.removeCallbacks(turn);
+                        box.postDelayed(turn, 10_000);
+                    }
+
+                    @Override
+                    public void onViewDetachedFromWindow(View v) {
+                        box.removeCallbacks(turn);
+                    }
+                });
             });
         });
     }

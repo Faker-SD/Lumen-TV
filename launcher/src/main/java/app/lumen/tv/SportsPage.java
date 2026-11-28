@@ -866,6 +866,19 @@ final class SportsPage {
         fillHero();
         heroBox.removeCallbacks(turn);
         heroBox.postDelayed(turn, 9_000);
+        final View box = heroBox;
+        box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                box.removeCallbacks(turn);
+                if (box == heroBox) box.postDelayed(turn, 9_000);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                box.removeCallbacks(turn);
+            }
+        });
     }
 
     private void fillHero() {

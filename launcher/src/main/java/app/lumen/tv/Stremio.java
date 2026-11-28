@@ -421,9 +421,16 @@ final class Stremio {
 
     // ---- asking add-ons ----------------------------------------------------------------------
 
+    /** Catalog pages kept a while (a search never): Movies opens and comes back at once. */
+    private static final java.util.Map<String, Object[]> pages = new java.util.HashMap<>();
+    private static final long PAGE_MS = 20 * 60_000L, DISK_MS = 6 * 3600_000L;
+    /** Where pages are kept between runs; set by Play. */
+    static volatile java.io.File pageDir;
+
     static List<Preview> catalog(Addon a, Catalog k, String search, int skip) throws IOException {
         String ex = extra("search", search, "skip", skip > 0 ? String.valueOf(skip) : null);
-        JSONObject o = json(route(a.base(), "catalog", k.type, k.id, ex));
+        String url = route(a.base(), "catalog", k.type, k.id, ex);
+        JSONObject o = search != null ? json(url) : page(url);
         List<Preview> out = new ArrayList<>();
         JSONArray metas = o.optJSONArray("metas");
         for (int i = 0; metas != null && i < metas.length(); i++) {
@@ -468,6 +475,49 @@ final class Stremio {
             if (!x.url.isEmpty() || !x.infoHash.isEmpty() || !x.externalUrl.isEmpty() || !x.ytId.isEmpty()) out.add(x);
         }
         return out;
+    }
+
+    private static JSONObject page(String url) throws IOException {
+        long now = System.currentTimeMillis();
+        synchronized (pages) {
+            Object[] kept = pages.get(url);
+            if (kept != null && now - (Long) kept[0] < PAGE_MS) return (JSONObject) kept[1];
+        }
+        java.io.File dir = pageDir, f = dir == null ? null : new java.io.File(dir, "cat-" + Integer.toHexString(url.hashCode()) + ".json");
+        JSONObject o = null;
+        if (f != null && f.isFile() && now - f.lastModified() < DISK_MS) {
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                o = new JSONObject(new String(PlayNet.read(in, MAX_JSON), "UTF-8"));
+                // read from the last run: shown now, asked again in the background for next time
+                final java.io.File ff = f;
+                if (now - f.lastModified() > PAGE_MS) new Thread(() -> fresh(url, ff), "catalog").start();
+            } catch (IOException | JSONException | RuntimeException e) {
+                o = null;
+            }
+        }
+        if (o == null) o = fresh(url, f);
+        if (o == null) throw new PlayNet.Failed("no answer", 0);
+        synchronized (pages) {
+            if (pages.size() > 80) pages.clear();
+            pages.put(url, new Object[]{now, o});
+        }
+        return o;
+    }
+
+    private static JSONObject fresh(String url, java.io.File f) {
+        try {
+            String t = PlayNet.text(url, MAX_JSON);
+            JSONObject o = new JSONObject(t);
+            if (f != null) {
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+                    out.write(t.getBytes("UTF-8"));
+                } catch (IOException ignored) {
+                }
+            }
+            return o;
+        } catch (IOException | JSONException e) {
+            return null;
+        }
     }
 
     private static JSONObject json(String url) throws IOException {
