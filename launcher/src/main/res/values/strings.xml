@@ -1603,4 +1603,8 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_trying_way">Trying another way to ask the server (%1$d)…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_feed_dead">Not working</string>
+    <string name="game_next_feed">That one showed nothing: trying the next feed…</string>
 </resources>

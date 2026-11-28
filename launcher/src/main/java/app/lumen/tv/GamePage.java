@@ -425,7 +425,10 @@ final class GamePage {
                 public void onPlaybackStateChanged(int st) {
                     if (pv != p) return;
                     boolean ready = st == androidx.media3.common.Player.STATE_READY;
-                    if (ready) blank.setVisibility(View.GONE);
+                    if (ready) {
+                        blank.setVisibility(View.GONE);
+                        PlayVideo.wayWorked(hub);
+                    }
                     spin.setVisibility(ready ? View.GONE : View.VISIBLE);
                     state.setVisibility(ready ? View.GONE : View.VISIBLE);
                 }
@@ -437,8 +440,9 @@ final class GamePage {
                     state.setVisibility(View.VISIBLE);
                     // no picture: why, as Vesper says it (the account's connections all in use, most often)
                     String why = Why.words(hub, e);
-                    // the next way to ask (other ending, another player's name), a few times
-                    if (flipped < PlayVideo.LIVE_WAYS - 1) {
+                    // the next way to ask (other ending, another player's name), while no way has worked yet
+                    // and the server refused rather than said the channel is gone
+                    if (flipped < PlayVideo.LIVE_WAYS - 1 && PlayVideo.wayWorth(hub, e)) {
                         flipped++;
                         PlayVideo.nextLiveWay(hub, it.url);
                         M3u.Channel again = previewing;
@@ -447,7 +451,8 @@ final class GamePage {
                         state.setText(hub.getString(R.string.game_trying_way, flipped + 1));
                         return;
                     }
-                    state.setText(why != null ? why : hub.getString(R.string.game_preview_failed));
+                    // this feed is dead: marked, and the next one tried by itself
+                    deadFeed(previewing, order, why);
                 }
             });
             p.setMediaSource(PlayVideo.source(app, it));
@@ -455,7 +460,11 @@ final class GamePage {
             p.setPlayWhenReady(true);
             // no picture after a while: the other ending, once
             box.postDelayed(() -> {
-                if (pv != p || flipped >= PlayVideo.LIVE_WAYS - 1 || p.getPlaybackState() == androidx.media3.common.Player.STATE_READY) return;
+                if (pv != p || p.getPlaybackState() == androidx.media3.common.Player.STATE_READY) return;
+                if (flipped >= PlayVideo.LIVE_WAYS - 1 || PlayVideo.wayKnown(hub)) {
+                    deadFeed(previewing, order, null);
+                    return;
+                }
                 {
                     flipped++;
                     PlayVideo.nextLiveWay(hub, it.url);
@@ -489,6 +498,31 @@ final class GamePage {
         PlayHub.playOptions(hub.act, items, at);
     }
 
+    /** Feeds that showed nothing here, and how many were skipped by themselves. */
+    private final java.util.Set<M3u.Channel> dead = new java.util.HashSet<>();
+    private int hops;
+
+    /** {@code ch} plays nothing: its button says so, and the next feed not known dead previews (three at most). */
+    private void deadFeed(M3u.Channel ch, List<M3u.Channel> order, String why) {
+        if (ch == null) return;
+        dead.add(ch);
+        TextView b = looks.get(ch);
+        if (b != null) {
+            b.setText("✕  " + hub.getString(R.string.game_feed_dead));
+            b.setAlpha(0.6f);
+        }
+        stopPreview();
+        state.setText(why != null ? why : hub.getString(R.string.game_preview_failed));
+        if (hops >= 3) return;
+        for (M3u.Channel next : order) {
+            if (dead.contains(next) || !looks.containsKey(next)) continue;
+            hops++;
+            preview(next, order);
+            state.setText(hub.getString(R.string.game_next_feed));
+            return;
+        }
+    }
+
     /** The other ending tried already on this page. */
     private int flipped;
 
@@ -517,6 +551,6 @@ final class GamePage {
 
     private void paintLooks() {
         for (java.util.Map.Entry<M3u.Channel, TextView> e : looks.entrySet())
-            e.getValue().setText(e.getKey() == previewing ? "■  " + hub.getString(R.string.game_stop_preview) : "◱  " + hub.getString(R.string.game_preview));
+            if (!dead.contains(e.getKey())) e.getValue().setText(e.getKey() == previewing ? "■  " + hub.getString(R.string.game_stop_preview) : "◱  " + hub.getString(R.string.game_preview));
     }
 }

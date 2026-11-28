@@ -371,6 +371,22 @@ public class PlayVideo extends Activity {
         return LIVE_AGENTS[liveAgent % LIVE_AGENTS.length];
     }
 
+    /** A way of asking (ending, name) has shown a picture on this server: failures now are the channel's own. */
+    static boolean wayKnown(Context c) {
+        return Prefs.of(c).getBoolean("live_way_ok", false);
+    }
+
+    static void wayWorked(Context c) {
+        if (!wayKnown(c)) Prefs.of(c).edit().putBoolean("live_way_ok", true).apply();
+    }
+
+    /** Worth asking another way: no way has worked yet, and the server didn't say the channel is gone or broken. */
+    static boolean wayWorth(Context c, PlaybackException e) {
+        if (wayKnown(c)) return false;
+        int code = Why.code(e);
+        return !(code == 404 || code == 410 || code >= 500);
+    }
+
     static void loadAgent(Context c) {
         if (agentLoaded) return;
         agentLoaded = true;
@@ -439,6 +455,7 @@ public class PlayVideo extends Activity {
                         player.seekTo(watching.pos);
                     }
                     started = true;
+                    if (item().live) wayWorked(PlayVideo.this);
                     status.setText("");
                     main.removeCallbacks(hideBar);
                     main.postDelayed(hideBar, BAR_MS);
@@ -461,7 +478,7 @@ public class PlayVideo extends Activity {
                 // the reason in plain words, kept for the screen (Vesper's: too many connections, refused…)
                 lastWhy = Why.words(PlayVideo.this, e);
                 // never started: the next way to ask (the other ending, another player's name)
-                if (item().live && !started && extFlips < LIVE_WAYS - 1) {
+                if (item().live && !started && extFlips < LIVE_WAYS - 1 && wayWorth(PlayVideo.this, e)) {
                     extFlips++;
                     nextLiveWay(PlayVideo.this, item().url);
                     open(false);
@@ -607,7 +624,7 @@ public class PlayVideo extends Activity {
             movedAt = now;
         }
         // a source still not showing anything after its time: as if it failed
-        if (item().live && !started && extFlips < LIVE_WAYS - 1 && now - openedAt > LIVE_START_MS) {
+        if (item().live && !started && extFlips < LIVE_WAYS - 1 && !wayKnown(this) && now - openedAt > LIVE_START_MS) {
             extFlips++;
             nextLiveWay(this, item().url);
             openedAt = now;

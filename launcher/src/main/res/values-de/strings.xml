@@ -1603,4 +1603,8 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_trying_way">Andere Anfrageart wird probiert (%1$d)…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_feed_dead">Geht nicht</string>
+    <string name="game_next_feed">Kein Bild: nächste Quelle wird probiert…</string>
 </resources>
