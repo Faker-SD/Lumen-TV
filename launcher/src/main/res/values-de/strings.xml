@@ -1587,4 +1587,14 @@
     <string name="report_offer_body">Bericht senden? Code mit dem Handy scannen und Open a GitHub issue tippen. Nichts wird von selbst gesendet.</string>
     <string name="report_offer_send">Bericht senden</string>
     <string name="report_offer_later">Nicht jetzt</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="why_limit">Zu viele offene Verbindungen auf diesem Konto (Fehler %1$d). Auf einem anderen Gerät stoppen, eine Minute warten, erneut versuchen.</string>
+    <string name="why_refused">Der Server hat diesen Sender abgewiesen (Fehler %1$d). Läuft er auf einem anderen Gerät, ist evtl. das Verbindungslimit erreicht: eine Minute warten.</string>
+    <string name="why_login">Der Server hat das Konto für diesen Sender nicht angenommen (Fehler %1$d). Benutzer und Passwort prüfen.</string>
+    <string name="why_gone">Dieser Sender ist nicht mehr auf dem Server (Fehler %1$d).</string>
+    <string name="why_too_many_tries">Der Server begrenzt Anfragen nach zu vielen Versuchen (Fehler %1$d). Ein paar Minuten warten.</string>
+    <string name="why_down">Der Server des Anbieters antwortet gerade nicht richtig (Fehler %1$d). Später erneut versuchen.</string>
+    <string name="why_other">Der Server hat diesen Sender nicht abgespielt (Fehler %1$d).</string>
+    <string name="why_unreachable">Lumen hat den Server nicht erreicht. Internetverbindung prüfen.</string>
 </resources>

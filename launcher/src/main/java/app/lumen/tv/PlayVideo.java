@@ -365,7 +365,9 @@ public class PlayVideo extends Activity {
                     player.prepare();
                     return;
                 }
-                Trouble.note("PLAY", "stream error " + e.getErrorCodeName());
+                Trouble.note("PLAY", "stream error " + e.getErrorCodeName() + (Why.code(e) > 0 ? " http " + Why.code(e) : ""));
+                // the reason in plain words, kept for the screen (Vesper's: too many connections, refused…)
+                lastWhy = Why.words(PlayVideo.this, e);
                 retry(e.getErrorCodeName());
             }
 
@@ -452,7 +454,7 @@ public class PlayVideo extends Activity {
             return;
         }
         tries++;
-        status.setText(getString(R.string.play_reconnecting, tries, max));
+        status.setText(lastWhy != null ? lastWhy + "\n" + getString(R.string.play_reconnecting, tries, max) : getString(R.string.play_reconnecting, tries, max));
         showBar(false);
         main.removeCallbacks(tune);
         main.postDelayed(() -> {
@@ -476,9 +478,12 @@ public class PlayVideo extends Activity {
         }
         failed = true;
         if (player != null) player.stop();
-        status.setText(getString(R.string.play_cant_here));
+        status.setText(lastWhy != null ? lastWhy : getString(R.string.play_cant_here));
         showBar(false);
     }
+
+    /** Why the stream last failed, in plain words, or null. */
+    private String lastWhy;
 
     /** Once a second: a picture that stopped moving while it should play is a stall; a good run resets the tries. */
     private void check() {

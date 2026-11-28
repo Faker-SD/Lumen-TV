@@ -57,10 +57,15 @@ final class GamePage {
                 super.onDetachedFromWindow();
             }
         };
+        // the picture and the score stay put; only the ways to watch (and the other games) move under them
         ScrollView scroll = hub.scroller();
-        root.addView(scroll, PlayHub.match());
         LinearLayout col = hub.column(scroll);
-        col.setPadding(col.getPaddingLeft(), Ui.dp(8), col.getPaddingRight(), col.getPaddingBottom());
+        scroll.removeView(col);
+        LinearLayout page = new LinearLayout(hub);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(col.getPaddingLeft(), Ui.dp(8), col.getPaddingRight(), 0);
+        root.addView(page, PlayHub.match());
+        col.setPadding(0, 0, 0, col.getPaddingBottom());
         // as Vesper's game page: the picture on the left, the score on the right; under them the ways
         // to watch, and the other games on now beside them
         LinearLayout top = new LinearLayout(hub);
@@ -92,7 +97,9 @@ final class GamePage {
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(0, Ui.dp(PREVIEW_W * 9 / 16), 1f);
         hl.leftMargin = Ui.dp(14);
         top.addView(header(), hl);
-        col.addView(top, PlayHub.lp(-1, -2, 0, 0, 0, 14));
+        page.addView(top, PlayHub.lp(-1, -2, 0, 0, 0, 14));
+        scroll.addView(col, new FrameLayout.LayoutParams(-1, -2));
+        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         LinearLayout below = new LinearLayout(hub);
         LinearLayout left = new LinearLayout(hub);
         left.setOrientation(LinearLayout.VERTICAL);
@@ -390,7 +397,9 @@ final class GamePage {
                     if (pv != p) return;
                     spin.setVisibility(View.GONE);
                     state.setVisibility(View.VISIBLE);
-                    state.setText(R.string.game_preview_failed);
+                    // no picture: why, as Vesper says it (the account's connections all in use, most often)
+                    String why = Why.words(hub, e);
+                    state.setText(why != null ? why : hub.getString(R.string.game_preview_failed));
                 }
             });
             p.setMediaSource(PlayVideo.source(app, it));

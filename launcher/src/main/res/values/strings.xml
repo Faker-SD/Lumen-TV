@@ -1587,4 +1587,14 @@
     <string name="report_offer_body">Send the report? Scan the code with your phone, then tap Open a GitHub issue: the developer sees exactly what happened. Nothing is sent by itself.</string>
     <string name="report_offer_send">Send the report</string>
     <string name="report_offer_later">Not now</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="why_limit">This account has too many connections open (error %1$d). Stop watching on another device, wait a minute, and try again.</string>
+    <string name="why_refused">The server turned this channel away (error %1$d). If you are watching on another device, your account may be at its connection limit: wait a minute and try again.</string>
+    <string name="why_login">The server did not accept the account for this channel (error %1$d). Check the username and password of the list.</string>
+    <string name="why_gone">This channel is no longer on the server (error %1$d).</string>
+    <string name="why_too_many_tries">The server is limiting requests after too many tries (error %1$d). Wait a few minutes, then try again.</string>
+    <string name="why_down">Your provider\'s server is not answering properly right now (error %1$d). Try again later.</string>
+    <string name="why_other">The server did not play this channel (error %1$d).</string>
+    <string name="why_unreachable">Lumen could not reach the server. Check your internet connection.</string>
 </resources>

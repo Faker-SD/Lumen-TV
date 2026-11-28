@@ -1587,4 +1587,14 @@
     <string name="report_offer_body">¿Mandar el reporte? Escanea el código con tu teléfono y toca Open a GitHub issue: así se ve exactamente qué pasó. No se manda nada solo.</string>
     <string name="report_offer_send">Mandar reporte</string>
     <string name="report_offer_later">Ahora no</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="why_limit">Tu cuenta tiene demasiadas conexiones abiertas (error %1$d). Deja de ver en otro aparato, espera un minuto e inténtalo otra vez.</string>
+    <string name="why_refused">El servidor rechazó este canal (error %1$d). Si estás viendo en otro aparato, tu cuenta puede estar en su límite de conexiones: espera un minuto e inténtalo otra vez.</string>
+    <string name="why_login">El servidor no aceptó la cuenta para este canal (error %1$d). Revisa el usuario y la contraseña de la lista.</string>
+    <string name="why_gone">Este canal ya no está en el servidor (error %1$d).</string>
+    <string name="why_too_many_tries">El servidor está limitando las peticiones por demasiados intentos (error %1$d). Espera unos minutos e inténtalo otra vez.</string>
+    <string name="why_down">El servidor de tu proveedor no está respondiendo bien ahora (error %1$d). Inténtalo más tarde.</string>
+    <string name="why_other">El servidor no reprodujo este canal (error %1$d).</string>
+    <string name="why_unreachable">Lumen no pudo llegar al servidor. Revisa tu conexión a internet.</string>
 </resources>
