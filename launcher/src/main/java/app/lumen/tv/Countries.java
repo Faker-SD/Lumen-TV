@@ -159,7 +159,10 @@ final class Countries {
         if (hit != null) return hit;
         String out = name;
         Matcher m = PREFIX.matcher(name);
-        if (m.matches() && !m.group(2).trim().isEmpty() && of(m.group(1)) != null) out = m.group(2).trim();
+        if (m.matches() && !m.group(2).trim().isEmpty()) {
+            String t = m.group(1).trim();
+            if (byCode(t.toUpperCase(Locale.ROOT)) != null || of(t) != null) out = m.group(2).trim();
+        }
         if (PLAIN.size() < 200_000) PLAIN.put(name, out);
         return out;
     }
