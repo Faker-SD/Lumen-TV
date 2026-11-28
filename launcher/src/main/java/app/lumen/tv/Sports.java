@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -36,30 +37,116 @@ final class Sports {
         }
     }
 
+    /** Vesper's league list (lib/core/brain/teams.dart) for the team sports, with every men's soccer league and cup ESPN keeps. */
     static final League[] LEAGUES = {
             new League("football/nfl", "NFL", "Football"),
-            new League("basketball/nba", "NBA", "Basketball"),
-            new League("baseball/mlb", "MLB", "Baseball"),
-            new League("hockey/nhl", "NHL", "Hockey"),
             new League("football/college-football", "NCAAF", "Football"),
+            new League("football/ufl", "UFL", "Football"),
+            new League("football/cfl", "CFL", "Football"),
+            new League("basketball/nba", "NBA", "Basketball"),
             new League("basketball/mens-college-basketball", "NCAAM", "Basketball"),
-            new League("soccer/mex.1", "Liga MX", "Soccer"),
-            new League("soccer/usa.1", "MLS", "Soccer"),
-            new League("soccer/eng.1", "Premier League", "Soccer"),
-            new League("soccer/esp.1", "La Liga", "Soccer"),
+            new League("basketball/wnba", "WNBA", "Basketball"),
+            new League("basketball/womens-college-basketball", "NCAAW", "Basketball"),
+            new League("basketball/nba-development", "G League", "Basketball"),
+            new League("basketball/fiba", "FIBA", "Basketball"),
+            new League("baseball/mlb", "MLB", "Baseball"),
+            new League("baseball/college-baseball", "College Baseball", "Baseball"),
+            new League("baseball/world-baseball-classic", "World Baseball Classic", "Baseball"),
+            new League("hockey/nhl", "NHL", "Hockey"),
+            new League("hockey/mens-college-hockey", "NCAA Hockey", "Hockey"),
+            new League("soccer/fifa.world", "World Cup", "Soccer"),
+            new League("soccer/fifa.cwc", "Club World Cup", "Soccer"),
             new League("soccer/uefa.champions", "Champions League", "Soccer"),
             new League("soccer/uefa.europa", "Europa League", "Soccer"),
-            new League("soccer/ita.1", "Serie A", "Soccer"),
+            new League("soccer/uefa.europa.conf", "Conference League", "Soccer"),
+            new League("soccer/eng.1", "Premier League", "Soccer"),
+            new League("soccer/esp.1", "LaLiga", "Soccer"),
             new League("soccer/ger.1", "Bundesliga", "Soccer"),
+            new League("soccer/ita.1", "Serie A", "Soccer"),
             new League("soccer/fra.1", "Ligue 1", "Soccer"),
+            new League("soccer/mex.1", "Liga MX", "Soccer"),
+            new League("soccer/usa.1", "MLS", "Soccer"),
+            new League("soccer/ned.1", "Eredivisie", "Soccer"),
+            new League("soccer/por.1", "Primeira Liga", "Soccer"),
+            new League("soccer/sco.1", "Scottish Premiership", "Soccer"),
+            new League("soccer/bel.1", "Belgian Pro League", "Soccer"),
+            new League("soccer/tur.1", "Süper Lig", "Soccer"),
+            new League("soccer/ksa.1", "Saudi Pro League", "Soccer"),
+            new League("soccer/gre.1", "Greek Super League", "Soccer"),
+            new League("soccer/aut.1", "Austrian Bundesliga", "Soccer"),
+            new League("soccer/sui.1", "Swiss Super League", "Soccer"),
+            new League("soccer/den.1", "Danish Superliga", "Soccer"),
+            new League("soccer/nor.1", "Eliteserien", "Soccer"),
+            new League("soccer/swe.1", "Allsvenskan", "Soccer"),
+            new League("soccer/rus.1", "Russian Premier League", "Soccer"),
+            new League("soccer/eng.2", "Championship", "Soccer"),
+            new League("soccer/eng.3", "League One", "Soccer"),
+            new League("soccer/eng.4", "League Two", "Soccer"),
+            new League("soccer/esp.2", "LaLiga 2", "Soccer"),
+            new League("soccer/ger.2", "2. Bundesliga", "Soccer"),
+            new League("soccer/ita.2", "Serie B", "Soccer"),
+            new League("soccer/fra.2", "Ligue 2", "Soccer"),
+            new League("soccer/mex.2", "Liga de Expansión MX", "Soccer"),
+            new League("soccer/usa.usl.1", "USL Championship", "Soccer"),
+            new League("soccer/eng.fa", "FA Cup", "Soccer"),
+            new League("soccer/eng.league_cup", "Carabao Cup", "Soccer"),
+            new League("soccer/esp.copa_del_rey", "Copa del Rey", "Soccer"),
+            new League("soccer/ger.dfb_pokal", "DFB-Pokal", "Soccer"),
+            new League("soccer/ita.coppa_italia", "Coppa Italia", "Soccer"),
+            new League("soccer/fra.coupe_de_france", "Coupe de France", "Soccer"),
+            new League("soccer/usa.open", "U.S. Open Cup", "Soccer"),
+            new League("soccer/mex.copa_mx", "Copa MX", "Soccer"),
             new League("soccer/conmebol.libertadores", "Libertadores", "Soccer"),
-            new League("soccer/fifa.world", "World Cup", "Soccer"),
-            new League("basketball/wnba", "WNBA", "Basketball"),
+            new League("soccer/conmebol.sudamericana", "Sudamericana", "Soccer"),
+            new League("soccer/concacaf.champions", "Concacaf Champions Cup", "Soccer"),
+            new League("soccer/concacaf.leagues.cup", "Leagues Cup", "Soccer"),
+            new League("soccer/arg.1", "Liga Profesional Argentina", "Soccer"),
+            new League("soccer/bra.1", "Brasileirão", "Soccer"),
+            new League("soccer/bra.copa_do_brazil", "Copa do Brasil", "Soccer"),
+            new League("soccer/col.1", "Liga BetPlay", "Soccer"),
+            new League("soccer/chi.1", "Primera División de Chile", "Soccer"),
+            new League("soccer/per.1", "Liga 1 Perú", "Soccer"),
+            new League("soccer/uru.1", "Primera División de Uruguay", "Soccer"),
+            new League("soccer/ecu.1", "LigaPro Ecuador", "Soccer"),
+            new League("soccer/par.1", "Primera División de Paraguay", "Soccer"),
+            new League("soccer/crc.1", "Primera División de Costa Rica", "Soccer"),
+            new League("soccer/hon.1", "Liga Nacional de Honduras", "Soccer"),
+            new League("soccer/gua.1", "Liga Nacional de Guatemala", "Soccer"),
+            new League("soccer/slv.1", "Primera División de El Salvador", "Soccer"),
+            new League("soccer/jpn.1", "J1 League", "Soccer"),
+            new League("soccer/chn.1", "Chinese Super League", "Soccer"),
+            new League("soccer/aus.1", "A-League", "Soccer"),
+            new League("soccer/kor.1", "K League 1", "Soccer"),
+            new League("soccer/uefa.nations", "Nations League", "Soccer"),
+            new League("soccer/concacaf.nations.league", "Concacaf Nations League", "Soccer"),
+            new League("soccer/caf.nations", "Africa Cup of Nations", "Soccer"),
+            new League("soccer/fifa.worldq.uefa", "WC Qualifying UEFA", "Soccer"),
+            new League("soccer/fifa.worldq.conmebol", "WC Qualifying CONMEBOL", "Soccer"),
+            new League("soccer/fifa.worldq.concacaf", "WC Qualifying Concacaf", "Soccer"),
+            new League("soccer/fifa.worldq.caf", "WC Qualifying CAF", "Soccer"),
+            new League("soccer/fifa.worldq.afc", "WC Qualifying AFC", "Soccer"),
+            new League("soccer/uefa.euro", "Euro", "Soccer"),
+            new League("soccer/uefa.euroq", "Euro Qualifying", "Soccer"),
+            new League("soccer/conmebol.america", "Copa América", "Soccer"),
+            new League("soccer/concacaf.gold", "Gold Cup", "Soccer"),
+            new League("soccer/afc.asian.cup", "Asian Cup", "Soccer"),
+            new League("soccer/fifa.friendly", "Internationals", "Soccer"),
+            new League("soccer/club.friendly", "Club Friendlies", "Soccer"),
+            new League("mma/ufc", "UFC", "Fighting"),
+            new League("mma/pfl", "PFL", "Fighting"),
+            new League("rugby/289234", "Rugby Internationals", "Rugby"),
+            new League("rugby/267979", "Premiership Rugby", "Rugby"),
+            new League("rugby/180659", "Six Nations", "Rugby"),
+            new League("volleyball/womens-college-volleyball", "NCAA Women's Volleyball", "Volleyball"),
+            new League("volleyball/mens-college-volleyball", "NCAA Men's Volleyball", "Volleyball"),
+            new League("lacrosse/pll", "PLL", "Lacrosse"),
+            new League("lacrosse/nll", "NLL", "Lacrosse"),
+            new League("australian-football/afl", "AFL", "Aussie rules"),
     };
 
     static final class Game {
         String id = "", league = "", sport = "", home = "", away = "", homeShort = "", awayShort = "";
-        String homeScore = "", awayScore = "", clock = "", homeColor = "", awayColor = "";
+        String homeScore = "", awayScore = "", clock = "", homeColor = "", awayColor = "", homeLogo = "", awayLogo = "";
         /** pre, in or post. */
         String state = "pre";
         long startMs;
@@ -76,35 +163,68 @@ final class Sports {
 
     private Sports() { }
 
-    private static final long KEEP_MS = 60_000;
-    private static List<Game> cached;
-    private static long cachedAt;
+    private static final long KEEP_MS = 90_000;
+    private static final Map<Integer, List<Game>> cached = new HashMap<>();
+    private static final Map<Integer, Long> cachedAt = new HashMap<>();
 
-    /** Today's games, at most a minute old: live first, then by start, finished ones last (and only the last few hours). */
-    static synchronized List<Game> today() {
+    /** Asked again next time (the refresh button). */
+    static synchronized void forget(int offset) {
+        cachedAt.remove(offset);
+    }
+
+    /** Today's games: what home's Sports tab shows. */
+    static List<Game> today() {
+        return day(0);
+    }
+
+    /**
+     * The games of a day ({@code offset} days from today, in the TV's time zone), every league
+     * asked at once, at most a minute and a half old: live first, then by start, finished last.
+     */
+    static synchronized List<Game> day(int offset) {
         long now = System.currentTimeMillis();
-        if (cached != null && now - cachedAt < KEEP_MS) return cached;
-        ExecutorService pool = Compat.pool("sports", 6);
-        List<Future<List<Game>>> jobs = new ArrayList<>();
-        for (League l : LEAGUES) jobs.add(pool.submit(() -> league(l)));
+        Long at = cachedAt.get(offset);
+        if (at != null && now - at < KEEP_MS) return cached.get(offset);
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.add(java.util.Calendar.DAY_OF_YEAR, offset);
+        final String date = new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(cal.getTime());
+        ExecutorService pool = Compat.pool("sports", 8);
+        List<java.util.concurrent.Callable<List<Game>>> jobs = new ArrayList<>();
+        for (League l : LEAGUES) jobs.add(() -> league(l, date));
         List<Game> all = new ArrayList<>();
-        for (Future<List<Game>> f : jobs) {
-            try {
-                all.addAll(f.get(15, TimeUnit.SECONDS));
-            } catch (Exception ignored) {
-                // that league stays out this time
+        try {
+            for (Future<List<Game>> f : pool.invokeAll(jobs, 25, TimeUnit.SECONDS)) {
+                try {
+                    if (!f.isCancelled()) all.addAll(f.get());
+                } catch (Exception ignored) {
+                    // that league stays out this time
+                }
             }
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
         }
         pool.shutdownNow();
+        // the same game in two competitions' feeds (a cup and its league) once
+        Map<String, Game> one = new LinkedHashMap<>();
+        for (Game g : all) one.put(g.startMs + "|" + norm(g.home) + "|" + norm(g.away), g);
         List<Game> out = new ArrayList<>();
-        for (Game g : all) {
-            if (g.state.equals("post") && now - g.startMs > 5 * 3600_000L) continue;
-            if (g.state.equals("pre") && g.startMs - now > 30 * 3600_000L) continue;
+        for (Game g : one.values()) {
+            // today: finished more than five hours ago is old news
+            if (offset == 0 && g.state.equals("post") && now - g.startMs > 5 * 3600_000L) continue;
             out.add(g);
         }
         sort(out);
-        cached = out;
-        cachedAt = now;
+        cached.put(offset, out);
+        cachedAt.put(offset, now);
+        return out;
+    }
+
+    /** The sports among {@code games}, by how many games each has, most first. */
+    static List<String> sportsIn(List<Game> games) {
+        final Map<String, Integer> n = new LinkedHashMap<>();
+        for (Game g : games) n.put(g.sport, n.containsKey(g.sport) ? n.get(g.sport) + 1 : 1);
+        List<String> out = new ArrayList<>(n.keySet());
+        Collections.sort(out, (a, b) -> n.get(b) - n.get(a));
         return out;
     }
 
@@ -120,8 +240,8 @@ final class Sports {
         return g.live() ? 0 : g.state.equals("pre") ? 1 : 2;
     }
 
-    private static List<Game> league(League l) throws IOException {
-        String url = "https://site.api.espn.com/apis/site/v2/sports/" + l.path + "/scoreboard?limit=200";
+    private static List<Game> league(League l, String date) throws IOException {
+        String url = "https://site.api.espn.com/apis/site/v2/sports/" + l.path + "/scoreboard?limit=300&dates=" + date;
         try {
             return parse(l, PlayNet.text(url, 8 << 20));
         } catch (JSONException e) {
@@ -153,6 +273,8 @@ final class Sports {
                 g.awayScore = a.optString("score", "");
                 g.homeColor = color(h);
                 g.awayColor = color(a);
+                g.homeLogo = logo(h);
+                g.awayLogo = logo(a);
                 JSONObject status = c.optJSONObject("status");
                 if (status == null) status = e.optJSONObject("status");
                 JSONObject type = status != null ? status.optJSONObject("type") : null;
@@ -196,6 +318,18 @@ final class Sports {
     private static String shortName(JSONObject side) {
         JSONObject t = side.optJSONObject("team");
         return t != null ? t.optString("abbreviation", t.optString("shortDisplayName", "")) : "";
+    }
+
+    private static String logo(JSONObject side) {
+        JSONObject t = side.optJSONObject("team");
+        if (t != null) {
+            if (!t.optString("logo", "").isEmpty()) return t.optString("logo");
+            JSONArray ls = t.optJSONArray("logos");
+            if (ls != null && ls.optJSONObject(0) != null) return ls.optJSONObject(0).optString("href", "");
+        }
+        JSONObject a = side.optJSONObject("athlete");
+        JSONObject flag = a != null ? a.optJSONObject("flag") : null;
+        return flag != null ? flag.optString("href", "") : "";
     }
 
     private static String color(JSONObject side) {

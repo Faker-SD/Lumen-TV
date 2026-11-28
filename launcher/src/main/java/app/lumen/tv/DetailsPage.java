@@ -1,0 +1,344 @@
+package app.lumen.tv;
+
+import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A film's or a series' page, the way Vesper shows one: its picture across the screen, its logo
+ * (or its name), the year, length and rating, what it's about, then Watch, which plays the first
+ * source that works ({@link PlayHub#watch}). Below: seasons and episodes, the cast and the
+ * trailers, as far as the add-on tells.
+ */
+final class DetailsPage {
+    private final PlayHub hub;
+    private final Stremio.Preview p;
+    private final FrameLayout page;
+    private final ImageView back, logo;
+    private final TextView name, line, genres, about;
+    private final LinearLayout buttons, below;
+
+    DetailsPage(PlayHub hub, Stremio.Preview p) {
+        this.hub = hub;
+        this.p = p;
+        page = new FrameLayout(hub);
+        page.setBackgroundColor(0xFF07080C);
+        back = new ImageView(hub);
+        back.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        page.addView(back, PlayHub.match());
+        // dark from the left, where the words are, and from the foot, where the rows are
+        View left = new View(hub);
+        left.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xF507080C, 0xB307080C, 0x0007080C}));
+        page.addView(left, PlayHub.match());
+        View foot = new View(hub);
+        foot.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xFF07080C, 0x0007080C}));
+        page.addView(foot, new FrameLayout.LayoutParams(-1, Ui.dp(260), Gravity.BOTTOM));
+        ScrollView sv = hub.scroller();
+        page.addView(sv, PlayHub.match());
+        LinearLayout col = new LinearLayout(hub);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Ui.dp(48), Ui.dp(150), Ui.dp(48), Ui.dp(60));
+        col.setClipChildren(false);
+        sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
+        LinearLayout words = new LinearLayout(hub);
+        words.setOrientation(LinearLayout.VERTICAL);
+        col.addView(words, new LinearLayout.LayoutParams(Ui.dp(430), -2));
+        logo = new ImageView(hub);
+        logo.setScaleType(ImageView.ScaleType.FIT_START);
+        logo.setAdjustViewBounds(true);
+        logo.setMaxHeight(Ui.dp(110));
+        logo.setVisibility(View.GONE);
+        words.addView(logo, new LinearLayout.LayoutParams(Ui.dp(340), -2));
+        name = Ui.text(hub, 34, Ui.heavy, PlayHub.INK);
+        name.setSingleLine(false);
+        name.setMaxLines(2);
+        name.setText(p.name);
+        words.addView(name);
+        line = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
+        line.setText(p.year);
+        words.addView(line, PlayHub.lp(-1, -2, 0, 16, 0, 0));
+        genres = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
+        words.addView(genres, PlayHub.lp(-1, -2, 0, 8, 0, 0));
+        about = Ui.text(hub, 13, Ui.regular, 0xD9FFFFFF);
+        about.setSingleLine(false);
+        about.setMaxLines(4);
+        about.setLineSpacing(0, 1.25f);
+        about.setEllipsize(TextUtils.TruncateAt.END);
+        about.setText(p.raw.optString("description", ""));
+        words.addView(about, PlayHub.lp(-1, -2, 0, 12, 0, 0));
+        buttons = new LinearLayout(hub);
+        buttons.setGravity(Gravity.CENTER_VERTICAL);
+        words.addView(buttons, PlayHub.lp(-1, -2, 0, 22, 0, 0));
+        below = new LinearLayout(hub);
+        below.setOrientation(LinearLayout.VERTICAL);
+        col.addView(below, PlayHub.lp(-1, -2, 0, 26, 0, 0));
+        hub.art.into(back, p.poster, Ui.dp(320));
+        // Watch is there from the start: a film plays even before its details have come
+        if (!p.type.equals("series")) buttons.addView(primary(hub.getString(R.string.play_watch_now), () -> hub.watch(p.type, p.id, p.name, p.poster)));
+        load();
+    }
+
+    View view() {
+        return page;
+    }
+
+    /** Watch: white, the one button that stands out. */
+    private TextView primary(String text, Runnable go) {
+        TextView b = hub.button("▶  " + text, false, go);
+        b.setTextSize(15);
+        b.setPadding(Ui.dp(28), Ui.dp(13), Ui.dp(28), Ui.dp(13));
+        b.setBackground(PlayHub.pill(0xF2FFFFFF, 26));
+        b.setTextColor(0xFF111111);
+        b.setOnFocusChangeListener((v, has) -> {
+            b.setBackground(PlayHub.pill(has ? Ui.RING_TOP : 0xD9FFFFFF, 26));
+            v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
+        });
+        return b;
+    }
+
+    private void load() {
+        final Context app = hub.getApplicationContext();
+        hub.net.execute(() -> {
+            final Stremio.Meta m = Stremio.meta(Stremio.installed(app), p.type, p.id);
+            hub.main.post(() -> {
+                if (hub.isDestroyed()) return;
+                fill(m);
+            });
+        });
+    }
+
+    private void fill(Stremio.Meta m) {
+        final String title = m != null ? m.name : p.name;
+        final String poster = m != null && !m.poster.isEmpty() ? m.poster : p.poster;
+        if (m != null) {
+            name.setText(m.name);
+            if (!m.background.isEmpty()) hub.art.into(back, m.background, Ui.dp(960));
+            if (!m.logo.isEmpty()) {
+                logo.setVisibility(View.VISIBLE);
+                hub.art.into(logo, m.logo, Ui.dp(340));
+                // the name stays until the logo has come, and comes back if it never does
+                logo.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> name.setVisibility(logo.getDrawable() != null ? View.GONE : View.VISIBLE));
+            }
+            List<String> bits = new ArrayList<>();
+            for (String s : new String[]{m.year, m.runtime, m.rating.isEmpty() ? "" : "★ IMDb " + m.rating}) if (!s.isEmpty()) bits.add(s);
+            line.setText(TextUtils.join("   ·   ", bits));
+            String director = names(m.raw.optJSONArray("director"), 2);
+            genres.setText(m.genres + (director.isEmpty() ? "" : (m.genres.isEmpty() ? "" : "   ·   ") + hub.getString(R.string.play_director, director)));
+            if (!m.description.isEmpty()) about.setText(m.description);
+        }
+        boolean series = m != null && !m.videos.isEmpty() && !p.type.equals("movie");
+        View first = buttons.getChildCount() > 0 ? buttons.getChildAt(0) : null;
+        if (series) {
+            final Stremio.Video next = firstEpisode(m);
+            View w = primary(hub.getString(R.string.play_watch_episode, next.season, next.episode), () -> hub.watch(m.type, next.id, title + "  ·  S" + next.season + " E" + next.episode, poster));
+            buttons.addView(w, 0);
+            first = w;
+        }
+        // the sources to choose from by hand, and the same title in Stremio or Nuvio
+        if (!series) buttons.addView(hub.button(hub.getString(R.string.play_sources), false, () -> hub.sources(p.type, p.id, title, poster)));
+        if (hub.has("com.stremio.one") || hub.handles("stremio:///detail/" + p.type + "/" + p.id)) {
+            buttons.addView(hub.button("Stremio", false, () -> hub.openUri("stremio:///detail/" + p.type + "/" + p.id)));
+        }
+        final String nuvio = hub.packageLike("nuvio");
+        if (nuvio != null) buttons.addView(hub.button("Nuvio", false, () -> hub.launchPackage(nuvio)));
+        if (series) seasons(m, title, poster);
+        if (m != null) {
+            cast(m.raw);
+            trailers(m.raw);
+        }
+        if (first != null && !first.hasFocus()) first.requestFocus();
+    }
+
+    private static Stremio.Video firstEpisode(Stremio.Meta m) {
+        for (Stremio.Video v : m.videos) if (v.season > 0) return v;
+        return m.videos.get(0);
+    }
+
+    private static String names(JSONArray a, int max) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length() && out.size() < max; i++) {
+            Object o = a.opt(i);
+            String n = o instanceof JSONObject ? ((JSONObject) o).optString("name", "") : String.valueOf(o);
+            if (!n.isEmpty()) out.add(n);
+        }
+        return TextUtils.join(", ", out);
+    }
+
+    private TextView heading(String text) {
+        TextView t = Ui.text(hub, 18, Ui.bold, PlayHub.INK);
+        t.setText(text);
+        below.addView(t, PlayHub.lp(-1, -2, 0, 22, 0, 12));
+        return t;
+    }
+
+    private LinearLayout strip() {
+        HorizontalScrollView hs = new HorizontalScrollView(hub);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        LinearLayout row = new LinearLayout(hub);
+        row.setClipChildren(false);
+        row.setPadding(Ui.dp(4), Ui.dp(6), Ui.dp(40), Ui.dp(6));
+        hs.addView(row);
+        below.addView(hs);
+        return row;
+    }
+
+    // ---- seasons and episodes -------------------------------------------------------------
+
+    private void seasons(Stremio.Meta m, String title, String poster) {
+        heading(hub.getString(R.string.play_episodes));
+        LinearLayout row = strip();
+        final LinearLayout list = new LinearLayout(hub);
+        list.setOrientation(LinearLayout.VERTICAL);
+        below.addView(list, PlayHub.lp(-1, -2, 0, 10, 0, 0));
+        for (final int season : m.seasons()) {
+            String label = season == 0 ? hub.getString(R.string.play_specials) : hub.getString(R.string.play_season, season);
+            row.addView(hub.button(label, false, () -> {
+                list.removeAllViews();
+                for (Stremio.Video v : m.videos) {
+                    if (v.season != season) continue;
+                    String ep = (v.episode > 0 ? hub.getString(R.string.play_episode, v.episode) + "   " : "") + v.title;
+                    String when = v.released.length() >= 10 ? v.released.substring(0, 10) : v.released;
+                    String sub = v.overview.isEmpty() ? when : when + (when.isEmpty() ? "" : "  ·  ") + v.overview;
+                    final String what = title + "  ·  " + (season > 0 ? "S" + season + " " : "") + ep.trim();
+                    list.addView(hub.listRow(ep.trim().isEmpty() ? v.id : ep.trim(), sub, v.thumbnail, () -> hub.watch(m.type, v.id, what, poster)));
+                }
+            }));
+        }
+        if (row.getChildCount() > 0) row.getChildAt(0).performClick();
+    }
+
+    // ---- cast ---------------------------------------------------------------------------------
+
+    /** The cast: with pictures when the add-on gives them (credits_cast, from TMDB), names alone otherwise. */
+    private void cast(JSONObject raw) {
+        JSONArray credits = raw.optJSONArray("credits_cast");
+        JSONArray plain = raw.optJSONArray("cast");
+        int n = credits != null ? credits.length() : plain != null ? plain.length() : 0;
+        if (n == 0) return;
+        heading(hub.getString(R.string.play_cast));
+        LinearLayout row = strip();
+        for (int i = 0; i < n && i < 12; i++) {
+            String who, role = "", photo = "";
+            if (credits != null) {
+                JSONObject c = credits.optJSONObject(i);
+                if (c == null) continue;
+                who = c.optString("name", "");
+                role = c.optString("character", "");
+                String path = c.optString("profile_path", "");
+                if (!path.isEmpty()) photo = path.startsWith("http") ? path : "https://image.tmdb.org/t/p/w185" + path;
+            } else {
+                who = plain.optString(i, "");
+            }
+            if (who.isEmpty()) continue;
+            row.addView(person(who, role, photo));
+        }
+    }
+
+    private View person(String who, String role, String photo) {
+        LinearLayout v = new LinearLayout(hub);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setGravity(Gravity.CENTER_HORIZONTAL);
+        v.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
+        FrameLayout face = new FrameLayout(hub);
+        GradientDrawable o = new GradientDrawable();
+        o.setShape(GradientDrawable.OVAL);
+        o.setColor(0xFF2A2E3A);
+        face.setBackground(o);
+        face.setClipToOutline(true);
+        TextView initials = Ui.text(hub, 20, Ui.bold, PlayHub.SOFT);
+        initials.setGravity(Gravity.CENTER);
+        initials.setText(who.substring(0, 1));
+        face.addView(initials, PlayHub.match());
+        if (!photo.isEmpty()) {
+            ImageView img = new ImageView(hub);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            face.addView(img, PlayHub.match());
+            hub.art.into(img, photo, Ui.dp(84));
+        }
+        v.addView(face, new LinearLayout.LayoutParams(Ui.dp(76), Ui.dp(76)));
+        TextView n = Ui.text(hub, 11.5f, Ui.semibold, PlayHub.INK);
+        n.setGravity(Gravity.CENTER);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        n.setText(who);
+        v.addView(n, new LinearLayout.LayoutParams(Ui.dp(96), -2));
+        if (!role.isEmpty()) {
+            TextView r = Ui.text(hub, 10, Ui.regular, PlayHub.FAINT);
+            r.setGravity(Gravity.CENTER);
+            r.setEllipsize(TextUtils.TruncateAt.END);
+            r.setText(role);
+            v.addView(r, new LinearLayout.LayoutParams(Ui.dp(96), -2));
+        }
+        hub.focusable(v, () -> { });
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
+        l.rightMargin = Ui.dp(6);
+        v.setLayoutParams(l);
+        return v;
+    }
+
+    // ---- trailers -----------------------------------------------------------------------------
+
+    /** Trailers on YouTube (trailerStreams, or the older trailers list), opened in the YouTube app. */
+    private void trailers(JSONObject raw) {
+        List<String[]> ts = new ArrayList<>();
+        JSONArray a = raw.optJSONArray("trailerStreams");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject t = a.optJSONObject(i);
+            if (t != null && !t.optString("ytId").isEmpty()) ts.add(new String[]{t.optString("ytId"), t.optString("title", "Trailer")});
+        }
+        JSONArray b = raw.optJSONArray("trailers");
+        for (int i = 0; ts.isEmpty() && b != null && i < b.length(); i++) {
+            JSONObject t = b.optJSONObject(i);
+            if (t != null && !t.optString("source").isEmpty()) ts.add(new String[]{t.optString("source"), t.optString("type", "Trailer")});
+        }
+        if (ts.isEmpty()) return;
+        heading(hub.getString(R.string.play_trailers));
+        LinearLayout row = strip();
+        for (int i = 0; i < ts.size() && i < 8; i++) {
+            final String id = ts.get(i)[0];
+            LinearLayout v = new LinearLayout(hub);
+            v.setOrientation(LinearLayout.VERTICAL);
+            v.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
+            FrameLayout f = new FrameLayout(hub);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xFF1C2030);
+            bg.setCornerRadius(Ui.dpf(10));
+            f.setBackground(bg);
+            f.setClipToOutline(true);
+            ImageView img = new ImageView(hub);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            f.addView(img, PlayHub.match());
+            hub.art.into(img, "https://img.youtube.com/vi/" + id + "/hqdefault.jpg", Ui.dp(200));
+            TextView play = Ui.text(hub, 22, Ui.bold, 0xFFFFFFFF);
+            play.setGravity(Gravity.CENTER);
+            play.setText("▶");
+            Ui.lift(play, 8);
+            f.addView(play, PlayHub.match());
+            v.addView(f, new LinearLayout.LayoutParams(Ui.dp(200), Ui.dp(112)));
+            TextView t = Ui.text(hub, 11.5f, Ui.semibold, PlayHub.SOFT);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setText(ts.get(i)[1]);
+            v.addView(t, new LinearLayout.LayoutParams(Ui.dp(200), -2));
+            hub.focusable(v, () -> hub.openUri("https://www.youtube.com/watch?v=" + id));
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
+            l.rightMargin = Ui.dp(8);
+            v.setLayoutParams(l);
+            row.addView(v);
+        }
+    }
+}

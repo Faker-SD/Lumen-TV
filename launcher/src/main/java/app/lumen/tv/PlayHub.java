@@ -58,7 +58,7 @@ public class PlayHub extends Activity {
     static final String PLAYER = "play_player";
     private static final String[] PLAYERS = {"internal", "ask", "external"};
     private static final String LAST_LIST = "play_m3u_last";
-    static final int DISCOVER = 0, SEARCH = 1, LIVE = 2, ADDONS = 3;
+    static final int DISCOVER = 0, SEARCH = 1, LIVE = 2, ADDONS = 3, SPORTS = 4;
     private static final String SECTION = "section", FILM_TYPE = "film_type", FILM_ID = "film_id", FILM_NAME = "film_name", FILM_POSTER = "film_poster";
 
     /** Play opened at {@code section} (from a tab on home). */
@@ -71,13 +71,15 @@ public class PlayHub extends Activity {
         return at(c, DISCOVER).putExtra(FILM_TYPE, p.type).putExtra(FILM_ID, p.id).putExtra(FILM_NAME, p.name).putExtra(FILM_POSTER, p.poster);
     }
     private static final int ROWS_MAX = 18;
-    private static final int INK = 0xFFFFFFFF, SOFT = 0xA6FFFFFF, FAINT = 0x66FFFFFF, ACCENT = 0xFFFF9A5C;
+    static final int INK = 0xFFFFFFFF, SOFT = 0xA6FFFFFF, FAINT = 0x66FFFFFF, ACCENT = 0xFFFF9A5C;
 
-    private final Handler main = new Handler(Looper.getMainLooper());
-    private final ExecutorService net = Compat.pool("play-net", 4);
-    private Posters art;
+    final Handler main = new Handler(Looper.getMainLooper());
+    final ExecutorService net = Compat.pool("play-net", 4);
+    Posters art;
     private FrameLayout content;
     private final List<LinearLayout> navs = new ArrayList<>();
+    /** The sidebar's items by section. */
+    private final LinearLayout[] navBy = new LinearLayout[5];
     private int section = -1;
     /** Pages opened over the section's own page (details, sources), newest last; each with the view to focus on return. */
     private final Deque<View[]> stack = new ArrayDeque<>();
@@ -120,9 +122,9 @@ public class PlayHub extends Activity {
     /** The section asked for, and a title's details over it when one was. */
     private void handle(Intent i) {
         int s = i != null ? i.getIntExtra(SECTION, DISCOVER) : DISCOVER;
-        if (s < DISCOVER || s > ADDONS) s = DISCOVER;
+        if (s < DISCOVER || s > SPORTS) s = DISCOVER;
         show(s);
-        navs.get(s).requestFocus();
+        navBy[s].requestFocus();
         String id = i != null ? i.getStringExtra(FILM_ID) : null;
         if (id != null) {
             try {
@@ -153,10 +155,12 @@ public class PlayHub extends Activity {
         TextView name = Ui.text(this, 22, Ui.heavy, INK);
         name.setText(R.string.play_name);
         side.addView(name, lp(-1, -2, 6, 0, 0, 28));
-        int[] icons = {R.drawable.ic_sparkle, R.drawable.ic_search, R.drawable.ic_antenna, R.drawable.ic_box};
-        int[] labels = {R.string.play_discover, R.string.play_search, R.string.play_live, R.string.play_addons};
+        // Movies, Sports and Live TV first, as on home's tabs
+        int[] order = {DISCOVER, SPORTS, LIVE, SEARCH, ADDONS};
+        int[] icons = {R.drawable.ic_play, R.drawable.ic_star, R.drawable.ic_antenna, R.drawable.ic_search, R.drawable.ic_box};
+        int[] labels = {R.string.home_tab_movies, R.string.home_tab_sports, R.string.play_live, R.string.play_search, R.string.play_addons};
         for (int i = 0; i < icons.length; i++) {
-            final int s = i;
+            final int s = order[i];
             LinearLayout item = new LinearLayout(this);
             item.setGravity(Gravity.CENTER_VERTICAL);
             item.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(10));
@@ -170,26 +174,91 @@ public class PlayHub extends Activity {
             focusable(item, () -> show(s));
             side.addView(item, lp(-1, -2, 0, 0, 0, 6));
             navs.add(item);
+            navBy[s] = item;
         }
         return side;
     }
 
     /** One of the four sections, fresh, with what was opened over the last one closed. */
-    private void show(int s) {
+    void show(int s) {
         section = s;
         stack.clear();
         content.removeAllViews();
-        for (int i = 0; i < navs.size(); i++) {
-            TextView t = (TextView) navs.get(i).getChildAt(1);
+        for (int i = 0; i < navBy.length; i++) {
+            if (navBy[i] == null) continue;
+            TextView t = (TextView) navBy[i].getChildAt(1);
             t.setTextColor(i == s ? INK : SOFT);
             t.setTypeface(i == s ? Ui.bold : Ui.semibold);
         }
-        View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? live() : addons();
+        View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? live() : s == SPORTS ? new SportsPage(this).view() : addons();
         content.addView(page, match());
     }
 
+    // ---- Watch: the first source that plays ---------------------------------------------------
+
+    private static final int REQ_SOURCES = 41;
+    private String[] pending;
+
+    /**
+     * Watch on a title or an episode: every add-on asked at once, their links in the add-ons'
+     * order; the player tries the first, then the next, and when none plays the sources show to
+     * choose from. With no link at all (torrents only, say) the sources show straight away.
+     */
+    void watch(String type, String id, String title, String poster) {
+        toast(getString(R.string.play_finding_source));
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            List<Stremio.Addon> give = new ArrayList<>();
+            for (Stremio.Addon a : Stremio.installed(app)) if (a.serves("stream", type, id)) give.add(a);
+            // each add-on on its own thread, its answers kept in the add-ons' order
+            final List<List<Stremio.Stream>> per = new ArrayList<>();
+            List<java.util.concurrent.Callable<List<Stremio.Stream>>> jobs = new ArrayList<>();
+            for (Stremio.Addon a : give) jobs.add(() -> Stremio.streams(a, type, id));
+            ExecutorService pool = Compat.pool("play-watch", 4);
+            try {
+                for (java.util.concurrent.Future<List<Stremio.Stream>> f : pool.invokeAll(jobs, 20, java.util.concurrent.TimeUnit.SECONDS)) {
+                    try {
+                        per.add(f.isCancelled() ? new ArrayList<>() : f.get());
+                    } catch (Exception e) {
+                        per.add(new ArrayList<>());
+                    }
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            pool.shutdownNow();
+            final List<PlayVideo.Item> links = new ArrayList<>();
+            for (List<Stremio.Stream> l : per) {
+                for (Stremio.Stream x : l) {
+                    if (!x.url.isEmpty()) links.add(new PlayVideo.Item(title, x.url, "", x.addon + "  ·  " + x.name.replace('\n', ' '), false, x.headers));
+                }
+            }
+            main.post(() -> {
+                if (isDestroyed()) return;
+                pending = new String[]{type, id, title, poster};
+                if (links.isEmpty()) {
+                    sources(type, id, title, poster);
+                } else if (Prefs.of(this).getString(PLAYER, "internal").equals("external")) {
+                    external(this, links.get(0));
+                } else {
+                    PlayVideo.startSources(this, links, REQ_SOURCES);
+                }
+            });
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        // none of the first sources played: all of them, to choose from
+        if (request == REQ_SOURCES && result == PlayVideo.NONE_PLAYED && pending != null) {
+            toast(getString(R.string.play_none_played));
+            sources(pending[0], pending[1], pending[2], pending[3]);
+        }
+    }
+
     /** A page over the current one; Back returns to where focus was. */
-    private void push(View page) {
+    void push(View page) {
         View top = content.getChildAt(content.getChildCount() - 1);
         View focus = getCurrentFocus();
         if (top != null) top.setVisibility(View.GONE);
@@ -216,7 +285,7 @@ public class PlayHub extends Activity {
         if (pop()) return;
         View f = getCurrentFocus();
         if (f != null && section >= 0 && !navs.contains(f)) {
-            navs.get(section).requestFocus();
+            navBy[section].requestFocus();
             return;
         }
         super.onBackPressed();
@@ -227,7 +296,7 @@ public class PlayHub extends Activity {
     private View discover() {
         ScrollView sv = scroller();
         LinearLayout col = column(sv);
-        heading(col, getString(R.string.play_discover), getString(R.string.play_from_addons));
+        heading(col, getString(R.string.home_tab_movies), getString(R.string.play_from_addons));
         final Context app = getApplicationContext();
         net.execute(() -> {
             List<Stremio.Addon> list = Stremio.installed(app);
@@ -238,7 +307,7 @@ public class PlayHub extends Activity {
                     for (Stremio.Catalog k : a.catalogs) {
                         if (!k.browsable() || rows >= ROWS_MAX) continue;
                         rows++;
-                        row(col, a, k, null, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + typeName(k.type) + "  ·  " + a.name);
+                        row(col, a, k, null, typeName(k.type) + "  ·  " + (k.name.isEmpty() ? k.id : k.name));
                     }
                 }
                 if (rows == 0) empty(col, getString(R.string.play_no_addons), getString(R.string.play_no_addons_body),
@@ -252,9 +321,9 @@ public class PlayHub extends Activity {
     private void row(LinearLayout col, Stremio.Addon a, Stremio.Catalog k, String search, String title) {
         final LinearLayout block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
-        TextView t = Ui.caps(this, 8.5f, SOFT, 0.18f);
-        t.setText(title.toUpperCase(java.util.Locale.getDefault()));
-        block.addView(t, lp(-1, -2, 4, 0, 0, 10));
+        TextView t = Ui.text(this, 18, Ui.bold, INK);
+        t.setText(title);
+        block.addView(t, lp(-1, -2, 4, 0, 0, 8));
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setClipToPadding(false);
@@ -307,9 +376,9 @@ public class PlayHub extends Activity {
         more[0].run();
     }
 
-    private View poster(Stremio.Preview p, Runnable click) {
-        int w = p.shape.equals("landscape") ? 224 : p.shape.equals("square") ? 140 : 124;
-        int h = p.shape.equals("landscape") ? 126 : p.shape.equals("square") ? 140 : 186;
+    View poster(Stremio.Preview p, Runnable click) {
+        int w = p.shape.equals("landscape") ? 240 : p.shape.equals("square") ? 150 : 140;
+        int h = p.shape.equals("landscape") ? 135 : p.shape.equals("square") ? 150 : 210;
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
@@ -415,101 +484,8 @@ public class PlayHub extends Activity {
 
     // ---- a title -----------------------------------------------------------------------------
 
-    private void details(Stremio.Preview p) {
-        FrameLayout page = new FrameLayout(this);
-        ImageView back = new ImageView(this);
-        back.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        back.setAlpha(0.28f);
-        page.addView(back, match());
-        View shade = new View(this);
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xF207080C, 0x8007080C}));
-        page.addView(shade, match());
-        ScrollView sv = scroller();
-        page.addView(sv, match());
-        LinearLayout col = column(sv);
-        LinearLayout top = new LinearLayout(this);
-        col.addView(top, lp(-1, -2, 0, 0, 0, 24));
-        FrameLayout pf = new FrameLayout(this);
-        GradientDrawable pbg = new GradientDrawable();
-        pbg.setColor(0xFF1C2030);
-        pbg.setCornerRadius(Ui.dpf(12));
-        pf.setBackground(pbg);
-        pf.setClipToOutline(true);
-        ImageView pi = new ImageView(this);
-        pi.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        pf.addView(pi, match());
-        art.into(pi, p.poster, Ui.dp(180));
-        top.addView(pf, new LinearLayout.LayoutParams(Ui.dp(180), Ui.dp(270)));
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        top.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
-        ((LinearLayout.LayoutParams) info.getLayoutParams()).leftMargin = Ui.dp(32);
-        TextView name = Ui.text(this, 30, Ui.heavy, INK);
-        name.setSingleLine(false);
-        name.setMaxLines(2);
-        name.setText(p.name);
-        info.addView(name);
-        TextView line = Ui.text(this, 12, Ui.semibold, SOFT);
-        line.setText(p.year);
-        info.addView(line, lp(-1, -2, 0, 10, 0, 0));
-        TextView about = Ui.text(this, 13, Ui.regular, SOFT);
-        about.setSingleLine(false);
-        about.setMaxLines(6);
-        about.setLineSpacing(0, 1.2f);
-        about.setText(p.raw.optString("description", ""));
-        info.addView(about, lp(-1, -2, 0, 14, 0, 0));
-        LinearLayout buttons = new LinearLayout(this);
-        info.addView(buttons, lp(-1, -2, 0, 22, 0, 0));
-        final LinearLayout episodes = new LinearLayout(this);
-        episodes.setOrientation(LinearLayout.VERTICAL);
-        col.addView(episodes, lp(-1, -2, 0, 0, 0, 0));
-        TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
-        wait.setText(R.string.play_loading);
-        episodes.addView(wait);
-        push(page);
-        final Context app = getApplicationContext();
-        net.execute(() -> {
-            Stremio.Meta m = Stremio.meta(Stremio.installed(app), p.type, p.id);
-            main.post(() -> {
-                if (isDestroyed()) return;
-                episodes.removeAllViews();
-                String title = m != null ? m.name : p.name;
-                if (m != null) {
-                    name.setText(m.name);
-                    List<String> bits = new ArrayList<>();
-                    for (String s : new String[]{m.year, m.runtime, m.genres, m.rating.isEmpty() ? "" : "IMDb " + m.rating}) if (!s.isEmpty()) bits.add(s);
-                    line.setText(TextUtils.join("   ·   ", bits));
-                    if (!m.description.isEmpty()) about.setText(m.description);
-                    if (!m.background.isEmpty()) art.into(back, m.background, Ui.dp(640));
-                    if (!m.poster.isEmpty() && p.poster.isEmpty()) art.into(pi, m.poster, Ui.dp(180));
-                }
-                String poster = m != null && !m.poster.isEmpty() ? m.poster : p.poster;
-                boolean hasEpisodes = m != null && !m.videos.isEmpty() && !p.type.equals("movie");
-                View first = null;
-                if (!hasEpisodes) {
-                    first = button(getString(R.string.play_watch_now), true, () -> sources(p.type, p.id, title, poster));
-                    buttons.addView(first);
-                }
-                // Stremio and Nuvio on this TV: the same title there, for torrents and their own players
-                if (has("com.stremio.one") || handles("stremio:///detail/" + p.type + "/" + p.id)) {
-                    View b = button(getString(R.string.play_open_stremio), false, () -> openUri("stremio:///detail/" + p.type + "/" + p.id));
-                    buttons.addView(b);
-                    if (first == null) first = b;
-                }
-                final String nuvio = packageLike("nuvio");
-                if (nuvio != null) {
-                    View b = button(getString(R.string.play_open_nuvio), false, () -> launchPackage(nuvio));
-                    buttons.addView(b);
-                    if (first == null) first = b;
-                }
-                if (hasEpisodes) seasons(episodes, m, title, poster);
-                if (first != null) first.requestFocus();
-                else if (episodes.getChildCount() > 0) {
-                    View f = firstFocusable(episodes);
-                    if (f != null) f.requestFocus();
-                }
-            });
-        });
+    void details(Stremio.Preview p) {
+        push(new DetailsPage(this, p).view());
     }
 
     /** Seasons as a row of buttons; the season chosen lists its episodes below. */
@@ -544,7 +520,7 @@ public class PlayHub extends Activity {
 
     // ---- sources -----------------------------------------------------------------------------
 
-    private void sources(String type, String id, String title, String poster) {
+    void sources(String type, String id, String title, String poster) {
         ScrollView sv = scroller();
         LinearLayout col = column(sv);
         heading(col, getString(R.string.play_sources), title);
@@ -627,7 +603,7 @@ public class PlayHub extends Activity {
         }
     }
 
-    private void play(List<PlayVideo.Item> items, int at) {
+    void play(List<PlayVideo.Item> items, int at) {
         play(this, items, at);
     }
 
@@ -1296,7 +1272,7 @@ public class PlayHub extends Activity {
 
     // ---- other apps --------------------------------------------------------------------------
 
-    private boolean has(String pkg) {
+    boolean has(String pkg) {
         try {
             getPackageManager().getPackageInfo(pkg, 0);
             return true;
@@ -1305,13 +1281,13 @@ public class PlayHub extends Activity {
         }
     }
 
-    private boolean handles(String uri) {
+    boolean handles(String uri) {
         List<ResolveInfo> r = getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_VIEW, Uri.parse(uri)), 0);
         return r != null && !r.isEmpty();
     }
 
     /** The first app installed whose package name holds {@code word} and that can be opened; null if none. */
-    private String packageLike(String word) {
+    String packageLike(String word) {
         PackageManager pm = getPackageManager();
         for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(0)) {
             if (!ai.packageName.toLowerCase(java.util.Locale.ROOT).contains(word)) continue;
@@ -1320,7 +1296,7 @@ public class PlayHub extends Activity {
         return null;
     }
 
-    private void launchPackage(String pkg) {
+    void launchPackage(String pkg) {
         PackageManager pm = getPackageManager();
         Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
         if (i == null) i = pm.getLaunchIntentForPackage(pkg);
@@ -1331,7 +1307,7 @@ public class PlayHub extends Activity {
         startActivity(i);
     }
 
-    private void openUri(String uri) {
+    void openUri(String uri) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (ActivityNotFoundException | SecurityException e) {
@@ -1341,7 +1317,7 @@ public class PlayHub extends Activity {
 
     // ---- small parts -------------------------------------------------------------------------
 
-    private String typeName(String type) {
+    String typeName(String type) {
         switch (type) {
             case "movie":
                 return getString(R.string.play_type_movie);
@@ -1355,7 +1331,7 @@ public class PlayHub extends Activity {
         }
     }
 
-    private ScrollView scroller() {
+    ScrollView scroller() {
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         sv.setFillViewport(true);
@@ -1363,7 +1339,7 @@ public class PlayHub extends Activity {
         return sv;
     }
 
-    private LinearLayout column(ScrollView sv) {
+    LinearLayout column(ScrollView sv) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(Ui.dp(40), Ui.dp(36), Ui.dp(40), Ui.dp(60));
@@ -1372,7 +1348,7 @@ public class PlayHub extends Activity {
         return col;
     }
 
-    private void heading(LinearLayout col, String title, String sub) {
+    void heading(LinearLayout col, String title, String sub) {
         TextView t = Ui.text(this, 26, Ui.heavy, INK);
         t.setText(title);
         col.addView(t, lp(-1, -2, 0, 0, 0, sub == null ? 22 : 6));
@@ -1385,13 +1361,13 @@ public class PlayHub extends Activity {
         }
     }
 
-    private void section(LinearLayout col, String title) {
+    void section(LinearLayout col, String title) {
         TextView t = Ui.caps(this, 8.5f, SOFT, 0.2f);
         t.setText(title.toUpperCase(java.util.Locale.getDefault()));
         col.addView(t, lp(-1, -2, 4, 30, 0, 12));
     }
 
-    private void empty(LinearLayout col, String title, String body, String action, Runnable go) {
+    void empty(LinearLayout col, String title, String body, String action, Runnable go) {
         TextView t = Ui.text(this, 18, Ui.bold, INK);
         t.setText(title);
         col.addView(t, lp(-1, -2, 0, 20, 0, 8));
@@ -1418,7 +1394,7 @@ public class PlayHub extends Activity {
     }
 
     /** A pill button: glass at rest, ivory when focused. */
-    private TextView button(String text, boolean strong, Runnable click) {
+    TextView button(String text, boolean strong, Runnable click) {
         TextView b = Ui.text(this, 13, Ui.bold, INK);
         b.setText(text);
         b.setGravity(Gravity.CENTER);
@@ -1439,7 +1415,7 @@ public class PlayHub extends Activity {
     }
 
     /** A row in a list: an optional picture, a title and a few lines under it. */
-    private View listRow(String title, String sub, String image, Runnable click) {
+    View listRow(String title, String sub, String image, Runnable click) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(14), Ui.dp(12));
@@ -1472,7 +1448,7 @@ public class PlayHub extends Activity {
     }
 
     /** Focus lights {@code v} on glass; OK runs {@code click}. */
-    private void focusable(View v, Runnable click) {
+    void focusable(View v, Runnable click) {
         v.setFocusable(true);
         v.setClickable(true);
         v.setBackground(pill(Color.TRANSPARENT, 12));
@@ -1480,7 +1456,7 @@ public class PlayHub extends Activity {
         v.setOnFocusChangeListener((x, has) -> x.setBackground(pill(has ? 0x33FFFFFF : Color.TRANSPARENT, 12)));
     }
 
-    private static GradientDrawable pill(int color, float radiusDp) {
+    static GradientDrawable pill(int color, float radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);
         g.setCornerRadius(Ui.dpf(radiusDp));
@@ -1494,12 +1470,12 @@ public class PlayHub extends Activity {
         };
     }
 
-    private static boolean isInside(View v, View parent) {
+    static boolean isInside(View v, View parent) {
         for (View x = v; x != null; x = x.getParent() instanceof View ? (View) x.getParent() : null) if (x == parent) return true;
         return false;
     }
 
-    private static View firstFocusable(View v) {
+    static View firstFocusable(View v) {
         if (v.getVisibility() != View.VISIBLE) return null;
         if (v.isFocusable()) return v;
         if (v instanceof ViewGroup) {
@@ -1512,16 +1488,16 @@ public class PlayHub extends Activity {
         return null;
     }
 
-    private void toast(String s) {
+    void toast(String s) {
         Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
     }
 
-    private static FrameLayout.LayoutParams match() {
+    static FrameLayout.LayoutParams match() {
         return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
     /** Layout params in px (-1 / -2 for match / wrap) with margins in dp. */
-    private static LinearLayout.LayoutParams lp(int w, int h, int left, int top, int right, int bottom) {
+    static LinearLayout.LayoutParams lp(int w, int h, int left, int top, int right, int bottom) {
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(w, h);
         l.setMargins(Ui.dp(left), Ui.dp(top), Ui.dp(right), Ui.dp(bottom));
         return l;

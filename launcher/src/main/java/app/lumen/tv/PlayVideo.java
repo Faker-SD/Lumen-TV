@@ -76,8 +76,23 @@ public class PlayVideo extends Activity {
     /** What plays and what the channel keys step through; set just before the player opens. */
     private static List<Item> queue = new ArrayList<>();
     private static int startAt;
+    /** The queue is a film's sources, best first: one that won't play gives way to the next. */
+    private static boolean sources;
+    /** How many sources are tried before the list is shown to choose from. */
+    static final int SOURCES_TRIED = 3;
+    /** What the player says back when no source it tried would play: show them all. */
+    static final int NONE_PLAYED = Activity.RESULT_FIRST_USER;
+
+    /** A film's sources: the first that plays, trying the next when one won't; NONE_PLAYED back when none did. */
+    static void startSources(Activity a, List<Item> items, int request) {
+        queue = items;
+        startAt = 0;
+        sources = true;
+        a.startActivityForResult(new Intent(a, PlayVideo.class), request);
+    }
 
     static void start(Context c, List<Item> items, int at) {
+        sources = false;
         queue = items;
         startAt = Math.max(0, Math.min(at, items.size() - 1));
         Intent i = new Intent(c, PlayVideo.class);
@@ -119,6 +134,11 @@ public class PlayVideo extends Activity {
     /** When the picture last moved, and where it was then; when the stream last (re)opened. */
     private long movedAt, lastPos = -1, openedAt;
     private int videoW, videoH;
+    /** This stream showed a picture; and how many sources have been tried. */
+    private boolean started;
+    private int triedSources = 1;
+    /** A source that hasn't started in this long counts as not working. */
+    private static final long START_MS = 20_000;
     private final Runnable hideBar = () -> bar.animate().alpha(0f).setDuration(400).start();
     /** Channel keys pressed quickly: only the last one is tuned, a moment after. */
     private final Runnable tune = () -> open(true);
@@ -199,6 +219,7 @@ public class PlayVideo extends Activity {
                 if (s == Player.STATE_BUFFERING) {
                     status.setText(R.string.play_loading);
                 } else if (s == Player.STATE_READY) {
+                    started = true;
                     status.setText("");
                     main.removeCallbacks(hideBar);
                     main.postDelayed(hideBar, BAR_MS);
@@ -256,6 +277,7 @@ public class PlayVideo extends Activity {
             showItem(it);
         }
         failed = false;
+        started = false;
         status.setText(R.string.play_loading);
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(PlayNet.UA)
@@ -286,7 +308,8 @@ public class PlayVideo extends Activity {
     /** Opened again after a wait that grows with each try, as Vesper does; past the tries, given up. */
     private void retry(String why) {
         if (failed) return;
-        int max = item().live ? LIVE_TRIES : FILM_TRIES;
+        // a film's sources: one retry each, then the next source
+        int max = item().live ? LIVE_TRIES : sources ? 1 : FILM_TRIES;
         if (tries >= max) {
             giveUp();
             return;
@@ -301,6 +324,19 @@ public class PlayVideo extends Activity {
     }
 
     private void giveUp() {
+        if (sources && !started) {
+            if (at + 1 < queue.size() && triedSources < SOURCES_TRIED) {
+                triedSources++;
+                at++;
+                open(true);
+                status.setText(getString(R.string.play_next_source, triedSources, Math.min(queue.size(), SOURCES_TRIED)));
+                return;
+            }
+            // none of them: the list, to choose from
+            setResult(NONE_PLAYED);
+            finish();
+            return;
+        }
         failed = true;
         if (player != null) player.stop();
         status.setText(getString(R.string.play_cant_here));
@@ -320,6 +356,13 @@ public class PlayVideo extends Activity {
         if (pos != lastPos) {
             lastPos = pos;
             movedAt = now;
+        }
+        // a source still not showing anything after its time: as if it failed
+        if (sources && !started && now - openedAt > START_MS) {
+            openedAt = now;
+            tries = 1;
+            retry("no start");
+            return;
         }
         if (now - movedAt > STALL_MS) {
             movedAt = now;
@@ -387,13 +430,18 @@ public class PlayVideo extends Activity {
             case KeyEvent.KEYCODE_MENU:
                 openElsewhere();
                 return true;
+            // Up and Down only show what's on; the remote's own channel keys change channel
             case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                showBar(true);
+                return true;
             case KeyEvent.KEYCODE_CHANNEL_UP:
+            case KeyEvent.KEYCODE_PAGE_UP:
                 if (live) step(-1);
                 else showBar(true);
                 return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN:
             case KeyEvent.KEYCODE_CHANNEL_DOWN:
+            case KeyEvent.KEYCODE_PAGE_DOWN:
                 if (live) step(1);
                 else showBar(true);
                 return true;

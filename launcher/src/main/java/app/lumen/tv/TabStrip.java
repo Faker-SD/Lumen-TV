@@ -30,6 +30,10 @@ final class TabStrip extends LinearLayout {
 
         /** OK held on tab {@code k}. */
         void hold(int k, View tab);
+
+        /** OK pressed (and let go) on tab {@code k}, after it's picked: some tabs open a screen of their own then. */
+        default void ok(int k, View tab) {
+        }
     }
 
     /** A tab taken by focus waits this long before it's picked. */
@@ -275,7 +279,11 @@ final class TabStrip extends LinearLayout {
                 return true;
             }
             removeCallbacks(held);
-            if (armed && !e.isCanceled()) pickNow();
+            if (armed && !e.isCanceled()) {
+                int k = focused();
+                pickNow();
+                if (k >= 0) listener.ok(k, tabs.get(k));
+            }
             armed = false;
             return true;
         }

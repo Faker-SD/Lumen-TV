@@ -1105,8 +1105,15 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 swallow(heldConfirm);
                 String id = homeTabIds.get(k);
                 // Live TV, Sports, Movies: held, their full screen in Play
-                if (HomeFeeds.isTab(id)) openPlay(PlayHub.at(HomeActivity.this, HomeFeeds.MOVIES.equals(id) ? PlayHub.DISCOVER : PlayHub.LIVE), tab);
+                if (HomeFeeds.isTab(id)) openPlay(PlayHub.at(HomeActivity.this, playSection(id)), tab);
                 else categoryMenu(id, tab);
+            }
+
+            @Override
+            public void ok(int k, View tab) {
+                // Sports and Movies: OK opens their full screen (resting on the tab shows its tiles here)
+                String id = k < homeTabIds.size() ? homeTabIds.get(k) : null;
+                if (HomeFeeds.SPORTS.equals(id) || HomeFeeds.MOVIES.equals(id)) openPlay(PlayHub.at(HomeActivity.this, playSection(id)), tab);
             }
         });
         homeTabs.setVisibility(View.GONE);
@@ -2810,7 +2817,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             rowInfo.clear();
             rowIdx = colIdx = new int[0];
         }
-        paged = !rows && !dock && Prefs.on(this, Prefs.GRID_PAGES);
+        // Live TV, Sports, Movies go down the screen, never off to the side on pages
+        paged = !rows && !dock && Prefs.on(this, Prefs.GRID_PAGES) && !(homeTab != null && HomeFeeds.isTab(homeTab));
         if (!paged && pageShift != 0f) {
             // pages switched off: the grid lies flat again, from the first column
             if (pageGlide != null) pageGlide.stop();
@@ -3116,6 +3124,11 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         out.add(new AllApps.Tab(HomeFeeds.SPORTS, getString(R.string.home_tab_sports), none));
         out.add(new AllApps.Tab(HomeFeeds.MOVIES, getString(R.string.home_tab_movies), none));
         return out;
+    }
+
+    /** The screen in Play a content tab opens fully. */
+    private static int playSection(String tab) {
+        return HomeFeeds.MOVIES.equals(tab) ? PlayHub.DISCOVER : HomeFeeds.SPORTS.equals(tab) ? PlayHub.SPORTS : PlayHub.LIVE;
     }
 
     /** A content tab's tiles, from what {@link HomeFeeds} keeps; one "Loading" tile until it's read, and the grid filled again then. */

@@ -199,8 +199,11 @@ final class Stremio {
     static final class Meta {
         final String id, type, name, poster, background, logo, description, year, rating, runtime, genres;
         final List<Video> videos = new ArrayList<>();
+        /** All the add-on said, for what only some give (cast, directors, trailers). */
+        final JSONObject raw;
 
         Meta(JSONObject o, String fallbackType) {
+            raw = o;
             id = o.optString("id");
             type = o.optString("type", fallbackType);
             name = o.optString("name", id);

@@ -1254,4 +1254,34 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="home_finding_channel">Sender wird gesucht…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sports_today">Heute</string>
+    <string name="sports_tomorrow">Morgen</string>
+    <string name="sports_all">Alle  %1$d</string>
+    <string name="sports_live_now">Jetzt live</string>
+    <string name="sports_later">Später</string>
+    <string name="sports_games">Spiele</string>
+    <string name="sports_over">Beendet</string>
+    <string name="sport_soccer">Fußball</string>
+    <string name="sport_basketball">Basketball</string>
+    <string name="sport_football">Football</string>
+    <string name="sport_baseball">Baseball</string>
+    <string name="sport_hockey">Eishockey</string>
+    <string name="sport_fighting">Kampfsport</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_finding_source">Suche eine Quelle, die läuft…</string>
+    <string name="play_none_played">Keine der ersten Quellen lief: wähle eine</string>
+    <string name="play_next_source">Andere Quelle…  %1$d von %2$d</string>
+    <string name="play_director">Regie: %1$s</string>
+    <string name="play_watch_episode">S%1$d F%2$d ansehen</string>
+    <string name="play_episodes">Folgen</string>
+    <string name="play_cast">Besetzung</string>
+    <string name="play_trailers">Trailer</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="home_all_sports">Alle Sportarten</string>
+    <string name="home_all_sports_sub">Live, heute und morgen, nach Sportart</string>
+    <string name="home_all_movies">Alle Filme und Serien</string>
 </resources>

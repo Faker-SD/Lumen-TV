@@ -133,6 +133,9 @@ final class HomeFeeds {
             for (M3u.Channel ch : shown) f.items.add(channelItem(ch, favs.contains(ch.url) ? "★  " + ch.group : ch.group, artW));
         } else if (SPORTS.equals(tab)) {
             f.channels = allChannels(c, M3u.lists(c));
+            Item every = new Item("action", "allsports", c.getString(R.string.home_all_sports), c.getString(R.string.home_all_sports_sub));
+            every.section = PlayHub.SPORTS;
+            f.items.add(every);
             List<Sports.Game> games = Sports.today();
             for (int i = 0; i < games.size() && i < SPORT_GAMES; i++) {
                 Sports.Game g = games.get(i);
@@ -141,12 +144,15 @@ final class HomeFeeds {
                 f.items.add(it);
             }
             for (M3u.Channel ch : Sports.sportsChannels(f.channels, SPORT_CHANNELS)) f.items.add(channelItem(ch, ch.group, artW));
-            if (f.items.isEmpty()) {
+            if (f.items.size() == 1) {
                 Item none = new Item("action", "nosports", c.getString(R.string.home_no_games), c.getString(R.string.home_no_games_sub));
                 none.section = PlayHub.LIVE;
                 f.items.add(none);
             }
         } else if (MOVIES.equals(tab)) {
+            Item every = new Item("action", "allmovies", c.getString(R.string.home_all_movies), c.getString(R.string.play_from_addons));
+            every.section = PlayHub.DISCOVER;
+            f.items.add(every);
             Item search = new Item("action", "search", c.getString(R.string.play_search), c.getString(R.string.play_from_addons));
             search.section = PlayHub.SEARCH;
             f.items.add(search);
