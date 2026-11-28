@@ -182,6 +182,7 @@ public class PlayVideo extends Activity {
     };
     private LinearLayout panel, controls, buttons;
     private boolean ctlOpen;
+    private TextView tip;
     private android.widget.ProgressBar seek;
     private TextView clock, subs;
     /** Picture: 0 fit, 1 fill (cropped), 2 stretched. */
@@ -564,7 +565,7 @@ public class PlayVideo extends Activity {
 
     private void openControls() {
         ctlOpen = true;
-        for (int i = 0; i < buttons.getChildCount(); i++) buttons.getChildAt(i).setFocusable(true);
+        for (int i = 0; i < buttons.getChildCount(); i++) if (buttons.getChildAt(i) != tip) buttons.getChildAt(i).setFocusable(true);
         if (buttons.getChildCount() > 0) buttons.getChildAt(0).requestFocus();
     }
 
@@ -601,6 +602,10 @@ public class PlayVideo extends Activity {
 
     private void buildButtons() {
         buttons.removeAllViews();
+        tip = Ui.text(this, 12, Ui.semibold, 0xCCFFFFFF);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tl.leftMargin = Ui.dp(10);
+        buttons.addView(tip, tl);
         button(player != null && !player.getPlayWhenReady() ? R.drawable.mi_play_arrow : R.drawable.mi_pause, getString(R.string.pc_play), () -> {
             player.setPlayWhenReady(!player.getPlayWhenReady());
             buildButtons();
@@ -628,16 +633,9 @@ public class PlayVideo extends Activity {
         final ImageView t = new ImageView(this);
         t.setImageResource(icon);
         t.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        t.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
+        t.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
         t.setColorFilter(0xE6FFFFFF);
-        b.addView(t, new LinearLayout.LayoutParams(Ui.dp(38), Ui.dp(38)));
-        final TextView n = Ui.text(this, 10, Ui.semibold, 0xCCFFFFFF);
-        n.setText(name);
-        n.setSingleLine(true);
-        n.setVisibility(View.INVISIBLE);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nl.topMargin = Ui.dp(3);
-        b.addView(n, nl);
+        b.addView(t, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
         b.setFocusable(ctlOpen);
         b.setClickable(true);
         b.setOnClickListener(v -> {
@@ -647,10 +645,12 @@ public class PlayVideo extends Activity {
         b.setOnFocusChangeListener((v, has) -> {
             t.setBackground(has ? circle(0xFFFFFFFF) : null);
             t.setColorFilter(has ? 0xFF111111 : 0xE6FFFFFF);
-            n.setVisibility(has ? View.VISIBLE : View.INVISIBLE);
+            // the name of the one in focus, once, after the row
+            if (has) tip.setText(name);
         });
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(64), ViewGroup.LayoutParams.WRAP_CONTENT);
-        buttons.addView(b, l);
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.rightMargin = Ui.dp(6);
+        buttons.addView(b, buttons.getChildCount() - 1, l);
     }
 
     private static GradientDrawable circle(int color) {

@@ -376,6 +376,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         Ambient.homeComing = homeComing;
         // your first tab, when it's Live TV, Sports or Movies, is where home opens
         handler.postDelayed(this::openFirstTab, 600);
+        // the side menu away once home has settled, whatever took focus first (owner, 2026-11-28)
+        handler.postDelayed(this::sideAway, 1_500);
+        handler.postDelayed(this::sideAway, 4_000);
     }
 
     /**
@@ -588,6 +591,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     protected void onResume() {
         super.onResume();
         resumed = true;
+        handler.postDelayed(this::sideAway, 800);
         // still stepped back for an app that never hid home (one drawn over it, or one that didn't come)
         comeForward(true);
         // home is up: the cover over a slow Home on older Fire TVs goes (see HomeCover)
@@ -3242,6 +3246,15 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         }
     }
 
+    /** The side menu shows only while it has focus: anywhere else, it slides away. */
+    private void sideAway() {
+        if (dock || sidebar == null || isFinishing()) return;
+        View f = getCurrentFocus();
+        if (f != null && side.indexOf(f) >= 0) return;
+        sideIn = true;
+        sideShown(false, true);
+    }
+
     /** One of home's tabs by its id (Movies, Sports, Live TV, All apps), as if picked. */
     private void openTabById(String id) {
         int k = homeTabIds.indexOf(id);
@@ -5270,6 +5283,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     private void onFocusMoved(View n) {
         if (n == null || ccOpen) return;
+        if (!dock && side.indexOf(n) < 0 && sideIn) sideShown(false, true);
         // waiting on the page while tiles are rebuilt: as far as home goes, nothing has moved
         if (n == parking) return;
         if (parking.isFocusable()) unpark();

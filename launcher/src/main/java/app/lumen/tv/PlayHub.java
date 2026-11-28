@@ -1312,19 +1312,30 @@ final class PlayHub extends android.content.ContextWrapper {
                         if (search != null) noteEmptySearch(col);
                         return;
                     }
-                    for (Stremio.Preview p : items) {
-                        final int index = strip.getChildCount();
-                        View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
-                        card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
-                            if (has && index >= strip.getChildCount() - 4 && k.pages()) more[0].run();
-                        }));
-                        if (key != null) card.setOnLongClickListener(v -> {
-                            rowMenu(key);
-                            return true;
-                        });
-                        strip.addView(card);
-                    }
-                    state[0] = skip + items.size();
+                    // a catalog page can hold a hundred: twenty-four shown, the rest as you move along
+                    final int total = items.size();
+                    final List<Stremio.Preview> held = new ArrayList<>(items);
+                    final Runnable[] batch = new Runnable[1];
+                    batch[0] = () -> {
+                        int n = Math.min(ROW_BATCH, held.size());
+                        for (int j = 0; j < n; j++) {
+                            final Stremio.Preview p = held.remove(0);
+                            final int index = strip.getChildCount();
+                            View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
+                            card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
+                                if (!has || index < strip.getChildCount() - 4) return;
+                                if (!held.isEmpty()) batch[0].run();
+                                else if (k.pages()) more[0].run();
+                            }));
+                            if (key != null) card.setOnLongClickListener(v -> {
+                                rowMenu(key);
+                                return true;
+                            });
+                            strip.addView(card);
+                        }
+                    };
+                    batch[0].run();
+                    state[0] = skip + total;
                     // a catalog without pages, or a short page: nothing more to ask for
                     state[1] = !k.pages() || items.isEmpty() ? 2 : 0;
                 });
@@ -1332,6 +1343,8 @@ final class PlayHub extends android.content.ContextWrapper {
         };
         more[0].run();
     }
+
+    private static final int ROW_BATCH = 24;
 
     /** A poster at a size that stays sharp on a TV: metahub's and TMDB's bigger ones in place of the small. */
     static String sharper(String url) {

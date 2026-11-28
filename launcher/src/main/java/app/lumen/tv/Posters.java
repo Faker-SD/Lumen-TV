@@ -110,13 +110,23 @@ final class Posters {
         BitmapFactory.decodeByteArray(data, 0, data.length, o);
         if (o.outWidth <= 0) return null;
         int sample = 1;
-        // kept half as wide again as shown: a card grows a little in focus, and stays crisp as it does
-        int want = widthPx * 3 / 2;
+        // a little wider than shown (a card grows in focus), and never more: a metahub poster read whole
+        // was 2 MB, a hundred to a row, and Android closed Lumen for it
+        int want = widthPx * 5 / 4;
         while (o.outWidth / (sample * 2) >= want) sample *= 2;
+        boolean opaque = "image/jpeg".equals(o.outMimeType);
         o = new BitmapFactory.Options();
         o.inSampleSize = sample;
+        // photos have no see-through parts: half the memory (logos, PNGs, keep theirs)
+        if (opaque) o.inPreferredConfig = Bitmap.Config.RGB_565;
         try {
-            return BitmapFactory.decodeByteArray(data, 0, data.length, o);
+            Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, o);
+            if (b != null && b.getWidth() > want * 5 / 4) {
+                Bitmap small = Bitmap.createScaledBitmap(b, want, Math.max(1, Math.round(b.getHeight() * (want / (float) b.getWidth()))), true);
+                if (small != b) b.recycle();
+                b = small;
+            }
+            return b;
         } catch (OutOfMemoryError e) {
             return null;
         }
