@@ -565,7 +565,18 @@ final class PlayHub extends android.content.ContextWrapper {
     private void icons() {
         if (barIcons != null) barIcons.setVisibility(whole && section != LIVE ? View.INVISIBLE : View.VISIBLE);
         // full screen, the clock sits in the top right corner: the icons stand clear to its left
-        if (barIcons != null) barIcons.setTranslationX(whole && section == LIVE ? -Ui.dp(150) : 0);
+        if (barIcons != null) {
+            // full screen the clock sits in the top right corner: the icons, smaller, just under it
+            boolean under = whole && section == LIVE;
+            barIcons.setTranslationX(0);
+            barIcons.setPivotX(barIcons.getWidth() > 0 ? barIcons.getWidth() : Ui.dp(140));
+            barIcons.setPivotY(0);
+            barIcons.setScaleX(under ? 0.78f : 1f);
+            barIcons.setScaleY(under ? 0.78f : 1f);
+            barIcons.setTranslationY(under ? Ui.dp(30) : 0);
+            final View bi = barIcons;
+            bi.post(() -> bi.setPivotX(bi.getWidth()));
+        }
     }
 
     private View barIcons;
@@ -875,6 +886,11 @@ final class PlayHub extends android.content.ContextWrapper {
             }
         });
         return page;
+    }
+
+    /** The tab's own page in view (no game, search or list opened over it). */
+    boolean atTop() {
+        return stack.isEmpty();
     }
 
     /** The Sports page shown last, for Left back onto its sport. */

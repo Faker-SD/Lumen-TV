@@ -279,7 +279,9 @@ final class M3u {
         if (parts.length < 2) return url;
         for (Playlist p : lists) {
             if (p.id.equals(parts[0]) && p.xtream()) {
-                return p.url + "/live/" + Stremio.enc(p.user) + "/" + Stremio.enc(p.pass) + "/" + parts[1] + ".m3u8";
+                // MPEG-TS, as Vesper asks: every Xtream account may take it, while HLS (.m3u8) is often
+                // switched off for the account and turned away (owner's: no channel opened)
+                return p.url + "/live/" + Stremio.enc(p.user) + "/" + Stremio.enc(p.pass) + "/" + parts[1] + ".ts";
             }
         }
         return url;
