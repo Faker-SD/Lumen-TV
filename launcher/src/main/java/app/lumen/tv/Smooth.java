@@ -31,6 +31,11 @@ final class Smooth {
             focused.getDrawingRect(r);
             offsetDescendantRectToMyCoords(focused, r);
             int top = getScrollY(), h = getHeight(), edge = h / 4;
+            // near the top of the page (Movies' spotlight and the row under it): the page stays at its top
+            if (r.bottom <= h - edge / 2) {
+                if (top != 0) smoothScrollTo(0, 0);
+                return;
+            }
             int dy = 0;
             if (r.top < top + edge) dy = r.top - (top + edge);
             else if (r.bottom > top + h - edge) dy = Math.min(r.bottom - (top + h - edge), r.top - (top + edge));

@@ -816,6 +816,14 @@ final class PlayHub extends android.content.ContextWrapper {
             main.post(() -> {
                 if (isDestroyed()) return;
                 box.setVisibility(View.VISIBLE);
+                // the spotlight came after the rows: the page back to its top, so it's seen whole
+                for (android.view.ViewParent v = box.getParent(); v != null; v = v.getParent()) {
+                    if (v instanceof ScrollView) {
+                        final ScrollView sv = (ScrollView) v;
+                        if (sv.getScrollY() < Ui.dp(HERO_H + 260)) sv.post(() -> sv.scrollTo(0, 0));
+                        break;
+                    }
+                }
                 final int[] at = {0};
                 fillHero(box, picks, 0);
                 box.postDelayed(new Runnable() {
@@ -942,6 +950,14 @@ final class PlayHub extends android.content.ContextWrapper {
             main.post(() -> {
                 if (isDestroyed()) return;
                 box.setVisibility(View.VISIBLE);
+                // the spotlight came after the rows: the page back to its top, so it's seen whole
+                for (android.view.ViewParent v = box.getParent(); v != null; v = v.getParent()) {
+                    if (v instanceof ScrollView) {
+                        final ScrollView sv = (ScrollView) v;
+                        if (sv.getScrollY() < Ui.dp(HERO_H + 260)) sv.post(() -> sv.scrollTo(0, 0));
+                        break;
+                    }
+                }
                 final int[] at = {0};
                 fillHero(box, picks, 0);
                 Runnable turn = new Runnable() {
