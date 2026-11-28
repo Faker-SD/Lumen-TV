@@ -2222,7 +2222,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         sl.rightMargin = Ui.dp(dock ? 40 + tops.size() * (40 + 10) : 40);
         status.setLayoutParams(sl);
         sidebar.setVisibility(sideHidden ? View.GONE : View.VISIBLE);
-        sideShown(!dock, false);
+        sideShown(!dock && side.indexOf(getCurrentFocus()) >= 0, false);
         topShown(!dock, false);
         refreshProfileIdentity();
         if (zone == WIDGETS || zone == TOP && !dock || zone == SIDE && sideHidden) zone = contentZone = GRID;
@@ -3390,7 +3390,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         fullPanel = false;
         page.setVisibility(View.VISIBLE);
         if (status != null) status.setVisibility(View.GONE);
-        if (!dock) sideShown(true, true);
+        if (!dock) sideShown(side.indexOf(getCurrentFocus()) >= 0, true);
         for (Cell c : cells) c.setVisibility(View.VISIBLE);
         if (gridLabel != null && homeTab == null) gridLabel.setVisibility(View.VISIBLE);
         if (pageDots != null && paged) pageDots.setVisibility(View.VISIBLE);
@@ -5245,7 +5245,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // the tvOS style's sidebar slides in only while it has focus
         if (dock && !sideHidden) sideShown(i >= 0, true);
         // over Live TV, Sports and Movies the side menu stays away until it has focus (Left at the content's edge)
-        else if (!dock && panelShown()) sideShown(i >= 0, true);
+        // and over All apps too (owner, 2026-11-28): only while it has focus
+        else if (!dock) sideShown(i >= 0, true);
         if (dock) topShown(tops.contains(n), true);
         if (tops.contains(n)) {
             zone = TOP;

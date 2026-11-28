@@ -143,6 +143,23 @@ final class Tmdb {
         return id;
     }
 
+    /** The cast with their faces (TMDB's credits), for a title known by its IMDb id; null when TMDB has none. Off the main thread. */
+    static JSONArray cast(Context c, String imdbId, String type) {
+        if (!on(c) || imdbId == null || !imdbId.startsWith("tt")) return null;
+        try {
+            Map<String, String> p = new HashMap<>();
+            p.put("external_source", "imdb_id");
+            JSONObject f = get(c, "/find/" + imdbId, p);
+            boolean tv = "series".equals(type);
+            JSONArray r = f.optJSONArray(tv ? "tv_results" : "movie_results");
+            if (r == null || r.length() == 0) return null;
+            long id = r.optJSONObject(0).optLong("id");
+            return get(c, "/" + (tv ? "tv" : "movie") + "/" + id + "/credits", null).optJSONArray("cast");
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     /** The title's logo (a picture of its name), best in the device's language, else English; "" for none. */
     static String logo(Context c, String tmdbId) {
         String[] p = tmdbId.split(":");

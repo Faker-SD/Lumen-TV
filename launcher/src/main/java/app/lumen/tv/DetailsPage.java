@@ -163,8 +163,8 @@ final class DetailsPage {
         if (nuvio != null) buttons.addView(hub.button("Nuvio", false, () -> hub.launchPackage(nuvio)));
         if (series) seasons(m, title, poster);
         if (m != null) {
-            cast(m.raw);
-            trailers(m.raw);
+            // the trailers after the cast, also when the faces come a moment later
+            if (!cast(m.raw)) trailers(m.raw);
         }
         if (first != null && !first.hasFocus()) first.requestFocus();
     }
@@ -231,12 +231,36 @@ final class DetailsPage {
 
     // ---- cast ---------------------------------------------------------------------------------
 
+    private boolean askedFaces;
+
     /** The cast: with pictures when the add-on gives them (credits_cast, from TMDB), names alone otherwise. */
-    private void cast(JSONObject raw) {
+    /** The cast; true when its faces are being fetched (the trailers then follow it). */
+    private boolean cast(final JSONObject raw) {
+        // names alone from the add-on (Cinemeta): the faces from TMDB, with the account's key, as Vesper's
+        if (raw.optJSONArray("credits_cast") == null && Tmdb.on(hub) && !askedFaces) {
+            askedFaces = true;
+            final String id = raw.optString("imdb_id", raw.optString("id", "")), type = raw.optString("type", p.type);
+            final android.content.Context app = hub.getApplicationContext();
+            new SafeThread(() -> {
+                final JSONArray got = Tmdb.cast(app, id, type);
+                hub.main.post(() -> {
+                    if (hub.isDestroyed()) return;
+                    if (got != null && got.length() > 0) {
+                        try {
+                            raw.put("credits_cast", got);
+                        } catch (org.json.JSONException ignored) {
+                        }
+                    }
+                    cast(raw);
+                    trailers(raw);
+                });
+            }, "cast").start();
+            return true;
+        }
         JSONArray credits = raw.optJSONArray("credits_cast");
         JSONArray plain = raw.optJSONArray("cast");
         int n = credits != null ? credits.length() : plain != null ? plain.length() : 0;
-        if (n == 0) return;
+        if (n == 0) return false;
         heading(hub.getString(R.string.play_cast));
         LinearLayout row = strip();
         for (int i = 0; i < n && i < 12; i++) {
@@ -254,6 +278,7 @@ final class DetailsPage {
             if (who.isEmpty()) continue;
             row.addView(person(who, role, photo));
         }
+        return false;
     }
 
     private View person(String who, String role, String photo) {

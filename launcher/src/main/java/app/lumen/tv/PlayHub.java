@@ -326,10 +326,17 @@ final class PlayHub extends android.content.ContextWrapper {
     void handle(Intent i) {
         int s = i != null ? i.getIntExtra(SECTION, DISCOVER) : DISCOVER;
         if (s < DISCOVER || s > SPORTS) s = DISCOVER;
-        show(s);
-        navFor(s).requestFocus();
-        if (i != null && i.getBooleanExtra(PHONE, false)) main.postDelayed(this::openPhone, 300);
         filmOnly = i != null && i.getBooleanExtra(FILM_ONLY, false);
+        // a title opened from home's Movies: its page alone, full screen, no Movies / Live TV bar
+        if (bar != null) bar.setVisibility(filmOnly ? View.GONE : View.VISIBLE);
+        if (filmOnly) {
+            root.setBackgroundColor(0xFF050506);
+            section = s;
+        } else {
+            show(s);
+            navFor(s).requestFocus();
+        }
+        if (i != null && i.getBooleanExtra(PHONE, false)) main.postDelayed(this::openPhone, 300);
         String id = i != null ? i.getStringExtra(FILM_ID) : null;
         if (id != null) {
             try {
@@ -804,17 +811,30 @@ final class PlayHub extends android.content.ContextWrapper {
         page.addView(layer, new FrameLayout.LayoutParams(-1, 0, Gravity.TOP));
         page.addView(sv, match());
         final LinearLayout c = col;
-        c.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+        final android.view.ViewTreeObserver.OnGlobalLayoutListener sized = () -> {
             View end = topEnd;
-            int h = end == null || end.getParent() != c ? 0 : end.getVisibility() == View.GONE ? 0 : end.getBottom();
-            if (end == topEnd && end != null && end.getVisibility() == View.GONE) h = 0;
+            int h = end == null || end.getParent() != c || end.getVisibility() == View.GONE ? 0 : end.getBottom();
             FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) layer.getLayoutParams();
             if (l.height != h) {
                 l.height = h;
                 layer.setLayoutParams(l);
             }
+        };
+        final android.view.ViewTreeObserver.OnScrollChangedListener scrolled = () -> layer.setTranslationY(-sv.getScrollY());
+        // only while on screen: a page left behind mustn't stay held by the window (and its pictures with it)
+        page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                v.getViewTreeObserver().addOnGlobalLayoutListener(sized);
+                v.getViewTreeObserver().addOnScrollChangedListener(scrolled);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                v.getViewTreeObserver().removeOnGlobalLayoutListener(sized);
+                v.getViewTreeObserver().removeOnScrollChangedListener(scrolled);
+            }
         });
-        sv.getViewTreeObserver().addOnScrollChangedListener(() -> layer.setTranslationY(-sv.getScrollY()));
         return page;
     }
 
@@ -1095,7 +1115,7 @@ final class PlayHub extends android.content.ContextWrapper {
         boolean keep = box.hasFocus();
         box.removeAllViews();
         if (whole && screenBack != null) {
-            art.into(screenBack, p.raw.optString("background"), Ui.dp(1280));
+            art.into(screenBack, p.raw.optString("background"), Math.min(1280, getResources().getDisplayMetrics().widthPixels));
         } else {
         ImageView back = new ImageView(this);
         back.setScaleType(ImageView.ScaleType.CENTER_CROP);
