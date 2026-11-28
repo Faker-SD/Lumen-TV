@@ -28,7 +28,8 @@ final class GamePage {
     /** The corner preview: a source's picture, muted, chosen once; chosen again, it fills the screen. */
     private final FrameLayout box;
     private final android.view.TextureView tex;
-    private final TextView cap;
+    private final TextView cap, state;
+    private final android.widget.ProgressBar spin;
     private androidx.media3.exoplayer.ExoPlayer pv;
     private M3u.Channel previewing;
     private static final int PREVIEW_W = 300;
@@ -64,9 +65,22 @@ final class GamePage {
         box.setClipToOutline(true);
         tex = new android.view.TextureView(hub);
         box.addView(tex, PlayHub.match());
+        // over the picture: loading while it starts, and a plain word when it won't
+        LinearLayout over = new LinearLayout(hub);
+        over.setOrientation(LinearLayout.VERTICAL);
+        over.setGravity(Gravity.CENTER);
+        spin = new android.widget.ProgressBar(hub);
+        spin.setIndeterminate(true);
+        spin.setVisibility(View.GONE);
+        over.addView(spin, new LinearLayout.LayoutParams(Ui.dp(28), Ui.dp(28)));
+        state = Ui.text(hub, 11.5f, Ui.semibold, PlayHub.INK);
+        state.setGravity(Gravity.CENTER);
+        state.setText(R.string.game_preview_hint);
+        over.addView(state, PlayHub.lp(-2, -2, 12, 8, 12, 0));
+        box.addView(over, PlayHub.match());
         side.addView(box, new LinearLayout.LayoutParams(Ui.dp(PREVIEW_W), Ui.dp(PREVIEW_W * 9 / 16)));
         cap = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
-        cap.setText(R.string.game_preview_hint);
+        cap.setText("");
         side.addView(cap, PlayHub.lp(Ui.dp(PREVIEW_W), -2, 2, 8, 0, 0));
         root.addView(side, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END));
         ((FrameLayout.LayoutParams) side.getLayoutParams()).setMargins(0, Ui.dp(10), Ui.dp(36), 0);
@@ -231,7 +245,10 @@ final class GamePage {
         }
         stopPreview();
         previewing = ch;
-        cap.setText(ch.name + "\n" + hub.getString(R.string.game_preview_again));
+        cap.setText(Countries.plain(ch.name) + "\n" + hub.getString(R.string.game_preview_again));
+        spin.setVisibility(View.VISIBLE);
+        state.setVisibility(View.VISIBLE);
+        state.setText(R.string.play_loading);
         try {
             PlayVideo.Item it = PlayHub.channelItems(app, java.util.Collections.singletonList(ch)).get(0);
             androidx.media3.exoplayer.ExoPlayer p = new androidx.media3.exoplayer.ExoPlayer.Builder(hub,
@@ -243,15 +260,28 @@ final class GamePage {
             p.setVolume(0f);
             p.addListener(new androidx.media3.common.Player.Listener() {
                 @Override
+                public void onPlaybackStateChanged(int st) {
+                    if (pv != p) return;
+                    boolean ready = st == androidx.media3.common.Player.STATE_READY;
+                    spin.setVisibility(ready ? View.GONE : View.VISIBLE);
+                    state.setVisibility(ready ? View.GONE : View.VISIBLE);
+                }
+
+                @Override
                 public void onPlayerError(androidx.media3.common.PlaybackException e) {
-                    if (pv == p) cap.setText(ch.name + "\n" + hub.getString(R.string.game_preview_failed));
+                    if (pv != p) return;
+                    spin.setVisibility(View.GONE);
+                    state.setVisibility(View.VISIBLE);
+                    state.setText(R.string.game_preview_failed);
                 }
             });
             p.setMediaSource(PlayVideo.source(app, it));
             p.prepare();
             p.setPlayWhenReady(true);
         } catch (RuntimeException | LinkageError e) {
-            cap.setText(ch.name + "\n" + hub.getString(R.string.game_preview_failed));
+            spin.setVisibility(View.GONE);
+            state.setVisibility(View.VISIBLE);
+            state.setText(R.string.game_preview_failed);
         }
     }
 
@@ -265,6 +295,9 @@ final class GamePage {
             } catch (RuntimeException ignored) {
             }
         }
-        cap.setText(R.string.game_preview_hint);
+        cap.setText("");
+        spin.setVisibility(View.GONE);
+        state.setVisibility(View.VISIBLE);
+        state.setText(R.string.game_preview_hint);
     }
 }

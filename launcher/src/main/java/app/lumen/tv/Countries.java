@@ -148,4 +148,19 @@ final class Countries {
         return (a == '#' || a == '=' || a == '*' || a == '-' || a == '~') && (z == '#' || z == '=' || z == '*' || z == '-' || z == '~')
                 && n.startsWith(String.valueOf(a) + a) ;
     }
+
+    private static final Pattern PREFIX = Pattern.compile("^\\s*[\\[(|]?\\s*([A-Za-zÀ-ÿ]{2,4}|[A-Za-zÀ-ÿ]{4,12})\\s*[\\])|:\\-–]+\\s*(.+)$");
+    private static final Map<String, String> PLAIN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A channel's name without the country it's filed under ("US: CNN" → "CNN"), once the list says which country. */
+    static String plain(String name) {
+        if (name == null || name.isEmpty()) return "";
+        String hit = PLAIN.get(name);
+        if (hit != null) return hit;
+        String out = name;
+        Matcher m = PREFIX.matcher(name);
+        if (m.matches() && !m.group(2).trim().isEmpty() && of(m.group(1)) != null) out = m.group(2).trim();
+        if (PLAIN.size() < 200_000) PLAIN.put(name, out);
+        return out;
+    }
 }

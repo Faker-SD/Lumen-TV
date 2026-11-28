@@ -123,7 +123,13 @@ final class LivePage {
         lv.setVerticalScrollBarEnabled(false);
         lv.setItemsCanFocus(false);
         lv.setCacheColorHint(Color.TRANSPARENT);
-        lv.setSelector(PlayHub.pill(0x40FFFFFF, 12));
+        // where the focus is, plainly: a lit ring, as on the channels
+        GradientDrawable sel = new GradientDrawable();
+        sel.setCornerRadius(Ui.dpf(12));
+        sel.setColor(0x3DFFFFFF);
+        sel.setStroke(Ui.dp(2), Ui.RING_TOP);
+        lv.setSelector(sel);
+        lv.setDrawSelectorOnTop(false);
         lv.setPadding(Ui.dp(10), Ui.dp(14), Ui.dp(10), Ui.dp(30));
         lv.setClipToPadding(false);
         return lv;
@@ -238,6 +244,8 @@ final class LivePage {
         });
         // into the channels before the country under focus was shown: shown first, so they're its own
         grid.setOnFocusChangeListener((v, has) -> {
+            // the channels' ring only while they have focus: it stayed on, and the countries looked unlit
+            grid.setSelector(has ? ring() : PlayHub.pill(Color.TRANSPARENT, 12));
             if (!has) return;
             hub.main.removeCallbacks(later);
             int at = side.getSelectedItemPosition();
@@ -568,8 +576,9 @@ final class LivePage {
             ImageView logo = (ImageView) box.getChildAt(0);
             TextView big = (TextView) box.getChildAt(1);
             hub.art.into(logo, c.logo, Ui.dp(120));
-            big.setText(c.logo.isEmpty() ? c.name : "");
-            ((TextView) card.getChildAt(1)).setText((favs.contains(c.url) ? "★ " : "") + c.name);
+            String plain = Countries.plain(c.name);
+            big.setText(c.logo.isEmpty() ? plain : "");
+            ((TextView) card.getChildAt(1)).setText((favs.contains(c.url) ? "★ " : "") + plain);
             Guide.Show[] now = Guide.now(c);
             ((TextView) card.getChildAt(2)).setText(now != null ? now[0].title : Countries.label(c.group));
             return card;

@@ -903,7 +903,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 Guide.Show[] on = Guide.now(ch);
                 String kicker = on == null ? ch.group : on[1] == null ? on[0].title
                         : c.getString(R.string.play_now_next, on[0].title, on[1].title);
-                return new PlayVideo.Item(ch.name, M3u.resolve(lists, ch.url), ch.logo, kicker, true, ch.headers);
+                return new PlayVideo.Item(Countries.plain(ch.name), M3u.resolve(lists, ch.url), ch.logo, kicker, true, ch.headers);
             }
 
             @Override
