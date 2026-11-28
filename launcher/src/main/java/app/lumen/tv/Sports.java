@@ -559,6 +559,22 @@ final class Sports {
     }
 
     /** {@code needle} as whole words in {@code hay} (both normalized). */
+    /** A listing for another kind of game: a youth or women's side when the league isn't one. */
+    private static boolean wrongKind(String title, String league) {
+        for (String w : new String[]{"u17", "u18", "u19", "u20", "u21", "u23", "sub 20", "sub 17", "women", "womens", "femenil", "femenino", "feminine"}) {
+            if (words(title, w) && !words(league, w)) return true;
+        }
+        return false;
+    }
+
+    /** A channel whose name says sport (ESPN, TUDN, Sky Sports, beIN…). */
+    private static boolean sporty(String channelWords) {
+        for (String w : new String[]{"sport", "sports", "deportes", "espn", "tudn", "bein", "dazn", "tsn", "fox", "tnt", "sky", "eurosport", "arena", "premier", "liga", "futbol", "football", "golf", "nba", "nfl", "nhl", "mlb"}) {
+            if (words(channelWords, w)) return true;
+        }
+        return false;
+    }
+
     private static boolean words(String hay, String needle) {
         if (needle.isEmpty() || hay.length() < needle.length()) return false;
         for (int at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + 1)) {
@@ -597,15 +613,31 @@ final class Sports {
             boolean h = !home.isEmpty() && words(full, home), a = !away.isEmpty() && words(full, away);
             if (h && a) s += 10;
             else if ((h || a) && (words(full, league) || words(nm[2], league))) s += 6;
+            boolean onNet = false;
             for (String n : nets) {
                 if (cw.equals(n)) {
                     s += 5;
+                    onNet = true;
                     break;
                 }
                 if (sameNetwork(cw, n)) {
                     s += 3;
+                    onNet = true;
                     break;
                 }
+            }
+            // the guide, as Vesper reads it: what the channel lists around the game's time
+            if (!c.tvgId.isEmpty() && g.startMs > 0) {
+                int best = 0;
+                for (String title : Guide.during(c, g.startMs - 15 * 60_000L, g.startMs + 3 * 3600_000L)) {
+                    String t = norm(title);
+                    if (wrongKind(t, league)) continue;
+                    boolean th = !home.isEmpty() && words(t, home), ta = !away.isEmpty() && words(t, away);
+                    boolean tl = !league.isEmpty() && words(t, league);
+                    int x = th && ta ? 12 : (th || ta) && (tl || onNet || sporty(cw)) ? 7 : tl && onNet ? 6 : tl ? 4 : 0;
+                    if (x > best) best = x;
+                }
+                s += best;
             }
             if (s > 0) score.put(c, s);
         }

@@ -379,6 +379,13 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // the side menu away once home has settled, whatever took focus first (owner, 2026-11-28)
         handler.postDelayed(this::sideAway, 1_500);
         Stremio.pageDir = getCacheDir();
+        // the guides in memory early: the game pages read them to find where a game is on
+        worker.execute(() -> {
+            try {
+                Guide.ready(getApplicationContext());
+            } catch (RuntimeException ignored) {
+            }
+        });
         // today's games asked early, so Sports opens with them ready
         worker.execute(() -> {
             try {

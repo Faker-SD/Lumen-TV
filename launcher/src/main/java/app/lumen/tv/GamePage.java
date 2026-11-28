@@ -76,6 +76,10 @@ final class GamePage {
         box.setClipToOutline(true);
         tex = new android.view.TextureView(hub);
         box.addView(tex, PlayHub.match());
+        // black over the last picture while the next preview loads, so Loading reads
+        blank = new View(hub);
+        blank.setBackgroundColor(0xFF000000);
+        box.addView(blank, PlayHub.match());
         // over the picture: loading while it starts, and a plain word when it won't
         LinearLayout over = new LinearLayout(hub);
         over.setOrientation(LinearLayout.VERTICAL);
@@ -421,6 +425,7 @@ final class GamePage {
                 public void onPlaybackStateChanged(int st) {
                     if (pv != p) return;
                     boolean ready = st == androidx.media3.common.Player.STATE_READY;
+                    if (ready) blank.setVisibility(View.GONE);
                     spin.setVisibility(ready ? View.GONE : View.VISIBLE);
                     state.setVisibility(ready ? View.GONE : View.VISIBLE);
                 }
@@ -487,8 +492,11 @@ final class GamePage {
     /** The other ending tried already on this page. */
     private int flipped;
 
+    private View blank;
+
     private void stopPreview() {
         previewing = null;
+        if (blank != null) blank.setVisibility(View.VISIBLE);
         androidx.media3.exoplayer.ExoPlayer p = pv;
         pv = null;
         if (p != null) {

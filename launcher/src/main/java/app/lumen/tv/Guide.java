@@ -71,6 +71,26 @@ final class Guide {
         return new File(d, id.replaceAll("[^A-Za-z0-9_-]", "") + ".tsv");
     }
 
+    /** The titles the guide lists on {@code ch} between {@code from} and {@code to} (ms); empty when it knows nothing. */
+    static List<String> during(M3u.Channel ch, long from, long to) {
+        List<String> out = new java.util.ArrayList<>();
+        if (ch.tvgId.isEmpty()) return out;
+        List<Show> l;
+        synchronized (shows) {
+            l = shows.get(ch.tvgId.toLowerCase(Locale.ROOT));
+        }
+        if (l == null) return out;
+        for (Show s : l) if (s.stop > from && s.start < to) out.add(s.title);
+        return out;
+    }
+
+    /** Whether any guide is in memory. */
+    static boolean any() {
+        synchronized (shows) {
+            return !shows.isEmpty();
+        }
+    }
+
     /** What's on now on {@code ch}, and next; null when the guide doesn't know it. Off the main thread for the first call of a list. */
     static Show[] now(M3u.Channel ch) {
         if (ch.tvgId.isEmpty()) return null;
@@ -174,7 +194,10 @@ final class Guide {
         for (M3u.Channel ch : M3u.channels(c, p)) if (!ch.tvgId.isEmpty()) want.add(ch.tvgId.toLowerCase(Locale.ROOT));
         if (want.isEmpty()) return;
         File part = new File(to.getPath() + ".part");
-        HttpURLConnection con = PlayNet.open(url, null);
+        java.util.Map<String, String> h = new java.util.HashMap<>();
+        // asked as the player the live channels go as: some servers turn a browser's name away
+        h.put("User-Agent", PlayVideo.liveAgent(c));
+        HttpURLConnection con = PlayNet.open(url, h);
         long now = System.currentTimeMillis(), until = now + AHEAD_MS;
         int kept = 0;
         try (InputStream raw = new Limit(new BufferedInputStream(con.getInputStream(), 64 * 1024), MAX_BYTES);
