@@ -1432,4 +1432,11 @@
     <string name="busy_addons">%1$d Add-ons werden hinzugefügt…</string>
     <string name="addons_many_done">%1$d von %2$d Add-ons hinzugefügt.</string>
     <string name="addons_many_failed">Diese gingen nicht:</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="comp_title">Wettbewerbe</string>
+    <string name="comp_hint">OK schaltet an/aus. Ausgeschaltete verschwinden mit ihren Spielen.</string>
+    <string name="comp_england">England</string>
+    <string name="comp_scotland">Schottland</string>
+    <string name="comp_international">International</string>
 </resources>

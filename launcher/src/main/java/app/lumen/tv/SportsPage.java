@@ -195,11 +195,15 @@ final class SportsPage {
     private void moveMenu(final String s) {
         final boolean anyHidden = !hiddenSports().isEmpty();
         String[] items = anyHidden
-                ? new String[]{hub.getString(R.string.live_move), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset), hub.getString(R.string.sports_hide), hub.getString(R.string.sports_show_hidden)}
-                : new String[]{hub.getString(R.string.live_move), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset), hub.getString(R.string.sports_hide)};
+                ? new String[]{hub.getString(R.string.live_move), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset), hub.getString(R.string.sports_hide), hub.getString(R.string.sports_show_hidden), hub.getString(R.string.comp_title)}
+                : new String[]{hub.getString(R.string.live_move), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset), hub.getString(R.string.sports_hide), hub.getString(R.string.comp_title)};
         new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(icon(s) + "  " + sportName(s))
                 .setItems(items, (d, w) -> {
+                    if (w == items.length - 1) {
+                        hub.push(competitions(s));
+                        return;
+                    }
                     if (w == 3 || w == 4) {
                         java.util.Set<String> h = hiddenSports();
                         if (w == 3) h.add(s);
@@ -363,10 +367,133 @@ final class SportsPage {
     }
 
     private List<Sports.Game> byDay() {
-        if (!liveOnly) return games;
+        // competitions switched off (in a sport's Competitions) leave with their games
+        final java.util.Set<String> off = Prefs.of(hub).getStringSet(OFF_LEAGUES, java.util.Collections.<String>emptySet());
         List<Sports.Game> out = new ArrayList<>();
-        for (Sports.Game g : games) if (g.live()) out.add(g);
+        for (Sports.Game g : games) if ((!liveOnly || g.live()) && !off.contains(g.league)) out.add(g);
         return out;
+    }
+
+    // ---- a sport's competitions: each on or off, grouped by country, with its badge ----------
+
+    private static final String OFF_LEAGUES = "sports_off_leagues";
+
+    private View competitions(final String sport) {
+        android.widget.ScrollView sv = hub.scroller();
+        LinearLayout col = hub.column(sv);
+        TextView t = Ui.text(hub, 18, Ui.bold, PlayHub.INK);
+        t.setText(sportName(sport) + "  ·  " + hub.getString(R.string.comp_title));
+        col.addView(t, PlayHub.lp(-1, -2, 4, 0, 0, 4));
+        TextView hint = Ui.text(hub, 11.5f, Ui.regular, PlayHub.FAINT);
+        hint.setText(R.string.comp_hint);
+        col.addView(hint, PlayHub.lp(-1, -2, 4, 0, 0, 14));
+        // grouped: country by country (England, Spain…), internationals, then the rest
+        java.util.LinkedHashMap<String, List<Sports.League>> groups = new java.util.LinkedHashMap<>();
+        List<String> order = new ArrayList<>();
+        for (Sports.League l : Sports.LEAGUES) {
+            if (!l.sport.equals(sport)) continue;
+            String r = Sports.regionOf(l);
+            if (!groups.containsKey(r)) {
+                groups.put(r, new ArrayList<>());
+                order.add(r);
+            }
+            groups.get(r).add(l);
+        }
+        final java.util.Set<String> off = new java.util.HashSet<>(Prefs.of(hub).getStringSet(OFF_LEAGUES, new java.util.HashSet<>()));
+        for (String r : order) {
+            if (!r.isEmpty()) {
+                TextView h = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
+                h.setText(regionName(r));
+                col.addView(h, PlayHub.lp(-1, -2, 4, 10, 0, 6));
+            }
+            List<Sports.League> ls = groups.get(r);
+            LinearLayout row = null;
+            for (int i = 0; i < ls.size(); i++) {
+                if (i % 2 == 0) {
+                    row = new LinearLayout(hub);
+                    col.addView(row, PlayHub.lp(-1, -2, 0, 0, 0, 6));
+                }
+                View cell = compRow(ls.get(i), off);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+                lp.rightMargin = i % 2 == 0 ? Ui.dp(8) : 0;
+                row.addView(cell, lp);
+                if (i == ls.size() - 1 && i % 2 == 0) row.addView(new View(hub), new LinearLayout.LayoutParams(0, 1, 1f));
+            }
+        }
+        sv.post(() -> {
+            View f = PlayHub.firstFocusable(col);
+            if (f != null) f.requestFocus();
+        });
+        return sv;
+    }
+
+    private String regionName(String r) {
+        switch (r) {
+            case "ENG": return hub.getString(R.string.comp_england);
+            case "SCO": return hub.getString(R.string.comp_scotland);
+            case "INT": return hub.getString(R.string.comp_international);
+            default: {
+                String n = new java.util.Locale("", r).getDisplayCountry();
+                return n.isEmpty() || n.equals(r) ? r : n;
+            }
+        }
+    }
+
+    /** One competition: its badge, its name, and its switch (OK turns it on or off). */
+    private View compRow(final Sports.League l, final java.util.Set<String> off) {
+        final LinearLayout r = new LinearLayout(hub);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), Ui.dp(8));
+        r.setFocusable(true);
+        r.setClickable(true);
+        android.widget.ImageView badge = new android.widget.ImageView(hub);
+        badge.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        r.addView(badge, new LinearLayout.LayoutParams(Ui.dp(26), Ui.dp(26)));
+        String logo = Sports.LEAGUE_LOGOS.get(l.name);
+        hub.art.into(badge, logo != null ? logo : "", Ui.dp(26));
+        TextView n = Ui.text(hub, 12.5f, Ui.semibold, PlayHub.INK);
+        n.setText(l.name);
+        n.setSingleLine(true);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        r.addView(n, PlayHub.lp(0, -2, 10, 0, 8, 0));
+        ((LinearLayout.LayoutParams) n.getLayoutParams()).weight = 1f;
+        final FrameLayout track = new FrameLayout(hub);
+        final View knob = new View(hub);
+        knob.setBackground(PlayHub.pill(0xFFFFFFFF, 9));
+        track.addView(knob, new FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(18), Gravity.CENTER_VERTICAL));
+        r.addView(track, new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(22)));
+        final Runnable paint = () -> {
+            boolean on = !off.contains(l.name);
+            track.setBackground(PlayHub.pill(on ? 0xFFF2B33D : 0x40FFFFFF, 11));
+            ((FrameLayout.LayoutParams) knob.getLayoutParams()).gravity = Gravity.CENTER_VERTICAL | (on ? Gravity.END : Gravity.START);
+            ((FrameLayout.LayoutParams) knob.getLayoutParams()).leftMargin = Ui.dp(2);
+            ((FrameLayout.LayoutParams) knob.getLayoutParams()).rightMargin = Ui.dp(2);
+            knob.requestLayout();
+        };
+        paint.run();
+        r.setOnClickListener(v -> {
+            if (!off.remove(l.name)) off.add(l.name);
+            Prefs.of(hub).edit().putStringSet(OFF_LEAGUES, new java.util.HashSet<>(off)).apply();
+            paint.run();
+            buildSports();
+            render();
+        });
+        r.setBackground(PlayHub.pill(0x1FFFFFFF, 12));
+        r.setOnFocusChangeListener((v, has) -> {
+            r.setBackground(PlayHub.pill(has ? 0x4DFFFFFF : 0x1FFFFFFF, 12));
+            if (has) {
+                r.setBackground(ring(0x4DFFFFFF));
+            }
+        });
+        return r;
+    }
+
+    private static android.graphics.drawable.GradientDrawable ring(int fill) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(Ui.dpf(12));
+        g.setColor(fill);
+        g.setStroke(Ui.dp(2), Ui.RING_TOP);
+        return g;
     }
 
     private void load(boolean again) {

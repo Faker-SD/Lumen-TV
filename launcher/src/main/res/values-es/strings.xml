@@ -1432,4 +1432,11 @@
     <string name="busy_addons">Añadiendo %1$d add-ons…</string>
     <string name="addons_many_done">Se añadieron %1$d de %2$d add-ons.</string>
     <string name="addons_many_failed">Estos no se pudieron añadir:</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="comp_title">Competencias</string>
+    <string name="comp_hint">OK prende o apaga una. Las apagadas y sus partidos salen de Sports.</string>
+    <string name="comp_england">Inglaterra</string>
+    <string name="comp_scotland">Escocia</string>
+    <string name="comp_international">Internacional</string>
 </resources>

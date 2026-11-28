@@ -38,6 +38,40 @@ final class Sports {
     }
 
     /** Vesper's league list (lib/core/brain/teams.dart) for the team sports, with every men's soccer league and cup ESPN keeps. */
+    /** League name → its badge (from its scoreboard reply), as they come in. */
+    static final java.util.Map<String, String> LEAGUE_LOGOS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Where a league is from, for grouping the competitions: an ISO country code, "ENG" or "SCO"
+     * for England and Scotland, "INT" for internationals and continental cups, "" when it's one of
+     * the US leagues or another sport's.
+     */
+    static String regionOf(League l) {
+        if (!l.path.startsWith("soccer/")) return "";
+        String slug = l.path.substring("soccer/".length());
+        String pre = slug.contains(".") ? slug.substring(0, slug.indexOf('.')) : slug;
+        switch (pre) {
+            case "eng": return "ENG";
+            case "sco": return "SCO";
+            case "fifa": case "uefa": case "conmebol": case "concacaf": case "caf": case "afc": case "club": return "INT";
+            default: {
+                String iso = FIFA_ISO.get(pre);
+                return iso != null ? iso : pre.toUpperCase(java.util.Locale.ROOT);
+            }
+        }
+    }
+
+    private static final java.util.Map<String, String> FIFA_ISO = new java.util.HashMap<>();
+
+    static {
+        String[] pairs = {"esp", "ES", "ger", "DE", "ita", "IT", "fra", "FR", "usa", "US", "mex", "MX", "ned", "NL", "por", "PT", "tur", "TR",
+                "ksa", "SA", "arg", "AR", "bra", "BR", "uru", "UY", "swe", "SE", "sui", "CH", "slv", "SV", "rus", "RU", "per", "PE", "par", "PY",
+                "nor", "NO", "kor", "KR", "jpn", "JP", "hon", "HN", "gua", "GT", "gre", "GR", "ecu", "EC", "den", "DK", "crc", "CR", "col", "CO",
+                "chn", "CN", "chi", "CL", "bel", "BE", "aut", "AT", "aus", "AU", "can", "CA", "irl", "IE", "wal", "GB", "pol", "PL", "cze", "CZ",
+                "ven", "VE", "bol", "BO", "ind", "IN", "idn", "ID", "tha", "TH", "uae", "AE", "qat", "QA", "egy", "EG", "rsa", "ZA", "mar", "MA"};
+        for (int i = 0; i + 1 < pairs.length; i += 2) FIFA_ISO.put(pairs[i], pairs[i + 1]);
+    }
+
     static final League[] LEAGUES = {
             new League("football/nfl", "NFL", "Football"),
             new League("football/college-football", "NCAAF", "Football"),
@@ -270,7 +304,14 @@ final class Sports {
     /** One scoreboard reply as games: team games only (two sides). Pure, for tests. */
     static List<Game> parse(League l, String body) throws JSONException {
         List<Game> out = new ArrayList<>();
-        JSONArray events = new JSONObject(body).optJSONArray("events");
+        JSONObject root = new JSONObject(body);
+        // the league's own badge, for its row among the competitions
+        JSONArray ls = root.optJSONArray("leagues");
+        JSONObject lg = ls != null ? ls.optJSONObject(0) : null;
+        JSONArray logos = lg != null ? lg.optJSONArray("logos") : null;
+        String badge = logos != null && logos.optJSONObject(0) != null ? logos.optJSONObject(0).optString("href", "") : "";
+        if (!badge.isEmpty()) LEAGUE_LOGOS.put(l.name, withSmall(badge));
+        JSONArray events = root.optJSONArray("events");
         for (int i = 0; events != null && i < events.length(); i++) {
             JSONObject e = events.optJSONObject(i);
             if (e == null) continue;

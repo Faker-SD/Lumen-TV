@@ -1432,4 +1432,11 @@
     <string name="busy_addons">Adicionando %1$d add-ons…</string>
     <string name="addons_many_done">%1$d de %2$d add-ons adicionados.</string>
     <string name="addons_many_failed">Estes não puderam ser adicionados:</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="comp_title">Competições</string>
+    <string name="comp_hint">OK liga ou desliga. As desligadas e seus jogos saem de Sports.</string>
+    <string name="comp_england">Inglaterra</string>
+    <string name="comp_scotland">Escócia</string>
+    <string name="comp_international">Internacional</string>
 </resources>
