@@ -306,12 +306,27 @@ public class PlayVideo extends Activity {
             status.setText(R.string.play_cant_here);
             return;
         }
-        open(true);
+        if (took) {
+            // the game page's preview carries on here: same stream, no second connection
+            tries = 0;
+            showItem(item());
+            openedAt = movedAt = SystemClock.uptimeMillis();
+            lastPos = -1;
+            if (player.getPlaybackState() == Player.STATE_READY) {
+                started = true;
+                status.setText("");
+            }
+        } else open(true);
         main.postDelayed(watch, 1000);
         main.post(ticker);
         extSubs = null;
         findNext();
     }
+
+    /** A player handed over by the game page, playing {@link #handOffUrl}; taken (or let go) by the next player screen. */
+    static ExoPlayer handOff;
+    static String handOffUrl;
+    private boolean took;
 
     private void makePlayer() {
         DefaultRenderersFactory renderers = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
@@ -325,7 +340,24 @@ public class PlayVideo extends Activity {
                 .setTargetBufferBytes(cap)
                 .setPrioritizeTimeOverSizeThresholds(false)
                 .build();
-        player = new ExoPlayer.Builder(this, renderers).setLoadControl(load).build();
+        // the game page's preview of this very channel: taken over, not opened again (a provider that
+        // allows one connection turned the second away, while the preview's was still counted)
+        ExoPlayer given = handOff;
+        String givenUrl = handOffUrl;
+        handOff = null;
+        handOffUrl = null;
+        took = given != null && givenUrl != null && givenUrl.equals(item().url);
+        if (given != null && !took) {
+            try {
+                given.release();
+            } catch (RuntimeException ignored) {
+            }
+        }
+        player = took ? given : new ExoPlayer.Builder(this, renderers).setLoadControl(load).build();
+        if (took) {
+            player.setVideoTextureView(null);
+            player.setVolume(1f);
+        }
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
         player.setVideoSurfaceView(surface);
         player.addListener(new Player.Listener() {

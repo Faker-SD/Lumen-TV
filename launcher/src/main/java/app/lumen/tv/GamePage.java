@@ -296,6 +296,8 @@ final class GamePage {
                     if (first == null) first = c.findViewWithTag("first");
                 }
                 if (first != null) first.requestFocus();
+                // the first feed starts in the preview by itself, muted (owner, 2026-11-28, as Vesper's)
+                if (!order.isEmpty() && root.isAttachedToWindow()) preview(order.get(0), order);
             });
         });
     }
@@ -335,10 +337,7 @@ final class GamePage {
         ((LinearLayout.LayoutParams) look.getLayoutParams()).rightMargin = Ui.dp(8);
         look.setTag(list.getChildCount() == 0 ? "first" : null);
         chips.addView(look);
-        TextView watch = hub.button("▶  " + hub.getString(R.string.game_watch), true, () -> {
-            stopPreview();
-            PlayHub.playOptions(hub.act, PlayHub.channelItems(hub.getApplicationContext(), order), Math.max(0, order.indexOf(best)));
-        });
+        TextView watch = hub.button("▶  " + hub.getString(R.string.game_watch), true, () -> watchFrom(best, order));
         watch.setTextSize(11);
         watch.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
         ((LinearLayout.LayoutParams) watch.getLayoutParams()).rightMargin = Ui.dp(12);
@@ -347,10 +346,7 @@ final class GamePage {
         if (f.versions.size() > 1) {
             for (Map.Entry<String, M3u.Channel> v : f.versions.entrySet()) {
                 final M3u.Channel ch = v.getValue();
-                TextView b = hub.button(v.getKey().isEmpty() ? "·" : v.getKey(), false, () -> {
-                    stopPreview();
-                    PlayHub.playOptions(hub.act, PlayHub.channelItems(hub.getApplicationContext(), order), Math.max(0, order.indexOf(ch)));
-                });
+                TextView b = hub.button(v.getKey().isEmpty() ? "·" : v.getKey(), false, () -> watchFrom(ch, order));
                 b.setTextSize(10);
                 b.setPadding(Ui.dp(9), Ui.dp(4), Ui.dp(9), Ui.dp(4));
                 ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(6);
@@ -365,8 +361,7 @@ final class GamePage {
     private void preview(M3u.Channel ch, List<M3u.Channel> order) {
         final Context app = hub.getApplicationContext();
         if (ch == previewing) {
-            stopPreview();
-            PlayHub.playOptions(hub.act, PlayHub.channelItems(app, order), Math.max(0, order.indexOf(ch)));
+            watchFrom(ch, order);
             return;
         }
         stopPreview();
@@ -411,6 +406,23 @@ final class GamePage {
             state.setVisibility(View.VISIBLE);
             state.setText(R.string.game_preview_failed);
         }
+    }
+
+    /**
+     * Full screen on {@code ch}. When the preview is already playing it, its player goes along to
+     * the full screen (one connection, not two); any other preview stops first.
+     */
+    private void watchFrom(M3u.Channel ch, List<M3u.Channel> order) {
+        List<PlayVideo.Item> items = PlayHub.channelItems(hub.getApplicationContext(), order);
+        int at = Math.max(0, order.indexOf(ch));
+        boolean internal = Prefs.of(hub).getString(PlayHub.PLAYER, "internal").equals("internal");
+        if (internal && ch == previewing && pv != null && at < items.size()) {
+            PlayVideo.handOff = pv;
+            PlayVideo.handOffUrl = items.get(at).url;
+            pv = null;
+        }
+        stopPreview();
+        PlayHub.playOptions(hub.act, items, at);
     }
 
     private void stopPreview() {
