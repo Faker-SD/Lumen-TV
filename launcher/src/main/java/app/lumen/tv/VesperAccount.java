@@ -35,7 +35,7 @@ final class VesperAccount {
 
     /** A Live TV source as the account keeps it. */
     static final class Source {
-        String name = "", type = "", host = "", user = "", secret = "", url = "";
+        String name = "", type = "", host = "", user = "", secret = "", url = "", guide = "";
     }
 
     /** One profile's add-ons, in its order. */
@@ -59,7 +59,7 @@ final class VesperAccount {
         JSONObject token;
         try {
             token = new JSONObject(post(URL + "/auth/v1/token?grant_type=password",
-                    new JSONObject().put("email", email.trim()).put("password", password).toString()));
+                    new JSONObject().put("email", email.trim().toLowerCase(java.util.Locale.ROOT)).put("password", password).toString()));
         } catch (JSONException e) {
             throw new PlayNet.Failed("the account server gave an odd answer", 0);
         }
@@ -102,7 +102,12 @@ final class VesperAccount {
             s.host = x.optString("host", "");
             s.user = x.optString("username", "");
             s.secret = x.optString("secret", "");
-            s.url = x.optString("url", "");
+            s.url = str(x, "url");
+            s.host = str(x, "host");
+            s.user = str(x, "username");
+            s.name = str(x, "name");
+            JSONArray g = x.optJSONArray("guides");
+            if (g != null && g.length() > 0 && !g.isNull(0)) s.guide = g.optString(0, "");
             out.sources.add(s);
         }
         JSONObject profiles = data.optJSONObject("profiles");
@@ -127,6 +132,11 @@ final class VesperAccount {
         return out;
     }
 
+    /** A text field; a JSON null is none, not the word "null". */
+    private static String str(JSONObject o, String k) {
+        return o.isNull(k) ? "" : o.optString(k, "");
+    }
+
     private static boolean enabled(Object v) {
         if (v instanceof Boolean) return (Boolean) v;
         if (v instanceof Number) return ((Number) v).intValue() != 0;
@@ -148,14 +158,14 @@ final class VesperAccount {
                         r.skipped++;
                         continue;
                     }
-                    M3u.addXtream(c, server, s.user, s.secret, s.name);
+                    M3u.addXtream(c, server, s.user, s.secret, s.name, s.guide);
                     r.lists++;
                 } else if (s.type.equals("m3u") && !s.url.isEmpty()) {
                     if (hasUrl(have, s.url)) {
                         r.skipped++;
                         continue;
                     }
-                    M3u.add(c, s.url, s.name);
+                    M3u.add(c, s.url, s.name, s.guide);
                     r.lists++;
                 } else {
                     r.skipped++;

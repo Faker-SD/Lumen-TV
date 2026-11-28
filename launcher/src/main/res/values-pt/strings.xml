@@ -1338,4 +1338,15 @@
     <string name="fondo_title">Papel de parede Lumen</string>
     <string name="fondo_moving">Em movimento</string>
     <string name="fondo_still">Imagem fixa</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="busy_list">Carregando a lista… uma grande leva um minuto</string>
+    <string name="busy_addon">Adicionando o add-on…</string>
+    <string name="busy_vesper">Trazendo suas listas e add-ons do Vesper…</string>
+    <string name="vesper_need_both">Digite o e-mail e a senha da sua conta Vesper.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sports_move_up">Subir um</string>
+    <string name="sports_move_top">Colocar no topo</string>
+    <string name="sports_order_reset">Voltar à ordem por número de jogos</string>
 </resources>

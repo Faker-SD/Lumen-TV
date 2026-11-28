@@ -79,12 +79,22 @@ final class Drop {
         default void onLink(String kind, String url, String name) {
         }
 
+        /** An M3U list sent from the phone, with its guide's address or "". */
+        default void onList(String url, String name, String epg) {
+            onLink("m3u", url, name);
+        }
+
         /** A Vesper account's sign-in sent from the phone's page for Play: its lists and add-ons come in. */
         default void onVesper(String email, String pass) {
         }
 
         /** An Xtream Codes login sent from the phone's page for Play. */
         default void onXtream(String server, String user, String pass, String name) {
+        }
+
+        /** The same, with the guide (XMLTV) address typed with it, or "". */
+        default void onXtream(String server, String user, String pass, String name, String epg) {
+            onXtream(server, user, pass, name);
         }
 
         /** Too many requests came with the wrong code: the page closed, and a new code is needed. */
@@ -313,11 +323,12 @@ final class Drop {
                         String k = o.optString("kind");
                         final String kind = "m3u".equals(k) || "xtream".equals(k) || "vesper".equals(k) ? k : "addon";
                         final String link = o.optString("url").trim(), name = o.optString("name").trim();
-                        final String user = o.optString("user").trim(), pass = o.optString("pass");
+                        final String user = o.optString("user").trim(), pass = o.optString("pass"), epg = o.optString("epg").trim();
                         ok = !link.isEmpty() && link.length() < 4000 && !link.contains(" ") && (!kind.equals("xtream") || !user.isEmpty() && !pass.isEmpty())
                                 && (!kind.equals("vesper") || !pass.isEmpty());
                         if (ok && kind.equals("vesper")) main.post(() -> listener.onVesper(link, pass));
-                        else if (ok && kind.equals("xtream")) main.post(() -> listener.onXtream(link, user, pass, name));
+                        else if (ok && kind.equals("xtream")) main.post(() -> listener.onXtream(link, user, pass, name, epg));
+                        else if (ok && kind.equals("m3u")) main.post(() -> listener.onList(link, name, epg));
                         else if (ok) main.post(() -> listener.onLink(kind, link, name));
                     } catch (JSONException ignored) {
                     }
@@ -334,15 +345,17 @@ final class Drop {
                                     + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\">"
                                     + "<input id=\"xp\" type=\"password\" placeholder=\"Xtream password\" style=\"width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
                                     + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\"></div>"
+                                    + "<input id=\"g\" placeholder=\"Guide (EPG) address, optional\" autocapitalize=\"off\" style=\"display:none;width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
+                                    + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\">"
                                     + "<input id=\"n\" placeholder=\"Name (optional, for a list)\" style=\"width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
                                     + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\">"
                                     + "<button class=\"b\" id=\"b\" style=\"border:0\">Send to the TV</button>",
                             "document.querySelectorAll('input[name=k]').forEach(r=>r.onchange=()=>{const xt=document.querySelector('input[name=k]:checked').value=='xtream';"
-                                    + "const vs=document.querySelector('input[name=k]:checked').value=='vesper';x.style.display=xt||vs?'block':'none';xu.style.display=vs?'none':'block';"
+                                    + "const vs=document.querySelector('input[name=k]:checked').value=='vesper';x.style.display=xt||vs?'block':'none';g.style.display=xt||document.querySelector('input[name=k]:checked').value=='m3u'?'block':'none';xu.style.display=vs?'none':'block';"
                                     + "u.placeholder=xt?'Server, like http://host:8080':vs?'Your Vesper email':'https://…';xp.placeholder=vs?'Your Vesper password':'Xtream password'});"
                                     + "b.onclick=async()=>{const v=u.value.trim();if(!v){s.textContent='Paste an address first.';return}"
                                     + "const kind=document.querySelector('input[name=k]:checked').value;if(kind=='xtream'&&(!xu.value.trim()||!xp.value)){s.textContent='The user and password too.';return}if(kind=='vesper'&&!xp.value){s.textContent='The password too.';return}s.textContent='Sending…';"
-                                    + "try{const r=await fetch('link',{method:'POST',headers:{'X-Aura':'1'},body:JSON.stringify({kind:kind,url:v,name:n.value.trim(),user:xu.value.trim(),pass:xp.value})});"
+                                    + "try{const r=await fetch('link',{method:'POST',headers:{'X-Aura':'1'},body:JSON.stringify({kind:kind,url:v,name:n.value.trim(),user:xu.value.trim(),pass:xp.value,epg:g.value.trim()})});"
                                     + "const j=await r.json();s.textContent=j.ok?'Sent. Look at the TV.':'That is not an address.'}catch(e){s.textContent='Could not reach the TV. Same Wi-Fi?'}}"));
                 }
             } else if (rest.equals("/pair")) {

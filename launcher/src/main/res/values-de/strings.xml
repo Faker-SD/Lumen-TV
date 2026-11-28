@@ -1338,4 +1338,15 @@
     <string name="fondo_title">Lumen-Hintergrund</string>
     <string name="fondo_moving">Bewegt</string>
     <string name="fondo_still">Standbild</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="busy_list">Liste wird geladen… eine große dauert eine Minute</string>
+    <string name="busy_addon">Add-on wird hinzugefügt…</string>
+    <string name="busy_vesper">Listen und Add-ons aus Vesper werden geholt…</string>
+    <string name="vesper_need_both">Gib E-Mail und Passwort deines Vesper-Kontos ein.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sports_move_up">Nach oben</string>
+    <string name="sports_move_top">Ganz nach oben</string>
+    <string name="sports_order_reset">Zurück: meiste Spiele zuerst</string>
 </resources>

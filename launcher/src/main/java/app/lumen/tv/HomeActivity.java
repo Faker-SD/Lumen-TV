@@ -3215,6 +3215,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             page.addView(panel.view(), frame(Ui.dp(WIDGET_ROW), Ui.dp(h), Gravity.TOP | Gravity.START, Ui.dp(PAGE_X), Ui.dp(gridY()), 0, 0));
         }
         panel.view().setVisibility(View.VISIBLE);
+        // the side menu steps away while the content shows; Left at its edge brings it back
+        if (!dock && side.indexOf(getCurrentFocus()) < 0) sideShown(false, true);
         for (Cell c : cells) c.setVisibility(View.INVISIBLE);
         for (View v : new View[]{gridLabel, pageDots}) if (v != null) v.setVisibility(View.INVISIBLE);
         // room on the page for the whole of it once risen
@@ -3228,6 +3230,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private void hidePanel() {
         if (panel == null) return;
         panel.view().setVisibility(View.GONE);
+        if (!dock) sideShown(true, true);
         for (Cell c : cells) c.setVisibility(View.VISIBLE);
         if (gridLabel != null && homeTab == null) gridLabel.setVisibility(View.VISIBLE);
         if (pageDots != null && paged) pageDots.setVisibility(View.VISIBLE);
@@ -4934,6 +4937,11 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     private void returnToContent() {
+        // Live TV, Sports or Movies on show: back into it, the side menu going away again
+        if (panelShown()) {
+            enterPanel();
+            return;
+        }
         if (contentZone == WIDGETS || cells.isEmpty()) focusWidget(widgetAt);
         else focusGrid(gridAt);
     }
@@ -5063,6 +5071,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         int i = side.indexOf(n);
         // the tvOS style's sidebar slides in only while it has focus
         if (dock && !sideHidden) sideShown(i >= 0, true);
+        // over Live TV, Sports and Movies the side menu stays away until it has focus (Left at the content's edge)
+        else if (!dock && panelShown()) sideShown(i >= 0, true);
         if (dock) topShown(tops.contains(n), true);
         if (tops.contains(n)) {
             zone = TOP;
@@ -5533,6 +5543,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                         next.requestFocus(dir);
                     } else if (dir == View.FOCUS_UP) {
                         focusTabsFromPanel();
+                    } else if (dir == View.FOCUS_LEFT && !sideHidden) {
+                        // already at the content's left edge: the side menu slides in
+                        focusSide(sideAt);
                     }
                     return true;
                 }

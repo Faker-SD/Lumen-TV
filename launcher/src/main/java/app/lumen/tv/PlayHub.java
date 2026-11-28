@@ -115,6 +115,20 @@ final class PlayHub extends android.content.ContextWrapper {
                 : new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF121520, 0xFF07080C}));
         // on home, home's own tabs are above it: only the two icons here
         root.addView(overPhoto ? iconsBar() : topBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(overPhoto ? 44 : 72)));
+        // at the top while a list, a login or an add-on is being brought in: what's happening, until it's done
+        busy = new LinearLayout(this);
+        busy.setGravity(Gravity.CENTER_VERTICAL);
+        busy.setPadding(Ui.dp(18), Ui.dp(7), Ui.dp(18), Ui.dp(7));
+        busy.setBackground(pill(Ui.withAlpha(ACCENT, 0x40), 16));
+        android.widget.ProgressBar spin = new android.widget.ProgressBar(this);
+        spin.setIndeterminate(true);
+        busy.addView(spin, new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18)));
+        busyText = Ui.text(this, 12.5f, Ui.semibold, INK);
+        busy.addView(busyText, lp(-2, -2, 10, 0, 0, 0));
+        busy.setVisibility(View.GONE);
+        LinearLayout.LayoutParams bl = lp(-2, -2, 0, 2, 0, 6);
+        bl.gravity = Gravity.CENTER_HORIZONTAL;
+        root.addView(busy, bl);
         content = new FrameLayout(this);
         root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         final Context app = getApplicationContext();
@@ -1276,7 +1290,7 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(addon ? R.string.play_add_addon : R.string.play_add_m3u)
-                .setView(box)
+                .setView(scrolling(box))
                 .setPositiveButton(R.string.play_add, (d, w) -> {
                     String u = url.getText().toString().trim();
                     if (u.isEmpty()) return;
@@ -1309,7 +1323,7 @@ final class PlayHub extends android.content.ContextWrapper {
         box.addView(pass);
         new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(R.string.play_vesper_import)
-                .setView(box)
+                .setView(scrolling(box))
                 .setPositiveButton(R.string.play_vesper_go, (d, w) -> importVesper(email.getText().toString(), pass.getText().toString()))
                 .setNeutralButton(R.string.play_from_phone, (d, w) -> openPhone())
                 .setNegativeButton(R.string.play_cancel, null)
@@ -1319,8 +1333,11 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Signs in to Vesper, then (asking which profile when there are several) adds its lists and add-ons here. */
     private void importVesper(String email, String pass) {
-        if (email.trim().isEmpty() || pass.isEmpty()) return;
-        toast(getString(R.string.play_vesper_signing_in));
+        if (email.trim().isEmpty() || pass.isEmpty()) {
+            say(getString(R.string.vesper_need_both), true);
+            return;
+        }
+        working(getString(R.string.play_vesper_signing_in));
         final Context app = getApplicationContext();
         net.execute(() -> {
             VesperAccount.Copy copy = null;
@@ -1334,8 +1351,10 @@ final class PlayHub extends android.content.ContextWrapper {
             final String why = err;
             main.post(() -> {
                 if (isDestroyed()) return;
+                done();
                 if (got == null) {
-                    toast(getString(R.string.play_vesper_failed, why));
+                    // said in a box that stays, with the reason: a toast went by unseen
+                    say(getString(R.string.play_vesper_failed, why), true);
                     return;
                 }
                 final List<VesperAccount.Profile> withAddons = new ArrayList<>();
@@ -1356,12 +1375,13 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private void bringIn(VesperAccount.Copy copy, VesperAccount.Profile profile) {
-        toast(getString(R.string.play_adding));
+        working(getString(R.string.busy_vesper));
         final Context app = getApplicationContext();
         net.execute(() -> {
             VesperAccount.Result r = VesperAccount.bringIn(app, copy, profile);
             main.post(() -> {
                 if (isDestroyed()) return;
+                done();
                 new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                         .setTitle(R.string.play_vesper_done)
                         .setMessage(getString(R.string.play_vesper_result, r.addons, r.lists, r.skipped, r.failed))
@@ -1443,12 +1463,19 @@ final class PlayHub extends android.content.ContextWrapper {
         box.addView(guide);
         new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(R.string.play_add_xtream)
-                .setView(box)
+                .setView(scrolling(box))
                 .setPositiveButton(R.string.play_add, (d, w) -> addXtream(server.getText().toString(), user.getText().toString(),
                         pass.getText().toString(), name.getText().toString(), guide.getText().toString()))
                 .setNegativeButton(R.string.play_cancel, null)
                 .show();
         server.requestFocus();
+    }
+
+    /** A dialog's fields in a scroll: on a TV the last ones (the guide) fell below the screen. */
+    private View scrolling(View box) {
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        return sv;
     }
 
     private void addXtream(String server, String user, String pass, String name) {
@@ -1457,7 +1484,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private void addXtream(String server, String user, String pass, String name, String epg) {
         if (server.trim().isEmpty() || user.trim().isEmpty() || pass.isEmpty()) return;
-        toast(getString(R.string.play_adding));
+        working(getString(R.string.busy_list));
         final Context app = getApplicationContext();
         net.execute(() -> {
             String ok = null, err = null;
@@ -1472,10 +1499,23 @@ final class PlayHub extends android.content.ContextWrapper {
             final String n = ok, why = err;
             main.post(() -> {
                 if (isDestroyed()) return;
-                toast(n != null ? getString(R.string.play_added, n) : getString(R.string.play_add_failed, why));
+                done();
+                say(n != null ? getString(R.string.play_added, n) : getString(R.string.play_add_failed, why), n == null);
                 if (n != null) refreshSection();
             });
         });
+    }
+
+    /** A result: a toast when it went well, a box to read and close when it didn't. */
+    private void say(String text, boolean problem) {
+        if (!problem) {
+            toast(text);
+            return;
+        }
+        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setMessage(text)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private void refreshSection() {
@@ -1483,7 +1523,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private void installAddon(String url, Runnable then) {
-        toast(getString(R.string.play_adding));
+        working(getString(R.string.busy_addon));
         final Context app = getApplicationContext();
         net.execute(() -> {
             String ok = null, err = null;
@@ -1496,7 +1536,8 @@ final class PlayHub extends android.content.ContextWrapper {
             final String name = ok, why = err;
             main.post(() -> {
                 if (isDestroyed()) return;
-                toast(name != null ? getString(R.string.play_added, name) : getString(R.string.play_add_failed, why));
+                done();
+                say(name != null ? getString(R.string.play_added, name) : getString(R.string.play_add_failed, why), name == null);
                 if (name != null && then != null) then.run();
             });
         });
@@ -1507,7 +1548,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private void addList(String url, String name, String epg, Runnable then) {
-        toast(getString(R.string.play_adding));
+        working(getString(R.string.busy_list));
         final Context app = getApplicationContext();
         net.execute(() -> {
             String ok = null, err = null;
@@ -1522,7 +1563,8 @@ final class PlayHub extends android.content.ContextWrapper {
             final String n = ok, why = err;
             main.post(() -> {
                 if (isDestroyed()) return;
-                toast(n != null ? getString(R.string.play_added, n) : getString(R.string.play_add_failed, why));
+                done();
+                say(n != null ? getString(R.string.play_added, n) : getString(R.string.play_add_failed, why), n == null);
                 if (n != null && then != null) then.run();
             });
         });
@@ -1539,9 +1581,15 @@ final class PlayHub extends android.content.ContextWrapper {
             }
 
             @Override
-            public void onXtream(String server, String user, String pass, String name) {
+            public void onXtream(String server, String user, String pass, String name, String epg) {
                 if (phoneDialog != null) phoneDialog.dismiss();
-                addXtream(server, user, pass, name);
+                addXtream(server, user, pass, name, epg);
+            }
+
+            @Override
+            public void onList(String url, String name, String epg) {
+                if (phoneDialog != null) phoneDialog.dismiss();
+                addList(url, name, epg, PlayHub.this::refreshSection);
             }
 
             @Override
@@ -1792,6 +1840,22 @@ final class PlayHub extends android.content.ContextWrapper {
             }
         }
         return null;
+    }
+
+    private LinearLayout busy;
+    private TextView busyText;
+    private int busyJobs;
+
+    /** "Loading the list…" at the top, until {@link #done} (one call each). */
+    void working(String what) {
+        busyJobs++;
+        busyText.setText(what);
+        busy.setVisibility(View.VISIBLE);
+    }
+
+    void done() {
+        busyJobs = Math.max(0, busyJobs - 1);
+        if (busyJobs == 0) busy.setVisibility(View.GONE);
     }
 
     void toast(String s) {

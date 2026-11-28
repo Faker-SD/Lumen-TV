@@ -52,12 +52,14 @@ final class SportsPage {
         side.setBackgroundColor(0x33000000);
         sportsRow = new LinearLayout(hub);
         sportsRow.setOrientation(LinearLayout.VERTICAL);
-        sportsRow.setPadding(Ui.dp(10), Ui.dp(10), Ui.dp(8), Ui.dp(40));
+        sportsRow.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(40));
         side.addView(sportsRow, new FrameLayout.LayoutParams(-1, -2));
-        root.addView(side, new LinearLayout.LayoutParams(Ui.dp(180), -1));
+        root.addView(side, new LinearLayout.LayoutParams(Ui.dp(74), -1));
         ScrollView main = hub.scroller();
         root.addView(main, new LinearLayout.LayoutParams(0, -1, 1f));
         col = hub.column(main);
+        // the days right at the top
+        col.setPadding(col.getPaddingLeft(), Ui.dp(6), col.getPaddingRight(), col.getPaddingBottom());
         LinearLayout head = new LinearLayout(hub);
         head.setGravity(Gravity.CENTER_VERTICAL);
         // one slim row: the days, how many games, refresh (the tab above already says Sports)
@@ -128,51 +130,127 @@ final class SportsPage {
         sportsRow.removeAllViews();
         int live = 0;
         for (Sports.Game g : games) if (g.live()) live++;
-        if (day == 0) sportsRow.addView(side("●  " + hub.getString(R.string.sports_live_now), live, liveOnly && sport == null, 0xFFE5304A, () -> {
+        if (day == 0) sportsRow.addView(side("🔴", live, liveOnly && sport == null, 0xFFE5304A, () -> {
             liveOnly = true;
             sport = null;
             buildSports();
             render();
-        }));
-        sportsRow.addView(side(hub.getString(R.string.sports_every), games.size(), !liveOnly && sport == null, PlayHub.INK, () -> {
+        }, null, "live"));
+        sportsRow.addView(side("🏆", games.size(), !liveOnly && sport == null, PlayHub.INK, () -> {
             liveOnly = false;
             sport = null;
             buildSports();
             render();
-        }));
+        }, null, "all"));
         List<Sports.Game> shown = byDay();
-        for (final String s : Sports.sportsIn(shown)) {
+        for (final String s : ordered(Sports.sportsIn(shown))) {
             int n = 0;
             for (Sports.Game g : shown) if (g.sport.equals(s)) n++;
-            sportsRow.addView(side(sportName(s), n, s.equals(sport), PlayHub.INK, () -> {
+            sportsRow.addView(side(icon(s), n, s.equals(sport), PlayHub.INK, () -> {
                 sport = s;
                 buildSports();
                 render();
-            }));
+            }, () -> moveMenu(s), s));
         }
     }
 
-    /** A row of the left column: its name, its count at the right, lit when chosen. */
-    private View side(String name, int count, boolean on, int color, Runnable pick) {
+    // ---- the sports' order: yours (OK held: up, to the top), then the most games first ----------
+
+    private static final String ORDER = "sports_order";
+
+    private List<String> savedOrder() {
+        List<String> out = new ArrayList<>();
+        for (String x : Prefs.of(hub).getString(ORDER, "").split(",")) if (!x.isEmpty()) out.add(x);
+        return out;
+    }
+
+    private List<String> ordered(List<String> byCount) {
+        final List<String> mine = savedOrder();
+        List<String> out = new ArrayList<>(byCount);
+        java.util.Collections.sort(out, (a, b) -> {
+            int ia = mine.indexOf(a), ib = mine.indexOf(b);
+            if (ia < 0 && ib < 0) return byCount.indexOf(a) - byCount.indexOf(b);
+            if (ia < 0) return 1;
+            if (ib < 0) return -1;
+            return ia - ib;
+        });
+        return out;
+    }
+
+    private void moveMenu(final String s) {
+        String[] items = {hub.getString(R.string.sports_move_up), hub.getString(R.string.sports_move_top), hub.getString(R.string.sports_order_reset)};
+        new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(icon(s) + "  " + sportName(s))
+                .setItems(items, (d, w) -> {
+                    if (w == 2) {
+                        Prefs.of(hub).edit().remove(ORDER).apply();
+                    } else {
+                        // what's on the screen now is the order to move within
+                        List<String> now = ordered(Sports.sportsIn(byDay()));
+                        for (String x : savedOrder()) if (!now.contains(x)) now.add(x);
+                        int i = now.indexOf(s);
+                        if (i > 0) {
+                            now.remove(i);
+                            now.add(w == 1 ? 0 : i - 1, s);
+                        }
+                        StringBuilder b = new StringBuilder();
+                        for (String x : now) b.append(b.length() > 0 ? "," : "").append(x);
+                        Prefs.of(hub).edit().putString(ORDER, b.toString()).apply();
+                    }
+                    buildSports();
+                    View row = sportsRow.findViewWithTag(s);
+                    if (row != null) row.requestFocus();
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
+    /** Each sport's picture, in place of its name. */
+    static String icon(String s) {
+        switch (s) {
+            case "Soccer": return "⚽";
+            case "Basketball": return "🏀";
+            case "Football": return "🏈";
+            case "Baseball": return "⚾";
+            case "Hockey": return "🏒";
+            case "Fighting": return "🥊";
+            case "Volleyball": return "🏐";
+            case "Lacrosse": return "🥍";
+            case "Tennis": return "🎾";
+            case "Golf": return "⛳";
+            case "Racing": return "🏎️";
+            case "Rugby": return "🏉";
+            case "Cricket": return "🏏";
+            default: return "🏅";
+        }
+    }
+
+    /** A row of the left column: the sport's picture, its count under it, lit when chosen. */
+    private View side(String icon, int count, boolean on, int color, Runnable pick, Runnable hold, String tag) {
         LinearLayout r = new LinearLayout(hub);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(11), Ui.dp(6), Ui.dp(11), Ui.dp(6));
-        TextView n = Ui.text(hub, 11.5f, on ? Ui.bold : Ui.semibold, on ? color : PlayHub.SOFT);
-        n.setEllipsize(TextUtils.TruncateAt.END);
-        n.setText(name);
-        r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView c = Ui.text(hub, 10, Ui.medium, PlayHub.FAINT);
+        r.setOrientation(LinearLayout.VERTICAL);
+        r.setGravity(Gravity.CENTER);
+        r.setPadding(Ui.dp(4), Ui.dp(7), Ui.dp(4), Ui.dp(6));
+        r.setTag(tag);
+        TextView n = Ui.text(hub, 20, Ui.regular, PlayHub.INK);
+        n.setGravity(Gravity.CENTER);
+        n.setText(icon);
+        r.addView(n, new LinearLayout.LayoutParams(-2, -2));
+        TextView c = Ui.text(hub, 9.5f, on ? Ui.bold : Ui.medium, on ? color : PlayHub.FAINT);
         c.setText(String.valueOf(count));
-        r.addView(c);
+        r.addView(c, PlayHub.lp(-2, -2, 0, 2, 0, 0));
         final int rest = on ? 0x33FFFFFF : Color.TRANSPARENT;
-        r.setBackground(PlayHub.pill(rest, 12));
+        r.setBackground(PlayHub.pill(rest, 14));
         r.setFocusable(true);
         r.setClickable(true);
         r.setOnClickListener(v -> pick.run());
+        if (hold != null) r.setOnLongClickListener(v -> {
+            hold.run();
+            return true;
+        });
         r.setOnFocusChangeListener((v, has) -> {
-            r.setBackground(PlayHub.pill(has ? Ui.RING_TOP : rest, 12));
-            n.setTextColor(has ? 0xFF111111 : on ? color : PlayHub.SOFT);
-            c.setTextColor(has ? 0x99111111 : PlayHub.FAINT);
+            r.setBackground(PlayHub.pill(has ? Ui.RING_TOP : rest, 14));
+            c.setTextColor(has ? 0x99111111 : on ? color : PlayHub.FAINT);
         });
         r.setLayoutParams(PlayHub.lp(-1, -2, 0, 0, 0, 4));
         return r;

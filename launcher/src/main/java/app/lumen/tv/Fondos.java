@@ -94,6 +94,8 @@ final class Fondos {
      * one, which shows until its first frame and again if it stops. A light shade keeps text clear.
      */
     static final class Layer extends FrameLayout implements TextureView.SurfaceTextureListener {
+        private final android.widget.ImageView still;
+        private String stillId;
         private final TextureView tex;
         private final View shade;
         private MediaPlayer mp;
@@ -104,6 +106,10 @@ final class Fondos {
 
         Layer(Context c) {
             super(c);
+            // the still picture, at once (the wall's own photograph only changes once the remote rests)
+            still = new android.widget.ImageView(c);
+            still.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            addView(still, new LayoutParams(-1, -1));
             tex = new TextureView(c);
             tex.setSurfaceTextureListener(this);
             tex.setAlpha(0f);
@@ -118,14 +124,38 @@ final class Fondos {
         /** As Settings say now: playing the chosen loop, or nothing. Call it from onStart and after a change. */
         void apply() {
             final Context app = getContext().getApplicationContext();
+            final String[] f = chosen(app);
             wanted = moves(app);
-            if (!wanted) {
+            if (f == null) {
                 stop();
                 setVisibility(GONE);
+                still.setImageDrawable(null);
+                stillId = null;
                 return;
             }
             setVisibility(VISIBLE);
-            final String[] f = chosen(app);
+            shade.setAlpha(1f);
+            if (!f[0].equals(stillId)) {
+                stillId = f[0];
+                final int w = Math.max(960, getResources().getDisplayMetrics().widthPixels);
+                io.execute(() -> {
+                    android.graphics.Bitmap b = null;
+                    try (InputStream in = app.getAssets().open("wallpapers/" + f[2])) {
+                        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                        o.inSampleSize = w < 1400 ? 2 : 1;
+                        b = android.graphics.BitmapFactory.decodeStream(in, null, o);
+                    } catch (IOException | OutOfMemoryError ignored) {
+                    }
+                    final android.graphics.Bitmap got = b;
+                    post(() -> {
+                        if (got != null && f[0].equals(stillId)) still.setImageBitmap(got);
+                    });
+                });
+            }
+            if (!wanted) {
+                stop();
+                return;
+            }
             io.execute(() -> {
                 final File got = loop(app, f);
                 post(() -> {
@@ -154,7 +184,6 @@ final class Fondos {
             }
             file = file != null && wanted ? file : null;
             tex.setAlpha(0f);
-            shade.setAlpha(0f);
         }
 
         void pause() {
@@ -182,7 +211,6 @@ final class Fondos {
                 p.setOnInfoListener((m, what, extra) -> {
                     if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
                         tex.animate().alpha(1f).setDuration(600).start();
-                        shade.animate().alpha(1f).setDuration(600).start();
                     }
                     return false;
                 });
