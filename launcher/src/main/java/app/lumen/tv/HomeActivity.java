@@ -3332,7 +3332,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         }
         // Movies and Sports take the whole screen, as apps of their own (owner, 2026-11-27), home's
         // tabs docked over them; Live TV sits where the apps were, on home's page
-        boolean whole = section == PlayHub.DISCOVER || section == PlayHub.SPORTS;
+        boolean whole = section == PlayHub.DISCOVER || section == PlayHub.SPORTS || section == PlayHub.LIVE;
         fullPanel = whole;
         View pv = panel.view();
         if (pv.getParent() != null) ((ViewGroup) pv.getParent()).removeView(pv);

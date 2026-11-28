@@ -98,6 +98,8 @@ final class LivePage {
         grid.setVerticalScrollBarEnabled(false);
         grid.setSelector(ring());
         right.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // Settings → View changed while this page is built: the list (or squares) at once
+        Prefs.of(hub).registerOnSharedPreferenceChangeListener(viewChanged);
         // the chosen row glides to the middle, as a TV's guide does, instead of the grid jumping a row at its edge
         grid.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -891,6 +893,18 @@ final class LivePage {
 
     static final String VIEW = "live_view";
     private boolean listMode;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener viewChanged = new android.content.SharedPreferences.OnSharedPreferenceChangeListener() {
+        @Override
+        public void onSharedPreferenceChanged(android.content.SharedPreferences p, String key) {
+            if (!VIEW.equals(key) || grid == null) return;
+            listMode = isList(hub);
+            grid.setNumColumns(listMode ? 1 : 4);
+            grid.setVerticalSpacing(Ui.dp(listMode ? 6 : 14));
+            android.widget.ListAdapter a = grid.getAdapter();
+            grid.setAdapter(null);
+            grid.setAdapter(a);
+        }
+    };
 
     static boolean isList(Context c) {
         return "list".equals(Prefs.of(c).getString(VIEW, "grid"));

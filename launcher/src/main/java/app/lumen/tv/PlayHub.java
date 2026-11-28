@@ -513,7 +513,12 @@ final class PlayHub extends android.content.ContextWrapper {
         inset();
         paintBack();
         // Movies and Sports: no magnifier, no cog; their settings are in home's Settings
-        if (barIcons != null) barIcons.setVisibility(w ? View.INVISIBLE : View.VISIBLE);
+        icons();
+    }
+
+    /** Live TV keeps its clean-up, search and cog even full screen. */
+    private void icons() {
+        if (barIcons != null) barIcons.setVisibility(whole && section != LIVE ? View.INVISIBLE : View.VISIBLE);
     }
 
     private View barIcons;
@@ -530,7 +535,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private void paintBack() {
         if (!embedded) return;
-        if (whole) root.setBackgroundColor(Prefs.of(this).getBoolean(PURE_KEY, false) ? 0xFF000000 : 0xFF050506);
+        if (whole && section != LIVE) root.setBackgroundColor(Prefs.of(this).getBoolean(PURE_KEY, false) ? 0xFF000000 : 0xFF050506);
         else root.setBackground(section == DISCOVER || section == SEARCH ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE6050506, 0xFA050506, 0xFF050506})
                 : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0007090E, 0x6607090E, 0xA607090E}));
     }
@@ -544,6 +549,7 @@ final class PlayHub extends android.content.ContextWrapper {
         section = s;
         liveChanged = false;
         if (cleanIcon != null) cleanIcon.setVisibility(s == LIVE ? View.VISIBLE : View.GONE);
+        icons();
         // Movies on black, as Vesper's (the posters carry the colour); the rest over home's picture
         paintBack();
         stack.clear();
