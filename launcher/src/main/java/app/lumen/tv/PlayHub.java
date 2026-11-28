@@ -439,6 +439,12 @@ final class PlayHub extends android.content.ContextWrapper {
         return !embedded || contains(getCurrentFocus());
     }
 
+    /** Whether {@code v} is in the page itself, not the icons above it. */
+    boolean inPage(View v) {
+        for (View x = v; x != null; x = x.getParent() instanceof View ? (View) x.getParent() : null) if (x == content) return true;
+        return false;
+    }
+
     boolean contains(View v) {
         return isInside(v, root);
     }
@@ -774,8 +780,28 @@ final class PlayHub extends android.content.ContextWrapper {
                         getString(R.string.play_add_addon), () -> show(ADDONS));
             });
         });
-        return sv;
+        if (!whole) {
+            screenBack = null;
+            return sv;
+        }
+        // full screen, as Nuvio: the spotlight's picture fills the whole screen behind the rows,
+        // darker towards the bottom and the left where the words are, so no part of it is bare black
+        FrameLayout page = new FrameLayout(this);
+        screenBack = new ImageView(this);
+        screenBack.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        page.addView(screenBack, match());
+        View down = new View(this);
+        down.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0x1A050506, 0xB3050506, 0xEB050506}));
+        page.addView(down, match());
+        View side = new View(this);
+        side.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xB3050506, 0x4D050506, 0x00050506}));
+        page.addView(side, match());
+        page.addView(sv, match());
+        return page;
     }
+
+    /** Movies full screen: the spotlight's picture, behind the whole page. */
+    private ImageView screenBack;
 
     // ---- Movies' rows: your order, and the ones you hid (OK held on a poster) ----------------------
 
@@ -1049,6 +1075,9 @@ final class PlayHub extends android.content.ContextWrapper {
         final Stremio.Preview p = picks.get(at);
         boolean keep = box.hasFocus();
         box.removeAllViews();
+        if (whole && screenBack != null) {
+            art.into(screenBack, p.raw.optString("background"), Ui.dp(1280));
+        } else {
         ImageView back = new ImageView(this);
         back.setScaleType(ImageView.ScaleType.CENTER_CROP);
         box.addView(back, match());
@@ -1060,6 +1089,7 @@ final class PlayHub extends android.content.ContextWrapper {
         View bottom = new View(this);
         bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0x00050506, 0xFF050506}));
         box.addView(bottom, match());
+        }
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.BOTTOM);
@@ -2633,6 +2663,8 @@ final class PlayHub extends android.content.ContextWrapper {
         int side = whole ? EDGE_WHOLE : 40;
         col.setPadding(Ui.dp(side), Ui.dp(36), Ui.dp(whole ? 0 : 40), Ui.dp(60));
         col.setClipChildren(false);
+        // the spotlight reaches into the padding, to the screen's edges
+        col.setClipToPadding(false);
         sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
         return col;
     }

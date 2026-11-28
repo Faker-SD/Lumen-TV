@@ -5713,6 +5713,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                     // the nearest thing that way inside the content, wherever it has scrolled to; only past
                     // the content's top edge do the tabs take focus (and nothing else outside it ever does)
                     View next = android.view.FocusFinder.getInstance().findNextFocus((ViewGroup) panel.view(), f, dir);
+                    // Live TV: Up from the top of the categories, or past the page's top, goes straight to the tabs
+                    if (dir == View.FOCUS_UP && panel.section() == PlayHub.LIVE && next != null
+                            && ((f instanceof android.widget.ListView) || !panel.inPage(next))) next = null;
                     if (next != null) {
                         next.requestFocus(dir);
                     } else if (dir == View.FOCUS_UP) {

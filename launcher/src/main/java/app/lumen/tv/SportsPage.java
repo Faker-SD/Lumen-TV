@@ -50,7 +50,7 @@ final class SportsPage {
         // the sports down the left, as Vesper's sidebar; the day and the games on the right
         root = new LinearLayout(hub);
         ScrollView side = hub.scroller();
-        side.setBackgroundColor(0x33000000);
+        // no strip of its own: the sports float over the page, as Vesper's
         sportsRow = new LinearLayout(hub);
         sportsRow.setOrientation(LinearLayout.VERTICAL);
         sportsRow.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(40));

@@ -32,8 +32,54 @@ final class SportIcon extends View {
         invalidate();
     }
 
+    /** Vesper's sport icons (Material Icons, rounded), the same sport to the same picture. */
+    static int material(String sport) {
+        switch (sport) {
+            case "live": return R.drawable.mi_live_tv;
+            case "find": return R.drawable.mi_search;
+            case "Football": return R.drawable.mi_sports_football;
+            case "Basketball": return R.drawable.mi_sports_basketball;
+            case "Baseball": return R.drawable.mi_sports_baseball;
+            case "Hockey":
+            case "Field hockey": return R.drawable.mi_sports_hockey;
+            case "Soccer": return R.drawable.mi_sports_soccer;
+            case "Tennis": return R.drawable.mi_sports_tennis;
+            case "Golf": return R.drawable.mi_sports_golf;
+            case "Racing": return R.drawable.mi_sports_motorsports;
+            case "Motorcycling": return R.drawable.mi_two_wheeler;
+            case "Fighting":
+            case "Boxing":
+            case "MMA": return R.drawable.mi_sports_mma;
+            case "Rugby":
+            case "Aussie rules": return R.drawable.mi_sports_rugby;
+            case "Cricket": return R.drawable.mi_sports_cricket;
+            case "Volleyball": return R.drawable.mi_sports_volleyball;
+            case "Cycling": return R.drawable.mi_directions_bike;
+            case "Swimming": return R.drawable.mi_pool;
+            case "Skiing": return R.drawable.mi_downhill_skiing;
+            case "Athletics": return R.drawable.mi_directions_run;
+            case "Darts": return R.drawable.mi_track_changes;
+            case "Wrestling": return R.drawable.mi_sports_kabaddi;
+            default: return R.drawable.mi_emoji_events;
+        }
+    }
+
+    private android.graphics.drawable.Drawable icon;
+
     @Override
     protected void onDraw(Canvas c) {
+        if (icon == null) icon = getContext().getDrawable(material(sport)).mutate();
+        if (icon != null) {
+            int w = getWidth(), h = getHeight(), s = Math.min(w, h);
+            icon.setBounds((w - s) / 2, (h - s) / 2, (w + s) / 2, (h + s) / 2);
+            icon.setColorFilter(p.getColor(), android.graphics.PorterDuff.Mode.SRC_IN);
+            icon.draw(c);
+            return;
+        }
+        drawLines(c);
+    }
+
+    private void drawLines(Canvas c) {
         float w = getWidth(), h = getHeight(), s = Math.min(w, h), cx = w / 2f, cy = h / 2f, rad = s * 0.38f;
         path.reset();
         p.setStyle(Paint.Style.STROKE);
