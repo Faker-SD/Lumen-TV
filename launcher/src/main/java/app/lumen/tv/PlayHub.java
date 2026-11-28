@@ -211,7 +211,7 @@ final class PlayHub extends android.content.ContextWrapper {
     private static final int ROWS_MAX = 18;
     static final int INK = 0xFFFFFFFF, SOFT = 0xA6FFFFFF, FAINT = 0x66FFFFFF, ACCENT = 0xFFFF9A5C;
     /** dp: a poster's width in the rows, as Vesper's (its height half as much again). */
-    static final int POSTER_W = 100;
+    static final int POSTER_W = 112;
     static final String POSTER_KEY = "movies_poster_w", NAMES_KEY = "movies_poster_names";
     /** Settings → Movies → Look, as Vesper's: accent, pure black, the banner, Continue watching's shape, corners, films not out yet. */
     static final String ACCENT_KEY = "movies_accent", PURE_KEY = "movies_pure_black", BANNER_KEY = "movies_banner",
@@ -704,7 +704,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 int rows = 0;
                 // up top, as Nuvio and Vesper: one title large (its picture, logo, what it is, Play, More info)
                 final FrameLayout heroBox = new FrameLayout(this);
-                col.addView(heroBox, lp(-1, Ui.dp(HERO_H), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 18));
+                // as Nuvio's: the spotlight takes the screen's top three fifths, edge to edge
+                col.addView(heroBox, lp(-1, Ui.dp(heroH()), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 14));
                 heroBox.setVisibility(View.GONE);
                 if (!going.isEmpty()) continueRow(col, going);
                 // the first catalog add-on (Cinemeta) as Vesper's rows: popular films, popular series, then the rest of it
@@ -804,6 +805,11 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private static final int HERO_H = 340;
+
+    private int heroH() {
+        float screen = getResources().getDisplayMetrics().heightPixels / Ui.dpf(1);
+        return Math.max(280, Math.round(screen * (whole ? 0.62f : 0.55f)));
+    }
     static final int EDGE_WHOLE = 26;
 
     /** A row's title, as Nuvio's and Vesper's: bold, larger, a little arrow after it. */

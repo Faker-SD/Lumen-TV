@@ -983,7 +983,7 @@ final class SettingsPanel {
             section(act.getString(R.string.set_media));
             add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "maccount", () -> openPlay(PlayHub.ADDONS));
             add(act.getString(R.string.play_addons), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "addons", () -> openPlay(PlayHub.ADDONS));
-            final int[] sizes = {84, 100, 120};
+            final int[] sizes = {92, 112, 132};
             final int[] names = {R.string.set_small, R.string.set_medium, R.string.set_large};
             int w = PlayHub.posterW(act), at = 1;
             for (int i = 0; i < sizes.length; i++) if (sizes[i] == w) at = i;
