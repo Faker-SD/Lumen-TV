@@ -86,6 +86,12 @@ final class PlayHub extends android.content.ContextWrapper {
     static final int INK = 0xFFFFFFFF, SOFT = 0xA6FFFFFF, FAINT = 0x66FFFFFF, ACCENT = 0xFFFF9A5C;
     /** dp: a poster's width in the rows, as Vesper's (its height half as much again). */
     static final int POSTER_W = 100;
+    static final String POSTER_KEY = "movies_poster_w", NAMES_KEY = "movies_poster_names";
+
+    /** Settings → Movies: the posters' width (dp). */
+    static int posterW(Context c) {
+        return Math.max(70, Math.min(160, Prefs.of(c).getInt(POSTER_KEY, POSTER_W)));
+    }
 
     final Handler main = new Handler(Looper.getMainLooper());
     final ExecutorService net = Compat.pool("play-net", 4);
@@ -536,8 +542,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 under.setBackground(track);
                 View fill = new View(this);
                 fill.setBackground(pill(ACCENT, 2));
-                under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(POSTER_W) * e.done()), -1));
-                c.addView(under, 1, lp(Ui.dp(POSTER_W), Ui.dp(4), 0, 6, 0, 0));
+                under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(posterW(this)) * e.done()), -1));
+                c.addView(under, 1, lp(Ui.dp(posterW(this)), Ui.dp(4), 0, 6, 0, 0));
                 strip.addView(card);
             } catch (org.json.JSONException ignored) {
             }
@@ -610,7 +616,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                     for (Stremio.Preview p : items) {
                         final int index = strip.getChildCount();
-                        View card = poster(p, () -> details(p), true);
+                        View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
                         card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
                             if (has && index >= strip.getChildCount() - 4 && k.pages()) more[0].run();
                         }));
@@ -631,8 +637,9 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** A poster; {@code named}: its name and year under it (search), or the cover alone (Movies' rows, as Vesper). */
     View poster(Stremio.Preview p, Runnable click, boolean named) {
-        int w = p.shape.equals("landscape") ? 180 : p.shape.equals("square") ? 108 : POSTER_W;
-        int h = p.shape.equals("landscape") ? 101 : p.shape.equals("square") ? 108 : POSTER_W * 3 / 2;
+        int pw = posterW(this);
+        int w = p.shape.equals("landscape") ? pw * 9 / 5 : p.shape.equals("square") ? pw * 108 / 100 : pw;
+        int h = p.shape.equals("landscape") ? pw : p.shape.equals("square") ? pw * 108 / 100 : pw * 3 / 2;
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
@@ -903,7 +910,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 Guide.Show[] on = Guide.now(ch);
                 String kicker = on == null ? ch.group : on[1] == null ? on[0].title
                         : c.getString(R.string.play_now_next, on[0].title, on[1].title);
-                return new PlayVideo.Item(Countries.plain(ch.name), M3u.resolve(lists, ch.url), ch.logo, kicker, true, ch.headers);
+                return new PlayVideo.Item(Countries.shown(c, ch.name), M3u.resolve(lists, ch.url), ch.logo, kicker, true, ch.headers);
             }
 
             @Override

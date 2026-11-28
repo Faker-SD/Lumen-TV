@@ -453,6 +453,25 @@ final class SettingsPanel {
         });
     }
 
+    /** Live TV's and Movies' player: Lumen's own, another app, or ask each time. */
+    private void playerRow() {
+        final String[] ways = {"internal", "external", "ask"};
+        final int[] names = {R.string.play_player_internal, R.string.play_player_external, R.string.set_player_ask};
+        String how = Prefs.of(act).getString(PlayHub.PLAYER, "internal");
+        int at = Math.max(0, java.util.Arrays.asList(ways).indexOf(how));
+        add(act.getString(R.string.set_player), act.getString(names[at]), PlayHub.PLAYER, () -> {
+            Prefs.of(act).edit().putString(PlayHub.PLAYER, ways[(at + 1) % ways.length]).apply();
+            build();
+            focusTag(PlayHub.PLAYER);
+        });
+    }
+
+    /** Play's own page for a section (the lists and add-ons), from here. */
+    private void openPlay(int section) {
+        View from = act.getCurrentFocus();
+        host.open(PlayHub.at(act, section), from != null ? from : rows);
+    }
+
     private void go(String p) {
         disarm();
         if (p.equals("tv")) tvHomeCache = null;
@@ -787,6 +806,88 @@ final class SettingsPanel {
             add(act.getString(R.string.find_the_fastest), probing ? act.getString(R.string.measuring) : "", "dns:probe", this::findFastest);
             add(act.getString(R.string.wi_fi_dns_settings), act.getString(R.string.if_this_tv_ignores_private), "dns:wifi",
                     () -> host.open(new Intent(Settings.ACTION_WIFI_SETTINGS), panel));
+        } else if (page.equals("live")) {
+            Ui.fit(title, act.getString(R.string.play_live), Ui.dp(300), 52, 30);
+            note.setText(act.getString(R.string.set_live_note));
+            add(act.getString(R.string.set_lists), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "lists", () -> openPlay(PlayHub.ADDONS));
+            boolean clean = Prefs.of(act).getBoolean(Countries.CLEAN, true);
+            add(act.getString(R.string.set_clean_names), act.getString(clean ? R.string.set_clean_on : R.string.off), Countries.CLEAN, () -> {
+                Prefs.of(act).edit().putBoolean(Countries.CLEAN, !clean).apply();
+                HomeFeeds.forget(HomeFeeds.LIVE);
+                build();
+                focusTag(Countries.CLEAN);
+            });
+            int hid = LivePage.hiddenCount(act);
+            add(act.getString(R.string.live_hidden), hid == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_hidden_show, hid), "lhidden", () -> {
+                if (hid == 0) return;
+                LivePage.showAll(act);
+                host.hud(R.drawable.ic_check, act.getString(R.string.live_shown_done));
+                build();
+                focusTag("lhidden");
+            });
+            add(act.getString(R.string.set_guides_now), act.getString(R.string.set_guides_sub), "guides", () -> {
+                host.hud(R.drawable.ic_info, act.getString(R.string.set_guides_going));
+                final android.content.Context app = act.getApplicationContext();
+                new SafeThread(() -> {
+                    for (M3u.Playlist pl : M3u.lists(app)) {
+                        try {
+                            Guide.ready(app, pl, true);
+                        } catch (java.io.IOException | RuntimeException ignored) {
+                        }
+                    }
+                }, "guides").start();
+            });
+            boolean sound = Prefs.of(act).getBoolean(GamePage.SOUND, false);
+            add(act.getString(R.string.set_preview_sound), act.getString(sound ? R.string.on : R.string.set_muted), GamePage.SOUND, () -> {
+                Prefs.of(act).edit().putBoolean(GamePage.SOUND, !sound).apply();
+                build();
+                focusTag(GamePage.SOUND);
+            });
+            boolean zap = Prefs.of(act).getBoolean(PlayVideo.UPDOWN, false);
+            add(act.getString(R.string.set_updown), act.getString(zap ? R.string.set_updown_zap : R.string.set_updown_info), PlayVideo.UPDOWN, () -> {
+                Prefs.of(act).edit().putBoolean(PlayVideo.UPDOWN, !zap).apply();
+                build();
+                focusTag(PlayVideo.UPDOWN);
+            });
+            playerRow();
+        } else if (page.equals("movies")) {
+            Ui.fit(title, act.getString(R.string.home_tab_movies), Ui.dp(300), 52, 30);
+            note.setText(act.getString(R.string.set_movies_note));
+            add(act.getString(R.string.play_addons), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "addons", () -> openPlay(PlayHub.ADDONS));
+            final int[] sizes = {84, 100, 120};
+            final int[] names = {R.string.set_small, R.string.set_medium, R.string.set_large};
+            int w = PlayHub.posterW(act), at = 1;
+            for (int i = 0; i < sizes.length; i++) if (sizes[i] == w) at = i;
+            final int now = at;
+            add(act.getString(R.string.set_poster_size), act.getString(names[now]), PlayHub.POSTER_KEY, () -> {
+                Prefs.of(act).edit().putInt(PlayHub.POSTER_KEY, sizes[(now + 1) % sizes.length]).apply();
+                build();
+                focusTag(PlayHub.POSTER_KEY);
+            });
+            boolean named = Prefs.of(act).getBoolean(PlayHub.NAMES_KEY, true);
+            add(act.getString(R.string.set_poster_names), act.getString(named ? R.string.shown : R.string.hidden_clean), PlayHub.NAMES_KEY, () -> {
+                Prefs.of(act).edit().putBoolean(PlayHub.NAMES_KEY, !named).apply();
+                build();
+                focusTag(PlayHub.NAMES_KEY);
+            });
+            final int[] tries = {1, 2, 3, 5};
+            int t = PlayVideo.sourcesTried(act), ti = 2;
+            for (int i = 0; i < tries.length; i++) if (tries[i] == t) ti = i;
+            final int tnow = ti;
+            add(act.getString(R.string.set_sources_tried), act.getString(R.string.set_n_sources, t), PlayVideo.TRIED_KEY, () -> {
+                Prefs.of(act).edit().putInt(PlayVideo.TRIED_KEY, tries[(tnow + 1) % tries.length]).apply();
+                build();
+                focusTag(PlayVideo.TRIED_KEY);
+            });
+            int cw = Progress.all(act).size();
+            add(act.getString(R.string.cw_title), cw == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_cw_clear, cw), "cw", () -> {
+                if (cw == 0) return;
+                Progress.clear(act);
+                host.hud(R.drawable.ic_check, act.getString(R.string.set_cw_cleared));
+                build();
+                focusTag("cw");
+            });
+            playerRow();
         } else if (page.equals("wallpaper")) {
             Ui.fit(title, act.getString(R.string.wallpaper), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.photographs_that_follow_the_sky));
@@ -1133,6 +1234,12 @@ final class SettingsPanel {
                     build();
                     focusTag("role");
                 });
+            }
+            // Live TV and Movies, as Vesper's settings have them, here with everything else
+            if (!Profiles.kids(act)) {
+                section(act.getString(R.string.set_play_section));
+                add(act.getString(R.string.play_live), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "live", () -> go("live"));
+                add(act.getString(R.string.home_tab_movies), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "movies", () -> go("movies"));
             }
             section(act.getString(R.string.you));
             add(act.getString(R.string.profile), Profiles.name(act), "profiles", host::whoIsWatching);

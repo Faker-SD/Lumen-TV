@@ -377,6 +377,15 @@ final class LivePage {
                 java.util.Collections.singletonList(() -> change(HID_GR, g, true)));
     }
 
+    static int hiddenCount(Context c) {
+        return set(c, HID_CH).size() + set(c, HID_GR).size() + set(c, HID_CO).size();
+    }
+
+    static void showAll(Context c) {
+        Prefs.of(c).edit().remove(HID_CH).remove(HID_GR).remove(HID_CO).apply();
+        HomeFeeds.forget(HomeFeeds.LIVE);
+    }
+
     private void showAll() {
         Prefs.of(hub).edit().remove(HID_CH).remove(HID_GR).remove(HID_CO).apply();
         HomeFeeds.forget(HomeFeeds.LIVE);
@@ -576,7 +585,7 @@ final class LivePage {
             ImageView logo = (ImageView) box.getChildAt(0);
             TextView big = (TextView) box.getChildAt(1);
             hub.art.into(logo, c.logo, Ui.dp(120));
-            String plain = Countries.plain(c.name);
+            String plain = Countries.shown(hub, c.name);
             big.setText(c.logo.isEmpty() ? plain : "");
             ((TextView) card.getChildAt(1)).setText((favs.contains(c.url) ? "★ " : "") + plain);
             Guide.Show[] now = Guide.now(c);

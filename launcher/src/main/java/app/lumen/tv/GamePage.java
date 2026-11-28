@@ -33,6 +33,8 @@ final class GamePage {
     private androidx.media3.exoplayer.ExoPlayer pv;
     private M3u.Channel previewing;
     private static final int PREVIEW_W = 300;
+    /** Settings → Live TV: previews with sound (off: muted, as Vesper starts them). */
+    static final String SOUND = "live_preview_sound";
     private final LinearLayout list;
     private final TextView note;
 
@@ -245,7 +247,7 @@ final class GamePage {
         }
         stopPreview();
         previewing = ch;
-        cap.setText(Countries.plain(ch.name) + "\n" + hub.getString(R.string.game_preview_again));
+        cap.setText(Countries.shown(hub, ch.name) + "\n" + hub.getString(R.string.game_preview_again));
         spin.setVisibility(View.VISIBLE);
         state.setVisibility(View.VISIBLE);
         state.setText(R.string.play_loading);
@@ -257,7 +259,7 @@ final class GamePage {
                     .build();
             pv = p;
             p.setVideoTextureView(tex);
-            p.setVolume(0f);
+            p.setVolume(Prefs.of(hub).getBoolean(SOUND, false) ? 1f : 0f);
             p.addListener(new androidx.media3.common.Player.Listener() {
                 @Override
                 public void onPlaybackStateChanged(int st) {

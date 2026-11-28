@@ -91,6 +91,10 @@ final class Progress {
         Prefs.of(c).edit().putString(KEY, a.toString()).apply();
     }
 
+    static synchronized void clear(Context c) {
+        Prefs.of(c).edit().remove(KEY).apply();
+    }
+
     static synchronized void forget(Context c, String metaId) {
         Entry gone = new Entry();
         gone.metaId = metaId;

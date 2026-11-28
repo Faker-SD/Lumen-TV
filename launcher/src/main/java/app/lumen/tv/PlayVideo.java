@@ -81,7 +81,12 @@ public class PlayVideo extends Activity {
     /** A game's options (its feeds and their versions): Up and Down step through them, as the remote's channel keys do. */
     private static boolean options;
     /** How many sources are tried before the list is shown to choose from. */
-    static final int SOURCES_TRIED = 3;
+    static final String TRIED_KEY = "movies_sources_tried", UPDOWN = "live_updown_zap";
+
+    /** Settings → Movies: how many sources are tried before they're shown to choose from. */
+    static int sourcesTried(Context c) {
+        return Math.max(1, Math.min(8, Prefs.of(c).getInt(TRIED_KEY, 3)));
+    }
     /** What the player says back when no source it tried would play: show them all. */
     static final int NONE_PLAYED = Activity.RESULT_FIRST_USER;
 
@@ -357,11 +362,11 @@ public class PlayVideo extends Activity {
 
     private void giveUp() {
         if (sources && !started) {
-            if (at + 1 < queue.size() && triedSources < SOURCES_TRIED) {
+            if (at + 1 < queue.size() && triedSources < sourcesTried(this)) {
                 triedSources++;
                 at++;
                 open(true);
-                status.setText(getString(R.string.play_next_source, triedSources, Math.min(queue.size(), SOURCES_TRIED)));
+                status.setText(getString(R.string.play_next_source, triedSources, Math.min(queue.size(), sourcesTried(this))));
                 return;
             }
             // none of them: the list, to choose from
@@ -470,7 +475,7 @@ public class PlayVideo extends Activity {
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_DPAD_DOWN:
                 // a game's options: the next or the one before, among the ways to watch it only
-                if (options && live && queue.size() > 1) step(code == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
+                if ((options || Prefs.of(this).getBoolean(UPDOWN, false)) && live && queue.size() > 1) step(code == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
                 else showBar(true);
                 return true;
             case KeyEvent.KEYCODE_CHANNEL_UP:

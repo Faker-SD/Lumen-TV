@@ -1354,4 +1354,34 @@
     <string name="game_preview_hint">OK en una fuente la muestra aquí</string>
     <string name="game_preview_again">OK otra vez: pantalla completa</string>
     <string name="game_preview_failed">Esta no se pudo ver. Prueba otra.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_play_section">Live TV y Movies</string>
+    <string name="set_n_lists">%1$d listas</string>
+    <string name="set_live_note">Tus listas y guías, cómo se nombran los canales y cómo se porta el reproductor.</string>
+    <string name="set_movies_note">Tus add-ons, los carteles y lo que hace Ver.</string>
+    <string name="set_lists">Listas y guías</string>
+    <string name="set_clean_names">Limpiar nombres de canales</string>
+    <string name="set_clean_on">“US: CNN” se ve como “CNN”</string>
+    <string name="set_none">Ninguno</string>
+    <string name="set_hidden_show">%1$d · OK los muestra todos otra vez</string>
+    <string name="set_guides_now">Actualizar las guías ahora</string>
+    <string name="set_guides_sub">Se actualizan solas cada 12 horas</string>
+    <string name="set_guides_going">Actualizando las guías…</string>
+    <string name="set_preview_sound">Vista previa de partidos</string>
+    <string name="set_muted">Sin sonido</string>
+    <string name="set_updown">Arriba y Abajo en el reproductor</string>
+    <string name="set_updown_info">Muestran qué hay</string>
+    <string name="set_updown_zap">Cambian de canal</string>
+    <string name="set_player">Reproductor</string>
+    <string name="set_player_ask">Preguntar cada vez</string>
+    <string name="set_poster_size">Tamaño de carteles</string>
+    <string name="set_small">Pequeños</string>
+    <string name="set_medium">Medianos</string>
+    <string name="set_large">Grandes</string>
+    <string name="set_poster_names">Nombres bajo los carteles</string>
+    <string name="set_sources_tried">Fuentes que prueba Ver</string>
+    <string name="set_n_sources">%1$d, luego eliges tú</string>
+    <string name="set_cw_clear">%1$d · OK lo borra</string>
+    <string name="set_cw_cleared">Seguir viendo borrado</string>
 </resources>

@@ -1354,4 +1354,34 @@
     <string name="game_preview_hint">OK numa fonte a mostra aqui</string>
     <string name="game_preview_again">OK de novo: tela cheia</string>
     <string name="game_preview_failed">Esta não abriu. Tente outra.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_play_section">TV ao vivo e Filmes</string>
+    <string name="set_n_lists">%1$d listas</string>
+    <string name="set_live_note">Suas listas e guias, como os canais são nomeados e como o player se comporta.</string>
+    <string name="set_movies_note">Seus add-ons, os pôsteres e o que Assistir faz.</string>
+    <string name="set_lists">Listas e guias</string>
+    <string name="set_clean_names">Limpar nomes dos canais</string>
+    <string name="set_clean_on">“US: CNN” aparece como “CNN”</string>
+    <string name="set_none">Nenhum</string>
+    <string name="set_hidden_show">%1$d · OK mostra todos de novo</string>
+    <string name="set_guides_now">Atualizar os guias agora</string>
+    <string name="set_guides_sub">Atualizam sozinhos a cada 12 horas</string>
+    <string name="set_guides_going">Atualizando os guias…</string>
+    <string name="set_preview_sound">Prévia dos jogos</string>
+    <string name="set_muted">Sem som</string>
+    <string name="set_updown">Cima e Baixo no player</string>
+    <string name="set_updown_info">Mostram o que passa</string>
+    <string name="set_updown_zap">Mudam de canal</string>
+    <string name="set_player">Player</string>
+    <string name="set_player_ask">Perguntar sempre</string>
+    <string name="set_poster_size">Tamanho dos pôsteres</string>
+    <string name="set_small">Pequenos</string>
+    <string name="set_medium">Médios</string>
+    <string name="set_large">Grandes</string>
+    <string name="set_poster_names">Nomes sob os pôsteres</string>
+    <string name="set_sources_tried">Fontes testadas ao Assistir</string>
+    <string name="set_n_sources">%1$d, depois você escolhe</string>
+    <string name="set_cw_clear">%1$d · OK limpa</string>
+    <string name="set_cw_cleared">Continuar assistindo limpo</string>
 </resources>

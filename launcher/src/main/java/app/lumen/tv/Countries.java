@@ -152,6 +152,13 @@ final class Countries {
     private static final Pattern PREFIX = Pattern.compile("^\\s*[\\[(|]?\\s*([A-Za-zÀ-ÿ]{2,4}|[A-Za-zÀ-ÿ]{4,12})\\s*[\\])|:\\-–]+\\s*(.+)$");
     private static final Map<String, String> PLAIN = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Settings → Live TV: the country taken off channel names (on unless switched off). */
+    static final String CLEAN = "live_clean_names";
+
+    static String shown(android.content.Context c, String name) {
+        return Prefs.of(c).getBoolean(CLEAN, true) ? plain(name) : name;
+    }
+
     /** A channel's name without the country it's filed under ("US: CNN" → "CNN"), once the list says which country. */
     static String plain(String name) {
         if (name == null || name.isEmpty()) return "";

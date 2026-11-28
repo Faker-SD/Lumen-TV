@@ -1354,4 +1354,34 @@
     <string name="game_preview_hint">OK auf einer Quelle zeigt sie hier</string>
     <string name="game_preview_again">Nochmal OK: Vollbild</string>
     <string name="game_preview_failed">Diese spielt nicht. Nimm eine andere.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_play_section">Live-TV und Filme</string>
+    <string name="set_n_lists">%1$d Listen</string>
+    <string name="set_live_note">Deine Listen und Guides, Sendernamen und wie der Player sich verhält.</string>
+    <string name="set_movies_note">Deine Add-ons, die Poster und was Ansehen tut.</string>
+    <string name="set_lists">Listen und Guides</string>
+    <string name="set_clean_names">Sendernamen bereinigen</string>
+    <string name="set_clean_on">„US: CNN“ wird „CNN“</string>
+    <string name="set_none">Keine</string>
+    <string name="set_hidden_show">%1$d · OK zeigt alle wieder</string>
+    <string name="set_guides_now">Guides jetzt aktualisieren</string>
+    <string name="set_guides_sub">Sie aktualisieren sich alle 12 Stunden</string>
+    <string name="set_guides_going">Guides werden aktualisiert…</string>
+    <string name="set_preview_sound">Spielvorschau</string>
+    <string name="set_muted">Stumm</string>
+    <string name="set_updown">Hoch und Runter im Player</string>
+    <string name="set_updown_info">Zeigen, was läuft</string>
+    <string name="set_updown_zap">Wechseln den Sender</string>
+    <string name="set_player">Player</string>
+    <string name="set_player_ask">Jedes Mal fragen</string>
+    <string name="set_poster_size">Postergröße</string>
+    <string name="set_small">Klein</string>
+    <string name="set_medium">Mittel</string>
+    <string name="set_large">Groß</string>
+    <string name="set_poster_names">Namen unter Postern</string>
+    <string name="set_sources_tried">Quellen beim Ansehen</string>
+    <string name="set_n_sources">%1$d, dann wählst du</string>
+    <string name="set_cw_clear">%1$d · OK leert</string>
+    <string name="set_cw_cleared">Weiterschauen geleert</string>
 </resources>
