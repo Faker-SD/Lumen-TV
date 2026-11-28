@@ -1546,4 +1546,11 @@
     <string name="corners_soft">Soft</string>
     <string name="corners_round">Round</string>
     <string name="set_hide_soon">Hide films not out yet</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="row_title">This row</string>
+    <string name="row_up">Move it up</string>
+    <string name="row_down">Move it down</string>
+    <string name="row_hide">Hide this row</string>
+    <string name="row_reset">All rows back, in the first order</string>
 </resources>

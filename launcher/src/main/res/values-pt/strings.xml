@@ -1546,4 +1546,11 @@
     <string name="corners_soft">Suaves</string>
     <string name="corners_round">Redondos</string>
     <string name="set_hide_soon">Ocultar filmes não lançados</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="row_title">Esta fileira</string>
+    <string name="row_up">Subir uma</string>
+    <string name="row_down">Descer uma</string>
+    <string name="row_hide">Ocultar esta fileira</string>
+    <string name="row_reset">Todas de volta, na ordem original</string>
 </resources>

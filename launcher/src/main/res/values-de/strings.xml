@@ -1546,4 +1546,11 @@
     <string name="corners_soft">Weich</string>
     <string name="corners_round">Rund</string>
     <string name="set_hide_soon">Unveröffentlichte Filme ausblenden</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="row_title">Diese Reihe</string>
+    <string name="row_up">Eine nach oben</string>
+    <string name="row_down">Eine nach unten</string>
+    <string name="row_hide">Reihe ausblenden</string>
+    <string name="row_reset">Alle Reihen zurück, erste Reihenfolge</string>
 </resources>

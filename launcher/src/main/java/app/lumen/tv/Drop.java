@@ -345,30 +345,14 @@ final class Drop {
                     }
                     send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
                 } else {
-                    send(s, 200, "text/html; charset=utf-8", page("Add to Play", "Paste one Stremio / Nuvio add-on or many (one per line), an M3U list, an Xtream login, a guide, or your Vesper username, and send it to the TV.",
-                            "<div style=\"display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px\"><label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"addon\" checked> Add-on</label>"
-                                    + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"m3u\"> M3U list</label>"
-                                    + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"xtream\"> Xtream</label>"
-                                    + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"guide\"> Guide (EPG)</label>"
-                                    + "<label class=\"b ghost\" style=\"margin:0\"><input type=\"radio\" name=\"k\" value=\"vesper\"> Vesper</label></div>"
-                                    + "<textarea id=\"u\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" placeholder=\"https://…/manifest.json (one per line for many)\" style=\"width:100%;box-sizing:border-box;min-height:120px;padding:14px 16px;border-radius:18px;"
-                                    + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px/1.4 ui-monospace,Menlo,monospace;word-break:break-all\"></textarea>"
-                                    + "<div id=\"x\" style=\"display:none\"><input id=\"xu\" placeholder=\"Xtream user\" autocapitalize=\"off\" style=\"width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
-                                    + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\">"
-                                    + "<input id=\"xp\" type=\"password\" placeholder=\"Xtream password\" style=\"width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
-                                    + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\"></div>"
-                                    + "<input id=\"g\" placeholder=\"Guide (EPG) address, optional\" autocapitalize=\"off\" style=\"display:none;width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
-                                    + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\">"
-                                    + "<input id=\"n\" placeholder=\"Name (optional, for a list)\" style=\"width:100%;box-sizing:border-box;margin-top:10px;padding:14px 16px;border-radius:18px;"
-                                    + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:15px system-ui\">"
-                                    + "<button class=\"b\" id=\"b\" style=\"border:0\">Send to the TV</button>",
-                            "document.querySelectorAll('input[name=k]').forEach(r=>r.onchange=()=>{const xt=document.querySelector('input[name=k]:checked').value=='xtream';"
-                                    + "const vs=document.querySelector('input[name=k]:checked').value=='vesper';x.style.display=xt||vs?'block':'none';g.style.display=xt||document.querySelector('input[name=k]:checked').value=='m3u'?'block':'none';xu.style.display=vs?'none':'block';"
-                                    + "const kind0=document.querySelector('input[name=k]:checked').value;const gd=kind0=='guide';u.placeholder=xt?'Server, like http://host:8080':vs?'Your Vesper username':gd?'The guide address, like http://…/epg.xml.gz':kind0=='addon'?'https://…/manifest.json (one per line for many)':'https://…';xp.placeholder=vs?'Your Vesper password':'Xtream password'});"
-                                    + "b.onclick=async()=>{const v=u.value.trim();if(!v){s.textContent='Paste an address first.';return}"
-                                    + "const kind=document.querySelector('input[name=k]:checked').value;if(kind=='xtream'&&(!xu.value.trim()||!xp.value)){s.textContent='The user and password too.';return}if(kind=='vesper'&&!xp.value){s.textContent='The password too.';return}s.textContent='Sending…';"
-                                    + "try{const r=await fetch('link',{method:'POST',headers:{'X-Aura':'1'},body:JSON.stringify({kind:kind,url:v,name:n.value.trim(),user:xu.value.trim(),pass:xp.value,epg:g.value.trim()})});"
-                                    + "const j=await r.json();s.textContent=j.ok?'Sent. Look at the TV.':'That is not an address.'}catch(e){s.textContent='Could not reach the TV. Same Wi-Fi?'}}"));
+                    // the page from the app's own files (assets/phone/link.html): tabs for each kind, add-ons several at once
+                    byte[] html;
+                    try (java.io.InputStream ai = app.getAssets().open("phone/link.html")) {
+                        html = PlayNet.read(ai, 1 << 20);
+                    } catch (IOException e) {
+                        html = "<p>Lumen</p>".getBytes(StandardCharsets.UTF_8);
+                    }
+                    send(s, 200, "text/html; charset=utf-8", html);
                 }
             } else if (rest.equals("/pair")) {
                 if (method.equals("POST")) {

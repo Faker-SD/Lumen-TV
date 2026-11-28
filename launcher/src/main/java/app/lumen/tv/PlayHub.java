@@ -704,7 +704,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 int rows = 0;
                 // up top, as Nuvio and Vesper: one title large (its picture, logo, what it is, Play, More info)
                 final FrameLayout heroBox = new FrameLayout(this);
-                col.addView(heroBox, lp(-1, Ui.dp(HERO_H), -40, -36, -40, 18));
+                col.addView(heroBox, lp(-1, Ui.dp(HERO_H), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 18));
                 heroBox.setVisibility(View.GONE);
                 if (!going.isEmpty()) continueRow(col, going);
                 // the first catalog add-on (Cinemeta) as Vesper's rows: popular films, popular series, then the rest of it
@@ -722,34 +722,38 @@ final class PlayHub extends android.content.ContextWrapper {
                     int r = Integer.compare(rank(a.name), rank(b.name));
                     return r != 0 ? r : Integer.compare(kind(a.type), kind(b.type));
                 });
-                // with the Vesper account's TMDB key: Vesper's own rows, as its Home has them; the add-ons' after
+                // with the Vesper account's TMDB key: Vesper's own rows, as its Home has them; the add-ons' after.
+                // Each row has a key: OK held on a poster moves the row, or hides it (as Vesper's Customize)
                 boolean tmdb = Tmdb.on(app);
+                final List<String> keys = new ArrayList<>();
+                final java.util.Map<String, Runnable> build = new java.util.HashMap<>();
                 if (tmdb) {
                     if (!banner(app).equals("off")) tmdbHero(heroBox);
-                    for (Tmdb.List_ r : Tmdb.ROWS) {
-                        tmdbRow(col, r);
-                        rows++;
+                    for (final Tmdb.List_ r : Tmdb.ROWS) {
+                        final String key = "tmdb:" + getResources().getResourceEntryName(r.title);
+                        keys.add(key);
+                        build.put(key, () -> tmdbRow(col, r, key));
                     }
-                    if (!leadRows.isEmpty()) {
-                        more.addAll(0, leadRows);
-                        leadRows.clear();
-                    }
+                    more.addAll(0, leadRows);
+                    leadRows.clear();
                 } else if (!leadRows.isEmpty() && !banner(app).equals("off")) movieHero(heroBox, (Stremio.Addon) leadRows.get(0)[0], (Stremio.Catalog) leadRows.get(0)[1]);
-                for (Object[] r : leadRows) {
-                    if (rows++ >= ROWS_MAX) break;
-                    Stremio.Catalog k = (Stremio.Catalog) r[1];
-                    row(col, (Stremio.Addon) r[0], k, null, rowTitle(k));
+                for (final Object[] r : leadRows) {
+                    final Stremio.Catalog k = (Stremio.Catalog) r[1];
+                    final String key = ((Stremio.Addon) r[0]).url + "|" + k.type + "|" + k.id;
+                    keys.add(key);
+                    build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, rowTitle(k), key));
                 }
-                // the other add-ons' catalogs: the collections
-                if (!more.isEmpty()) {
-                    TextView h = Ui.text(this, 22, Ui.heavy, INK);
-                    h.setText(R.string.play_collections);
-                    col.addView(h, lp(-1, -2, 4, 18, 0, 14));
+                for (final Object[] r : more) {
+                    final Stremio.Catalog k = (Stremio.Catalog) r[1];
+                    final String key = ((Stremio.Addon) r[0]).url + "|" + k.type + "|" + k.id;
+                    if (keys.contains(key)) continue;
+                    keys.add(key);
+                    build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name, key));
                 }
-                for (Object[] r : more) {
+                rowKeys = orderRows(keys);
+                for (String key : rowKeys) {
                     if (rows++ >= ROWS_MAX * 3) break;
-                    Stremio.Catalog k = (Stremio.Catalog) r[1];
-                    row(col, (Stremio.Addon) r[0], k, null, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name);
+                    build.get(key).run();
                 }
                 if (rows == 0) empty(col, getString(R.string.play_no_addons), getString(R.string.play_no_addons_body),
                         getString(R.string.play_add_addon), () -> show(ADDONS));
@@ -758,7 +762,49 @@ final class PlayHub extends android.content.ContextWrapper {
         return sv;
     }
 
-    private static final int HERO_H = 330;
+    // ---- Movies' rows: your order, and the ones you hid (OK held on a poster) ----------------------
+
+    private static final String ROW_ORDER = "movies_row_order", ROW_HIDDEN = "movies_row_hidden";
+    private List<String> rowKeys = new ArrayList<>();
+
+    private List<String> orderRows(List<String> keys) {
+        java.util.Set<String> hidden = Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet());
+        List<String> out = new ArrayList<>();
+        for (String k : Prefs.of(this).getString(ROW_ORDER, "").split("\n")) if (keys.contains(k) && !out.contains(k)) out.add(k);
+        for (String k : keys) if (!out.contains(k)) out.add(k);
+        out.removeAll(hidden);
+        return out;
+    }
+
+    private void rowMenu(final String key) {
+        final int i = rowKeys.indexOf(key);
+        if (i < 0) return;
+        String[] items = {getString(R.string.row_up), getString(R.string.row_down), getString(R.string.move_top), getString(R.string.move_bottom),
+                getString(R.string.row_hide), getString(R.string.row_reset)};
+        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.row_title)
+                .setItems(items, (d, w) -> {
+                    List<String> o = new ArrayList<>(rowKeys);
+                    if (w == 4) {
+                        java.util.Set<String> h = new java.util.HashSet<>(Prefs.of(this).getStringSet(ROW_HIDDEN, new java.util.HashSet<>()));
+                        h.add(key);
+                        Prefs.of(this).edit().putStringSet(ROW_HIDDEN, h).apply();
+                    } else if (w == 5) {
+                        Prefs.of(this).edit().remove(ROW_ORDER).remove(ROW_HIDDEN).apply();
+                    } else {
+                        o.remove(key);
+                        int j = w == 0 ? Math.max(0, i - 1) : w == 1 ? Math.min(o.size(), i + 1) : w == 2 ? 0 : o.size();
+                        o.add(j, key);
+                        Prefs.of(this).edit().putString(ROW_ORDER, android.text.TextUtils.join("\n", o)).apply();
+                    }
+                    show(DISCOVER);
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
+    private static final int HERO_H = 340;
+    static final int EDGE_WHOLE = 26;
 
     /** A row's title, as Nuvio's and Vesper's: bold, larger, a little arrow after it. */
     private TextView rowTitleView() {
@@ -841,7 +887,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** A row of Vesper's catalog, a page at a time as it's scrolled. */
-    private void tmdbRow(LinearLayout col, final Tmdb.List_ r) {
+    private void tmdbRow(LinearLayout col, final Tmdb.List_ r, final String key) {
         final LinearLayout block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
         TextView t = rowTitleView();
@@ -887,6 +933,10 @@ final class PlayHub extends android.content.ContextWrapper {
                         card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
                             if (has && index >= strip.getChildCount() - 4) more[0].run();
                         }));
+                        if (key != null) card.setOnLongClickListener(v -> {
+                            rowMenu(key);
+                            return true;
+                        });
                         strip.addView(card);
                     }
                     state[0] = page;
@@ -1125,6 +1175,10 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** A row of posters from one catalog, filled once it answers and taken away if it has nothing. */
     private void row(LinearLayout col, Stremio.Addon a, Stremio.Catalog k, String search, String title) {
+        row(col, a, k, search, title, null);
+    }
+
+    private void row(LinearLayout col, Stremio.Addon a, Stremio.Catalog k, String search, String title, final String key) {
         final LinearLayout block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
         TextView t = rowTitleView();
@@ -1171,6 +1225,10 @@ final class PlayHub extends android.content.ContextWrapper {
                         card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
                             if (has && index >= strip.getChildCount() - 4 && k.pages()) more[0].run();
                         }));
+                        if (key != null) card.setOnLongClickListener(v -> {
+                            rowMenu(key);
+                            return true;
+                        });
                         strip.addView(card);
                     }
                     state[0] = skip + items.size();
@@ -2551,7 +2609,9 @@ final class PlayHub extends android.content.ContextWrapper {
     LinearLayout column(ScrollView sv) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(Ui.dp(40), Ui.dp(36), Ui.dp(40), Ui.dp(60));
+        // over the whole screen (Movies, Sports) the page goes nearer the edges
+        int side = whole ? EDGE_WHOLE : 40;
+        col.setPadding(Ui.dp(side), Ui.dp(36), Ui.dp(whole ? 0 : 40), Ui.dp(60));
         col.setClipChildren(false);
         sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
         return col;

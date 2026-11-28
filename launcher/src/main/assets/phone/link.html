@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Add to Lumen</title>
+<style>
+  :root { --bg:#0b0b0e; --card:#15161b; --line:rgba(255,255,255,.12); --soft:rgba(255,255,255,.62); --gold:#e8b84b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:#fff; font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif; padding:28px 18px 40px; }
+  h1 { font-size:26px; margin:0 0 6px; font-weight:800; letter-spacing:-.01em; }
+  h1 b { color:var(--gold); }
+  .sub { color:var(--soft); margin:0 0 22px; font-size:15px; }
+  .tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:22px; }
+  .tab { padding:13px 6px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:#fff; font-weight:700; font-size:14px; text-align:center; cursor:pointer; }
+  .tab.on { background:var(--gold); color:#141005; border-color:var(--gold); }
+  label { display:block; color:var(--soft); font-size:14px; margin:14px 0 6px; }
+  input { width:100%; padding:14px 15px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:#fff; font-size:16px; outline:none; }
+  input:focus { border-color:var(--gold); }
+  .hint { color:rgba(255,255,255,.45); font-size:13px; margin-top:6px; }
+  .more { margin-top:10px; padding:11px 14px; border-radius:12px; border:1px dashed var(--line); background:none; color:var(--gold); font-weight:700; font-size:14px; width:100%; }
+  .row { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .row input { flex:1; }
+  .x { flex:none; width:44px; height:48px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--soft); font-size:20px; }
+  .send { margin-top:26px; width:100%; padding:17px; border:0; border-radius:16px; background:var(--gold); color:#141005; font-size:17px; font-weight:800; }
+  #s { text-align:center; color:var(--soft); margin-top:14px; min-height:22px; }
+  .pane { display:none; }
+  .pane.on { display:block; }
+</style>
+</head>
+<body>
+<h1>Add to <b>Lumen</b></h1>
+<p class="sub">Type it here and it appears on your TV.</p>
+<div class="tabs">
+  <div class="tab on" data-k="addon">Add-ons</div>
+  <div class="tab" data-k="xtream">Xtream</div>
+  <div class="tab" data-k="m3u">M3U</div>
+  <div class="tab" data-k="guide">Guide</div>
+  <div class="tab" data-k="vesper">Vesper</div>
+</div>
+
+<div class="pane on" id="p-addon">
+  <label>Add-on links (Stremio / Nuvio, ending in manifest.json)</label>
+  <div id="addons"></div>
+  <button class="more" id="addMore" type="button">+ Add another add-on</button>
+  <div class="hint">Several at once: one per box, or paste many lines into one.</div>
+</div>
+
+<div class="pane" id="p-xtream">
+  <label>Playlist name</label><input id="xn" placeholder="My list" autocapitalize="off">
+  <label>Server URL</label><input id="xs" placeholder="http://host:8080" autocapitalize="off" autocorrect="off" inputmode="url">
+  <label>Username</label><input id="xu" autocapitalize="off" autocorrect="off">
+  <label>Password</label><input id="xp" type="password">
+  <label>EPG (XMLTV) URL — optional</label><input id="xg" placeholder="http://…/epg.xml.gz" autocapitalize="off" inputmode="url">
+  <div class="hint">Leave blank unless your provider gave you a separate guide link.</div>
+</div>
+
+<div class="pane" id="p-m3u">
+  <label>Playlist name</label><input id="mn" placeholder="My list" autocapitalize="off">
+  <label>M3U URL</label><input id="mu" placeholder="http://…/list.m3u" autocapitalize="off" autocorrect="off" inputmode="url">
+  <label>EPG (XMLTV) URL — optional</label><input id="mg" placeholder="http://…/epg.xml.gz" autocapitalize="off" inputmode="url">
+</div>
+
+<div class="pane" id="p-guide">
+  <label>Guide (EPG / XMLTV) URL</label><input id="gu" placeholder="http://…/epg.xml.gz" autocapitalize="off" autocorrect="off" inputmode="url">
+  <div class="hint">The TV asks which list it's for when you have more than one.</div>
+</div>
+
+<div class="pane" id="p-vesper">
+  <label>Vesper username</label><input id="vu" autocapitalize="off" autocorrect="off">
+  <label>Password</label><input id="vp" type="password">
+  <div class="hint">Your lists, guides and add-ons come along from your Vesper account.</div>
+</div>
+
+<button class="send" id="b" type="button">Send to TV</button>
+<div id="s"></div>
+
+<script>
+let kind = 'addon';
+const $ = id => document.getElementById(id);
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  kind = t.dataset.k;
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + kind));
+  $('s').textContent = '';
+});
+function addBox(v) {
+  const r = document.createElement('div');
+  r.className = 'row';
+  const i = document.createElement('input');
+  i.placeholder = 'https://…/manifest.json';
+  i.autocapitalize = 'off';
+  i.setAttribute('autocorrect', 'off');
+  i.inputMode = 'url';
+  i.value = v || '';
+  const x = document.createElement('button');
+  x.className = 'x'; x.type = 'button'; x.textContent = '×';
+  x.onclick = () => { if ($('addons').children.length > 1) r.remove(); else i.value = ''; };
+  r.appendChild(i); r.appendChild(x);
+  $('addons').appendChild(r);
+  return i;
+}
+addBox(); addBox();
+$('addMore').onclick = () => addBox().focus();
+$('b').onclick = async () => {
+  const say = t => $('s').textContent = t;
+  let body = { kind: kind, url: '', name: '', user: '', pass: '', epg: '' };
+  if (kind === 'addon') {
+    const all = [];
+    document.querySelectorAll('#addons input').forEach(i => i.value.split(/[\s,]+/).forEach(v => { v = v.trim(); if (v) all.push(v); }));
+    if (!all.length) return say('Paste at least one add-on link.');
+    body.url = all.join('\n');
+  } else if (kind === 'xtream') {
+    body.url = $('xs').value.trim(); body.name = $('xn').value.trim(); body.user = $('xu').value.trim(); body.pass = $('xp').value; body.epg = $('xg').value.trim();
+    if (!body.url || !body.user || !body.pass) return say('The server, the username and the password, please.');
+  } else if (kind === 'm3u') {
+    body.url = $('mu').value.trim(); body.name = $('mn').value.trim(); body.epg = $('mg').value.trim();
+    if (!body.url) return say('The list\'s address, please.');
+  } else if (kind === 'guide') {
+    body.url = $('gu').value.trim();
+    if (!body.url) return say('The guide\'s address, please.');
+  } else {
+    body.url = $('vu').value.trim(); body.pass = $('vp').value;
+    if (!body.url || !body.pass) return say('Your username and password, please.');
+  }
+  say('Sending…');
+  try {
+    const r = await fetch('link', { method: 'POST', headers: { 'X-Aura': '1' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    say(j.ok ? 'Sent. Look at the TV.' : 'That doesn\'t look right. Check it and try again.');
+  } catch (e) { say('Could not reach the TV. Same Wi-Fi?'); }
+};
+</script>
+</body>
+</html>

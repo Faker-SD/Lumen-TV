@@ -323,18 +323,10 @@ final class SportsPage {
         r.setGravity(Gravity.CENTER);
         r.setPadding(Ui.dp(4), Ui.dp(7), Ui.dp(4), Ui.dp(6));
         r.setTag(tag);
-        TextView n = Ui.text(hub, 20, Ui.regular, PlayHub.INK);
-        n.setGravity(Gravity.CENTER);
-        n.setText(icon);
-        // without colour: drawn grey, as the rest of the column
-        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
-        cm.setSaturation(0f);
-        android.graphics.Paint gp = new android.graphics.Paint();
-        gp.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
-        // Live now keeps its red
-        if (!"live".equals(tag)) n.setLayerType(View.LAYER_TYPE_HARDWARE, gp);
-        n.setAlpha(on ? 1f : 0.75f);
-        r.addView(n, new LinearLayout.LayoutParams(-2, -2));
+        // a line drawing of the sport, one weight, white (Live now's red)
+        final int ink = "live".equals(tag) ? 0xFFFF4D5E : on ? 0xFFFFFFFF : 0xBFFFFFFF;
+        final SportIcon n = new SportIcon(hub, tag, ink);
+        r.addView(n, new LinearLayout.LayoutParams(Ui.dp(26), Ui.dp(26)));
         TextView c = Ui.text(hub, 9.5f, on ? Ui.bold : Ui.medium, on ? color : PlayHub.FAINT);
         boolean mv = tag.equals(moving);
         c.setText(mv ? "▲▼" : count < 0 ? "" : String.valueOf(count));
@@ -350,6 +342,7 @@ final class SportsPage {
         });
         r.setOnFocusChangeListener((v, has) -> {
             r.setBackground(PlayHub.pill(has ? (mv ? PlayHub.ACCENT : Ui.RING_TOP) : rest, 14));
+            n.color(has ? 0xFF111111 : ink);
             c.setTextColor(has ? 0x99111111 : on ? color : PlayHub.FAINT);
         });
         r.setLayoutParams(PlayHub.lp(-1, -2, 0, 0, 0, 4));
