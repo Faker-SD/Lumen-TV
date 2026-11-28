@@ -344,7 +344,7 @@ final class PlayHub extends android.content.ContextWrapper {
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(40));
         l.leftMargin = Ui.dp(10);
         f.setLayoutParams(l);
-        iconBy[sec] = f;
+        if (sec >= 0 && sec < iconBy.length) iconBy[sec] = f;
         return f;
     }
 

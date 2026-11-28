@@ -1467,4 +1467,8 @@
     <string name="set_live_view">Ansicht</string>
     <string name="set_view_list">Liste</string>
     <string name="set_view_grid">Kacheln</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sports_hero_watch">Wo schauen</string>
+    <string name="sports_hero_next">Nächstes Spiel ›</string>
 </resources>

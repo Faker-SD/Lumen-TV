@@ -1467,4 +1467,8 @@
     <string name="set_live_view">View</string>
     <string name="set_view_list">List</string>
     <string name="set_view_grid">Squares</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sports_hero_watch">Where to watch</string>
+    <string name="sports_hero_next">Next game ›</string>
 </resources>

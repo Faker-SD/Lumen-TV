@@ -529,34 +529,160 @@ final class SportsPage {
             body.addView(t);
             return;
         }
+        // up top, as a sports app's: one game large (live ones first), the others a press away
+        List<Sports.Game> star = new ArrayList<>(live);
+        for (Sports.Game g : later) if (star.size() < 6) star.add(g);
+        if (star.isEmpty()) for (Sports.Game g : over) if (star.size() < 3) star.add(g);
+        if (!star.isEmpty()) hero(star.subList(0, Math.min(6, star.size())));
         section(hub.getString(R.string.sports_live_now), live);
         section(hub.getString(day == 0 ? R.string.sports_later : R.string.sports_games), later);
         section(hub.getString(R.string.sports_over), over);
     }
 
+    /** A row of cards, sideways, as a sports app's (Live now, Starting soon, Finished). */
     private void section(String title, List<Sports.Game> list) {
         if (list.isEmpty()) return;
+        LinearLayout head = new LinearLayout(hub);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        if (title.equals(hub.getString(R.string.sports_live_now))) {
+            View dot = new View(hub);
+            dot.setBackground(PlayHub.pill(0xFF35D07F, 4));
+            head.addView(dot, PlayHub.lp(Ui.dp(7), Ui.dp(7), 4, 0, 8, 0));
+        }
         TextView t = Ui.text(hub, 14, Ui.bold, PlayHub.INK);
-        t.setText(title + "  ·  " + list.size());
-        body.addView(t, PlayHub.lp(-1, -2, 4, 10, 0, 8));
-        LinearLayout row = null;
+        t.setText(title);
+        head.addView(t);
+        TextView n = Ui.text(hub, 11, Ui.medium, PlayHub.FAINT);
+        n.setText("  " + list.size());
+        head.addView(n);
+        body.addView(head, PlayHub.lp(-1, -2, 4, 12, 0, 8));
+        Smooth.Horizontal hs = new Smooth.Horizontal(hub);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        LinearLayout row = new LinearLayout(hub);
+        row.setClipChildren(false);
+        row.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(40), Ui.dp(6));
+        hs.addView(row);
         for (int i = 0; i < list.size(); i++) {
-            if (i % COLS == 0) {
-                row = new LinearLayout(hub);
-                row.setClipChildren(false);
-                body.addView(row, PlayHub.lp(-1, -2, 0, 0, 0, 14));
-            }
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -2, 1f);
-            l.rightMargin = i % COLS == COLS - 1 ? 0 : Ui.dp(14);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(CARD_W), -2);
+            l.rightMargin = Ui.dp(12);
             row.addView(card(list.get(i)), l);
         }
-        // the last row keeps the cards' width
-        int left = list.size() % COLS;
-        for (int i = 0; left > 0 && i < COLS - left; i++) {
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, 1, 1f);
-            l.rightMargin = i == COLS - left - 1 ? 0 : Ui.dp(14);
-            row.addView(new View(hub), l);
+        body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 6));
+    }
+
+    private static final int CARD_W = 196;
+
+    // ---- the game up top --------------------------------------------------------------------
+
+    private List<Sports.Game> star = new ArrayList<>();
+    private int starAt;
+    private FrameLayout heroBox;
+    private final Runnable turn = new Runnable() {
+        @Override
+        public void run() {
+            if (hub.isDestroyed() || heroBox == null || !heroBox.isAttachedToWindow()) return;
+            // only while nobody is on it
+            if (!heroBox.hasFocus() && star.size() > 1) {
+                starAt = (starAt + 1) % star.size();
+                fillHero();
+            }
+            heroBox.postDelayed(this, 9_000);
         }
+    };
+
+    private void hero(List<Sports.Game> games) {
+        star = new ArrayList<>(games);
+        starAt = 0;
+        heroBox = new FrameLayout(hub);
+        heroBox.setClipToOutline(true);
+        heroBox.setBackground(PlayHub.pill(0xFF141826, 16));
+        body.addView(heroBox, PlayHub.lp(-1, Ui.dp(178), 0, 4, 0, 4));
+        fillHero();
+        heroBox.removeCallbacks(turn);
+        heroBox.postDelayed(turn, 9_000);
+    }
+
+    private void fillHero() {
+        final Sports.Game g = star.get(starAt);
+        boolean keep = heroBox.hasFocus();
+        heroBox.removeAllViews();
+        int away = Ui.mix(team(g.awayColor, 0xFF2A3350), 0xFF000000, 0.35f), home = Ui.mix(team(g.homeColor, 0xFF4A2440), 0xFF000000, 0.35f);
+        heroBox.addView(new Banner(hub, away, home), PlayHub.match());
+        View shade = new View(hub);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x33000000, 0x8C000000, 0xD9000000}));
+        heroBox.addView(shade, PlayHub.match());
+        LinearLayout col = new LinearLayout(hub);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setPadding(Ui.dp(20), Ui.dp(12), Ui.dp(20), Ui.dp(10));
+        TextView league = Ui.text(hub, 10.5f, Ui.semibold, PlayHub.SOFT);
+        league.setText(g.league + (g.networks.isEmpty() ? "" : "   ·   " + TextUtils.join(", ", g.networks)));
+        league.setSingleLine(true);
+        league.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(league);
+        LinearLayout mid = new LinearLayout(hub);
+        mid.setGravity(Gravity.CENTER_VERTICAL);
+        mid.addView(heroTeam(g.awayLogo, g.awayShort, g.away), new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout score = new LinearLayout(hub);
+        score.setOrientation(LinearLayout.VERTICAL);
+        score.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView big = Ui.text(hub, 30, Ui.heavy, PlayHub.INK);
+        boolean scores = !g.state.equals("pre") && !g.homeScore.isEmpty();
+        big.setText(scores ? g.awayScore + "  –  " + g.homeScore : "vs");
+        score.addView(big);
+        TextView st = Ui.text(hub, 11, Ui.bold, g.live() ? 0xFFFF5A6E : PlayHub.SOFT);
+        st.setText((g.live() ? "● LIVE   " : "") + status(g));
+        score.addView(st, PlayHub.lp(-2, -2, 0, 2, 0, 0));
+        mid.addView(score, new LinearLayout.LayoutParams(Ui.dp(170), -2));
+        mid.addView(heroTeam(g.homeLogo, g.homeShort, g.home), new LinearLayout.LayoutParams(0, -2, 1f));
+        col.addView(mid, PlayHub.lp(-1, -2, 0, 6, 0, 0));
+        LinearLayout buttons = new LinearLayout(hub);
+        buttons.setGravity(Gravity.CENTER);
+        TextView watch = hub.button(hub.getString(R.string.sports_hero_watch), true, () -> hub.push(new GamePage(hub, g).view()));
+        watch.setTextSize(12);
+        buttons.addView(watch);
+        if (star.size() > 1) {
+            TextView next = hub.button(hub.getString(R.string.sports_hero_next), false, () -> {
+                starAt = (starAt + 1) % star.size();
+                fillHero();
+            });
+            next.setTextSize(12);
+            buttons.addView(next);
+        }
+        col.addView(buttons, PlayHub.lp(-1, -2, 0, 8, 0, 0));
+        heroBox.addView(col, PlayHub.match());
+        // which one of them, as dots in the corner
+        if (star.size() > 1) {
+            LinearLayout dots = new LinearLayout(hub);
+            for (int i = 0; i < star.size(); i++) {
+                View d = new View(hub);
+                d.setBackground(PlayHub.pill(i == starAt ? 0xFFFFFFFF : 0x55FFFFFF, 3));
+                dots.addView(d, PlayHub.lp(Ui.dp(i == starAt ? 16 : 6), Ui.dp(6), 0, 0, 5, 0));
+            }
+            FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+            dl.setMargins(0, 0, Ui.dp(16), Ui.dp(14));
+            heroBox.addView(dots, dl);
+        }
+        if (keep) {
+            View f = buttons.getChildAt(buttons.getChildCount() - 1);
+            if (f != null) f.requestFocus();
+        }
+    }
+
+    private View heroTeam(String logo, String shortName, String name) {
+        LinearLayout t = new LinearLayout(hub);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
+        View b = badge(logo, shortName, 64, 54);
+        t.addView(b, new LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(64)));
+        TextView n = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
+        n.setGravity(Gravity.CENTER);
+        n.setSingleLine(true);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        n.setText(name);
+        t.addView(n, PlayHub.lp(-1, -2, 0, 4, 0, 0));
+        return t;
     }
 
     // ---- a game's card ------------------------------------------------------------------------
@@ -653,23 +779,27 @@ final class SportsPage {
     }
 
     private View badge(String logo, String shortName) {
+        return badge(logo, shortName, 42, 32);
+    }
+
+    private View badge(String logo, String shortName, int ring, int pic) {
         FrameLayout f = new FrameLayout(hub);
-        TextView ab = Ui.text(hub, 15, Ui.heavy, 0xE6FFFFFF);
+        TextView ab = Ui.text(hub, ring > 50 ? 20 : 15, Ui.heavy, 0xE6FFFFFF);
         ab.setGravity(Gravity.CENTER);
         ab.setText(shortName);
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(Ui.dp(42), Ui.dp(42), Gravity.CENTER);
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(Ui.dp(ring), Ui.dp(ring), Gravity.CENTER);
         View circle = new View(hub);
         GradientDrawable o = new GradientDrawable();
         o.setShape(GradientDrawable.OVAL);
         o.setColor(0x33000000);
         circle.setBackground(o);
         f.addView(circle, cl);
-        f.addView(ab, new FrameLayout.LayoutParams(Ui.dp(42), Ui.dp(42), Gravity.CENTER));
+        f.addView(ab, new FrameLayout.LayoutParams(Ui.dp(ring), Ui.dp(ring), Gravity.CENTER));
         if (logo != null && !logo.isEmpty()) {
             ImageView img = new ImageView(hub);
             img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            f.addView(img, new FrameLayout.LayoutParams(Ui.dp(32), Ui.dp(32), Gravity.CENTER));
-            hub.art.into(img, logo, Ui.dp(64));
+            f.addView(img, new FrameLayout.LayoutParams(Ui.dp(pic), Ui.dp(pic), Gravity.CENTER));
+            hub.art.into(img, logo, Ui.dp(pic * 2));
             ab.setVisibility(View.INVISIBLE);
             img.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> ab.setVisibility(img.getDrawable() == null ? View.VISIBLE : View.INVISIBLE));
         }
