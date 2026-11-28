@@ -584,7 +584,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private void paintBack() {
         if (!embedded) return;
-        if (whole && section != LIVE) root.setBackgroundColor(Prefs.of(this).getBoolean(PURE_KEY, false) ? 0xFF000000 : 0xFF050506);
+        if (whole && section == DISCOVER) root.setBackgroundColor(Prefs.of(this).getBoolean(PURE_KEY, false) ? 0xFF000000 : 0xFF050506);
         else root.setBackground(section == DISCOVER || section == SEARCH ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE6050506, 0xFA050506, 0xFF050506})
                 : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0007090E, 0x6607090E, 0xA607090E}));
     }
@@ -873,6 +873,50 @@ final class PlayHub extends android.content.ContextWrapper {
             }
         });
         return page;
+    }
+
+    /** Movies' rows (the spotlight first), for Up / Down a row at a time. */
+    private LinearLayout discoverCol;
+
+    /**
+     * Up / Down on Movies' page: to the row above or below the one in focus, onto its card nearest
+     * across. False when it isn't Movies' page, or there's no row that way (Up from the top: the tabs).
+     */
+    boolean rowStep(View f, boolean down) {
+        LinearLayout col = discoverCol;
+        if (section != DISCOVER || !stack.isEmpty() || col == null || f == null || !col.isAttachedToWindow()) return false;
+        View block = f;
+        while (block != null && block.getParent() != col) block = block.getParent() instanceof View ? (View) block.getParent() : null;
+        if (block == null) return false;
+        int i = col.indexOfChild(block);
+        int[] at = new int[2];
+        f.getLocationOnScreen(at);
+        int x = at[0] + f.getWidth() / 2;
+        for (int j = i + (down ? 1 : -1); j >= 0 && j < col.getChildCount(); j += down ? 1 : -1) {
+            View b = col.getChildAt(j);
+            if (b.getVisibility() != View.VISIBLE || !(b instanceof ViewGroup)) continue;
+            java.util.ArrayList<View> all = new java.util.ArrayList<>();
+            b.addFocusables(all, View.FOCUS_DOWN);
+            if (all.isEmpty()) continue;
+            // the nearest across that's on screen; else the first on screen; else the first
+            View best = null, firstShown = null;
+            int bestD = Integer.MAX_VALUE, w = getResources().getDisplayMetrics().widthPixels;
+            for (View v : all) {
+                v.getLocationOnScreen(at);
+                boolean shown = at[0] + v.getWidth() > 0 && at[0] < w;
+                if (!shown) continue;
+                if (firstShown == null) firstShown = v;
+                int d = Math.abs(at[0] + v.getWidth() / 2 - x);
+                if (d < bestD) {
+                    bestD = d;
+                    best = v;
+                }
+            }
+            View go = best != null ? best : firstShown != null ? firstShown : all.get(0);
+            go.requestFocus(down ? View.FOCUS_DOWN : View.FOCUS_UP);
+            return true;
+        }
+        return false;
     }
 
     /** Movies full screen: the spotlight's picture, behind the whole page. */
@@ -2768,6 +2812,7 @@ final class PlayHub extends android.content.ContextWrapper {
         col.setClipChildren(false);
         // the spotlight reaches into the padding, to the screen's edges
         col.setClipToPadding(false);
+        discoverCol = col;
         sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
         return col;
     }
