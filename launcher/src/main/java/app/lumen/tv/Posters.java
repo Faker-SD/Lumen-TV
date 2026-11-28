@@ -110,7 +110,9 @@ final class Posters {
         BitmapFactory.decodeByteArray(data, 0, data.length, o);
         if (o.outWidth <= 0) return null;
         int sample = 1;
-        while (o.outWidth / (sample * 2) >= widthPx) sample *= 2;
+        // kept half as wide again as shown: a card grows a little in focus, and stays crisp as it does
+        int want = widthPx * 3 / 2;
+        while (o.outWidth / (sample * 2) >= want) sample *= 2;
         o = new BitmapFactory.Options();
         o.inSampleSize = sample;
         try {

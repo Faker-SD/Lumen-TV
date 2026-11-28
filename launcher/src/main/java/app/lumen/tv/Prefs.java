@@ -92,7 +92,7 @@ final class Prefs {
         // some TVs draw over the whole screen (a soundbar on HDMI: black, with sound); and Watch, in beta
         return sp.getBoolean(key, !NAMES_ALWAYS.equals(key) && !MINE_ONLY.equals(key) && !BLACK.equals(key)
                 && !FLYOVERS.equals(key) && !INPUT_PREVIEW.equals(key) && !SCENES.equals(key) && !BEAT.equals(key)
-                && !AERIALS_AUTO.equals(key) && !AERIALS_METERED.equals(key) && !PHOTO_SHARP.equals(key) && !WATCH.equals(key));
+                && !AERIALS_AUTO.equals(key) && !AERIALS_METERED.equals(key) && !WATCH.equals(key));
     }
 
     /** Whether the aerials may stream over a connection Android calls metered (a phone's hotspot, a capped plan). */
@@ -202,6 +202,11 @@ final class Prefs {
     static Set<String> hiddenWidgets(Context c) {
         // Lumen starts with them off, so Live TV, Sports and Movies have the room; Settings brings them back
         Set<String> none = new HashSet<>(java.util.Arrays.asList(HomeActivity.WIDGET_IDS));
+        // once, on Lumen 1.10: the widgets put away even where some were kept before, as asked
+        if (!of(c).getBoolean("lumen_widgets_off_110", false)) {
+            of(c).edit().putStringSet(WIDGETS_HIDDEN, none).putBoolean("lumen_widgets_off_110", true).apply();
+            return none;
+        }
         return new HashSet<>(of(c).getStringSet(WIDGETS_HIDDEN, none));
     }
 

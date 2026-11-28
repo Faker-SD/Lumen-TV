@@ -52,23 +52,23 @@ final class SportsPage {
         side.setBackgroundColor(0x33000000);
         sportsRow = new LinearLayout(hub);
         sportsRow.setOrientation(LinearLayout.VERTICAL);
-        sportsRow.setPadding(Ui.dp(16), Ui.dp(20), Ui.dp(12), Ui.dp(40));
+        sportsRow.setPadding(Ui.dp(10), Ui.dp(10), Ui.dp(8), Ui.dp(40));
         side.addView(sportsRow, new FrameLayout.LayoutParams(-1, -2));
-        root.addView(side, new LinearLayout.LayoutParams(Ui.dp(220), -1));
+        root.addView(side, new LinearLayout.LayoutParams(Ui.dp(180), -1));
         ScrollView main = hub.scroller();
         root.addView(main, new LinearLayout.LayoutParams(0, -1, 1f));
         col = hub.column(main);
         LinearLayout head = new LinearLayout(hub);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = Ui.text(hub, 26, Ui.heavy, PlayHub.INK);
-        t.setText(R.string.home_tab_sports);
-        head.addView(t);
-        note = Ui.text(hub, 12, Ui.regular, PlayHub.FAINT);
-        head.addView(note, PlayHub.lp(-2, -2, 18, 0, 0, 0));
-        head.addView(new View(hub), new LinearLayout.LayoutParams(0, 1, 1f));
-        head.addView(hub.button("↻", false, () -> load(true)));
-        col.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 16));
-        daysRow = chipRow();
+        // one slim row: the days, how many games, refresh (the tab above already says Sports)
+        daysRow = chipRow(head);
+        note = Ui.text(hub, 11, Ui.regular, PlayHub.FAINT);
+        head.addView(note, PlayHub.lp(-2, -2, 12, 0, 0, 0));
+        TextView again = hub.button("↻", false, () -> load(true));
+        again.setTextSize(12);
+        again.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
+        head.addView(again, PlayHub.lp(-2, -2, 10, 0, 0, 0));
+        col.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 4));
         body = new LinearLayout(hub);
         body.setOrientation(LinearLayout.VERTICAL);
         col.addView(body, PlayHub.lp(-1, -2, 0, 8, 0, 0));
@@ -80,22 +80,22 @@ final class SportsPage {
         return root;
     }
 
-    private LinearLayout chipRow() {
+    private LinearLayout chipRow(LinearLayout into) {
         HorizontalScrollView hs = new HorizontalScrollView(hub);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setClipToPadding(false);
         LinearLayout row = new LinearLayout(hub);
         row.setPadding(0, Ui.dp(3), Ui.dp(40), Ui.dp(3));
         hs.addView(row);
-        col.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        into.addView(hs, new LinearLayout.LayoutParams(0, -2, 1f));
         return row;
     }
 
     /** A filter chip: lit when chosen, ivory when focused. */
     private TextView chip(String text, boolean on, Runnable pick) {
         TextView b = hub.button(text, false, pick);
-        b.setTextSize(12);
-        b.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8));
+        b.setTextSize(11);
+        b.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
         final int rest = on ? 0x4DFFFFFF : 0x1AFFFFFF;
         b.setBackground(PlayHub.pill(rest, 18));
         b.setOnFocusChangeListener((v, has) -> {
@@ -156,12 +156,12 @@ final class SportsPage {
     private View side(String name, int count, boolean on, int color, Runnable pick) {
         LinearLayout r = new LinearLayout(hub);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(14), Ui.dp(11), Ui.dp(14), Ui.dp(11));
-        TextView n = Ui.text(hub, 13.5f, on ? Ui.bold : Ui.semibold, on ? color : PlayHub.SOFT);
+        r.setPadding(Ui.dp(11), Ui.dp(6), Ui.dp(11), Ui.dp(6));
+        TextView n = Ui.text(hub, 11.5f, on ? Ui.bold : Ui.semibold, on ? color : PlayHub.SOFT);
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setText(name);
         r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView c = Ui.text(hub, 11.5f, Ui.medium, PlayHub.FAINT);
+        TextView c = Ui.text(hub, 10, Ui.medium, PlayHub.FAINT);
         c.setText(String.valueOf(count));
         r.addView(c);
         final int rest = on ? 0x33FFFFFF : Color.TRANSPARENT;
@@ -236,9 +236,9 @@ final class SportsPage {
 
     private void section(String title, List<Sports.Game> list) {
         if (list.isEmpty()) return;
-        TextView t = Ui.text(hub, 18, Ui.bold, PlayHub.INK);
+        TextView t = Ui.text(hub, 14, Ui.bold, PlayHub.INK);
         t.setText(title + "  ·  " + list.size());
-        body.addView(t, PlayHub.lp(-1, -2, 4, 14, 0, 12));
+        body.addView(t, PlayHub.lp(-1, -2, 4, 10, 0, 8));
         LinearLayout row = null;
         for (int i = 0; i < list.size(); i++) {
             if (i % COLS == 0) {
