@@ -287,6 +287,28 @@ final class M3u {
         return url;
     }
 
+    /** The account's connection limit, as its server last said (0: not known). Read in the background. */
+    static int maxConnections(Context c) {
+        int m = Prefs.of(c).getInt("xt_max_cons", 0);
+        long at = Prefs.of(c).getLong("xt_max_cons_at", 0);
+        if (System.currentTimeMillis() - at > 6 * 3600_000L) {
+            final Context app = c.getApplicationContext();
+            Prefs.of(c).edit().putLong("xt_max_cons_at", System.currentTimeMillis()).apply();
+            new SafeThread(() -> {
+                for (Playlist p : lists(app)) {
+                    if (!p.xtream()) continue;
+                    try {
+                        JSONObject u = xtreamJson(p, null).optJSONObject("user_info");
+                        if (u != null) Prefs.of(app).edit().putInt("xt_max_cons", u.optInt("max_connections", 0)).apply();
+                    } catch (IOException | RuntimeException ignored) {
+                    }
+                    return;
+                }
+            }, "account").start();
+        }
+        return m;
+    }
+
     static JSONObject xtreamJson(Playlist p, String action) throws IOException {
         try {
             return new JSONObject(PlayNet.text(xtreamApi(p, action), 64 << 20));

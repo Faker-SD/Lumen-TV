@@ -1644,4 +1644,11 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ct_guide">Guide: %1$d channels with listings (%2$d matched by name)</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="pin_add">Add to a sport or competition</string>
+    <string name="pin_whole_sport">All of %1$s</string>
+    <string name="pin_added">%1$s will be offered for %2$s games</string>
+    <string name="pin_remove_all">Remove from sports</string>
+    <string name="pin_removed">Removed from sports</string>
 </resources>

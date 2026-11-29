@@ -450,6 +450,10 @@ final class SportsPage {
     }
 
     private String sportName(String s) {
+        return nameOf(hub, s);
+    }
+
+    static String nameOf(android.content.Context hub, String s) {
         switch (s) {
             case "Soccer": return hub.getString(R.string.sport_soccer);
             case "Basketball": return hub.getString(R.string.sport_basketball);

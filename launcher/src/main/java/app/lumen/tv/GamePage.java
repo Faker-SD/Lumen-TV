@@ -315,6 +315,7 @@ final class GamePage {
         hub.net.execute(() -> {
             List<M3u.Channel> all = new ArrayList<>();
             for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
+            Sports.pins = Pins.all(app);
             final List<Sports.Feed> feeds = Sports.feeds(g, all);
             final boolean guided = Guide.any();
             hub.main.post(() -> {
@@ -355,8 +356,10 @@ final class GamePage {
         if (top != null && (first || had)) top.requestFocus();
         paintLooks();
         // the first feed starts in the preview by itself, muted (owner, 2026-11-28, as Vesper's)
-        // after a moment on the page: passing through games quickly doesn't open stream after stream
-        if (!order.isEmpty() && (first || previewing == null)) root.postDelayed(() -> {
+        // after a moment on the page: passing through games quickly doesn't open stream after stream;
+        // never on an account with a single connection: the preview would hold it, and Watch on
+        // another feed would then be turned away while the server still counts it
+        if (!order.isEmpty() && (first || previewing == null) && M3u.maxConnections(hub) != 1) root.postDelayed(() -> {
             if (root.isAttachedToWindow() && previewing == null && !order.isEmpty()) preview(order.get(0), order);
         }, 1_500);
     }
@@ -531,7 +534,7 @@ final class GamePage {
         }
         root.postDelayed(() -> {
             if (!hub.isDestroyed()) PlayHub.playOptions(hub.act, items, at);
-        }, 1_500);
+        }, M3u.maxConnections(hub) == 1 ? 4_000 : 1_500);
     }
 
     /** Feeds that showed nothing here, and how many were skipped by themselves. */

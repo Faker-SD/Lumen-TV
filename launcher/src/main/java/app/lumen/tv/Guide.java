@@ -88,8 +88,8 @@ final class Guide {
         synchronized (shows) {
             List<Show> l = ch.tvgId.isEmpty() ? null : shows.get(ch.tvgId.toLowerCase(Locale.ROOT));
             if (l != null && !l.isEmpty()) return l;
-            // by name only when the guide linked any that way (a key costs, over fifty thousand channels)
-            String id = byName.isEmpty() ? null : byName.get(keyOf(ch));
+            // by name: worked out once when the guide was read (link), not channel by channel here
+            String id = linked.get(ch.name);
             if (id != null && shows.get(id) != null) return shows.get(id);
             // the server's own listing for this channel (event channels, EventGuide)
             return shows.get(EV + ch.url);
@@ -102,6 +102,33 @@ final class Guide {
     static void putEvent(String channelUrl, List<Show> l) {
         synchronized (shows) {
             shows.put(EV + channelUrl, l);
+        }
+    }
+
+    /** List channel names tied to a guide channel by name (no id of theirs in the guide). */
+    private static final Map<String, String> linked = new HashMap<>();
+
+    /** Once per guide read, off the main thread: each of the list's channels its guide channel by name. */
+    private static void link(Context c, M3u.Playlist p) {
+        Map<String, String> names;
+        synchronized (shows) {
+            if (byName.isEmpty()) return;
+            names = new HashMap<>(byName);
+        }
+        Map<String, String> out = new HashMap<>();
+        for (M3u.Channel ch : M3u.channels(c, p)) {
+            if (!ch.tvgId.isEmpty()) {
+                List<Show> l;
+                synchronized (shows) {
+                    l = shows.get(ch.tvgId.toLowerCase(Locale.ROOT));
+                }
+                if (l != null && !l.isEmpty()) continue;
+            }
+            String id = names.get(key(ch.name));
+            if (id != null) out.put(ch.name, id);
+        }
+        synchronized (shows) {
+            linked.putAll(out);
         }
     }
 
@@ -210,6 +237,7 @@ final class Guide {
             loaded.add(p.id + f.lastModified());
         }
         readFile(f);
+        link(c, p);
         return ok;
     }
 

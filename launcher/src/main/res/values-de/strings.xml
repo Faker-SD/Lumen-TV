@@ -1644,4 +1644,11 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ct_guide">Programm: %1$d Sender (%2$d über den Namen)</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="pin_add">Zu Sport oder Wettbewerb</string>
+    <string name="pin_whole_sport">Ganz %1$s</string>
+    <string name="pin_added">%1$s erscheint bei %2$s-Spielen</string>
+    <string name="pin_remove_all">Aus Sport entfernen</string>
+    <string name="pin_removed">Entfernt</string>
 </resources>

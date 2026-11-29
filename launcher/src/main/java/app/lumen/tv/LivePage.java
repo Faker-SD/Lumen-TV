@@ -410,8 +410,47 @@ final class LivePage {
             }
             labels.add(hub.getString(R.string.live_hide_country, countryName(code)));
             acts.add(() -> change(HID_CO, code, true));
+            // offered on the game pages of a sport or a competition (owner, 2026-11-28)
+            labels.add(hub.getString(R.string.pin_add));
+            acts.add(() -> pinMenu(c));
+            if (!Pins.of(hub, c.url).isEmpty()) {
+                labels.add(hub.getString(R.string.pin_remove_all));
+                acts.add(() -> {
+                    Pins.clear(hub, c.url);
+                    android.widget.Toast.makeText(hub, R.string.pin_removed, android.widget.Toast.LENGTH_SHORT).show();
+                });
+            }
         }
         menu(c.name, labels, acts);
+    }
+
+    /** A sport, then one of its competitions (or the whole sport), for {@code c} to be offered on. */
+    private void pinMenu(final M3u.Channel c) {
+        final List<String> sports = new ArrayList<>();
+        for (Sports.League l : Sports.LEAGUES) if (!sports.contains(l.sport)) sports.add(l.sport);
+        final List<String> labels = new ArrayList<>();
+        final List<Runnable> acts = new ArrayList<>();
+        for (final String sp : sports) {
+            labels.add(SportsPage.nameOf(hub, sp));
+            acts.add(() -> {
+                final List<String> l2 = new ArrayList<>();
+                final List<Runnable> a2 = new ArrayList<>();
+                l2.add(hub.getString(R.string.pin_whole_sport, SportsPage.nameOf(hub, sp)));
+                a2.add(() -> pinned(c, Pins.SPORT + sp, SportsPage.nameOf(hub, sp)));
+                for (final Sports.League lg : Sports.LEAGUES) {
+                    if (!lg.sport.equals(sp)) continue;
+                    l2.add(lg.name);
+                    a2.add(() -> pinned(c, Pins.LEAGUE + lg.name, lg.name));
+                }
+                menu(hub.getString(R.string.pin_add), l2, a2);
+            });
+        }
+        menu(hub.getString(R.string.pin_add), labels, acts);
+    }
+
+    private void pinned(M3u.Channel c, String tag, String name) {
+        Pins.add(hub, c.url, tag);
+        android.widget.Toast.makeText(hub, hub.getString(R.string.pin_added, Countries.shown(hub, c.name), name), android.widget.Toast.LENGTH_LONG).show();
     }
 
     private void countryMenu(final String k) {

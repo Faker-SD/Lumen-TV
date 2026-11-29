@@ -631,6 +631,12 @@ final class Sports {
                 }
             }
             // the guide, as Vesper reads it: what the channel lists around the game's time
+            // the owner's own: given this competition, or this sport
+            java.util.Set<String> pin = pins.get(c.url);
+            if (pin != null) {
+                if (pin.contains(Pins.LEAGUE + g.league)) s += 9;
+                else if (pin.contains(Pins.SPORT + g.sport)) s += 5;
+            }
             if (g.startMs > 0) {
                 int best = 0;
                 for (String title : Guide.during(c, g.startMs - 15 * 60_000L, g.startMs + 3 * 3600_000L)) {
@@ -667,6 +673,9 @@ final class Sports {
 
     private static final java.util.List<String> QUALITY = java.util.Arrays.asList(
             "8k", "4k", "uhd", "fhd", "hd", "sd", "raw", "hevc", "h265", "1080p", "720p", "60fps", "50fps", "backup", "vip");
+
+    /** Channels the owner gave a sport or a competition (Pins), by channel address; set before feeds. */
+    static volatile java.util.Map<String, java.util.Set<String>> pins = new java.util.HashMap<>();
 
     static List<Feed> feeds(Game g, List<M3u.Channel> all) {
         final Map<M3u.Channel, Integer> sc = scores(g, all);

@@ -39,6 +39,7 @@ final class ChannelTest {
             if (info != null) {
                 String status = info.optString("status", "?");
                 String act = info.optString("active_cons", "?"), max = info.optString("max_connections", "?");
+                Prefs.of(c).edit().putInt("xt_max_cons", info.optInt("max_connections", 0)).putLong("xt_max_cons_at", System.currentTimeMillis()).apply();
                 JSONArray f = info.optJSONArray("allowed_output_formats");
                 StringBuilder fs = new StringBuilder();
                 for (int i = 0; f != null && i < f.length(); i++) fs.append(fs.length() > 0 ? ", " : "").append(f.optString(i));
