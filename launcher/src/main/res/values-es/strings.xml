@@ -1938,4 +1938,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_delay_only_later">Los subtítulos del propio video solo se pueden atrasar. Para adelantarlos, elige uno de un add-on</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_full_screen">Pantalla completa</string>
 </resources>

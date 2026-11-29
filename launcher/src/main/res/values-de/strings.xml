@@ -1938,4 +1938,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_delay_only_later">Die eigenen Untertitel des Videos lassen sich nur verzögern. Zum Vorziehen einen Untertitel eines Add-ons wählen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_full_screen">Vollbild</string>
 </resources>

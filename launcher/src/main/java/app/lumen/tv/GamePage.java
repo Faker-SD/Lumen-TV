@@ -185,6 +185,23 @@ final class GamePage {
         for (final M3u.Channel ch : order) {
             if (!M3u.resolve(lists, ch.url).equals(u)) continue;
             final List<M3u.Channel> o = order;
+            // the full screen's own player handed back, still playing: into the preview as it is,
+            // with its sound, not opened again (owner, 2026-11-29)
+            androidx.media3.exoplayer.ExoPlayer back = PlayVideo.handBack;
+            String backUrl = PlayVideo.handBackUrl;
+            PlayVideo.handBack = null;
+            PlayVideo.handBackUrl = null;
+            if (back != null && u.equals(backUrl)) {
+                stopPreview();
+                adopt(back, ch, o);
+                return;
+            }
+            if (back != null) {
+                try {
+                    back.release();
+                } catch (RuntimeException ignored) {
+                }
+            }
             stopPreview();
             // the full screen's connection let go first, on an account that allows one
             root.postDelayed(() -> {
@@ -393,7 +410,10 @@ final class GamePage {
 
     private void find() {
         final Context app = hub.getApplicationContext();
-        hub.net.execute(() -> {
+        // its own thread: the shared ones may be busy with Sports' scores, the guide, the covers, and
+        // this waited its turn behind them (finding took long: owner, 2026-11-29)
+        new SafeThread(() -> {
+            final long t0 = android.os.SystemClock.elapsedRealtime();
             List<M3u.Channel> all = new ArrayList<>();
             for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
             Sports.pins = Pins.all(app);
@@ -404,6 +424,7 @@ final class GamePage {
             boolean early = false;
             try {
                 List<M3u.Channel> few = Sports.quick(g, all);
+                Trouble.note("SPORTS", "game: list " + all.size() + " read in " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms, " + few.size() + " at a glance");
                 if (!few.isEmpty()) {
                     final List<Sports.Feed> fast = Sports.feeds(g, few, null);
                     if (!fast.isEmpty()) {
@@ -428,6 +449,7 @@ final class GamePage {
                 found = new ArrayList<>();
             }
             final List<Sports.Feed> feeds = found;
+            Trouble.note("SPORTS", "game: " + feeds.size() + " feeds in " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms");
             final boolean guided = Guide.any();
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
@@ -500,7 +522,7 @@ final class GamePage {
                     });
                 }
             });
-        });
+        }, "game-find").start();
     }
 
     /** A feed's language, as its country and its name say: US and UK English, MX, LAT and ES Spanish… */
@@ -748,7 +770,8 @@ final class GamePage {
         // as Vesper's: Preview first, then Watch
         TextView look = hub.button("◱  " + hub.getString(R.string.game_preview), false, () -> {
             // Preview, and on the one previewing, Stop preview
-            if (best == previewing || f.versions.containsValue(previewing)) stopPreview();
+            // the one previewing: full screen (no Stop preview: owner, 2026-11-29)
+            if (best == previewing || f.versions.containsValue(previewing)) watchFrom(previewing, order);
             else preview(best, order);
         });
         looks.put(best, look);
@@ -971,6 +994,42 @@ final class GamePage {
     /** The channels the preview steps through (its game's), for full screen from the picture itself. */
     private List<M3u.Channel> previewOrder = new ArrayList<>();
 
+    /** A player already playing {@code ch} (the full screen's) shown in the preview, its sound on. */
+    private void adopt(final androidx.media3.exoplayer.ExoPlayer p, M3u.Channel ch, List<M3u.Channel> order) {
+        previewOrder = order;
+        previewing = ch;
+        pv = p;
+        PlayVideo.preview = p;
+        cap.setText(Countries.shown(hub, ch.name));
+        try {
+            p.setVideoTextureView(tex);
+            p.setVolume(1f);
+            p.setPlayWhenReady(true);
+        } catch (RuntimeException e) {
+            Trouble.caught("preview back", e);
+        }
+        boolean ready = p.getPlaybackState() == androidx.media3.common.Player.STATE_READY;
+        blank.setVisibility(View.GONE);
+        spin.setVisibility(ready ? View.GONE : View.VISIBLE);
+        state.setVisibility(ready ? View.GONE : View.VISIBLE);
+        p.addListener(new androidx.media3.common.Player.Listener() {
+            @Override
+            public void onPlaybackStateChanged(int st) {
+                if (pv != p) return;
+                boolean r = st == androidx.media3.common.Player.STATE_READY;
+                spin.setVisibility(r ? View.GONE : View.VISIBLE);
+                state.setVisibility(r ? View.GONE : View.VISIBLE);
+            }
+
+            @Override
+            public void onPlayerError(androidx.media3.common.PlaybackException e) {
+                if (pv != p) return;
+                deadFeed(previewing, previewOrder, Why.words(hub, e));
+            }
+        });
+        paintLooks();
+    }
+
     private void preview(M3u.Channel ch, List<M3u.Channel> order) {
         final Context app = hub.getApplicationContext();
         if (ch == previewing) return;
@@ -1142,7 +1201,7 @@ final class GamePage {
         for (java.util.Map.Entry<M3u.Channel, TextView> e : looks.entrySet()) {
             java.util.Collection<M3u.Channel> vs = feedOf.get(e.getKey());
             boolean on = e.getKey() == previewing || vs != null && previewing != null && vs.contains(previewing);
-            if (!dead.contains(e.getKey())) e.getValue().setText(on ? "■  " + hub.getString(R.string.game_stop_preview) : "◱  " + hub.getString(R.string.game_preview));
+            if (!dead.contains(e.getKey())) e.getValue().setText(on ? "⛶  " + hub.getString(R.string.game_full_screen) : "◱  " + hub.getString(R.string.game_preview));
         }
         // the quality previewing: green (OK on it again: full screen); its card edged green
         for (java.util.Map.Entry<M3u.Channel, TextView> e : qualChips.entrySet()) {

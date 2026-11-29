@@ -599,7 +599,7 @@ public class PlayVideo extends Activity {
         }
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
         player.setVideoSurfaceView(surface);
-        player.addListener(new Player.Listener() {
+        player.addListener(listener = new Player.Listener() {
             @Override
             public void onCues(final androidx.media3.common.text.CueGroup g) {
                 // an add-on's file read here draws itself; the stream's own, later by the delay set
@@ -722,6 +722,11 @@ public class PlayVideo extends Activity {
     private final Map<Integer, Item> swapped = new java.util.HashMap<>();
     /** A game's channel left with Back: its page previews it again (owner, 2026-11-29). */
     static volatile String backToPreview;
+    /** The full screen's player given back to the game page (Back from a game's channel), and what it plays. */
+    static volatile ExoPlayer handBack;
+    /** This screen's listener on its player, taken off when the player is handed back. */
+    private Player.Listener listener;
+    static volatile String handBackUrl;
 
     /** Offers {@code chans} (labelled) as one channel's resolutions, wherever one of them plays. */
     static void offerVersions(List<M3u.Playlist> lists, List<String> labels, List<M3u.Channel> chans) {
@@ -1835,12 +1840,41 @@ public class PlayVideo extends Activity {
         if (options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
+        boolean shifted = shift != null;
         if (shift != null) {
             shift.stop();
             shift = null;
         }
         if (player != null) {
-            player.release();
+            // a game's channel, playing well, not recorded aside (time shift): the player itself goes
+            // back to the game's preview, still playing, not opened again there
+            boolean give = backToPreview != null && !shifted && !failed && player.getPlayerError() == null
+                    && player.getPlaybackState() != Player.STATE_IDLE && player.getPlaybackState() != Player.STATE_ENDED;
+            if (give) {
+                ExoPlayer old = handBack;
+                if (old != null) try {
+                    old.release();
+                } catch (RuntimeException ignored) {
+                }
+                try {
+                    if (listener != null) player.removeListener(listener);
+                    player.setVideoSurfaceView(null);
+                } catch (RuntimeException ignored) {
+                }
+                handBack = player;
+                handBackUrl = backToPreview;
+                // not taken by the game's page in a moment (it was left meanwhile): let go, not left sounding unseen
+                final ExoPlayer given = player;
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    if (handBack != given) return;
+                    handBack = null;
+                    handBackUrl = null;
+                    try {
+                        given.release();
+                    } catch (RuntimeException ignored) {
+                    }
+                }, 6_000);
+            } else player.release();
             player = null;
         }
         if (art != null) art.release();

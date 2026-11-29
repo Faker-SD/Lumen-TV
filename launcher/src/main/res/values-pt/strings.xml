@@ -1938,4 +1938,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_delay_only_later">As legendas do próprio vídeo só podem ser atrasadas. Para adiantar, escolha uma de um add-on</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_full_screen">Tela cheia</string>
 </resources>

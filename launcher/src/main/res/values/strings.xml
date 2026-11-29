@@ -1938,4 +1938,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_delay_only_later">The video\'s own subtitles can only be shown later. To show them earlier, pick an add-on\'s subtitle</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_full_screen">Full screen</string>
 </resources>
