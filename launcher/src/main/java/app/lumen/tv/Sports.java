@@ -610,10 +610,12 @@ final class Sports {
         // each side by every name it goes by: "Houston Dynamo FC" is also "Houston" and "Dynamo"
         final List<String> home = teamKeys(g.home, g.homeShort), away = teamKeys(g.away, g.awayShort);
         final Map<M3u.Channel, Integer> score = new HashMap<>();
+        int sureCount = 0;
         for (M3u.Channel c : all) {
             String[] nm = names(c);
             String full = nm[0], cw = nm[1];
             int s = 0;
+            boolean sure = false;
             boolean h = any(full, home), a = any(full, away);
             // an event channel named for a match ("Stan Sport 05: Chelsea v Spurs"): this game's only
             // (owner, 2026-11-29); one named for a team ("EPL: Arsenal"): only a team playing
@@ -669,6 +671,15 @@ final class Sports {
                     if (x > best) best = x;
                 }
                 s += best;
+                if (best >= 12) sure = true;
+            }
+            // a sure match, as Vesper's: the channel's name has both teams ("Dortmund vs Leverkusen @ 7:20 PM
+            // :Viaplay NL 18"), or a match with one of them, or the guide lists this very game: these first,
+            // above the networks it's usually on (owner, 2026-11-29)
+            if (h && a || listing && (h || a)) sure = true;
+            if (sure) {
+                s += SURE;
+                sureCount++;
             }
             if (s > 0 || usualRank.containsKey(c)) score.put(c, s);
         }
@@ -679,12 +690,15 @@ final class Sports {
         // and Mexico's and Spain's never showed: owner, 2026-11-29)
         Map<Integer, Integer> perTier = new HashMap<>();
         int taken = 0;
+        // with the game's own channels found, a few of the usual networks only, so they don't push them out
+        int perCountry = sureCount >= 3 ? 3 : USUAL_PER_COUNTRY, most = sureCount >= 3 ? 12 : USUAL_MAX;
         for (int i = 0; i < u.size(); i++) {
             M3u.Channel c = u.get(i).getKey();
             int tier = u.get(i).getValue();
             int n = perTier.containsKey(tier) ? perTier.get(tier) : 0;
             Integer had = score.get(c);
-            if (n < USUAL_PER_COUNTRY && taken < USUAL_MAX) {
+            if (had != null && had >= SURE) continue;
+            if (n < perCountry && taken < most) {
                 perTier.put(tier, n + 1);
                 taken++;
                 score.put(c, (had == null ? 0 : Math.min(had, 60)) + 1000 - 100 * tier);
@@ -697,7 +711,9 @@ final class Sports {
     private static final java.util.regex.Pattern MATCHUP = java.util.regex.Pattern.compile("(?i)(\\bvs\\.?(\\s|$)|\\sv\\.?\\s|\\s@\\s|\\s[x]\\s)");
 
     /** How many channels a game is offered on at most. 10 points: its own channel; 6: a team and the league; 5 / 3: a network. */
-    private static final int MAX_FOUND = 40;
+    private static final int MAX_FOUND = 60;
+    /** Added to a sure match: above the usual networks (1000 less their tier), below the owner's pins (1500, 2000). */
+    private static final int SURE = 1100;
 
     /** The channels for {@code g} in groups of one channel's versions ("ESPN FHD", "ESPN HD"), best first. */
     static final class Feed {
@@ -835,7 +851,61 @@ final class Sports {
 
     /** A channel by its exact name, every copy of it alike ("n:espn hd"; "PPV 010" and "PPV 011" apart). */
     static String byName(M3u.Channel c) {
-        return "n:" + c.name.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        String k = c.nameKey;
+        if (k != null) return k;
+        // by hand, not a regular expression: every channel of the list goes through here
+        String n = c.name.trim().toLowerCase(Locale.ROOT);
+        StringBuilder b = new StringBuilder(n.length() + 2).append("n:");
+        boolean gap = false;
+        for (int i = 0; i < n.length(); i++) {
+            char ch = n.charAt(i);
+            if (Character.isWhitespace(ch)) {
+                gap = true;
+                continue;
+            }
+            if (gap) b.append(' ');
+            gap = false;
+            b.append(ch);
+        }
+        c.nameKey = k = b.toString();
+        return k;
+    }
+
+    /**
+     * Words that tell whether a channel can be on one of these cards ("k:espn|us" → "espn"): the card
+     * key is worked out only for a channel whose name has one (a whole list of 100,000 took a minute).
+     */
+    private static final class Hints {
+        final java.util.Collection<String> from;
+        final List<String> words = new ArrayList<>();
+
+        Hints(java.util.Collection<String> keys) {
+            from = keys;
+            for (String x : keys) {
+                int at = x.indexOf("k:");
+                if (at < 0) continue;
+                String base = x.substring(at + 2, x.lastIndexOf('|') > at ? x.lastIndexOf('|') : x.length());
+                String best = "";
+                for (String w : base.split(" ")) if (w.length() > best.length()) best = w;
+                if (!best.isEmpty() && !words.contains(best)) words.add(best);
+            }
+        }
+
+        boolean may(M3u.Channel c) {
+            if (words.isEmpty()) return false;
+            String full = names(c)[0];
+            for (String w : words) if (full.contains(w)) return true;
+            return false;
+        }
+    }
+
+    private static volatile Hints offHints;
+
+    private static Hints hints(java.util.Collection<String> keys) {
+        Hints h = offHints;
+        if (h != null && h.from == keys) return h;
+        offHints = h = new Hints(keys);
+        return h;
     }
 
     /** A channel's feed: {base name, quality words, country code}, as the game's cards group them. */
@@ -856,16 +926,21 @@ final class Sports {
      * or spelling ("US: ESPN HD", "ESPN FHD"), the numbers kept ("PPV 10" and "PPV 11" apart).
      */
     static String byCard(M3u.Channel c) {
+        if (c.cardKeyMade) return c.cardKey;
         String[] p = groupParts(c);
-        return p[0].isEmpty() ? null : "k:" + p[0] + "|" + p[2];
+        c.cardKey = p[0].isEmpty() ? null : "k:" + p[0] + "|" + p[2];
+        c.cardKeyMade = true;
+        return c.cardKey;
     }
 
     /** Taken off for {@code league} (or every game), by its address or its exact name. */
     static boolean isBlocked(java.util.Set<String> off, String league, M3u.Channel c) {
         if (off.isEmpty()) return false;
-        String n = byName(c), k = byCard(c);
-        return off.contains(league + "\t" + c.url) || off.contains("*\t" + c.url) || off.contains(league + "\t" + n) || off.contains("*\t" + n)
-                || (k != null && (off.contains(league + "\t" + k) || off.contains("*\t" + k)));
+        String n = byName(c);
+        if (off.contains(league + "\t" + c.url) || off.contains("*\t" + c.url) || off.contains(league + "\t" + n) || off.contains("*\t" + n)) return true;
+        if (!hints(off).may(c)) return false;
+        String k = byCard(c);
+        return k != null && (off.contains(league + "\t" + k) || off.contains("*\t" + k));
     }
 
     /** A feed as one key, whatever its quality: its name without quality words or region, and its country. */
@@ -907,9 +982,9 @@ final class Sports {
                 if (f == null) {
                     Countries.Country co = Countries.of(c.name);
                     if (co == null) co = Countries.of(c.group);
-                    by.put(k, f = new Feed(Countries.label(LivePage.baseName(c.name)), co != null ? co.code : "", 0));
+                    by.put(k, f = new Feed(Countries.label(LivePage.baseOf(c)), co != null ? co.code : "", 0));
                 }
-                String q = LivePage.qualityOf(c.name);
+                String q = LivePage.qualOf(c);
                 String qk = q.equals("·") ? "" : q;
                 while (f.versions.containsKey(qk)) qk = qk + "·";
                 f.versions.put(qk, c);
@@ -927,9 +1002,10 @@ final class Sports {
         List<String> moved = orders.get(g.league);
         if (moved != null && !moved.isEmpty()) {
             java.util.Set<String> wanted = new java.util.HashSet<>(moved);
+            Hints mh = new Hints(moved);
             for (M3u.Channel c : all) {
                 if (sc.containsKey(c)) continue;
-                if (!wanted.contains(c.url) && !wanted.contains(byName(c)) && !wanted.contains(byCard(c))) continue;
+                if (!wanted.contains(c.url) && !wanted.contains(byName(c)) && !(mh.may(c) && wanted.contains(byCard(c)))) continue;
                 if (MATCHUP.matcher(c.name).find()) continue;
                 sc.put(c, 500);
             }
@@ -1113,6 +1189,10 @@ final class Sports {
         for (String[] x : a) ALSO.put(x[0], java.util.Arrays.copyOfRange(x, 1, x.length));
     }
 
+    private static final java.util.Set<String> SHARED = new java.util.HashSet<>(java.util.Arrays.asList(
+            "borussia", "real", "sporting", "atletico", "athletic", "olympique", "racing", "deportivo", "union", "dynamo", "dinamo",
+            "inter", "club", "royal", "red", "west", "new", "san", "santa", "saint", "st", "nacional", "independiente", "universidad"));
+
     static List<String> teamKeys(String team, String shortName) {
         List<String> out = new ArrayList<>();
         String n = norm(team);
@@ -1128,7 +1208,8 @@ final class Sports {
             String last = w.get(w.size() - 1);
             if (last.length() >= 4 && !last.equals("united") && !last.equals("city")) out.add(last);
             String city = android.text.TextUtils.join(" ", w.subList(0, w.size() - 1));
-            if (city.length() >= 4) out.add(city);
+            // not a word many clubs share ("Borussia" is Dortmund's and Mönchengladbach's)
+            if (city.length() >= 4 && !SHARED.contains(city)) out.add(city);
         }
         // the short names channels and guides use ("Man City", "Spurs", "Wolves")
         if (w.size() > 1 && w.get(0).equals("manchester")) {

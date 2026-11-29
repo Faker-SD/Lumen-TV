@@ -72,6 +72,19 @@ final class LivePage {
             "(?i)[\\s|:\\-_\\[\\(]*\\b(raw|sd|hd|fhd|uhd|4k|8k|hevc|h\\.?265|1080p?|720p?|2160p?|50 ?fps|60 ?fps|backup|ᴴᴰ|ᶠᴴᴰ)\\b[\\]\\)]*\\s*$");
 
     /** A channel's name with the quality words at its end taken off ("Bein Sport 01 FHD" → "Bein Sport 01"). */
+    /** {@link #baseName} of a channel, worked out once (a list of 100,000, each time a country was picked, held the screen). */
+    static String baseOf(M3u.Channel c) {
+        String b = c.liveBase;
+        if (b == null) c.liveBase = b = baseName(c.name);
+        return b;
+    }
+
+    static String qualOf(M3u.Channel c) {
+        String q = c.liveQual;
+        if (q == null) c.liveQual = q = qualityOf(c.name);
+        return q;
+    }
+
     static String baseName(String name) {
         String n = name.trim(), was;
         do {
@@ -101,7 +114,7 @@ final class LivePage {
         Map<String, M3u.Channel> first = new java.util.LinkedHashMap<>();
         List<M3u.Channel> out = new ArrayList<>();
         for (M3u.Channel c : in) {
-            String base = baseName(c.name);
+            String base = baseOf(c);
             String k = c.group + "\n" + base.toLowerCase(java.util.Locale.ROOT);
             M3u.Channel rep = first.get(k);
             if (rep == null) {
@@ -114,7 +127,8 @@ final class LivePage {
             } else copies.get(rep).add(c);
         }
         // one copy: as it was (its own name); more: sorted, the best first, and offered to the player
-        List<M3u.Playlist> lists = M3u.lists(hub);
+        final List<M3u.Playlist> lists = M3u.lists(hub);
+        final List<Object[]> offer = new ArrayList<>();
         for (int i = 0; i < out.size(); i++) {
             M3u.Channel rep = out.get(i);
             List<M3u.Channel> l = copies.get(rep);
@@ -124,7 +138,7 @@ final class LivePage {
                 copyName.remove(rep);
                 continue;
             }
-            Collections.sort(l, (a, b) -> qualityRank(qualityOf(a.name)) - qualityRank(qualityOf(b.name)));
+            Collections.sort(l, (a, b) -> qualityRank(qualOf(a)) - qualityRank(qualOf(b)));
             // the best copy stands for the channel (OK previews it straight away)
             M3u.Channel best = l.get(0);
             if (best != rep) {
@@ -134,9 +148,17 @@ final class LivePage {
                 copyName.put(best, copyName.remove(rep));
             }
             List<String> labels = new ArrayList<>();
-            for (M3u.Channel c : l) labels.add(qualityOf(c.name));
-            PlayVideo.offerVersions(lists, labels, l);
+            for (M3u.Channel c : l) labels.add(qualOf(c));
+            offer.add(new Object[]{labels, l});
         }
+        // the player's Resolution button: its addresses worked out away from the screen
+        if (!offer.isEmpty()) hub.net.execute(() -> {
+            for (Object[] o : offer) {
+                @SuppressWarnings("unchecked") List<String> lb = (List<String>) o[0];
+                @SuppressWarnings("unchecked") List<M3u.Channel> ch = (List<M3u.Channel>) o[1];
+                PlayVideo.offerVersions(lists, lb, ch);
+            }
+        });
         return out;
     }
 
@@ -273,6 +295,11 @@ final class LivePage {
                     if (!off && !hco.isEmpty()) off = hco.contains(codeOf(c, up));
                     (off ? away : got).add(c);
                 }
+            }
+            // each channel's copy name and quality, here away from the screen (picking a country groups them)
+            if (Prefs.of(app).getBoolean(GROUP_COPIES, true)) for (M3u.Channel c : got) {
+                baseOf(c);
+                qualOf(c);
             }
             // the countries and their groups, read once
             Map<String, Map<String, List<M3u.Channel>>> map = new LinkedHashMap<>();

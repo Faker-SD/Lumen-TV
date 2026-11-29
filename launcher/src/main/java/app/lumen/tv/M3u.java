@@ -81,6 +81,11 @@ final class M3u {
         int number;
         /** Its name, words and group as Sports matches them; made the first time they're needed. */
         volatile String[] matchNames;
+        /** Its keys as a game's Remove and Move keep them (Sports.byName, Sports.byCard); made once. */
+        volatile String nameKey, cardKey;
+        volatile boolean cardKeyMade;
+        /** Live TV's copies: its name less its quality words, and those words ("FHD"); made once. */
+        volatile String liveBase, liveQual;
 
         void header(String k, String v) {
             if (headers == NO_HEADERS) headers = new LinkedHashMap<>();
