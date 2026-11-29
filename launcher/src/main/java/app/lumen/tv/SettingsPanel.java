@@ -438,6 +438,13 @@ final class SettingsPanel {
                     sp.edit().remove("sports_off_leagues").apply();
                     w.refresh();
                 });
+                final int gone = Sports.blocked(act).size();
+                w.button("sblocked", act.getString(R.string.ws_feeds_removed), act.getString(R.string.ws_feeds_removed_sub),
+                        gone == 0 ? act.getString(R.string.set_none) : String.valueOf(gone), act.getString(R.string.ws_show_all), () -> {
+                            sp.edit().remove(Sports.BLOCKED).apply();
+                            Sports.blocked = new java.util.HashSet<>();
+                            w.refresh();
+                        });
                 w.button("sorder", act.getString(R.string.set_sports_order), null, null, act.getString(R.string.ws_reset), () -> {
                     sp.edit().remove("sports_order").apply();
                     host.hud(R.drawable.ic_check, act.getString(R.string.sports_order_reset));

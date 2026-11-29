@@ -332,6 +332,7 @@ final class GamePage {
             List<M3u.Channel> all = new ArrayList<>();
             for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
             Sports.pins = Pins.all(app);
+            Sports.blocked = Sports.blocked(app);
             List<Sports.Feed> found;
             try {
                 found = Sports.feeds(g, all);
@@ -485,7 +486,38 @@ final class GamePage {
             }
         }
         c.addView(chips);
+        // held: take this channel off this competition's games, or off every game
+        final View card = c;
+        View.OnLongClickListener hold = v -> {
+            offerRemove(best, card);
+            return true;
+        };
+        for (int i = 0; i < chips.getChildCount(); i++) chips.getChildAt(i).setOnLongClickListener(hold);
         return c;
+    }
+
+    private void offerRemove(final M3u.Channel ch, final View card) {
+        String name = Countries.shown(hub, ch.name);
+        new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(name)
+                .setItems(new String[]{hub.getString(R.string.game_remove_league, g.league), hub.getString(R.string.game_remove_all)}, (d, w) -> {
+                    Sports.block(hub, w == 0 ? g.league : null, ch);
+                    if (ch == previewing) stopPreview();
+                    View next = null;
+                    int at = list.indexOfChild(card);
+                    if (at >= 0) {
+                        list.removeView(card);
+                        if (list.getChildCount() > 0) next = list.getChildAt(Math.min(at, list.getChildCount() - 1));
+                    }
+                    if (next != null) {
+                        ArrayList<View> fs = new ArrayList<>();
+                        next.addFocusables(fs, View.FOCUS_DOWN);
+                        if (!fs.isEmpty()) fs.get(0).requestFocus();
+                    }
+                    android.widget.Toast.makeText(hub, hub.getString(R.string.game_removed, name), android.widget.Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
     }
 
     /** First OK on a source: it plays in the corner, muted. OK on the same one again: full screen, Up / Down through the game's options. */

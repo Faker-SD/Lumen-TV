@@ -696,6 +696,34 @@ final class Sports {
 
     /** Channels the owner gave a sport or a competition (Pins), by channel address; set before feeds. */
     static volatile java.util.Map<String, java.util.Set<String>> pins = new java.util.HashMap<>();
+
+    /** Feeds the owner took off ("league\tkey", or "*\tkey" for every game): never offered again (owner, 2026-11-29). */
+    static final String BLOCKED = "feed_blocked";
+    static volatile java.util.Set<String> blocked = new java.util.HashSet<>();
+
+    static java.util.Set<String> blocked(android.content.Context c) {
+        return new java.util.HashSet<>(Prefs.of(c).getStringSet(BLOCKED, java.util.Collections.<String>emptySet()));
+    }
+
+    static void block(android.content.Context c, String league, M3u.Channel ch) {
+        java.util.Set<String> b = blocked(c);
+        b.add((league == null ? "*" : league) + "\t" + feedKey(ch));
+        Prefs.of(c).edit().putStringSet(BLOCKED, b).apply();
+        blocked = b;
+    }
+
+    /** A feed as one key, whatever its quality: its name without quality words or region, and its country. */
+    static String feedKey(M3u.Channel c) {
+        String[] w = norm(c.name).split(" ");
+        StringBuilder base = new StringBuilder();
+        for (int i = 0; i < w.length; i++) {
+            if (QUALITY.contains(w[i])) continue;
+            if (!(i == 0 && w.length > 1 && REGIONS.contains(w[i]))) base.append(base.length() > 0 ? " " : "").append(w[i]);
+        }
+        Countries.Country k = Countries.of(c.name);
+        if (k == null) k = Countries.of(c.group);
+        return base + "|" + (k != null ? k.code : "");
+    }
     /** At most this many "usually shown there" channels a game. */
     private static final int USUAL_MAX = 12;
 
@@ -705,7 +733,12 @@ final class Sports {
         Collections.sort(found, (x, y) -> sc.get(y) - sc.get(x));
         if (found.size() > MAX_FOUND) found = new ArrayList<>(found.subList(0, MAX_FOUND));
         Map<String, Feed> by = new LinkedHashMap<>();
+        java.util.Set<String> off = blocked;
         for (M3u.Channel c : found) {
+            if (!off.isEmpty()) {
+                String fk = feedKey(c);
+                if (off.contains(g.league + "\t" + fk) || off.contains("*\t" + fk)) continue;
+            }
             String[] w = norm(c.name).split(" ");
             StringBuilder base = new StringBuilder(), q = new StringBuilder();
             for (int i = 0; i < w.length; i++) {

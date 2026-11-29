@@ -1878,4 +1878,11 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_add_source">Quelle hinzufügen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_remove_league">Aus %1$s-Spielen entfernen</string>
+    <string name="game_remove_all">Aus allen Spielen entfernen</string>
+    <string name="game_removed">%1$s erscheint nicht mehr</string>
+    <string name="ws_feeds_removed">Aus Spielen entfernte Sender</string>
+    <string name="ws_feeds_removed_sub">Sender in den Quellen gedrückt halten zum Entfernen.</string>
 </resources>
