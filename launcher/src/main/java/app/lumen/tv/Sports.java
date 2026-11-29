@@ -635,8 +635,8 @@ final class Sports {
             // the guide, as Vesper reads it: what the channel lists around the game's time
             // where this competition is usually shown in the US, Mexico and Spain (Usual): worth a
             // try, only on channels of those countries and only when nothing above found it
-            if (s == 0 && usual != null && Usual.ours(c) && !Usual.offTopic(full)) {
-                for (String u : usual) if (Usual.own(c.name, u)) {
+            if (s == 0 && usual != null) {
+                for (String u : usual) if (words(full, u) && Usual.own(c.name, u) && !Usual.offTopic(full) && Usual.ours(c)) {
                     usualHits++;
                     if (usualHits <= USUAL_MAX) s = 2;
                     break;

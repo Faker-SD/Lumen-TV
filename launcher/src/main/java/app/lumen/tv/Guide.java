@@ -134,12 +134,16 @@ final class Guide {
 
     private static final Map<String, String> keys = new HashMap<>();
 
-    private static String keyOf(M3u.Channel ch) {
-        String k = keys.get(ch.name);
-        if (k == null) {
-            k = key(ch.name);
+    /** A channel name's key, worked out once per name (many thousand channels, many times). */
+    static String keyOf(String name) {
+        synchronized (keys) {
+            String k = keys.get(name);
+            if (k != null) return k;
+        }
+        String k = key(name);
+        synchronized (keys) {
             if (keys.size() > 200_000) keys.clear();
-            keys.put(ch.name, k);
+            keys.put(name, k);
         }
         return k;
     }

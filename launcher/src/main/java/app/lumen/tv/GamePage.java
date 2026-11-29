@@ -316,7 +316,15 @@ final class GamePage {
             List<M3u.Channel> all = new ArrayList<>();
             for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
             Sports.pins = Pins.all(app);
-            final List<Sports.Feed> feeds = Sports.feeds(g, all);
+            List<Sports.Feed> found;
+            try {
+                found = Sports.feeds(g, all);
+            } catch (RuntimeException e) {
+                // a fault in the search: said, and the page not left waiting forever
+                Trouble.caught("feeds", e);
+                found = new ArrayList<>();
+            }
+            final List<Sports.Feed> feeds = found;
             final boolean guided = Guide.any();
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;

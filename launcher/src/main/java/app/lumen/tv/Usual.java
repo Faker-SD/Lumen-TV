@@ -54,7 +54,7 @@ final class Usual {
      * "VIX: Costa Rica vs Brasil" (a row of those, none this game, owner 2026-11-28).
      */
     static boolean own(String channelName, String network) {
-        String k = Guide.key(channelName), n = Guide.key(network);
+        String k = Guide.keyOf(channelName), n = network;
         if (n.isEmpty() || !(k.equals(n) || k.startsWith(n + " "))) return false;
         for (String w : k.substring(n.length()).trim().split(" ")) {
             if (w.isEmpty()) continue;
@@ -71,10 +71,12 @@ final class Usual {
         return false;
     }
 
+    private static final java.util.regex.Pattern PREFIX = java.util.regex.Pattern.compile("(US|USA|MX|MEX|ES|ESP)\\b");
+
     /** The channel's country, when it's one of the three: from its name's prefix ("US: ESPN"), else its group. */
     static boolean ours(M3u.Channel c) {
         String n = c.name.trim().toUpperCase(java.util.Locale.ROOT);
-        if (n.matches("^(US|USA|MX|MEX|ES|ESP)\\b.*")) return true;
+        if (PREFIX.matcher(n).lookingAt()) return true;
         Countries.Country k = Countries.of(c.group);
         return k != null && (k.code.equals("US") || k.code.equals("MX") || k.code.equals("ES"));
     }
