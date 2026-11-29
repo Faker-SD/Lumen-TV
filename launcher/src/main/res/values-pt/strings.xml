@@ -1638,4 +1638,7 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="set_clean_list">Limpar a lista</string>
     <string name="set_clean_list_sub">Esconda países, pastas e canais que nunca vê</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_find_channels">Buscar</string>
 </resources>

@@ -68,20 +68,39 @@ final class Guide {
         File d = new File(c.getFilesDir(), "guide");
         //noinspection ResultOfMethodCallIgnored
         d.mkdirs();
-        return new File(d, id.replaceAll("[^A-Za-z0-9_-]", "") + ".tsv");
+        return new File(d, id.replaceAll("[^A-Za-z0-9_-]", "") + ".v2.tsv");
     }
 
     /** The titles the guide lists on {@code ch} between {@code from} and {@code to} (ms); empty when it knows nothing. */
     static List<String> during(M3u.Channel ch, long from, long to) {
         List<String> out = new java.util.ArrayList<>();
-        if (ch.tvgId.isEmpty()) return out;
-        List<Show> l;
-        synchronized (shows) {
-            l = shows.get(ch.tvgId.toLowerCase(Locale.ROOT));
-        }
+        List<Show> l = listFor(ch);
         if (l == null) return out;
         for (Show s : l) if (s.stop > from && s.start < to) out.add(s.title);
         return out;
+    }
+
+    /** Guide channel ids by the display names the list's channels have (norm'd). */
+    private static final Map<String, String> byName = new HashMap<>();
+
+    /** A channel's listings: by its id; else by its name, as the guide names it. */
+    private static List<Show> listFor(M3u.Channel ch) {
+        synchronized (shows) {
+            List<Show> l = ch.tvgId.isEmpty() ? null : shows.get(ch.tvgId.toLowerCase(Locale.ROOT));
+            if (l != null) return l;
+            String id = byName.get(key(ch.name));
+            return id == null ? null : shows.get(id);
+        }
+    }
+
+    /** A channel name as both sides write it: no country prefix, no quality, no accents or signs. */
+    static String key(String name) {
+        if (name == null) return "";
+        String n = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+        n = n.replaceFirst("^\\s*[a-z]{2,3}\\s*[:|\\-]\\s*", "");
+        n = n.replaceAll("\\b(8k|4k|uhd|fhd|hd|sd|raw|hevc|h265|1080p|720p|50fps|60fps|backup|vip)\\b", " ");
+        n = n.replaceAll("[^a-z0-9]+", " ").trim().replaceAll("\\s+", " ");
+        return n;
     }
 
     /** Whether any guide is in memory. */
@@ -93,11 +112,7 @@ final class Guide {
 
     /** What's on now on {@code ch}, and next; null when the guide doesn't know it. Off the main thread for the first call of a list. */
     static Show[] now(M3u.Channel ch) {
-        if (ch.tvgId.isEmpty()) return null;
-        List<Show> l;
-        synchronized (shows) {
-            l = shows.get(ch.tvgId.toLowerCase(Locale.ROOT));
-        }
+        List<Show> l = listFor(ch);
         if (l == null) return null;
         long t = System.currentTimeMillis();
         for (int i = 0; i < l.size(); i++) {
@@ -172,6 +187,13 @@ final class Guide {
         long t = System.currentTimeMillis();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
             for (String line; (line = r.readLine()) != null; ) {
+                if (line.startsWith("#N\t")) {
+                    String[] n = line.split("\t", 3);
+                    if (n.length == 3) synchronized (shows) {
+                        byName.put(n[1], n[2]);
+                    }
+                    continue;
+                }
                 String[] x = line.split("\t", 4);
                 if (x.length < 4) continue;
                 long start = Long.parseLong(x[1]), stop = Long.parseLong(x[2]);
@@ -190,9 +212,16 @@ final class Guide {
 
     /** Downloads and reads the XMLTV, keeping now and the next hours of the list's own channels, written as id, start, stop, title. */
     private static void fetch(Context c, M3u.Playlist p, String url, File to) throws IOException {
-        Set<String> want = new HashSet<>();
-        for (M3u.Channel ch : M3u.channels(c, p)) if (!ch.tvgId.isEmpty()) want.add(ch.tvgId.toLowerCase(Locale.ROOT));
-        if (want.isEmpty()) return;
+        Set<String> want = new HashSet<>(), wantNames = new HashSet<>();
+        for (M3u.Channel ch : M3u.channels(c, p)) {
+            if (!ch.tvgId.isEmpty()) want.add(ch.tvgId.toLowerCase(Locale.ROOT));
+            // and by name, as Vesper links them: a channel whose id the guide doesn't use (or has none)
+            String k = key(ch.name);
+            if (!k.isEmpty()) wantNames.add(k);
+        }
+        if (want.isEmpty() && wantNames.isEmpty()) return;
+        // the guide's channels kept: by id, or by a display name one of the list's channels has
+        Set<String> keep = new HashSet<>(want);
         File part = new File(to.getPath() + ".part");
         java.util.Map<String, String> h = new java.util.HashMap<>();
         // asked as the player the live channels go as: some servers turn a browser's name away
@@ -206,9 +235,9 @@ final class Guide {
              Writer out = new OutputStreamWriter(new FileOutputStream(part), StandardCharsets.UTF_8)) {
             InputStream in = gunzipIfNeeded(raw);
             XmlPullParser x = Xml.newPullParser();
-            String chan = null, title = null;
+            String chan = null, title = null, gid = null;
             long start = 0, stop = 0;
-            boolean inTitle = false;
+            boolean inTitle = false, inName = false;
             int ev;
             try {
                 x.setInput(in, null);
@@ -219,7 +248,11 @@ final class Guide {
             for (; ev != XmlPullParser.END_DOCUMENT; ) {
                 if (ev == XmlPullParser.START_TAG) {
                     String n = x.getName();
-                    if ("programme".equals(n)) {
+                    if ("channel".equals(n)) {
+                        gid = x.getAttributeValue(null, "id");
+                    } else if ("display-name".equals(n) && gid != null) {
+                        inName = true;
+                    } else if ("programme".equals(n)) {
                         chan = x.getAttributeValue(null, "channel");
                         start = time(x.getAttributeValue(null, "start"));
                         stop = time(x.getAttributeValue(null, "stop"));
@@ -229,11 +262,20 @@ final class Guide {
                     }
                 } else if (ev == XmlPullParser.TEXT && inTitle) {
                     title = x.getText();
+                } else if (ev == XmlPullParser.TEXT && inName) {
+                    String k = key(x.getText());
+                    if (wantNames.contains(k)) {
+                        String id = gid.toLowerCase(Locale.ROOT);
+                        keep.add(id);
+                        out.write("#N\t" + k + "\t" + id + "\n");
+                    }
                 } else if (ev == XmlPullParser.END_TAG) {
                     String n = x.getName();
                     if ("title".equals(n)) inTitle = false;
+                    else if ("display-name".equals(n)) inName = false;
+                    else if ("channel".equals(n)) gid = null;
                     else if ("programme".equals(n)) {
-                        if (chan != null && title != null && stop > now && start < until && want.contains(chan.toLowerCase(Locale.ROOT))) {
+                        if (chan != null && title != null && stop > now && start < until && keep.contains(chan.toLowerCase(Locale.ROOT))) {
                             out.write(chan.toLowerCase(Locale.ROOT) + "\t" + start + "\t" + stop + "\t" + title.replace('\t', ' ').replace('\n', ' ').trim() + "\n");
                             kept++;
                         }

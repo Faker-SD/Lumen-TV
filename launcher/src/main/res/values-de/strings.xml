@@ -1638,4 +1638,7 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="set_clean_list">Liste aufräumen</string>
     <string name="set_clean_list_sub">Länder, Ordner und Sender ausblenden</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_find_channels">Suchen</string>
 </resources>

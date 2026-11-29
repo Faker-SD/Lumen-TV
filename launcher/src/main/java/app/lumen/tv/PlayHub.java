@@ -906,6 +906,11 @@ final class PlayHub extends android.content.ContextWrapper {
         else show(section);
     }
 
+    /** Live TV's search for channels (the list's top row). */
+    void findChannels() {
+        push(findPage(LIVE));
+    }
+
     /** The tab's own page in view (no game, search or list opened over it). */
     boolean atTop() {
         return stack.isEmpty();

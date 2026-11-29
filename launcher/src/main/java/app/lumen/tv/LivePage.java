@@ -33,6 +33,8 @@ import java.util.Set;
  * on screen are made (a list can hold 100,000).
  */
 final class LivePage {
+    /** Search, at the top of the list above Favourites. */
+    private static final String FIND = "\u0000find";
     private static final String FAVS = "\u0000fav", ALL = "\u0000all", OTHER = "\u0000other", HIDDEN = "\u0000hidden", SETTINGS = "\u0000settings";
     /** What you've hidden (OK held): channels by address, folders by name, countries by code; per profile. */
     static final String HID_CH = "live_hidden_channels", HID_GR = "live_hidden_groups", HID_CO = "live_hidden_countries";
@@ -239,6 +241,7 @@ final class LivePage {
 
     private void buildSide() {
         keys.clear();
+        keys.add(FIND);
         keys.add(FAVS);
         keys.add(ALL);
         keys.addAll(byKind.keySet());
@@ -264,6 +267,10 @@ final class LivePage {
                 hub.settings("live");
                 return;
             }
+            if (keys.get(i).equals(FIND)) {
+                hub.findChannels();
+                return;
+            }
             pick(keys.get(i), null);
             grid.requestFocus();
         });
@@ -272,7 +279,7 @@ final class LivePage {
             public void onItemSelected(AdapterView<?> parent, View view, int i, long id) {
                 final String k = keys.get(i);
                 hub.main.removeCallbacks(later);
-                if (k.equals(SETTINGS)) return;
+                if (k.equals(SETTINGS) || k.equals(FIND)) return;
                 // only while the list still has focus: a country picked late, after Right into the
                 // channels, swapped the grid from under the focus
                 later = () -> {
@@ -292,7 +299,7 @@ final class LivePage {
             if (!has) return;
             hub.main.removeCallbacks(later);
             int at = side.getSelectedItemPosition();
-            if (at >= 0 && at < keys.size() && !keys.get(at).equals(country)) {
+            if (at >= 0 && at < keys.size() && !keys.get(at).equals(country) && !keys.get(at).equals(FIND) && !keys.get(at).equals(SETTINGS)) {
                 pick(keys.get(at), null);
                 grid.setSelection(0);
             }
@@ -482,7 +489,7 @@ final class LivePage {
 
     private void sendSide(String k, boolean top) {
         int first = 0, last = keys.size() - 1;
-        while (first < keys.size() && (keys.get(first).equals(FAVS) || keys.get(first).equals(ALL) || keys.get(first).startsWith(KIND))) first++;
+        while (first < keys.size() && (keys.get(first).equals(FIND) || keys.get(first).equals(FAVS) || keys.get(first).equals(ALL) || keys.get(first).startsWith(KIND))) first++;
         if (last >= 0 && keys.get(last).equals(HIDDEN)) last--;
         keys.remove(k);
         keys.add(top ? first : Math.min(keys.size(), last), k);
@@ -576,7 +583,7 @@ final class LivePage {
             if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
                 int i = keys.indexOf(moving), j = i + (code == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
                 // Favourites and All stay first, Hidden last
-                if (j >= 2 && j < keys.size() && !keys.get(j).equals(HIDDEN)) {
+                if (j >= 3 && j < keys.size() && !keys.get(j).equals(HIDDEN)) {
                     keys.remove(i);
                     keys.add(j, moving);
                     ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
@@ -733,7 +740,11 @@ final class LivePage {
             ImageView flag = (ImageView) row.getChildAt(0);
             TextView n = (TextView) row.getChildAt(1), c = (TextView) row.getChildAt(2);
             int count;
-            if (k.equals(FAVS)) {
+            if (k.equals(FIND)) {
+                n.setText("⌕  " + hub.getString(R.string.live_find_channels));
+                count = -1;
+                hub.art.into(flag, "", 0);
+            } else if (k.equals(FAVS)) {
                 n.setText("★  " + hub.getString(R.string.play_favourites));
                 int f = 0;
                 for (M3u.Channel ch : all) if (favs.contains(ch.url)) f++;
