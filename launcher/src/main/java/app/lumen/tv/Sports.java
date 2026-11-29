@@ -615,9 +615,8 @@ final class Sports {
             boolean h = any(full, home), a = any(full, away);
             if (h && a) s += 10;
             else if ((h || a) && (leagueIn(full, league) || leagueIn(nm[2], league))) s += 6;
-            // the league in the channel's own name ("US Argentina Liga Profesional De Futbol 1"
-            // for the Liga Profesional Argentina): worth a try, as Vesper rates it
-            else if (!h && !a && leagueIn(full, league)) s += 3;
+            // (a league in the channel's name alone isn't enough: a row of "Liga Argentina" channels
+            // came up, none showing this game; the guide has to say so)
             boolean onNet = false;
             for (String n : nets) {
                 if (cw.equals(n)) {
