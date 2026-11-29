@@ -83,6 +83,18 @@ final class GamePage {
         box.setClipToOutline(true);
         tex = new android.view.TextureView(hub);
         box.addView(tex, PlayHub.match());
+        // Up from the sources stops on the picture (owner, 2026-11-29): OK there, full screen
+        box.setFocusable(true);
+        box.setClickable(true);
+        box.setOnClickListener(v -> {
+            if (previewing != null) watchFrom(previewing, previewOrder);
+        });
+        box.setOnFocusChangeListener((v, has) -> {
+            GradientDrawable ring = new GradientDrawable();
+            ring.setCornerRadius(Ui.dpf(14));
+            ring.setStroke(Ui.dp(3), has ? 0xFFFFFFFF : 0x00000000);
+            box.setForeground(has ? ring : null);
+        });
         // black over the last picture while the next preview loads, so Loading reads
         blank = new View(hub);
         blank.setBackgroundColor(0xFF000000);
@@ -799,9 +811,13 @@ final class GamePage {
     }
 
     /** First OK on a source: it plays in the corner, muted. OK on the same one again: full screen, Up / Down through the game's options. */
+    /** The channels the preview steps through (its game's), for full screen from the picture itself. */
+    private List<M3u.Channel> previewOrder = new ArrayList<>();
+
     private void preview(M3u.Channel ch, List<M3u.Channel> order) {
         final Context app = hub.getApplicationContext();
         if (ch == previewing) return;
+        previewOrder = order;
         stopPreview();
         previewing = ch;
         paintLooks();
