@@ -88,7 +88,8 @@ final class Guide {
         synchronized (shows) {
             List<Show> l = ch.tvgId.isEmpty() ? null : shows.get(ch.tvgId.toLowerCase(Locale.ROOT));
             if (l != null && !l.isEmpty()) return l;
-            String id = byName.get(key(ch.name));
+            // by name only when the guide linked any that way (a key costs, over fifty thousand channels)
+            String id = byName.isEmpty() ? null : byName.get(keyOf(ch));
             if (id != null && shows.get(id) != null) return shows.get(id);
             // the server's own listing for this channel (event channels, EventGuide)
             return shows.get(EV + ch.url);
@@ -102,6 +103,18 @@ final class Guide {
         synchronized (shows) {
             shows.put(EV + channelUrl, l);
         }
+    }
+
+    private static final Map<String, String> keys = new HashMap<>();
+
+    private static String keyOf(M3u.Channel ch) {
+        String k = keys.get(ch.name);
+        if (k == null) {
+            k = key(ch.name);
+            if (keys.size() > 200_000) keys.clear();
+            keys.put(ch.name, k);
+        }
+        return k;
     }
 
     /** A channel name as both sides write it: no country prefix, no quality, no accents or signs. */

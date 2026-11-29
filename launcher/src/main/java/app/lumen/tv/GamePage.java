@@ -320,25 +320,12 @@ final class GamePage {
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
                 show(feeds, true);
-                // then what the guide and the server's own listings say (event channels, "SOCCER PPV
-                // 132", are only known by their listing): the feeds again with them
-                note.setText(note.getText() + "  ·  " + hub.getString(R.string.game_reading_guide));
-                hub.net.execute(() -> {
-                    if (!guided) {
-                        try {
-                            Guide.ready(app);
-                        } catch (RuntimeException ignored) {
-                        }
-                    }
+                // the guide not in memory yet: read in the background for next time (the feeds show now)
+                if (!guided) hub.net.execute(() -> {
                     try {
-                        EventGuide.read(app, g, all);
+                        Guide.ready(app);
                     } catch (RuntimeException ignored) {
                     }
-                    final List<Sports.Feed> more = Sports.feeds(g, all);
-                    hub.main.post(() -> {
-                        if (hub.isDestroyed() || !root.isAttachedToWindow()) return;
-                        show(more.size() > feeds.size() ? more : feeds, false);
-                    });
                 });
             });
         });
@@ -523,13 +510,28 @@ final class GamePage {
         List<PlayVideo.Item> items = PlayHub.channelItems(hub.getApplicationContext(), order);
         int at = Math.max(0, order.indexOf(ch));
         boolean internal = Prefs.of(hub).getString(PlayHub.PLAYER, "internal").equals("internal");
-        if (internal && ch == previewing && pv != null && at < items.size()) {
+        // only a preview that's playing (or on its way) goes along; one that failed is let go
+        int st = pv != null ? pv.getPlaybackState() : 0;
+        boolean going = st == androidx.media3.common.Player.STATE_READY || st == androidx.media3.common.Player.STATE_BUFFERING;
+        if (internal && ch == previewing && pv != null && going && pv.getPlayerError() == null && at < items.size()) {
             PlayVideo.handOff = pv;
             PlayVideo.handOffUrl = items.get(at).url;
             pv = null;
+            stopPreview();
+            PlayHub.playOptions(hub.act, items, at);
+            return;
         }
+        // another channel than the preview's: the preview's connection is closed first and the
+        // server given a moment to let it go (an account with one connection turned the new one away)
+        boolean had = pv != null;
         stopPreview();
-        PlayHub.playOptions(hub.act, items, at);
+        if (!had) {
+            PlayHub.playOptions(hub.act, items, at);
+            return;
+        }
+        root.postDelayed(() -> {
+            if (!hub.isDestroyed()) PlayHub.playOptions(hub.act, items, at);
+        }, 1_500);
     }
 
     /** Feeds that showed nothing here, and how many were skipped by themselves. */
