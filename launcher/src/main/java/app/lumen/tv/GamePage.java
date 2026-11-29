@@ -624,6 +624,7 @@ final class GamePage {
         cardOf.clear();
         langPill.clear();
         cardKey.clear();
+        cardFeed.clear();
         if (moving != null) hub.grab = null;
         moving = null;
         // every version of every feed, in order: what CH+ / CH- step through once one plays
@@ -734,6 +735,7 @@ final class GamePage {
         // held: take this channel off this competition's games, or off every game
         final View card = c;
         cardKey.put(card, f.key());
+        cardFeed.put(card, f);
         View.OnLongClickListener hold = v -> {
             offerRemove(f, best, card, v);
             return true;
@@ -779,6 +781,7 @@ final class GamePage {
 
     /** Each card's feed, as Move saves the order. */
     private final Map<View, String> cardKey = new java.util.HashMap<>();
+    private final Map<View, Sports.Feed> cardFeed = new java.util.HashMap<>();
     /** The card being moved (Up / Down move it, OK leaves it there). */
     private View moving;
 
@@ -902,8 +905,9 @@ final class GamePage {
     private void saveOrder() {
         List<String> keys = new ArrayList<>();
         for (int i = 0; i < list.getChildCount(); i++) {
-            String k = cardKey.get(list.getChildAt(i));
-            if (k != null && !keys.contains(k)) keys.add(k);
+            Sports.Feed f = cardFeed.get(list.getChildAt(i));
+            if (f == null) continue;
+            for (String k : f.keys()) if (!keys.contains(k)) keys.add(k);
         }
         Sports.setOrder(hub, g.league, keys);
     }

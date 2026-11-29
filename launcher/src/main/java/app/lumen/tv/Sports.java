@@ -711,11 +711,23 @@ final class Sports {
             return versions.isEmpty() ? name : versions.values().iterator().next().url;
         }
 
+        /** Its keys for the saved order: its first version's address and its exact name. */
+        List<String> keys() {
+            List<String> k = new ArrayList<>();
+            if (!versions.isEmpty()) {
+                M3u.Channel c = versions.values().iterator().next();
+                k.add(c.url);
+                k.add(byName(c));
+            }
+            return k;
+        }
+
         /** Where the owner put it: the place of whichever of its versions the saved order names first; -1 if none. */
         int rankIn(List<String> order) {
             int best = -1;
             for (M3u.Channel c : versions.values()) {
                 int i = order.indexOf(c.url);
+                if (i < 0) i = order.indexOf(byName(c));
                 if (i >= 0 && (best < 0 || i < best)) best = i;
             }
             return best;
@@ -772,7 +784,7 @@ final class Sports {
         for (String x : Prefs.of(c).getStringSet(BLOCKED, java.util.Collections.<String>emptySet())) {
             // an address: a web one, or an Xtream channel's own ("xtream:list:number"); not an old name
             String v = x.substring(x.indexOf('\t') + 1);
-            if (v.contains("://") || v.startsWith(M3u.XTREAM)) out.add(x);
+            if (v.contains("://") || v.startsWith(M3u.XTREAM) || v.startsWith("n:")) out.add(x);
         }
         return out;
     }
@@ -787,6 +799,8 @@ final class Sports {
         for (M3u.Channel ch : f.versions.values()) {
             b.remove(league + "\t" + ch.url);
             b.remove("*\t" + ch.url);
+            b.remove(league + "\t" + byName(ch));
+            b.remove("*\t" + byName(ch));
         }
         Prefs.of(c).edit().putStringSet(BLOCKED, b).apply();
         blocked = b;
@@ -794,9 +808,27 @@ final class Sports {
 
     static void block(android.content.Context c, String league, Feed f) {
         java.util.Set<String> b = blocked(c);
-        for (M3u.Channel ch : f.versions.values()) b.add((league == null ? "*" : league) + "\t" + ch.url);
+        String l = league == null ? "*" : league;
+        // by the channel itself and by its exact name: a list has the same channel several times over
+        // (in its sports, its events, its country), and each copy came back (owner, 2026-11-29)
+        for (M3u.Channel ch : f.versions.values()) {
+            b.add(l + "\t" + ch.url);
+            b.add(l + "\t" + byName(ch));
+        }
         Prefs.of(c).edit().putStringSet(BLOCKED, b).apply();
         blocked = b;
+    }
+
+    /** A channel by its exact name, every copy of it alike ("n:espn hd"; "PPV 010" and "PPV 011" apart). */
+    static String byName(M3u.Channel c) {
+        return "n:" + c.name.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    }
+
+    /** Taken off for {@code league} (or every game), by its address or its exact name. */
+    static boolean isBlocked(java.util.Set<String> off, String league, M3u.Channel c) {
+        if (off.isEmpty()) return false;
+        String n = byName(c);
+        return off.contains(league + "\t" + c.url) || off.contains("*\t" + c.url) || off.contains(league + "\t" + n) || off.contains("*\t" + n);
     }
 
     /** A feed as one key, whatever its quality: its name without quality words or region, and its country. */
@@ -827,7 +859,7 @@ final class Sports {
         java.util.Set<String> off = blocked;
         if (removed != null && !off.isEmpty()) {
             gone.clear();
-            for (M3u.Channel c : all) if (off.contains(g.league + "\t" + c.url) || off.contains("*\t" + c.url)) gone.add(c);
+            for (M3u.Channel c : all) if (isBlocked(off, g.league, c)) gone.add(c);
             Trouble.note("SPORTS", "removed: " + off.size() + " kept, " + gone.size() + " in this list");
         }
         if (removed != null && !gone.isEmpty()) {
@@ -853,13 +885,25 @@ final class Sports {
 
     private static List<Feed> feedsOf(Game g, List<M3u.Channel> all, List<M3u.Channel> gone) {
         final Map<M3u.Channel, Integer> sc = scores(g, all);
+        // the channels the owner moved in this competition's games: offered in each of its games
+        // (moved up in one game, they were gone from the next: owner, 2026-11-29), not one named for another match
+        List<String> moved = orders.get(g.league);
+        if (moved != null && !moved.isEmpty()) {
+            java.util.Set<String> wanted = new java.util.HashSet<>(moved);
+            for (M3u.Channel c : all) {
+                if (sc.containsKey(c)) continue;
+                if (!wanted.contains(c.url) && !wanted.contains(byName(c))) continue;
+                if (MATCHUP.matcher(c.name).find()) continue;
+                sc.put(c, 500);
+            }
+        }
         List<M3u.Channel> found = new ArrayList<>(sc.keySet());
         Collections.sort(found, (x, y) -> sc.get(y) - sc.get(x));
         if (found.size() > MAX_FOUND) found = new ArrayList<>(found.subList(0, MAX_FOUND));
         Map<String, Feed> by = new LinkedHashMap<>();
         java.util.Set<String> off = blocked;
         for (M3u.Channel c : found) {
-            if (!off.isEmpty() && (off.contains(g.league + "\t" + c.url) || off.contains("*\t" + c.url))) {
+            if (isBlocked(off, g.league, c)) {
                 gone.add(c);
                 continue;
             }
