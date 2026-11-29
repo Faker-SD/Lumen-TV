@@ -5941,8 +5941,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                     if (next != null) {
                         next.requestFocus(dir);
                     } else if (dir == View.FOCUS_UP) {
-                        // nothing above, even inside a game's page: the tabs (owner, 2026-11-29: up to All apps,
-                        // Sports, Movies from a game's top)
+                        // nothing above, even inside a game's page: the tabs (owner, 2026-11-29). The game's page
+                        // closes first: left open under the tabs, Sports came back blank
+                        for (int i = 0; i < 8 && !panel.atTop(); i++) if (!panel.back()) break;
                         focusTabsFromPanel();
                     } else if (dir == View.FOCUS_LEFT && panel.openMenu()) {
                         // Movies: its own menu (Home, Search, Library, Settings), not home's

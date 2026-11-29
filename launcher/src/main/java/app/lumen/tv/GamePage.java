@@ -391,10 +391,21 @@ final class GamePage {
     private void showRemoved(List<Sports.Feed> gone) {
         removedBox.removeAllViews();
         if (gone.isEmpty()) return;
-        TextView h = Ui.text(hub, 12, Ui.bold, PlayHub.SOFT);
-        h.setLetterSpacing(0.16f);
-        h.setText(hub.getString(R.string.game_removed_head).toUpperCase(java.util.Locale.getDefault()));
-        removedBox.addView(h, PlayHub.lp(-1, -2, 4, 14, 0, 8));
+        // one row, folded: OK opens it (so they're never taken for the sources themselves)
+        final LinearLayout inner = new LinearLayout(hub);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setVisibility(View.GONE);
+        final String label = hub.getString(R.string.game_removed_head) + " (" + gone.size() + ")";
+        final TextView h = hub.button("▸  " + label, false, null);
+        h.setOnClickListener(v -> {
+            boolean open = inner.getVisibility() != View.VISIBLE;
+            inner.setVisibility(open ? View.VISIBLE : View.GONE);
+            h.setText((open ? "▾  " : "▸  ") + label);
+        });
+        h.setTextSize(11);
+        h.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
+        removedBox.addView(h, PlayHub.lp(-2, -2, 0, 10, 0, 10));
+        removedBox.addView(inner, new LinearLayout.LayoutParams(-1, -2));
         final List<M3u.Channel> order = new ArrayList<>();
         for (Sports.Feed f : gone) order.addAll(f.versions.values());
         for (final Sports.Feed f : gone) {
@@ -430,7 +441,7 @@ final class GamePage {
                 chips.addView(b);
             }
             c.addView(chips);
-            removedBox.addView(c, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+            inner.addView(c, PlayHub.lp(-1, -2, 0, 0, 0, 10));
         }
     }
 
@@ -462,6 +473,7 @@ final class GamePage {
         looks.clear();
         feedOf.clear();
         qualChips.clear();
+        cardOf.clear();
         cardKey.clear();
         if (moving != null) hub.grab = null;
         moving = null;
@@ -539,18 +551,16 @@ final class GamePage {
         chips.addView(watch);
         // each quality under the name (owner, 2026-11-29): OK previews that one, OK again on it: full screen
         feedOf.put(best, f.versions.values());
+        cardOf.put(best, c);
         if (f.versions.size() > 1) {
             LinearLayout quals = new LinearLayout(hub);
             quals.setGravity(Gravity.CENTER_VERTICAL);
             for (Map.Entry<String, M3u.Channel> v : f.versions.entrySet()) {
                 final M3u.Channel ch = v.getValue();
-                TextView b = hub.button(v.getKey().isEmpty() ? "·" : v.getKey(), false, () -> {
+                TextView b = qualChip(v.getKey().replace("·", "").isEmpty() ? "·" : v.getKey().replace("·", ""), ch, () -> {
                     if (ch == previewing) watchFrom(ch, order);
                     else preview(ch, order);
                 });
-                b.setTextSize(10);
-                b.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4));
-                ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(6);
                 quals.addView(b);
                 qualChips.put(ch, b);
             }
@@ -574,6 +584,34 @@ final class GamePage {
     /** A feed's versions, by its first (the Preview button's); each version's own chip; a card's chips being made. */
     private final Map<M3u.Channel, java.util.Collection<M3u.Channel>> feedOf = new java.util.HashMap<>();
     private final Map<M3u.Channel, TextView> qualChips = new java.util.HashMap<>();
+    private final Map<M3u.Channel, View> cardOf = new java.util.HashMap<>();
+    /** The colour of what's playing (in the preview): a quality chip, its card's edge. */
+    private static final int PLAYING = 0xFF2BB673;
+
+    /** A quality chip: green while it's the one playing, white in focus. */
+    private TextView qualChip(String text, final M3u.Channel ch, Runnable click) {
+        final TextView b = Ui.text(hub, 10.5f, Ui.bold, PlayHub.INK);
+        b.setText(text);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(Ui.dp(11), Ui.dp(5), Ui.dp(11), Ui.dp(5));
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnClickListener(v -> click.run());
+        b.setOnFocusChangeListener((v, has) -> paintChip(b, ch));
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
+        l.rightMargin = Ui.dp(6);
+        b.setLayoutParams(l);
+        paintChip(b, ch);
+        return b;
+    }
+
+    private void paintChip(TextView b, M3u.Channel ch) {
+        boolean on = ch == previewing, has = b.hasFocus();
+        GradientDrawable g = PlayHub.pill(has ? Ui.RING_TOP : on ? PLAYING : 0x24FFFFFF, 22);
+        if (has && on) g.setStroke(Ui.dp(2), PLAYING);
+        b.setBackground(g);
+        b.setTextColor(has ? 0xFF111111 : PlayHub.INK);
+    }
     private final List<View> chipsOf = new ArrayList<>();
 
     /** Each card's feed, as Move saves the order. */
@@ -845,10 +883,17 @@ final class GamePage {
             boolean on = e.getKey() == previewing || vs != null && previewing != null && vs.contains(previewing);
             if (!dead.contains(e.getKey())) e.getValue().setText(on ? "■  " + hub.getString(R.string.game_stop_preview) : "◱  " + hub.getString(R.string.game_preview));
         }
-        // the quality previewing: marked, so OK on it again goes full screen
+        // the quality previewing: green (OK on it again: full screen); its card edged green
         for (java.util.Map.Entry<M3u.Channel, TextView> e : qualChips.entrySet()) {
             String t = e.getValue().getText().toString().replace("▶ ", "");
             e.getValue().setText(e.getKey() == previewing ? "▶ " + t : t);
+            paintChip(e.getValue(), e.getKey());
+        }
+        for (java.util.Map.Entry<M3u.Channel, View> e : cardOf.entrySet()) {
+            java.util.Collection<M3u.Channel> vs = feedOf.get(e.getKey());
+            boolean on = previewing != null && (e.getKey() == previewing || vs != null && vs.contains(previewing));
+            android.graphics.drawable.Drawable d = e.getValue().getBackground();
+            if (d instanceof GradientDrawable) ((GradientDrawable) d).setStroke(on ? Ui.dp(2) : 0, PLAYING);
         }
     }
 }

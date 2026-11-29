@@ -90,14 +90,8 @@ final class LivePage {
 
     /** The order copies are offered in: the sharpest a TV plays surely first, RAW last. */
     private static int qualityRank(String q) {
-        String u = q.toUpperCase(java.util.Locale.ROOT);
-        if (u.contains("FHD") || u.contains("1080")) return 0;
-        if (u.contains("UHD") || u.contains("4K") || u.contains("2160")) return 1;
-        if (u.contains("HD") || u.contains("720")) return 2;
-        if (u.equals("·")) return 3;
-        if (u.contains("SD")) return 4;
-        if (u.contains("8K")) return 5;
-        return 6;
+        // best first, as Sports' sources: 4K, FHD, HD, plain, SD; 8K and RAW last
+        return Sports.versionRank(q.equals("·") ? "" : q);
     }
 
     private List<M3u.Channel> grouped(List<M3u.Channel> in) {

@@ -783,6 +783,7 @@ final class Sports {
                 while (f.versions.containsKey(qk)) qk = qk + "·";
                 f.versions.put(qk, c);
             }
+            for (Feed f : by.values()) sortVersions(f);
             removed.addAll(by.values());
         }
         return out;
@@ -820,19 +821,6 @@ final class Sports {
             String qual = q.toString();
             if (!f.versions.containsKey(qual)) f.versions.put(qual, c);
         }
-        // each feed's versions in the order a TV plays them surely: FHD, HD, then the plain one, then
-        // 4K / UHD, and 8K and RAW last (a TV's decoder turns many of those down: the first a game
-        // page offered was an 8K one, and nothing played, while the HD one in Live TV did)
-        final List<String> order = java.util.Arrays.asList("FHD", "HD", "", "SD", "UHD", "4K", "8K", "RAW");
-        for (Feed f : by.values()) {
-            List<Map.Entry<String, M3u.Channel>> v = new ArrayList<>(f.versions.entrySet());
-            Collections.sort(v, (x, y) -> {
-                int a = order.indexOf(x.getKey()), b = order.indexOf(y.getKey());
-                return Integer.compare(a < 0 ? 99 : a, b < 0 ? 99 : b);
-            });
-            f.versions.clear();
-            for (Map.Entry<String, M3u.Channel> e : v) f.versions.put(e.getKey(), e.getValue());
-        }
         // a copy whose country can't be told (a "4K" group, say) joins its channel's feed when there's one
         // such feed (beIN Sports 02 4K beside its FHD and HD, not apart)
         Map<String, List<String>> byBase = new LinkedHashMap<>();
@@ -857,6 +845,7 @@ final class Sports {
                 by.remove(k);
             }
         }
+        for (Feed f : by.values()) sortVersions(f);
         List<Feed> out = new ArrayList<>(by.values());
         // the order the owner moved them to for this competition: those first, in it; the rest after
         final List<String> mine = orders.get(g.league);
@@ -901,6 +890,27 @@ final class Sports {
     static String sportOf(String league) {
         for (League l : LEAGUES) if (l.name.equals(league)) return l.sport;
         return "";
+    }
+
+    /**
+     * A feed's versions best first, as the owner asked (2026-11-29): 4K, FHD, HD, the plain one, SD;
+     * 8K and RAW last (this TV's decoder turns 8K down, and RAW is often the same picture, unsqueezed).
+     */
+    static final List<String> VERSION_ORDER = java.util.Arrays.asList("4K", "UHD", "FHD", "HD", "", "SD", "8K", "RAW");
+
+    static void sortVersions(Feed f) {
+        List<Map.Entry<String, M3u.Channel>> v = new ArrayList<>(f.versions.entrySet());
+        Collections.sort(v, (x, y) -> versionRank(x.getKey()) - versionRank(y.getKey()));
+        f.versions.clear();
+        for (Map.Entry<String, M3u.Channel> e : v) f.versions.put(e.getKey(), e.getValue());
+    }
+
+    static int versionRank(String q) {
+        String k = q.replace("·", "").trim().toUpperCase(Locale.ROOT);
+        int i = VERSION_ORDER.indexOf(k);
+        if (i >= 0) return i;
+        for (int j = 0; j < VERSION_ORDER.size(); j++) if (!VERSION_ORDER.get(j).isEmpty() && k.contains(VERSION_ORDER.get(j))) return j;
+        return 50;
     }
 
     /** Each competition's feed order, as the owner moved them (Move, in a game's sources). */
