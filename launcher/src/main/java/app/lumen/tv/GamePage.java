@@ -405,6 +405,8 @@ final class GamePage {
         boolean had = list.hasFocus();
         list.removeAllViews();
         looks.clear();
+        feedOf.clear();
+        qualChips.clear();
         cardKey.clear();
         if (moving != null) hub.grab = null;
         moving = null;
@@ -466,7 +468,7 @@ final class GamePage {
         // as Vesper's: Preview first, then Watch
         TextView look = hub.button("◱  " + hub.getString(R.string.game_preview), false, () -> {
             // Preview, and on the one previewing, Stop preview
-            if (best == previewing) stopPreview();
+            if (best == previewing || f.versions.containsValue(previewing)) stopPreview();
             else preview(best, order);
         });
         looks.put(best, look);
@@ -480,16 +482,25 @@ final class GamePage {
         watch.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
         ((LinearLayout.LayoutParams) watch.getLayoutParams()).rightMargin = Ui.dp(12);
         chips.addView(watch);
-        // each quality on its own: straight to full screen
+        // each quality under the name (owner, 2026-11-29): OK previews that one, OK again on it: full screen
+        feedOf.put(best, f.versions.values());
         if (f.versions.size() > 1) {
+            LinearLayout quals = new LinearLayout(hub);
+            quals.setGravity(Gravity.CENTER_VERTICAL);
             for (Map.Entry<String, M3u.Channel> v : f.versions.entrySet()) {
                 final M3u.Channel ch = v.getValue();
-                TextView b = hub.button(v.getKey().isEmpty() ? "·" : v.getKey(), false, () -> watchFrom(ch, order));
+                TextView b = hub.button(v.getKey().isEmpty() ? "·" : v.getKey(), false, () -> {
+                    if (ch == previewing) watchFrom(ch, order);
+                    else preview(ch, order);
+                });
                 b.setTextSize(10);
-                b.setPadding(Ui.dp(9), Ui.dp(4), Ui.dp(9), Ui.dp(4));
+                b.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4));
                 ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(6);
-                chips.addView(b);
+                quals.addView(b);
+                qualChips.put(ch, b);
             }
+            c.addView(quals, PlayHub.lp(-1, -2, 0, 0, 0, 6));
+            for (int i = 0; i < quals.getChildCount(); i++) chipsOf.add(quals.getChildAt(i));
         }
         c.addView(chips);
         // held: take this channel off this competition's games, or off every game
@@ -500,8 +511,15 @@ final class GamePage {
             return true;
         };
         for (int i = 0; i < chips.getChildCount(); i++) chips.getChildAt(i).setOnLongClickListener(hold);
+        for (View q : chipsOf) q.setOnLongClickListener(hold);
+        chipsOf.clear();
         return c;
     }
+
+    /** A feed's versions, by its first (the Preview button's); each version's own chip; a card's chips being made. */
+    private final Map<M3u.Channel, java.util.Collection<M3u.Channel>> feedOf = new java.util.HashMap<>();
+    private final Map<M3u.Channel, TextView> qualChips = new java.util.HashMap<>();
+    private final List<View> chipsOf = new ArrayList<>();
 
     /** Each card's feed, as Move saves the order. */
     private final Map<View, String> cardKey = new java.util.HashMap<>();
@@ -767,7 +785,15 @@ final class GamePage {
     private final java.util.Map<M3u.Channel, TextView> looks = new java.util.HashMap<>();
 
     private void paintLooks() {
-        for (java.util.Map.Entry<M3u.Channel, TextView> e : looks.entrySet())
-            if (!dead.contains(e.getKey())) e.getValue().setText(e.getKey() == previewing ? "■  " + hub.getString(R.string.game_stop_preview) : "◱  " + hub.getString(R.string.game_preview));
+        for (java.util.Map.Entry<M3u.Channel, TextView> e : looks.entrySet()) {
+            java.util.Collection<M3u.Channel> vs = feedOf.get(e.getKey());
+            boolean on = e.getKey() == previewing || vs != null && previewing != null && vs.contains(previewing);
+            if (!dead.contains(e.getKey())) e.getValue().setText(on ? "■  " + hub.getString(R.string.game_stop_preview) : "◱  " + hub.getString(R.string.game_preview));
+        }
+        // the quality previewing: marked, so OK on it again goes full screen
+        for (java.util.Map.Entry<M3u.Channel, TextView> e : qualChips.entrySet()) {
+            String t = e.getValue().getText().toString().replace("▶ ", "");
+            e.getValue().setText(e.getKey() == previewing ? "▶ " + t : t);
+        }
     }
 }

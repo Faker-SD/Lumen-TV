@@ -61,6 +61,105 @@ final class LivePage {
     private Set<String> favs;
     private String country = ALL, group;
     private List<M3u.Channel> shown = new ArrayList<>();
+    /**
+     * Copies of one channel (Bein Sport 01 RAW, SD, HD, FHD, 4K) shown as one, their name without the
+     * quality; OK on it asks which one (owner, 2026-11-29). Keyed by the copy shown.
+     */
+    private final Map<M3u.Channel, List<M3u.Channel>> copies = new java.util.HashMap<>();
+    private final Map<M3u.Channel, String> copyName = new java.util.HashMap<>();
+    static final String GROUP_COPIES = "live_group_copies";
+    private static final java.util.regex.Pattern QUAL = java.util.regex.Pattern.compile(
+            "(?i)[\\s|:\\-_\\[\\(]*\\b(raw|sd|hd|fhd|uhd|4k|8k|hevc|h\\.?265|1080p?|720p?|2160p?|50 ?fps|60 ?fps|backup|ᴴᴰ|ᶠᴴᴰ)\\b[\\]\\)]*\\s*$");
+
+    /** A channel's name with the quality words at its end taken off ("Bein Sport 01 FHD" → "Bein Sport 01"). */
+    static String baseName(String name) {
+        String n = name.trim(), was;
+        do {
+            was = n;
+            n = QUAL.matcher(n).replaceFirst("").trim();
+        } while (!n.equals(was) && !n.isEmpty());
+        return n.isEmpty() ? name.trim() : n;
+    }
+
+    /** What the copy's name says of its quality ("FHD", "4K"; "·" when nothing). */
+    static String qualityOf(String name) {
+        String b = baseName(name);
+        String q = name.trim().substring(Math.min(b.length(), name.trim().length())).replaceAll("[\\[\\]()|:_\\-]", " ").trim();
+        return q.isEmpty() ? "·" : q.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /** The order copies are offered in: the sharpest a TV plays surely first, RAW last. */
+    private static int qualityRank(String q) {
+        String u = q.toUpperCase(java.util.Locale.ROOT);
+        if (u.contains("FHD") || u.contains("1080")) return 0;
+        if (u.contains("UHD") || u.contains("4K") || u.contains("2160")) return 1;
+        if (u.contains("HD") || u.contains("720")) return 2;
+        if (u.equals("·")) return 3;
+        if (u.contains("SD")) return 4;
+        if (u.contains("8K")) return 5;
+        return 6;
+    }
+
+    private List<M3u.Channel> grouped(List<M3u.Channel> in) {
+        copies.clear();
+        copyName.clear();
+        if (!Prefs.of(hub).getBoolean(GROUP_COPIES, true)) return in;
+        Map<String, M3u.Channel> first = new java.util.LinkedHashMap<>();
+        List<M3u.Channel> out = new ArrayList<>();
+        for (M3u.Channel c : in) {
+            String base = baseName(c.name);
+            String k = c.group + "\n" + base.toLowerCase(java.util.Locale.ROOT);
+            M3u.Channel rep = first.get(k);
+            if (rep == null) {
+                first.put(k, c);
+                out.add(c);
+                List<M3u.Channel> l = new ArrayList<>();
+                l.add(c);
+                copies.put(c, l);
+                copyName.put(c, base);
+            } else copies.get(rep).add(c);
+        }
+        // one copy: as it was (its own name); more: sorted, the best first
+        for (M3u.Channel rep : new ArrayList<>(copies.keySet())) {
+            List<M3u.Channel> l = copies.get(rep);
+            if (l.size() < 2) {
+                copies.remove(rep);
+                copyName.remove(rep);
+            } else Collections.sort(l, (a, b) -> qualityRank(qualityOf(a.name)) - qualityRank(qualityOf(b.name)));
+        }
+        return out;
+    }
+
+    /** The name a channel shows by: its copies' shared one, else its own. */
+    private String label(M3u.Channel c) {
+        String g = copyName.get(c);
+        return Countries.shown(hub, g != null ? g : c.name);
+    }
+
+    /** OK on a channel with copies: which one, then on with it; one copy: straight on. */
+    private void chooseCopy(final M3u.Channel c, final ChannelPick then) {
+        final List<M3u.Channel> l = copies.get(c);
+        if (l == null || l.size() < 2) {
+            then.go(c);
+            return;
+        }
+        // the copy already previewing: on with it, no question (OK again: full screen)
+        for (M3u.Channel x : l) if (peek.previewing(x)) {
+            then.go(x);
+            return;
+        }
+        String[] names = new String[l.size()];
+        for (int i = 0; i < l.size(); i++) names[i] = qualityOf(l.get(i).name);
+        new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(label(c))
+                .setItems(names, (d, w) -> then.go(l.get(w)))
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
+    private interface ChannelPick {
+        void go(M3u.Channel c);
+    }
 
     LivePage(PlayHub hub) {
         this.hub = hub;
@@ -316,16 +415,23 @@ final class LivePage {
             }
         });
         grid.setOnItemClickListener((p, v, i, id) -> {
-            // OK: first its preview at the right; OK on the one previewing: full screen
-            if (i >= 0 && i < shown.size() && !peek.previewing(shown.get(i)) && Prefs.of(hub).getBoolean(PREVIEW_FIRST, true)) {
-                peek.preview(shown.get(i));
-                return;
-            }
-            List<PlayVideo.Item> items = PlayHub.channelItems(hub.getApplicationContext(), shown);
-            // the channel previewing: the full screen takes its player (one connection, not two)
-            if (i >= 0 && i < shown.size() && Prefs.of(hub).getString(PlayHub.PLAYER, "internal").equals("internal")) peek.handTo(shown.get(i), items.get(i).url);
-            else peek.away();
-            PlayHub.play(hub.act, items, i);
+            if (i < 0 || i >= shown.size()) return;
+            // copies of one channel: which resolution first, then as any other channel
+            chooseCopy(shown.get(i), c -> {
+                // OK: first its preview at the right; OK on the one previewing: full screen
+                if (!peek.previewing(c) && Prefs.of(hub).getBoolean(PREVIEW_FIRST, true)) {
+                    peek.preview(c);
+                    return;
+                }
+                // the list played through (CH+ / CH-) with the copy chosen in its place
+                List<M3u.Channel> list = new ArrayList<>(shown);
+                list.set(i, c);
+                List<PlayVideo.Item> items = PlayHub.channelItems(hub.getApplicationContext(), list);
+                // the channel previewing: the full screen takes its player (one connection, not two)
+                if (Prefs.of(hub).getString(PlayHub.PLAYER, "internal").equals("internal")) peek.handTo(c, items.get(i).url);
+                else peek.away();
+                PlayHub.play(hub.act, items, i);
+            });
         });
         grid.setOnItemLongClickListener((p, v, i, id) -> {
             channelMenu(i);
@@ -713,7 +819,7 @@ final class LivePage {
                 else for (String gg : key.startsWith(KIND) ? new ArrayList<>(groups.keySet()) : groupOrder(key, groups.keySet())) out.addAll(groups.get(gg));
             }
         }
-        shown = out;
+        shown = key.equals(HIDDEN) ? out : grouped(out);
         grid.setAdapter(new Channels());
         if (newCountry) groups(key);
         else styleGroups();
@@ -921,7 +1027,7 @@ final class LivePage {
         ImageView logo = (ImageView) pic.getChildAt(0);
         TextView letter = (TextView) pic.getChildAt(1);
         ImageView flag = (ImageView) pic.getChildAt(2);
-        String plain = Countries.shown(hub, c.name);
+        String plain = label(c);
         hub.art.into(logo, c.logo, Ui.dp(92));
         letter.setText(c.logo.isEmpty() && !plain.isEmpty() ? plain.substring(0, 1).toUpperCase(java.util.Locale.ROOT) : "");
         Countries.Country co = countryOf.get(codeOf(c));
@@ -1048,7 +1154,7 @@ final class LivePage {
             String f = co != null ? co.flagUrl() : "";
             flag.setVisibility(f.isEmpty() ? View.GONE : View.VISIBLE);
             hub.art.into(flag, f, Ui.dp(40));
-            String plain = Countries.shown(hub, c.name);
+            String plain = label(c);
             big.setText(c.logo.isEmpty() ? plain : "");
             ((TextView) card.getChildAt(1)).setText((favs.contains(c.url) ? "★ " : "") + plain);
             Guide.Show[] now = Guide.now(c);

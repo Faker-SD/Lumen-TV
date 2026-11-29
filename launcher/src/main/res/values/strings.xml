@@ -1896,4 +1896,8 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_league_order">Order of competitions</string>
     <string name="ws_league_order_sub">OK on one picks it up, Up and Down move it, OK leaves it. Live now and the rows follow it.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_group_copies">Group channel copies</string>
+    <string name="ws_group_copies_sub">Bein Sport 01 RAW, SD, HD, FHD and 4K as one channel; OK asks which resolution.</string>
 </resources>

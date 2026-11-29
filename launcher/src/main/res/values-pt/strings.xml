@@ -1896,4 +1896,8 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_league_order">Ordem das competições</string>
     <string name="ws_league_order_sub">OK pega, cima e baixo movem, OK deixa.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_group_copies">Agrupar cópias do canal</string>
+    <string name="ws_group_copies_sub">RAW, SD, HD, FHD e 4K como um canal; OK pergunta a resolução.</string>
 </resources>

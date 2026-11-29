@@ -361,6 +361,8 @@ final class SettingsPanel {
                     sp.edit().putBoolean(Countries.CLEAN, on).apply();
                     HomeFeeds.forget(HomeFeeds.LIVE);
                 });
+                w.toggle(LivePage.GROUP_COPIES, act.getString(R.string.ws_group_copies), act.getString(R.string.ws_group_copies_sub), sp.getBoolean(LivePage.GROUP_COPIES, true),
+                        on -> sp.edit().putBoolean(LivePage.GROUP_COPIES, on).apply());
                 w.toggle(LivePage.PREVIEW_FIRST, act.getString(R.string.ws_preview_ok), act.getString(R.string.ws_preview_ok_sub), sp.getBoolean(LivePage.PREVIEW_FIRST, true),
                         on -> sp.edit().putBoolean(LivePage.PREVIEW_FIRST, on).apply());
                 break;
