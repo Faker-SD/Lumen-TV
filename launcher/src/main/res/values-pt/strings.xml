@@ -1930,4 +1930,9 @@
     <string name="ps_delay_later">Legendas %1$s s mais tarde</string>
     <string name="ps_delay_earlier">Legendas %1$s s antes</string>
     <string name="pv_loading">Carregando</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_remove">Remover de Continuar assistindo</string>
+    <string name="ps_delay_live">Atraso: Esquerda e Direita movem as legendas, OK ou Voltar para terminar</string>
+    <string name="ps_delay_adjust">Ajustar assistindo</string>
 </resources>

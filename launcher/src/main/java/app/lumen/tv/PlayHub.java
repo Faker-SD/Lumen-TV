@@ -811,6 +811,7 @@ final class PlayHub extends android.content.ContextWrapper {
         // back on Movies after watching: Continue watching shows where it was left
         if (stack.isEmpty() && section == DISCOVER && watchedSince) {
             watchedSince = false;
+            if (refreshContinue()) return true;
             show(DISCOVER);
             content.post(() -> {
                 View first = firstFocusable(content);
@@ -1407,10 +1408,15 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Continue watching: what was left part way, newest first, each where it was. */
+    /** Continue watching's row on Movies' page, to be read again in place (not the whole page). */
+    private LinearLayout cwStrip;
+    private View cwTitle, cwScroll;
+
     private void continueRow(LinearLayout col, List<Progress.Entry> going) {
         TextView t = rowTitleView();
         t.setText(R.string.cw_title);
         col.addView(t, lp(-1, -2, 4, 0, 0, 8));
+        cwTitle = t;
         HorizontalScrollView hs = new Smooth.Horizontal(this);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setClipToPadding(false);
@@ -1420,6 +1426,13 @@ final class PlayHub extends android.content.ContextWrapper {
         strip.setPadding(Ui.dp(4), Ui.dp(8), Ui.dp(40), Ui.dp(8));
         hs.addView(strip);
         col.addView(hs, lp(-1, -2, 0, 0, 0, 22));
+        cwStrip = strip;
+        cwScroll = hs;
+        fillContinue(strip, going);
+    }
+
+    private void fillContinue(final LinearLayout strip, List<Progress.Entry> going) {
+        strip.removeAllViews();
         for (final Progress.Entry e : going) {
             try {
                 JSONObject o = new JSONObject().put("id", e.metaId).put("type", e.type).put("name", e.name).put("poster", e.poster)
@@ -1441,6 +1454,26 @@ final class PlayHub extends android.content.ContextWrapper {
                 fill.setBackground(pill(accent(this) == 0xFFFFFFFF ? ACCENT : accent(this), 2));
                 under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(posterW(this)) * e.done()), -1));
                 c.addView(under, 1, lp(Ui.dp(posterW(this)), Ui.dp(4), 0, 6, 0, 0));
+                card.setTag("cw:" + e.metaId);
+                // OK held: take it off Continue watching (owner, 2026-11-29)
+                card.setOnLongClickListener(v -> {
+                    new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(e.name)
+                            .setItems(new String[]{getString(R.string.cw_remove)}, (d, w) -> {
+                                Progress.forget(this, e.metaId);
+                                int at = strip.indexOfChild(card);
+                                strip.removeView(card);
+                                if (strip.getChildCount() == 0) {
+                                    if (cwTitle != null) cwTitle.setVisibility(View.GONE);
+                                    if (cwScroll != null) cwScroll.setVisibility(View.GONE);
+                                    View first = firstFocusable(content);
+                                    if (first != null) first.requestFocus();
+                                } else strip.getChildAt(Math.min(at, strip.getChildCount() - 1)).requestFocus();
+                            })
+                            .setNegativeButton(R.string.play_cancel, null)
+                            .show();
+                    return true;
+                });
                 strip.addView(card);
             } catch (org.json.JSONException ignored) {
             }
@@ -1856,6 +1889,9 @@ final class PlayHub extends android.content.ContextWrapper {
     void cameBack() {
         if (!embedded || !watchedSince || section != DISCOVER || !stack.isEmpty()) return;
         watchedSince = false;
+        // Continue watching read again in its row; the page, and the title in focus, left as they were
+        // (the whole page was made again, the covers came again and focus went to the top: owner, 2026-11-29)
+        if (refreshContinue()) return;
         View f = getCurrentFocus();
         boolean inside = f != null && contains(f);
         show(DISCOVER);
@@ -1863,6 +1899,36 @@ final class PlayHub extends android.content.ContextWrapper {
             View first = firstFocusable(content);
             if (first != null) first.requestFocus();
         });
+    }
+
+    /** Continue watching read again into its row, in place; false when the page has no such row to fill. */
+    private boolean refreshContinue() {
+        final LinearLayout strip = cwStrip;
+        if (strip == null || !strip.isAttachedToWindow()) return false;
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            final List<Progress.Entry> going = Progress.all(app);
+            main.post(() -> {
+                if (isDestroyed() || !strip.isAttachedToWindow()) return;
+                View f = getCurrentFocus();
+                boolean inRow = f != null && isInside(f, strip);
+                Object was = inRow ? f.getTag() : null;
+                fillContinue(strip, going);
+                boolean any = strip.getChildCount() > 0;
+                if (cwTitle != null) cwTitle.setVisibility(any ? View.VISIBLE : View.GONE);
+                if (cwScroll != null) cwScroll.setVisibility(any ? View.VISIBLE : View.GONE);
+                if (!inRow) return;
+                View to = null;
+                for (int i = 0; i < strip.getChildCount() && was != null; i++) if (was.equals(strip.getChildAt(i).getTag())) to = strip.getChildAt(i);
+                if (to == null && any) to = strip.getChildAt(0);
+                if (to != null) to.requestFocus();
+                else {
+                    View first = firstFocusable(content);
+                    if (first != null) first.requestFocus();
+                }
+            });
+        });
+        return true;
     }
 
     /** Seasons as a row of buttons; the season chosen lists its episodes below. */

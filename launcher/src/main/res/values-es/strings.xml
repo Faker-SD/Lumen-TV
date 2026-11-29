@@ -1930,4 +1930,9 @@
     <string name="ps_delay_later">Subtítulos %1$s s más tarde</string>
     <string name="ps_delay_earlier">Subtítulos %1$s s antes</string>
     <string name="pv_loading">Cargando</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_remove">Quitar de Seguir viendo</string>
+    <string name="ps_delay_live">Retraso: Izquierda y Derecha mueven los subtítulos, OK o Atrás para terminar</string>
+    <string name="ps_delay_adjust">Ajustar viendo</string>
 </resources>

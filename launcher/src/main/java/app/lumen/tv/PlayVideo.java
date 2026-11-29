@@ -127,7 +127,11 @@ public class PlayVideo extends Activity {
             ImageView iv = new ImageView(c);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            art.into(iv, img, Ui.dp(960));
+            // the whole screen's width, from the largest picture the server has (it came soft: owner, 2026-11-29)
+            String big = img.replace("/background/medium/", "/background/large/").replace("/background/small/", "/background/large/")
+                    .replace("/poster/small/", "/poster/large/").replace("/poster/medium/", "/poster/large/")
+                    .replaceAll("image\\.tmdb\\.org/t/p/w\\d+/", "image.tmdb.org/t/p/original/");
+            art.into(iv, big.equals(img) ? img : big + " | " + img, Math.max(c.getResources().getDisplayMetrics().widthPixels, Ui.dp(960)));
         }
         View dim = new View(c);
         dim.setBackgroundColor(0x99000000);
@@ -1220,7 +1224,7 @@ public class PlayVideo extends Activity {
         t.setImageResource(icon);
         t.setScaleType(ImageView.ScaleType.FIT_CENTER);
         // smaller, as the owner asked (2026-11-29): 36 / 30 dp, not 46 / 40
-        int pad = play ? Ui.dp(8) : Ui.dp(6);
+        int pad = play ? Ui.dp(6) : Ui.dp(5);
         t.setPadding(pad, pad, pad, pad);
         t.setColorFilter(play ? 0xFFFFFFFF : 0xD9FFFFFF);
         t.setBackground(play ? circle(PlayerPanels.BLUE, 0) : null);
@@ -1237,9 +1241,9 @@ public class PlayVideo extends Activity {
                 t.setColorFilter(has ? 0xFFFFFFFF : 0xD9FFFFFF);
             }
         });
-        int size = play ? Ui.dp(36) : Ui.dp(30);
+        int size = play ? Ui.dp(30) : Ui.dp(26);
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(size, size);
-        l.rightMargin = Ui.dp(play ? 10 : 6);
+        l.rightMargin = Ui.dp(play ? 8 : 4);
         buttons.addView(t, l);
     }
 
@@ -1539,6 +1543,75 @@ public class PlayVideo extends Activity {
                 return;
             }
         }, "next").start();
+    }
+
+    /** The subtitle delay at the top of the picture, the panel closed so the lines are seen moving (owner, 2026-11-29). */
+    private LinearLayout delayBox;
+    private TextView delayValue, delayWords;
+
+    void delayBar() {
+        if (delayBox != null) return;
+        hideControls();
+        delayBox = new LinearLayout(this);
+        delayBox.setOrientation(LinearLayout.VERTICAL);
+        delayBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        delayBox.setPadding(Ui.dp(22), Ui.dp(10), Ui.dp(22), Ui.dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xCC101218);
+        bg.setCornerRadius(Ui.dpf(16));
+        delayBox.setBackground(bg);
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView minus = Ui.text(this, 18, Ui.bold, 0xFFFFFFFF);
+        minus.setText("◀");
+        TextView plus = Ui.text(this, 18, Ui.bold, 0xFFFFFFFF);
+        plus.setText("▶");
+        delayValue = Ui.text(this, 20, Ui.bold, 0xFFFFFFFF);
+        delayValue.setGravity(Gravity.CENTER);
+        row.addView(minus);
+        row.addView(delayValue, new LinearLayout.LayoutParams(Ui.dp(110), -2));
+        row.addView(plus);
+        delayBox.addView(row);
+        delayWords = Ui.text(this, 12, Ui.medium, 0xCCFFFFFF);
+        delayBox.addView(delayWords);
+        TextView hint = Ui.text(this, 10.5f, Ui.regular, 0x99FFFFFF);
+        hint.setText(R.string.ps_delay_live);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-2, -2);
+        hl.topMargin = Ui.dp(4);
+        delayBox.addView(hint, hl);
+        FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        l.topMargin = Ui.dp(28);
+        root.addView(delayBox, l);
+        paintDelay();
+    }
+
+    private void paintDelay() {
+        int ms = subStyle != null ? subStyle.delay : 0;
+        delayValue.setText(ms == 0 ? "0.0 s" : String.format(java.util.Locale.ROOT, "%+.1f s", ms / 1000f));
+        String n = String.format(java.util.Locale.getDefault(), "%.1f", Math.abs(ms) / 1000f);
+        delayWords.setText(ms == 0 ? getString(R.string.ps_delay_in_sync) : getString(ms > 0 ? R.string.ps_delay_later : R.string.ps_delay_earlier, n));
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (delayBox == null) return super.dispatchKeyEvent(e);
+        int code = e.getKeyCode();
+        if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
+        PlayerSubs.Style st = PlayerSubs.style(this);
+        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            st.delay += code == KeyEvent.KEYCODE_DPAD_RIGHT ? 100 : -100;
+            PlayerSubs.save(this, st);
+            styleChanged();
+            paintDelay();
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK) {
+            root.removeView(delayBox);
+            delayBox = null;
+            return true;
+        }
+        // the rest (Up, Down, media keys) held while it's open
+        return true;
     }
 
     @Override

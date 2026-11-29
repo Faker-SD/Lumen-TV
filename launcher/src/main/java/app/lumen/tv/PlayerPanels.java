@@ -403,16 +403,18 @@ final class PlayerPanels {
         dw.setText(delayWords(st.delay));
         delay.addView(step("−", () -> {
             st.delay -= 100;
-            dv.setText(delayText(st.delay));
-            dw.setText(delayWords(st.delay));
             changed();
+            // straight out of the panel, the delay at the top, to see the lines move
+            close();
+            pv.delayBar();
         }), wrap());
         delay.addView(dv, gap(new LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(24)), 6, 0));
         delay.addView(step("+", () -> {
             st.delay += 100;
-            dv.setText(delayText(st.delay));
-            dw.setText(delayWords(st.delay));
             changed();
+            // straight out of the panel, the delay at the top, to see the lines move
+            close();
+            pv.delayBar();
         }), gap(wrap(), 6, 0));
         delay.addView(pill(pv.getString(R.string.ps_reset), false, () -> {
             st.delay = 0;
@@ -422,6 +424,11 @@ final class PlayerPanels {
         }), gap(wrap(), 8, 0));
         s.addView(delay, gap(fill(), 0, 6));
         s.addView(dw, gap(fill(), 0, 5));
+        // the delay set while watching: the panel goes, the delay at the top of the picture
+        s.addView(pill(pv.getString(R.string.ps_delay_adjust), false, () -> {
+            close();
+            pv.delayBar();
+        }), gap(wrap(), 0, 8));
         // Font
         s.addView(label(R.string.ps_font), gap(fill(), 0, 14));
         final LinearLayout font = new LinearLayout(pv);

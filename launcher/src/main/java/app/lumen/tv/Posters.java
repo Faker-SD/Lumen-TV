@@ -107,7 +107,7 @@ final class Posters {
             java.io.File tmp = new java.io.File(f.getPath() + ".tmp");
             try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
                 boolean see = b.hasAlpha();
-                b.compress(see ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, 88, out);
+                b.compress(see ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, b.getWidth() >= 900 ? 94 : 88, out);
             }
             //noinspection ResultOfMethodCallIgnored
             tmp.renameTo(f);
@@ -186,7 +186,8 @@ final class Posters {
         o = new BitmapFactory.Options();
         o.inSampleSize = sample;
         // photos have no see-through parts: half the memory (logos, PNGs, keep theirs)
-        if (opaque) o.inPreferredConfig = Bitmap.Config.RGB_565;
+        // (a picture the whole screen wide keeps full colour: the film's picture behind Loading banded)
+        if (opaque && widthPx < 900) o.inPreferredConfig = Bitmap.Config.RGB_565;
         try {
             Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, o);
             if (b != null && b.getWidth() > want * 5 / 4) {
