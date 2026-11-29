@@ -289,6 +289,7 @@ final class SettingsPanel {
         head.setVisibility(View.INVISIBLE);
         rightCol.setVisibility(View.INVISIBLE);
         panel.addView(wide.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        wide.prune();
         wide.show(live ? "overview" : "look");
         wide.view.post(wide::focusNav);
     }
@@ -368,7 +369,10 @@ final class SettingsPanel {
                 w.heading(act.getString(R.string.ws_guide), act.getString(R.string.ws_guide_sub));
                 w.section(act.getString(R.string.ws_guide_sources));
                 for (final M3u.Playlist pl : M3u.lists(act)) {
-                    String g = Guide.address(pl).isEmpty() ? act.getString(R.string.ws_no_guide) : act.getString(pl.epg.isEmpty() ? R.string.ws_own_guide : R.string.ws_added_guide);
+                    // the guide itself, as its address reads (logins hidden): its own (Xtream's) or the one added
+                    String addr = Guide.address(pl);
+                    String g = addr.isEmpty() ? act.getString(R.string.ws_no_guide)
+                            : act.getString(pl.epg.isEmpty() ? R.string.ws_own_guide : R.string.ws_added_guide) + "\n" + shortGuide(addr);
                     w.button("g:" + pl.id, pl.name, g, null, act.getString(R.string.ws_set_up_guide), () -> hub.askGuide(pl, w::refresh));
                 }
                 w.section(act.getString(R.string.ws_guide));
@@ -691,6 +695,14 @@ final class SettingsPanel {
             default:
                 break;
         }
+    }
+
+    /** A guide's address to show: no login in it, no long query, just where it is and the file. */
+    private static String shortGuide(String url) {
+        String c = PlayNet.clean(url);
+        int q = c.indexOf('?');
+        String base = q > 0 ? c.substring(0, q) : c;
+        return base.replaceFirst("^https?://", "");
     }
 
     private static int indexOf(int[] a, int v) {

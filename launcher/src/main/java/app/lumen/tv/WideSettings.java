@@ -156,7 +156,7 @@ final class WideSettings {
         body.removeAllViews();
         card = null;
         grouped = true;
-        fill.page(id, this);
+        safeFill(id);
         paintNav();
         scroll.scrollTo(0, 0);
     }
@@ -169,12 +169,48 @@ final class WideSettings {
         body.removeAllViews();
         card = null;
         grouped = true;
-        fill.page(shown, this);
+        safeFill(shown);
         scroll.post(() -> scroll.scrollTo(0, y));
         if (wantFocus != null) {
             View v = body.findViewWithTag(wantFocus);
             if (v != null) v.requestFocus();
         }
+    }
+
+    /** A page built; a row that fails is noted (Problem reports) rather than leaving the page blank. */
+    private void safeFill(String id) {
+        try {
+            fill.page(id, this);
+        } catch (RuntimeException e) {
+            Trouble.caught("settings page " + id, e);
+        }
+    }
+
+    /** Pages with nothing to change go from the list at the left (and their heading, when it's left alone). */
+    void prune() {
+        String was = shown;
+        for (int i = navIds.size() - 1; i >= 0; i--) {
+            body.removeAllViews();
+            card = null;
+            grouped = true;
+            safeFill(navIds.get(i));
+            ArrayList<View> f = new ArrayList<>();
+            body.addFocusables(f, View.FOCUS_DOWN);
+            if (f.isEmpty()) {
+                nav.removeView(navRows.get(i));
+                navRows.remove(i);
+                navIds.remove(i);
+            }
+        }
+        // a heading with no pages under it
+        for (int i = nav.getChildCount() - 1; i >= 0; i--) {
+            View v = nav.getChildAt(i);
+            if (navRows.contains(v)) continue;
+            View next = i + 1 < nav.getChildCount() ? nav.getChildAt(i + 1) : null;
+            if (next == null || !navRows.contains(next)) nav.removeView(v);
+        }
+        body.removeAllViews();
+        shown = was;
     }
 
     String shown() {
