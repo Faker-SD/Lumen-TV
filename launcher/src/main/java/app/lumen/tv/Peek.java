@@ -99,10 +99,21 @@ final class Peek {
     void focus(M3u.Channel ch) {
         show(ch);
         box.removeCallbacks(start);
+        // the preview starts on OK only (moving down the list changed channel after channel)
+        if (ch != on) stop();
+    }
+
+    /** OK on a channel not previewing: its preview, muted (OK again: full screen). */
+    void preview(M3u.Channel ch) {
+        show(ch);
         if (ch == on) return;
-        stop();
         pending = ch;
-        if (ch != null) box.postDelayed(start, 1_300);
+        startNow();
+    }
+
+    /** Whether {@code ch} is the one previewing. */
+    boolean previewing(M3u.Channel ch) {
+        return ch != null && ch == on && pv != null;
     }
 
     /** Leaving the channels: no preview. */
@@ -120,6 +131,7 @@ final class Peek {
             stop();
             return false;
         }
+        if (PlayVideo.preview == pv) PlayVideo.preview = null;
         PlayVideo.handOff = pv;
         PlayVideo.handOffUrl = url;
         pv = null;
@@ -130,7 +142,7 @@ final class Peek {
 
     private void startNow() {
         final M3u.Channel ch = pending;
-        if (ch == null || !view.isAttachedToWindow() || !view.isShown() || hub.isDestroyed()) return;
+        if (ch == null || !view.isAttachedToWindow() || hub.isDestroyed()) return;
         stop();
         on = ch;
         spin.setVisibility(View.VISIBLE);
@@ -145,6 +157,7 @@ final class Peek {
             pv = p;
             p.setVideoTextureView(tex);
             p.setVolume(0f);
+            PlayVideo.preview = p;
             p.addListener(new androidx.media3.common.Player.Listener() {
                 @Override
                 public void onPlaybackStateChanged(int s) {
@@ -176,6 +189,7 @@ final class Peek {
     }
 
     private void stop() {
+        if (PlayVideo.preview == pv) PlayVideo.preview = null;
         androidx.media3.exoplayer.ExoPlayer p = pv;
         pv = null;
         on = null;
@@ -194,7 +208,7 @@ final class Peek {
         later.removeAllViews();
         if (ch == null) {
             name.setText("");
-            now.setText(R.string.peek_pick);
+            now.setText(R.string.peek_pick_ok);
             when.setText("");
             bar.setVisibility(View.GONE);
             next.setVisibility(View.GONE);

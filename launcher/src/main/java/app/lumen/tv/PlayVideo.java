@@ -422,6 +422,21 @@ public class PlayVideo extends Activity {
         }.setEnableDecoderFallback(true);
     }
 
+    /** The muted preview playing now (a game's page, Live TV's panel), for Volume up to unmute. */
+    static volatile ExoPlayer preview;
+
+    /** Volume up over a muted preview: its sound on. True when there was one. */
+    static boolean unmutePreview() {
+        ExoPlayer p = preview;
+        if (p == null) return false;
+        try {
+            p.setVolume(1f);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        return true;
+    }
+
     /** A player handed over by the game page, playing {@link #handOffUrl}; taken (or let go) by the next player screen. */
     static ExoPlayer handOff;
     private static final long LIVE_START_MS = 9_000;

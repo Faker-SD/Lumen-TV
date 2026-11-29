@@ -1677,4 +1677,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_checking_events">revisando canales de evento ahora…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="peek_pick_ok">OK en un canal lo ve aquí; OK otra vez: pantalla completa. Subir volumen: sonido</string>
 </resources>

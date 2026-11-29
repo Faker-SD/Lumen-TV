@@ -1053,8 +1053,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             return;
         }
         if (!hasWindowFocus()) {
-            // back from an app with Home: keep your place on the tile you left from
+            // back from an app with Home: the first tab, the remote on the tabs (owner, 2026-11-28)
             if (ccOpen) closeCc(false);
+            handler.postDelayed(this::homeToFirstTab, 200);
             return;
         }
         if (editing) stopEdit();
@@ -1063,7 +1064,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         closeOverlays();
         if (settings.isOpen()) closeSettings();
         if (ccOpen) closeCc(true);
-        else focusGrid(0);
+        homeToFirstTab();
         wake();
     }
 
@@ -3327,6 +3328,18 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private void tabsVisible(int v) {
         homeTabs.setVisibility(v);
         if (tabCog != null) tabCog.setVisibility(v);
+    }
+
+    /** Home: the first of home's tabs opened, and the remote left on the tabs to move along them. */
+    private void homeToFirstTab() {
+        if (isFinishing() || homeTabs == null || homeTabIds.isEmpty()) return;
+        if (panel != null) panel.dropPages();
+        String first = homeTabIds.get(0);
+        if (!first.equals(homeTab) || !HomeFeeds.isTab(first) && panelShown()) openTabById(first);
+        handler.postDelayed(() -> {
+            View t = homeTabs.tab(0);
+            if (t != null) t.requestFocus();
+        }, 150);
     }
 
     /** One of home's tabs by its id (Movies, Sports, Live TV, All apps), as if picked. */
@@ -5622,6 +5635,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         keyAt = SystemClock.uptimeMillis();
         lastKeyAt = keyAt;
         backdrop.keyed(keyAt);
+        // Volume up over a muted preview (a game's, Live TV's): its sound on; the TV's volume as ever
+        if (e.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP && e.getAction() == KeyEvent.ACTION_DOWN) PlayVideo.unmutePreview();
         // Settings' cog, at the end of the tabs: Left back to the last tab, Down as from a tab, OK opens Settings
         if (tabCog != null && getCurrentFocus() == tabCog) {
             int c = e.getKeyCode();

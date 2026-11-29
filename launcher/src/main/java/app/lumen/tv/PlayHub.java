@@ -1051,9 +1051,8 @@ final class PlayHub extends android.content.ContextWrapper {
         final int rest = main ? acc : 0x40FFFFFF;
         b.setBackground(pill(rest, 26));
         b.setOnFocusChangeListener((v, has) -> {
-            GradientDrawable g = pill(has ? (main ? acc : 0x66FFFFFF) : rest, 26);
-            if (has) g.setStroke(Ui.dp(3), Ui.RING_TOP);
-            b.setBackground(g);
+            // no frame: brighter, and a little bigger
+            b.setBackground(pill(has ? (main ? Ui.mix(acc, 0xFFFFFFFF, 0.18f) : 0x80FFFFFF) : rest, 26));
             v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
         });
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
@@ -1558,10 +1557,10 @@ final class PlayHub extends android.content.ContextWrapper {
         ring.setColor(Color.TRANSPARENT);
         ring.setStroke(Ui.dp(3), Ui.RING_TOP);
         card.setOnFocusChangeListener((v, has) -> {
-            frame.setForeground(has ? ring : null);
+            // no frame (owner, 2026-11-28): the poster in focus grows and comes forward
             name.setTextColor(INK);
-            v.setTranslationZ(has ? Ui.dpf(6) : 0f);
-            v.animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).setDuration(140).start();
+            v.setTranslationZ(has ? Ui.dpf(8) : 0f);
+            v.animate().scaleX(has ? 1.11f : 1f).scaleY(has ? 1.11f : 1f).setDuration(140).start();
         });
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
         l.rightMargin = Ui.dp(6);

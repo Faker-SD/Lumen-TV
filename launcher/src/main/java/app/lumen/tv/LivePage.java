@@ -318,6 +318,11 @@ final class LivePage {
             }
         });
         grid.setOnItemClickListener((p, v, i, id) -> {
+            // OK: first its preview at the right; OK on the one previewing: full screen
+            if (i >= 0 && i < shown.size() && !peek.previewing(shown.get(i)) && Prefs.of(hub).getBoolean(PREVIEW_FIRST, true)) {
+                peek.preview(shown.get(i));
+                return;
+            }
             List<PlayVideo.Item> items = PlayHub.channelItems(hub.getApplicationContext(), shown);
             // the channel previewing: the full screen takes its player (one connection, not two)
             if (i >= 0 && i < shown.size() && Prefs.of(hub).getString(PlayHub.PLAYER, "internal").equals("internal")) peek.handTo(shown.get(i), items.get(i).url);
@@ -963,6 +968,8 @@ final class LivePage {
     static final String VIEW = "live_view";
     private boolean listMode;
     private Peek peek;
+    /** OK previews at the right first (on), or goes straight to full screen. */
+    static final String PREVIEW_FIRST = "live_preview_first";
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener viewChanged = new android.content.SharedPreferences.OnSharedPreferenceChangeListener() {
         @Override
         public void onSharedPreferenceChanged(android.content.SharedPreferences p, String key) {

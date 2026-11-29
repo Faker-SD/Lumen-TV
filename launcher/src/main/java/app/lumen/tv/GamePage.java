@@ -505,6 +505,7 @@ final class GamePage {
                     .build();
             pv = p;
             p.setVideoTextureView(tex);
+            PlayVideo.preview = p;
             p.setVolume(Prefs.of(hub).getBoolean(SOUND, false) ? 1f : 0f);
             p.addListener(new androidx.media3.common.Player.Listener() {
                 @Override
@@ -631,6 +632,7 @@ final class GamePage {
     private View blank;
 
     private void stopPreview() {
+        if (PlayVideo.preview == pv) PlayVideo.preview = null;
         previewing = null;
         if (blank != null) blank.setVisibility(View.VISIBLE);
         androidx.media3.exoplayer.ExoPlayer p = pv;

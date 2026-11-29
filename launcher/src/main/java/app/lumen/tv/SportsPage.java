@@ -1100,8 +1100,8 @@ final class SportsPage {
         final View.OnFocusChangeListener before = card.getOnFocusChangeListener();
         card.setOnFocusChangeListener((v, has) -> {
             if (before != null) before.onFocusChange(v, has);
-            w.setForeground(has ? ring : null);
-            w.animate().scaleX(has ? grow : 1f).scaleY(has ? grow : 1f).setDuration(160).start();
+            // no frame (owner, 2026-11-28): the card in focus just grows a little, and comes forward
+            w.animate().scaleX(has ? grow + 0.04f : 1f).scaleY(has ? grow + 0.04f : 1f).translationZ(has ? Ui.dpf(8) : 0).setDuration(160).start();
         });
         return w;
     }
