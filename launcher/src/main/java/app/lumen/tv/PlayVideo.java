@@ -72,6 +72,8 @@ public class PlayVideo extends Activity {
         final boolean live;
         /** A film's source as its add-on gave it: the add-on, its name ("1080P ⚡ Remux"), its description. */
         String addon = "", name = "", desc = "";
+        /** A live channel's language ("en", "es"…; "" not known), for the player's Language button. */
+        String lang = "";
 
         Item(String title, String url, String logo, String kicker, boolean live, Map<String, String> headers) {
             this.title = title;
@@ -172,6 +174,8 @@ public class PlayVideo extends Activity {
     FrameLayout root;
     private SurfaceView surface;
     private LinearLayout bar;
+    /** The bottom's dark band (a film's controls, a channel's name): off behind a live channel's buttons. */
+    private android.graphics.drawable.Drawable panelBg;
     private TextView kicker, title, status;
     private ImageView logo;
     Posters art;
@@ -325,7 +329,8 @@ public class PlayVideo extends Activity {
         LinearLayout full = new LinearLayout(this);
         full.setOrientation(LinearLayout.VERTICAL);
         full.setPadding(Ui.dp(28), Ui.dp(50), Ui.dp(28), Ui.dp(20));
-        full.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xE6000000, 0x99000000, 0x00000000}));
+        panelBg = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xE6000000, 0x99000000, 0x00000000});
+        full.setBackground(panelBg);
         bar.setPadding(0, 0, 0, 0);
         bar.setBackground(null);
         full.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -761,28 +766,36 @@ public class PlayVideo extends Activity {
         button(R.drawable.mi_pause, this::togglePause);
         playIcon = (ImageView) buttons.getChildAt(0);
         paintPlay();
-        button(R.drawable.mi_replay_5, () -> shiftBy(-5_000));
-        button(R.drawable.mi_forward_5, () -> shiftBy(5_000));
+        // Restart: the channel opened again, as it is now (owner, 2026-11-29: no 5 s back or ahead)
+        button(R.drawable.mi_refresh, () -> {
+            pendingShift = 0;
+            open(false);
+        });
         // a game's channels in more than one language: the one wanted, straight to its first channel
         final List<String> langs = new ArrayList<>();
-        for (Item q : queue) {
-            String l = GamePage.languageOf(q.title, q.kicker);
+        // a game's few ways to watch (a whole country's list would build every channel to ask)
+        if (queue.size() <= 150) for (Item q : queue) {
+            String l = q.lang;
             if (!l.isEmpty() && !langs.contains(l)) langs.add(l);
         }
         if (langs.size() > 1) button(R.drawable.mi_language, () -> chooseLanguage(langs));
-        // smaller than a film's: only these few, low on the screen
+        // small, plain white over the picture: no coloured circle, no band behind them (owner, 2026-11-29)
         for (int i = 0; i < buttons.getChildCount(); i++) {
-            View b = buttons.getChildAt(i);
+            final ImageView b = (ImageView) buttons.getChildAt(i);
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
-            lp.width = lp.height = Ui.dp(i == 0 ? 38 : 34);
-            lp.rightMargin = Ui.dp(6);
-            int pad = Ui.dp(i == 0 ? 8 : 7);
+            lp.width = lp.height = Ui.dp(30);
+            lp.rightMargin = Ui.dp(4);
+            int pad = Ui.dp(6);
             b.setPadding(pad, pad, pad, pad);
             b.setLayoutParams(lp);
+            b.setBackground(null);
+            b.setColorFilter(0xFFFFFFFF);
+            b.setElevation(Ui.dpf(2));
+            b.setOnFocusChangeListener((v, has) -> b.setBackground(has ? circle(0x59FFFFFF, 0) : null));
         }
-        livePill = Ui.text(this, 13, Ui.bold, 0xFFFFFFFF);
+        livePill = Ui.text(this, 11, Ui.bold, 0xFFFFFFFF);
         livePill.setGravity(Gravity.CENTER);
-        livePill.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+        livePill.setPadding(Ui.dp(10), Ui.dp(5), Ui.dp(10), Ui.dp(5));
         livePill.setFocusable(ctlOpen);
         livePill.setClickable(true);
         livePill.setOnClickListener(v -> {
@@ -799,20 +812,20 @@ public class PlayVideo extends Activity {
     /** Language: the game's channels in the one chosen, the first of them tuned. */
     private void chooseLanguage(final List<String> langs) {
         List<String[]> rows = new ArrayList<>();
-        String now = GamePage.languageOf(item().title, item().kicker);
+        String now = item().lang;
         int chosen = Math.max(0, langs.indexOf(now));
         for (String l : langs) {
             int n = 0;
-            for (Item q : queue) if (l.equals(GamePage.languageOf(q.title, q.kicker))) n++;
+            for (Item q : queue) if (l.equals(q.lang)) n++;
             rows.add(new String[]{PlayerSubs.name(this, l), getString(R.string.live_n_channels, n)});
         }
         panels.pick("lang", getString(R.string.live_language), rows, chosen, i -> {
             String want = langs.get(i);
             Prefs.of(this).edit().putString(GamePage.FEED_LANG, want).apply();
-            if (want.equals(GamePage.languageOf(item().title, item().kicker))) return;
+            if (want.equals(item().lang)) return;
             for (int k = 1; k <= queue.size(); k++) {
                 int j = (at + k) % queue.size();
-                if (want.equals(GamePage.languageOf(queue.get(j).title, queue.get(j).kicker))) {
+                if (want.equals(queue.get(j).lang)) {
                     step(j - at);
                     return;
                 }
@@ -1037,7 +1050,10 @@ public class PlayVideo extends Activity {
     private void openControls() {
         ctlOpen = true;
         // a live channel: only the buttons while they're up (owner, 2026-11-29)
-        if (item().live) bar.setVisibility(View.GONE);
+        if (item().live) {
+            bar.setVisibility(View.GONE);
+            panel.setBackground(null);
+        }
         for (int i = 0; i < buttons.getChildCount(); i++) buttons.getChildAt(i).setFocusable(true);
         if (buttons.getChildCount() > 0) buttons.getChildAt(0).requestFocus();
     }
@@ -1045,6 +1061,7 @@ public class PlayVideo extends Activity {
     private void hideControls() {
         ctlOpen = false;
         bar.setVisibility(View.VISIBLE);
+        if (panelBg != null) panel.setBackground(panelBg);
         for (int i = 0; i < buttons.getChildCount(); i++) buttons.getChildAt(i).setFocusable(false);
         main.removeCallbacks(hideBar);
         main.postDelayed(hideBar, 600);

@@ -44,6 +44,7 @@ final class GamePage {
     /** Settings: the language chosen last ("" every language). */
     static final String FEED_LANG = "feed_lang";
     private LinearLayout removedBox;
+    private List<Sports.Feed> lastGone = new ArrayList<>();
     private LinearLayout others;
     private final TextView note;
 
@@ -378,6 +379,7 @@ final class GamePage {
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
                 show(feeds, true);
+                lastGone = gone;
                 showRemoved(gone);
                 // the guide not in memory yet: read in the background for next time (the feeds show now)
                 if (!guided) hub.net.execute(() -> {
@@ -735,6 +737,9 @@ final class GamePage {
                     }
                     int w = w0 - 2;
                     Sports.block(hub, w == 0 ? g.league : null, f);
+                    // straight into Removed, so it's plain where it went
+                    if (!lastGone.contains(f)) lastGone.add(f);
+                    showRemoved(lastGone);
                     if (ch == previewing) stopPreview();
                     View next = null;
                     int at = list.indexOfChild(card);

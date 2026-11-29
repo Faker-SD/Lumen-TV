@@ -1961,7 +1961,10 @@ final class PlayHub extends android.content.ContextWrapper {
                 Guide.Show[] on = Guide.now(ch);
                 String kicker = on == null ? ch.group : on[1] == null ? on[0].title
                         : c.getString(R.string.play_now_next, on[0].title, on[1].title);
-                return new PlayVideo.Item(Countries.shown(c, ch.name), M3u.resolve(lists, ch.url), ch.logo, kicker, true, ch.headers);
+                PlayVideo.Item it = new PlayVideo.Item(Countries.shown(c, ch.name), M3u.resolve(lists, ch.url), ch.logo, kicker, true, ch.headers);
+                // its language, from its full name and group (the shown name has lost its country)
+                it.lang = GamePage.languageOf(ch.name, ch.group);
+                return it;
             }
 
             @Override
