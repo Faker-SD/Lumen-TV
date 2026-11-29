@@ -52,7 +52,8 @@ jobs:
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           # 1.2.3 -> 10203: always rising when the version does
           IFS=. read -r A B C <<< "$NAME"
-          echo "code=$(( ${A:-0} * 10000 + ${B:-0} * 100 + ${C:-0} ))" >> "$GITHUB_OUTPUT"
+          # 10#: "08" and "09" read as tens, not as octal
+          echo "code=$(( 10#${A:-0} * 10000 + 10#${B:-0} * 100 + 10#${C:-0} ))" >> "$GITHUB_OUTPUT"
       - name: Keystore
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
