@@ -1629,4 +1629,9 @@
     <string name="ct_silent">no answer</string>
     <string name="ct_won">Found: %1$s as %2$s. Lumen now asks for every channel this way.</string>
     <string name="ct_none">No way worked. Send me this screen: the codes above say what the server wants.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ua_title">Player name (User-Agent)</string>
+    <string name="ua_auto">Automatic</string>
+    <string name="ua_body">The name Lumen gives your server when asking for a channel. Leave it on Automatic, or type the one your provider tells you, or the one of the app that works for you.</string>
 </resources>

@@ -48,10 +48,11 @@ final class ChannelTest {
                     for (String x : formats) for (int i = 0; i < f.length(); i++) if (x.equalsIgnoreCase(f.optString(i))) keep.add(x);
                     if (!keep.isEmpty()) formats = keep.toArray(new String[0]);
                 }
+                // all in use: said, and tried anyway: many servers let the same player (same name, same
+                // place) take its own place over, and count any other as one more
                 try {
                     if (Integer.parseInt(act) >= Integer.parseInt(max) && Integer.parseInt(max) > 0) {
-                        r.append("\n").append(c.getString(R.string.ct_all_in_use, act, max));
-                        return r.toString();
+                        r.append("\n").append(c.getString(R.string.ct_all_in_use, act, max)).append("\n");
                     }
                 } catch (NumberFormatException ignored) {
                 }
@@ -71,10 +72,17 @@ final class ChannelTest {
         r.append("\n").append(c.getString(R.string.ct_trying, Countries.shown(c, ch.name))).append("\n");
         String wonExt = null;
         int wonAgent = -1;
-        for (int a = 0; a < PlayVideo.LIVE_AGENTS.length && wonExt == null; a++) {
+        String own = Prefs.of(c).getString(PlayVideo.OWN_AGENT, "").trim();
+        String[] agents = PlayVideo.LIVE_AGENTS;
+        if (!own.isEmpty()) {
+            agents = new String[PlayVideo.LIVE_AGENTS.length + 1];
+            agents[0] = own;
+            System.arraycopy(PlayVideo.LIVE_AGENTS, 0, agents, 1, PlayVideo.LIVE_AGENTS.length);
+        }
+        for (int a = 0; a < agents.length && wonExt == null; a++) {
             for (String ext : formats) {
                 String url = base.replaceFirst("\\.(ts|m3u8)$", "." + ext);
-                String agent = PlayVideo.LIVE_AGENTS[a];
+                String agent = agents[a];
                 String said = ask(c, url, agent);
                 r.append("·  .").append(ext).append("  ").append(agent.split("/")[0]).append("  →  ").append(said).append("\n");
                 if (said.equals(c.getString(R.string.ct_ok))) {
@@ -90,10 +98,18 @@ final class ChannelTest {
             }
         }
         if (wonExt != null) {
-            Prefs.of(c).edit().putString(PlayVideo.LIVE_EXT, wonExt).putInt(PlayVideo.AGENT_KEY, wonAgent).putBoolean("live_way_ok", true).apply();
-            PlayVideo.liveAgent = wonAgent;
-            r.append("\n").append(c.getString(R.string.ct_won, "." + wonExt, PlayVideo.LIVE_AGENTS[wonAgent].split("/")[0]));
-            Trouble.note("PLAY", "channel test: ." + wonExt + " as " + PlayVideo.LIVE_AGENTS[wonAgent].split("/")[0]);
+            boolean ownWon = !own.isEmpty() && wonAgent == 0;
+            int idx = own.isEmpty() ? wonAgent : Math.max(0, wonAgent - 1);
+            android.content.SharedPreferences.Editor ed = Prefs.of(c).edit().putString(PlayVideo.LIVE_EXT, wonExt).putBoolean("live_way_ok", true);
+            if (!ownWon) {
+                // a name of Lumen's own worked: that one, and the typed one put aside
+                ed.putInt(PlayVideo.AGENT_KEY, idx).remove(PlayVideo.OWN_AGENT);
+                PlayVideo.liveAgent = idx;
+            }
+            ed.apply();
+            String name = agents[wonAgent].split("/")[0];
+            r.append("\n").append(c.getString(R.string.ct_won, "." + wonExt, name));
+            Trouble.note("PLAY", "channel test: ." + wonExt + " as " + (ownWon ? "the typed name" : name));
         } else {
             r.append("\n").append(c.getString(R.string.ct_none));
             Trouble.note("PLAY", "channel test: no way answered");

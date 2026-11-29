@@ -1629,4 +1629,9 @@
     <string name="ct_silent">keine Antwort</string>
     <string name="ct_won">Gefunden: %1$s als %2$s. Lumen fragt jetzt so an.</string>
     <string name="ct_none">Nichts ging. Schick diesen Bildschirm: die Codes zeigen, was der Server will.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ua_title">Player-Name (User-Agent)</string>
+    <string name="ua_auto">Automatisch</string>
+    <string name="ua_body">Der Name, den Lumen dem Server nennt. Automatisch lassen oder den vom Anbieter eintragen.</string>
 </resources>

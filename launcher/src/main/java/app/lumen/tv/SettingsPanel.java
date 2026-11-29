@@ -897,6 +897,27 @@ final class SettingsPanel {
                     }
                 }, "guides").start();
             });
+            // the player's name Lumen gives the server, as another app that works gives it
+            final String own = Prefs.of(act).getString(PlayVideo.OWN_AGENT, "").trim();
+            add(act.getString(R.string.ua_title), own.isEmpty() ? act.getString(R.string.ua_auto) : own, "ua", () -> {
+                final android.widget.EditText in = new android.widget.EditText(act);
+                in.setSingleLine(true);
+                in.setText(own);
+                in.setHint("VLC/3.0.20 LibVLC/3.0.20");
+                new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                        .setTitle(R.string.ua_title).setMessage(R.string.ua_body).setView(in)
+                        .setPositiveButton(android.R.string.ok, (d, w) -> {
+                            Prefs.of(act).edit().putString(PlayVideo.OWN_AGENT, in.getText().toString().trim()).apply();
+                            build();
+                            focusTag("ua");
+                        })
+                        .setNeutralButton(R.string.ua_auto, (d, w) -> {
+                            Prefs.of(act).edit().remove(PlayVideo.OWN_AGENT).apply();
+                            build();
+                            focusTag("ua");
+                        })
+                        .setNegativeButton(R.string.play_cancel, null).show();
+            });
             // what the server accepts: the account's answer, then one channel asked each way
             add(act.getString(R.string.ct_title), act.getString(R.string.ct_sub), "ctest", () -> {
                 host.hud(R.drawable.ic_info, act.getString(R.string.ct_going));

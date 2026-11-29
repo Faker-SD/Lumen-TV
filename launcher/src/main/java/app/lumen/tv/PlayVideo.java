@@ -366,7 +366,12 @@ public class PlayVideo extends Activity {
         Trouble.note("PLAY", "live channels: asking as " + LIVE_AGENTS[liveAgent].split("/")[0]);
     }
 
+    /** The player's name the owner typed (Settings → Live TV), used for every channel when set. */
+    static final String OWN_AGENT = "live_agent_own";
+
     static String liveAgent(Context c) {
+        String own = Prefs.of(c).getString(OWN_AGENT, "").trim();
+        if (!own.isEmpty()) return own;
         loadAgent(c);
         return LIVE_AGENTS[liveAgent % LIVE_AGENTS.length];
     }

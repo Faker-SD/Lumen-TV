@@ -1629,4 +1629,9 @@
     <string name="ct_silent">no contestó</string>
     <string name="ct_won">Encontrado: %1$s como %2$s. Lumen ya pide todos los canales así.</string>
     <string name="ct_none">Ninguna forma funcionó. Mándame esta pantalla: los códigos de arriba dicen qué quiere el servidor.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ua_title">Nombre del reproductor (User-Agent)</string>
+    <string name="ua_auto">Automático</string>
+    <string name="ua_body">El nombre que Lumen le da a tu servidor al pedir un canal. Déjalo en Automático, o escribe el que te diga tu proveedor, o el de la app que sí te funciona.</string>
 </resources>
