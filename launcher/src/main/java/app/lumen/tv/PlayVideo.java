@@ -483,6 +483,14 @@ public class PlayVideo extends Activity {
                 // the reason in plain words, kept for the screen (Vesper's: too many connections, refused…)
                 lastWhy = Why.words(PlayVideo.this, e);
                 refusedCode = Why.code(e);
+                // the TV can't decode or read this one (an 8K / RAW version, a format it lacks): asking
+                // again won't help; the next of the game's options instead, as CH+ would
+                if (item().live && !started && e.errorCode >= 3000 && e.errorCode < 5000 && options && queue.size() > 1 && skipped < queue.size() - 1) {
+                    skipped++;
+                    lastWhy = getString(R.string.play_cant_decode);
+                    step(1);
+                    return;
+                }
                 // never started: the next way to ask (the other ending, another player's name)
                 if (item().live && !started && extFlips < LIVE_WAYS - 1 && wayWorth(PlayVideo.this, e)) {
                     extFlips++;
@@ -593,6 +601,9 @@ public class PlayVideo extends Activity {
             if (!isFinishing()) open(false);
         }, Math.min(10, 3 * tries) * 1000L);
     }
+
+    /** Options skipped by themselves for the TV not playing them. */
+    private int skipped;
 
     /** The server's code at the last failure (0: none). */
     private int refusedCode;

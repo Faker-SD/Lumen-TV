@@ -1651,4 +1651,7 @@
     <string name="pin_added">%1$s erscheint bei %2$s-Spielen</string>
     <string name="pin_remove_all">Aus Sport entfernen</string>
     <string name="pin_removed">Entfernt</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_cant_decode">Dieser TV spielt die Version nicht: nächste…</string>
 </resources>

@@ -36,6 +36,43 @@ final class Pins {
         prefs(c).edit().remove(channelUrl).apply();
     }
 
+    /** Hold OK on a channel anywhere (search too): a sport, then a competition or the whole sport; or taken off. */
+    static void menu(final android.app.Activity a, final M3u.Channel c) {
+        final java.util.List<String> sports = new java.util.ArrayList<>();
+        for (Sports.League l : Sports.LEAGUES) if (!sports.contains(l.sport)) sports.add(l.sport);
+        final java.util.List<String> labels = new java.util.ArrayList<>();
+        for (String sp : sports) labels.add(SportsPage.nameOf(a, sp));
+        final boolean has = !of(a, c.url).isEmpty();
+        if (has) labels.add(a.getString(R.string.pin_remove_all));
+        new android.app.AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(a.getString(R.string.pin_add) + "  ·  " + Countries.shown(a, c.name))
+                .setItems(labels.toArray(new String[0]), (d, w) -> {
+                    if (w >= sports.size()) {
+                        clear(a, c.url);
+                        android.widget.Toast.makeText(a, R.string.pin_removed, android.widget.Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    final String sp = sports.get(w);
+                    final java.util.List<String> l2 = new java.util.ArrayList<>();
+                    final java.util.List<String> tags = new java.util.ArrayList<>();
+                    l2.add(a.getString(R.string.pin_whole_sport, SportsPage.nameOf(a, sp)));
+                    tags.add(SPORT + sp);
+                    for (Sports.League lg : Sports.LEAGUES) {
+                        if (!lg.sport.equals(sp)) continue;
+                        l2.add(lg.name);
+                        tags.add(LEAGUE + lg.name);
+                    }
+                    new android.app.AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(SportsPage.nameOf(a, sp))
+                            .setItems(l2.toArray(new String[0]), (d2, w2) -> {
+                                add(a, c.url, tags.get(w2));
+                                android.widget.Toast.makeText(a, a.getString(R.string.pin_added, Countries.shown(a, c.name), l2.get(w2)), android.widget.Toast.LENGTH_LONG).show();
+                            })
+                            .show();
+                })
+                .show();
+    }
+
     /** Every pinned channel and its tags. */
     @SuppressWarnings("unchecked")
     static Map<String, Set<String>> all(Context c) {

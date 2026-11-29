@@ -1621,8 +1621,14 @@ final class PlayHub extends android.content.ContextWrapper {
                     for (int i = 0; i < chans.size(); i++) {
                         final int at = i;
                         M3u.Channel c = chans.get(i);
-                        results.addView(listRow(Countries.shown(app, c.name), Countries.label(c.group), c.logo,
-                                () -> play(act, channelItems(app, chans), at)));
+                        View row = listRow(Countries.shown(app, c.name), Countries.label(c.group), c.logo,
+                                () -> play(act, channelItems(app, chans), at));
+                        // hold OK: give it a sport or a competition, as in Live TV
+                        row.setOnLongClickListener(v -> {
+                            Pins.menu(act, c);
+                            return true;
+                        });
+                        results.addView(row);
                     }
                     for (final Sports.Game g : games) {
                         String when = g.live() ? "● " + g.clock : g.state.equals("post") ? g.awayScore + " – " + g.homeScore + "  ·  " + g.clock

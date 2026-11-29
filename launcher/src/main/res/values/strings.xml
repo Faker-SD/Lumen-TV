@@ -1651,4 +1651,7 @@
     <string name="pin_added">%1$s will be offered for %2$s games</string>
     <string name="pin_remove_all">Remove from sports</string>
     <string name="pin_removed">Removed from sports</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_cant_decode">This TV can\'t play that version: trying the next one…</string>
 </resources>

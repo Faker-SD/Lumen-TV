@@ -704,8 +704,10 @@ final class Sports {
             String qual = q.toString();
             if (!f.versions.containsKey(qual)) f.versions.put(qual, c);
         }
-        // each feed's versions best first: RAW, 8K, 4K, UHD, FHD, HD, SD, then the rest
-        final List<String> order = java.util.Arrays.asList("RAW", "8K", "4K", "UHD", "FHD", "HD", "SD");
+        // each feed's versions in the order a TV plays them surely: FHD, HD, then the plain one, then
+        // 4K / UHD, and 8K and RAW last (a TV's decoder turns many of those down: the first a game
+        // page offered was an 8K one, and nothing played, while the HD one in Live TV did)
+        final List<String> order = java.util.Arrays.asList("FHD", "HD", "", "SD", "UHD", "4K", "8K", "RAW");
         for (Feed f : by.values()) {
             List<Map.Entry<String, M3u.Channel>> v = new ArrayList<>(f.versions.entrySet());
             Collections.sort(v, (x, y) -> {
