@@ -615,8 +615,13 @@ final class Sports {
             String full = nm[0], cw = nm[1];
             int s = 0;
             boolean h = any(full, home), a = any(full, away);
+            // an event channel named for a match ("Stan Sport 05: Chelsea v Spurs"): this game's only
+            // (owner, 2026-11-29); one named for a team ("EPL: Arsenal"): only a team playing
+            boolean listing = MATCHUP.matcher(c.name).find();
+            if (listing && !(h && a) && !pins.containsKey(c.url)) continue;
             if (h && a) s += 10;
-            else if ((h || a) && (leagueIn(full, league) || leagueIn(nm[2], league))) s += 6;
+            else if ((h || a) && (leagueIn(full, league) || leagueIn(nm[2], league)
+                    || "Premier League".equals(g.league) && (" " + full + " ").contains(" epl "))) s += 6;
             // (a league in the channel's name alone isn't enough: a row of "Liga Argentina" channels
             // came up, none showing this game; the guide has to say so)
             boolean onNet = false;
@@ -655,7 +660,10 @@ final class Sports {
                     if (wrongKind(t, league)) continue;
                     boolean th = any(t, home), ta = any(t, away);
                     boolean tl = leagueIn(t, league);
-                    int x = th && ta ? 12 : (th || ta) && (tl || onNet || sporty(cw)) ? 7 : tl && onNet ? 6 : tl ? 4 : 0;
+                    // the guide naming another match: not this game's channel
+                    if (MATCHUP.matcher(title).find() && !(th && ta)) continue;
+                    // the league alone in the guide (another of its games, its show) no longer counts
+                    int x = th && ta ? 12 : (th || ta) && (tl || onNet || sporty(cw)) ? 7 : tl && onNet ? 6 : 0;
                     if (x > best) best = x;
                 }
                 s += best;
@@ -665,14 +673,26 @@ final class Sports {
         // the usual networks above all but the owner's pins, strictly by country order; twelve at most
         List<Map.Entry<M3u.Channel, Integer>> u = new ArrayList<>(usualRank.entrySet());
         Collections.sort(u, (x, y) -> x.getValue() - y.getValue());
+        // a few of each country's (the home country's Sky Sports in FHD, HD, SD… filled every place,
+        // and Mexico's and Spain's never showed: owner, 2026-11-29)
+        Map<Integer, Integer> perTier = new HashMap<>();
+        int taken = 0;
         for (int i = 0; i < u.size(); i++) {
             M3u.Channel c = u.get(i).getKey();
+            int tier = u.get(i).getValue();
+            int n = perTier.containsKey(tier) ? perTier.get(tier) : 0;
             Integer had = score.get(c);
-            if (i < USUAL_MAX) score.put(c, (had == null ? 0 : Math.min(had, 60)) + 1000 - 100 * u.get(i).getValue());
-            else if (had != null && had <= 0) score.remove(c);
+            if (n < USUAL_PER_COUNTRY && taken < USUAL_MAX) {
+                perTier.put(tier, n + 1);
+                taken++;
+                score.put(c, (had == null ? 0 : Math.min(had, 60)) + 1000 - 100 * tier);
+            } else if (had != null && had <= 0) score.remove(c);
         }
         return score;
     }
+
+    /** "Arsenal vs Man City", "Chelsea v Spurs", "Flamengo x Palmeiras", "Lakers @ Celtics": a match named. */
+    private static final java.util.regex.Pattern MATCHUP = java.util.regex.Pattern.compile("(?i)(\\bvs\\.?(\\s|$)|\\sv\\.?\\s|\\s@\\s|\\s[x]\\s)");
 
     /** How many channels a game is offered on at most. 10 points: its own channel; 6: a team and the league; 5 / 3: a network. */
     private static final int MAX_FOUND = 40;
@@ -762,7 +782,7 @@ final class Sports {
         return base + "|" + (k != null ? k.code : "");
     }
     /** At most this many "usually shown there" channels a game. */
-    private static final int USUAL_MAX = 12;
+    private static final int USUAL_MAX = 36, USUAL_PER_COUNTRY = 9;
 
     static List<Feed> feeds(Game g, List<M3u.Channel> all) {
         return feeds(g, all, null);

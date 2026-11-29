@@ -425,7 +425,8 @@ final class GamePage {
         if (n.contains(" french ") || n.contains(" francais ")) return "fr";
         switch (f.country) {
             case "US": case "GB": case "UK": case "CA": case "AU": case "IE": case "NZ": case "ZA": return "en";
-            case "MX": case "ES": case "AR": case "CO": case "CL": case "PE": case "VE": case "EC": case "UY": case "PY": case "BO":
+            case "AR": return "ar";
+            case "MX": case "ES": case "CO": case "CL": case "PE": case "VE": case "EC": case "UY": case "PY": case "BO":
             case "CR": case "GT": case "HN": case "SV": case "NI": case "PA": case "DO": case "PR": case "CU": case "LAT": return "es";
             case "BR": case "PT": return "pt";
             case "FR": case "BE": return "fr";
@@ -747,11 +748,15 @@ final class GamePage {
                         list.removeView(card);
                         if (list.getChildCount() > 0) next = list.getChildAt(Math.min(at, list.getChildCount() - 1));
                     }
-                    if (next != null) {
+                    // on the card that took its place, once the dialog has gone (it put focus back on the card
+                    // removed, and focus fell to the bottom of the page)
+                    final View then = next;
+                    list.postDelayed(() -> {
+                        if (then == null || !then.isAttachedToWindow()) return;
                         ArrayList<View> fs = new ArrayList<>();
-                        next.addFocusables(fs, View.FOCUS_DOWN);
+                        then.addFocusables(fs, View.FOCUS_DOWN);
                         if (!fs.isEmpty()) fs.get(0).requestFocus();
-                    }
+                    }, 120);
                     android.widget.Toast.makeText(hub, hub.getString(R.string.game_removed, name), android.widget.Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(R.string.play_cancel, null)

@@ -822,11 +822,10 @@ public class PlayVideo extends Activity {
         panels.pick("lang", getString(R.string.live_language), rows, chosen, i -> {
             String want = langs.get(i);
             Prefs.of(this).edit().putString(GamePage.FEED_LANG, want).apply();
-            if (want.equals(item().lang)) return;
-            for (int k = 1; k <= queue.size(); k++) {
-                int j = (at + k) % queue.size();
+            // the first of that language in the list (its best, as the game page ranks them)
+            for (int j = 0; j < queue.size(); j++) {
                 if (want.equals(queue.get(j).lang)) {
-                    step(j - at);
+                    if (j != at) step(j - at);
                     return;
                 }
             }
