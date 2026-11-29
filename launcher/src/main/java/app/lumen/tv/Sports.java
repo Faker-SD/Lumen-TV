@@ -365,6 +365,11 @@ final class Sports {
                 if (status == null) status = e.optJSONObject("status");
                 JSONObject type = status != null ? status.optJSONObject("type") : null;
                 g.state = type != null ? type.optString("state", "pre") : "pre";
+                // a game not begun has no score: blank, not "0 – 0" (read as a draw: owner, 2026-11-29)
+                if (g.state.equals("pre")) {
+                    g.homeScore = "";
+                    g.awayScore = "";
+                }
                 g.clock = type != null ? type.optString("shortDetail", "") : "";
                 g.startMs = time(c.optString("date", e.optString("date")));
                 Set<String> nets = new LinkedHashSet<>();
@@ -1257,6 +1262,48 @@ final class Sports {
             // last words shared by many clubs, or by channels ("Comedy Central", "Sky Cinema City")
             "central", "united", "city", "town", "county", "rovers", "wanderers", "albion", "athletic", "juniors", "junior",
             "sporting", "deportivo", "plate", "sports", "unidos", "ciudad", "rangers", "star", "stars", "fire", "galaxy", "union"));
+
+    /**
+     * A first, quick look (a moment, not the whole search): the channels whose name has a word of each
+     * team ("Dortmund vs Leverkusen @ 7:20 PM"), and the owner's pinned and moved ones; shown while
+     * the rest is worked out (finding took long: owner, 2026-11-29). Plain lower case, no reading
+     * of each name.
+     */
+    static List<M3u.Channel> quick(Game g, List<M3u.Channel> all) {
+        List<String> hw = rawWords(g.home), aw = rawWords(g.away);
+        java.util.Set<String> keep = new java.util.HashSet<>();
+        Map<String, java.util.Set<String>> p = pins;
+        if (p != null) for (Map.Entry<String, java.util.Set<String>> e : p.entrySet())
+            if (e.getValue().contains(Pins.LEAGUE + g.league) || e.getValue().contains(Pins.SPORT + g.sport)) keep.add(e.getKey());
+        List<String> moved = orders.get(g.league);
+        if (moved != null) keep.addAll(moved);
+        List<M3u.Channel> out = new ArrayList<>();
+        if (hw.isEmpty() && aw.isEmpty() && keep.isEmpty()) return out;
+        for (M3u.Channel c : all) {
+            if (keep.contains(c.url)) {
+                out.add(c);
+                continue;
+            }
+            if (hw.isEmpty() || aw.isEmpty()) continue;
+            String n = c.name.toLowerCase(Locale.ROOT);
+            if (anyIn(n, hw) && anyIn(n, aw)) out.add(c);
+            if (out.size() >= 2000) break;
+        }
+        return out;
+    }
+
+    private static boolean anyIn(String n, List<String> words) {
+        for (String w : words) if (n.contains(w)) return true;
+        return false;
+    }
+
+    /** A team's own words in lower case, four letters and more, none shared by many ("dortmund", "leverkusen"). */
+    private static List<String> rawWords(String team) {
+        List<String> out = new ArrayList<>();
+        String n = norm(team);
+        for (String w : n.split(" ")) if (w.length() >= 4 && !SHARED.contains(w) && !out.contains(w)) out.add(w);
+        return out;
+    }
 
     /** A team by its whole name and its known short names ("Manchester City", "Man City"), no word of it alone. */
     static List<String> fullKeys(String team) {

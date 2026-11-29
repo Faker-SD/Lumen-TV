@@ -400,6 +400,24 @@ final class GamePage {
             Sports.blocked = Sports.blocked(app);
             Sports.langOver(app);
             Sports.orders.put(g.league, Sports.order(app, g.league));
+            // a first few at once: the channels named for this game, and the owner's own; the rest after
+            boolean early = false;
+            try {
+                List<M3u.Channel> few = Sports.quick(g, all);
+                if (!few.isEmpty()) {
+                    final List<Sports.Feed> fast = Sports.feeds(g, few, null);
+                    if (!fast.isEmpty()) {
+                        early = true;
+                        hub.main.post(() -> {
+                            if (hub.isDestroyed() || !root.isAttachedToWindow() || moving != null) return;
+                            if (shownFeeds == null) show(fast, true);
+                        });
+                    }
+                }
+            } catch (RuntimeException e) {
+                Trouble.caught("feeds, quick look", e);
+            }
+            final boolean shownEarly = early;
             List<Sports.Feed> found;
             final List<Sports.Feed> gone = new ArrayList<>();
             try {
@@ -413,7 +431,8 @@ final class GamePage {
             final boolean guided = Guide.any();
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
-                show(feeds, true);
+                if (shownEarly && (moving != null || !root.isAttachedToWindow() || feeds.isEmpty())) return;
+                show(feeds, !shownEarly || shownFeeds == null);
                 lastGone = gone;
                 showRemoved(gone);
                 // a game on now and the list's copy an hour old: read again (its event channels are named
