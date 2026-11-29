@@ -618,7 +618,9 @@ final class Sports {
             // an event channel named for a match ("Stan Sport 05: Chelsea v Spurs"): this game's only
             // (owner, 2026-11-29); one named for a team ("EPL: Arsenal"): only a team playing
             boolean listing = MATCHUP.matcher(c.name).find();
-            if (listing && !(h && a) && !pins.containsKey(c.url)) continue;
+            if (listing && !(h || a) && !pins.containsKey(c.url)) continue;
+            // a match named with one of this game's teams in it (the other spelled its own way)
+            if (listing && (h ^ a)) s += 8;
             if (h && a) s += 10;
             else if ((h || a) && (leagueIn(full, league) || leagueIn(nm[2], league)
                     || "Premier League".equals(g.league) && (" " + full + " ").contains(" epl "))) s += 6;
@@ -661,7 +663,7 @@ final class Sports {
                     boolean th = any(t, home), ta = any(t, away);
                     boolean tl = leagueIn(t, league);
                     // the guide naming another match: not this game's channel
-                    if (MATCHUP.matcher(title).find() && !(th && ta)) continue;
+                    if (MATCHUP.matcher(title).find() && !(th || ta)) continue;
                     // the league alone in the guide (another of its games, its show) no longer counts
                     int x = th && ta ? 12 : (th || ta) && (tl || onNet || sporty(cw)) ? 7 : tl && onNet ? 6 : 0;
                     if (x > best) best = x;
@@ -731,6 +733,34 @@ final class Sports {
 
     /** Channels the owner gave a sport or a competition (Pins), by channel address; set before feeds. */
     static volatile java.util.Map<String, java.util.Set<String>> pins = new java.util.HashMap<>();
+
+    /** A channel's language as the owner set it ("url\tes"): a US channel in Spanish, say (owner, 2026-11-29). */
+    static final String LANG_OVER = "feed_lang_over";
+    static volatile Map<String, String> langOver = new HashMap<>();
+
+    static Map<String, String> langOver(android.content.Context c) {
+        Map<String, String> out = new HashMap<>();
+        for (String x : Prefs.of(c).getStringSet(LANG_OVER, java.util.Collections.<String>emptySet())) {
+            int t = x.lastIndexOf('\t');
+            if (t > 0) out.put(x.substring(0, t), x.substring(t + 1));
+        }
+        langOver = out;
+        return out;
+    }
+
+    /** {@code lang} ("" back to Lumen's own guess) for every version of {@code f}. */
+    static void setLang(android.content.Context c, Feed f, String lang) {
+        java.util.Set<String> keep = new java.util.HashSet<>();
+        java.util.Set<String> urls = new java.util.HashSet<>();
+        for (M3u.Channel ch : f.versions.values()) urls.add(ch.url);
+        for (String x : Prefs.of(c).getStringSet(LANG_OVER, java.util.Collections.<String>emptySet())) {
+            int t = x.lastIndexOf('\t');
+            if (t > 0 && !urls.contains(x.substring(0, t))) keep.add(x);
+        }
+        if (!lang.isEmpty()) for (String u : urls) keep.add(u + "\t" + lang);
+        Prefs.of(c).edit().putStringSet(LANG_OVER, keep).apply();
+        langOver(c);
+    }
 
     /** Feeds the owner took off ("league\tkey", or "*\tkey" for every game): never offered again (owner, 2026-11-29). */
     static final String BLOCKED = "feed_blocked";
@@ -995,6 +1025,18 @@ final class Sports {
 
     /** The word a team goes by in channel names: its last word ("Lakers", "America"), or the whole of a short name. */
     /** The ways a team is written: its whole name, without the club letters, its city, its nickname, ESPN's short name. */
+    private static final Map<String, String[]> ALSO = new HashMap<>();
+
+    static {
+        String[][] a = {{"tottenham hotspur", "spurs", "tottenham"}, {"wolverhampton wanderers", "wolves"}, {"nottingham forest", "forest", "nottm forest"},
+                {"crystal palace", "palace"}, {"aston villa", "villa"}, {"brighton hove albion", "brighton"}, {"brighton and hove albion", "brighton"},
+                {"west ham united", "west ham"}, {"newcastle united", "newcastle"}, {"leicester city", "leicester"}, {"afc bournemouth", "bournemouth"},
+                {"paris saint germain", "psg", "paris sg"}, {"internazionale", "inter", "inter milan"}, {"inter milan", "inter"}, {"atletico madrid", "atletico", "atleti"},
+                {"atletico de madrid", "atletico", "atleti"}, {"borussia dortmund", "dortmund", "bvb"}, {"bayern munich", "bayern"}, {"bayern munchen", "bayern"},
+                {"real madrid", "madrid"}, {"fc barcelona", "barca", "barcelona"}, {"barcelona", "barca"}, {"sheffield united", "sheffield utd"}, {"leeds united", "leeds"}};
+        for (String[] x : a) ALSO.put(x[0], java.util.Arrays.copyOfRange(x, 1, x.length));
+    }
+
     static List<String> teamKeys(String team, String shortName) {
         List<String> out = new ArrayList<>();
         String n = norm(team);
@@ -1012,6 +1054,17 @@ final class Sports {
             String city = android.text.TextUtils.join(" ", w.subList(0, w.size() - 1));
             if (city.length() >= 4) out.add(city);
         }
+        // the short names channels and guides use ("Man City", "Spurs", "Wolves")
+        if (w.size() > 1 && w.get(0).equals("manchester")) {
+            String rest = w.get(w.size() - 1);
+            out.add("man " + rest);
+            if (rest.equals("united")) {
+                out.add("man utd");
+                out.add("man u");
+            }
+        }
+        String[] also = ALSO.get(bare);
+        if (also != null) for (String x : also) if (!out.contains(x)) out.add(x);
         String sh = norm(shortName);
         if (sh.length() >= 4 && !out.contains(sh)) out.add(sh);
         String old = teamWord(team);

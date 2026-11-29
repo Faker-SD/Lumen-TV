@@ -1915,4 +1915,7 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_language">Idioma</string>
     <string name="live_n_channels">%1$d canais</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_set_lang">Idioma deste canal</string>
 </resources>

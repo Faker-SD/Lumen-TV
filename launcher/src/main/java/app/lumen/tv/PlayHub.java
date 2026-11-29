@@ -1952,6 +1952,7 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Channels as the player takes them: Xtream addresses built now, with the login, and never kept. */
     static List<PlayVideo.Item> channelItems(Context c, final List<M3u.Channel> chans) {
         final List<M3u.Playlist> lists = M3u.lists(c);
+        Sports.langOver(c);
         // made as the player reaches each one: a list of 100,000 channels costs nothing up front
         return new java.util.AbstractList<PlayVideo.Item>() {
             @Override
@@ -1963,7 +1964,7 @@ final class PlayHub extends android.content.ContextWrapper {
                         : c.getString(R.string.play_now_next, on[0].title, on[1].title);
                 PlayVideo.Item it = new PlayVideo.Item(Countries.shown(c, ch.name), M3u.resolve(lists, ch.url), ch.logo, kicker, true, ch.headers);
                 // its language, from its full name and group (the shown name has lost its country)
-                it.lang = GamePage.languageOf(ch.name, ch.group);
+                it.lang = GamePage.languageOf(ch.name, ch.group, ch.url);
                 return it;
             }
 

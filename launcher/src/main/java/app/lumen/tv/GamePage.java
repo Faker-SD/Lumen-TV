@@ -364,6 +364,7 @@ final class GamePage {
             for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
             Sports.pins = Pins.all(app);
             Sports.blocked = Sports.blocked(app);
+            Sports.langOver(app);
             Sports.orders.put(g.league, Sports.order(app, g.league));
             List<Sports.Feed> found;
             final List<Sports.Feed> gone = new ArrayList<>();
@@ -415,6 +416,11 @@ final class GamePage {
 
     /** A feed's language, as its country and its name say: US and UK English, MX, LAT and ES Spanish… */
     static String language(Sports.Feed f) {
+        // the owner's word first (a US channel in Spanish)
+        for (M3u.Channel ch : f.versions.values()) {
+            String o = Sports.langOver.get(ch.url);
+            if (o != null) return o;
+        }
         String n = " " + Sports.norm(f.name) + " ";
         // Spanish channels of US networks, and names that say so
         for (String w : new String[]{" deportes ", " tudn ", " univision ", " unimas ", " telemundo ", " galavision ", " vix ", " espanol ", " spanish ", " latino ", " latam ", " lat ", " esp "})
@@ -441,11 +447,16 @@ final class GamePage {
     }
 
     /** A channel's language from its name and group (the player's Language button). */
-    static String languageOf(String name, String group) {
+    static String languageOf(String name, String group, String url) {
+        String o = Sports.langOver.get(url);
+        if (o != null) return o;
         Countries.Country k = Countries.of(name);
         if (k == null) k = Countries.of(group);
         return language(new Sports.Feed(name, k != null ? k.code : "", 0));
     }
+
+    /** The languages offered when setting a channel's by hand. */
+    static final String[] LANGS = {"en", "es", "pt", "fr", "de", "it", "ar", "nl", "tr", "pl"};
 
     /** The feeds in the language chosen (all when none is, or none come in it); the chips above, drawn for the ones there. */
     private List<Sports.Feed> byLanguage(final List<Sports.Feed> all) {
@@ -577,6 +588,7 @@ final class GamePage {
         feedOf.clear();
         qualChips.clear();
         cardOf.clear();
+        langPill.clear();
         cardKey.clear();
         if (moving != null) hub.grab = null;
         moving = null;
@@ -621,6 +633,14 @@ final class GamePage {
             k.setBackground(PlayHub.pill(0x26FFFFFF, 6));
             top.addView(k, PlayHub.lp(-2, -2, 10, 0, 0, 0));
         }
+        String lang = language(f);
+        TextView lp = Ui.text(hub, 10, Ui.bold, PlayHub.SOFT);
+        lp.setText(lang.isEmpty() ? "" : PlayerSubs.name(hub, lang));
+        lp.setVisibility(lang.isEmpty() ? View.GONE : View.VISIBLE);
+        lp.setPadding(Ui.dp(7), Ui.dp(2), Ui.dp(7), Ui.dp(2));
+        lp.setBackground(PlayHub.pill(0x1AFFFFFF, 6));
+        top.addView(lp, PlayHub.lp(-2, -2, 6, 0, 0, 0));
+        langPill.put(f, lp);
         c.addView(top);
         TextView sure = Ui.text(hub, 10, Ui.regular, f.score >= 10 ? 0xFF7BE495 : PlayHub.FAINT);
         sure.setText(f.score >= 10 ? R.string.game_very_likely : f.score >= 5 ? R.string.game_likely : R.string.game_maybe);
@@ -726,11 +746,17 @@ final class GamePage {
         String name = Countries.shown(hub, ch.name);
         new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(name)
-                .setItems(new String[]{hub.getString(R.string.game_move), hub.getString(R.string.pin_add), hub.getString(R.string.game_remove_league, g.league), hub.getString(R.string.game_remove_all)}, (d, w0) -> {
-                    if (w0 == 0) {
+                .setItems(new String[]{hub.getString(R.string.game_move), hub.getString(R.string.game_set_lang), hub.getString(R.string.pin_add),
+                        hub.getString(R.string.game_remove_league, g.league), hub.getString(R.string.game_remove_all)}, (d, w00) -> {
+                    if (w00 == 0) {
                         startMove(card, button);
                         return;
                     }
+                    if (w00 == 1) {
+                        chooseLang(f);
+                        return;
+                    }
+                    int w0 = w00 - 1;
                     // as in Live TV: give the channel a sport or a competition, so its games find it
                     if (w0 == 1) {
                         Pins.menu(hub.act, ch);
@@ -764,6 +790,28 @@ final class GamePage {
     }
 
     /** Move, as the apps' Move: Up and Down carry the card, OK leaves it; the order is this competition's from then on. */
+    /** This channel's language, by hand: Automatic, English, Español… */
+    private void chooseLang(final Sports.Feed f) {
+        final String[] names = new String[LANGS.length + 1];
+        names[0] = hub.getString(R.string.ws_automatic);
+        for (int i = 0; i < LANGS.length; i++) names[i + 1] = PlayerSubs.name(hub, LANGS[i]);
+        new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(hub.getString(R.string.game_set_lang) + "  ·  " + f.name)
+                .setItems(names, (d, w) -> {
+                    Sports.setLang(hub, f, w == 0 ? "" : LANGS[w - 1]);
+                    String now = language(f);
+                    TextView pill = langPill.get(f);
+                    if (pill != null) {
+                        pill.setText(now.isEmpty() ? "" : PlayerSubs.name(hub, now));
+                        pill.setVisibility(now.isEmpty() ? View.GONE : View.VISIBLE);
+                    }
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
+    private final Map<Sports.Feed, TextView> langPill = new java.util.HashMap<>();
+
     private void startMove(final View card, final View button) {
         moving = card;
         final android.graphics.drawable.Drawable was = card.getBackground();
