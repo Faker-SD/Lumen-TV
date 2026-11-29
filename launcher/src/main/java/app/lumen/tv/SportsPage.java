@@ -1087,15 +1087,16 @@ final class SportsPage {
      */
     static View ringed(final View card, float radiusDp, final float grow) {
         final FrameLayout w = new FrameLayout(card.getContext());
-        int pad = Ui.dp(4);
+        // hugging the card: a thin line just outside its edge, no gap (a wide frame stood out, owner 2026-11-28)
+        int pad = Ui.dp(2);
         w.setPadding(pad, pad, pad, pad);
         w.setClipToPadding(false);
         w.setClipChildren(false);
         w.addView(card, new FrameLayout.LayoutParams(-1, -1));
         final GradientDrawable ring = new GradientDrawable();
-        ring.setCornerRadius(Ui.dpf(radiusDp + 4));
+        ring.setCornerRadius(Ui.dpf(radiusDp + 2));
         ring.setColor(Color.TRANSPARENT);
-        ring.setStroke(Ui.dp(3), Ui.RING_TOP);
+        ring.setStroke(Ui.dp(2), 0xE6FFFFFF);
         final View.OnFocusChangeListener before = card.getOnFocusChangeListener();
         card.setOnFocusChangeListener((v, has) -> {
             if (before != null) before.onFocusChange(v, has);

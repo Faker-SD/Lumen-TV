@@ -606,7 +606,7 @@ final class Sports {
         }
         String league = norm(g.league);
         final String[] usual = Usual.BY_LEAGUE.get(g.league);
-        int usualHits = 0;
+        final Map<M3u.Channel, Integer> usualRank = new HashMap<>();
         // each side by every name it goes by: "Houston Dynamo FC" is also "Houston" and "Dynamo"
         final List<String> home = teamKeys(g.home, g.homeShort), away = teamKeys(g.away, g.awayShort);
         final Map<M3u.Channel, Integer> score = new HashMap<>();
@@ -637,18 +637,16 @@ final class Sports {
             // try, only on channels of those countries and only when nothing above found it
             // the networks' own channels play when the event feeds don't (owner, 2026-11-28): first
             // Mexico's first, then Spain's, then the US'; and after them what's named for the game
+            // (ranked once all are seen: the first twelve by country order, not by where the list has them)
             if (usual != null && !Usual.offTopic(full)) {
                 int r = Usual.rank(c, full, g.league, g.sport);
-                if (r >= 0) {
-                    usualHits++;
-                    if (usualHits <= USUAL_MAX) s += 15 - r;
-                }
+                if (r >= 0) usualRank.put(c, r);
             }
             // the owner's own: given this competition, or this sport
             java.util.Set<String> pin = pins.get(c.url);
             if (pin != null) {
-                if (pin.contains(Pins.LEAGUE + g.league)) s += 9;
-                else if (pin.contains(Pins.SPORT + g.sport)) s += 5;
+                if (pin.contains(Pins.LEAGUE + g.league)) s += 2000;
+                else if (pin.contains(Pins.SPORT + g.sport)) s += 1500;
             }
             if (g.startMs > 0) {
                 int best = 0;
@@ -662,7 +660,16 @@ final class Sports {
                 }
                 s += best;
             }
-            if (s > 0) score.put(c, s);
+            if (s > 0 || usualRank.containsKey(c)) score.put(c, s);
+        }
+        // the usual networks above all but the owner's pins, strictly by country order; twelve at most
+        List<Map.Entry<M3u.Channel, Integer>> u = new ArrayList<>(usualRank.entrySet());
+        Collections.sort(u, (x, y) -> x.getValue() - y.getValue());
+        for (int i = 0; i < u.size(); i++) {
+            M3u.Channel c = u.get(i).getKey();
+            Integer had = score.get(c);
+            if (i < USUAL_MAX) score.put(c, (had == null ? 0 : Math.min(had, 60)) + 1000 - 100 * u.get(i).getValue());
+            else if (had != null && had <= 0) score.remove(c);
         }
         return score;
     }
