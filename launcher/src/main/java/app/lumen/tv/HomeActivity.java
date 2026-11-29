@@ -1160,6 +1160,19 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             public void pick(int k) {
                 // Live TV, Sports, Movies: their own screen, with the same tabs on top
                 String id = k >= 0 && k < homeTabIds.size() ? homeTabIds.get(k) : null;
+                // a game (or a search, a page) open under this very tab: Down goes back into it as it was;
+                // OK, or another tab, closes it first (left open under another tab, Sports came back blank)
+                if (panel != null && panelShown() && !panel.atTop()) {
+                    if (id != null && id.equals(homeTab) && lastKey == KeyEvent.KEYCODE_DPAD_DOWN) {
+                        ((ViewGroup) panel.view()).requestFocus(View.FOCUS_DOWN);
+                        return;
+                    }
+                    for (int i = 0; i < 8 && !panel.atTop(); i++) if (!panel.back()) break;
+                    if (id != null && id.equals(homeTab)) {
+                        ((ViewGroup) panel.view()).requestFocus(View.FOCUS_DOWN);
+                        return;
+                    }
+                }
                 if (id != null && HomeFeeds.isTab(id)) {
                     // Live TV, Sports, Movies: their content under home's tabs, in place of the apps
                     homeTab = id;
@@ -5673,8 +5686,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
      * Every press of the remote, with a net under it: a bug in what one key does is noted (Problem
      * reports) and that press is let go, rather than the home screen closing in the viewer's hands.
      */
+    /** The last key pressed down (a tab picked by Down, not OK, goes back into a game left open). */
+    private int lastKey;
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) lastKey = e.getKeyCode();
         keyAt = SystemClock.uptimeMillis();
         lastKeyAt = keyAt;
         backdrop.keyed(keyAt);
@@ -5941,9 +5958,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                     if (next != null) {
                         next.requestFocus(dir);
                     } else if (dir == View.FOCUS_UP) {
-                        // nothing above, even inside a game's page: the tabs (owner, 2026-11-29). The game's page
-                        // closes first: left open under the tabs, Sports came back blank
-                        for (int i = 0; i < 8 && !panel.atTop(); i++) if (!panel.back()) break;
+                        // nothing above, even inside a game's page: the tabs, the game still open under them
+                        // (owner, 2026-11-29): OK on a tab goes there, Down on this one comes back to the game
                         focusTabsFromPanel();
                     } else if (dir == View.FOCUS_LEFT && panel.openMenu()) {
                         // Movies: its own menu (Home, Search, Library, Settings), not home's

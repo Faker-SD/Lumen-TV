@@ -719,7 +719,11 @@ final class Sports {
     static java.util.Set<String> blocked(android.content.Context c) {
         // by the channel's address only (the first ones were by name, and caught the wrong channels)
         java.util.Set<String> out = new java.util.HashSet<>();
-        for (String x : Prefs.of(c).getStringSet(BLOCKED, java.util.Collections.<String>emptySet())) if (x.contains("://")) out.add(x);
+        for (String x : Prefs.of(c).getStringSet(BLOCKED, java.util.Collections.<String>emptySet())) {
+            // an address: a web one, or an Xtream channel's own ("xtream:list:number"); not an old name
+            String v = x.substring(x.indexOf('\t') + 1);
+            if (v.contains("://") || v.startsWith(M3u.XTREAM)) out.add(x);
+        }
         return out;
     }
 
