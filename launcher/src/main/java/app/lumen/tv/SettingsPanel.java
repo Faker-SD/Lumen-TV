@@ -902,6 +902,13 @@ final class SettingsPanel {
                     }
                 }, "guides").start();
             });
+            // Dolby sent to the TV as it is, or decoded here (steady: no black blinks as the TV changes mode)
+            final boolean pass = Prefs.of(act).getBoolean(PlayVideo.PASSTHROUGH, false);
+            add(act.getString(R.string.set_passthrough), act.getString(pass ? R.string.set_passthrough_on : R.string.set_passthrough_off), "pass", () -> {
+                Prefs.of(act).edit().putBoolean(PlayVideo.PASSTHROUGH, !pass).apply();
+                build();
+                focusTag("pass");
+            });
             // the player's name Lumen gives the server, as another app that works gives it
             final String own = Prefs.of(act).getString(PlayVideo.OWN_AGENT, "").trim();
             add(act.getString(R.string.ua_title), own.isEmpty() ? act.getString(R.string.ua_auto) : own, "ua", () -> {

@@ -1654,4 +1654,9 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="play_cant_decode">Dieser TV spielt die Version nicht: nächste…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_passthrough">Dolby / Surround</string>
+    <string name="set_passthrough_off">Hier dekodiert (stabil)</string>
+    <string name="set_passthrough_on">Unverändert an den TV</string>
 </resources>

@@ -1654,4 +1654,9 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="play_cant_decode">Este TV no puede reproducir esa versión: probando la siguiente…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_passthrough">Sonido Dolby / envolvente</string>
+    <string name="set_passthrough_off">Decodificado aquí (estable, sin parpadeos negros)</string>
+    <string name="set_passthrough_on">Se manda al TV tal cual (passthrough)</string>
 </resources>

@@ -402,6 +402,26 @@ public class PlayVideo extends Activity {
     /** The one that worked last (kept for the next channel). */
     static volatile int liveAgent;
 
+    /** Dolby / DTS sent to the TV as it is (passthrough), or decoded here to plain sound (the default). */
+    static final String PASSTHROUGH = "audio_passthrough";
+
+    /**
+     * The player's renderers. Sound is decoded here and sent to the TV as plain PCM unless the owner
+     * turns passthrough on: a stream whose sound kept switching made the TV switch its Dolby mode
+     * every few seconds, a black screen each time (owner, 2026-11-28).
+     */
+    static DefaultRenderersFactory renderers(final Context c) {
+        final boolean pass = Prefs.of(c).getBoolean(PASSTHROUGH, false);
+        return new DefaultRenderersFactory(c) {
+            @Override
+            protected androidx.media3.exoplayer.audio.AudioSink buildAudioSink(Context ctx, boolean floatOut, boolean params) {
+                if (pass) return super.buildAudioSink(ctx, floatOut, params);
+                return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(ctx)
+                        .setAudioCapabilities(androidx.media3.exoplayer.audio.AudioCapabilities.DEFAULT_AUDIO_CAPABILITIES).build();
+            }
+        }.setEnableDecoderFallback(true);
+    }
+
     /** A player handed over by the game page, playing {@link #handOffUrl}; taken (or let go) by the next player screen. */
     static ExoPlayer handOff;
     private static final long LIVE_START_MS = 9_000;
@@ -410,7 +430,7 @@ public class PlayVideo extends Activity {
     private boolean took;
 
     private void makePlayer() {
-        DefaultRenderersFactory renderers = new DefaultRenderersFactory(this).setEnableDecoderFallback(true);
+        DefaultRenderersFactory renderers = renderers(this);
         // a few seconds to start, up to a minute ahead: room for an IPTV server's slow moments
         // never more than about 48 MB held, whatever the minute holds: a 4K film's minute was hundreds
         // of MB, and Android closed Lumen for it (out of memory, 900 MB)

@@ -605,6 +605,8 @@ final class Sports {
             else nets.add(k);
         }
         String league = norm(g.league);
+        final String[] usual = Usual.BY_LEAGUE.get(g.league);
+        int usualHits = 0;
         // each side by every name it goes by: "Houston Dynamo FC" is also "Houston" and "Dynamo"
         final List<String> home = teamKeys(g.home, g.homeShort), away = teamKeys(g.away, g.awayShort);
         final Map<M3u.Channel, Integer> score = new HashMap<>();
@@ -631,6 +633,15 @@ final class Sports {
                 }
             }
             // the guide, as Vesper reads it: what the channel lists around the game's time
+            // where this competition is usually shown in the US, Mexico and Spain (Usual): worth a
+            // try, only on channels of those countries and only when nothing above found it
+            if (s == 0 && usual != null && Usual.ours(c) && !Usual.offTopic(full)) {
+                for (String u : usual) if (words(full, u)) {
+                    usualHits++;
+                    if (usualHits <= USUAL_MAX) s = 2;
+                    break;
+                }
+            }
             // the owner's own: given this competition, or this sport
             java.util.Set<String> pin = pins.get(c.url);
             if (pin != null) {
@@ -676,6 +687,8 @@ final class Sports {
 
     /** Channels the owner gave a sport or a competition (Pins), by channel address; set before feeds. */
     static volatile java.util.Map<String, java.util.Set<String>> pins = new java.util.HashMap<>();
+    /** At most this many "usually shown there" channels a game. */
+    private static final int USUAL_MAX = 8;
 
     static List<Feed> feeds(Game g, List<M3u.Channel> all) {
         final Map<M3u.Channel, Integer> sc = scores(g, all);
