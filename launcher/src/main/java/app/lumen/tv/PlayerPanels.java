@@ -589,7 +589,7 @@ final class PlayerPanels {
 
     // ---- Audio tracks, Speed ---------------------------------------------------------------------
 
-    private interface Choose {
+    interface Choose {
         void at(int i);
     }
 
@@ -637,6 +637,14 @@ final class PlayerPanels {
         page.addView(sc, gap(new LinearLayout.LayoutParams(Ui.dp(430), ViewGroup.LayoutParams.WRAP_CONTENT), 0, 16));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
         show(name, page, lp, 2, first);
+    }
+
+    /** A list to choose from, low on the left, as Audio tracks (the live player's Language). */
+    void pick(String name, String title, List<String[]> rows, int chosen, Choose choose) {
+        list(name, title, rows, chosen, choose);
+    }
+
+    interface Picked extends Choose {
     }
 
     void audio() {

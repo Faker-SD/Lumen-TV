@@ -425,6 +425,13 @@ final class GamePage {
         }
     }
 
+    /** A channel's language from its name and group (the player's Language button). */
+    static String languageOf(String name, String group) {
+        Countries.Country k = Countries.of(name);
+        if (k == null) k = Countries.of(group);
+        return language(new Sports.Feed(name, k != null ? k.code : "", 0));
+    }
+
     /** The feeds in the language chosen (all when none is, or none come in it); the chips above, drawn for the ones there. */
     private List<Sports.Feed> byLanguage(final List<Sports.Feed> all) {
         java.util.LinkedHashMap<String, Integer> langs = new java.util.LinkedHashMap<>();
@@ -546,7 +553,8 @@ final class GamePage {
         if (!first && moving != null) return;
         shownFeeds = feeds;
         final List<Sports.Feed> all = feeds;
-        feeds = byLanguage(all);
+        // the languages live in the player now (owner, 2026-11-29): the page shows every source
+        langScroll.setVisibility(View.GONE);
         note.setText(hub.getString(R.string.game_n_feeds, feeds.size()));
         boolean had = list.hasFocus() || langRow.hasFocus();
         list.removeAllViews();

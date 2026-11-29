@@ -772,6 +772,14 @@ final class Sports {
     static List<Feed> feeds(Game g, List<M3u.Channel> all, List<Feed> removed) {
         List<M3u.Channel> gone = new ArrayList<>();
         List<Feed> out = feedsOf(g, all, gone);
+        // what was taken off, straight from the list kept (this competition's and every game's):
+        // not only those this game's search happened to find again
+        java.util.Set<String> off = blocked;
+        if (removed != null && !off.isEmpty()) {
+            gone.clear();
+            for (M3u.Channel c : all) if (off.contains(g.league + "\t" + c.url) || off.contains("*\t" + c.url)) gone.add(c);
+            Trouble.note("SPORTS", "removed: " + off.size() + " kept, " + gone.size() + " in this list");
+        }
         if (removed != null && !gone.isEmpty()) {
             Map<String, Feed> by = new LinkedHashMap<>();
             for (M3u.Channel c : gone) {

@@ -1911,4 +1911,8 @@
     <string name="live_shift_starting">Guardando o canal: em segundos dá para voltar</string>
     <string name="ws_shift">Pausar e voltar canais ao vivo</string>
     <string name="ws_shift_sub">O canal fica guardado na TV (uns cinco minutos), com uma só conexão.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_language">Idioma</string>
+    <string name="live_n_channels">%1$d canais</string>
 </resources>

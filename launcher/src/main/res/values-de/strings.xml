@@ -1911,4 +1911,8 @@
     <string name="live_shift_starting">Sender wird gespeichert: gleich geht Zurückspulen</string>
     <string name="ws_shift">Live pausieren und zurückspulen</string>
     <string name="ws_shift_sub">Der Sender wird auf dem TV gespeichert (etwa fünf Minuten), eine Verbindung.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_language">Sprache</string>
+    <string name="live_n_channels">%1$d Sender</string>
 </resources>
