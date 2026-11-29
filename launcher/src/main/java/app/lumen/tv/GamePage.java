@@ -509,12 +509,17 @@ final class GamePage {
         String name = Countries.shown(hub, ch.name);
         new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(name)
-                .setItems(new String[]{hub.getString(R.string.game_move), hub.getString(R.string.game_remove_league, g.league), hub.getString(R.string.game_remove_all)}, (d, w0) -> {
+                .setItems(new String[]{hub.getString(R.string.game_move), hub.getString(R.string.pin_add), hub.getString(R.string.game_remove_league, g.league), hub.getString(R.string.game_remove_all)}, (d, w0) -> {
                     if (w0 == 0) {
                         startMove(card, button);
                         return;
                     }
-                    int w = w0 - 1;
+                    // as in Live TV: give the channel a sport or a competition, so its games find it
+                    if (w0 == 1) {
+                        Pins.menu(hub.act, ch);
+                        return;
+                    }
+                    int w = w0 - 2;
                     Sports.block(hub, w == 0 ? g.league : null, ch);
                     if (ch == previewing) stopPreview();
                     View next = null;

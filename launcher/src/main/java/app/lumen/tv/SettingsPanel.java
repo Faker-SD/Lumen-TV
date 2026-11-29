@@ -455,6 +455,15 @@ final class SettingsPanel {
                     sp.edit().remove("sports_order").apply();
                     host.hud(R.drawable.ic_check, act.getString(R.string.sports_order_reset));
                 });
+                // the competitions in the owner's order: Live now's big cards and the rows follow it
+                w.section(act.getString(R.string.ws_league_order));
+                w.button("lreset", act.getString(R.string.ws_league_order), act.getString(R.string.ws_league_order_sub), null, act.getString(R.string.ws_reset), () -> {
+                    sp.edit().remove(Sports.LEAGUE_ORDER).apply();
+                    w.refresh();
+                });
+                List<String[]> ls = new java.util.ArrayList<>();
+                for (String l : Sports.leaguesInOrder(act)) ls.add(new String[]{l, l, SportsPage.nameOf(act, Sports.sportOf(l))});
+                w.orderList("lg", ls, ids -> sp.edit().putString(Sports.LEAGUE_ORDER, android.text.TextUtils.join("\n", ids)).apply());
                 break;
             }
             case "advanced": {

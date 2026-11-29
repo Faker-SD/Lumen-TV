@@ -1892,4 +1892,8 @@
     <string name="game_moved">Assim aparece em todos os jogos de %1$s</string>
     <string name="ws_feed_order">Ordem dos canais nos jogos</string>
     <string name="ws_feed_order_sub">Competições onde você moveu canais.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_league_order">Ordem das competições</string>
+    <string name="ws_league_order_sub">OK pega, cima e baixo movem, OK deixa.</string>
 </resources>

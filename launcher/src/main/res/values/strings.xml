@@ -1892,4 +1892,8 @@
     <string name="game_moved">It shows there in every %1$s game</string>
     <string name="ws_feed_order">Channel order in games</string>
     <string name="ws_feed_order_sub">Competitions whose channels you moved. Hold a channel in a game\'s sources, then Move.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_league_order">Order of competitions</string>
+    <string name="ws_league_order_sub">OK on one picks it up, Up and Down move it, OK leaves it. Live now and the rows follow it.</string>
 </resources>

@@ -639,7 +639,15 @@ final class SportsPage {
         // as ESPN's: the scores strip up top; then what's on now in big cards, each competition on its own row
         // Live now in the column's order: your first sport's games first
         final List<String> rank = ordered(Sports.sportsIn(dayGames()));
-        java.util.Collections.sort(live, (a, b) -> rank.indexOf(a.sport) - rank.indexOf(b.sport));
+        // the owner's order of competitions, when there is one, above the sports' (Premier League first, say)
+        final List<String> leagues = Sports.leagueOrder(hub);
+        java.util.Collections.sort(live, (a, b) -> {
+            if (!leagues.isEmpty()) {
+                int la = leagues.indexOf(a.league), lb = leagues.indexOf(b.league);
+                if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
+            }
+            return rank.indexOf(a.sport) - rank.indexOf(b.sport);
+        });
         bigRow(live);
         // then each competition on its own row with all of its games of the day: live ones (with their
         // score) first, then those still to come, then those over, so nothing's far down (owner, 2026-11-28)
@@ -790,7 +798,12 @@ final class SportsPage {
         final List<String> rank = ordered(Sports.sportsIn(dayGames()));
         List<java.util.Map.Entry<String, List<Sports.Game>>> rows = new ArrayList<>();
         for (java.util.Map.Entry<String, List<Sports.Game>> e : by.entrySet()) if (!e.getValue().isEmpty()) rows.add(e);
+        final List<String> leagues = Sports.leagueOrder(hub);
         java.util.Collections.sort(rows, (a, b) -> {
+            if (!leagues.isEmpty()) {
+                int la = leagues.indexOf(a.getKey()), lb = leagues.indexOf(b.getKey());
+                if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
+            }
             int ra = rank.indexOf(a.getValue().get(0).sport), rb = rank.indexOf(b.getValue().get(0).sport);
             return (ra < 0 ? 999 : ra) - (rb < 0 ? 999 : rb);
         });

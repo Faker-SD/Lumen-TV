@@ -1892,4 +1892,8 @@
     <string name="game_moved">Así saldrá en todos los partidos de %1$s</string>
     <string name="ws_feed_order">Orden de canales en los partidos</string>
     <string name="ws_feed_order_sub">Competiciones donde moviste los canales. Deja apretado un canal en las fuentes de un partido y elige Mover.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_league_order">Orden de competiciones</string>
+    <string name="ws_league_order_sub">OK en una la levanta, arriba y abajo la mueven, OK la deja. En vivo y las filas siguen este orden.</string>
 </resources>

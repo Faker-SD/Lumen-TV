@@ -791,6 +791,38 @@ final class Sports {
         return out;
     }
 
+    /** The competitions in the owner's order (Settings → Live TV → Sports), one name a line; empty: Lumen's own. */
+    static final String LEAGUE_ORDER = "league_order";
+
+    static List<String> leagueOrder(android.content.Context c) {
+        List<String> out = new ArrayList<>();
+        for (String k : Prefs.of(c).getString(LEAGUE_ORDER, "").split("\n")) if (!k.isEmpty()) out.add(k);
+        return out;
+    }
+
+    /** Every competition, in the order Settings shows them: the owner's, else by the sports column's order, then Lumen's. */
+    static List<String> leaguesInOrder(android.content.Context c) {
+        List<String> mine = leagueOrder(c), out = new ArrayList<>();
+        for (String k : mine) if (!out.contains(k)) out.add(k);
+        final List<String> sports = new ArrayList<>();
+        for (String x : Prefs.of(c).getString("sports_order", "").split(",")) if (!x.isEmpty()) sports.add(x);
+        List<League> rest = new ArrayList<>();
+        for (League l : LEAGUES) if (!out.contains(l.name)) rest.add(l);
+        final List<League> was = new ArrayList<>(rest);
+        Collections.sort(rest, (a, b) -> {
+            int sa = sports.indexOf(a.sport), sb = sports.indexOf(b.sport);
+            if (sa != sb) return (sa < 0 ? 999 : sa) - (sb < 0 ? 999 : sb);
+            return was.indexOf(a) - was.indexOf(b);
+        });
+        for (League l : rest) if (!out.contains(l.name)) out.add(l.name);
+        return out;
+    }
+
+    static String sportOf(String league) {
+        for (League l : LEAGUES) if (l.name.equals(league)) return l.sport;
+        return "";
+    }
+
     /** Each competition's feed order, as the owner moved them (Move, in a game's sources). */
     static final String ORDER = "feed_order:";
     static final java.util.Map<String, List<String>> orders = new java.util.concurrent.ConcurrentHashMap<>();

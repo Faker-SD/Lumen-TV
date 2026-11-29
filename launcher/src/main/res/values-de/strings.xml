@@ -1892,4 +1892,8 @@
     <string name="game_moved">So erscheint es in allen %1$s-Spielen</string>
     <string name="ws_feed_order">Senderreihenfolge in Spielen</string>
     <string name="ws_feed_order_sub">Wettbewerbe mit verschobenen Sendern.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_league_order">Reihenfolge der Wettbewerbe</string>
+    <string name="ws_league_order_sub">OK nimmt auf, Hoch/Runter verschiebt, OK legt ab.</string>
 </resources>

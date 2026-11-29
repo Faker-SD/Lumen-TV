@@ -498,6 +498,80 @@ final class WideSettings {
         row(tag, 0, title, sub, end, false);
     }
 
+    interface Ordered {
+        void saved(List<String> ids);
+    }
+
+    /**
+     * A list to put in order, as the apps' Move: OK on a row picks it up (edged in the accent), Up and
+     * Down carry it, OK leaves it there; the order is saved at each step.
+     */
+    void orderList(final String tag, final List<String[]> items, final Ordered saved) {
+        final LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        body.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card = null;
+        final View[] moving = {null};
+        for (final String[] it : items) {
+            final LinearLayout r = new LinearLayout(act);
+            r.setTag(tag + ":" + it[0]);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9));
+            r.setBackground(box(CARD, 12));
+            TextView n = Ui.text(act, 13.5f, Ui.medium, 0xFFFFFFFF);
+            n.setText(it[1]);
+            r.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (it.length > 2 && it[2] != null) {
+                TextView sub = Ui.text(act, 11, Ui.regular, SOFT);
+                sub.setText(it[2]);
+                r.addView(sub);
+            }
+            r.setFocusable(true);
+            r.setClickable(true);
+            r.setOnFocusChangeListener((v, has) -> paintOrder(r, has, moving[0] == r));
+            r.setOnClickListener(v -> {
+                moving[0] = moving[0] == r ? null : r;
+                paintOrder(r, true, moving[0] == r);
+                if (moving[0] == null) save(box, tag, saved);
+            });
+            r.setOnKeyListener((v, code, e) -> {
+                if (moving[0] != r) return false;
+                if (code != android.view.KeyEvent.KEYCODE_DPAD_UP && code != android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                    return code == android.view.KeyEvent.KEYCODE_DPAD_LEFT || code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT;
+                }
+                if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
+                int i = box.indexOfChild(r), to = code == android.view.KeyEvent.KEYCODE_DPAD_UP ? i - 1 : i + 1;
+                if (to < 0 || to >= box.getChildCount()) return true;
+                ViewGroup.LayoutParams lp = r.getLayoutParams();
+                box.removeView(r);
+                box.addView(r, to, lp);
+                r.requestFocus();
+                save(box, tag, saved);
+                return true;
+            });
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            l.topMargin = box.getChildCount() == 0 ? 0 : Ui.dp(6);
+            box.addView(r, l);
+        }
+    }
+
+    private static void paintOrder(View r, boolean focus, boolean moving) {
+        GradientDrawable g = box(moving ? 0xFF2C3346 : focus ? 0xFF35353C : CARD, 12);
+        if (moving) g.setStroke(Ui.dp(2), 0xFF2185E8);
+        else if (focus) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
+        r.setBackground(g);
+        r.animate().scaleX(moving ? 1.02f : 1f).scaleY(moving ? 1.02f : 1f).setDuration(100).start();
+    }
+
+    private static void save(LinearLayout box, String tag, Ordered saved) {
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < box.getChildCount(); i++) {
+            Object t = box.getChildAt(i).getTag();
+            if (t instanceof String) ids.add(((String) t).substring(tag.length() + 1));
+        }
+        saved.saved(ids);
+    }
+
     /** A line of small print under the cards. */
     void note(String text) {
         TextView t = Ui.text(act, 11, Ui.regular, SOFT);
