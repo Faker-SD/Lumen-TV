@@ -49,6 +49,22 @@ final class Usual {
         BY_LEAGUE.put(league, all.toArray(new String[0]));
     }
 
+    /** Further countries' networks, after the five: {country code ("*": any), names…} (owner, 2026-11-29: "Germany or wherever"). */
+    static final Map<String, java.util.List<String[]>> ELSEWHERE = new HashMap<>();
+
+    private static void elsewhere(String league, String code, String... names) {
+        java.util.List<String[]> l = ELSEWHERE.get(league);
+        if (l == null) ELSEWHERE.put(league, l = new java.util.ArrayList<>());
+        String[] x = new String[names.length + 1];
+        x[0] = code;
+        System.arraycopy(names, 0, x, 1, names.length);
+        l.add(x);
+        String[] had = BY_LEAGUE.get(league);
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>(had == null ? java.util.Collections.<String>emptyList() : java.util.Arrays.asList(had));
+        all.addAll(java.util.Arrays.asList(names));
+        BY_LEAGUE.put(league, all.toArray(new String[0]));
+    }
+
     private static String[] of(String... n) {
         return n;
     }
@@ -110,6 +126,35 @@ final class Usual {
         italy("Conference League", "sky sport", "sky sport calcio", "sky sport uno");
         italy("NBA", "sky sport nba", "sky sport");
         italy("NFL", "dazn");
+
+        // Liga Profesional Argentina, abroad (Wikipedia's list of its broadcasters, Live Soccer TV,
+        // Matchcast, looked up 2026-11-29): Germany Sportdigital and Sport1, Italy Sportitalia,
+        // Portugal Sport TV, France beIN; the rest of Latin America ESPN and TyC Sports Internacional;
+        // the US ViX too
+        italy("Liga Profesional Argentina", "sportitalia");
+        elsewhere("Liga Profesional Argentina", "US", "vix");
+        elsewhere("Liga Profesional Argentina", "DE", "sportdigital", "sportdigital fussball", "sport1");
+        elsewhere("Liga Profesional Argentina", "AT", "sportdigital", "sportdigital fussball", "sport1");
+        elsewhere("Liga Profesional Argentina", "CH", "sportdigital", "sportdigital fussball");
+        elsewhere("Liga Profesional Argentina", "PT", "sport tv", "sport tv 1", "sport tv 2", "sport tv 3");
+        elsewhere("Liga Profesional Argentina", "FR", "bein sports", "bein");
+        for (String k : new String[]{"UY", "CL", "CO", "PE", "EC", "PY", "BO", "VE"})
+            elsewhere("Liga Profesional Argentina", k, "espn", "espn 2", "espn 3", "espn 4", "espn 5", "disney");
+        elsewhere("Liga Profesional Argentina", "*", "tyc sports internacional", "tyc sports int", "afa play");
+
+        // Brasileirão 2026 (Lance!, Meio & Mensagem, Goal, Sportcal, Azteca Deportes, looked up
+        // 2026-11-29): Brazil Globo, SporTV, Premiere, Record, CazéTV, ge tv, Prime Video; Mexico
+        // Azteca Deportes and Fanatiz; the US Fanatiz; the UK Premier Sports; Portugal Canal 11;
+        // Poland Polsat Sport; Globo Internacional anywhere
+        put("Brasileirão", of("azteca deportes", "azteca 7", "fanatiz"), of(), of("fanatiz"));
+        home("Brasileirão", "BR", "premiere", "sportv", "globo", "tv globo", "record", "record tv", "cazetv", "caze tv", "ge tv", "prime video", "amazon prime");
+        elsewhere("Brasileirão", "GB", "premier sports", "premier sports 1", "premier sports 2");
+        elsewhere("Brasileirão", "PT", "canal 11");
+        elsewhere("Brasileirão", "PL", "polsat sport");
+        elsewhere("Brasileirão", "*", "globo internacional", "tv globo internacional", "globo int");
+        put("Copa do Brasil", of("fanatiz"), of(), of("fanatiz"));
+        home("Copa do Brasil", "BR", "premiere", "sportv", "globo", "tv globo", "prime video", "amazon prime");
+        elsewhere("Copa do Brasil", "*", "globo internacional", "tv globo internacional");
     }
 
     /** Where {@code c} is from, of the three ("MX", "ES", "US"), or null: its name's prefix, else its group. */
@@ -126,6 +171,8 @@ final class Usual {
                 case "UK": case "GB": return "GB";
                 case "DE": case "GER": return "DE";
                 case "FR": case "FRA": return "FR";
+                case "PT": case "POR": return "PT";
+                case "BR": case "BRA": return "BR";
                 default: break;
             }
         }
@@ -158,12 +205,27 @@ final class Usual {
             if (!"IT".equals(home)) tiers.add(new Object[]{"IT", 4});
             if (home != null) tiers.add(new Object[]{home, 3});
         }
+        java.util.List<String[]> extra = ELSEWHERE.get(league);
         String where = null;
         boolean looked = false;
-        for (int t = 0; t < tiers.size(); t++) {
-            String want = (String) tiers.get(t)[0];
-            for (String u : by[(Integer) tiers.get(t)[1]]) {
+        int all = tiers.size() + (extra == null ? 0 : extra.size());
+        for (int t = 0; t < all; t++) {
+            String want;
+            String[] names;
+            int from;
+            if (t < tiers.size()) {
+                want = (String) tiers.get(t)[0];
+                names = by[(Integer) tiers.get(t)[1]];
+                from = 0;
+            } else {
+                names = extra.get(t - tiers.size());
+                want = names[0];
+                from = 1;
+            }
+            for (int i = from; i < names.length; i++) {
+                String u = names[i];
                 if (!full.contains(u) || !own(c.name, u)) continue;
+                if (want.equals("*")) return t;
                 if (!looked) {
                     where = country(c);
                     looked = true;
@@ -201,6 +263,6 @@ final class Usual {
         return false;
     }
 
-    private static final java.util.regex.Pattern PREFIX = java.util.regex.Pattern.compile("(USA|US|MEX|MX|ESP|ES|ARG|AR|ITA|IT|UK|GB|GER|DE|FRA|FR)\\b");
+    private static final java.util.regex.Pattern PREFIX = java.util.regex.Pattern.compile("(USA|US|MEX|MX|ESP|ES|ARG|AR|ITA|IT|UK|GB|GER|DE|FRA|FR|POR|PT|BRA|BR)\\b");
 
 }

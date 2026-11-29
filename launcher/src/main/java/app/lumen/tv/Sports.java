@@ -709,7 +709,7 @@ final class Sports {
             if (n < perCountry && taken < most) {
                 perTier.put(tier, n + 1);
                 taken++;
-                score.put(c, (had == null ? 0 : Math.min(had, 60)) + 1000 - 100 * tier);
+                score.put(c, (had == null ? 0 : Math.min(had, 60)) + 1000 - 40 * Math.min(tier, 20));
             } else if (had != null && had <= 0) score.remove(c);
         }
         return score;
