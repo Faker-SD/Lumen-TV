@@ -1659,4 +1659,7 @@
     <string name="set_passthrough">Dolby / Surround</string>
     <string name="set_passthrough_off">Hier dekodiert (stabil)</string>
     <string name="set_passthrough_on">Unverändert an den TV</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_usual">Zeigt meist %1$s</string>
 </resources>

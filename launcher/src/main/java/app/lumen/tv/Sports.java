@@ -635,10 +635,11 @@ final class Sports {
             // the guide, as Vesper reads it: what the channel lists around the game's time
             // where this competition is usually shown in the US, Mexico and Spain (Usual): worth a
             // try, only on channels of those countries and only when nothing above found it
-            if (s == 0 && usual != null) {
+            // the networks' own channels play when the event feeds don't (owner, 2026-11-28): first
+            if (usual != null) {
                 for (String u : usual) if (words(full, u) && Usual.own(c.name, u) && !Usual.offTopic(full) && Usual.ours(c)) {
                     usualHits++;
-                    if (usualHits <= USUAL_MAX) s = 2;
+                    if (usualHits <= USUAL_MAX) s += 13;
                     break;
                 }
             }

@@ -396,6 +396,13 @@ final class GamePage {
         c.addView(top);
         TextView sure = Ui.text(hub, 10, Ui.regular, f.score >= 10 ? 0xFF7BE495 : PlayHub.FAINT);
         sure.setText(f.score >= 10 ? R.string.game_very_likely : f.score >= 5 ? R.string.game_likely : R.string.game_maybe);
+        // the competition's usual network (Usual): said so, rather than as sure as a listed game
+        String[] usual = Usual.BY_LEAGUE.get(g.league);
+        M3u.Channel any = f.versions.isEmpty() ? null : f.versions.values().iterator().next();
+        if (usual != null && any != null) for (String u : usual) if (Usual.own(any.name, u)) {
+            sure.setText(hub.getString(R.string.game_usual, g.league));
+            break;
+        }
         c.addView(sure, PlayHub.lp(-1, -2, 0, 2, 0, 6));
         LinearLayout chips = new LinearLayout(hub);
         chips.setGravity(Gravity.CENTER_VERTICAL);
