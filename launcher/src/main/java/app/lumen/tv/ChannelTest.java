@@ -60,6 +60,9 @@ final class ChannelTest {
         } catch (IOException | RuntimeException e) {
             r.append(c.getString(R.string.ct_account_unknown)).append("\n");
         }
+        // the guide: how many channels it lists (0: not read yet, or nothing matched)
+        int[] gc = Guide.counts();
+        r.append(c.getString(R.string.ct_guide, gc[0], gc[1])).append("\n");
         // 2. one channel, each way
         List<M3u.Channel> chans = M3u.channels(c, xt);
         if (chans.isEmpty()) return r.append(c.getString(R.string.ct_no_channels)).toString();

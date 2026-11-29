@@ -614,7 +614,10 @@ final class Sports {
             int s = 0;
             boolean h = any(full, home), a = any(full, away);
             if (h && a) s += 10;
-            else if ((h || a) && (words(full, league) || words(nm[2], league))) s += 6;
+            else if ((h || a) && (leagueIn(full, league) || leagueIn(nm[2], league))) s += 6;
+            // the league in the channel's own name ("US Argentina Liga Profesional De Futbol 1"
+            // for the Liga Profesional Argentina): worth a try, as Vesper rates it
+            else if (!h && !a && leagueIn(full, league)) s += 3;
             boolean onNet = false;
             for (String n : nets) {
                 if (cw.equals(n)) {
@@ -635,7 +638,7 @@ final class Sports {
                     String t = norm(title);
                     if (wrongKind(t, league)) continue;
                     boolean th = any(t, home), ta = any(t, away);
-                    boolean tl = !league.isEmpty() && words(t, league);
+                    boolean tl = leagueIn(t, league);
                     int x = th && ta ? 12 : (th || ta) && (tl || onNet || sporty(cw)) ? 7 : tl && onNet ? 6 : tl ? 4 : 0;
                     if (x > best) best = x;
                 }
@@ -743,6 +746,19 @@ final class Sports {
         String old = teamWord(team);
         if (!old.isEmpty() && !out.contains(old)) out.add(old);
         return out;
+    }
+
+    /** Every word of the league's name in {@code hay}, in any order ("liga profesional argentina" in "argentina liga profesional de futbol"). */
+    static boolean leagueIn(String hay, String league) {
+        if (league.isEmpty() || hay.isEmpty()) return false;
+        if (words(hay, league)) return true;
+        int n = 0;
+        for (String w : league.split(" ")) {
+            if (w.length() < 3 || w.equals("de") || w.equals("del") || w.equals("the") || w.equals("fc")) continue;
+            if (!words(hay, w)) return false;
+            n++;
+        }
+        return n >= 2;
     }
 
     private static boolean any(String hay, List<String> keys) {

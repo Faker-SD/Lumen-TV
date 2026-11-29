@@ -1641,4 +1641,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_find_channels">Suchen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ct_guide">Programm: %1$d Sender (%2$d über den Namen)</string>
 </resources>

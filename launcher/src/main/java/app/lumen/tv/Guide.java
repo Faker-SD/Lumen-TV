@@ -103,6 +103,13 @@ final class Guide {
         return n;
     }
 
+    /** How many channels the guides in memory list, and how many of those by name. */
+    static int[] counts() {
+        synchronized (shows) {
+            return new int[]{shows.size(), byName.size()};
+        }
+    }
+
     /** Whether any guide is in memory. */
     static boolean any() {
         synchronized (shows) {
