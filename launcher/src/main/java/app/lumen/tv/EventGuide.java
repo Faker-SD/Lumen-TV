@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
  * What an event channel ("SOCCER PPV 132", "MLS 07", "(Apple) (MLS) 009") is showing, asked of the
  * Xtream server itself, channel by channel (its short guide). Such channels are numbered, each a
  * different game, and the big guide often leaves them out: the server's own listing for each is how
- * the one showing this game is told from the rest. Read for a game's page, a few at a time, and
+ * the one showing this game is told from the rest. Read for a game's page, two at a time, a hundred at most, and
  * kept half an hour. Only listings are asked for: no stream is opened.
  */
 final class EventGuide {
@@ -28,7 +28,7 @@ final class EventGuide {
     }
 
     private static final long KEEP_MS = 30 * 60_000L;
-    private static final int MAX = 240;
+    private static final int MAX = 100;
     /** Words of an event channel's name. */
     private static final String[] EVENT = {"ppv", "event", "events", "eventos", "evento", "mls", "apple", "fanatiz", "dazn", "flo", "espn+", "espn plus",
             "peacock", "paramount", "league pass", "game pass", "nfl", "nba", "nhl", "mlb", "ncaa", "ufc", "fight", "boxing", "live event", "match", "sec+", "b1g", "big ten",
@@ -43,6 +43,9 @@ final class EventGuide {
         Map<String, M3u.Playlist> byId = new HashMap<>();
         for (M3u.Playlist p : lists) if (p.xtream()) byId.put(p.id, p);
         if (byId.isEmpty()) return;
+        // only for a game on now or about to start: listings for later aren't asked of the server
+        long at = System.currentTimeMillis();
+        if (g.startMs > 0 && (g.startMs - at > 45 * 60_000L || at - g.startMs > 4 * 3600_000L)) return;
         String sport = Sports.norm(g.sport), league = Sports.norm(g.league);
         List<M3u.Channel> want = new ArrayList<>();
         long now = System.currentTimeMillis();
@@ -63,7 +66,7 @@ final class EventGuide {
             if (want.size() >= MAX) break;
         }
         if (want.isEmpty()) return;
-        ExecutorService pool = Executors.newFixedThreadPool(6);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
         for (final M3u.Channel ch : want) {
             pool.execute(() -> {
                 String[] parts = ch.url.substring("xtream:".length()).split(":", 2);

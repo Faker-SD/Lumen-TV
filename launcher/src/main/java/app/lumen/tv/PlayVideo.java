@@ -482,11 +482,15 @@ public class PlayVideo extends Activity {
                 Trouble.note("PLAY", "stream error " + e.getErrorCodeName() + (Why.code(e) > 0 ? " http " + Why.code(e) : ""));
                 // the reason in plain words, kept for the screen (Vesper's: too many connections, refused…)
                 lastWhy = Why.words(PlayVideo.this, e);
+                refusedCode = Why.code(e);
                 // never started: the next way to ask (the other ending, another player's name)
                 if (item().live && !started && extFlips < LIVE_WAYS - 1 && wayWorth(PlayVideo.this, e)) {
                     extFlips++;
                     nextLiveWay(PlayVideo.this, item().url);
-                    open(false);
+                    // after a pause: tries in a burst look like a flood
+                    main.postDelayed(() -> {
+                        if (!isFinishing()) open(false);
+                    }, 3_000);
                     return;
                 }
                 retry(e.getErrorCodeName());
@@ -574,6 +578,9 @@ public class PlayVideo extends Activity {
         if (failed) return;
         // a film's sources: one retry each, then the next source
         int max = item().live ? LIVE_TRIES : sources ? 1 : FILM_TRIES;
+        // turned away (refused, connections all in use): asking again and again only looks like a
+        // flood to the server, which may then shut out every player like this one for a while
+        if (item().live && (refusedCode == 403 || refusedCode == 456 || refusedCode == 458 || refusedCode == 429)) max = Math.min(max, 2);
         if (tries >= max) {
             giveUp();
             return;
@@ -584,8 +591,11 @@ public class PlayVideo extends Activity {
         main.removeCallbacks(tune);
         main.postDelayed(() -> {
             if (!isFinishing()) open(false);
-        }, Math.min(8, tries) * 1000L);
+        }, Math.min(10, 3 * tries) * 1000L);
     }
+
+    /** The server's code at the last failure (0: none). */
+    private int refusedCode;
 
     private void giveUp() {
         if (sources && !started) {

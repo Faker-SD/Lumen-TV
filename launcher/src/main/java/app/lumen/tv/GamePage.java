@@ -368,7 +368,10 @@ final class GamePage {
         if (top != null && (first || had)) top.requestFocus();
         paintLooks();
         // the first feed starts in the preview by itself, muted (owner, 2026-11-28, as Vesper's)
-        if (!order.isEmpty() && root.isAttachedToWindow() && (first || previewing == null)) preview(order.get(0), order);
+        // after a moment on the page: passing through games quickly doesn't open stream after stream
+        if (!order.isEmpty() && (first || previewing == null)) root.postDelayed(() -> {
+            if (root.isAttachedToWindow() && previewing == null && !order.isEmpty()) preview(order.get(0), order);
+        }, 1_500);
     }
 
     private View card(Sports.Feed f, List<M3u.Channel> order) {
@@ -544,7 +547,7 @@ final class GamePage {
         }
         stopPreview();
         state.setText(why != null ? why : hub.getString(R.string.game_preview_failed));
-        if (hops >= 3) return;
+        if (hops >= 2) return;
         for (M3u.Channel next : order) {
             if (dead.contains(next) || !looks.containsKey(next)) continue;
             hops++;
