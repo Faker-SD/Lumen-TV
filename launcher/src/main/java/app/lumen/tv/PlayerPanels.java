@@ -68,7 +68,8 @@ final class PlayerPanels {
         open = name;
         layer = new FrameLayout(pv);
         layer.setClickable(true);
-        if (shade == 1) layer.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xF5000000, 0xE0000000, 0x40000000}));
+        // Subtitles: dark only behind its columns, the picture clear to the right of them
+        if (shade == 1) content.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xF2000000, 0xE6000000, 0xCC000000, 0x00000000}));
         else if (shade == 2) layer.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xE6000000, 0x80000000, 0x00000000}));
         layer.addView(content, lp);
         pv.root.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -110,10 +111,10 @@ final class PlayerPanels {
 
     /** A grey pill (Reload, Close, Reset, On / Off): white in focus. */
     private TextView pill(String text, boolean on, Runnable click) {
-        final TextView p = t(14, Ui.semibold, 0xFFFFFFFF);
+        final TextView p = t(12, Ui.semibold, 0xFFFFFFFF);
         p.setText(text);
         p.setGravity(Gravity.CENTER);
-        p.setPadding(Ui.dp(16), Ui.dp(9), Ui.dp(16), Ui.dp(9));
+        p.setPadding(Ui.dp(12), Ui.dp(7), Ui.dp(12), Ui.dp(7));
         final boolean[] lit = {on};
         p.setTag(lit);
         p.setBackground(box(on ? BLUE : PILL, 0, 10));
@@ -249,12 +250,12 @@ final class PlayerPanels {
         if (shownLang == null || !langs.contains(shownLang)) shownLang = current != null ? current : langs.isEmpty() ? null : langs.get(0);
 
         LinearLayout page = column();
-        page.setPadding(Ui.dp(48), Ui.dp(36), Ui.dp(24), Ui.dp(24));
-        TextView head = t(30, Ui.medium, 0xFFFFFFFF);
+        page.setPadding(Ui.dp(36), Ui.dp(28), Ui.dp(70), Ui.dp(16));
+        TextView head = t(22, Ui.medium, 0xFFFFFFFF);
         head.setText(R.string.pc_subs);
         page.addView(head);
         LinearLayout cols = new LinearLayout(pv);
-        page.addView(cols, gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f), 0, 22));
+        page.addView(cols, gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 0, 1f), 0, 14));
 
         // Languages
         LinearLayout c1 = column();
@@ -277,23 +278,23 @@ final class PlayerPanels {
             langCol.addView(e, fill());
         }
         c1.addView(scroll(langCol), gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f), 0, 10));
-        cols.addView(c1, new LinearLayout.LayoutParams(Ui.dp(210), ViewGroup.LayoutParams.MATCH_PARENT));
+        cols.addView(c1, new LinearLayout.LayoutParams(Ui.dp(160), ViewGroup.LayoutParams.MATCH_PARENT));
 
         // That language's subtitles
         LinearLayout c2 = column();
         c2.addView(header(R.string.pc_subs));
         subCol = column();
         c2.addView(scroll(subCol), gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f), 0, 10));
-        cols.addView(c2, gap(new LinearLayout.LayoutParams(Ui.dp(330), ViewGroup.LayoutParams.MATCH_PARENT), 28, 0));
+        cols.addView(c2, gap(new LinearLayout.LayoutParams(Ui.dp(230), ViewGroup.LayoutParams.MATCH_PARENT), 18, 0));
         fillSubs();
 
         // Style
         LinearLayout c3 = column();
         c3.addView(header(R.string.ps_style));
         c3.addView(scroll(style()), gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f), 0, 10));
-        cols.addView(c3, gap(new LinearLayout.LayoutParams(Ui.dp(300), ViewGroup.LayoutParams.MATCH_PARENT), 28, 0));
+        cols.addView(c3, gap(new LinearLayout.LayoutParams(Ui.dp(236), ViewGroup.LayoutParams.MATCH_PARENT), 18, 0));
 
-        show("subs", page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT), 1, first);
+        show("subs", page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START), 1, first);
     }
 
     /** The add-ons' subtitles arrived while Subtitles was open: listed now, the same language in focus. */
@@ -303,7 +304,7 @@ final class PlayerPanels {
     }
 
     private TextView header(int text) {
-        TextView h = t(15, Ui.medium, TEXT2);
+        TextView h = t(12, Ui.medium, TEXT2);
         h.setText(text);
         return h;
     }
@@ -311,18 +312,18 @@ final class PlayerPanels {
     private View langRow(String name, int count, final String key) {
         final LinearLayout r = new LinearLayout(pv);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(14), Ui.dp(11), Ui.dp(12), Ui.dp(11));
-        TextView n = t(16, Ui.semibold, 0xFFFFFFFF);
+        r.setPadding(Ui.dp(10), Ui.dp(7), Ui.dp(8), Ui.dp(7));
+        TextView n = t(13, Ui.semibold, 0xFFFFFFFF);
         n.setText(name);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
         r.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (count > 0) {
-            TextView b = t(11, Ui.bold, 0xFFFFFFFF);
+            TextView b = t(9.5f, Ui.bold, 0xFFFFFFFF);
             b.setText(String.valueOf(count));
             b.setGravity(Gravity.CENTER);
-            b.setMinWidth(Ui.dp(22));
-            b.setPadding(Ui.dp(6), Ui.dp(3), Ui.dp(6), Ui.dp(3));
+            b.setMinWidth(Ui.dp(18));
+            b.setPadding(Ui.dp(5), Ui.dp(2), Ui.dp(5), Ui.dp(2));
             b.setBackground(box(0x40FFFFFF, 0, 11));
             r.addView(b, wrap());
         }
@@ -354,24 +355,24 @@ final class PlayerPanels {
         for (final Opt o : l) {
             final LinearLayout card = new LinearLayout(pv);
             card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setPadding(Ui.dp(16), Ui.dp(10), Ui.dp(14), Ui.dp(12));
+            card.setPadding(Ui.dp(11), Ui.dp(7), Ui.dp(10), Ui.dp(8));
             LinearLayout txt = column();
-            TextView badge = t(11, Ui.semibold, 0xFFFFFFFF);
+            TextView badge = t(9.5f, Ui.semibold, 0xFFFFFFFF);
             badge.setText(o.badge);
             badge.setSingleLine(true);
-            badge.setPadding(Ui.dp(8), Ui.dp(3), Ui.dp(8), Ui.dp(3));
+            badge.setPadding(Ui.dp(6), Ui.dp(2), Ui.dp(6), Ui.dp(2));
             badge.setBackground(box(o.chosen ? 0x40FFFFFF : 0x33FFFFFF, 0, 10));
             txt.addView(badge, wrap());
-            TextView name = t(17, o.chosen ? Ui.bold : Ui.medium, 0xFFFFFFFF);
+            TextView name = t(13.5f, o.chosen ? Ui.bold : Ui.medium, 0xFFFFFFFF);
             name.setText(o.title);
             name.setMaxLines(2);
             name.setEllipsize(TextUtils.TruncateAt.END);
-            txt.addView(name, gap(wrap(), 0, 8));
+            txt.addView(name, gap(wrap(), 0, 5));
             card.addView(txt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (o.chosen) {
                 ImageView ok = new ImageView(pv);
                 ok.setImageResource(R.drawable.mi_check);
-                card.addView(ok, new LinearLayout.LayoutParams(Ui.dp(22), Ui.dp(22)));
+                card.addView(ok, new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18)));
             }
             paintRow(card, o.chosen, false);
             clickable(card, () -> {
@@ -402,7 +403,7 @@ final class PlayerPanels {
             dv.setText(delayText(st.delay));
             changed();
         }), wrap());
-        delay.addView(dv, gap(new LinearLayout.LayoutParams(Ui.dp(86), Ui.dp(38)), 8, 0));
+        delay.addView(dv, gap(new LinearLayout.LayoutParams(Ui.dp(70), Ui.dp(30)), 6, 0));
         delay.addView(step("+", () -> {
             st.delay += 250;
             dv.setText(delayText(st.delay));
@@ -413,13 +414,13 @@ final class PlayerPanels {
             dv.setText(delayText(0));
             changed();
         }), gap(wrap(), 10, 0));
-        s.addView(delay, gap(fill(), 0, 10));
+        s.addView(delay, gap(fill(), 0, 7));
         // Font
-        s.addView(label(R.string.ps_font), gap(fill(), 0, 22));
+        s.addView(label(R.string.ps_font), gap(fill(), 0, 14));
         final LinearLayout font = new LinearLayout(pv);
         font.setGravity(Gravity.CENTER_VERTICAL);
-        font.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(8), Ui.dp(10));
-        final TextView fname = t(16, Ui.medium, 0xFFFFFFFF);
+        font.setPadding(Ui.dp(10), Ui.dp(7), Ui.dp(6), Ui.dp(7));
+        final TextView fname = t(13, Ui.medium, 0xFFFFFFFF);
         fname.setText(PlayerSubs.FONT_NAMES[st.font % PlayerSubs.FONT_NAMES.length]);
         font.addView(fname, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ImageView more = new ImageView(pv);
@@ -435,7 +436,7 @@ final class PlayerPanels {
         font.setOnFocusChangeListener((v, has) -> paintRow(font, false, has));
         s.addView(font, gap(fill(), 0, 6));
         // Size
-        s.addView(label(R.string.ps_font_size), gap(fill(), 0, 18));
+        s.addView(label(R.string.ps_font_size), gap(fill(), 0, 12));
         final TextView sv = value(st.size + "sp");
         s.addView(stepper(sv, () -> {
             st.size = Math.max(PlayerSubs.SIZE_MIN, st.size - 2);
@@ -447,7 +448,7 @@ final class PlayerPanels {
             changed();
         }), gap(fill(), 0, 10));
         // Bold
-        s.addView(label(R.string.ps_bold), gap(fill(), 0, 22));
+        s.addView(label(R.string.ps_bold), gap(fill(), 0, 14));
         final TextView[] bold = new TextView[1];
         bold[0] = pill(pv.getString(st.bold ? R.string.ps_on : R.string.ps_off), st.bold, () -> {
             st.bold = !st.bold;
@@ -457,9 +458,9 @@ final class PlayerPanels {
         });
         s.addView(bold[0], gap(wrap(), 0, 10));
         // Color, opacity
-        s.addView(label(R.string.ps_color), gap(fill(), 0, 22));
+        s.addView(label(R.string.ps_color), gap(fill(), 0, 14));
         s.addView(swatches(st.color, i -> st.color = i), gap(fill(), 0, 10));
-        s.addView(label(R.string.ps_text_opacity), gap(fill(), 0, 18));
+        s.addView(label(R.string.ps_text_opacity), gap(fill(), 0, 12));
         final TextView av = value(st.alpha + "%");
         s.addView(stepper(av, () -> {
             st.alpha = Math.max(10, st.alpha - 10);
@@ -471,9 +472,9 @@ final class PlayerPanels {
             changed();
         }), gap(fill(), 0, 10));
         // Background
-        s.addView(label(R.string.ps_bg_color), gap(fill(), 0, 22));
+        s.addView(label(R.string.ps_bg_color), gap(fill(), 0, 14));
         s.addView(swatches(st.bg, i -> st.bg = i), gap(fill(), 0, 10));
-        s.addView(label(R.string.ps_bg_opacity), gap(fill(), 0, 18));
+        s.addView(label(R.string.ps_bg_opacity), gap(fill(), 0, 12));
         final TextView bv = value(st.bgAlpha + "%");
         s.addView(stepper(bv, () -> {
             st.bgAlpha = Math.max(0, st.bgAlpha - 10);
@@ -485,7 +486,7 @@ final class PlayerPanels {
             changed();
         }), gap(fill(), 0, 10));
         // Outline
-        s.addView(label(R.string.ps_outline), gap(fill(), 0, 22));
+        s.addView(label(R.string.ps_outline), gap(fill(), 0, 14));
         final TextView[] ol = new TextView[1];
         ol[0] = pill(pv.getString(st.outline ? R.string.ps_on : R.string.ps_off), st.outline, () -> {
             st.outline = !st.outline;
@@ -494,7 +495,7 @@ final class PlayerPanels {
             changed();
         });
         s.addView(ol[0], gap(wrap(), 0, 10));
-        s.addView(label(R.string.ps_outline_color), gap(fill(), 0, 18));
+        s.addView(label(R.string.ps_outline_color), gap(fill(), 0, 12));
         s.addView(swatches(st.outlineColor, i -> st.outlineColor = i), gap(fill(), 0, 10));
         return s;
     }
@@ -509,13 +510,13 @@ final class PlayerPanels {
     }
 
     private TextView label(int text) {
-        TextView l = t(16, Ui.medium, 0xFFFFFFFF);
+        TextView l = t(13, Ui.medium, 0xFFFFFFFF);
         l.setText(text);
         return l;
     }
 
     private TextView value(String text) {
-        TextView v = t(15, Ui.medium, 0xFFFFFFFF);
+        TextView v = t(12.5f, Ui.medium, 0xFFFFFFFF);
         v.setText(text);
         v.setGravity(Gravity.CENTER);
         v.setBackground(box(PILL, 0, 10));
@@ -523,12 +524,12 @@ final class PlayerPanels {
     }
 
     private TextView step(String sign, Runnable click) {
-        final TextView b = t(18, Ui.semibold, 0xFFFFFFFF);
+        final TextView b = t(15, Ui.semibold, 0xFFFFFFFF);
         b.setText(sign);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(box(PILL, 0, 10));
-        b.setMinWidth(Ui.dp(44));
-        b.setMinHeight(Ui.dp(38));
+        b.setBackground(box(PILL, 0, 8));
+        b.setMinWidth(Ui.dp(34));
+        b.setMinHeight(Ui.dp(30));
         clickable(b, click);
         b.setOnFocusChangeListener((v, has) -> {
             b.setBackground(box(has ? 0xFFFFFFFF : PILL, 0, 10));
@@ -541,7 +542,7 @@ final class PlayerPanels {
         LinearLayout l = new LinearLayout(pv);
         l.setGravity(Gravity.CENTER_VERTICAL);
         l.addView(step("−", minus), wrap());
-        l.addView(value, gap(new LinearLayout.LayoutParams(Ui.dp(86), Ui.dp(38)), 8, 0));
+        l.addView(value, gap(new LinearLayout.LayoutParams(Ui.dp(70), Ui.dp(30)), 6, 0));
         l.addView(step("+", plus), gap(wrap(), 8, 0));
         return l;
     }
@@ -559,7 +560,7 @@ final class PlayerPanels {
         for (int i = 0; i < PlayerSubs.COLORS.length; i++) {
             if (i % 8 == 0) {
                 row = new LinearLayout(pv);
-                rows.addView(row, gap(wrap(), 0, i == 0 ? 0 : 10));
+                rows.addView(row, gap(wrap(), 0, i == 0 ? 0 : 8));
             }
             final int k = i;
             final View dot = new View(pv);
@@ -572,7 +573,7 @@ final class PlayerPanels {
             });
             dot.setOnFocusChangeListener((v, has) -> v.animate().scaleX(has ? 1.22f : 1f).scaleY(has ? 1.22f : 1f).setDuration(100).start());
             all.add(dot);
-            row.addView(dot, gap(new LinearLayout.LayoutParams(Ui.dp(28), Ui.dp(28)), i % 8 == 0 ? 2 : 8, 0));
+            row.addView(dot, gap(new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)), i % 8 == 0 ? 2 : 7, 0));
         }
         return rows;
     }
@@ -707,11 +708,11 @@ final class PlayerPanels {
 
     private LinearLayout sheet(String title, String under, boolean reload) {
         LinearLayout s = column();
-        s.setPadding(Ui.dp(26), Ui.dp(26), Ui.dp(22), 0);
+        s.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(16), 0);
         s.setBackground(new android.graphics.drawable.ColorDrawable(SHEET));
         LinearLayout top = new LinearLayout(pv);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView h = t(26, Ui.medium, 0xFFFFFFFF);
+        TextView h = t(20, Ui.medium, 0xFFFFFFFF);
         h.setText(title);
         top.addView(h, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (reload) top.addView(pill(pv.getString(R.string.ps_reload), false, () -> {
@@ -721,26 +722,26 @@ final class PlayerPanels {
         top.addView(pill(pv.getString(R.string.ps_close), false, this::close), gap(wrap(), 8, 0));
         s.addView(top, fill());
         if (under != null && !under.isEmpty()) {
-            TextView u = t(15, Ui.regular, 0xCCFFFFFF);
+            TextView u = t(12, Ui.regular, 0xCCFFFFFF);
             u.setText(under);
             u.setSingleLine(true);
             u.setEllipsize(TextUtils.TruncateAt.END);
-            s.addView(u, gap(fill(), 0, 16));
+            s.addView(u, gap(fill(), 0, 10));
         }
         return s;
     }
 
     private void showSheet(String name, LinearLayout s, View first) {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.dp(400), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.dp(320), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
         show(name, s, lp, 0, first);
     }
 
     /** Chips across (All, each add-on; or the seasons): white for the one shown. */
     private TextView chip(String text, boolean on, Runnable click) {
-        final TextView c = t(14, Ui.semibold, on ? 0xFF111111 : 0xFFFFFFFF);
+        final TextView c = t(11.5f, Ui.semibold, on ? 0xFF111111 : 0xFFFFFFFF);
         c.setText(text);
         c.setSingleLine(true);
-        c.setPadding(Ui.dp(16), Ui.dp(9), Ui.dp(16), Ui.dp(9));
+        c.setPadding(Ui.dp(12), Ui.dp(6), Ui.dp(12), Ui.dp(6));
         c.setBackground(box(on ? 0xFFFFFFFF : PILL, 0, 20));
         clickable(c, click);
         c.setOnFocusChangeListener((v, has) -> c.setBackground(box(on ? 0xFFFFFFFF : PILL, has ? (on ? BLUE : 0xFFFFFFFF) : 0, 20)));
@@ -770,7 +771,7 @@ final class PlayerPanels {
                 sources();
             }), gap(wrap(), 8, 0));
             hs.addView(chips);
-            s.addView(hs, gap(fill(), 0, 18));
+            s.addView(hs, gap(fill(), 0, 12));
         }
         LinearLayout cards = column();
         View first = null;
@@ -780,17 +781,17 @@ final class PlayerPanels {
             final int k = i;
             final boolean current = i == pv.at;
             final LinearLayout card = column();
-            card.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
-            TextView n = t(16, Ui.bold, 0xFFFFFFFF);
+            card.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(10));
+            TextView n = t(13, Ui.bold, 0xFFFFFFFF);
             String nm = it.name.isEmpty() ? it.kicker : it.name.replace('\n', ' ');
             n.setText(nm);
             n.setMaxLines(2);
             n.setEllipsize(TextUtils.TruncateAt.END);
             card.addView(n, fill());
             if (!it.desc.isEmpty()) {
-                TextView d = t(12.5f, Ui.regular, 0xCCFFFFFF);
+                TextView d = t(10.5f, Ui.regular, 0xCCFFFFFF);
                 d.setText(it.desc.trim());
-                d.setMaxLines(5);
+                d.setMaxLines(4);
                 d.setEllipsize(TextUtils.TruncateAt.END);
                 d.setLineSpacing(Ui.dpf(2), 1f);
                 card.addView(d, gap(fill(), 0, 6));
@@ -799,7 +800,7 @@ final class PlayerPanels {
             if (!tags.isEmpty()) {
                 FlowRow row = new FlowRow(pv);
                 for (String tg : tags) row.addView(badge(tg));
-                card.addView(row, gap(fill(), 0, 10));
+                card.addView(row, gap(fill(), 0, 7));
             }
             paintCard(card, current, false);
             clickable(card, () -> {
@@ -807,7 +808,7 @@ final class PlayerPanels {
                 pv.switchSource(k);
             });
             card.setOnFocusChangeListener((v, has) -> paintCard(card, current, has));
-            cards.addView(card, gap(fill(), 0, cards.getChildCount() == 0 ? 0 : 10));
+            cards.addView(card, gap(fill(), 0, cards.getChildCount() == 0 ? 0 : 7));
             if (current || first == null) first = card;
         }
         s.addView(scroll(cards), gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f), 0, 16));
@@ -815,10 +816,10 @@ final class PlayerPanels {
     }
 
     private TextView badge(String text) {
-        TextView b = t(10.5f, Ui.bold, 0xFFFFFFFF);
+        TextView b = t(9, Ui.bold, 0xFFFFFFFF);
         b.setText(text);
         b.setSingleLine(true);
-        b.setPadding(Ui.dp(6), Ui.dp(3), Ui.dp(6), Ui.dp(3));
+        b.setPadding(Ui.dp(5), Ui.dp(2), Ui.dp(5), Ui.dp(2));
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(Ui.dpf(5));
         g.setStroke(Ui.dp(1), 0xB3FFFFFF);
@@ -921,7 +922,7 @@ final class PlayerPanels {
             if (se == season) seasonChip = c;
         }
         hs.addView(chips);
-        s.addView(hs, gap(fill(), 0, 18));
+        s.addView(hs, gap(fill(), 0, 12));
         LinearLayout cards = column();
         View first = null;
         for (final Stremio.Video v : vs) {
@@ -935,7 +936,7 @@ final class PlayerPanels {
             img.setBackground(box(0xFF2E3138, 0, 8));
             img.setClipToOutline(true);
             pic.addView(img, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            if (!v.thumbnail.isEmpty()) pv.art.into(img, v.thumbnail, Ui.dp(132));
+            if (!v.thumbnail.isEmpty()) pv.art.into(img, v.thumbnail, Ui.dp(104));
             TextView se = t(10.5f, Ui.bold, 0xFFFFFFFF);
             se.setText("S" + v.season + " E" + v.episode);
             se.setPadding(Ui.dp(5), Ui.dp(2), Ui.dp(5), Ui.dp(2));
@@ -943,21 +944,21 @@ final class PlayerPanels {
             FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
             sl.setMargins(Ui.dp(6), 0, 0, Ui.dp(6));
             pic.addView(se, sl);
-            card.addView(pic, new LinearLayout.LayoutParams(Ui.dp(132), Ui.dp(76)));
+            card.addView(pic, new LinearLayout.LayoutParams(Ui.dp(104), Ui.dp(60)));
             LinearLayout txt = column();
-            TextView n = t(15, Ui.bold, 0xFFFFFFFF);
+            TextView n = t(12.5f, Ui.bold, 0xFFFFFFFF);
             n.setText(v.title.isEmpty() ? pv.getString(R.string.ps_episode_n, v.episode) : v.title);
             n.setSingleLine(true);
             n.setEllipsize(TextUtils.TruncateAt.END);
             txt.addView(n, fill());
             String date = day(v.released);
             if (!date.isEmpty()) {
-                TextView d = t(12, Ui.regular, 0xCCFFFFFF);
+                TextView d = t(10.5f, Ui.regular, 0xCCFFFFFF);
                 d.setText(date);
                 txt.addView(d, gap(fill(), 0, 4));
             }
             if (!v.overview.isEmpty()) {
-                TextView o = t(12, Ui.regular, 0xE6FFFFFF);
+                TextView o = t(10.5f, Ui.regular, 0xE6FFFFFF);
                 o.setText(v.overview);
                 o.setMaxLines(2);
                 o.setEllipsize(TextUtils.TruncateAt.END);
@@ -973,7 +974,7 @@ final class PlayerPanels {
                 pv.playEpisode(v);
             });
             card.setOnFocusChangeListener((x, has) -> paintCard(card, current, has));
-            cards.addView(card, gap(fill(), 0, cards.getChildCount() == 0 ? 0 : 10));
+            cards.addView(card, gap(fill(), 0, cards.getChildCount() == 0 ? 0 : 7));
             if (current || first == null) first = card;
         }
         s.addView(scroll(cards), gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f), 0, 16));

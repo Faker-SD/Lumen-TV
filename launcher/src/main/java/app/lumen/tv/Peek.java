@@ -24,7 +24,7 @@ final class Peek {
     private final TextureView tex;
     private final View blank;
     private final ProgressBar spin;
-    private final TextView name, now, when, next, msg;
+    private final TextView name, now, when, next, msg, playing;
     private final ProgressBar bar;
     private final LinearLayout later;
     private androidx.media3.exoplayer.ExoPlayer pv;
@@ -53,6 +53,16 @@ final class Peek {
         msg.setGravity(Gravity.CENTER);
         msg.setPadding(Ui.dp(16), 0, Ui.dp(16), 0);
         box.addView(msg, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
+        // the channel previewing, named over its picture while the list is on another one
+        playing = Ui.text(hub, 11, Ui.bold, 0xFFFFFFFF);
+        playing.setSingleLine(true);
+        playing.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        playing.setPadding(Ui.dp(8), Ui.dp(3), Ui.dp(8), Ui.dp(3));
+        playing.setBackground(PlayHub.pill(0xB3000000, 8));
+        playing.setVisibility(View.GONE);
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        pl.setMargins(Ui.dp(8), Ui.dp(8), Ui.dp(8), 0);
+        box.addView(playing, pl);
         view.addView(box, new LinearLayout.LayoutParams(-1, Ui.dp(200)));
         name = Ui.text(hub, 15, Ui.heavy, PlayHub.INK);
         name.setSingleLine(true);
@@ -99,8 +109,10 @@ final class Peek {
     void focus(M3u.Channel ch) {
         show(ch);
         box.removeCallbacks(start);
-        // the preview starts on OK only (moving down the list changed channel after channel)
-        if (ch != on) stop();
+        // the preview starts on OK only, and stays on while the list moves, till OK on another (owner, 2026-11-28)
+        boolean other = pv != null && on != null && ch != on;
+        playing.setVisibility(other ? View.VISIBLE : View.GONE);
+        if (other) playing.setText("▶  " + Countries.shown(hub, on.name));
     }
 
     /** OK on a channel not previewing: its preview, muted (OK again: full screen). */
@@ -145,6 +157,7 @@ final class Peek {
         if (ch == null || !view.isAttachedToWindow() || hub.isDestroyed()) return;
         stop();
         on = ch;
+        playing.setVisibility(View.GONE);
         spin.setVisibility(View.VISIBLE);
         msg.setText("");
         try {
@@ -193,6 +206,7 @@ final class Peek {
         androidx.media3.exoplayer.ExoPlayer p = pv;
         pv = null;
         on = null;
+        playing.setVisibility(View.GONE);
         blank.setVisibility(View.VISIBLE);
         spin.setVisibility(View.GONE);
         if (p != null) {

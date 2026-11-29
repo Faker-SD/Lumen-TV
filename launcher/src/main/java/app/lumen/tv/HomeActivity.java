@@ -627,7 +627,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // back from switching the Home button service on in Android's settings
         if (HomeRole.waiting) handler.postDelayed(homeCheck, 800);
         // the photograph moves only while home is in front (it stops in onPause), and not under All Apps
-        if (!allApps.isOpen()) backdrop.start();
+        if (!allApps.isOpen() && !homeCovered) backdrop.start();
         // home resumes while the app it replaces is still pausing (resumeWhilePausing): the list waits for a quiet moment
         if (appsDirty) Looper.myQueue().addIdleHandler(reloadWhenIdle);
         wake();
@@ -3481,6 +3481,11 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 public void settings(String page) {
                     openSettings(page);
                 }
+
+                @Override
+                public void opaque(boolean on) {
+                    coverHome(on);
+                }
             }, true);
         }
         // Movies and Sports take the whole screen, as apps of their own (owner, 2026-11-27), home's
@@ -3524,8 +3529,20 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     /** Back to the apps (All apps or another category): the content goes, the tiles come back. */
+    /** Home under an opaque page (Movies): its photograph and the layers over it stop drawing till it's uncovered. */
+    private boolean homeCovered;
+
+    private void coverHome(boolean on) {
+        if (on == homeCovered) return;
+        homeCovered = on;
+        for (View v : Perf.light(this) ? new View[]{backdrop, scrim} : new View[]{backdrop, bloom, scrim}) if (v != null) v.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
+        if (on) backdrop.stop();
+        else if (resumed && !allApps.isOpen()) backdrop.start();
+    }
+
     private void hidePanel() {
         if (panel == null) return;
+        coverHome(false);
         panel.view().setVisibility(View.GONE);
         panel.closeMenu();
         // a game's page left open under All apps would keep its preview (a connection) running

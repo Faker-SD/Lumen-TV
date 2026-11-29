@@ -1725,4 +1725,44 @@
     <string name="set_sub_most_all">Alle</string>
     <string name="set_sub_most_n">Bis %1$d</string>
     <string name="set_save">Speichern</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_overview">Übersicht</string>
+    <string name="ws_overview_sub">Alles Einstellbare, so gruppiert, wie du es nutzt.</string>
+    <string name="ws_library">Deine Bibliothek</string>
+    <string name="ws_sources">Quellen</string>
+    <string name="ws_sources_sub">Woher deine Sender kommen.</string>
+    <string name="ws_lists_sub">Liste oder Konto hinzufügen oder entfernen.</string>
+    <string name="ws_channels">Sender</string>
+    <string name="ws_channels_sub">Welche Sender erscheinen, und wie.</string>
+    <string name="ws_how_they_look">Aussehen</string>
+    <string name="ws_which_show">Welche erscheinen</string>
+    <string name="ws_clean_names_sub">Namen ohne Länderkürzel und Qualitätsangaben.</string>
+    <string name="ws_preview_ok">Vorschau mit OK</string>
+    <string name="ws_preview_ok_sub">OK zeigt den Sender rechts, er bleibt beim Bewegen; nochmal OK: Vollbild.</string>
+    <string name="ws_guide">Programm</string>
+    <string name="ws_guide_sub">Woher das Programm kommt.</string>
+    <string name="ws_watching">Ansehen</string>
+    <string name="ws_playback">Wiedergabe</string>
+    <string name="ws_playback_sub">Player, Fernbedienung, Ton und Vorschauen.</string>
+    <string name="ws_player">Player</string>
+    <string name="ws_player_sub">Wo Filme laufen, Quellen und Untertitel.</string>
+    <string name="ws_sound">Ton</string>
+    <string name="ws_preview_sound_sub">Aus: Vorschauen starten stumm.</string>
+    <string name="ws_sports_sub">Welche Sportarten und Wettbewerbe erscheinen.</string>
+    <string name="ws_help">Hilfe</string>
+    <string name="ws_advanced">Erweitert</string>
+    <string name="ws_advanced_sub">Was dein Server annimmt, und Lumens Player-Name.</string>
+    <string name="ws_server">Dein Server</string>
+    <string name="ws_look">Aussehen</string>
+    <string name="ws_look_sub">Nur für Movies und dieses Profil.</string>
+    <string name="ws_accent_sub">Play-Tasten und Fokus</string>
+    <string name="ws_pure_sub">Am besten auf OLED</string>
+    <string name="ws_banner_sub">Der große Titel oben</string>
+    <string name="ws_cw_sub">Breite Bilder oder Poster</string>
+    <string name="ws_soon_sub">Noch nicht erschienene Filme ausblenden</string>
+    <string name="ws_addons_sub">Woher Filme und Serien kommen, und dein Konto.</string>
+    <string name="ws_tried_sub">Wie viele Quellen vor der Liste probiert werden</string>
+    <string name="ws_general">Allgemein</string>
+    <string name="ws_cw_clear_sub">OK vergisst alle Fortschritte</string>
 </resources>

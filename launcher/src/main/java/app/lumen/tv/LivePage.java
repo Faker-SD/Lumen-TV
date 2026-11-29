@@ -304,10 +304,8 @@ final class LivePage {
         grid.setOnFocusChangeListener((v, has) -> {
             // the channels' ring only while they have focus: it stayed on, and the countries looked unlit
             grid.setSelector(has ? ring() : PlayHub.pill(Color.TRANSPARENT, 12));
-            if (!has) {
-                peek.away();
-                return;
-            }
+            // out to the countries: the preview stays on (it goes with the page, or with OK on another)
+            if (!has) return;
             int sel = grid.getSelectedItemPosition();
             if (sel >= 0 && sel < shown.size()) peek.focus(shown.get(sel));
             hub.main.removeCallbacks(later);

@@ -64,6 +64,10 @@ final class PlayHub extends android.content.ContextWrapper {
         /** Home's Settings, on one of its pages (Movies' own, from Movies' menu). */
         default void settings(String page) {
         }
+
+        /** Movies covers the whole screen, opaque: what's under it (home's drifting photograph) can stop drawing. */
+        default void opaque(boolean on) {
+        }
     }
 
     // ---- Movies' own menu: Left at the edge, as Vesper's (Home, Search, Library, Settings) ---------
@@ -605,6 +609,9 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         boolean under = whole && section == DISCOVER && stack.isEmpty();
         if (!filmOnly) bar.setVisibility(under ? View.GONE : View.VISIBLE);
+        // Movies is opaque from edge to edge: home's photograph drifting under it (every frame, at every
+        // press of the remote) was the lag moving through the rows
+        if (embedded) host.opaque(whole && section == DISCOVER);
     }
 
     private void paintBack() {

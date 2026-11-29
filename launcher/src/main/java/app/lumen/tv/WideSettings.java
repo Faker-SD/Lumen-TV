@@ -1,0 +1,423 @@
+package app.lumen.tv;
+
+import android.app.Activity;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Settings for Live TV and Movies laid out as Vesper's: the whole screen, a list of pages at the
+ * left (under small headings), and the page at the right in cards: a heading, then sections of
+ * rows, each with what it does under its name and its control at the end (choices side by side,
+ * a switch, a value or an arrow to another page).
+ */
+final class WideSettings {
+    /** Fills a page: called with its id, it adds the page's rows. */
+    interface Fill {
+        void page(String id, WideSettings w);
+    }
+
+    interface Toggle {
+        void set(boolean on);
+    }
+
+    interface Choice {
+        void pick(int i);
+    }
+
+    private static final int CARD = 0xFF242428, PILL = 0xFF35353A, LINE = 0x14FFFFFF, SOFT = 0x99FFFFFF;
+
+    private final Activity act;
+    private final Fill fill;
+    final FrameLayout view;
+    private final LinearLayout nav, body;
+    private final ScrollView scroll;
+    private final List<View> navRows = new ArrayList<>();
+    private final List<String> navIds = new ArrayList<>();
+    private String shown = "";
+    /** Rows go into this section's card (Vesper's overview); null: each row is a card of its own. */
+    private LinearLayout card;
+    private boolean grouped = true;
+    private final Runnable showFocused = this::showFocusedNow;
+    private String wantFocus;
+
+    WideSettings(Activity a, String title, Fill f) {
+        act = a;
+        fill = f;
+        view = new FrameLayout(a);
+        view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF26221D, 0xFF121214, 0xFF0E0E10}));
+        view.setClickable(true);
+        LinearLayout two = new LinearLayout(a);
+        two.setPadding(Ui.dp(28), Ui.dp(26), Ui.dp(28), 0);
+        view.addView(two, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // the pages
+        LinearLayout left = new LinearLayout(a);
+        left.setOrientation(LinearLayout.VERTICAL);
+        TextView t = Ui.text(a, 26, Ui.heavy, 0xFFFFFFFF);
+        t.setText(title);
+        left.addView(t);
+        nav = new LinearLayout(a);
+        nav.setOrientation(LinearLayout.VERTICAL);
+        ScrollView ns = new ScrollView(a);
+        ns.setVerticalScrollBarEnabled(false);
+        ns.setClipToPadding(false);
+        ns.setPadding(0, Ui.dp(6), 0, Ui.dp(24));
+        ns.addView(nav);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        nl.topMargin = Ui.dp(14);
+        left.addView(ns, nl);
+        two.addView(left, new LinearLayout.LayoutParams(Ui.dp(196), ViewGroup.LayoutParams.MATCH_PARENT));
+        // the page
+        body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        scroll = new ScrollView(a);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(40));
+        scroll.addView(body, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        bl.leftMargin = Ui.dp(26);
+        two.addView(scroll, bl);
+    }
+
+    // ---- the pages at the left -------------------------------------------------------------------
+
+    void navHeading(String name) {
+        TextView h = Ui.text(act, 10.5f, Ui.medium, SOFT);
+        h.setText(name);
+        h.setPadding(Ui.dp(10), Ui.dp(14), 0, Ui.dp(4));
+        nav.addView(h);
+    }
+
+    void navItem(final String id, int icon, String name) {
+        final LinearLayout r = new LinearLayout(act);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(10), Ui.dp(7), Ui.dp(10), Ui.dp(7));
+        ImageView i = new ImageView(act);
+        i.setImageResource(icon);
+        i.setColorFilter(0xE6FFFFFF);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Ui.dp(16), Ui.dp(16));
+        il.rightMargin = Ui.dp(10);
+        r.addView(i, il);
+        TextView n = Ui.text(act, 13, Ui.medium, 0xFFFFFFFF);
+        n.setText(name);
+        n.setSingleLine(true);
+        r.addView(n);
+        r.setFocusable(true);
+        r.setClickable(true);
+        r.setOnClickListener(v -> {
+            show(id);
+            focusBody();
+        });
+        r.setOnFocusChangeListener((v, has) -> {
+            paintNav();
+            if (has && !id.equals(shown)) {
+                // the page under focus, a moment after the remote rests (moving down the list builds none in between)
+                r.removeCallbacks(showFocused);
+                r.postDelayed(showFocused, 140);
+            }
+        });
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.topMargin = Ui.dp(2);
+        nav.addView(r, l);
+        navRows.add(r);
+        navIds.add(id);
+    }
+
+    private void showFocusedNow() {
+        View f = act.getCurrentFocus();
+        int i = navRows.indexOf(f);
+        if (i >= 0 && !navIds.get(i).equals(shown)) show(navIds.get(i));
+    }
+
+    private void paintNav() {
+        for (int i = 0; i < navRows.size(); i++) {
+            View r = navRows.get(i);
+            boolean on = navIds.get(i).equals(shown), focus = r.hasFocus();
+            r.setBackground(focus ? box(0x40FFFFFF, 10) : on ? box(0x24FFFFFF, 10) : null);
+        }
+    }
+
+    // ---- the page --------------------------------------------------------------------------------
+
+    /** Shows page {@code id}, built afresh. */
+    void show(String id) {
+        shown = id;
+        body.removeAllViews();
+        card = null;
+        grouped = true;
+        fill.page(id, this);
+        paintNav();
+        scroll.scrollTo(0, 0);
+    }
+
+    /** The same page built again (a value changed), the row in focus kept. */
+    void refresh() {
+        View f = act.getCurrentFocus();
+        wantFocus = f != null && isIn(f, body) && f.getTag() instanceof String ? (String) f.getTag() : null;
+        final int y = scroll.getScrollY();
+        body.removeAllViews();
+        card = null;
+        grouped = true;
+        fill.page(shown, this);
+        scroll.post(() -> scroll.scrollTo(0, y));
+        if (wantFocus != null) {
+            View v = body.findViewWithTag(wantFocus);
+            if (v != null) v.requestFocus();
+        }
+    }
+
+    String shown() {
+        return shown;
+    }
+
+    void focusNav() {
+        int i = navIds.indexOf(shown);
+        if (i >= 0) navRows.get(i).requestFocus();
+        else if (!navRows.isEmpty()) navRows.get(0).requestFocus();
+    }
+
+    void focusBody() {
+        ArrayList<View> all = new ArrayList<>();
+        body.addFocusables(all, View.FOCUS_DOWN);
+        if (!all.isEmpty()) all.get(0).requestFocus();
+    }
+
+    /** Back: from the page to its name at the left; from there, out (false). */
+    boolean back() {
+        View f = act.getCurrentFocus();
+        if (f != null && isIn(f, body)) {
+            focusNav();
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isIn(View v, View parent) {
+        for (View p = v; p != null; p = p.getParent() instanceof View ? (View) p.getParent() : null) if (p == parent) return true;
+        return false;
+    }
+
+    /** Each row a card of its own from here on (the Look page's way), not one card per section. */
+    void singleCards() {
+        grouped = false;
+        card = null;
+    }
+
+    void heading(String title, String sub) {
+        TextView t = Ui.text(act, 21, Ui.bold, 0xFFFFFFFF);
+        t.setText(title);
+        body.addView(t);
+        if (sub != null && !sub.isEmpty()) {
+            TextView s = Ui.text(act, 12, Ui.regular, SOFT);
+            s.setText(sub);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            l.topMargin = Ui.dp(4);
+            body.addView(s, l);
+        }
+    }
+
+    void section(String name) {
+        TextView h = Ui.text(act, 13, Ui.medium, 0xCCFFFFFF);
+        h.setText(name);
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.topMargin = Ui.dp(18);
+        l.bottomMargin = Ui.dp(8);
+        body.addView(h, l);
+        card = null;
+    }
+
+    /** The card a new row goes in: this section's (one for all its rows), or a card of its own. */
+    private LinearLayout holder() {
+        if (grouped && card != null) {
+            View line = new View(act);
+            line.setBackgroundColor(LINE);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(1)));
+            l.leftMargin = Ui.dp(14);
+            card.addView(line, l);
+            return card;
+        }
+        LinearLayout c = new LinearLayout(act);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(box(CARD, 12));
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.topMargin = grouped || body.getChildCount() == 0 ? 0 : Ui.dp(7);
+        body.addView(c, l);
+        if (grouped) card = c;
+        return c;
+    }
+
+    /** A row: its icon (or none), its name and what it does, then {@code end}. */
+    private LinearLayout row(String tag, int icon, String title, String sub, View end, boolean focusable) {
+        final LinearLayout r = new LinearLayout(act);
+        r.setTag(tag);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(Ui.dp(50));
+        r.setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9));
+        if (icon != 0) {
+            ImageView i = new ImageView(act);
+            i.setImageResource(icon);
+            i.setColorFilter(0xCCFFFFFF);
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Ui.dp(17), Ui.dp(17));
+            il.rightMargin = Ui.dp(13);
+            r.addView(i, il);
+        }
+        LinearLayout words = new LinearLayout(act);
+        words.setOrientation(LinearLayout.VERTICAL);
+        TextView n = Ui.text(act, 13.5f, Ui.medium, 0xFFFFFFFF);
+        n.setText(title);
+        words.addView(n);
+        if (sub != null && !sub.isEmpty()) {
+            TextView s = Ui.text(act, 11, Ui.regular, SOFT);
+            s.setText(sub);
+            s.setMaxLines(2);
+            s.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sl.topMargin = Ui.dp(2);
+            words.addView(s, sl);
+        }
+        r.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (end != null) {
+            LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            el.leftMargin = Ui.dp(12);
+            r.addView(end, el);
+        }
+        if (focusable) {
+            r.setFocusable(true);
+            r.setClickable(true);
+            r.setOnFocusChangeListener((v, has) -> r.setBackground(has ? box(0x2EFFFFFF, 12) : null));
+        }
+        holder().addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return r;
+    }
+
+    private ImageView chevron() {
+        ImageView c = new ImageView(act);
+        c.setImageResource(R.drawable.mi_chevron_right);
+        c.setColorFilter(SOFT);
+        c.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18)));
+        return c;
+    }
+
+    /** A row that opens another page (or does something else that leads on): an arrow at its end. */
+    void link(String tag, int icon, String title, String sub, Runnable go) {
+        LinearLayout r = row(tag, icon, title, sub, chevron(), true);
+        r.setOnClickListener(v -> go.run());
+    }
+
+    /** A row that does something on OK, its value said at the end. */
+    void action(String tag, int icon, String title, String sub, String value, Runnable run) {
+        View end;
+        if (value != null && !value.isEmpty()) {
+            TextView v = Ui.text(act, 12, Ui.medium, 0xCCFFFFFF);
+            v.setText(value);
+            v.setSingleLine(true);
+            v.setEllipsize(TextUtils.TruncateAt.END);
+            v.setMaxWidth(Ui.dp(220));
+            end = v;
+        } else end = chevron();
+        LinearLayout r = row(tag, icon, title, sub, end, true);
+        r.setOnClickListener(v -> run.run());
+    }
+
+    /** A switch, as Vesper's: white with the dot at the right when on. OK flips it. */
+    void toggle(String tag, String title, String sub, final boolean on, final Toggle t) {
+        View sw = new View(act);
+        sw.setBackground(switchLook(on));
+        sw.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(22)));
+        LinearLayout r = row(tag, 0, title, sub, sw, true);
+        r.setOnClickListener(v -> {
+            t.set(!on);
+            refresh();
+        });
+    }
+
+    private static android.graphics.drawable.Drawable switchLook(boolean on) {
+        GradientDrawable track = new GradientDrawable();
+        track.setCornerRadius(Ui.dpf(11));
+        track.setColor(on ? 0xFFFFFFFF : 0xFF3A3A3F);
+        GradientDrawable knob = new GradientDrawable();
+        knob.setShape(GradientDrawable.OVAL);
+        knob.setColor(on ? 0xFF151517 : 0xFF8A8A90);
+        android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{track, knob});
+        int pad = Ui.dp(3), size = Ui.dp(16);
+        if (on) l.setLayerInset(1, Ui.dp(40) - pad - size, pad, pad, pad);
+        else l.setLayerInset(1, pad, pad, Ui.dp(40) - pad - size, pad);
+        return l;
+    }
+
+    /** Choices side by side at the row's end (Small · Medium · Large): the chosen one white. */
+    void choices(final String tag, String title, String sub, String[] labels, int chosen, final Choice c) {
+        LinearLayout pills = new LinearLayout(act);
+        pills.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < labels.length; i++) {
+            final int k = i;
+            final boolean on = i == chosen;
+            final TextView p = Ui.text(act, 11.5f, Ui.medium, on ? 0xFF111111 : 0xFFFFFFFF);
+            p.setText(labels[i]);
+            p.setSingleLine(true);
+            p.setPadding(Ui.dp(11), Ui.dp(6), Ui.dp(11), Ui.dp(6));
+            p.setBackground(box(on ? 0xFFFFFFFF : PILL, 999));
+            p.setTag(tag + ":" + i);
+            p.setFocusable(true);
+            p.setClickable(true);
+            p.setOnClickListener(v -> {
+                c.pick(k);
+                refresh();
+            });
+            p.setOnFocusChangeListener((v, has) -> {
+                GradientDrawable g = box(on ? 0xFFFFFFFF : has ? 0xFF5A5A62 : PILL, 999);
+                if (has) g.setStroke(Ui.dp(2), on ? 0xFF2185E8 : 0xFFFFFFFF);
+                p.setBackground(g);
+            });
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            l.leftMargin = i == 0 ? 0 : Ui.dp(6);
+            pills.addView(p, l);
+        }
+        row(tag, 0, title, sub, pills, false);
+    }
+
+    /** Colours to choose from at the row's end (the accent): the chosen one ringed. */
+    void dots(final String tag, String title, String sub, int[] colors, int chosen, final Choice c) {
+        LinearLayout row = new LinearLayout(act);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < colors.length; i++) {
+            final int k = i;
+            final View d = new View(act);
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(colors[i]);
+            if (i == chosen) g.setStroke(Ui.dp(3), colors[i] == 0xFFFFFFFF ? 0xFF2185E8 : 0xFFFFFFFF);
+            d.setBackground(g);
+            d.setTag(tag + ":" + i);
+            d.setFocusable(true);
+            d.setClickable(true);
+            d.setOnClickListener(v -> {
+                c.pick(k);
+                refresh();
+            });
+            d.setOnFocusChangeListener((v, has) -> v.animate().scaleX(has ? 1.25f : 1f).scaleY(has ? 1.25f : 1f).setDuration(100).start());
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(22), Ui.dp(22));
+            l.leftMargin = i == 0 ? 0 : Ui.dp(8);
+            row.addView(d, l);
+        }
+        row(tag, 0, title, sub, row, false);
+    }
+
+    private static GradientDrawable box(int color, float r) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(Ui.dpf(r));
+        return g;
+    }
+}

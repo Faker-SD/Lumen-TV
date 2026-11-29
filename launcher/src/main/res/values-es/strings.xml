@@ -1725,4 +1725,44 @@
     <string name="set_sub_most_all">Todos</string>
     <string name="set_sub_most_n">Hasta %1$d</string>
     <string name="set_save">Guardar</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_overview">Resumen</string>
+    <string name="ws_overview_sub">Todo lo que puedes cambiar, agrupado como lo usas.</string>
+    <string name="ws_library">Tu biblioteca</string>
+    <string name="ws_sources">Fuentes</string>
+    <string name="ws_sources_sub">De dónde vienen tus canales.</string>
+    <string name="ws_lists_sub">Añade, renombra o quita una lista o una cuenta.</string>
+    <string name="ws_channels">Canales</string>
+    <string name="ws_channels_sub">Qué canales salen, y cómo.</string>
+    <string name="ws_how_they_look">Cómo se ven</string>
+    <string name="ws_which_show">Cuáles salen</string>
+    <string name="ws_clean_names_sub">Nombres sin códigos de país, calidad ni símbolos.</string>
+    <string name="ws_preview_ok">Vista previa con OK</string>
+    <string name="ws_preview_ok_sub">OK muestra el canal a la derecha y se queda mientras te mueves; OK otra vez: pantalla completa.</string>
+    <string name="ws_guide">Guía</string>
+    <string name="ws_guide_sub">De dónde sale la programación.</string>
+    <string name="ws_watching">Viendo</string>
+    <string name="ws_playback">Reproducción</string>
+    <string name="ws_playback_sub">El reproductor, el control dentro de él, el sonido y las vistas previas.</string>
+    <string name="ws_player">Reproductor</string>
+    <string name="ws_player_sub">Dónde se ven las películas, sus fuentes y sus subtítulos.</string>
+    <string name="ws_sound">Sonido</string>
+    <string name="ws_preview_sound_sub">Apagado: las vistas previas empiezan sin sonido; subir volumen se lo pone.</string>
+    <string name="ws_sports_sub">Qué deportes y competiciones salen, y en qué orden.</string>
+    <string name="ws_help">Ayuda</string>
+    <string name="ws_advanced">Avanzado</string>
+    <string name="ws_advanced_sub">Qué acepta tu servidor, y el nombre de reproductor que Lumen le da.</string>
+    <string name="ws_server">Tu servidor</string>
+    <string name="ws_look">Apariencia</string>
+    <string name="ws_look_sub">Solo para Movies, y solo para este perfil.</string>
+    <string name="ws_accent_sub">Botones de reproducir y el foco</string>
+    <string name="ws_pure_sub">Mejor en pantallas OLED</string>
+    <string name="ws_banner_sub">El título grande arriba de Movies</string>
+    <string name="ws_cw_sub">Imágenes anchas de donde te quedaste, o pósters como las filas de abajo</string>
+    <string name="ws_soon_sub">Las películas que aún no salen se quitan de las filas</string>
+    <string name="ws_addons_sub">De dónde vienen las películas y series, y tu cuenta.</string>
+    <string name="ws_tried_sub">Cuántas fuentes se prueban antes de mostrarte la lista</string>
+    <string name="ws_general">General</string>
+    <string name="ws_cw_clear_sub">OK olvida dónde te quedaste en cada título</string>
 </resources>

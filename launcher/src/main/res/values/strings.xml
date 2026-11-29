@@ -1725,4 +1725,44 @@
     <string name="set_sub_most_all">All</string>
     <string name="set_sub_most_n">Up to %1$d</string>
     <string name="set_save">Save</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_overview">Overview</string>
+    <string name="ws_overview_sub">Everything you can change, grouped the way you use it.</string>
+    <string name="ws_library">Your library</string>
+    <string name="ws_sources">Sources</string>
+    <string name="ws_sources_sub">Where your channels come from.</string>
+    <string name="ws_lists_sub">Add, rename or remove a list or an account.</string>
+    <string name="ws_channels">Channels</string>
+    <string name="ws_channels_sub">Which channels show, and how.</string>
+    <string name="ws_how_they_look">How they look</string>
+    <string name="ws_which_show">Which show</string>
+    <string name="ws_clean_names_sub">Names without country codes, quality tags or symbols.</string>
+    <string name="ws_preview_ok">Preview on OK</string>
+    <string name="ws_preview_ok_sub">OK shows a channel at the right and it stays while you move; OK again: full screen.</string>
+    <string name="ws_guide">Guide</string>
+    <string name="ws_guide_sub">Where the schedule comes from.</string>
+    <string name="ws_watching">Watching</string>
+    <string name="ws_playback">Playback</string>
+    <string name="ws_playback_sub">The player, the remote in it, sound and previews.</string>
+    <string name="ws_player">Player</string>
+    <string name="ws_player_sub">Where films play, their sources and their subtitles.</string>
+    <string name="ws_sound">Sound</string>
+    <string name="ws_preview_sound_sub">Off: previews start muted; Volume up turns their sound on.</string>
+    <string name="ws_sports_sub">Which sports and competitions show, and in what order.</string>
+    <string name="ws_help">Help</string>
+    <string name="ws_advanced">Advanced</string>
+    <string name="ws_advanced_sub">What your server accepts, and the player name Lumen gives it.</string>
+    <string name="ws_server">Your server</string>
+    <string name="ws_look">Look</string>
+    <string name="ws_look_sub">Only for Movies, and only for this profile.</string>
+    <string name="ws_accent_sub">Play buttons and focus</string>
+    <string name="ws_pure_sub">Best on OLED screens</string>
+    <string name="ws_banner_sub">The big title at the top of Movies</string>
+    <string name="ws_cw_sub">Wide pictures of where you stopped, or posters like the rows below</string>
+    <string name="ws_soon_sub">Films not out yet leave the rows</string>
+    <string name="ws_addons_sub">Where films and series come from, and your account.</string>
+    <string name="ws_tried_sub">How many sources are tried before the list is shown</string>
+    <string name="ws_general">General</string>
+    <string name="ws_cw_clear_sub">OK forgets where you stopped in every title</string>
 </resources>
