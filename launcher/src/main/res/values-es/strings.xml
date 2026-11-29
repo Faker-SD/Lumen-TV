@@ -1935,4 +1935,7 @@
     <string name="cw_remove">Quitar de Seguir viendo</string>
     <string name="ps_delay_live">Retraso: Izquierda y Derecha mueven los subtítulos, OK o Atrás para terminar</string>
     <string name="ps_delay_adjust">Ajustar viendo</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_delay_only_later">Los subtítulos del propio video solo se pueden atrasar. Para adelantarlos, elige uno de un add-on</string>
 </resources>

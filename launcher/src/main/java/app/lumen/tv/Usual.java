@@ -75,7 +75,11 @@ final class Usual {
         put("Serie A", of("espn", "disney"), of("dazn"), of("cbs", "cbssn", "paramount", "fox deportes", "dazn", "telemundo"));
         put("Bundesliga", of("sky sports", "fox"), of("dazn"), of("usa network", "telemundo", "universo", "peacock", "espn"));
         put("Ligue 1", of("fox", "fox one", "caliente"), of("movistar", "tv5"), of("bein", "bein sports"));
-        put("Liga Profesional Argentina", of("espn", "fanatiz"), of(), of("fanatiz", "tyc"));
+        // 2026 (Gestión, Goal, looked up 2026-11-29): Mexico ESPN and Disney+, Spain Movistar+'s Liga de Campeones
+        // and Fanatiz, the US Fanatiz, TyC Sports Internacional and Fubo Sports
+        put("Liga Profesional Argentina", of("espn", "espn 2", "espn 3", "espn 4", "disney"),
+                of("liga de campeones", "m+ liga de campeones", "movistar liga de campeones", "fanatiz"),
+                of("fanatiz", "tyc sports", "tyc", "fubo sports"));
         put("Libertadores", of("espn", "fox sports"), of(), of("bein", "fox deportes"));
         put("Concacaf Champions Cup", of("tudn", "fox sports", "vix"), of(), of("fox", "fs1", "fox deportes", "tudn"));
         put("NFL", of("espn", "fox", "fox sports", "canal 5", "azteca 7"), of("dazn", "movistar"), of("nfl network", "redzone", "cbs", "fox", "nbc", "espn", "abc", "prime"));

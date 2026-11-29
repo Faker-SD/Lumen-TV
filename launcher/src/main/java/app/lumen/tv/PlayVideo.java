@@ -1587,9 +1587,11 @@ public class PlayVideo extends Activity {
 
     private void paintDelay() {
         int ms = subStyle != null ? subStyle.delay : 0;
-        delayValue.setText(ms == 0 ? "0.0 s" : String.format(java.util.Locale.ROOT, "%+.1f s", ms / 1000f));
-        String n = String.format(java.util.Locale.getDefault(), "%.1f", Math.abs(ms) / 1000f);
+        delayValue.setText(ms == 0 ? "0.00 s" : String.format(java.util.Locale.ROOT, "%+.2f s", ms / 1000f));
+        String n = String.format(java.util.Locale.getDefault(), "%.2f", Math.abs(ms) / 1000f);
         delayWords.setText(ms == 0 ? getString(R.string.ps_delay_in_sync) : getString(ms > 0 ? R.string.ps_delay_later : R.string.ps_delay_earlier, n));
+        // the video's own subtitles come as they play: they can be held back, not shown before their time
+        if (ms < 0 && extLines == null) delayWords.setText(R.string.ps_delay_only_later);
     }
 
     @Override
@@ -1599,7 +1601,8 @@ public class PlayVideo extends Activity {
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
         PlayerSubs.Style st = PlayerSubs.style(this);
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            st.delay += code == KeyEvent.KEYCODE_DPAD_RIGHT ? 100 : -100;
+            // a quarter second a press: a tenth wasn't seen to move (owner, 2026-11-29)
+            st.delay += code == KeyEvent.KEYCODE_DPAD_RIGHT ? 250 : -250;
             PlayerSubs.save(this, st);
             styleChanged();
             paintDelay();

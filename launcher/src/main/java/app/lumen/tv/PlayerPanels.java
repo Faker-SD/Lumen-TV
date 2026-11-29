@@ -402,7 +402,7 @@ final class PlayerPanels {
         final TextView dw = t(10.5f, Ui.regular, TEXT2);
         dw.setText(delayWords(st.delay));
         delay.addView(step("−", () -> {
-            st.delay -= 100;
+            st.delay -= 250;
             changed();
             // straight out of the panel, the delay at the top, to see the lines move
             close();
@@ -410,7 +410,7 @@ final class PlayerPanels {
         }), wrap());
         delay.addView(dv, gap(new LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(24)), 6, 0));
         delay.addView(step("+", () -> {
-            st.delay += 100;
+            st.delay += 250;
             changed();
             // straight out of the panel, the delay at the top, to see the lines move
             close();
@@ -520,12 +520,12 @@ final class PlayerPanels {
     }
 
     private static String delayText(int ms) {
-        return ms == 0 ? "0.0 s" : String.format(Locale.ROOT, "%+.1f s", ms / 1000f);
+        return ms == 0 ? "0.00 s" : String.format(Locale.ROOT, "%+.2f s", ms / 1000f);
     }
 
     private String delayWords(int ms) {
         if (ms == 0) return pv.getString(R.string.ps_delay_in_sync);
-        String n = String.format(Locale.getDefault(), "%.1f", Math.abs(ms) / 1000f);
+        String n = String.format(Locale.getDefault(), "%.2f", Math.abs(ms) / 1000f);
         return pv.getString(ms > 0 ? R.string.ps_delay_later : R.string.ps_delay_earlier, n);
     }
 

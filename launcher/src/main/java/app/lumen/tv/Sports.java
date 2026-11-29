@@ -1247,7 +1247,10 @@ final class Sports {
 
     private static final java.util.Set<String> SHARED = new java.util.HashSet<>(java.util.Arrays.asList(
             "borussia", "real", "sporting", "atletico", "athletic", "olympique", "racing", "deportivo", "union", "dynamo", "dinamo",
-            "inter", "club", "royal", "red", "west", "new", "san", "santa", "saint", "st", "nacional", "independiente", "universidad"));
+            "inter", "club", "royal", "red", "west", "new", "san", "santa", "saint", "st", "nacional", "universidad",
+            // last words shared by many clubs, or by channels ("Comedy Central", "Sky Cinema City")
+            "central", "united", "city", "town", "county", "rovers", "wanderers", "albion", "athletic", "juniors", "junior",
+            "sporting", "deportivo", "plate", "sports", "unidos", "ciudad", "rangers", "star", "stars", "fire", "galaxy", "union"));
 
     static List<String> teamKeys(String team, String shortName) {
         List<String> out = new ArrayList<>();
@@ -1262,7 +1265,8 @@ final class Sports {
         if (!out.contains(bare)) out.add(bare);
         if (w.size() > 1) {
             String last = w.get(w.size() - 1);
-            if (last.length() >= 4 && !last.equals("united") && !last.equals("city")) out.add(last);
+            // not a word other things are named with ("Central": Rosario Central, and Comedy Central came up)
+            if (last.length() >= 4 && !SHARED.contains(last)) out.add(last);
             String city = android.text.TextUtils.join(" ", w.subList(0, w.size() - 1));
             // not a word many clubs share ("Borussia" is Dortmund's and Mönchengladbach's)
             if (city.length() >= 4 && !SHARED.contains(city)) out.add(city);
@@ -1279,7 +1283,7 @@ final class Sports {
         String[] also = ALSO.get(bare);
         if (also != null) for (String x : also) if (!out.contains(x)) out.add(x);
         String sh = norm(shortName);
-        if (sh.length() >= 4 && !out.contains(sh)) out.add(sh);
+        if (sh.length() >= 4 && !out.contains(sh) && !SHARED.contains(sh)) out.add(sh);
         String old = teamWord(team);
         if (!old.isEmpty() && !out.contains(old)) out.add(old);
         return out;

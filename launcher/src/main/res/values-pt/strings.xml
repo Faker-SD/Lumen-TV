@@ -1935,4 +1935,7 @@
     <string name="cw_remove">Remover de Continuar assistindo</string>
     <string name="ps_delay_live">Atraso: Esquerda e Direita movem as legendas, OK ou Voltar para terminar</string>
     <string name="ps_delay_adjust">Ajustar assistindo</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_delay_only_later">As legendas do próprio vídeo só podem ser atrasadas. Para adiantar, escolha uma de um add-on</string>
 </resources>
