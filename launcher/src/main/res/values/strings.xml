@@ -1634,4 +1634,8 @@
     <string name="ua_title">Player name (User-Agent)</string>
     <string name="ua_auto">Automatic</string>
     <string name="ua_body">The name Lumen gives your server when asking for a channel. Leave it on Automatic, or type the one your provider tells you, or the one of the app that works for you.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_clean_list">Clean up the list</string>
+    <string name="set_clean_list_sub">Hide countries, folders and channels you never watch</string>
 </resources>

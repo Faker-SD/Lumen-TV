@@ -864,6 +864,11 @@ final class SettingsPanel {
                 View from = act.getCurrentFocus();
                 host.open(PlayHub.at(act, PlayHub.ADDONS).putExtra(PlayHub.PHONE, true), from != null ? from : rows);
             });
+            // the list's clean-up (was the tune icon beside the magnifier)
+            add(act.getString(R.string.set_clean_list), act.getString(R.string.set_clean_list_sub), "cleanlist", () -> {
+                View from = act.getCurrentFocus();
+                host.open(PlayHub.at(act, PlayHub.LIVE).putExtra(PlayHub.CLEAN_EXTRA, true), from != null ? from : rows);
+            });
             final boolean asList = LivePage.isList(act);
             add(act.getString(R.string.set_live_view), act.getString(asList ? R.string.set_view_list : R.string.set_view_grid), LivePage.VIEW, () -> {
                 Prefs.of(act).edit().putString(LivePage.VIEW, asList ? "grid" : "list").apply();

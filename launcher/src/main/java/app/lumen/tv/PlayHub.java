@@ -338,6 +338,7 @@ final class PlayHub extends android.content.ContextWrapper {
             navFor(s).requestFocus();
         }
         if (i != null && i.getBooleanExtra(PHONE, false)) main.postDelayed(this::openPhone, 300);
+        if (i != null && i.getBooleanExtra(CLEAN_EXTRA, false)) main.post(() -> push(new CleanPage(this).view()));
         String id = i != null ? i.getStringExtra(FILM_ID) : null;
         if (id != null) {
             try {
@@ -419,7 +420,8 @@ final class PlayHub extends android.content.ContextWrapper {
         cleanIcon.setVisibility(section == LIVE ? View.VISIBLE : View.GONE);
         icons.addView(cleanIcon);
         icons.addView(icon(R.drawable.ic_search, SEARCH));
-        icons.addView(icon(R.drawable.ic_settings, ADDONS));
+        cogIcon = icon(R.drawable.ic_settings, ADDONS);
+        icons.addView(cogIcon);
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_VERTICAL | Gravity.END);
         il.rightMargin = Ui.dp(40);
         bar.addView(icons, il);
@@ -562,8 +564,16 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Live TV keeps its clean-up, search and cog even full screen. */
+    private View cogIcon;
+    /** Opened from Settings → Live TV → Clean up the list: straight to it. */
+    static final String CLEAN_EXTRA = "lumen_clean";
+
     private void icons() {
         if (barIcons != null) barIcons.setVisibility(whole && section != LIVE ? View.INVISIBLE : View.VISIBLE);
+        // Live TV full screen keeps the magnifier alone: clean-up and the cog live in Settings → Live TV
+        boolean lone = whole && section == LIVE;
+        if (cleanIcon != null) cleanIcon.setVisibility(section == LIVE && !lone ? View.VISIBLE : View.GONE);
+        if (cogIcon != null) cogIcon.setVisibility(lone ? View.GONE : View.VISIBLE);
         // full screen, the clock sits in the top right corner: the icons stand clear to its left
         if (barIcons != null) {
             // full screen the clock sits in the top right corner: the icons, smaller, just under it

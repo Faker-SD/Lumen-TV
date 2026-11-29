@@ -1634,4 +1634,8 @@
     <string name="ua_title">Nome do player (User-Agent)</string>
     <string name="ua_auto">Automático</string>
     <string name="ua_body">O nome que o Lumen dá ao servidor ao pedir um canal. Deixe em Automático ou digite o que o provedor disser.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_clean_list">Limpar a lista</string>
+    <string name="set_clean_list_sub">Esconda países, pastas e canais que nunca vê</string>
 </resources>
