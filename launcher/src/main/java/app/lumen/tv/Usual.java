@@ -15,33 +15,82 @@ final class Usual {
     }
 
     static final Map<String, String[]> BY_LEAGUE = new HashMap<>();
+    /** Per league, its networks by country: [0] Mexico, [1] Spain, [2] United States. */
+    static final Map<String, String[][]> BY_COUNTRY = new HashMap<>();
+    static final String[] ORDER = {"MX", "ES", "US"};
 
-    private static void put(String league, String... names) {
-        BY_LEAGUE.put(league, names);
+    private static void put(String league, String[] mx, String[] es, String[] us) {
+        BY_COUNTRY.put(league, new String[][]{mx, es, us});
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();
+        for (String[] k : new String[][]{mx, es, us}) all.addAll(java.util.Arrays.asList(k));
+        BY_LEAGUE.put(league, all.toArray(new String[0]));
     }
 
+    private static String[] of(String... n) {
+        return n;
+    }
+
+    // 2026-27 rights as reported (Goal, Claro Sports, Récord, Publimetro, Digital Trends, the
+    // leagues' own pages, looked up 2026-11-28); networks' channel names as IPTV lists write them
     static {
-        put("Liga MX", "tudn", "univision", "unimas", "telemundo", "universo", "fox deportes", "azteca 7", "azteca deportes", "canal 5", "vix",
-                "caliente", "estrella tv", "cbs sports golazo", "golazo", "cbssn", "fox sports");
-        put("Liga de Expansión MX", "tudn", "fox sports", "vix", "claro sports");
-        put("Copa MX", "tudn", "fox sports", "vix");
-        put("MLS", "apple", "mls season pass", "mls pass");
-        put("Premier League", "nbc", "usa network", "peacock", "telemundo", "universo", "tnt sports", "hbo max", "fox", "caliente", "dazn");
-        put("LaLiga", "espn", "espn deportes", "abc", "sky sports", "canal 5", "izzi", "movistar laliga", "m laliga", "laliga tv", "dazn laliga");
-        put("LaLiga 2", "espn", "laliga hypermotion", "movistar", "sky sports");
-        put("Copa del Rey", "espn", "movistar", "sky sports");
-        put("Champions League", "paramount", "cbs", "cbssn", "tudn", "unimas", "vix", "dazn", "tnt sports", "hbo max", "fox", "caliente",
-                "liga de campeones", "m liga de campeones", "movistar");
-        put("Europa League", "paramount", "cbs", "cbssn", "tudn", "vix", "tnt sports", "hbo max", "fox", "caliente", "movistar", "liga de campeones");
-        put("Conference League", "paramount", "cbs", "tnt sports", "hbo max", "fox", "caliente", "movistar");
-        put("Serie A", "cbs", "cbssn", "paramount", "fox deportes", "dazn", "espn", "disney");
-        put("Bundesliga", "espn", "usa network", "telemundo", "sky sports", "fox", "dazn");
-        put("Ligue 1", "bein", "fox", "caliente", "tv5", "fox one");
-        put("Liga Profesional Argentina", "tnt sports", "espn premium", "tyc", "fanatiz");
-        put("NFL", "nfl network", "nfl redzone", "redzone", "cbs", "fox", "nbc", "espn", "abc", "prime");
-        put("NBA", "espn", "abc", "nba tv", "nbc", "peacock", "prime", "nba league pass");
-        put("MLB", "mlb network", "fox", "fs1", "espn", "tbs", "apple", "mlb tv");
-        put("NHL", "espn", "abc", "tnt", "tbs", "nhl network", "trutv", "sportsnet");
+        put("Liga MX", of("tudn", "canal 5", "las estrellas", "azteca 7", "azteca deportes", "fox sports", "fox", "vix", "caliente"), of(),
+                of("tudn", "univision", "unimas", "telemundo", "universo", "fox deportes", "estrella tv", "cbs sports golazo", "cbssn"));
+        put("Liga de Expansión MX", of("tudn", "fox sports", "claro sports", "vix"), of(), of("tudn", "fox deportes"));
+        put("Copa MX", of("tudn", "fox sports", "vix"), of(), of("tudn", "fox deportes"));
+        put("MLS", of("apple"), of("apple"), of("fox", "fs1", "fox sports", "fox deportes", "tudn", "unimas", "univision", "apple"));
+        put("Premier League", of("fox", "fox sports", "tnt sports", "hbo max", "max", "caliente"), of("dazn"),
+                of("nbc", "usa network", "peacock", "telemundo", "universo"));
+        put("LaLiga", of("sky sports", "canal 5", "izzi"), of("movistar laliga", "m laliga", "laliga tv", "dazn laliga", "dazn"),
+                of("espn", "espn 2", "espn deportes", "abc"));
+        put("LaLiga 2", of("sky sports"), of("laliga hypermotion", "movistar"), of("espn", "espn deportes"));
+        put("Copa del Rey", of("sky sports"), of("movistar", "la 1", "tve"), of("espn", "espn deportes"));
+        put("Champions League", of("fox", "fox sports", "tnt sports", "hbo max", "max", "caliente"), of("m liga de campeones", "liga de campeones", "movistar"),
+                of("paramount", "cbs", "cbssn", "tudn", "unimas", "vix", "dazn"));
+        put("Europa League", of("fox sports", "fox", "espn", "disney", "claro sports"), of("m liga de campeones", "liga de campeones", "movistar"),
+                of("paramount", "cbssn", "dazn", "tudn"));
+        put("Conference League", of("espn", "fox sports", "claro sports"), of("m liga de campeones", "movistar"), of("paramount", "cbssn"));
+        put("Serie A", of("espn", "disney"), of("dazn"), of("cbs", "cbssn", "paramount", "fox deportes", "dazn", "telemundo"));
+        put("Bundesliga", of("sky sports", "fox"), of("dazn"), of("usa network", "telemundo", "universo", "peacock", "espn"));
+        put("Ligue 1", of("fox", "fox one", "caliente"), of("movistar", "tv5"), of("bein", "bein sports"));
+        put("Liga Profesional Argentina", of("espn", "fanatiz"), of(), of("fanatiz", "tyc"));
+        put("Libertadores", of("espn", "fox sports"), of(), of("bein", "fox deportes"));
+        put("Concacaf Champions Cup", of("tudn", "fox sports", "vix"), of(), of("fox", "fs1", "fox deportes", "tudn"));
+        put("NFL", of("espn", "fox", "fox sports", "canal 5", "azteca 7"), of("dazn", "movistar"), of("nfl network", "redzone", "cbs", "fox", "nbc", "espn", "abc", "prime"));
+        put("NBA", of("espn", "fox sports"), of("movistar", "dazn"), of("espn", "abc", "nba tv", "nbc", "peacock", "prime"));
+        put("MLB", of("espn", "fox sports", "sky sports"), of("dazn"), of("mlb network", "fox", "fs1", "espn", "tbs", "apple"));
+        put("NHL", of("espn", "sky sports"), of("movistar"), of("espn", "abc", "tnt", "tbs", "nhl network", "trutv"));
+    }
+
+    /** Where {@code c} is from, of the three ("MX", "ES", "US"), or null: its name's prefix, else its group. */
+    static String country(M3u.Channel c) {
+        String n = c.name.trim().toUpperCase(java.util.Locale.ROOT);
+        java.util.regex.Matcher m = PREFIX.matcher(n);
+        if (m.lookingAt()) {
+            String p = m.group(1);
+            return p.startsWith("U") ? "US" : p.startsWith("M") ? "MX" : "ES";
+        }
+        Countries.Country k = Countries.of(c.group);
+        if (k == null) return null;
+        return k.code.equals("US") || k.code.equals("MX") || k.code.equals("ES") ? k.code : null;
+    }
+
+    /** The rank (0 first) of {@code c} among {@code league}'s usual networks: Mexico's, then Spain's, then the US'. -1: none. */
+    static int rank(M3u.Channel c, String full, String league) {
+        String[][] by = BY_COUNTRY.get(league);
+        if (by == null) return -1;
+        String where = null;
+        boolean looked = false;
+        for (int i = 0; i < 3; i++) {
+            for (String u : by[i]) {
+                if (!full.contains(u) || !own(c.name, u)) continue;
+                if (!looked) {
+                    where = country(c);
+                    looked = true;
+                }
+                if (ORDER[i].equals(where)) return i;
+            }
+        }
+        return -1;
     }
 
     /** Words a network's own channel may add to its name ("ESPN 2", "FOX Sports 1 MX", "TUDN USA"). */
@@ -73,11 +122,4 @@ final class Usual {
 
     private static final java.util.regex.Pattern PREFIX = java.util.regex.Pattern.compile("(US|USA|MX|MEX|ES|ESP)\\b");
 
-    /** The channel's country, when it's one of the three: from its name's prefix ("US: ESPN"), else its group. */
-    static boolean ours(M3u.Channel c) {
-        String n = c.name.trim().toUpperCase(java.util.Locale.ROOT);
-        if (PREFIX.matcher(n).lookingAt()) return true;
-        Countries.Country k = Countries.of(c.group);
-        return k != null && (k.code.equals("US") || k.code.equals("MX") || k.code.equals("ES"));
-    }
 }

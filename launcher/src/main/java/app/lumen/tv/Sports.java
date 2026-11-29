@@ -636,11 +636,12 @@ final class Sports {
             // where this competition is usually shown in the US, Mexico and Spain (Usual): worth a
             // try, only on channels of those countries and only when nothing above found it
             // the networks' own channels play when the event feeds don't (owner, 2026-11-28): first
-            if (usual != null) {
-                for (String u : usual) if (words(full, u) && Usual.own(c.name, u) && !Usual.offTopic(full) && Usual.ours(c)) {
+            // Mexico's first, then Spain's, then the US'; and after them what's named for the game
+            if (usual != null && !Usual.offTopic(full)) {
+                int r = Usual.rank(c, full, g.league);
+                if (r >= 0) {
                     usualHits++;
-                    if (usualHits <= USUAL_MAX) s += 13;
-                    break;
+                    if (usualHits <= USUAL_MAX) s += 15 - r;
                 }
             }
             // the owner's own: given this competition, or this sport
@@ -689,7 +690,7 @@ final class Sports {
     /** Channels the owner gave a sport or a competition (Pins), by channel address; set before feeds. */
     static volatile java.util.Map<String, java.util.Set<String>> pins = new java.util.HashMap<>();
     /** At most this many "usually shown there" channels a game. */
-    private static final int USUAL_MAX = 8;
+    private static final int USUAL_MAX = 12;
 
     static List<Feed> feeds(Game g, List<M3u.Channel> all) {
         final Map<M3u.Channel, Integer> sc = scores(g, all);
