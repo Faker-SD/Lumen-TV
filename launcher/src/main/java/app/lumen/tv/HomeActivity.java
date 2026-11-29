@@ -371,6 +371,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         pf.addDataScheme("package");
         registerReceiver(packageReceiver, pf);
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        // the volume turned up by any route (the remote, the TV's own keys): a muted preview's sound on
+        registerReceiver(volumeReceiver, new IntentFilter("android.media.VOLUME_CHANGED_ACTION"));
         Previews.listener = shotTaken;
         Ambient.makeRoom = makeRoom;
         Ambient.homeComing = homeComing;
@@ -826,6 +828,10 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         handler.removeCallbacksAndMessages(null);
         settings.shutDrop();
         unregisterReceiver(packageReceiver);
+        try {
+            unregisterReceiver(volumeReceiver);
+        } catch (RuntimeException ignored) {
+        }
         unregisterReceiver(screenOffReceiver);
         if (Previews.listener == shotTaken) Previews.listener = null;
         if (Ambient.makeRoom == makeRoom) Ambient.makeRoom = null;
@@ -5623,6 +5629,15 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                     if (photo) home.setVisibility(View.INVISIBLE);
                 } : null).start();
     }
+
+    private final android.content.BroadcastReceiver volumeReceiver = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context c, Intent i) {
+            int now = i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1);
+            int was = i.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1);
+            if (now > was && was >= 0) PlayVideo.unmutePreview();
+        }
+    };
 
     // ---- keys --------------------------------------------------------------------------------
 

@@ -1069,6 +1069,20 @@ final class SettingsPanel {
                 build();
                 focusTag(PlayVideo.TRIED_KEY);
             });
+            // subtitles, as Vesper's: only the languages chosen, in their order, and so many per language
+            final List<String> subLangs = PlayerSubs.chosen(act);
+            StringBuilder ln = new StringBuilder();
+            for (String k : subLangs) ln.append(ln.length() > 0 ? ", " : "").append(PlayerSubs.name(act, k));
+            add(act.getString(R.string.set_sub_langs), subLangs.isEmpty() ? act.getString(R.string.set_sub_langs_all) : ln.toString(), PlayerSubs.LANGS, this::chooseSubLangs);
+            final int[] mosts = {0, 1, 2, 3, 5, 10};
+            int most = PlayerSubs.most(act), mi = 0;
+            for (int i = 0; i < mosts.length; i++) if (mosts[i] == most) mi = i;
+            final int mnow = mi;
+            add(act.getString(R.string.set_sub_most), most == 0 ? act.getString(R.string.set_sub_most_all) : act.getString(R.string.set_sub_most_n, most), PlayerSubs.MOST, () -> {
+                Prefs.of(act).edit().putInt(PlayerSubs.MOST, mosts[(mnow + 1) % mosts.length]).apply();
+                build();
+                focusTag(PlayerSubs.MOST);
+            });
             int cw = Progress.all(act).size();
             add(act.getString(R.string.cw_title), cw == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_cw_clear, cw), "cw", () -> {
                 if (cw == 0) return;
@@ -3008,6 +3022,33 @@ final class SettingsPanel {
     }
 
     /** One choice: its name on the left, its value on the right; OK changes it. */
+    /** Subtitle languages: the ones checked are listed in the player, in the order they were checked. */
+    private void chooseSubLangs() {
+        final List<String> order = new java.util.ArrayList<>(PlayerSubs.chosen(act));
+        final List<String> keys = new java.util.ArrayList<>(order);
+        for (String k : PlayerSubs.CHOICES) if (!keys.contains(k)) keys.add(k);
+        String[] names = new String[keys.size()];
+        boolean[] on = new boolean[keys.size()];
+        for (int i = 0; i < keys.size(); i++) {
+            names[i] = PlayerSubs.name(act, keys.get(i));
+            on[i] = order.contains(keys.get(i));
+        }
+        new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(act.getString(R.string.set_sub_langs) + "  ·  " + act.getString(R.string.set_sub_langs_hint))
+                .setMultiChoiceItems(names, on, (d, w, checked) -> {
+                    String k = keys.get(w);
+                    order.remove(k);
+                    if (checked) order.add(k);
+                })
+                .setPositiveButton(R.string.set_save, (d, w) -> {
+                    PlayerSubs.choose(act, order);
+                    build();
+                    focusTag(PlayerSubs.LANGS);
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
     private void add(String label, String value, String tag, Runnable run) {
         add(label, value, tag, null, run);
     }

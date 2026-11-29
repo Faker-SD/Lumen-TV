@@ -1680,4 +1680,49 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="peek_pick_ok">OK on a channel previews it here; OK again: full screen. Volume up: sound</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_languages">Languages</string>
+    <string name="ps_style">Style</string>
+    <string name="ps_none">None</string>
+    <string name="ps_no_subs">No subtitles in the languages you chose</string>
+    <string name="ps_delay">Subtitle delay</string>
+    <string name="ps_reset">Reset</string>
+    <string name="ps_font">Font</string>
+    <string name="ps_font_size">Font size</string>
+    <string name="ps_bold">Bold</string>
+    <string name="ps_on">On</string>
+    <string name="ps_off">Off</string>
+    <string name="ps_color">Color</string>
+    <string name="ps_text_opacity">Text opacity</string>
+    <string name="ps_bg_color">Background color</string>
+    <string name="ps_bg_opacity">Background opacity</string>
+    <string name="ps_outline">Outline</string>
+    <string name="ps_outline_color">Outline color</string>
+    <string name="ps_builtin">Built-in</string>
+    <string name="ps_forced">Forced</string>
+    <string name="ps_unknown">Unknown language</string>
+    <string name="ps_font_default">Default</string>
+    <string name="ps_font_medium">Medium</string>
+    <string name="ps_font_serif">Serif</string>
+    <string name="ps_font_mono">Monospace</string>
+    <string name="ps_font_condensed">Condensed</string>
+    <string name="ps_audio_tracks">Audio tracks</string>
+    <string name="ps_reload">Reload</string>
+    <string name="ps_close">Close</string>
+    <string name="ps_all">All</string>
+    <string name="ps_episodes">Episodes</string>
+    <string name="ps_season">Season %1$d</string>
+    <string name="ps_specials">Specials</string>
+    <string name="ps_episode_n">Episode %1$d</string>
+    <string name="ps_info">Info</string>
+    <string name="ps_video">Video</string>
+    <string name="ps_size">Size</string>
+    <string name="set_sub_langs">Subtitle languages</string>
+    <string name="set_sub_langs_all">All languages</string>
+    <string name="set_sub_langs_hint">Only the ones you check are listed, in the order you check them</string>
+    <string name="set_sub_most">Subtitles per language</string>
+    <string name="set_sub_most_all">All</string>
+    <string name="set_sub_most_n">Up to %1$d</string>
+    <string name="set_save">Save</string>
 </resources>

@@ -641,6 +641,8 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private static final int REQ_SOURCES = 41;
     private String[] pending;
+    /** The title Watch last looked up, for a source then chosen by hand from the list. */
+    private Progress.Entry pendingEntry;
 
     /**
      * Watch on a title or an episode: every add-on asked at once, their links in the add-ons'
@@ -685,12 +687,18 @@ final class PlayHub extends android.content.ContextWrapper {
             final List<PlayVideo.Item> links = new ArrayList<>();
             for (List<Stremio.Stream> l : per) {
                 for (Stremio.Stream x : l) {
-                    if (!x.url.isEmpty()) links.add(new PlayVideo.Item(title, x.url, "", x.addon + "  ·  " + x.name.replace('\n', ' '), false, x.headers));
+                    if (x.url.isEmpty()) continue;
+                    PlayVideo.Item it = new PlayVideo.Item(title, x.url, "", x.addon + "  ·  " + x.name.replace('\n', ' '), false, x.headers);
+                    it.addon = x.addon;
+                    it.name = x.name;
+                    it.desc = x.title;
+                    links.add(it);
                 }
             }
             main.post(() -> {
                 if (isDestroyed()) return;
                 pending = new String[]{type, id, title, poster};
+                pendingEntry = w;
                 if (links.isEmpty()) {
                     sources(type, id, title, poster);
                 } else if (Prefs.of(this).getString(PLAYER, "internal").equals("external")) {
@@ -1821,7 +1829,7 @@ final class PlayHub extends android.content.ContextWrapper {
                         for (Stremio.Stream s : streams) {
                             String tag = s.torrent() ? "TORRENT" : !s.ytId.isEmpty() ? "YOUTUBE" : !s.externalUrl.isEmpty() ? "WEB" : "";
                             String head = s.name.replace('\n', ' ') + (tag.isEmpty() ? "" : "   ·   " + tag);
-                            list.addView(listRow(head, s.title + (s.addon.equals(s.name) ? "" : "\n" + s.addon), "", () -> playStream(s, title, poster)));
+                            list.addView(listRow(head, s.title + (s.addon.equals(s.name) ? "" : "\n" + s.addon), "", () -> playStream(s, title, poster, type, id)));
                         }
                         found.addAndGet(streams.size());
                         int n = left.decrementAndGet();
@@ -1835,11 +1843,28 @@ final class PlayHub extends android.content.ContextWrapper {
         });
     }
 
-    private void playStream(Stremio.Stream s, String title, String poster) {
+    private void playStream(Stremio.Stream s, String title, String poster, String type, String id) {
         if (!s.url.isEmpty()) {
             List<PlayVideo.Item> one = new ArrayList<>();
-            one.add(new PlayVideo.Item(title, s.url, "", s.addon, false, s.headers));
-            play(one, 0);
+            PlayVideo.Item it = new PlayVideo.Item(title, s.url, "", s.addon, false, s.headers);
+            it.addon = s.addon;
+            it.name = s.name;
+            it.desc = s.title;
+            one.add(it);
+            // in Lumen's player: remembered as the title it is, so subtitles and episodes are found for it
+            Progress.Entry e = pendingEntry != null && id.equals(pendingEntry.videoId) ? pendingEntry : null;
+            if (e == null) {
+                e = new Progress.Entry();
+                e.type = type;
+                e.metaId = id.contains(":") ? id.substring(0, id.indexOf(':')) : id;
+                e.videoId = id;
+                int dot = title.indexOf("  ·  ");
+                e.name = dot > 0 ? title.substring(0, dot) : title;
+                e.what = dot > 0 ? title.substring(dot + 5) : "";
+                e.poster = poster == null ? "" : poster;
+            }
+            if (Prefs.of(this).getString(PLAYER, "internal").equals("internal")) PlayVideo.startChosen(act, one, REQ_SOURCES, e);
+            else play(one, 0);
         } else if (!s.ytId.isEmpty()) {
             openUri("https://www.youtube.com/watch?v=" + s.ytId);
         } else if (!s.externalUrl.isEmpty()) {

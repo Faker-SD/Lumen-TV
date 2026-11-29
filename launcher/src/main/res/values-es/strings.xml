@@ -1680,4 +1680,49 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="peek_pick_ok">OK en un canal lo ve aquí; OK otra vez: pantalla completa. Subir volumen: sonido</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_languages">Idiomas</string>
+    <string name="ps_style">Estilo</string>
+    <string name="ps_none">Ninguno</string>
+    <string name="ps_no_subs">No hay subtítulos en los idiomas que elegiste</string>
+    <string name="ps_delay">Retraso de subtítulos</string>
+    <string name="ps_reset">Restablecer</string>
+    <string name="ps_font">Fuente</string>
+    <string name="ps_font_size">Tamaño de letra</string>
+    <string name="ps_bold">Negrita</string>
+    <string name="ps_on">Sí</string>
+    <string name="ps_off">No</string>
+    <string name="ps_color">Color</string>
+    <string name="ps_text_opacity">Opacidad del texto</string>
+    <string name="ps_bg_color">Color de fondo</string>
+    <string name="ps_bg_opacity">Opacidad del fondo</string>
+    <string name="ps_outline">Contorno</string>
+    <string name="ps_outline_color">Color del contorno</string>
+    <string name="ps_builtin">Incluido</string>
+    <string name="ps_forced">Forzados</string>
+    <string name="ps_unknown">Idioma desconocido</string>
+    <string name="ps_font_default">Predeterminada</string>
+    <string name="ps_font_medium">Media</string>
+    <string name="ps_font_serif">Serif</string>
+    <string name="ps_font_mono">Monoespaciada</string>
+    <string name="ps_font_condensed">Condensada</string>
+    <string name="ps_audio_tracks">Pistas de audio</string>
+    <string name="ps_reload">Recargar</string>
+    <string name="ps_close">Cerrar</string>
+    <string name="ps_all">Todas</string>
+    <string name="ps_episodes">Episodios</string>
+    <string name="ps_season">Temporada %1$d</string>
+    <string name="ps_specials">Especiales</string>
+    <string name="ps_episode_n">Episodio %1$d</string>
+    <string name="ps_info">Información</string>
+    <string name="ps_video">Video</string>
+    <string name="ps_size">Tamaño</string>
+    <string name="set_sub_langs">Idiomas de subtítulos</string>
+    <string name="set_sub_langs_all">Todos los idiomas</string>
+    <string name="set_sub_langs_hint">Solo salen los que marques, en el orden en que los marques</string>
+    <string name="set_sub_most">Subtítulos por idioma</string>
+    <string name="set_sub_most_all">Todos</string>
+    <string name="set_sub_most_n">Hasta %1$d</string>
+    <string name="set_save">Guardar</string>
 </resources>

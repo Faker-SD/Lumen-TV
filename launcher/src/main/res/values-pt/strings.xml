@@ -1680,4 +1680,49 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="peek_pick_ok">OK num canal mostra aqui; OK de novo: tela cheia</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_languages">Idiomas</string>
+    <string name="ps_style">Estilo</string>
+    <string name="ps_none">Nenhuma</string>
+    <string name="ps_no_subs">Sem legendas nos idiomas escolhidos</string>
+    <string name="ps_delay">Atraso da legenda</string>
+    <string name="ps_reset">Redefinir</string>
+    <string name="ps_font">Fonte</string>
+    <string name="ps_font_size">Tamanho da letra</string>
+    <string name="ps_bold">Negrito</string>
+    <string name="ps_on">Sim</string>
+    <string name="ps_off">Não</string>
+    <string name="ps_color">Cor</string>
+    <string name="ps_text_opacity">Opacidade do texto</string>
+    <string name="ps_bg_color">Cor do fundo</string>
+    <string name="ps_bg_opacity">Opacidade do fundo</string>
+    <string name="ps_outline">Contorno</string>
+    <string name="ps_outline_color">Cor do contorno</string>
+    <string name="ps_builtin">Embutida</string>
+    <string name="ps_forced">Forçadas</string>
+    <string name="ps_unknown">Idioma desconhecido</string>
+    <string name="ps_font_default">Padrão</string>
+    <string name="ps_font_medium">Média</string>
+    <string name="ps_font_serif">Serifada</string>
+    <string name="ps_font_mono">Monoespaçada</string>
+    <string name="ps_font_condensed">Condensada</string>
+    <string name="ps_audio_tracks">Faixas de áudio</string>
+    <string name="ps_reload">Recarregar</string>
+    <string name="ps_close">Fechar</string>
+    <string name="ps_all">Todas</string>
+    <string name="ps_episodes">Episódios</string>
+    <string name="ps_season">Temporada %1$d</string>
+    <string name="ps_specials">Especiais</string>
+    <string name="ps_episode_n">Episódio %1$d</string>
+    <string name="ps_info">Informações</string>
+    <string name="ps_video">Vídeo</string>
+    <string name="ps_size">Tamanho</string>
+    <string name="set_sub_langs">Idiomas das legendas</string>
+    <string name="set_sub_langs_all">Todos os idiomas</string>
+    <string name="set_sub_langs_hint">Só aparecem os marcados, na ordem em que marcar</string>
+    <string name="set_sub_most">Legendas por idioma</string>
+    <string name="set_sub_most_all">Todas</string>
+    <string name="set_sub_most_n">Até %1$d</string>
+    <string name="set_save">Salvar</string>
 </resources>

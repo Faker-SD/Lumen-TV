@@ -202,6 +202,9 @@ public class HomeKeys extends AccessibilityService {
 
     private void volumeKey(int key, boolean up, boolean fromHardwareLog) {
         if (fromHardwareLog) hasHardwareKeyLog = true;
+        // Volume up over a muted preview (a game's, Live TV's): its sound on. On TVs that send the
+        // volume to the TV itself, Lumen's screen never gets the key: this is where it's seen.
+        if (!up && key == KeyEvent.KEYCODE_VOLUME_UP) handler.post(PlayVideo::unmutePreview);
         if (up) {
             volumeHeld = 0;
             handler.removeCallbacks(volumeRepeat);
