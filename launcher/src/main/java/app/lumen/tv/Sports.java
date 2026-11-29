@@ -609,6 +609,10 @@ final class Sports {
         final Map<M3u.Channel, Integer> usualRank = new HashMap<>();
         // each side by every name it goes by: "Houston Dynamo FC" is also "Houston" and "Dynamo"
         final List<String> home = teamKeys(g.home, g.homeShort), away = teamKeys(g.away, g.awayShort);
+        // the team's whole name only ("Rosario Central", "Boca Juniors", "Man City"): a word of it alone
+        // ("Central") brought thirty Comedy Central channels (owner, 2026-11-29); a word alone counts
+        // only in a match's own name with both sides ("Dortmund vs Leverkusen")
+        final List<String> homeFull = fullKeys(g.home), awayFull = fullKeys(g.away);
         final Map<M3u.Channel, Integer> score = new HashMap<>();
         int sureCount = 0;
         for (M3u.Channel c : all) {
@@ -616,7 +620,8 @@ final class Sports {
             String full = nm[0], cw = nm[1];
             int s = 0;
             boolean sure = false;
-            boolean h = any(full, home), a = any(full, away);
+            boolean listing0 = MATCHUP.matcher(c.name).find();
+            boolean h = listing0 ? any(full, home) : any(full, homeFull), a = listing0 ? any(full, away) : any(full, awayFull);
             // an event channel named for a match ("Stan Sport 05: Chelsea v Spurs"): this game's only
             // (owner, 2026-11-29); one named for a team ("EPL: Arsenal"): only a team playing
             boolean listing = MATCHUP.matcher(c.name).find();
@@ -663,7 +668,8 @@ final class Sports {
                 for (String title : Guide.during(c, g.startMs - 15 * 60_000L, g.startMs + 3 * 3600_000L)) {
                     String t = norm(title);
                     if (wrongKind(t, league)) continue;
-                    boolean th = any(t, home), ta = any(t, away);
+                    boolean named = MATCHUP.matcher(title).find();
+                    boolean th = named ? any(t, home) : any(t, homeFull), ta = named ? any(t, away) : any(t, awayFull);
                     boolean tl = leagueIn(t, league);
                     // the guide naming another match, or another day's: not this game's channel
                     if (MATCHUP.matcher(title).find() && !(th && ta)) continue;
@@ -1251,6 +1257,32 @@ final class Sports {
             // last words shared by many clubs, or by channels ("Comedy Central", "Sky Cinema City")
             "central", "united", "city", "town", "county", "rovers", "wanderers", "albion", "athletic", "juniors", "junior",
             "sporting", "deportivo", "plate", "sports", "unidos", "ciudad", "rangers", "star", "stars", "fire", "galaxy", "union"));
+
+    /** A team by its whole name and its known short names ("Manchester City", "Man City"), no word of it alone. */
+    static List<String> fullKeys(String team) {
+        List<String> out = new ArrayList<>();
+        String n = norm(team);
+        if (n.isEmpty()) return out;
+        out.add(n);
+        List<String> w = new ArrayList<>(java.util.Arrays.asList(n.split(" ")));
+        java.util.Set<String> club = new java.util.HashSet<>(java.util.Arrays.asList("fc", "cf", "sc", "ac", "afc", "cd", "club", "de", "the", "ca"));
+        while (w.size() > 1 && club.contains(w.get(w.size() - 1))) w.remove(w.size() - 1);
+        while (w.size() > 1 && club.contains(w.get(0))) w.remove(0);
+        String bare = android.text.TextUtils.join(" ", w);
+        // a one-word name left ("Racing", "Arsenal") is the team's name; not one shared by others
+        if (!out.contains(bare) && (w.size() > 1 || !SHARED.contains(bare))) out.add(bare);
+        if (w.size() > 1 && w.get(0).equals("manchester")) {
+            String rest = w.get(w.size() - 1);
+            out.add("man " + rest);
+            if (rest.equals("united")) {
+                out.add("man utd");
+                out.add("man u");
+            }
+        }
+        String[] also = ALSO.get(bare);
+        if (also != null) for (String x : also) if (!out.contains(x)) out.add(x);
+        return out;
+    }
 
     static List<String> teamKeys(String team, String shortName) {
         List<String> out = new ArrayList<>();
