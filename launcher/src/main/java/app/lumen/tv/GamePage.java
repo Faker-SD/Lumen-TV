@@ -350,8 +350,40 @@ final class GamePage {
                     } catch (RuntimeException ignored) {
                     }
                 });
+                // a game on now: the event channels as the server has them this minute (names, listings),
+                // then the feeds again with them (the list and guide read hours ago point at old numbers)
+                if (EventGuide.near(g)) {
+                    note.setText(note.getText() + "  ·  " + hub.getString(R.string.game_checking_events));
+                    hub.net.execute(() -> {
+                        List<Sports.Feed> more;
+                        try {
+                            List<M3u.Channel> now = EventGuide.now(app, g, all);
+                            more = Sports.feeds(g, now);
+                        } catch (RuntimeException e) {
+                            Trouble.caught("event channels", e);
+                            more = null;
+                        }
+                        final List<Sports.Feed> got = more;
+                        hub.main.post(() -> {
+                            if (hub.isDestroyed() || !root.isAttachedToWindow() || got == null) return;
+                            if (!same(got, feeds)) show(got, false);
+                            else show(feeds, false);
+                        });
+                    });
+                }
             });
         });
+    }
+
+    /** The same feeds, in the same order (by their first channel). */
+    private static boolean same(List<Sports.Feed> a, List<Sports.Feed> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            M3u.Channel x = a.get(i).versions.isEmpty() ? null : a.get(i).versions.values().iterator().next();
+            M3u.Channel y = b.get(i).versions.isEmpty() ? null : b.get(i).versions.values().iterator().next();
+            if (x == null || y == null || !x.url.equals(y.url) || !x.name.equals(y.name)) return false;
+        }
+        return true;
     }
 
     /** The feeds on the page; {@code first}: the first time (focus and the preview go to the best). */
@@ -362,7 +394,8 @@ final class GamePage {
             return;
         }
         note.setText(hub.getString(R.string.game_n_feeds, feeds.size()));
-        if (!first && list.getChildCount() == feeds.size()) return;
+        if (!first && list.getChildCount() == feeds.size() && shownFeeds != null && same(shownFeeds, feeds)) return;
+        shownFeeds = feeds;
         boolean had = list.hasFocus();
         list.removeAllViews();
         looks.clear();
@@ -593,6 +626,7 @@ final class GamePage {
 
     /** The other ending tried already on this page. */
     private int flipped;
+    private List<Sports.Feed> shownFeeds;
 
     private View blank;
 

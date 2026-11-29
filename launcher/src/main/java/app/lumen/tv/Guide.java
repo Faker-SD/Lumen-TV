@@ -86,6 +86,9 @@ final class Guide {
     /** A channel's listings: by its id; else by its name, as the guide names it. */
     private static List<Show> listFor(M3u.Channel ch) {
         synchronized (shows) {
+            // the server's listing read a moment ago (event channels, EventGuide): the newest word
+            List<Show> ev = shows.get(EV + ch.url);
+            if (ev != null && !ev.isEmpty()) return ev;
             List<Show> l = ch.tvgId.isEmpty() ? null : shows.get(ch.tvgId.toLowerCase(Locale.ROOT));
             if (l != null && !l.isEmpty()) return l;
             // by name: worked out once when the guide was read (link), not channel by channel here

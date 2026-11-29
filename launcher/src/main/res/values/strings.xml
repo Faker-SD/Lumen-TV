@@ -1674,4 +1674,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_more_in_round">More %1$s this round</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_checking_events">checking event channels now…</string>
 </resources>

@@ -317,7 +317,7 @@ final class M3u {
         }
     }
 
-    private static JSONArray xtreamArray(Playlist p, String action) throws IOException {
+    static JSONArray xtreamArray(Playlist p, String action) throws IOException {
         String body = PlayNet.text(xtreamApi(p, action), 96 << 20).trim();
         try {
             return body.startsWith("[") ? new JSONArray(body) : new JSONArray();

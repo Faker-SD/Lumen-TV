@@ -1167,6 +1167,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
 
             @Override
+            public boolean picksOnRest(int k) {
+                // moving along the tabs only moves: OK (or Down) goes in (owner, 2026-11-28)
+                return false;
+            }
+
+            @Override
             public void hold(int k, View tab) {
                 swallow(heldConfirm);
                 String id = homeTabIds.get(k);
