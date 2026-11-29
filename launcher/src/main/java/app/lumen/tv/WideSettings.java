@@ -257,6 +257,7 @@ final class WideSettings {
         if (sub != null && !sub.isEmpty()) {
             TextView s = Ui.text(act, 12, Ui.regular, SOFT);
             s.setText(sub);
+            s.setSingleLine(false);
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             l.topMargin = Ui.dp(4);
             body.addView(s, l);
@@ -312,10 +313,13 @@ final class WideSettings {
         words.setOrientation(LinearLayout.VERTICAL);
         TextView n = Ui.text(act, 13.5f, Ui.medium, 0xFFFFFFFF);
         n.setText(title);
+        n.setEllipsize(TextUtils.TruncateAt.END);
         words.addView(n);
+        words.setMinimumWidth(Ui.dp(180));
         if (sub != null && !sub.isEmpty()) {
             TextView s = Ui.text(act, 11, Ui.regular, SOFT);
             s.setText(sub);
+            s.setSingleLine(false);
             s.setMaxLines(2);
             s.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -324,7 +328,9 @@ final class WideSettings {
         }
         r.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (end != null) {
-            LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ViewGroup.LayoutParams own = end.getLayoutParams();
+            LinearLayout.LayoutParams el = own != null ? new LinearLayout.LayoutParams(own.width, own.height)
+                    : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             el.leftMargin = Ui.dp(12);
             r.addView(end, el);
         }
@@ -420,8 +426,11 @@ final class WideSettings {
             l.leftMargin = i == 0 ? 0 : Ui.dp(6);
             pills.addView(p, l);
         }
-        if (labels.length > 5) {
-            // many choices (languages): under the words, wrapping onto more lines
+        int chars = 0;
+        for (String l : labels) chars += l.length();
+        if (labels.length > 4 || chars > 22) {
+            // many or long choices: under the words, wrapping onto more lines (beside them, they left
+            // the row's name no room, and it showed blank)
             PlayerPanels.FlowRow flow = new PlayerPanels.FlowRow(act);
             List<View> kids = new ArrayList<>();
             for (int i = 0; i < pills.getChildCount(); i++) kids.add(pills.getChildAt(i));
@@ -493,6 +502,7 @@ final class WideSettings {
     void note(String text) {
         TextView t = Ui.text(act, 11, Ui.regular, SOFT);
         t.setText(text);
+        t.setSingleLine(false);
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         l.topMargin = Ui.dp(10);
         body.addView(t, l);

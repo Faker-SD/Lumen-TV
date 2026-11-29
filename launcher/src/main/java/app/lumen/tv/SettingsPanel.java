@@ -333,8 +333,8 @@ final class SettingsPanel {
                     String guide = Guide.address(pl).isEmpty() ? act.getString(R.string.ws_no_guide) : act.getString(pl.epg.isEmpty() ? R.string.ws_own_guide : R.string.ws_added_guide);
                     w.link("pl:" + pl.id, R.drawable.mi_dns, pl.name, ("xtream".equals(pl.kind) ? "Xtream" : "M3U") + "  ·  " + guide, () -> hub.listMenu(pl, w::refresh));
                 }
-                w.buttons("srcadd", new String[]{act.getString(R.string.play_add_m3u), act.getString(R.string.play_add_xtream), act.getString(R.string.play_from_phone)},
-                        new Runnable[]{() -> hub.askUrl(false), hub::askXtream, hub::openPhone});
+                // everything comes from the phone: the code at once (owner, 2026-11-28)
+                w.buttons("srcadd", new String[]{act.getString(R.string.ws_add_source)}, new Runnable[]{hub::openPhone});
                 w.note(act.getString(R.string.ws_phone_note));
                 break;
             }
@@ -395,7 +395,6 @@ final class SettingsPanel {
                         HomeFeeds.forget();
                     }, "guides").start();
                 });
-                w.buttons("gphone", new String[]{act.getString(R.string.play_from_phone)}, new Runnable[]{hub::openPhone});
                 break;
             }
             case "account":
@@ -507,8 +506,8 @@ final class SettingsPanel {
             }
             case "addons": {
                 w.heading(act.getString(R.string.play_addons), act.getString(R.string.ws_addons_sub));
-                w.buttons("addadd", new String[]{act.getString(R.string.play_add_addon), act.getString(R.string.play_from_phone)},
-                        new Runnable[]{() -> hub.askUrl(true), hub::openPhone});
+                w.buttons("addadd", new String[]{act.getString(R.string.play_add_addon)}, new Runnable[]{hub::openPhone});
+                w.note(act.getString(R.string.ws_phone_note));
                 w.section(act.getString(R.string.ws_your_addons));
                 boolean cinemeta = false;
                 for (final Stremio.Addon a : Stremio.installed(act)) {

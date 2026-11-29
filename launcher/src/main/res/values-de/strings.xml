@@ -1875,4 +1875,7 @@
     <string name="ws_updates">Updates</string>
     <string name="ws_view_sub">Liste mit Namen oder Kacheln</string>
     <string name="ws_your_addons">Deine Add-ons</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_add_source">Quelle hinzufügen</string>
 </resources>
