@@ -1885,4 +1885,11 @@
     <string name="game_removed">%1$s ya no volverá a salir</string>
     <string name="ws_feeds_removed">Canales quitados de los partidos</string>
     <string name="ws_feeds_removed_sub">Deja apretado un canal en las fuentes de un partido para quitarlo. Mostrar todo los regresa.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_move">Mover</string>
+    <string name="game_move_hint">Arriba y abajo para moverlo; OK para dejarlo ahí</string>
+    <string name="game_moved">Así saldrá en todos los partidos de %1$s</string>
+    <string name="ws_feed_order">Orden de canales en los partidos</string>
+    <string name="ws_feed_order_sub">Competiciones donde moviste los canales. Deja apretado un canal en las fuentes de un partido y elige Mover.</string>
 </resources>

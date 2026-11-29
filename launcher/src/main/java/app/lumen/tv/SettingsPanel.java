@@ -445,6 +445,12 @@ final class SettingsPanel {
                             Sports.blocked = new java.util.HashSet<>();
                             w.refresh();
                         });
+                final int kept = Sports.ordersKept(act);
+                w.button("sfeedorder", act.getString(R.string.ws_feed_order), act.getString(R.string.ws_feed_order_sub),
+                        kept == 0 ? act.getString(R.string.set_none) : String.valueOf(kept), act.getString(R.string.ws_reset), () -> {
+                            Sports.clearOrders(act);
+                            w.refresh();
+                        });
                 w.button("sorder", act.getString(R.string.set_sports_order), null, null, act.getString(R.string.ws_reset), () -> {
                     sp.edit().remove("sports_order").apply();
                     host.hud(R.drawable.ic_check, act.getString(R.string.sports_order_reset));

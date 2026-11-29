@@ -1885,4 +1885,11 @@
     <string name="game_removed">%1$s erscheint nicht mehr</string>
     <string name="ws_feeds_removed">Aus Spielen entfernte Sender</string>
     <string name="ws_feeds_removed_sub">Sender in den Quellen gedrückt halten zum Entfernen.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_move">Verschieben</string>
+    <string name="game_move_hint">Hoch/Runter verschiebt; OK lässt es dort</string>
+    <string name="game_moved">So erscheint es in allen %1$s-Spielen</string>
+    <string name="ws_feed_order">Senderreihenfolge in Spielen</string>
+    <string name="ws_feed_order_sub">Wettbewerbe mit verschobenen Sendern.</string>
 </resources>

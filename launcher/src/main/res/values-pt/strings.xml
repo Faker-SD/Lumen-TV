@@ -1885,4 +1885,11 @@
     <string name="game_removed">%1$s não aparece mais</string>
     <string name="ws_feeds_removed">Canais removidos dos jogos</string>
     <string name="ws_feeds_removed_sub">Segure um canal nas fontes para remover.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_move">Mover</string>
+    <string name="game_move_hint">Cima e baixo movem; OK deixa</string>
+    <string name="game_moved">Assim aparece em todos os jogos de %1$s</string>
+    <string name="ws_feed_order">Ordem dos canais nos jogos</string>
+    <string name="ws_feed_order_sub">Competições onde você moveu canais.</string>
 </resources>

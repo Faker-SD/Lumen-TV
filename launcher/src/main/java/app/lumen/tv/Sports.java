@@ -684,6 +684,11 @@ final class Sports {
         /** The versions, by their quality word ("FHD", "HD", "RAW"; "" for one with none). */
         final Map<String, M3u.Channel> versions = new LinkedHashMap<>();
 
+        /** The feed as Move and Remove know it (its first version's key). */
+        String key() {
+            return versions.isEmpty() ? name : feedKey(versions.values().iterator().next());
+        }
+
         Feed(String name, String country, int score) {
             this.name = name;
             this.country = country;
@@ -772,7 +777,54 @@ final class Sports {
             f.versions.clear();
             for (Map.Entry<String, M3u.Channel> e : v) f.versions.put(e.getKey(), e.getValue());
         }
-        return new ArrayList<>(by.values());
+        List<Feed> out = new ArrayList<>(by.values());
+        // the order the owner moved them to for this competition: those first, in it; the rest after
+        final List<String> mine = orders.get(g.league);
+        if (mine != null && !mine.isEmpty()) {
+            final List<Feed> was = new ArrayList<>(out);
+            Collections.sort(out, (a, b) -> {
+                int ia = mine.indexOf(a.key()), ib = mine.indexOf(b.key());
+                if (ia >= 0 || ib >= 0) return Integer.compare(ia < 0 ? Integer.MAX_VALUE : ia, ib < 0 ? Integer.MAX_VALUE : ib);
+                return was.indexOf(a) - was.indexOf(b);
+            });
+        }
+        return out;
+    }
+
+    /** Each competition's feed order, as the owner moved them (Move, in a game's sources). */
+    static final String ORDER = "feed_order:";
+    static final java.util.Map<String, List<String>> orders = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static List<String> order(android.content.Context c, String league) {
+        String s = Prefs.of(c).getString(ORDER + league, "");
+        List<String> out = new ArrayList<>();
+        for (String k : s.split("\n")) if (!k.isEmpty()) out.add(k);
+        return out;
+    }
+
+    static void setOrder(android.content.Context c, String league, List<String> keys) {
+        Prefs.of(c).edit().putString(ORDER + league, android.text.TextUtils.join("\n", keys)).apply();
+        orders.put(league, new ArrayList<>(keys));
+    }
+
+    /** Every competition's order let go (Settings → Live TV → Sports). */
+    static int clearOrders(android.content.Context c) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        android.content.SharedPreferences.Editor e = p.edit();
+        int n = 0;
+        for (String k : p.getAll().keySet()) if (k.startsWith(ORDER)) {
+            e.remove(k);
+            n++;
+        }
+        e.apply();
+        orders.clear();
+        return n;
+    }
+
+    static int ordersKept(android.content.Context c) {
+        int n = 0;
+        for (String k : Prefs.of(c).getAll().keySet()) if (k.startsWith(ORDER)) n++;
+        return n;
     }
 
     /** Words a channel may add to a network's name and still be it: "ESPN USA", "TUDN Mexico". Never a number (ESPN 2). */

@@ -333,6 +333,7 @@ final class GamePage {
             for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
             Sports.pins = Pins.all(app);
             Sports.blocked = Sports.blocked(app);
+            Sports.orders.put(g.league, Sports.order(app, g.league));
             List<Sports.Feed> found;
             try {
                 found = Sports.feeds(g, all);
@@ -402,6 +403,8 @@ final class GamePage {
         boolean had = list.hasFocus();
         list.removeAllViews();
         looks.clear();
+        cardKey.clear();
+        moving = null;
         // every version of every feed, in order: what CH+ / CH- step through once one plays
         final List<M3u.Channel> order = new ArrayList<>();
         for (Sports.Feed f : feeds) order.addAll(f.versions.values());
@@ -488,19 +491,30 @@ final class GamePage {
         c.addView(chips);
         // held: take this channel off this competition's games, or off every game
         final View card = c;
+        cardKey.put(card, f.key());
         View.OnLongClickListener hold = v -> {
-            offerRemove(best, card);
+            offerRemove(best, card, v);
             return true;
         };
         for (int i = 0; i < chips.getChildCount(); i++) chips.getChildAt(i).setOnLongClickListener(hold);
         return c;
     }
 
-    private void offerRemove(final M3u.Channel ch, final View card) {
+    /** Each card's feed, as Move saves the order. */
+    private final Map<View, String> cardKey = new java.util.HashMap<>();
+    /** The card being moved (Up / Down move it, OK leaves it there). */
+    private View moving;
+
+    private void offerRemove(final M3u.Channel ch, final View card, final View button) {
         String name = Countries.shown(hub, ch.name);
         new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(name)
-                .setItems(new String[]{hub.getString(R.string.game_remove_league, g.league), hub.getString(R.string.game_remove_all)}, (d, w) -> {
+                .setItems(new String[]{hub.getString(R.string.game_move), hub.getString(R.string.game_remove_league, g.league), hub.getString(R.string.game_remove_all)}, (d, w0) -> {
+                    if (w0 == 0) {
+                        startMove(card, button);
+                        return;
+                    }
+                    int w = w0 - 1;
                     Sports.block(hub, w == 0 ? g.league : null, ch);
                     if (ch == previewing) stopPreview();
                     View next = null;
@@ -518,6 +532,64 @@ final class GamePage {
                 })
                 .setNegativeButton(R.string.play_cancel, null)
                 .show();
+    }
+
+    /** Move, as the apps' Move: Up and Down carry the card, OK leaves it; the order is this competition's from then on. */
+    private void startMove(final View card, final View button) {
+        moving = card;
+        final android.graphics.drawable.Drawable was = card.getBackground();
+        GradientDrawable lit = new GradientDrawable();
+        lit.setColor(0xFF232838);
+        lit.setCornerRadius(Ui.dpf(12));
+        lit.setStroke(Ui.dp(2), PlayHub.accent(hub));
+        card.setBackground(lit);
+        card.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120).start();
+        android.widget.Toast.makeText(hub, R.string.game_move_hint, android.widget.Toast.LENGTH_LONG).show();
+        button.requestFocus();
+        button.setOnKeyListener((v, code, e) -> {
+            if (moving != card) return false;
+            boolean down = e.getAction() == android.view.KeyEvent.ACTION_DOWN;
+            switch (code) {
+                case android.view.KeyEvent.KEYCODE_DPAD_UP:
+                case android.view.KeyEvent.KEYCODE_DPAD_DOWN: {
+                    if (!down) return true;
+                    int i = list.indexOfChild(card), to = code == android.view.KeyEvent.KEYCODE_DPAD_UP ? i - 1 : i + 1;
+                    if (i < 0 || to < 0 || to >= list.getChildCount()) return true;
+                    android.view.ViewGroup.LayoutParams lp = card.getLayoutParams();
+                    list.removeView(card);
+                    list.addView(card, to, lp);
+                    button.requestFocus();
+                    saveOrder();
+                    return true;
+                }
+                case android.view.KeyEvent.KEYCODE_DPAD_CENTER:
+                case android.view.KeyEvent.KEYCODE_ENTER:
+                case android.view.KeyEvent.KEYCODE_BACK:
+                    if (!down) {
+                        moving = null;
+                        button.setOnKeyListener(null);
+                        card.setBackground(was);
+                        card.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                        saveOrder();
+                        android.widget.Toast.makeText(hub, hub.getString(R.string.game_moved, g.league), android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                    return true;
+                case android.view.KeyEvent.KEYCODE_DPAD_LEFT:
+                case android.view.KeyEvent.KEYCODE_DPAD_RIGHT:
+                    return true;
+                default:
+                    return false;
+            }
+        });
+    }
+
+    private void saveOrder() {
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < list.getChildCount(); i++) {
+            String k = cardKey.get(list.getChildAt(i));
+            if (k != null && !keys.contains(k)) keys.add(k);
+        }
+        Sports.setOrder(hub, g.league, keys);
     }
 
     /** First OK on a source: it plays in the corner, muted. OK on the same one again: full screen, Up / Down through the game's options. */

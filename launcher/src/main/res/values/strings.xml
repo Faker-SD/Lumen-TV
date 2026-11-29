@@ -1885,4 +1885,11 @@
     <string name="game_removed">%1$s won\'t be offered again</string>
     <string name="ws_feeds_removed">Channels removed from games</string>
     <string name="ws_feeds_removed_sub">Hold a channel in a game\'s sources to remove it. Show all brings them back.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_move">Move</string>
+    <string name="game_move_hint">Up and Down move it; OK leaves it there</string>
+    <string name="game_moved">It shows there in every %1$s game</string>
+    <string name="ws_feed_order">Channel order in games</string>
+    <string name="ws_feed_order_sub">Competitions whose channels you moved. Hold a channel in a game\'s sources, then Move.</string>
 </resources>
