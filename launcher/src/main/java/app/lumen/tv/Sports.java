@@ -638,7 +638,7 @@ final class Sports {
             // the networks' own channels play when the event feeds don't (owner, 2026-11-28): first
             // Mexico's first, then Spain's, then the US'; and after them what's named for the game
             if (usual != null && !Usual.offTopic(full)) {
-                int r = Usual.rank(c, full, g.league);
+                int r = Usual.rank(c, full, g.league, g.sport);
                 if (r >= 0) {
                     usualHits++;
                     if (usualHits <= USUAL_MAX) s += 15 - r;

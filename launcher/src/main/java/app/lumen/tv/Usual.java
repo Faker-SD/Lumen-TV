@@ -110,22 +110,39 @@ final class Usual {
         return k.code.equals("UK") ? "GB" : k.code;
     }
 
-    /** The rank (0 first) of {@code c} among {@code league}'s usual networks: Mexico's, then Spain's, then the US'. -1: none. */
-    static int rank(M3u.Channel c, String full, String league) {
+    /**
+     * The rank (0 first) of {@code c} among {@code league}'s usual networks, or -1. Soccer: the
+     * league's own country first (Argentina's for the Liga Profesional), then Mexico, the US, Spain.
+     * Other sports, played mostly in the US: the US first, then Mexico, Spain (owner, 2026-11-28).
+     */
+    static int rank(M3u.Channel c, String full, String league, String sport) {
         String[][] by = BY_COUNTRY.get(league);
         if (by == null) return -1;
+        String home = HOME.get(league);
+        // tiers: [country code, index in by]
+        java.util.List<Object[]> tiers = new java.util.ArrayList<>();
+        if ("Soccer".equals(sport)) {
+            if (home != null) tiers.add(new Object[]{home, 3});
+            tiers.add(new Object[]{"MX", 0});
+            tiers.add(new Object[]{"US", 2});
+            tiers.add(new Object[]{"ES", 1});
+        } else {
+            tiers.add(new Object[]{"US", 2});
+            tiers.add(new Object[]{"MX", 0});
+            tiers.add(new Object[]{"ES", 1});
+            if (home != null) tiers.add(new Object[]{home, 3});
+        }
         String where = null;
         boolean looked = false;
-        for (int i = 0; i < 4; i++) {
-            String want = i < 3 ? ORDER[i] : HOME.get(league);
-            if (want == null) continue;
-            for (String u : by[i]) {
+        for (int t = 0; t < tiers.size(); t++) {
+            String want = (String) tiers.get(t)[0];
+            for (String u : by[(Integer) tiers.get(t)[1]]) {
                 if (!full.contains(u) || !own(c.name, u)) continue;
                 if (!looked) {
                     where = country(c);
                     looked = true;
                 }
-                if (want.equals(where)) return i;
+                if (want.equals(where)) return t;
             }
         }
         return -1;

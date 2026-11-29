@@ -165,6 +165,15 @@ final class Guide {
         }
     }
 
+    /** A channel's shows overlapping {@code from}..{@code to}, in order (Live TV's preview panel). */
+    static List<Show> shows(M3u.Channel ch, long from, long to) {
+        List<Show> out = new java.util.ArrayList<>();
+        List<Show> l = listFor(ch);
+        if (l == null) return out;
+        for (Show s : l) if (s.stop > from && s.start < to) out.add(s);
+        return out;
+    }
+
     /** Whether any guide is in memory. */
     static boolean any() {
         synchronized (shows) {

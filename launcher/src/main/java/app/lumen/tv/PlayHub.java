@@ -632,7 +632,7 @@ final class PlayHub extends android.content.ContextWrapper {
         content.removeAllViews();
         int k = tabIndex(s);
         if (k >= 0 && strip != null) strip.choose(k, true);
-        View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? new LivePage(this).view() : s == SPORTS ? (sportsPage = new SportsPage(this)).view() : addons();
+        View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? (livePage = new LivePage(this)).view() : s == SPORTS ? (sportsPage = new SportsPage(this)).view() : addons();
         content.addView(page, match());
         if (s == DISCOVER || s == LIVE || s == SPORTS) kept.put(s, new Object[]{SystemClock.uptimeMillis(), page});
     }
@@ -916,6 +916,13 @@ final class PlayHub extends android.content.ContextWrapper {
     /** The tab's own page in view (no game, search or list opened over it). */
     boolean atTop() {
         return stack.isEmpty();
+    }
+
+    private LivePage livePage;
+
+    /** Nothing previewing out of sight (All apps, another app): its connection let go. */
+    void quiet() {
+        if (livePage != null) livePage.quiet();
     }
 
     /** The Sports page shown last, for Left back onto its sport. */

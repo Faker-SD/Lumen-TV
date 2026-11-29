@@ -90,7 +90,7 @@ final class LivePage {
         grid = new GridView(hub);
         // Settings → Live TV → View: a list as Vesper's (number, logo with its flag, what's on, until when), or squares
         listMode = isList(hub);
-        grid.setNumColumns(listMode ? 1 : 4);
+        grid.setNumColumns(listMode ? 1 : 3);
         grid.setHorizontalSpacing(Ui.dp(14));
         grid.setVerticalSpacing(Ui.dp(listMode ? 6 : 14));
         grid.setSelector(PlayHub.pill(Color.TRANSPARENT, 12));
@@ -100,12 +100,16 @@ final class LivePage {
         grid.setVerticalScrollBarEnabled(false);
         grid.setSelector(ring());
         right.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // at the right, as Vesper's: the channel in focus previewed, its guide under it
+        peek = new Peek(hub);
+        root.addView(peek.view, new LinearLayout.LayoutParams(Ui.dp(360), -1));
         // Settings → View changed while this page is built: the list (or squares) at once
         Prefs.of(hub).registerOnSharedPreferenceChangeListener(viewChanged);
         // the chosen row glides to the middle, as a TV's guide does, instead of the grid jumping a row at its edge
         grid.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int i, long id) {
+                if (grid.hasFocus() && i >= 0 && i < shown.size()) peek.focus(shown.get(i));
                 if (view == null || grid.getHeight() == 0) return;
                 int mid = (grid.getHeight() - view.getHeight()) / 2;
                 if (Math.abs(view.getTop() - mid) > view.getHeight() / 2) grid.smoothScrollToPositionFromTop(i, mid, 220);
@@ -120,6 +124,10 @@ final class LivePage {
 
     View view() {
         return root;
+    }
+
+    void quiet() {
+        if (peek != null) peek.away();
     }
 
     private static GradientDrawable ring() {
@@ -296,7 +304,12 @@ final class LivePage {
         grid.setOnFocusChangeListener((v, has) -> {
             // the channels' ring only while they have focus: it stayed on, and the countries looked unlit
             grid.setSelector(has ? ring() : PlayHub.pill(Color.TRANSPARENT, 12));
-            if (!has) return;
+            if (!has) {
+                peek.away();
+                return;
+            }
+            int sel = grid.getSelectedItemPosition();
+            if (sel >= 0 && sel < shown.size()) peek.focus(shown.get(sel));
             hub.main.removeCallbacks(later);
             int at = side.getSelectedItemPosition();
             if (at >= 0 && at < keys.size() && !keys.get(at).equals(country) && !keys.get(at).equals(FIND) && !keys.get(at).equals(SETTINGS)) {
@@ -304,7 +317,13 @@ final class LivePage {
                 grid.setSelection(0);
             }
         });
-        grid.setOnItemClickListener((p, v, i, id) -> PlayHub.play(hub.act, PlayHub.channelItems(hub.getApplicationContext(), shown), i));
+        grid.setOnItemClickListener((p, v, i, id) -> {
+            List<PlayVideo.Item> items = PlayHub.channelItems(hub.getApplicationContext(), shown);
+            // the channel previewing: the full screen takes its player (one connection, not two)
+            if (i >= 0 && i < shown.size() && Prefs.of(hub).getString(PlayHub.PLAYER, "internal").equals("internal")) peek.handTo(shown.get(i), items.get(i).url);
+            else peek.away();
+            PlayHub.play(hub.act, items, i);
+        });
         grid.setOnItemLongClickListener((p, v, i, id) -> {
             channelMenu(i);
             return true;
@@ -943,12 +962,13 @@ final class LivePage {
 
     static final String VIEW = "live_view";
     private boolean listMode;
+    private Peek peek;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener viewChanged = new android.content.SharedPreferences.OnSharedPreferenceChangeListener() {
         @Override
         public void onSharedPreferenceChanged(android.content.SharedPreferences p, String key) {
             if (!VIEW.equals(key) || grid == null) return;
             listMode = isList(hub);
-            grid.setNumColumns(listMode ? 1 : 4);
+            grid.setNumColumns(listMode ? 1 : 3);
             grid.setVerticalSpacing(Ui.dp(listMode ? 6 : 14));
             android.widget.ListAdapter a = grid.getAdapter();
             grid.setAdapter(null);

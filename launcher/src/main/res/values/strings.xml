@@ -1666,4 +1666,12 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_more_in">More %1$s today</string>
     <string name="game_final">Final</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="peek_next">Later</string>
+    <string name="peek_pick">Rest on a channel to preview it</string>
+    <string name="peek_no_guide">The guide lists nothing for this channel</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_more_in_round">More %1$s this round</string>
 </resources>

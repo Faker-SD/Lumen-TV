@@ -226,17 +226,26 @@ final class GamePage {
         TextView h = Ui.text(hub, 12, Ui.bold, PlayHub.SOFT);
         h.setLetterSpacing(0.16f);
         // the same competition's games of the day: on now, then the ones over (with their score)
-        h.setText(hub.getString(R.string.game_more_in, g.league).toUpperCase(java.util.Locale.getDefault()));
+        h.setText(hub.getString(R.string.game_more_in_round, g.league).toUpperCase(java.util.Locale.getDefault()));
         others.addView(h, PlayHub.lp(-1, -2, 4, 0, 0, 10));
         hub.net.execute(() -> {
             final List<Sports.Game> on = new ArrayList<>();
-            List<Sports.Game> over = new ArrayList<>();
-            for (Sports.Game x : Sports.day(0)) {
-                if (x.id.equals(g.id) || !x.league.equals(g.league)) continue;
-                if (x.live()) on.add(x);
-                else if (x.state.equals("post")) over.add(x);
+            // the matchday: yesterday, today and tomorrow (a round runs over days); live first, then
+            // the ones over (latest first), then those to come
+            List<Sports.Game> over = new ArrayList<>(), soon = new ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (int d : new int[]{0, -1, 1}) {
+                for (Sports.Game x : Sports.day(d)) {
+                    if (x.id.equals(g.id) || !x.league.equals(g.league) || !seen.add(x.id)) continue;
+                    if (x.live()) on.add(x);
+                    else if (x.state.equals("post")) over.add(x);
+                    else soon.add(x);
+                }
             }
+            java.util.Collections.sort(over, (p, q) -> Long.compare(q.startMs, p.startMs));
+            java.util.Collections.sort(soon, (p, q) -> Long.compare(p.startMs, q.startMs));
             on.addAll(over);
+            on.addAll(soon);
             while (on.size() > 10) on.remove(on.size() - 1);
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
@@ -266,7 +275,9 @@ final class GamePage {
         band.addView(crests, PlayHub.match());
         TextView pill = Ui.text(hub, 9, Ui.bold, 0xFFFFFFFF);
         pill.setPadding(Ui.dp(6), Ui.dp(2), Ui.dp(6), Ui.dp(2));
-        pill.setText(x.live() ? x.clock : hub.getString(R.string.game_final));
+        String when = x.live() ? x.clock : x.state.equals("post") ? hub.getString(R.string.game_final)
+                : android.text.format.DateFormat.format("EEE h:mm a", x.startMs).toString();
+        pill.setText(when);
         pill.setBackground(PlayHub.pill(x.live() ? 0xFFE5304A : 0xFF3A3F4D, 8));
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
         pl.setMargins(Ui.dp(8), Ui.dp(6), 0, 0);
@@ -289,12 +300,7 @@ final class GamePage {
         f.setFocusable(true);
         f.setClickable(true);
         f.setOnClickListener(v -> hub.push(new GamePage(hub, x).view()));
-        GradientDrawable ring = new GradientDrawable();
-        ring.setCornerRadius(Ui.dpf(12));
-        ring.setColor(Color.TRANSPARENT);
-        ring.setStroke(Ui.dp(3), Ui.RING_TOP);
-        f.setOnFocusChangeListener((v, has) -> f.setForeground(has ? ring : null));
-        return f;
+        return SportsPage.ringed(f, 12, 1.02f);
     }
 
     private static int team(String hex, int fallback) {

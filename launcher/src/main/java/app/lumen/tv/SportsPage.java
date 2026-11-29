@@ -767,15 +767,7 @@ final class SportsPage {
         f.setFocusable(true);
         f.setClickable(true);
         f.setOnClickListener(v -> hub.push(new GamePage(hub, g).view()));
-        GradientDrawable ring = new GradientDrawable();
-        ring.setCornerRadius(Ui.dpf(16));
-        ring.setColor(Color.TRANSPARENT);
-        ring.setStroke(Ui.dp(3), Ui.RING_TOP);
-        f.setOnFocusChangeListener((v, has) -> {
-            f.setForeground(has ? ring : null);
-            v.animate().scaleX(has ? 1.04f : 1f).scaleY(has ? 1.04f : 1f).setDuration(160).start();
-        });
-        return f;
+        return ringed(f, 16, 1.04f);
     }
 
     /** Games split by competition, each its own row under its badge and name, in the leagues' order. */
@@ -1086,15 +1078,31 @@ final class SportsPage {
         outer.setFocusable(true);
         outer.setClickable(true);
         outer.setOnClickListener(v -> watch(g));
-        GradientDrawable ring = new GradientDrawable();
-        ring.setCornerRadius(Ui.dpf(12));
+        return ringed(outer, 12, 1.05f);
+    }
+
+    /**
+     * A card in a frame a little bigger than it: the focus ring drawn round the outside of the card,
+     * not over its edge (it cut into the card's corners and changed its shape, owner 2026-11-28).
+     */
+    static View ringed(final View card, float radiusDp, final float grow) {
+        final FrameLayout w = new FrameLayout(card.getContext());
+        int pad = Ui.dp(4);
+        w.setPadding(pad, pad, pad, pad);
+        w.setClipToPadding(false);
+        w.setClipChildren(false);
+        w.addView(card, new FrameLayout.LayoutParams(-1, -1));
+        final GradientDrawable ring = new GradientDrawable();
+        ring.setCornerRadius(Ui.dpf(radiusDp + 4));
         ring.setColor(Color.TRANSPARENT);
         ring.setStroke(Ui.dp(3), Ui.RING_TOP);
-        outer.setOnFocusChangeListener((v, has) -> {
-            outer.setForeground(has ? ring : null);
-            v.animate().scaleX(has ? 1.05f : 1f).scaleY(has ? 1.05f : 1f).setDuration(160).start();
+        final View.OnFocusChangeListener before = card.getOnFocusChangeListener();
+        card.setOnFocusChangeListener((v, has) -> {
+            if (before != null) before.onFocusChange(v, has);
+            w.setForeground(has ? ring : null);
+            w.animate().scaleX(has ? grow : 1f).scaleY(has ? grow : 1f).setDuration(160).start();
         });
-        return outer;
+        return w;
     }
 
     private View badge(String logo, String shortName) {

@@ -753,6 +753,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     @Override
     protected void onStop() {
         super.onStop();
+        if (panel != null) panel.quiet();
         leftApp = true;
         started = false;
         if (fondo != null) fondo.pause();
@@ -3504,6 +3505,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         panel.closeMenu();
         // a game's page left open under All apps would keep its preview (a connection) running
         panel.dropPages();
+        panel.quiet();
         fullPanel = false;
         page.setVisibility(View.VISIBLE);
         if (status != null) status.setVisibility(View.GONE);

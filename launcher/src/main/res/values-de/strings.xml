@@ -1666,4 +1666,12 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_more_in">Mehr %1$s heute</string>
     <string name="game_final">Ende</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="peek_next">Später</string>
+    <string name="peek_pick">Auf einem Sender bleiben für die Vorschau</string>
+    <string name="peek_no_guide">Kein Programm für diesen Sender</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_more_in_round">Mehr %1$s in diesem Spieltag</string>
 </resources>
