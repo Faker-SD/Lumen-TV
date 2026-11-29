@@ -640,13 +640,17 @@ final class SportsPage {
         // Live now in the column's order: your first sport's games first
         final List<String> rank = ordered(Sports.sportsIn(dayGames()));
         // the owner's order of competitions, when there is one, above the sports' (Premier League first, say)
-        final List<String> leagues = Sports.leagueOrder(hub);
+        final List<String> leagues = Sports.leagueOrder(hub), lumen = Sports.leaguesInOrder(hub);
         java.util.Collections.sort(live, (a, b) -> {
             if (!leagues.isEmpty()) {
                 int la = leagues.indexOf(a.league), lb = leagues.indexOf(b.league);
                 if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
             }
-            return rank.indexOf(a.sport) - rank.indexOf(b.sport);
+            int sa = rank.indexOf(a.sport), sb = rank.indexOf(b.sport);
+            if (sa != sb) return sa - sb;
+            // within a sport, the big competitions first (Premier League, LaLiga before Scotland, Belgium, Greece)
+            int la = lumen.indexOf(a.league), lb = lumen.indexOf(b.league);
+            return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
         });
         bigRow(live);
         // then each competition on its own row with all of its games of the day: live ones (with their
@@ -798,14 +802,16 @@ final class SportsPage {
         final List<String> rank = ordered(Sports.sportsIn(dayGames()));
         List<java.util.Map.Entry<String, List<Sports.Game>>> rows = new ArrayList<>();
         for (java.util.Map.Entry<String, List<Sports.Game>> e : by.entrySet()) if (!e.getValue().isEmpty()) rows.add(e);
-        final List<String> leagues = Sports.leagueOrder(hub);
+        final List<String> leagues = Sports.leagueOrder(hub), lumen = Sports.leaguesInOrder(hub);
         java.util.Collections.sort(rows, (a, b) -> {
             if (!leagues.isEmpty()) {
                 int la = leagues.indexOf(a.getKey()), lb = leagues.indexOf(b.getKey());
                 if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
             }
             int ra = rank.indexOf(a.getValue().get(0).sport), rb = rank.indexOf(b.getValue().get(0).sport);
-            return (ra < 0 ? 999 : ra) - (rb < 0 ? 999 : rb);
+            if (ra != rb) return (ra < 0 ? 999 : ra) - (rb < 0 ? 999 : rb);
+            int la = lumen.indexOf(a.getKey()), lb = lumen.indexOf(b.getKey());
+            return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
         });
         for (java.util.Map.Entry<String, List<Sports.Game>> e : rows) {
             if (e.getValue().isEmpty()) continue;
