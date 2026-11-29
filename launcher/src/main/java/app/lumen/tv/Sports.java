@@ -631,7 +631,7 @@ final class Sports {
                 }
             }
             // the guide, as Vesper reads it: what the channel lists around the game's time
-            if (!c.tvgId.isEmpty() && g.startMs > 0) {
+            if (g.startMs > 0) {
                 int best = 0;
                 for (String title : Guide.during(c, g.startMs - 15 * 60_000L, g.startMs + 3 * 3600_000L)) {
                     String t = norm(title);
@@ -745,6 +745,10 @@ final class Sports {
         String old = teamWord(team);
         if (!old.isEmpty() && !out.contains(old)) out.add(old);
         return out;
+    }
+
+    static boolean hasWords(String hay, String needle) {
+        return !needle.isEmpty() && words(hay, needle);
     }
 
     /** Every word of the league's name in {@code hay}, in any order ("liga profesional argentina" in "argentina liga profesional de futbol"). */

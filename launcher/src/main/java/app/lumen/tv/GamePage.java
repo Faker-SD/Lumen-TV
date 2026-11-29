@@ -320,27 +320,26 @@ final class GamePage {
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
                 show(feeds, true);
-                // no guide in memory yet: read now, then the feeds again with what it lists (event
-                // channels, "SOCCER PPV 105", are only known by their listing)
-                if (!guided) {
-                    note.setText(note.getText() + "  ·  " + hub.getString(R.string.game_reading_guide));
-                    hub.net.execute(() -> {
+                // then what the guide and the server's own listings say (event channels, "SOCCER PPV
+                // 132", are only known by their listing): the feeds again with them
+                note.setText(note.getText() + "  ·  " + hub.getString(R.string.game_reading_guide));
+                hub.net.execute(() -> {
+                    if (!guided) {
                         try {
                             Guide.ready(app);
                         } catch (RuntimeException ignored) {
                         }
-                        if (!Guide.any()) {
-                            hub.main.post(() -> { if (!hub.isDestroyed()) show(feeds, false); });
-                            return;
-                        }
-                        final List<Sports.Feed> more = Sports.feeds(g, all);
-                        hub.main.post(() -> {
-                            if (hub.isDestroyed() || !root.isAttachedToWindow()) return;
-                            if (more.size() > feeds.size()) show(more, false);
-                            else show(feeds, false);
-                        });
+                    }
+                    try {
+                        EventGuide.read(app, g, all);
+                    } catch (RuntimeException ignored) {
+                    }
+                    final List<Sports.Feed> more = Sports.feeds(g, all);
+                    hub.main.post(() -> {
+                        if (hub.isDestroyed() || !root.isAttachedToWindow()) return;
+                        show(more.size() > feeds.size() ? more : feeds, false);
                     });
-                }
+                });
             });
         });
     }

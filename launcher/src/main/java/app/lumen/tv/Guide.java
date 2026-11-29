@@ -87,9 +87,20 @@ final class Guide {
     private static List<Show> listFor(M3u.Channel ch) {
         synchronized (shows) {
             List<Show> l = ch.tvgId.isEmpty() ? null : shows.get(ch.tvgId.toLowerCase(Locale.ROOT));
-            if (l != null) return l;
+            if (l != null && !l.isEmpty()) return l;
             String id = byName.get(key(ch.name));
-            return id == null ? null : shows.get(id);
+            if (id != null && shows.get(id) != null) return shows.get(id);
+            // the server's own listing for this channel (event channels, EventGuide)
+            return shows.get(EV + ch.url);
+        }
+    }
+
+    private static final String EV = "\u0000ev:";
+
+    /** An event channel's listings as its server gave them (EventGuide). */
+    static void putEvent(String channelUrl, List<Show> l) {
+        synchronized (shows) {
+            shows.put(EV + channelUrl, l);
         }
     }
 
