@@ -1662,4 +1662,8 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_usual">Usually shows %1$s</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_more_in">More %1$s today</string>
+    <string name="game_final">Final</string>
 </resources>

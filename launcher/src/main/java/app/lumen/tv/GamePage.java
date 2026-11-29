@@ -225,11 +225,19 @@ final class GamePage {
     private void otherGames() {
         TextView h = Ui.text(hub, 12, Ui.bold, PlayHub.SOFT);
         h.setLetterSpacing(0.16f);
-        h.setText(hub.getString(R.string.game_others).toUpperCase(java.util.Locale.getDefault()));
+        // the same competition's games of the day: on now, then the ones over (with their score)
+        h.setText(hub.getString(R.string.game_more_in, g.league).toUpperCase(java.util.Locale.getDefault()));
         others.addView(h, PlayHub.lp(-1, -2, 4, 0, 0, 10));
         hub.net.execute(() -> {
             final List<Sports.Game> on = new ArrayList<>();
-            for (Sports.Game x : Sports.day(0)) if (x.live() && !x.id.equals(g.id) && on.size() < 8) on.add(x);
+            List<Sports.Game> over = new ArrayList<>();
+            for (Sports.Game x : Sports.day(0)) {
+                if (x.id.equals(g.id) || !x.league.equals(g.league)) continue;
+                if (x.live()) on.add(x);
+                else if (x.state.equals("post")) over.add(x);
+            }
+            on.addAll(over);
+            while (on.size() > 10) on.remove(on.size() - 1);
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
                 if (on.isEmpty()) {
@@ -258,8 +266,8 @@ final class GamePage {
         band.addView(crests, PlayHub.match());
         TextView pill = Ui.text(hub, 9, Ui.bold, 0xFFFFFFFF);
         pill.setPadding(Ui.dp(6), Ui.dp(2), Ui.dp(6), Ui.dp(2));
-        pill.setText(x.clock);
-        pill.setBackground(PlayHub.pill(0xFFE5304A, 8));
+        pill.setText(x.live() ? x.clock : hub.getString(R.string.game_final));
+        pill.setBackground(PlayHub.pill(x.live() ? 0xFFE5304A : 0xFF3A3F4D, 8));
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
         pl.setMargins(Ui.dp(8), Ui.dp(6), 0, 0);
         band.addView(pill, pl);

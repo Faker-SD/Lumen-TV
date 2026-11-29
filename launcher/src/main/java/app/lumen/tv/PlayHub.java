@@ -569,7 +569,9 @@ final class PlayHub extends android.content.ContextWrapper {
     static final String CLEAN_EXTRA = "lumen_clean";
 
     private void icons() {
-        if (barIcons != null) barIcons.setVisibility(whole && section != LIVE ? View.INVISIBLE : View.VISIBLE);
+        // full screen none of them: Live TV's search is the top of its list now (the magnifier left
+        // half hidden under the clock, owner 2026-11-28)
+        if (barIcons != null) barIcons.setVisibility(whole ? View.INVISIBLE : View.VISIBLE);
         // Live TV full screen keeps the magnifier alone: clean-up and the cog live in Settings → Live TV
         boolean lone = whole && section == LIVE;
         if (cleanIcon != null) cleanIcon.setVisibility(section == LIVE && !lone ? View.VISIBLE : View.GONE);
