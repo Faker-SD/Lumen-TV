@@ -35,6 +35,8 @@ final class GamePage {
     private M3u.Channel previewing;
     private static final int PREVIEW_W = 380;
     /** Settings → Live TV: previews with sound (off: muted, as Vesper starts them). */
+    /** Settings → Live TV → Sports: the first feed previews by itself as the page opens. */
+    static final String AUTO = "game_auto_preview";
     static final String SOUND = "live_preview_sound";
     private final LinearLayout list;
     private LinearLayout others;
@@ -414,7 +416,7 @@ final class GamePage {
         // after a moment on the page: passing through games quickly doesn't open stream after stream;
         // never on an account with a single connection: the preview would hold it, and Watch on
         // another feed would then be turned away while the server still counts it
-        if (!order.isEmpty() && (first || previewing == null)) root.postDelayed(() -> {
+        if (!order.isEmpty() && (first || previewing == null) && Prefs.of(root.getContext()).getBoolean(AUTO, true)) root.postDelayed(() -> {
             if (root.isAttachedToWindow() && previewing == null && !order.isEmpty()) preview(order.get(0), order);
         }, 1_500);
     }

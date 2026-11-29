@@ -1274,6 +1274,11 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             }
 
             @Override
+            public PlayHub hub() {
+                return HomeActivity.this.hub();
+            }
+
+            @Override
             public boolean type(String text) {
                 if (!resumed) return false;
                 wake();
@@ -3456,19 +3461,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         return gridY() - PANEL_TOP;
     }
 
-    /**
-     * A content tab chosen: its content where the apps were, on the same page, so the greeting, the
-     * widgets and the tabs stay just where they are; going down into it the page rises as it does
-     * for the apps, the tabs docking at the top. Focus stays on the tab until Down.
-     */
-    private void showPanel(int section) {
-        if (!Prefs.playTabs(this)) return;
-        handler.removeCallbacks(goPhoto);
-        handler.removeCallbacks(dropPanel);
-        stopPreview();
-        hideShelf();
-        float screen = root.getHeight() > 0 ? root.getHeight() / Ui.dpf(1) : 540f;
-        int h = Math.round(screen - PANEL_TOP - 6);
+    /** Movies and Live TV's hub, made the first time it's wanted (Settings asks it for its dialogs too). */
+    PlayHub hub() {
         if (panel == null) {
             panel = new PlayHub(this, new PlayHub.Host() {
                 @Override
@@ -3488,6 +3482,23 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 }
             }, true);
         }
+        return panel;
+    }
+
+    /**
+     * A content tab chosen: its content where the apps were, on the same page, so the greeting, the
+     * widgets and the tabs stay just where they are; going down into it the page rises as it does
+     * for the apps, the tabs docking at the top. Focus stays on the tab until Down.
+     */
+    private void showPanel(int section) {
+        if (!Prefs.playTabs(this)) return;
+        handler.removeCallbacks(goPhoto);
+        handler.removeCallbacks(dropPanel);
+        stopPreview();
+        hideShelf();
+        float screen = root.getHeight() > 0 ? root.getHeight() / Ui.dpf(1) : 540f;
+        int h = Math.round(screen - PANEL_TOP - 6);
+        hub();
         // Movies and Sports take the whole screen, as apps of their own (owner, 2026-11-27), home's
         // tabs docked over them; Live TV sits where the apps were, on home's page
         boolean whole = section == PlayHub.DISCOVER || section == PlayHub.SPORTS || section == PlayHub.LIVE;

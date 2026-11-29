@@ -384,7 +384,102 @@ final class WideSettings {
             l.leftMargin = i == 0 ? 0 : Ui.dp(6);
             pills.addView(p, l);
         }
+        if (labels.length > 5) {
+            // many choices (languages): under the words, wrapping onto more lines
+            PlayerPanels.FlowRow flow = new PlayerPanels.FlowRow(act);
+            List<View> kids = new ArrayList<>();
+            for (int i = 0; i < pills.getChildCount(); i++) kids.add(pills.getChildAt(i));
+            pills.removeAllViews();
+            for (View k : kids) flow.addView(k);
+            LinearLayout r = row(tag, 0, title, sub, null, false);
+            LinearLayout words = (LinearLayout) r.getChildAt(0);
+            LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            fl.topMargin = Ui.dp(8);
+            words.addView(flow, fl);
+            return;
+        }
         row(tag, 0, title, sub, pills, false);
+    }
+
+    /** A pill to press at the row's end ("Review", "Clean up"), its value said before it. */
+    void button(String tag, String title, String sub, String value, String label, Runnable run) {
+        LinearLayout end = new LinearLayout(act);
+        end.setGravity(Gravity.CENTER_VERTICAL);
+        if (value != null && !value.isEmpty()) {
+            TextView v = Ui.text(act, 11.5f, Ui.medium, SOFT);
+            v.setText(value);
+            v.setSingleLine(true);
+            v.setEllipsize(TextUtils.TruncateAt.END);
+            v.setMaxWidth(Ui.dp(200));
+            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            vl.rightMargin = Ui.dp(10);
+            end.addView(v, vl);
+        }
+        end.addView(pill(tag, label, run));
+        row(tag + ":row", 0, title, sub, end, false);
+    }
+
+    /** Pills in a line of their own, under the cards ("Add a source", "Add with your phone"). */
+    void buttons(String tag, String[] labels, Runnable[] runs) {
+        LinearLayout l = new LinearLayout(act);
+        for (int i = 0; i < labels.length; i++) {
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            pl.rightMargin = Ui.dp(8);
+            l.addView(pill(tag + ":" + i, labels[i], runs[i]), pl);
+        }
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ll.topMargin = Ui.dp(10);
+        body.addView(l, ll);
+        card = null;
+    }
+
+    /** − value + at the row's end. */
+    void stepper(String tag, String title, String sub, String value, Runnable minus, Runnable plus) {
+        LinearLayout end = new LinearLayout(act);
+        end.setGravity(Gravity.CENTER_VERTICAL);
+        end.setBackground(box(PILL, 10));
+        end.addView(pill(tag + ":-", "−", () -> {
+            minus.run();
+            refresh();
+        }));
+        TextView v = Ui.text(act, 12, Ui.medium, 0xFFFFFFFF);
+        v.setText(value);
+        v.setGravity(Gravity.CENTER);
+        end.addView(v, new LinearLayout.LayoutParams(Ui.dp(84), ViewGroup.LayoutParams.WRAP_CONTENT));
+        end.addView(pill(tag + ":+", "+", () -> {
+            plus.run();
+            refresh();
+        }));
+        row(tag, 0, title, sub, end, false);
+    }
+
+    /** A line of small print under the cards. */
+    void note(String text) {
+        TextView t = Ui.text(act, 11, Ui.regular, SOFT);
+        t.setText(text);
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.topMargin = Ui.dp(10);
+        body.addView(t, l);
+        card = null;
+    }
+
+    private TextView pill(String tag, String label, final Runnable run) {
+        final TextView p = Ui.text(act, 12, Ui.semibold, 0xFFFFFFFF);
+        p.setText(label);
+        p.setSingleLine(true);
+        p.setGravity(Gravity.CENTER);
+        p.setMinWidth(Ui.dp(34));
+        p.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+        p.setBackground(box(PILL, 999));
+        p.setTag(tag);
+        p.setFocusable(true);
+        p.setClickable(true);
+        p.setOnClickListener(v -> run.run());
+        p.setOnFocusChangeListener((v, has) -> {
+            p.setBackground(box(has ? 0xFFFFFFFF : PILL, 999));
+            p.setTextColor(has ? 0xFF111111 : 0xFFFFFFFF);
+        });
+        return p;
     }
 
     /** Colours to choose from at the row's end (the accent): the chosen one ringed. */

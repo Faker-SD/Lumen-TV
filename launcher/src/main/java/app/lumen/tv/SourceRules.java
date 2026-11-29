@@ -1,0 +1,125 @@
+package app.lumen.tv;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Settings → Movies → Media, as Vesper's: which of the add-ons' sources are kept and in what order
+ * (best quality up to, the smallest and biggest file, no CAM copies, no HEVC or Dolby Vision, at
+ * most so many of each quality per add-on), and what Watch does with them (try the first add-on's,
+ * the best one, or show the list).
+ */
+final class SourceRules {
+    private SourceRules() { }
+
+    static final String AUTOPLAY = "src_autoplay", CLICK = "film_click", MAX_Q = "src_max_q", AUDIO = "src_audio", SMALLER = "src_smaller",
+            PER_Q = "src_per_quality", MIN_GB = "src_min_gb10", MAX_GB = "src_max_gb", NO_CAM = "src_no_cam", NO_HEVC = "src_no_hevc", NO_DV = "src_no_dv";
+
+    private static final Pattern CAM = Pattern.compile("(?i)\\b(cam|camrip|hdcam|ts|telesync|hdts|tc|telecine|scr|screener|dvdscr|hdtc)\\b");
+    private static final Pattern HEVC = Pattern.compile("(?i)\\b(hevc|[hx]\\.?265)\\b");
+    private static final Pattern DV = Pattern.compile("(?i)\\b(dv|dovi|dolby ?vision)\\b");
+    private static final Pattern SIZE = Pattern.compile("(?i)(\\d+(?:[.,]\\d+)?)\\s*(GB|MB|GiB|MiB)\\b");
+
+    /** 2160, 1080, 720, 480, or 0 when the source doesn't say. */
+    static int quality(String t) {
+        String s = t.toLowerCase(Locale.ROOT);
+        if (s.matches("(?s).*\\b(2160p|4k|uhd)\\b.*")) return 2160;
+        if (s.contains("1440p")) return 1440;
+        if (s.contains("1080p") || s.contains("fhd")) return 1080;
+        if (s.contains("720p")) return 720;
+        if (s.contains("480p") || s.contains("576p") || s.contains("sd ")) return 480;
+        return 0;
+    }
+
+    /** The file's size in GB (the last size named: the first is often a whole pack's), or -1. */
+    static double gb(String t) {
+        Matcher m = SIZE.matcher(t);
+        double gb = -1;
+        while (m.find()) {
+            double v = Double.parseDouble(m.group(1).replace(',', '.'));
+            gb = m.group(2).toUpperCase(Locale.ROOT).startsWith("M") ? v / 1024 : v;
+        }
+        return gb;
+    }
+
+    private static String text(Stremio.Stream x) {
+        return x.name + " " + x.title + " " + (x.filename == null ? "" : x.filename);
+    }
+
+    /** {@code all}'s sources as the settings say: some left out, the rest in order. Per add-on lists in, one list out. */
+    static List<Stremio.Stream> apply(Context c, List<List<Stremio.Stream>> perAddon, boolean best) {
+        SharedPreferences p = Prefs.of(c);
+        int maxQ = p.getInt(MAX_Q, 2160), perQ = p.getInt(PER_Q, 0);
+        double minGb = p.getInt(MIN_GB, 0) / 10.0, maxGb = p.getInt(MAX_GB, 0);
+        boolean noCam = p.getBoolean(NO_CAM, true), noHevc = p.getBoolean(NO_HEVC, false), noDv = p.getBoolean(NO_DV, false), smaller = p.getBoolean(SMALLER, false);
+        final String lang = p.getString(AUDIO, "");
+        List<Stremio.Stream> out = new ArrayList<>();
+        for (List<Stremio.Stream> l : perAddon) {
+            Map<Integer, Integer> n = new HashMap<>();
+            for (Stremio.Stream x : l) {
+                String t = text(x);
+                int q = quality(t);
+                double g = gb(t);
+                if (q > maxQ) continue;
+                if (noCam && CAM.matcher(t).find()) continue;
+                if (noHevc && HEVC.matcher(t).find()) continue;
+                if (noDv && DV.matcher(t).find()) continue;
+                if (g >= 0 && minGb > 0 && g < minGb) continue;
+                if (g >= 0 && maxGb > 0 && g > maxGb) continue;
+                if (perQ > 0) {
+                    int had = n.containsKey(q) ? n.get(q) : 0;
+                    if (had >= perQ) continue;
+                    n.put(q, had + 1);
+                }
+                out.add(x);
+            }
+        }
+        // the language asked for first; then (Best ready stream) the sharpest; then, asked, the smaller of the same quality
+        final List<Stremio.Stream> order = new ArrayList<>(out);
+        Collections.sort(out, (a, b) -> {
+            if (!lang.isEmpty()) {
+                boolean la = speaks(text(a), lang), lb = speaks(text(b), lang);
+                if (la != lb) return la ? -1 : 1;
+            }
+            if (best) {
+                int qa = quality(text(a)), qb = quality(text(b));
+                if (qa != qb) return qb - qa;
+            }
+            if (smaller) {
+                int qa = quality(text(a)), qb = quality(text(b));
+                double ga = gb(text(a)), gb2 = gb(text(b));
+                if (qa == qb && ga >= 0 && gb2 >= 0 && ga != gb2) return Double.compare(ga, gb2);
+            }
+            return order.indexOf(a) - order.indexOf(b);
+        });
+        return out;
+    }
+
+    /** Whether a source says it's in {@code lang} ("es", "en"…): its words, flags or "multi". */
+    static boolean speaks(String t, String lang) {
+        String k = PlayerSubs.byName(t);
+        if (k != null && (k.equals(lang) || k.startsWith(lang + "-"))) return true;
+        String s = " " + t.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ") + " ";
+        switch (lang) {
+            case "es": return s.contains(" esp ") || s.contains(" spa ") || s.contains(" lat ") || s.contains(" castellano ") || t.contains("🇪🇸") || t.contains("🇲🇽");
+            case "en": return s.contains(" eng ") || t.contains("🇬🇧") || t.contains("🇺🇸");
+            case "pt": return s.contains(" por ") || s.contains(" dublado ") || t.contains("🇧🇷") || t.contains("🇵🇹");
+            case "fr": return s.contains(" fre ") || s.contains(" vf ") || s.contains(" vff ") || t.contains("🇫🇷");
+            case "de": return s.contains(" ger ") || s.contains(" deu ") || t.contains("🇩🇪");
+            case "it": return s.contains(" ita ") || t.contains("🇮🇹");
+            default: return s.contains(" " + lang + " ");
+        }
+    }
+
+    /** The audio languages Media offers: Any, then these. */
+    static final String[] LANGS = {"en", "es", "fr", "de", "it", "pt", "ja", "hi", "ru", "uk", "pl", "tr", "ar", "fa", "ko", "zh", "vi", "nl"};
+}

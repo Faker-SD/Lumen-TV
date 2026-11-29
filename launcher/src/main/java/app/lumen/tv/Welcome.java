@@ -245,7 +245,7 @@ final class Welcome extends FrameLayout {
     private View hello() {
         LinearLayout col = column(Gravity.CENTER_HORIZONTAL);
         TextView kicker = Ui.caps(act, 8, 0xB3FFFFFF, 0.4f);
-        kicker.setText("AURA");
+        kicker.setText("LUMEN");
         col.addView(kicker, wrap(0));
         TextView title = Ui.text(act, 64, Ui.heavy, 0xFFFFFFFF);
         title.setLetterSpacing(-0.045f);

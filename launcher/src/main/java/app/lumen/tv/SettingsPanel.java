@@ -43,6 +43,9 @@ final class SettingsPanel {
 
         void open(Intent intent, View from);
 
+        /** Movies and Live TV's hub: its dialogs (add a list, the phone's code, the add-ons) open from here. */
+        PlayHub hub();
+
         boolean type(String text);
 
         void hud(int icon, String text);
@@ -132,7 +135,7 @@ final class SettingsPanel {
         hel.bottomMargin = Ui.dp(20);
         head.addView(hero, hel);
         TextView kicker = Ui.caps(a, 8, 0x99FFFFFF, 0.3f);
-        kicker.setText("AURA");
+        kicker.setText("LUMEN");
         head.addView(kicker);
         title = Ui.text(a, 52, Ui.heavy, 0xFFFFFFFF);
         title.setIncludeFontPadding(true);
@@ -269,6 +272,7 @@ final class SettingsPanel {
             wide.navItem("sources", R.drawable.mi_dns, act.getString(R.string.ws_sources));
             wide.navItem("channels", R.drawable.mi_list, act.getString(R.string.ws_channels));
             wide.navItem("guide", R.drawable.mi_event_note, act.getString(R.string.ws_guide));
+            wide.navItem("account", R.drawable.mi_dashboard, act.getString(R.string.acct_title));
             wide.navHeading(act.getString(R.string.ws_watching));
             wide.navItem("playback", R.drawable.mi_play_circle, act.getString(R.string.ws_playback));
             wide.navItem("sports", R.drawable.mi_emoji_events, act.getString(R.string.home_tab_sports));
@@ -277,8 +281,10 @@ final class SettingsPanel {
         } else {
             wide.navItem("look", R.drawable.mi_palette, act.getString(R.string.ws_look));
             wide.navItem("addons", R.drawable.mi_extension, act.getString(R.string.play_addons));
+            wide.navItem("media", R.drawable.mi_play_arrow, act.getString(R.string.ws_media));
+            wide.navItem("services", R.drawable.mi_tune, act.getString(R.string.ws_services));
             wide.navItem("player", R.drawable.mi_play_circle, act.getString(R.string.ws_player));
-            wide.navItem("general", R.drawable.mi_tune, act.getString(R.string.ws_general));
+            wide.navItem("general", R.drawable.mi_settings, act.getString(R.string.ws_system));
         }
         head.setVisibility(View.INVISIBLE);
         rightCol.setVisibility(View.INVISIBLE);
@@ -299,6 +305,11 @@ final class SettingsPanel {
     /** A Live TV or Movies settings page, row by row. */
     private void fillWide(String id, WideSettings w) {
         final android.content.SharedPreferences sp = Prefs.of(act);
+        final PlayHub hub = host.hub();
+        // a list, an add-on or the account changed through the hub's dialogs: this page again
+        hub.changed = () -> {
+            if (wide != null) wide.refresh();
+        };
         switch (id) {
             case "overview":
                 w.heading(act.getString(R.string.ws_overview), act.getString(R.string.ws_overview_sub));
@@ -306,26 +317,44 @@ final class SettingsPanel {
                 w.link("o:sources", R.drawable.mi_dns, act.getString(R.string.ws_sources), act.getString(R.string.ws_sources_sub), () -> wideGo("sources"));
                 w.link("o:channels", R.drawable.mi_list, act.getString(R.string.ws_channels), act.getString(R.string.ws_channels_sub), () -> wideGo("channels"));
                 w.link("o:guide", R.drawable.mi_event_note, act.getString(R.string.ws_guide), act.getString(R.string.ws_guide_sub), () -> wideGo("guide"));
+                w.link("o:account", R.drawable.mi_dashboard, act.getString(R.string.acct_title), act.getString(R.string.ws_account_sub), () -> wideGo("account"));
                 w.section(act.getString(R.string.ws_watching));
                 w.link("o:playback", R.drawable.mi_play_circle, act.getString(R.string.ws_playback), act.getString(R.string.ws_playback_sub), () -> wideGo("playback"));
                 w.link("o:sports", R.drawable.mi_emoji_events, act.getString(R.string.home_tab_sports), act.getString(R.string.ws_sports_sub), () -> wideGo("sports"));
                 w.section(act.getString(R.string.ws_help));
                 w.link("o:advanced", R.drawable.mi_tune, act.getString(R.string.ws_advanced), act.getString(R.string.ws_advanced_sub), () -> wideGo("advanced"));
                 break;
-            case "sources":
+            case "sources": {
                 w.heading(act.getString(R.string.ws_sources), act.getString(R.string.ws_sources_sub));
-                w.section(act.getString(R.string.ws_sources));
-                w.action("lists", R.drawable.mi_dns, act.getString(R.string.set_lists), act.getString(R.string.ws_lists_sub), act.getString(R.string.set_n_lists, M3u.lists(act).size()), () -> openPlay(PlayHub.ADDONS));
-                w.link("guidephone", 0, act.getString(R.string.set_guide_phone), act.getString(R.string.set_guide_phone_sub), () -> {
-                    View from = act.getCurrentFocus();
-                    host.open(PlayHub.at(act, PlayHub.ADDONS).putExtra(PlayHub.PHONE, true), from != null ? from : rows);
-                });
+                List<M3u.Playlist> lists = M3u.lists(act);
+                if (!lists.isEmpty()) w.section(act.getString(R.string.play_m3u_lists));
+                for (final M3u.Playlist pl : lists) {
+                    String guide = Guide.address(pl).isEmpty() ? act.getString(R.string.ws_no_guide) : act.getString(pl.epg.isEmpty() ? R.string.ws_own_guide : R.string.ws_added_guide);
+                    w.link("pl:" + pl.id, R.drawable.mi_dns, pl.name, ("xtream".equals(pl.kind) ? "Xtream" : "M3U") + "  ·  " + guide, () -> hub.listMenu(pl, w::refresh));
+                }
+                w.buttons("srcadd", new String[]{act.getString(R.string.play_add_m3u), act.getString(R.string.play_add_xtream), act.getString(R.string.play_from_phone)},
+                        new Runnable[]{() -> hub.askUrl(false), hub::askXtream, hub::openPhone});
+                w.note(act.getString(R.string.ws_phone_note));
                 break;
+            }
             case "channels": {
                 w.heading(act.getString(R.string.ws_channels), act.getString(R.string.ws_channels_sub));
+                w.section(act.getString(R.string.ws_which_show));
+                final int hid = LivePage.hiddenCount(act);
+                w.button("lhidden", act.getString(R.string.live_hidden), act.getString(R.string.ws_hidden_sub),
+                        hid == 0 ? act.getString(R.string.ws_nothing_hidden) : act.getString(R.string.set_hidden_show, hid), act.getString(R.string.ws_show_all), () -> {
+                            if (hid == 0) return;
+                            LivePage.showAll(act);
+                            host.hud(R.drawable.ic_check, act.getString(R.string.live_shown_done));
+                            w.refresh();
+                        });
+                w.button("cleanlist", act.getString(R.string.set_clean_list), act.getString(R.string.set_clean_list_sub), null, act.getString(R.string.ws_clean_up), () -> {
+                    View from = act.getCurrentFocus();
+                    host.open(PlayHub.at(act, PlayHub.LIVE).putExtra(PlayHub.CLEAN_EXTRA, true), from != null ? from : rows);
+                });
                 w.section(act.getString(R.string.ws_how_they_look));
                 final boolean asList = LivePage.isList(act);
-                w.choices(LivePage.VIEW, act.getString(R.string.set_live_view), null, new String[]{act.getString(R.string.set_view_list), act.getString(R.string.set_view_grid)}, asList ? 0 : 1,
+                w.choices(LivePage.VIEW, act.getString(R.string.set_live_view), act.getString(R.string.ws_view_sub), new String[]{act.getString(R.string.set_view_list), act.getString(R.string.set_view_grid)}, asList ? 0 : 1,
                         i -> sp.edit().putString(LivePage.VIEW, i == 0 ? "list" : "grid").apply());
                 w.toggle(Countries.CLEAN, act.getString(R.string.set_clean_names), act.getString(R.string.ws_clean_names_sub), sp.getBoolean(Countries.CLEAN, true), on -> {
                     sp.edit().putBoolean(Countries.CLEAN, on).apply();
@@ -333,70 +362,80 @@ final class SettingsPanel {
                 });
                 w.toggle(LivePage.PREVIEW_FIRST, act.getString(R.string.ws_preview_ok), act.getString(R.string.ws_preview_ok_sub), sp.getBoolean(LivePage.PREVIEW_FIRST, true),
                         on -> sp.edit().putBoolean(LivePage.PREVIEW_FIRST, on).apply());
-                w.section(act.getString(R.string.ws_which_show));
-                w.link("cleanlist", 0, act.getString(R.string.set_clean_list), act.getString(R.string.set_clean_list_sub), () -> {
-                    View from = act.getCurrentFocus();
-                    host.open(PlayHub.at(act, PlayHub.LIVE).putExtra(PlayHub.CLEAN_EXTRA, true), from != null ? from : rows);
-                });
-                final int hid = LivePage.hiddenCount(act);
-                w.action("lhidden", 0, act.getString(R.string.live_hidden), null, hid == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_hidden_show, hid), () -> {
-                    if (hid == 0) return;
-                    LivePage.showAll(act);
-                    host.hud(R.drawable.ic_check, act.getString(R.string.live_shown_done));
-                    w.refresh();
-                });
                 break;
             }
-            case "guide":
+            case "guide": {
                 w.heading(act.getString(R.string.ws_guide), act.getString(R.string.ws_guide_sub));
+                w.section(act.getString(R.string.ws_guide_sources));
+                for (final M3u.Playlist pl : M3u.lists(act)) {
+                    String g = Guide.address(pl).isEmpty() ? act.getString(R.string.ws_no_guide) : act.getString(pl.epg.isEmpty() ? R.string.ws_own_guide : R.string.ws_added_guide);
+                    w.button("g:" + pl.id, pl.name, g, null, act.getString(R.string.ws_set_up_guide), () -> hub.askGuide(pl, w::refresh));
+                }
                 w.section(act.getString(R.string.ws_guide));
-                w.action("guides", R.drawable.mi_event_note, act.getString(R.string.set_guides_now), act.getString(R.string.set_guides_sub), "", () -> {
+                int[] cnt = Guide.counts();
+                w.action("gcover", 0, act.getString(R.string.ws_coverage), act.getString(R.string.ct_guide, cnt[0], cnt[1]), "", () -> { });
+                w.button("guides", act.getString(R.string.ws_refresh_all), act.getString(R.string.ws_refresh_all_sub), null, act.getString(R.string.ws_refresh), () -> {
                     host.hud(R.drawable.ic_info, act.getString(R.string.set_guides_going));
                     final android.content.Context app = act.getApplicationContext();
                     new SafeThread(() -> {
                         for (M3u.Playlist pl : M3u.lists(app)) {
                             try {
+                                M3u.refresh(app, pl);
+                            } catch (java.io.IOException | RuntimeException ignored) {
+                            }
+                            try {
                                 Guide.ready(app, pl, true);
                             } catch (java.io.IOException | RuntimeException ignored) {
                             }
                         }
+                        HomeFeeds.forget();
                     }, "guides").start();
                 });
-                w.link("guidephone2", 0, act.getString(R.string.set_guide_phone), act.getString(R.string.set_guide_phone_sub), () -> {
-                    View from = act.getCurrentFocus();
-                    host.open(PlayHub.at(act, PlayHub.ADDONS).putExtra(PlayHub.PHONE, true), from != null ? from : rows);
-                });
+                w.buttons("gphone", new String[]{act.getString(R.string.play_from_phone)}, new Runnable[]{hub::openPhone});
+                break;
+            }
+            case "account":
+                w.heading(act.getString(R.string.acct_title), act.getString(R.string.ws_account_sub));
+                if (AccountSync.signedIn(act)) w.button("acct", act.getString(R.string.acct_title), act.getString(R.string.acct_signed_in, AccountSync.email(act)), null, act.getString(R.string.ws_manage), hub::accountMenu);
+                else w.button("acct", act.getString(R.string.acct_sign_in), act.getString(R.string.acct_sign_in_sub), null, act.getString(R.string.acct_sign_in), hub::askVesper);
                 break;
             case "playback": {
                 w.heading(act.getString(R.string.ws_playback), act.getString(R.string.ws_playback_sub));
-                w.section(act.getString(R.string.ws_player));
+                w.section(act.getString(R.string.ws_starting));
                 final String[] ways = {"internal", "external", "ask"};
                 w.choices(PlayHub.PLAYER, act.getString(R.string.set_player), null,
                         new String[]{act.getString(R.string.play_player_internal), act.getString(R.string.play_player_external), act.getString(R.string.set_player_ask)},
                         Math.max(0, java.util.Arrays.asList(ways).indexOf(sp.getString(PlayHub.PLAYER, "internal"))), i -> sp.edit().putString(PlayHub.PLAYER, ways[i]).apply());
+                final int[] bufs = {1500, 3000, 5000, 10000};
+                w.choices(PlayVideo.BUFFER_MS, act.getString(R.string.ws_buffer), act.getString(R.string.ws_buffer_sub), new String[]{act.getString(R.string.pc_normal), "3 s", "5 s", "10 s"},
+                        indexOf(bufs, sp.getInt(PlayVideo.BUFFER_MS, 1500)), i -> sp.edit().putInt(PlayVideo.BUFFER_MS, bufs[i]).apply());
                 w.choices(PlayVideo.UPDOWN, act.getString(R.string.set_updown), null, new String[]{act.getString(R.string.set_updown_info), act.getString(R.string.set_updown_zap)},
                         sp.getBoolean(PlayVideo.UPDOWN, false) ? 1 : 0, i -> sp.edit().putBoolean(PlayVideo.UPDOWN, i == 1).apply());
+                hideControlsRow(w, sp);
                 w.section(act.getString(R.string.ws_sound));
                 w.toggle(GamePage.SOUND, act.getString(R.string.set_preview_sound), act.getString(R.string.ws_preview_sound_sub), sp.getBoolean(GamePage.SOUND, false),
                         on -> sp.edit().putBoolean(GamePage.SOUND, on).apply());
-                w.toggle(PlayVideo.PASSTHROUGH, act.getString(R.string.set_passthrough), act.getString(sp.getBoolean(PlayVideo.PASSTHROUGH, false) ? R.string.set_passthrough_on : R.string.set_passthrough_off),
-                        sp.getBoolean(PlayVideo.PASSTHROUGH, false), on -> sp.edit().putBoolean(PlayVideo.PASSTHROUGH, on).apply());
+                passRow(w, sp, "pass");
                 break;
             }
             case "sports": {
                 w.heading(act.getString(R.string.home_tab_sports), act.getString(R.string.set_sports_note));
                 w.section(act.getString(R.string.home_tab_sports));
+                w.toggle(GamePage.AUTO, act.getString(R.string.ws_auto_preview), act.getString(R.string.ws_auto_preview_sub), sp.getBoolean(GamePage.AUTO, true),
+                        on -> sp.edit().putBoolean(GamePage.AUTO, on).apply());
+                w.toggle("sp_sound", act.getString(R.string.set_preview_sound), act.getString(R.string.ws_preview_sound_sub), sp.getBoolean(GamePage.SOUND, false),
+                        on -> sp.edit().putBoolean(GamePage.SOUND, on).apply());
                 int hs = sp.getStringSet("sports_hidden", java.util.Collections.<String>emptySet()).size();
-                w.action("shidden", 0, act.getString(R.string.set_sports_hidden), null, hs == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_hidden_show, hs), () -> {
+                w.button("shidden", act.getString(R.string.set_sports_hidden), null, hs == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_hidden_show, hs), act.getString(R.string.ws_show_all), () -> {
                     sp.edit().remove("sports_hidden").apply();
                     w.refresh();
                 });
                 int off = sp.getStringSet("sports_off_leagues", java.util.Collections.<String>emptySet()).size();
-                w.action("scomps", 0, act.getString(R.string.set_comps_off), null, off == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_comps_on_all, off), () -> {
+                w.button("scomps", act.getString(R.string.set_comps_off), null, off == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_comps_on_all, off), act.getString(R.string.ws_show_all), () -> {
                     sp.edit().remove("sports_off_leagues").apply();
                     w.refresh();
                 });
-                w.action("sorder", 0, act.getString(R.string.set_sports_order), null, act.getString(R.string.sports_order_reset), () -> {
+                w.button("sorder", act.getString(R.string.set_sports_order), null, null, act.getString(R.string.ws_reset), () -> {
                     sp.edit().remove("sports_order").apply();
                     host.hud(R.drawable.ic_check, act.getString(R.string.sports_order_reset));
                 });
@@ -405,7 +444,7 @@ final class SettingsPanel {
             case "advanced": {
                 w.heading(act.getString(R.string.ws_advanced), act.getString(R.string.ws_advanced_sub));
                 w.section(act.getString(R.string.ws_server));
-                w.action("ctest", 0, act.getString(R.string.ct_title), act.getString(R.string.ct_sub), "", () -> {
+                w.button("ctest", act.getString(R.string.ct_title), act.getString(R.string.ct_sub), null, act.getString(R.string.ws_test), () -> {
                     host.hud(R.drawable.ic_info, act.getString(R.string.ct_going));
                     final android.content.Context app = act.getApplicationContext();
                     new SafeThread(() -> {
@@ -418,7 +457,7 @@ final class SettingsPanel {
                     }, "channel test").start();
                 });
                 final String own = sp.getString(PlayVideo.OWN_AGENT, "").trim();
-                w.action("ua", 0, act.getString(R.string.ua_title), null, own.isEmpty() ? act.getString(R.string.ua_auto) : own, () -> {
+                w.button("ua", act.getString(R.string.ua_title), null, own.isEmpty() ? act.getString(R.string.ua_auto) : own, act.getString(R.string.ws_change), () -> {
                     final android.widget.EditText in = new android.widget.EditText(act);
                     in.setSingleLine(true);
                     in.setText(own);
@@ -452,10 +491,8 @@ final class SettingsPanel {
                 w.choices(PlayHub.CW_KEY, act.getString(R.string.cw_title), act.getString(R.string.ws_cw_sub), new String[]{act.getString(R.string.cw_wide), act.getString(R.string.cw_poster)},
                         sp.getString(PlayHub.CW_KEY, "poster").equals("wide") ? 0 : 1, i -> sp.edit().putString(PlayHub.CW_KEY, i == 0 ? "wide" : "poster").apply());
                 final int[] sizes = {92, 112, 132};
-                int pw = PlayHub.posterW(act), at = 1;
-                for (int i = 0; i < sizes.length; i++) if (sizes[i] == pw) at = i;
                 w.choices(PlayHub.POSTER_KEY, act.getString(R.string.set_poster_size), null, new String[]{act.getString(R.string.set_small), act.getString(R.string.set_medium), act.getString(R.string.set_large)},
-                        at, i -> sp.edit().putInt(PlayHub.POSTER_KEY, sizes[i]).apply());
+                        Math.max(0, indexOf(sizes, PlayHub.posterW(act))), i -> sp.edit().putInt(PlayHub.POSTER_KEY, sizes[i]).apply());
                 w.toggle(PlayHub.NAMES_KEY, act.getString(R.string.set_poster_names), null, sp.getBoolean(PlayHub.NAMES_KEY, true), on -> sp.edit().putBoolean(PlayHub.NAMES_KEY, on).apply());
                 w.choices(PlayHub.CORNERS_KEY, act.getString(R.string.set_corners), null,
                         new String[]{act.getString(R.string.corners_square), act.getString(R.string.corners_soft), act.getString(R.string.corners_round)},
@@ -464,52 +501,232 @@ final class SettingsPanel {
                         on -> sp.edit().putBoolean(PlayHub.SOON_KEY, on).apply());
                 break;
             }
-            case "addons":
+            case "addons": {
                 w.heading(act.getString(R.string.play_addons), act.getString(R.string.ws_addons_sub));
-                w.singleCards();
-                w.action("maccount", 0, act.getString(R.string.acct_title), null, AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), () -> openPlay(PlayHub.ADDONS));
-                w.action("addons", 0, act.getString(R.string.play_addons), null, act.getString(R.string.play_n_addons, Stremio.installed(act).size()), () -> openPlay(PlayHub.ADDONS));
+                w.buttons("addadd", new String[]{act.getString(R.string.play_add_addon), act.getString(R.string.play_from_phone)},
+                        new Runnable[]{() -> hub.askUrl(true), hub::openPhone});
+                w.section(act.getString(R.string.ws_your_addons));
+                boolean cinemeta = false;
+                for (final Stremio.Addon a : Stremio.installed(act)) {
+                    if (a.url.equals(Stremio.CINEMETA)) cinemeta = true;
+                    String sub = (a.needsSetup ? act.getString(R.string.play_needs_setup) + "  ·  " : "") + a.gives();
+                    w.link("ad:" + a.url, R.drawable.mi_extension, a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, () -> hub.addonMenu(a, w::refresh));
+                }
+                if (!cinemeta) w.button("cinemeta", act.getString(R.string.play_suggested), act.getString(R.string.play_cinemeta), null, act.getString(R.string.play_add),
+                        () -> hub.installAddon(Stremio.CINEMETA, w::refresh));
+                w.section(act.getString(R.string.acct_title));
+                if (AccountSync.signedIn(act)) w.button("macct", act.getString(R.string.acct_title), act.getString(R.string.acct_signed_in, AccountSync.email(act)), null, act.getString(R.string.ws_manage), hub::accountMenu);
+                else w.button("macct", act.getString(R.string.acct_sign_in), act.getString(R.string.acct_sign_in_sub), null, act.getString(R.string.acct_sign_in), hub::askVesper);
                 break;
+            }
+            case "media": {
+                w.heading(act.getString(R.string.ws_media), act.getString(R.string.ws_media_sub));
+                w.section(act.getString(R.string.ws_starting));
+                final String[] autos = {"first", "best", "pick"};
+                w.choices(SourceRules.AUTOPLAY, act.getString(R.string.ws_autoplay), act.getString(R.string.ws_autoplay_sub),
+                        new String[]{act.getString(R.string.ws_auto_first), act.getString(R.string.ws_auto_best), act.getString(R.string.ws_auto_pick)},
+                        Math.max(0, java.util.Arrays.asList(autos).indexOf(sp.getString(SourceRules.AUTOPLAY, "first"))), i -> sp.edit().putString(SourceRules.AUTOPLAY, autos[i]).apply());
+                w.choices(SourceRules.CLICK, act.getString(R.string.ws_click), act.getString(R.string.ws_click_sub), new String[]{act.getString(R.string.ws_click_page), act.getString(R.string.ws_click_play)},
+                        sp.getString(SourceRules.CLICK, "page").equals("play") ? 1 : 0, i -> sp.edit().putString(SourceRules.CLICK, i == 1 ? "play" : "page").apply());
+                final int[] tries = {1, 2, 3, 5};
+                w.choices(PlayVideo.TRIED_KEY, act.getString(R.string.set_sources_tried), act.getString(R.string.ws_tried_sub), new String[]{"1", "2", "3", "5"},
+                        Math.max(0, indexOf(tries, PlayVideo.sourcesTried(act))), i -> sp.edit().putInt(PlayVideo.TRIED_KEY, tries[i]).apply());
+                w.section(act.getString(R.string.ws_picking));
+                final int[] qs = {2160, 1080, 720};
+                w.choices(SourceRules.MAX_Q, act.getString(R.string.ws_max_q), act.getString(R.string.ws_max_q_sub), new String[]{"4K", "1080p", "720p"},
+                        Math.max(0, indexOf(qs, sp.getInt(SourceRules.MAX_Q, 2160))), i -> sp.edit().putInt(SourceRules.MAX_Q, qs[i]).apply());
+                final String[] langs = new String[SourceRules.LANGS.length + 1];
+                langs[0] = act.getString(R.string.ws_any);
+                for (int i = 0; i < SourceRules.LANGS.length; i++) langs[i + 1] = PlayerSubs.name(act, SourceRules.LANGS[i]);
+                w.choices(SourceRules.AUDIO, act.getString(R.string.ws_prefer_audio), act.getString(R.string.ws_prefer_audio_sub), langs,
+                        java.util.Arrays.asList(SourceRules.LANGS).indexOf(sp.getString(SourceRules.AUDIO, "")) + 1,
+                        i -> sp.edit().putString(SourceRules.AUDIO, i == 0 ? "" : SourceRules.LANGS[i - 1]).apply());
+                w.toggle(SourceRules.SMALLER, act.getString(R.string.ws_smaller), act.getString(R.string.ws_smaller_sub), sp.getBoolean(SourceRules.SMALLER, false),
+                        on -> sp.edit().putBoolean(SourceRules.SMALLER, on).apply());
+                w.section(act.getString(R.string.ws_how_many));
+                final int[] per = {0, 1, 2, 3, 5, 10};
+                w.choices(SourceRules.PER_Q, act.getString(R.string.ws_per_q), act.getString(R.string.ws_per_q_sub), new String[]{act.getString(R.string.set_sub_most_all), "1", "2", "3", "5", "10"},
+                        Math.max(0, indexOf(per, sp.getInt(SourceRules.PER_Q, 0))), i -> sp.edit().putInt(SourceRules.PER_Q, per[i]).apply());
+                w.section(act.getString(R.string.ps_size));
+                final int[] mins = {0, 5, 10, 20};
+                w.choices(SourceRules.MIN_GB, act.getString(R.string.ws_min_gb), act.getString(R.string.ws_min_gb_sub), new String[]{act.getString(R.string.ws_no_limit), "0.5 GB", "1 GB", "2 GB"},
+                        Math.max(0, indexOf(mins, sp.getInt(SourceRules.MIN_GB, 0))), i -> sp.edit().putInt(SourceRules.MIN_GB, mins[i]).apply());
+                final int[] maxs = {0, 5, 10, 20, 40};
+                w.choices(SourceRules.MAX_GB, act.getString(R.string.ws_max_gb), act.getString(R.string.ws_max_gb_sub), new String[]{act.getString(R.string.ws_no_limit), "5 GB", "10 GB", "20 GB", "40 GB"},
+                        Math.max(0, indexOf(maxs, sp.getInt(SourceRules.MAX_GB, 0))), i -> sp.edit().putInt(SourceRules.MAX_GB, maxs[i]).apply());
+                w.section(act.getString(R.string.ws_leave_out));
+                w.toggle(SourceRules.NO_CAM, act.getString(R.string.ws_no_cam), act.getString(R.string.ws_no_cam_sub), sp.getBoolean(SourceRules.NO_CAM, true), on -> sp.edit().putBoolean(SourceRules.NO_CAM, on).apply());
+                w.toggle(SourceRules.NO_HEVC, act.getString(R.string.ws_no_hevc), act.getString(R.string.ws_no_hevc_sub), sp.getBoolean(SourceRules.NO_HEVC, false), on -> sp.edit().putBoolean(SourceRules.NO_HEVC, on).apply());
+                w.toggle(SourceRules.NO_DV, act.getString(R.string.ws_no_dv), act.getString(R.string.ws_no_dv_sub), sp.getBoolean(SourceRules.NO_DV, false), on -> sp.edit().putBoolean(SourceRules.NO_DV, on).apply());
+                w.section(act.getString(R.string.pc_subs));
+                final List<String> subLangs = PlayerSubs.chosen(act);
+                StringBuilder ln = new StringBuilder();
+                for (String k : subLangs) ln.append(ln.length() > 0 ? ", " : "").append(PlayerSubs.name(act, k));
+                w.button(PlayerSubs.LANGS, act.getString(R.string.set_sub_langs), act.getString(R.string.set_sub_langs_hint),
+                        subLangs.isEmpty() ? act.getString(R.string.set_sub_langs_all) : ln.toString(), act.getString(R.string.ws_arrange), this::chooseSubLangs);
+                final int[] mosts = {0, 1, 2, 3, 5, 10};
+                w.choices(PlayerSubs.MOST, act.getString(R.string.set_sub_most), act.getString(R.string.ws_sub_most_sub), new String[]{act.getString(R.string.set_sub_most_all), "1", "2", "3", "5", "10"},
+                        Math.max(0, indexOf(mosts, PlayerSubs.most(act))), i -> sp.edit().putInt(PlayerSubs.MOST, mosts[i]).apply());
+                w.section(act.getString(R.string.cw_title));
+                final int[] afters = {10_000, 30_000, 60_000, 120_000, 300_000};
+                w.choices(Progress.AFTER, act.getString(R.string.ws_cw_after), act.getString(R.string.ws_cw_after_sub), new String[]{"10 s", "30 s", "1 min", "2 min", "5 min"},
+                        Math.max(0, indexOf(afters, (int) Progress.minMs(act))), i -> sp.edit().putInt(Progress.AFTER, afters[i]).apply());
+                break;
+            }
+            case "services": {
+                w.heading(act.getString(R.string.ws_services), act.getString(R.string.ws_services_sub));
+                w.section("TMDB");
+                final String key = Tmdb.key(act);
+                w.button("tmdbkey", act.getString(R.string.ws_tmdb_key), act.getString(R.string.ws_tmdb_sub), key == null || key.isEmpty() ? act.getString(R.string.ws_not_set) : act.getString(R.string.ws_set),
+                        act.getString(R.string.ws_change), () -> {
+                            final android.widget.EditText in = new android.widget.EditText(act);
+                            in.setSingleLine(true);
+                            in.setHint(R.string.ws_tmdb_hint);
+                            new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                                    .setTitle(R.string.ws_tmdb_key).setView(in)
+                                    .setPositiveButton(R.string.set_save, (d, x) -> {
+                                        Tmdb.setKey(act, in.getText().toString().trim());
+                                        w.refresh();
+                                    })
+                                    .setNegativeButton(R.string.play_cancel, null).show();
+                        });
+                break;
+            }
             case "player": {
                 w.heading(act.getString(R.string.ws_player), act.getString(R.string.ws_player_sub));
-                w.singleCards();
+                w.section(act.getString(R.string.ws_playing));
                 final String[] ways = {"internal", "external", "ask"};
                 w.choices(PlayHub.PLAYER, act.getString(R.string.set_player), null,
                         new String[]{act.getString(R.string.play_player_internal), act.getString(R.string.play_player_external), act.getString(R.string.set_player_ask)},
                         Math.max(0, java.util.Arrays.asList(ways).indexOf(sp.getString(PlayHub.PLAYER, "internal"))), i -> sp.edit().putString(PlayHub.PLAYER, ways[i]).apply());
-                final int[] tries = {1, 2, 3, 5};
-                int t = PlayVideo.sourcesTried(act), ti = 2;
-                for (int i = 0; i < tries.length; i++) if (tries[i] == t) ti = i;
-                w.choices(PlayVideo.TRIED_KEY, act.getString(R.string.set_sources_tried), act.getString(R.string.ws_tried_sub), new String[]{"1", "2", "3", "5"}, ti,
-                        i -> sp.edit().putInt(PlayVideo.TRIED_KEY, tries[i]).apply());
-                final List<String> subLangs = PlayerSubs.chosen(act);
-                StringBuilder ln = new StringBuilder();
-                for (String k : subLangs) ln.append(ln.length() > 0 ? ", " : "").append(PlayerSubs.name(act, k));
-                w.action(PlayerSubs.LANGS, 0, act.getString(R.string.set_sub_langs), act.getString(R.string.set_sub_langs_hint),
-                        subLangs.isEmpty() ? act.getString(R.string.set_sub_langs_all) : ln.toString(), this::chooseSubLangs);
-                final int[] mosts = {0, 1, 2, 3, 5, 10};
-                int most = PlayerSubs.most(act), mi = 0;
-                for (int i = 0; i < mosts.length; i++) if (mosts[i] == most) mi = i;
-                w.choices(PlayerSubs.MOST, act.getString(R.string.set_sub_most), null, new String[]{act.getString(R.string.set_sub_most_all), "1", "2", "3", "5", "10"}, mi,
-                        i -> sp.edit().putInt(PlayerSubs.MOST, mosts[i]).apply());
-                w.toggle("mpass", act.getString(R.string.set_passthrough), act.getString(sp.getBoolean(PlayVideo.PASSTHROUGH, false) ? R.string.set_passthrough_on : R.string.set_passthrough_off),
-                        sp.getBoolean(PlayVideo.PASSTHROUGH, false), on -> sp.edit().putBoolean(PlayVideo.PASSTHROUGH, on).apply());
+                hideControlsRow(w, sp);
+                w.section(act.getString(R.string.ws_sound));
+                final String[] codes = new String[SourceRules.LANGS.length + 1];
+                final String[] names = new String[codes.length];
+                codes[0] = "";
+                names[0] = act.getString(R.string.ws_automatic);
+                for (int i = 0; i < SourceRules.LANGS.length; i++) {
+                    codes[i + 1] = SourceRules.LANGS[i];
+                    names[i + 1] = PlayerSubs.name(act, SourceRules.LANGS[i]);
+                }
+                w.choices(PlayVideo.AUDIO_LANG, act.getString(R.string.ws_audio_lang), act.getString(R.string.ws_audio_lang_sub), names,
+                        Math.max(0, java.util.Arrays.asList(codes).indexOf(sp.getString(PlayVideo.AUDIO_LANG, ""))), i -> sp.edit().putString(PlayVideo.AUDIO_LANG, codes[i]).apply());
+                passRow(w, sp, "mpass");
+                w.section(act.getString(R.string.pc_subs));
+                w.choices(PlayVideo.SUB_LANG, act.getString(R.string.ws_sub_lang), act.getString(R.string.ws_sub_lang_sub), names,
+                        Math.max(0, java.util.Arrays.asList(codes).indexOf(sp.getString(PlayVideo.SUB_LANG, ""))), i -> sp.edit().putString(PlayVideo.SUB_LANG, codes[i]).apply());
+                w.toggle(PlayVideo.SUB_AUTO, act.getString(R.string.ws_sub_auto), act.getString(R.string.ws_sub_auto_sub), sp.getBoolean(PlayVideo.SUB_AUTO, false),
+                        on -> sp.edit().putBoolean(PlayVideo.SUB_AUTO, on).apply());
+                final PlayerSubs.Style st = PlayerSubs.style(act);
+                String[] fonts = new String[PlayerSubs.FONT_NAMES.length];
+                for (int i = 0; i < fonts.length; i++) fonts[i] = act.getString(PlayerSubs.FONT_NAMES[i]);
+                w.choices("sub_font", act.getString(R.string.ws_sub_font), null, fonts, st.font, i -> {
+                    st.font = i;
+                    PlayerSubs.save(act, st);
+                });
+                w.stepper("sub_size", act.getString(R.string.ws_sub_size), null, String.valueOf(st.size), () -> {
+                    st.size = Math.max(PlayerSubs.SIZE_MIN, st.size - 2);
+                    PlayerSubs.save(act, st);
+                }, () -> {
+                    st.size = Math.min(PlayerSubs.SIZE_MAX, st.size + 2);
+                    PlayerSubs.save(act, st);
+                });
+                w.dots("sub_color", act.getString(R.string.ws_sub_color), null, PlayerSubs.COLORS, st.color, i -> {
+                    st.color = i;
+                    PlayerSubs.save(act, st);
+                });
+                w.dots("sub_outline_color", act.getString(R.string.ps_outline_color), null, PlayerSubs.COLORS, st.outlineColor, i -> {
+                    st.outlineColor = i;
+                    PlayerSubs.save(act, st);
+                });
+                w.choices("sub_edge", act.getString(R.string.ws_sub_edge), act.getString(R.string.ws_sub_edge_sub),
+                        new String[]{act.getString(R.string.ps_none), act.getString(R.string.ws_thin), act.getString(R.string.set_medium), act.getString(R.string.ws_thick)},
+                        st.outline ? st.edge : 0, i -> {
+                            st.outline = i > 0;
+                            st.edge = i;
+                            PlayerSubs.save(act, st);
+                        });
+                final int[] boxes = {0, 25, 50, 75};
+                w.choices("sub_bg_alpha", act.getString(R.string.ws_sub_box), act.getString(R.string.ws_sub_box_sub), new String[]{act.getString(R.string.off), "25%", "50%", "75%"},
+                        Math.max(0, indexOf(boxes, st.bgAlpha)), i -> {
+                            st.bgAlpha = boxes[i];
+                            st.bg = 9;
+                            PlayerSubs.save(act, st);
+                        });
+                w.stepper("sub_pos", act.getString(R.string.ws_sub_pos), act.getString(R.string.ws_sub_pos_sub), st.pos == 0 ? act.getString(R.string.ws_bottom) : st.pos + "%", () -> {
+                    st.pos = Math.max(0, st.pos - 2);
+                    PlayerSubs.save(act, st);
+                }, () -> {
+                    st.pos = Math.min(40, st.pos + 2);
+                    PlayerSubs.save(act, st);
+                });
+                w.section(act.getString(R.string.ws_reset_section));
+                w.button("preset", act.getString(R.string.ws_reset_play), act.getString(R.string.ws_reset_play_sub), null, act.getString(R.string.ws_reset), () -> {
+                    PlayerSubs.reset(act);
+                    sp.edit().remove(PlayVideo.HIDE_MS).remove(PlayVideo.BUFFER_MS).remove(PlayVideo.AUDIO_LANG).remove(PlayVideo.SUB_LANG).remove(PlayVideo.SUB_AUTO)
+                            .remove(PlayVideo.PASSTHROUGH).apply();
+                    host.hud(R.drawable.ic_check, act.getString(R.string.ws_reset_done));
+                    w.refresh();
+                });
                 break;
             }
             case "general": {
-                w.heading(act.getString(R.string.ws_general), null);
-                w.singleCards();
+                w.heading(act.getString(R.string.ws_system), act.getString(R.string.ws_system_sub));
+                w.section(act.getString(R.string.ws_cache));
                 final int cw = Progress.all(act).size();
-                w.action("cw", 0, act.getString(R.string.cw_title), act.getString(R.string.ws_cw_clear_sub), cw == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_cw_clear, cw), () -> {
+                w.button("cw", act.getString(R.string.ws_clear_cw), act.getString(R.string.ws_cw_clear_sub), cw == 0 ? act.getString(R.string.set_none) : String.valueOf(cw), act.getString(R.string.ws_clear), () -> {
                     if (cw == 0) return;
                     Progress.clear(act);
                     host.hud(R.drawable.ic_check, act.getString(R.string.set_cw_cleared));
                     w.refresh();
                 });
+                w.button("posters", act.getString(R.string.ws_clear_posters), act.getString(R.string.ws_clear_posters_sub), null, act.getString(R.string.ws_clear), () -> {
+                    clearCache(act.getCacheDir());
+                    host.hud(R.drawable.ic_check, act.getString(R.string.ws_cleared));
+                });
+                w.section(act.getString(R.string.ws_updates));
+                w.button("upd", act.getString(R.string.ws_check_updates), "Lumen " + version(), null, act.getString(R.string.ws_check), () -> go("updates"));
                 break;
             }
             default:
                 break;
+        }
+    }
+
+    private static int indexOf(int[] a, int v) {
+        for (int i = 0; i < a.length; i++) if (a[i] == v) return i;
+        return 0;
+    }
+
+    /** How long the player's controls stay up (shared by Live TV's and Movies' pages). */
+    private void hideControlsRow(WideSettings w, final android.content.SharedPreferences sp) {
+        final int[] hides = {1500, 3000, 4000, 6000, 10000};
+        w.choices(PlayVideo.HIDE_MS, act.getString(R.string.ws_hide_controls), act.getString(R.string.ws_hide_controls_sub), new String[]{"1.5 s", "3 s", "4 s", "6 s", "10 s"},
+                indexOf(hides, sp.getInt(PlayVideo.HIDE_MS, 4000)), i -> sp.edit().putInt(PlayVideo.HIDE_MS, hides[i]).apply());
+    }
+
+    private void passRow(WideSettings w, final android.content.SharedPreferences sp, String tag) {
+        boolean on = sp.getBoolean(PlayVideo.PASSTHROUGH, false);
+        w.toggle(tag, act.getString(R.string.set_passthrough), act.getString(on ? R.string.set_passthrough_on : R.string.set_passthrough_off), on,
+                v -> sp.edit().putBoolean(PlayVideo.PASSTHROUGH, v).apply());
+    }
+
+    /** Saved pictures and pages, let go (they come back as they're needed). */
+    private static void clearCache(java.io.File dir) {
+        java.io.File[] fs = dir == null ? null : dir.listFiles();
+        if (fs == null) return;
+        for (java.io.File f : fs) {
+            if (f.isDirectory()) clearCache(f);
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+    }
+
+    private String version() {
+        try {
+            return act.getPackageManager().getPackageInfo(act.getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "";
         }
     }
 
@@ -1733,7 +1950,10 @@ final class SettingsPanel {
                 add(act.getString(R.string.play_live), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "live", () -> go("live"));
                 add(act.getString(R.string.home_tab_movies), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "movies", () -> go("movies"));
                 add(act.getString(R.string.home_tab_sports), act.getString(R.string.set_sports_sub), "sports", () -> go("sports"));
-                add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "account", () -> openPlay(PlayHub.ADDONS));
+                add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "account", () -> {
+                    go("live");
+                    wideGo("account");
+                });
             }
             section(act.getString(R.string.you));
             add(act.getString(R.string.profile), Profiles.name(act), "profiles", host::whoIsWatching);
@@ -1773,7 +1993,7 @@ final class SettingsPanel {
             if (!Profiles.kids(act)) add(act.getString(R.string.set_up_on_this_tv), act.getString(Adb.on(act) ? R.string.setup_card_done_pill : R.string.setup_card_start), "tv", () -> go("tv"));
             add(act.getString(R.string.animations), animLabel(), "anim", this::cycleAnim);
             add(act.getString(R.string.android_settings), "", "android", () -> host.open(new Intent(Settings.ACTION_SETTINGS), panel));
-            section("AURA");
+            section("LUMEN");
             add(act.getString(R.string.your_setup), act.getString(R.string.save_to_your_phone_or), "backup", this::openBackup);
             int problems = Trouble.count(act);
             add(act.getString(R.string.problem_reports), problems == 0 ? act.getString(R.string.none_lately) : act.getResources().getQuantityString(R.plurals.n_notes_read_on_your_phone, problems, problems),

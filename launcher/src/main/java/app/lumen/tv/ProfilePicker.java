@@ -65,7 +65,7 @@ final class ProfilePicker extends FrameLayout {
         body.setGravity(Gravity.CENTER_HORIZONTAL);
         body.setClipChildren(false);
         TextView kicker = Ui.caps(a, 8, 0x99FFFFFF, 0.4f);
-        kicker.setText("AURA");
+        kicker.setText("LUMEN");
         body.addView(kicker);
         TextView title = Ui.text(a, 40, Ui.lightFace, 0xFFFFFFFF);
         title.setLetterSpacing(-0.03f);

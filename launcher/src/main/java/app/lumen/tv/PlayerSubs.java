@@ -166,6 +166,8 @@ final class PlayerSubs {
     static final class Style {
         int delay, font, size = SIZE_DEFAULT, color, alpha = 100, bg = 9, bgAlpha, outlineColor = 9;
         boolean bold, outline = true;
+        /** How thick the outline is: 0 none, 1 thin, 2 medium, 3 thick; how far up the picture, in percent (0: the bottom). */
+        int edge = 2, pos;
 
         Typeface face() {
             Typeface base;
@@ -193,13 +195,24 @@ final class PlayerSubs {
         s.bgAlpha = p.getInt("sub_bg_alpha", 0);
         s.outline = p.getBoolean("sub_outline", true);
         s.outlineColor = p.getInt("sub_outline_color", 9);
+        s.edge = p.getInt("sub_edge", s.outline ? 2 : 0);
+        if (!s.outline) s.edge = 0;
+        s.pos = p.getInt("sub_pos", 0);
         return s;
+    }
+
+    /** Everything about subtitles back to how it started (Settings → Player → Reset). */
+    static void reset(Context c) {
+        SharedPreferences.Editor e = Prefs.of(c).edit();
+        for (String k : new String[]{"sub_delay", "sub_font", "sub_size", "sub_bold", "sub_color", "sub_alpha", "sub_bg", "sub_bg_alpha", "sub_outline", "sub_outline_color", "sub_edge", "sub_pos"}) e.remove(k);
+        e.apply();
     }
 
     static void save(Context c, Style s) {
         Prefs.of(c).edit().putInt("sub_delay", s.delay).putInt("sub_font", s.font).putInt("sub_size", s.size).putBoolean("sub_bold", s.bold)
                 .putInt("sub_color", s.color).putInt("sub_alpha", s.alpha).putInt("sub_bg", s.bg).putInt("sub_bg_alpha", s.bgAlpha)
-                .putBoolean("sub_outline", s.outline).putInt("sub_outline_color", s.outlineColor).apply();
+                .putBoolean("sub_outline", s.outline).putInt("sub_outline_color", s.outlineColor)
+                .putInt("sub_edge", s.outline ? Math.max(1, s.edge) : 0).putInt("sub_pos", s.pos).apply();
     }
 
     static int withAlpha(int color, int percent) {
@@ -211,7 +224,8 @@ final class PlayerSubs {
         t.setTypeface(s.face());
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, s.size);
         t.setTextColor(withAlpha(COLORS[s.color % COLORS.length], s.alpha));
-        t.outline = s.outline ? withAlpha(COLORS[s.outlineColor % COLORS.length], s.alpha) : 0;
+        t.outline = s.outline && s.edge > 0 ? withAlpha(COLORS[s.outlineColor % COLORS.length], s.alpha) : 0;
+        t.edge = s.edge <= 1 ? 13f : s.edge == 2 ? 7f : 4.5f;
         t.setShadowLayer(s.outline ? 0 : Ui.dpf(3), 0, s.outline ? 0 : Ui.dpf(1), s.outline ? 0 : 0xCC000000);
         if (s.bgAlpha > 0) {
             GradientDrawable g = new GradientDrawable();
@@ -229,6 +243,8 @@ final class PlayerSubs {
     /** Subtitle text with an outline around the letters, drawn under the letters themselves. */
     static final class Outlined extends TextView {
         int outline;
+        /** The outline's width: the letters' size over this. */
+        float edge = 7f;
 
         Outlined(Context c) {
             super(c);
@@ -243,7 +259,7 @@ final class PlayerSubs {
                 Paint.Style st = p.getStyle();
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeJoin(Paint.Join.ROUND);
-                p.setStrokeWidth(Math.max(2f, getTextSize() / 7f));
+                p.setStrokeWidth(Math.max(1.5f, getTextSize() / edge));
                 p.setColor(outline);
                 canvas.save();
                 canvas.translate(getCompoundPaddingLeft(), getExtendedPaddingTop());

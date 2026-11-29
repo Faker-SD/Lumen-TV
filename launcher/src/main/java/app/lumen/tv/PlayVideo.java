@@ -55,7 +55,13 @@ import java.util.Map;
  * pauses and Left / Right skip ten seconds. Back stops.
  */
 public class PlayVideo extends Activity {
-    private static final long SKIP_MS = 10_000, BAR_MS = 4_000;
+    private static final long SKIP_MS = 10_000;
+    /** Settings → Player: how long the controls stay up; the wait before a stream plays; audio and subtitle languages. */
+    static final String HIDE_MS = "ctl_hide_ms", BUFFER_MS = "play_buffer_ms", AUDIO_LANG = "audio_lang", SUB_LANG = "sub_lang", SUB_AUTO = "sub_auto";
+
+    private long barMs() {
+        return Prefs.of(this).getInt(HIDE_MS, 4000);
+    }
     /** Vesper's numbers: a still picture this long is a stall; this long without one, and the tries start over. */
     private static final long STALL_MS = 12_000, STABLE_MS = 20_000;
     private static final int LIVE_TRIES = 6, FILM_TRIES = 2;
@@ -188,12 +194,12 @@ public class PlayVideo extends Activity {
     private final Runnable hideBar = () -> {
         // the controls left alone a while: they go as Nuvio's do (paused, they stay)
         if (this.panels != null && this.panels.isOpen()) {
-            main.postDelayed(this.hideBar, BAR_MS);
+            main.postDelayed(this.hideBar, barMs());
             return;
         }
         if (this.ctlOpen) {
             if (player != null && !player.getPlayWhenReady()) {
-                main.postDelayed(this.hideBar, BAR_MS);
+                main.postDelayed(this.hideBar, barMs());
                 return;
             }
             this.ctlOpen = false;
@@ -338,6 +344,7 @@ public class PlayVideo extends Activity {
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         sl.setMargins(Ui.dp(80), 0, Ui.dp(80), Ui.dp(56));
         root.addView(subs, sl);
+        placeSubs();
         root.addView(full, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         setContentView(root);
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitPicture());
@@ -497,7 +504,7 @@ public class PlayVideo extends Activity {
         long heap = Runtime.getRuntime().maxMemory() >> 20;
         int cap = (int) Math.min(48L << 20, Math.max(16L << 20, (heap << 20) / 6));
         DefaultLoadControl load = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(15_000, 50_000, 1_500, 3_000)
+                .setBufferDurationsMs(15_000, 50_000, Math.max(1_000, Prefs.of(this).getInt(BUFFER_MS, 1_500)), 3_000)
                 .setTargetBufferBytes(cap)
                 .setPrioritizeTimeOverSizeThresholds(false)
                 .build();
@@ -518,6 +525,17 @@ public class PlayVideo extends Activity {
         if (took) {
             player.setVideoTextureView(null);
             player.setVolume(1f);
+        }
+        // the languages wanted (Settings → Player): the audio track in it, and subtitles on in it when asked
+        if (!took) {
+            try {
+                String dev = Locale.getDefault().getLanguage(), al = Prefs.of(this).getString(AUDIO_LANG, ""), sl = Prefs.of(this).getString(SUB_LANG, "");
+                androidx.media3.common.TrackSelectionParameters.Builder tb = player.getTrackSelectionParameters().buildUpon()
+                        .setPreferredAudioLanguage(al.isEmpty() ? dev : al);
+                if (Prefs.of(this).getBoolean(SUB_AUTO, false)) tb.setPreferredTextLanguage(sl.isEmpty() ? dev : sl).setSelectUndeterminedTextLanguage(true);
+                player.setTrackSelectionParameters(tb.build());
+            } catch (RuntimeException ignored) {
+            }
         }
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
         player.setVideoSurfaceView(surface);
@@ -547,7 +565,7 @@ public class PlayVideo extends Activity {
                     if (item().live) wayWorked(PlayVideo.this);
                     status.setText("");
                     main.removeCallbacks(hideBar);
-                    main.postDelayed(hideBar, BAR_MS);
+                    main.postDelayed(hideBar, barMs());
                 } else if (s == Player.STATE_ENDED) {
                     // a channel that "ends" dropped: back on it; a film is over
                     if (item().live) retry("ended");
@@ -801,7 +819,7 @@ public class PlayVideo extends Activity {
         main.removeCallbacks(hideBar);
         panel.animate().cancel();
         panel.setAlpha(1f);
-        if (thenHide && player != null && player.getPlaybackState() == Player.STATE_READY) main.postDelayed(hideBar, BAR_MS);
+        if (thenHide && player != null && player.getPlaybackState() == Player.STATE_READY) main.postDelayed(hideBar, barMs());
     }
 
     private void step(int by) {
@@ -1059,6 +1077,18 @@ public class PlayVideo extends Activity {
     void styleChanged() {
         subStyle = PlayerSubs.style(this);
         PlayerSubs.apply(subStyle, subs);
+        placeSubs();
+    }
+
+    /** The subtitles' height on the picture: at the bottom, or so many percent up it. */
+    private void placeSubs() {
+        FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) subs.getLayoutParams();
+        int h = getResources().getDisplayMetrics().heightPixels;
+        int want = Ui.dp(56) + (subStyle != null ? subStyle.pos : 0) * h / 100;
+        if (l.bottomMargin != want) {
+            l.bottomMargin = want;
+            subs.setLayoutParams(l);
+        }
     }
 
     /** The stream's own subtitles for now: text in {@link #subs}, pictures placed over the picture. */
@@ -1118,9 +1148,28 @@ public class PlayVideo extends Activity {
                 extLoading = false;
                 if (isFinishing()) return;
                 extSubs = all;
+                autoSub();
                 panels.subsArrived();
             });
         }, "subs").start();
+    }
+
+    /** Subtitles on by themselves (Settings → Player): the stream has none in the language, an add-on's is taken. */
+    private void autoSub() {
+        if (!Prefs.of(this).getBoolean(SUB_AUTO, false) || subsOff || extChosen != null || extSubs == null || player == null) return;
+        String want = PlayerSubs.key(Prefs.of(this).getString(SUB_LANG, ""));
+        if (want.isEmpty()) want = PlayerSubs.key(Locale.getDefault().getLanguage());
+        for (androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
+            if (g.getType() != C.TRACK_TYPE_TEXT) continue;
+            for (int i = 0; i < g.length; i++) if (g.isTrackSelected(i)) return;
+        }
+        for (String[] x : extSubs) {
+            String k = PlayerSubs.key(x[1]);
+            if (k.equals(want) || k.startsWith(want) || want.startsWith(k) && !k.isEmpty()) {
+                useExt(x);
+                return;
+            }
+        }
     }
 
     /** An add-on's subtitle file of a kind not read here (ASS): the title opened again with it, where it was. */

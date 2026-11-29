@@ -18,6 +18,12 @@ final class Progress {
     private static final String KEY = "play_progress";
     private static final int MAX = 30;
     static final long MIN_MS = 30_000;
+    /** Settings → Movies → Media: how far into a title it goes on Continue watching. */
+    static final String AFTER = "cw_after_ms";
+
+    static long minMs(Context c) {
+        return Prefs.of(c).getInt(AFTER, (int) MIN_MS);
+    }
 
     /** What's being watched: enough to show it again and to open it where it was. */
     static final class Entry {
@@ -72,7 +78,7 @@ final class Progress {
 
     /** Where {@code e} is now: first in the list; past 92 % it's done and goes. */
     static synchronized void save(Context c, Entry e) {
-        if (e.metaId.isEmpty() || e.pos < MIN_MS) return;
+        if (e.metaId.isEmpty() || e.pos < minMs(c)) return;
         List<Entry> list = all(c);
         for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).metaId.equals(e.metaId)) list.remove(i);
         boolean finished = e.dur > 0 && e.pos > e.dur * 0.92f;

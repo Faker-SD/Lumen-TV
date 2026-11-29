@@ -180,7 +180,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 org.json.JSONObject o = new org.json.JSONObject().put("id", e.metaId).put("type", e.type).put("name", e.name).put("poster", e.poster)
                         .put("releaseInfo", (e.what.isEmpty() ? "" : e.what + " · ") + Progress.left(this, e));
                 final Stremio.Preview p = new Stremio.Preview(o, e.type);
-                row.addView(poster(p, () -> details(p), true));
+                row.addView(poster(p, () -> picked(p), true));
             } catch (org.json.JSONException ignored) {
             }
         }
@@ -627,6 +627,11 @@ final class PlayHub extends android.content.ContextWrapper {
     static final int CLEAN = -7;
 
     void show(int s) {
+        // the lists' and add-ons' own page is gone (owner, 2026-11-28): it all lives in Settings now
+        if (s == ADDONS) {
+            host.settings(section == LIVE || section == SPORTS ? "live" : "movies");
+            return;
+        }
         section = s;
         liveChanged = false;
         if (cleanIcon != null) cleanIcon.setVisibility(s == LIVE ? View.VISIBLE : View.GONE);
@@ -692,6 +697,13 @@ final class PlayHub extends android.content.ContextWrapper {
             }
             pool.shutdownNow();
             final List<PlayVideo.Item> links = new ArrayList<>();
+            // Settings → Movies → Media: some sources left out, the rest in order; Off, I pick: the list
+            final String auto = Prefs.of(app).getString(SourceRules.AUTOPLAY, "first");
+            {
+                List<Stremio.Stream> kept = SourceRules.apply(app, per, auto.equals("best"));
+                per.clear();
+                per.add(kept);
+            }
             for (List<Stremio.Stream> l : per) {
                 for (Stremio.Stream x : l) {
                     if (x.url.isEmpty()) continue;
@@ -706,7 +718,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (isDestroyed()) return;
                 pending = new String[]{type, id, title, poster};
                 pendingEntry = w;
-                if (links.isEmpty()) {
+                if (links.isEmpty() || auto.equals("pick")) {
                     sources(type, id, title, poster);
                 } else if (Prefs.of(this).getString(PLAYER, "internal").equals("external")) {
                     external(act, links.get(0));
@@ -1181,7 +1193,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                     for (Stremio.Preview p : items) {
                         final int index = strip.getChildCount();
-                        View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
+                        View card = poster(p, () -> picked(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
                         card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
                             if (has && index >= strip.getChildCount() - 4) more[0].run();
                         }));
@@ -1484,7 +1496,7 @@ final class PlayHub extends android.content.ContextWrapper {
                         for (int j = 0; j < n; j++) {
                             final Stremio.Preview p = held.remove(0);
                             final int index = strip.getChildCount();
-                            View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
+                            View card = poster(p, () -> picked(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
                             card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
                                 if (!has || index < strip.getChildCount() - 4) return;
                                 if (!held.isEmpty()) batch[0].run();
@@ -1736,6 +1748,15 @@ final class PlayHub extends android.content.ContextWrapper {
 
     // ---- a title -----------------------------------------------------------------------------
 
+    /** A poster chosen: its page, or (Settings → Media → Clicking a film: Play it) a film straight away. */
+    void picked(Stremio.Preview p) {
+        if ("movie".equals(p.type) && Prefs.of(this).getString(SourceRules.CLICK, "page").equals("play")) {
+            asImdb(p, q -> watch(q.type, q.id, q.name, q.poster));
+            return;
+        }
+        details(p);
+    }
+
     void details(Stremio.Preview p) {
         if (p.id.startsWith("tmdb:")) {
             asImdb(p, this::details);
@@ -1829,7 +1850,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     } catch (IOException | RuntimeException e) {
                         got = new ArrayList<>();
                     }
-                    final List<Stremio.Stream> streams = got;
+                    final List<Stremio.Stream> streams = SourceRules.apply(app, java.util.Collections.singletonList(got), false);
                     main.post(() -> {
                         if (isDestroyed()) return;
                         boolean firstOnes = list.getChildCount() == 0;
@@ -2244,6 +2265,29 @@ final class PlayHub extends android.content.ContextWrapper {
         return getString(now.equals("ask") ? R.string.play_player_ask : now.equals("external") ? R.string.play_player_external : R.string.play_player_internal);
     }
 
+    /** An add-on's menu: Move up, Update, Remove; {@code then} after a change. */
+    void addonMenu(final Stremio.Addon a, final Runnable then) {
+        final Context app = getApplicationContext();
+                String[] items = {getString(R.string.play_move_up), getString(R.string.play_update), getString(R.string.play_remove)};
+                new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                        .setTitle(a.name)
+                        .setItems(items, (d, w) -> {
+                            if (w == 0) {
+                                Stremio.raise(app, a.url);
+                                then.run();
+                            } else if (w == 1) {
+                                installAddon(a.url, () -> then.run());
+                            } else {
+                                Stremio.remove(app, a.url);
+                                HomeFeeds.forget(HomeFeeds.MOVIES);
+                                toast(getString(R.string.play_removed));
+                                then.run();
+                            }
+                        })
+                        .setNegativeButton(R.string.play_cancel, null)
+                        .show();
+    }
+
     private void fillAddons(LinearLayout into) {
         into.removeAllViews();
         final Context app = getApplicationContext();
@@ -2253,26 +2297,7 @@ final class PlayHub extends android.content.ContextWrapper {
             if (a.url.equals(Stremio.CINEMETA)) cinemeta = true;
             String sub = (a.needsSetup ? getString(R.string.play_needs_setup) + "\n" : "")
                     + (a.description.isEmpty() ? "" : a.description + "\n") + a.gives();
-            into.addView(listRow(a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, a.logo, () -> {
-                String[] items = {getString(R.string.play_move_up), getString(R.string.play_update), getString(R.string.play_remove)};
-                new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                        .setTitle(a.name)
-                        .setItems(items, (d, w) -> {
-                            if (w == 0) {
-                                Stremio.raise(app, a.url);
-                                fillAddons(into);
-                            } else if (w == 1) {
-                                installAddon(a.url, () -> fillAddons(into));
-                            } else {
-                                Stremio.remove(app, a.url);
-                                HomeFeeds.forget(HomeFeeds.MOVIES);
-                                toast(getString(R.string.play_removed));
-                                fillAddons(into);
-                            }
-                        })
-                        .setNegativeButton(R.string.play_cancel, null)
-                        .show();
-            }));
+            into.addView(listRow(a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, a.logo, () -> addonMenu(a, () -> fillAddons(into))));
         }
         if (!cinemeta) {
             into.addView(listRow(getString(R.string.play_suggested), getString(R.string.play_cinemeta), "",
@@ -2280,12 +2305,9 @@ final class PlayHub extends android.content.ContextWrapper {
         }
     }
 
-    private void fillLists(LinearLayout into) {
-        into.removeAllViews();
+    /** A list's menu: Update, Guide, Remove; {@code then} after a change. */
+    void listMenu(final M3u.Playlist p, final Runnable then) {
         final Context app = getApplicationContext();
-        for (M3u.Playlist p : M3u.lists(app)) {
-            String guide = Guide.address(p).isEmpty() ? "" : "\n" + getString(R.string.play_guide) + ": " + (p.epg.isEmpty() ? "Xtream" : PlayNet.clean(p.epg));
-            into.addView(listRow(p.name, p.where() + guide, "", () -> {
                 String[] items = {getString(R.string.play_update), getString(R.string.play_guide), getString(R.string.play_remove)};
                 new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                         .setTitle(p.name)
@@ -2301,25 +2323,35 @@ final class PlayHub extends android.content.ContextWrapper {
                                     }
                                     final String why = PlayNet.clean(err);
                                     HomeFeeds.forget();
-                                    main.post(() -> toast(why == null ? getString(R.string.play_updated) : getString(R.string.play_add_failed, why)));
+                                    main.post(() -> {
+                                        toast(why == null ? getString(R.string.play_updated) : getString(R.string.play_add_failed, why));
+                                        then.run();
+                                    });
                                 });
                             } else if (w == 1) {
-                                askGuide(p, () -> fillLists(into));
+                                askGuide(p, then);
                             } else {
                                 M3u.remove(app, p.id);
                                 HomeFeeds.forget();
                                 toast(getString(R.string.play_removed));
-                                fillLists(into);
+                                then.run();
                             }
                         })
                         .setNegativeButton(R.string.play_cancel, null)
                         .show();
-            }));
+    }
+
+    private void fillLists(LinearLayout into) {
+        into.removeAllViews();
+        final Context app = getApplicationContext();
+        for (M3u.Playlist p : M3u.lists(app)) {
+            String guide = Guide.address(p).isEmpty() ? "" : "\n" + getString(R.string.play_guide) + ": " + (p.epg.isEmpty() ? "Xtream" : PlayNet.clean(p.epg));
+            into.addView(listRow(p.name, p.where() + guide, "", () -> listMenu(p, () -> fillLists(into))));
         }
     }
 
     /** The address typed with the TV's keyboard: an add-on ({@code addon}) or an M3U list. */
-    private void askUrl(boolean addon) {
+    void askUrl(boolean addon) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
@@ -2350,7 +2382,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** A Vesper account's email and password, typed with the TV's keyboard (or sent from the phone). */
-    private void askVesper() {
+    void askVesper() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
@@ -2434,7 +2466,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Signed in: sync now, or sign out (what's here stays). */
-    private void accountMenu() {
+    void accountMenu() {
         String[] items = {getString(R.string.acct_sync_now), getString(R.string.acct_sign_out)};
         new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(getString(R.string.acct_title) + "  ·  " + AccountSync.email(this))
@@ -2557,7 +2589,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** A list's guide (XMLTV) address: typed, or emptied for the list's own (or the Xtream server's). */
     /** A list's guide: only from the phone, by the QR (owner, 2026-11-27), for this list. */
-    private void askGuide(M3u.Playlist p, Runnable then) {
+    void askGuide(M3u.Playlist p, Runnable then) {
         guideFor = p.id;
         openPhone();
     }
@@ -2606,7 +2638,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** An Xtream Codes account: server, user and password, typed with the TV's keyboard. */
-    private void askXtream() {
+    void askXtream() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
@@ -2691,8 +2723,12 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private void refreshSection() {
-        if (stack.isEmpty() && section >= 0) show(section);
+        if (stack.isEmpty() && section >= 0 && section != ADDONS) show(section);
+        if (changed != null) changed.run();
     }
+
+    /** Run after a list, an add-on or the account changed (Settings draws its page again). */
+    Runnable changed;
 
     /** Several add-ons sent from the phone at once: each installed in turn, one summary at the end. */
     private void installMany(final List<String> urls) {
@@ -2727,7 +2763,7 @@ final class PlayHub extends android.content.ContextWrapper {
         });
     }
 
-    private void installAddon(String url, Runnable then) {
+    void installAddon(String url, Runnable then) {
         working(getString(R.string.busy_addon));
         final Context app = getApplicationContext();
         net.execute(() -> {
@@ -2778,7 +2814,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** A QR code: the phone's page takes an add-on's or a list's address and sends it here. */
-    private void openPhone() {
+    void openPhone() {
         stopPhone();
         drop = new Drop(this, new Drop.Quiet() {
             @Override
