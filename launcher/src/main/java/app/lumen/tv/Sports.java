@@ -620,9 +620,10 @@ final class Sports {
             // an event channel named for a match ("Stan Sport 05: Chelsea v Spurs"): this game's only
             // (owner, 2026-11-29); one named for a team ("EPL: Arsenal"): only a team playing
             boolean listing = MATCHUP.matcher(c.name).find();
-            if (listing && !(h || a) && !pins.containsKey(c.url)) continue;
-            // a match named with one of this game's teams in it (the other spelled its own way)
-            if (listing && (h ^ a)) s += 8;
+            // a match named: both of this game's teams, and not another day's ("NEXT | Dortmund vs Bochum |
+            // Sat 28 Nov", "Newcastle vs Leverkusen", "Dortmund vs. Inter (2026-12-09)" came up: owner, 2026-11-29)
+            if (listing && !(h && a) && !pins.containsKey(c.url)) continue;
+            if ((listing || h && a) && otherDay(c.name, g) && !pins.containsKey(c.url)) continue;
             if (h && a) s += 10;
             else if ((h || a) && (leagueIn(full, league) || leagueIn(nm[2], league)
                     || "Premier League".equals(g.league) && (" " + full + " ").contains(" epl "))) s += 6;
@@ -664,8 +665,9 @@ final class Sports {
                     if (wrongKind(t, league)) continue;
                     boolean th = any(t, home), ta = any(t, away);
                     boolean tl = leagueIn(t, league);
-                    // the guide naming another match: not this game's channel
-                    if (MATCHUP.matcher(title).find() && !(th || ta)) continue;
+                    // the guide naming another match, or another day's: not this game's channel
+                    if (MATCHUP.matcher(title).find() && !(th && ta)) continue;
+                    if (otherDay(title, g)) continue;
                     // the league alone in the guide (another of its games, its show) no longer counts
                     int x = th && ta ? 12 : (th || ta) && (tl || onNet || sporty(cw)) ? 7 : tl && onNet ? 6 : 0;
                     if (x > best) best = x;
@@ -676,7 +678,7 @@ final class Sports {
             // a sure match, as Vesper's: the channel's name has both teams ("Dortmund vs Leverkusen @ 7:20 PM
             // :Viaplay NL 18"), or a match with one of them, or the guide lists this very game: these first,
             // above the networks it's usually on (owner, 2026-11-29)
-            if (h && a || listing && (h || a)) sure = true;
+            if (h && a) sure = true;
             if (sure) {
                 s += SURE;
                 sureCount++;
@@ -705,6 +707,59 @@ final class Sports {
             } else if (had != null && had <= 0) score.remove(c);
         }
         return score;
+    }
+
+    private static final String MONTHS = "jan(?:uary)?|ene(?:ro)?|feb(?:rero|ruary)?|mar(?:ch|zo)?|apr(?:il)?|abr(?:il)?|may(?:o)?|jun(?:e|io)?|jul(?:y|io)?|aug(?:ust)?|ago(?:sto)?|sep(?:t|tember|tiembre)?|oct(?:ober|ubre)?|nov(?:ember|iembre)?|dec(?:ember)?|dic(?:iembre)?";
+    private static final java.util.regex.Pattern ISO_DAY = java.util.regex.Pattern.compile("\\b(20\\d\\d)-(\\d\\d)-(\\d\\d)\\b");
+    private static final java.util.regex.Pattern MONTH_DAY = java.util.regex.Pattern.compile("(?i)\\b(" + MONTHS + ")\\.?\\s+(\\d{1,2})\\b(?![:.h]\\d)");
+    private static final java.util.regex.Pattern DAY_MONTH = java.util.regex.Pattern.compile("(?i)\\b(\\d{1,2})\\s+(" + MONTHS + ")\\b");
+
+    private static int month(String m) {
+        switch (m.substring(0, 3).toLowerCase(Locale.ROOT)) {
+            case "jan": case "ene": return 1;
+            case "feb": return 2;
+            case "mar": return 3;
+            case "apr": case "abr": return 4;
+            case "may": return 5;
+            case "jun": return 6;
+            case "jul": return 7;
+            case "aug": case "ago": return 8;
+            case "sep": return 9;
+            case "oct": return 10;
+            case "nov": return 11;
+            default: return 12;
+        }
+    }
+
+    /**
+     * A name or listing that gives a date, and not this game's ("Sat 28 Nov", "Nov 29", "2026-12-09"),
+     * a day either side allowed for time zones. False when it gives none.
+     */
+    static boolean otherDay(String text, Game g) {
+        if (g.startMs <= 0 || text == null) return false;
+        java.util.List<int[]> said = new ArrayList<>();
+        java.util.regex.Matcher m = ISO_DAY.matcher(text);
+        while (m.find()) said.add(new int[]{Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))});
+        m = MONTH_DAY.matcher(text);
+        while (m.find()) said.add(new int[]{month(m.group(1)), Integer.parseInt(m.group(2))});
+        m = DAY_MONTH.matcher(text);
+        while (m.find()) said.add(new int[]{month(m.group(2)), Integer.parseInt(m.group(1))});
+        if (said.isEmpty()) return false;
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        for (int d = -1; d <= 1; d++) {
+            k.setTimeInMillis(g.startMs + d * 86_400_000L);
+            int mo = k.get(java.util.Calendar.MONTH) + 1, day = k.get(java.util.Calendar.DAY_OF_MONTH);
+            for (int[] x : said) if (x[0] == mo && x[1] == day) return false;
+        }
+        return true;
+    }
+
+    /** Each channel's match names worked out ahead (Settings' hourly reading, the start): a game's page then finds at once. */
+    static void warm(List<M3u.Channel> all) {
+        for (M3u.Channel c : all) {
+            names(c);
+            byName(c);
+        }
     }
 
     /** "Arsenal vs Man City", "Chelsea v Spurs", "Flamengo x Palmeiras", "Lakers @ Celtics": a match named. */
@@ -1004,10 +1059,11 @@ final class Sports {
             java.util.Set<String> wanted = new java.util.HashSet<>(moved);
             Hints mh = new Hints(moved);
             for (M3u.Channel c : all) {
-                if (sc.containsKey(c)) continue;
                 if (!wanted.contains(c.url) && !wanted.contains(byName(c)) && !(mh.may(c) && wanted.contains(byCard(c)))) continue;
-                if (MATCHUP.matcher(c.name).find()) continue;
-                sc.put(c, 500);
+                if (MATCHUP.matcher(c.name).find() && !sc.containsKey(c)) continue;
+                // the ones the owner moved stay first, above all the rest (owner, 2026-11-29)
+                Integer was = sc.get(c);
+                sc.put(c, Math.max(was == null ? 0 : was, 5000));
             }
         }
         // the ones taken off set aside first, so they don't fill the places of the rest

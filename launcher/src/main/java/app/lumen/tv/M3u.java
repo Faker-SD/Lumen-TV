@@ -188,6 +188,26 @@ final class M3u {
         save(c, list);
     }
 
+    /**
+     * Each list read again when its copy is older than {@code maxAgeMs}: the event channels are renamed
+     * through the day ("Dortmund vs Leverkusen @ Nov 29 7:20 PM"), and a copy hours old has the games
+     * before (owner, 2026-11-29). One request a list. True when one was read again. Off the main thread.
+     */
+    static synchronized boolean freshen(Context c, long maxAgeMs) {
+        boolean any = false;
+        for (Playlist p : lists(c)) {
+            File f = file(c, p.id);
+            if (f.isFile() && System.currentTimeMillis() - f.lastModified() < maxAgeMs) continue;
+            try {
+                refresh(c, p);
+                any = true;
+            } catch (IOException | RuntimeException e) {
+                Trouble.note("LISTS", "a list couldn't be read again: " + PlayNet.clean(e.getMessage()));
+            }
+        }
+        return any;
+    }
+
     static void refresh(Context c, Playlist p) throws IOException {
         if (p.xtream()) xtreamFetch(c, p);
         else PlayNet.save(p.url, file(c, p.id), MAX_BYTES);

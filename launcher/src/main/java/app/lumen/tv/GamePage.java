@@ -416,6 +416,28 @@ final class GamePage {
                 show(feeds, true);
                 lastGone = gone;
                 showRemoved(gone);
+                // a game on now and the list's copy an hour old: read again (its event channels are named
+                // for today's games by now), then the feeds again with it
+                if (EventGuide.near(g)) hub.net.execute(() -> {
+                    List<Sports.Feed> again = null;
+                    final List<Sports.Feed> gone3 = new ArrayList<>();
+                    try {
+                        if (M3u.freshen(app, 60 * 60_000L)) {
+                            List<M3u.Channel> now = new ArrayList<>();
+                            for (M3u.Playlist p : M3u.lists(app)) now.addAll(M3u.channels(app, p));
+                            again = Sports.feeds(g, now, gone3);
+                        }
+                    } catch (RuntimeException e) {
+                        Trouble.caught("list again for game", e);
+                    }
+                    final List<Sports.Feed> got = again;
+                    hub.main.post(() -> {
+                        if (hub.isDestroyed() || !root.isAttachedToWindow() || got == null || moving != null) return;
+                        show(got, false);
+                        lastGone = gone3;
+                        showRemoved(gone3);
+                    });
+                });
                 // the guide not in memory yet: read in the background, then the feeds again with it
                 // (the channels the guide lists for this game: Vesper had them, this page didn't)
                 if (!guided) hub.net.execute(() -> {

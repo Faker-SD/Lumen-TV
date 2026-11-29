@@ -37,7 +37,7 @@ import java.util.zip.GZIPInputStream;
  * a small file on the TV, read again only when it's half a day old.
  */
 final class Guide {
-    private static final long FRESH_MS = 12 * 3600_000L, AHEAD_MS = 10 * 3600_000L;
+    private static final long FRESH_MS = 3600_000L, AHEAD_MS = 10 * 3600_000L;
     private static final long MAX_BYTES = 600L << 20;
 
     static final class Show {

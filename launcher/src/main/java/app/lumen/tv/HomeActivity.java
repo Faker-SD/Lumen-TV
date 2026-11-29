@@ -388,6 +388,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             } catch (RuntimeException ignored) {
             }
         });
+        // the lists and guides read again each hour, and each channel's match names worked out ahead
+        handler.postDelayed(hourly, 90_000);
         // today's games asked early, so Sports opens with them ready
         worker.execute(() -> {
             try {
@@ -821,8 +823,29 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 .putLong("focus_time", System.currentTimeMillis()).apply();
     }
 
+    /** Each hour: a list whose copy is an hour old read again (event channels renamed), its guide too (owner, 2026-11-29). */
+    private final Runnable hourly = new Runnable() {
+        @Override
+        public void run() {
+            final Context app = getApplicationContext();
+            worker.execute(() -> {
+                try {
+                    M3u.freshen(app, 55 * 60_000L);
+                    List<M3u.Channel> all = new ArrayList<>();
+                    for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
+                    Sports.warm(all);
+                    Guide.ready(app);
+                } catch (RuntimeException e) {
+                    Trouble.caught("hourly lists", e);
+                }
+            });
+            handler.postDelayed(this, 60 * 60_000L);
+        }
+    };
+
     @Override
     protected void onDestroy() {
+        handler.removeCallbacks(hourly);
         // nothing posted earlier runs on a torn-down home: several hand work to the workers below,
         // which refuse it once shut (a crash), and the rest touch views that are gone
         handler.removeCallbacksAndMessages(null);
