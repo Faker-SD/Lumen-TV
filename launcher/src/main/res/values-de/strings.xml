@@ -1921,4 +1921,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_resolution">Auflösung</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="find_guide_now">Jetzt</string>
 </resources>

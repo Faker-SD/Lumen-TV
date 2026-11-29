@@ -718,6 +718,8 @@ final class Sports {
                 M3u.Channel c = versions.values().iterator().next();
                 k.add(c.url);
                 k.add(byName(c));
+                String ck = byCard(c);
+                if (ck != null) k.add(ck);
             }
             return k;
         }
@@ -728,6 +730,10 @@ final class Sports {
             for (M3u.Channel c : versions.values()) {
                 int i = order.indexOf(c.url);
                 if (i < 0) i = order.indexOf(byName(c));
+                if (i < 0) {
+                    String k = byCard(c);
+                    if (k != null) i = order.indexOf(k);
+                }
                 if (i >= 0 && (best < 0 || i < best)) best = i;
             }
             return best;
@@ -784,7 +790,7 @@ final class Sports {
         for (String x : Prefs.of(c).getStringSet(BLOCKED, java.util.Collections.<String>emptySet())) {
             // an address: a web one, or an Xtream channel's own ("xtream:list:number"); not an old name
             String v = x.substring(x.indexOf('\t') + 1);
-            if (v.contains("://") || v.startsWith(M3u.XTREAM) || v.startsWith("n:")) out.add(x);
+            if (v.contains("://") || v.startsWith(M3u.XTREAM) || v.startsWith("n:") || v.startsWith("k:")) out.add(x);
         }
         return out;
     }
@@ -801,6 +807,11 @@ final class Sports {
             b.remove("*\t" + ch.url);
             b.remove(league + "\t" + byName(ch));
             b.remove("*\t" + byName(ch));
+            String k = byCard(ch);
+            if (k != null) {
+                b.remove(league + "\t" + k);
+                b.remove("*\t" + k);
+            }
         }
         Prefs.of(c).edit().putStringSet(BLOCKED, b).apply();
         blocked = b;
@@ -814,7 +825,10 @@ final class Sports {
         for (M3u.Channel ch : f.versions.values()) {
             b.add(l + "\t" + ch.url);
             b.add(l + "\t" + byName(ch));
+            String k = byCard(ch);
+            if (k != null) b.add(l + "\t" + k);
         }
+        Trouble.note("SPORTS", "taken off: " + f.versions.size() + " versions, " + b.size() + " kept");
         Prefs.of(c).edit().putStringSet(BLOCKED, b).apply();
         blocked = b;
     }
@@ -824,11 +838,34 @@ final class Sports {
         return "n:" + c.name.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
     }
 
+    /** A channel's feed: {base name, quality words, country code}, as the game's cards group them. */
+    static String[] groupParts(M3u.Channel c) {
+        String[] w = norm(c.name).split(" ");
+        StringBuilder base = new StringBuilder(), q = new StringBuilder();
+        for (int i = 0; i < w.length; i++) {
+            if (QUALITY.contains(w[i])) q.append(q.length() > 0 ? " " : "").append(w[i].toUpperCase(Locale.ROOT));
+            else if (!(i == 0 && w.length > 1 && REGIONS.contains(w[i]))) base.append(base.length() > 0 ? " " : "").append(w[i].matches("0+\\d+") ? w[i].replaceFirst("^0+", "") : w[i]);
+        }
+        Countries.Country k = Countries.of(c.name);
+        if (k == null) k = Countries.of(c.group);
+        return new String[] {base.toString(), q.toString(), k != null ? k.code : ""};
+    }
+
+    /**
+     * The card a channel lands on ("k:espn|us"): every copy of it alike, whatever its quality, category
+     * or spelling ("US: ESPN HD", "ESPN FHD"), the numbers kept ("PPV 10" and "PPV 11" apart).
+     */
+    static String byCard(M3u.Channel c) {
+        String[] p = groupParts(c);
+        return p[0].isEmpty() ? null : "k:" + p[0] + "|" + p[2];
+    }
+
     /** Taken off for {@code league} (or every game), by its address or its exact name. */
     static boolean isBlocked(java.util.Set<String> off, String league, M3u.Channel c) {
         if (off.isEmpty()) return false;
-        String n = byName(c);
-        return off.contains(league + "\t" + c.url) || off.contains("*\t" + c.url) || off.contains(league + "\t" + n) || off.contains("*\t" + n);
+        String n = byName(c), k = byCard(c);
+        return off.contains(league + "\t" + c.url) || off.contains("*\t" + c.url) || off.contains(league + "\t" + n) || off.contains("*\t" + n)
+                || (k != null && (off.contains(league + "\t" + k) || off.contains("*\t" + k)));
     }
 
     /** A feed as one key, whatever its quality: its name without quality words or region, and its country. */
@@ -892,31 +929,26 @@ final class Sports {
             java.util.Set<String> wanted = new java.util.HashSet<>(moved);
             for (M3u.Channel c : all) {
                 if (sc.containsKey(c)) continue;
-                if (!wanted.contains(c.url) && !wanted.contains(byName(c))) continue;
+                if (!wanted.contains(c.url) && !wanted.contains(byName(c)) && !wanted.contains(byCard(c))) continue;
                 if (MATCHUP.matcher(c.name).find()) continue;
                 sc.put(c, 500);
             }
         }
-        List<M3u.Channel> found = new ArrayList<>(sc.keySet());
+        // the ones taken off set aside first, so they don't fill the places of the rest
+        java.util.Set<String> off = blocked;
+        List<M3u.Channel> found = new ArrayList<>();
+        for (M3u.Channel c : sc.keySet()) {
+            if (isBlocked(off, g.league, c)) gone.add(c);
+            else found.add(c);
+        }
         Collections.sort(found, (x, y) -> sc.get(y) - sc.get(x));
         if (found.size() > MAX_FOUND) found = new ArrayList<>(found.subList(0, MAX_FOUND));
         Map<String, Feed> by = new LinkedHashMap<>();
-        java.util.Set<String> off = blocked;
         for (M3u.Channel c : found) {
-            if (isBlocked(off, g.league, c)) {
-                gone.add(c);
-                continue;
-            }
-            String[] w = norm(c.name).split(" ");
-            StringBuilder base = new StringBuilder(), q = new StringBuilder();
-            for (int i = 0; i < w.length; i++) {
-                if (QUALITY.contains(w[i])) q.append(q.length() > 0 ? " " : "").append(w[i].toUpperCase(Locale.ROOT));
-                else if (!(i == 0 && w.length > 1 && REGIONS.contains(w[i]))) base.append(base.length() > 0 ? " " : "").append(w[i].matches("0+\\d+") ? w[i].replaceFirst("^0+", "") : w[i]);
-            }
-            Countries.Country k = Countries.of(c.name);
-            if (k == null) k = Countries.of(c.group);
-            String country = k != null ? k.code : "";
-            String key = base + "|" + country;
+            String[] parts = groupParts(c);
+            String country = parts[2];
+            String key = parts[0] + "|" + country;
+            StringBuilder q = new StringBuilder(parts[1]);
             Feed f = by.get(key);
             if (f == null) {
                 // shown with the channel's own spelling, less its quality words

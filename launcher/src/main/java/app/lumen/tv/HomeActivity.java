@@ -5929,6 +5929,15 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 if (code == KeyEvent.KEYCODE_DPAD_LEFT) return true;
                 return super.dispatchKeyEvent(e);
             }
+            // focus lost (after the full screen, say) with a game open: Back closes the game, not the tab
+            if (code == KeyEvent.KEYCODE_BACK && (f == null || !panel.contains(f) && homeTabs.focused() < 0) && !panel.atTop()) {
+                if (!down) return true;
+                if (panel.back()) {
+                    View now = getCurrentFocus();
+                    if (now == null || !panel.contains(now)) ((ViewGroup) panel.view()).requestFocus(View.FOCUS_DOWN);
+                    return swallow(code);
+                }
+            }
             if (f != null && panel.contains(f)) {
                 if (panel.grabbed(e)) return true;
                 if (code == KeyEvent.KEYCODE_BACK) {
@@ -5972,6 +5981,15 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 if (code != KeyEvent.KEYCODE_MENU && code != KeyEvent.KEYCODE_SETTINGS && code != KeyEvent.KEYCODE_HOME) return super.dispatchKeyEvent(e);
             } else if (code == KeyEvent.KEYCODE_BACK && homeTabs.focused() >= 0) {
                 if (!down) return true;
+                // a game (or a search) still open under the tabs: Back closes it, into its tab's page
+                // (Sports), not out to All apps (owner, 2026-11-29)
+                if (!panel.atTop()) {
+                    if (panel.back()) {
+                        View now = getCurrentFocus();
+                        if (now == null || !panel.contains(now)) ((ViewGroup) panel.view()).requestFocus(View.FOCUS_DOWN);
+                        return swallow(code);
+                    }
+                }
                 // to All apps: the apps come back
                 homeTabs.tab(allAppsAt()).requestFocus();
                 homeTabs.pickNow();

@@ -22,7 +22,7 @@ final class Usual {
     static final String[] ORDER = {"MX", "ES", "US"};
 
     private static void put(String league, String[] mx, String[] es, String[] us) {
-        BY_COUNTRY.put(league, new String[][]{mx, es, us, of()});
+        BY_COUNTRY.put(league, new String[][]{mx, es, us, of(), of()});
         java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();
         for (String[] k : new String[][]{mx, es, us}) all.addAll(java.util.Arrays.asList(k));
         BY_LEAGUE.put(league, all.toArray(new String[0]));
@@ -34,6 +34,16 @@ final class Usual {
         if (by == null) return;
         by[3] = names;
         HOME.put(league, code);
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>(java.util.Arrays.asList(BY_LEAGUE.get(league)));
+        all.addAll(java.util.Arrays.asList(names));
+        BY_LEAGUE.put(league, all.toArray(new String[0]));
+    }
+
+    /** Italy's networks for the competition, after Spain's (owner, 2026-11-29). */
+    private static void italy(String league, String... names) {
+        String[][] by = BY_COUNTRY.get(league);
+        if (by == null) return;
+        by[4] = names;
         java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>(java.util.Arrays.asList(BY_LEAGUE.get(league)));
         all.addAll(java.util.Arrays.asList(names));
         BY_LEAGUE.put(league, all.toArray(new String[0]));
@@ -86,6 +96,16 @@ final class Usual {
         home("LaLiga", "ES", "movistar laliga", "dazn laliga", "laliga tv");
         home("Liga MX", "MX", "tudn", "canal 5", "azteca 7", "fox");
         home("MLS", "US", "fox", "fs1", "apple");
+        // Italy, 2026-27 (Calcio e Finanza, UEFA, looked up 2026-11-29): Sky Sport has the Premier League,
+        // the Bundesliga and the UEFA cups (Prime Video Wednesday's best Champions game), DAZN LaLiga
+        italy("Premier League", "sky sport", "sky sport calcio", "sky sport uno", "sky sport 24", "now");
+        italy("Bundesliga", "sky sport", "sky sport calcio", "sky sport uno");
+        italy("LaLiga", "dazn", "dazn 1", "dazn 2");
+        italy("Champions League", "sky sport", "sky sport calcio", "sky sport uno", "prime video", "amazon prime");
+        italy("Europa League", "sky sport", "sky sport calcio", "sky sport uno");
+        italy("Conference League", "sky sport", "sky sport calcio", "sky sport uno");
+        italy("NBA", "sky sport nba", "sky sport");
+        italy("NFL", "dazn");
     }
 
     /** Where {@code c} is from, of the three ("MX", "ES", "US"), or null: its name's prefix, else its group. */
@@ -126,10 +146,12 @@ final class Usual {
             tiers.add(new Object[]{"MX", 0});
             tiers.add(new Object[]{"US", 2});
             tiers.add(new Object[]{"ES", 1});
+            if (!"IT".equals(home)) tiers.add(new Object[]{"IT", 4});
         } else {
             tiers.add(new Object[]{"US", 2});
             tiers.add(new Object[]{"MX", 0});
             tiers.add(new Object[]{"ES", 1});
+            if (!"IT".equals(home)) tiers.add(new Object[]{"IT", 4});
             if (home != null) tiers.add(new Object[]{home, 3});
         }
         String where = null;

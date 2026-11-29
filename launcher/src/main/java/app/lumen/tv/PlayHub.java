@@ -770,7 +770,13 @@ final class PlayHub extends android.content.ContextWrapper {
         inset();
         View under = content.getChildAt(content.getChildCount() - 1);
         if (under != null) under.setVisibility(View.VISIBLE);
-        if (top[1] != null && top[1].isAttachedToWindow()) top[1].requestFocus();
+        if (top[1] != null && top[1].isAttachedToWindow() && top[1].getVisibility() == View.VISIBLE) top[1].requestFocus();
+        else if (under != null) {
+            // what opened it was made again meanwhile (Sports' cards, each minute): the page's first, not nowhere
+            // (focus nowhere, the next Back went out to All apps: owner, 2026-11-29)
+            View first = firstFocusable(under);
+            if (first != null) first.requestFocus();
+        }
         // back on Live TV after the clean-up changed it: read again
         if (stack.isEmpty() && section == LIVE && liveChanged) {
             show(LIVE);
@@ -1616,6 +1622,23 @@ final class PlayHub extends android.content.ContextWrapper {
     private View findPage(final int what) {
         ScrollView sv = scroller();
         LinearLayout col = column(sv);
+        // the channel in focus previewed at the right, as in Live TV (owner, 2026-11-29): OK previews it, OK again full screen
+        if (livePage != null) livePage.quiet();
+        final LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.HORIZONTAL);
+        page.addView(sv, new LinearLayout.LayoutParams(0, -1, 1f));
+        final Peek peek = new Peek(this);
+        page.addView(peek.view, new LinearLayout.LayoutParams(Ui.dp(360), -1));
+        page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                peek.away();
+            }
+        });
         heading(col, getString(R.string.find_channels), null);
         EditText box = field(getString(what == SPORTS ? R.string.find_sports_hint : R.string.find_channels_hint), InputType.TYPE_CLASS_TEXT);
         box.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -1632,13 +1655,36 @@ final class PlayHub extends android.content.ContextWrapper {
             net.execute(() -> {
                 final List<Sports.Game> games = new ArrayList<>();
                 final List<M3u.Channel> chans = new ArrayList<>();
-                // channels first (in Sports too: what you'd watch the game on), then the games
+                final java.util.Map<M3u.Channel, String> listed = new java.util.HashMap<>();
+                // the guide too, as Vesper's search: a channel whose guide lists it (the game on now or later
+                // today), first; then the channels by name; then (in Sports) the games
+                try {
+                    if (!Guide.any()) Guide.ready(app);
+                } catch (RuntimeException e) {
+                    Trouble.caught("guide for search", e);
+                }
+                final long now = System.currentTimeMillis();
+                final List<M3u.Channel> byGuide = new ArrayList<>(), byName = new ArrayList<>();
+                final java.util.Map<M3u.Channel, Long> startOf = new java.util.HashMap<>();
+                java.text.DateFormat hm = android.text.format.DateFormat.getTimeFormat(app);
                 for (M3u.Playlist p : M3u.lists(app)) {
                     for (M3u.Channel c : M3u.channels(app, p)) {
-                        if (chans.size() >= 200) break;
-                        if (!Countries.divider(c.name) && Sports.norm(c.name).contains(q)) chans.add(c);
+                        if (Countries.divider(c.name)) continue;
+                        if (byName.size() < 200 && Sports.norm(c.name).contains(q)) byName.add(c);
+                        if (byGuide.size() >= 120 || q.length() < 3) continue;
+                        for (Guide.Show sh : Guide.shows(c, now, now + 12 * 3600_000L)) {
+                            if (!Sports.norm(sh.title).contains(q)) continue;
+                            byGuide.add(c);
+                            startOf.put(c, sh.start <= now ? 0L : sh.start);
+                            listed.put(c, (sh.start <= now ? getString(R.string.find_guide_now) : hm.format(new java.util.Date(sh.start))) + "  ·  " + sh.title);
+                            break;
+                        }
                     }
                 }
+                java.util.Collections.sort(byGuide, (x, y) -> Long.compare(startOf.get(x), startOf.get(y)));
+                chans.addAll(byGuide);
+                for (M3u.Channel c : byName) if (!listed.containsKey(c)) chans.add(c);
+                Trouble.note("FIND", byGuide.size() + " by the guide, " + byName.size() + " by name");
                 if (what == SPORTS) {
                     for (int d = 0; d < 3; d++) {
                         for (Sports.Game g : Sports.day(d)) {
@@ -1658,9 +1704,22 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                     for (int i = 0; i < chans.size(); i++) {
                         final int at = i;
-                        M3u.Channel c = chans.get(i);
-                        View row = listRow(Countries.shown(app, c.name), Countries.label(c.group), c.logo,
-                                () -> play(act, channelItems(app, chans), at));
+                        final M3u.Channel c = chans.get(i);
+                        String said = listed.get(c);
+                        View row = listRow(Countries.shown(app, c.name), said != null ? said : Countries.label(c.group), c.logo, () -> {
+                            // OK: its preview at the right; OK on the one previewing: full screen with its player
+                            if (!peek.previewing(c) && Prefs.of(this).getBoolean(LivePage.PREVIEW_FIRST, true)) {
+                                peek.preview(c);
+                                return;
+                            }
+                            List<PlayVideo.Item> items = channelItems(app, chans);
+                            if (Prefs.of(this).getString(PLAYER, "internal").equals("internal")) peek.handTo(c, items.get(at).url);
+                            else peek.away();
+                            play(act, items, at);
+                        });
+                        row.setOnFocusChangeListener(chainFocus(row.getOnFocusChangeListener(), (v, has) -> {
+                            if (has) peek.focus(c);
+                        }));
                         // hold OK: give it a sport or a competition, as in Live TV
                         row.setOnLongClickListener(v -> {
                             Pins.menu(act, c);
@@ -1686,7 +1745,7 @@ final class PlayHub extends android.content.ContextWrapper {
             return false;
         });
         box.post(box::requestFocus);
-        return sv;
+        return page;
     }
 
     private View search() {

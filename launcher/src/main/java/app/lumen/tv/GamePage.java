@@ -416,12 +416,26 @@ final class GamePage {
                 show(feeds, true);
                 lastGone = gone;
                 showRemoved(gone);
-                // the guide not in memory yet: read in the background for next time (the feeds show now)
+                // the guide not in memory yet: read in the background, then the feeds again with it
+                // (the channels the guide lists for this game: Vesper had them, this page didn't)
                 if (!guided) hub.net.execute(() -> {
+                    List<Sports.Feed> again = null;
+                    final List<Sports.Feed> gone2 = new ArrayList<>();
                     try {
                         Guide.ready(app);
-                    } catch (RuntimeException ignored) {
+                        if (Guide.any()) again = Sports.feeds(g, all, gone2);
+                    } catch (RuntimeException e) {
+                        Trouble.caught("guide for game", e);
                     }
+                    final List<Sports.Feed> got = again;
+                    hub.main.post(() -> {
+                        if (hub.isDestroyed() || !root.isAttachedToWindow() || got == null || moving != null) return;
+                        if (!same(got, feeds)) {
+                            show(got, false);
+                            lastGone = gone2;
+                            showRemoved(gone2);
+                        }
+                    });
                 });
                 // a game on now: the event channels as the server has them this minute (names, listings),
                 // then the feeds again with them (the list and guide read hours ago point at old numbers)

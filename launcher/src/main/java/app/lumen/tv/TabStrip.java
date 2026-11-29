@@ -155,7 +155,14 @@ final class TabStrip extends LinearLayout {
                 .setDuration(pop ? Ui.CTRL_POP : gained ? Ui.CTRL_SCALE_IN : Ui.CTRL_SCALE_OUT)
                 .setInterpolator(pop ? Ui.CTRL_POP_CURVE : gained ? Ui.EASE_DECEL : Ui.EASE_STANDARD)
                 .setUpdateListener(a -> invalidate()).start();
-        if (!gained) return;
+        if (!gained) {
+            // focus gone off the tabs (Down from All apps into Live TV, say): the pill back on the tab
+            // whose content is on show, not left on the last one passed (owner, 2026-11-29)
+            post(() -> {
+                if (focused() < 0 && current >= 0 && current < tabs.size()) glideTo(tabs.get(current), true);
+            });
+            return;
+        }
         glideTo(v, true);
         removeCallbacks(pick);
         if (k != current && listener.picksOnRest(k)) postDelayed(pick, PICK_MS);
