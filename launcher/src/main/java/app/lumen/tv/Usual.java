@@ -15,14 +15,27 @@ final class Usual {
     }
 
     static final Map<String, String[]> BY_LEAGUE = new HashMap<>();
-    /** Per league, its networks by country: [0] Mexico, [1] Spain, [2] United States. */
+    /** Per league, its networks by country: [0] Mexico, [1] Spain, [2] United States, [3] its own country. */
     static final Map<String, String[][]> BY_COUNTRY = new HashMap<>();
+    /** Per league, its own country's code ("AR", "IT", "GB", "DE", "FR"), for [3]. */
+    static final Map<String, String> HOME = new HashMap<>();
     static final String[] ORDER = {"MX", "ES", "US"};
 
     private static void put(String league, String[] mx, String[] es, String[] us) {
-        BY_COUNTRY.put(league, new String[][]{mx, es, us});
+        BY_COUNTRY.put(league, new String[][]{mx, es, us, of()});
         java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();
         for (String[] k : new String[][]{mx, es, us}) all.addAll(java.util.Arrays.asList(k));
+        BY_LEAGUE.put(league, all.toArray(new String[0]));
+    }
+
+    /** The league's own country's networks too, after the three (Argentina's for the Liga Profesional…). */
+    private static void home(String league, String code, String... names) {
+        String[][] by = BY_COUNTRY.get(league);
+        if (by == null) return;
+        by[3] = names;
+        HOME.put(league, code);
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>(java.util.Arrays.asList(BY_LEAGUE.get(league)));
+        all.addAll(java.util.Arrays.asList(names));
         BY_LEAGUE.put(league, all.toArray(new String[0]));
     }
 
@@ -59,6 +72,20 @@ final class Usual {
         put("NBA", of("espn", "fox sports"), of("movistar", "dazn"), of("espn", "abc", "nba tv", "nbc", "peacock", "prime"));
         put("MLB", of("espn", "fox sports", "sky sports"), of("dazn"), of("mlb network", "fox", "fs1", "espn", "tbs", "apple"));
         put("NHL", of("espn", "sky sports"), of("movistar"), of("espn", "abc", "tnt", "tbs", "nhl network", "trutv"));
+        // and at home, last of the four
+        home("Liga Profesional Argentina", "AR", "espn premium", "tnt sports premium", "tnt sports", "espn", "tyc sports", "tv publica");
+        put("Libertadores", of("espn", "fox sports"), of(), of("bein", "fox deportes"));
+        home("Libertadores", "AR", "espn", "fox sports", "telefe");
+        home("Serie A", "IT", "dazn", "sky sport", "sky sport calcio", "sky sport uno");
+        home("Coppa Italia", "IT", "mediaset", "italia 1", "canale 5");
+        home("Premier League", "GB", "sky sports", "sky sports premier league", "sky sports main event", "tnt sports");
+        home("Championship", "GB", "sky sports", "sky sports football");
+        home("FA Cup", "GB", "bbc", "itv", "tnt sports");
+        home("Bundesliga", "DE", "sky", "sky sport", "sky bundesliga", "dazn");
+        home("Ligue 1", "FR", "ligue 1", "ligue 1+", "bein sports", "bein");
+        home("LaLiga", "ES", "movistar laliga", "dazn laliga", "laliga tv");
+        home("Liga MX", "MX", "tudn", "canal 5", "azteca 7", "fox");
+        home("MLS", "US", "fox", "fs1", "apple");
     }
 
     /** Where {@code c} is from, of the three ("MX", "ES", "US"), or null: its name's prefix, else its group. */
@@ -66,12 +93,21 @@ final class Usual {
         String n = c.name.trim().toUpperCase(java.util.Locale.ROOT);
         java.util.regex.Matcher m = PREFIX.matcher(n);
         if (m.lookingAt()) {
-            String p = m.group(1);
-            return p.startsWith("U") ? "US" : p.startsWith("M") ? "MX" : "ES";
+            switch (m.group(1)) {
+                case "US": case "USA": return "US";
+                case "MX": case "MEX": return "MX";
+                case "ES": case "ESP": return "ES";
+                case "AR": case "ARG": return "AR";
+                case "IT": case "ITA": return "IT";
+                case "UK": case "GB": return "GB";
+                case "DE": case "GER": return "DE";
+                case "FR": case "FRA": return "FR";
+                default: break;
+            }
         }
         Countries.Country k = Countries.of(c.group);
         if (k == null) return null;
-        return k.code.equals("US") || k.code.equals("MX") || k.code.equals("ES") ? k.code : null;
+        return k.code.equals("UK") ? "GB" : k.code;
     }
 
     /** The rank (0 first) of {@code c} among {@code league}'s usual networks: Mexico's, then Spain's, then the US'. -1: none. */
@@ -80,14 +116,16 @@ final class Usual {
         if (by == null) return -1;
         String where = null;
         boolean looked = false;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
+            String want = i < 3 ? ORDER[i] : HOME.get(league);
+            if (want == null) continue;
             for (String u : by[i]) {
                 if (!full.contains(u) || !own(c.name, u)) continue;
                 if (!looked) {
                     where = country(c);
                     looked = true;
                 }
-                if (ORDER[i].equals(where)) return i;
+                if (want.equals(where)) return i;
             }
         }
         return -1;
@@ -120,6 +158,6 @@ final class Usual {
         return false;
     }
 
-    private static final java.util.regex.Pattern PREFIX = java.util.regex.Pattern.compile("(US|USA|MX|MEX|ES|ESP)\\b");
+    private static final java.util.regex.Pattern PREFIX = java.util.regex.Pattern.compile("(USA|US|MEX|MX|ESP|ES|ARG|AR|ITA|IT|UK|GB|GER|DE|FRA|FR)\\b");
 
 }
