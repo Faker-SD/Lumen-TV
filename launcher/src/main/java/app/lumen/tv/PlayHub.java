@@ -263,6 +263,7 @@ final class PlayHub extends android.content.ContextWrapper {
         host = h;
         embedded = overPhoto;
         Ui.init(a);
+        if (Posters.dir == null) Posters.dir = new java.io.File(a.getCacheDir(), "posters");
         art = new Posters();
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -661,6 +662,24 @@ final class PlayHub extends android.content.ContextWrapper {
      * order; the player tries the first, then the next, and when none plays the sources show to
      * choose from. With no link at all (torrents only, say) the sources show straight away.
      */
+    private View loadingView;
+
+    private void showLoading(String img) {
+        hideLoading();
+        View top = act.getWindow().getDecorView();
+        if (!(top instanceof ViewGroup)) return;
+        loadingView = PlayVideo.loadingCover(act, art, img);
+        ((ViewGroup) top).addView(loadingView, new ViewGroup.LayoutParams(-1, -1));
+        // a source search that never answers: not left covering the screen
+        main.postDelayed(this::hideLoading, 30_000);
+    }
+
+    void hideLoading() {
+        View v = loadingView;
+        loadingView = null;
+        if (v != null && v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+    }
+
     void watch(String type, String id, String title, String poster) {
         Progress.Entry e = new Progress.Entry();
         e.type = type;
@@ -674,7 +693,8 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Watch, remembered in Continue watching as {@code e} (and opened at its place, when it has one). */
     void watch(final Progress.Entry w) {
         final String type = w.type, id = w.videoId, title = w.what.isEmpty() ? w.name : w.name + "  ·  " + w.what, poster = w.poster;
-        toast(getString(R.string.play_finding_source));
+        // the film's picture full screen with Loading while its sources are asked (owner, 2026-11-29)
+        showLoading(PlayVideo.coverFor(w));
         final Context app = getApplicationContext();
         net.execute(() -> {
             List<Stremio.Addon> give = new ArrayList<>();
@@ -718,6 +738,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (isDestroyed()) return;
                 pending = new String[]{type, id, title, poster};
                 pendingEntry = w;
+                // gone once the player is up over it (or the sources page in its place)
+                main.postDelayed(this::hideLoading, links.isEmpty() || auto.equals("pick") ? 0 : 1200);
                 if (links.isEmpty() || auto.equals("pick")) {
                     sources(type, id, title, poster);
                 } else if (Prefs.of(this).getString(PLAYER, "internal").equals("external")) {

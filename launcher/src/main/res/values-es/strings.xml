@@ -1924,4 +1924,10 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="find_guide_now">Ahora</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_delay_in_sync">Al tiempo con la imagen</string>
+    <string name="ps_delay_later">Subtítulos %1$s s más tarde</string>
+    <string name="ps_delay_earlier">Subtítulos %1$s s antes</string>
+    <string name="pv_loading">Cargando</string>
 </resources>

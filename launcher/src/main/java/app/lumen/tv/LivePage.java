@@ -85,13 +85,43 @@ final class LivePage {
         return q;
     }
 
+    private static final Set<String> QUAL_WORDS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "raw", "sd", "hd", "fhd", "uhd", "4k", "8k", "hevc", "h265", "h.265", "1080", "1080p", "720", "720p", "2160", "2160p",
+            "50fps", "60fps", "backup", "ᴴᴰ", "ᶠᴴᴰ"));
+
+    private static boolean sep(char ch) {
+        return Character.isWhitespace(ch) || ch == '|' || ch == ':' || ch == '-' || ch == '_' || ch == '[' || ch == '(' || ch == ']' || ch == ')';
+    }
+
+    /** By hand (a regular expression from the end, on 100,000 names, took seconds on a TV): quality words off the end. */
     static String baseName(String name) {
-        String n = name.trim(), was;
-        do {
-            was = n;
-            n = QUAL.matcher(n).replaceFirst("").trim();
-        } while (!n.equals(was) && !n.isEmpty());
-        return n.isEmpty() ? name.trim() : n;
+        String n = name.trim();
+        int end = n.length();
+        while (true) {
+            int e = end;
+            while (e > 0 && (n.charAt(e - 1) == ']' || n.charAt(e - 1) == ')' || Character.isWhitespace(n.charAt(e - 1)))) e--;
+            int b = e;
+            while (b > 0 && !sep(n.charAt(b - 1))) b--;
+            if (b == e) break;
+            String w = n.substring(b, e).toLowerCase(java.util.Locale.ROOT);
+            int cut = b;
+            if (w.equals("fps")) {
+                // "50 fps"
+                int pe = b;
+                while (pe > 0 && Character.isWhitespace(n.charAt(pe - 1))) pe--;
+                int pb = pe;
+                while (pb > 0 && !sep(n.charAt(pb - 1))) pb--;
+                String p = n.substring(pb, pe);
+                if (!(p.equals("50") || p.equals("60"))) break;
+                cut = pb;
+            } else if (!QUAL_WORDS.contains(w)) break;
+            // a word glued to the name ("ESPNHD") isn't one: only after a separator, or at the start
+            while (cut > 0 && sep(n.charAt(cut - 1))) cut--;
+            if (cut == 0) break;
+            end = cut;
+        }
+        String out = n.substring(0, end).trim();
+        return out.isEmpty() ? n : out;
     }
 
     /** What the copy's name says of its quality ("FHD", "4K"; "·" when nothing). */
@@ -295,11 +325,6 @@ final class LivePage {
                     if (!off && !hco.isEmpty()) off = hco.contains(codeOf(c, up));
                     (off ? away : got).add(c);
                 }
-            }
-            // each channel's copy name and quality, here away from the screen (picking a country groups them)
-            if (Prefs.of(app).getBoolean(GROUP_COPIES, true)) for (M3u.Channel c : got) {
-                baseOf(c);
-                qualOf(c);
             }
             // the countries and their groups, read once
             Map<String, Map<String, List<M3u.Channel>>> map = new LinkedHashMap<>();

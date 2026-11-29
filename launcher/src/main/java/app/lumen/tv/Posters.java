@@ -20,7 +20,7 @@ import java.util.concurrent.ExecutorService;
 final class Posters {
     private static final int MAX_BYTES = 6 << 20;
     /** Newest first: what's on screen now comes before what scrolled past (and dead logo hosts don't hold up the rest). */
-    private final ExecutorService pool = new java.util.concurrent.ThreadPoolExecutor(4, 4, 30, java.util.concurrent.TimeUnit.SECONDS,
+    private final ExecutorService pool = new java.util.concurrent.ThreadPoolExecutor(6, 6, 30, java.util.concurrent.TimeUnit.SECONDS,
             new java.util.concurrent.LinkedBlockingDeque<Runnable>() {
                 @Override
                 public boolean offer(Runnable r) {
@@ -31,8 +31,8 @@ final class Posters {
     private final LruCache<String, Bitmap> cache;
 
     Posters() {
-        // an eighth of what the app may use, and never more than 24 MB on a big box
-        int kb = (int) Math.min(24 * 1024, Runtime.getRuntime().maxMemory() / 1024 / 8);
+        // a sixth of what the app may use, and never more than 48 MB on a big box
+        int kb = (int) Math.min(48 * 1024, Runtime.getRuntime().maxMemory() / 1024 / 6);
         cache = new LruCache<String, Bitmap>(kb) {
             @Override
             protected int sizeOf(String key, Bitmap b) {
@@ -57,13 +57,81 @@ final class Posters {
         v.setImageDrawable(null);
         pool.execute(() -> {
             if (!key.equals(v.getTag())) return;
-            Bitmap b = fetch(url, widthPx);
-            if (b == null) return;
-            cache.put(key, b);
+            // kept on the TV once read: Movies' covers at once the next time, not fetched again
+            // (they came in one by one, and again after each film: owner, 2026-11-29)
+            Bitmap b = fromDisk(key);
+            if (b == null) {
+                b = fetch(url, widthPx);
+                if (b == null) return;
+                toDisk(key, b);
+            }
+            final Bitmap got = b;
+            cache.put(key, got);
+            final Bitmap b2 = got;
             main.post(() -> {
-                if (key.equals(v.getTag())) v.setImageBitmap(b);
+                if (key.equals(v.getTag())) v.setImageBitmap(b2);
             });
         });
+    }
+
+    /** Where the pictures read are kept (the app's cache folder: Android may clear it when short of room). */
+    static volatile java.io.File dir;
+    private static final long DISK_MAX = 160L << 20;
+    private static final java.util.concurrent.atomic.AtomicInteger written = new java.util.concurrent.atomic.AtomicInteger();
+
+    private static java.io.File fileFor(String key) {
+        java.io.File d = dir;
+        if (d == null) return null;
+        return new java.io.File(d, Integer.toHexString(key.hashCode()) + "_" + Integer.toHexString(key.length()) + ".img");
+    }
+
+    private static Bitmap fromDisk(String key) {
+        java.io.File f = fileFor(key);
+        if (f == null || !f.isFile()) return null;
+        try {
+            Bitmap b = BitmapFactory.decodeFile(f.getPath());
+            if (b != null) //noinspection ResultOfMethodCallIgnored
+                f.setLastModified(System.currentTimeMillis());
+            return b;
+        } catch (OutOfMemoryError | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static void toDisk(String key, Bitmap b) {
+        java.io.File f = fileFor(key);
+        if (f == null) return;
+        try {
+            //noinspection ResultOfMethodCallIgnored
+            f.getParentFile().mkdirs();
+            java.io.File tmp = new java.io.File(f.getPath() + ".tmp");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                boolean see = b.hasAlpha();
+                b.compress(see ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, 88, out);
+            }
+            //noinspection ResultOfMethodCallIgnored
+            tmp.renameTo(f);
+        } catch (IOException | RuntimeException e) {
+            return;
+        }
+        if (written.incrementAndGet() % 200 == 0) prune();
+    }
+
+    /** Past its room: the ones looked at longest ago go. */
+    private static void prune() {
+        java.io.File d = dir;
+        java.io.File[] all = d == null ? null : d.listFiles();
+        if (all == null) return;
+        long total = 0;
+        for (java.io.File f : all) total += f.length();
+        if (total <= DISK_MAX) return;
+        java.util.Arrays.sort(all, (x, y) -> Long.compare(x.lastModified(), y.lastModified()));
+        for (java.io.File f : all) {
+            if (total <= DISK_MAX * 3 / 4) break;
+            total -= f.length();
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
     }
 
     /**

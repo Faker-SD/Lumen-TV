@@ -847,7 +847,7 @@ final class Sports {
             if (t > 0 && !urls.contains(x.substring(0, t))) keep.add(x);
         }
         if (!lang.isEmpty()) for (String u : urls) keep.add(u + "\t" + lang);
-        Prefs.of(c).edit().putStringSet(LANG_OVER, keep).apply();
+        Prefs.of(c).edit().putStringSet(LANG_OVER, keep).commit();
         langOver(c);
     }
 
@@ -884,7 +884,7 @@ final class Sports {
                 b.remove("*\t" + k);
             }
         }
-        Prefs.of(c).edit().putStringSet(BLOCKED, b).apply();
+        Prefs.of(c).edit().putStringSet(BLOCKED, b).commit();
         blocked = b;
     }
 
@@ -900,7 +900,7 @@ final class Sports {
             if (k != null) b.add(l + "\t" + k);
         }
         Trouble.note("SPORTS", "taken off: " + f.versions.size() + " versions, " + b.size() + " kept");
-        Prefs.of(c).edit().putStringSet(BLOCKED, b).apply();
+        Prefs.of(c).edit().putStringSet(BLOCKED, b).commit();
         blocked = b;
     }
 
@@ -1195,7 +1195,7 @@ final class Sports {
     }
 
     static void setOrder(android.content.Context c, String league, List<String> keys) {
-        Prefs.of(c).edit().putString(ORDER + league, android.text.TextUtils.join("\n", keys)).apply();
+        Prefs.of(c).edit().putString(ORDER + league, android.text.TextUtils.join("\n", keys)).commit();
         orders.put(league, new ArrayList<>(keys));
     }
 

@@ -292,7 +292,7 @@ final class PlayerPanels {
         LinearLayout c3 = column();
         c3.addView(header(R.string.ps_style));
         c3.addView(scroll(style()), gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f), 0, 10));
-        cols.addView(c3, gap(new LinearLayout.LayoutParams(Ui.dp(236), ViewGroup.LayoutParams.MATCH_PARENT), 18, 0));
+        cols.addView(c3, gap(new LinearLayout.LayoutParams(Ui.dp(196), ViewGroup.LayoutParams.MATCH_PARENT), 16, 0));
 
         show("subs", page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START), 1, first);
     }
@@ -333,7 +333,7 @@ final class PlayerPanels {
         clickable(r, () -> {
             if (key == null) {
                 pv.subsOff();
-                fillSubs();
+                close();
             } else if (subCol.getChildCount() > 0 && subCol.getChildAt(0).isFocusable()) subCol.getChildAt(0).requestFocus();
         });
         r.setOnFocusChangeListener((v, has) -> {
@@ -380,8 +380,8 @@ final class PlayerPanels {
                 else pv.useTrack(o.g, o.k);
                 for (Opt x : byLang.get(shownLang)) x.chosen = x == o;
                 if (byLang != null) for (List<Opt> ls : byLang.values()) for (Opt x : ls) if (x != o) x.chosen = false;
-                fillSubs();
-                if (subCol.getChildCount() > 0) subCol.getChildAt(l.indexOf(o)).requestFocus();
+                // closed at once, so it shows on the picture whether it's the right one (owner, 2026-11-29)
+                close();
             });
             card.setOnFocusChangeListener((v, has) -> paintRow(card, o.chosen, has));
             subCol.addView(card, gap(fill(), 0, subCol.getChildCount() == 0 ? 0 : 6));
@@ -398,23 +398,30 @@ final class PlayerPanels {
         LinearLayout delay = new LinearLayout(pv);
         delay.setGravity(Gravity.CENTER_VERTICAL);
         final TextView dv = value(delayText(st.delay));
+        // what the delay does, in words under it: "Subtitles 0.5 s later" (owner, 2026-11-29)
+        final TextView dw = t(10.5f, Ui.regular, TEXT2);
+        dw.setText(delayWords(st.delay));
         delay.addView(step("−", () -> {
-            st.delay -= 250;
+            st.delay -= 100;
             dv.setText(delayText(st.delay));
+            dw.setText(delayWords(st.delay));
             changed();
         }), wrap());
-        delay.addView(dv, gap(new LinearLayout.LayoutParams(Ui.dp(70), Ui.dp(30)), 6, 0));
+        delay.addView(dv, gap(new LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(24)), 6, 0));
         delay.addView(step("+", () -> {
-            st.delay += 250;
+            st.delay += 100;
             dv.setText(delayText(st.delay));
+            dw.setText(delayWords(st.delay));
             changed();
-        }), gap(wrap(), 8, 0));
+        }), gap(wrap(), 6, 0));
         delay.addView(pill(pv.getString(R.string.ps_reset), false, () -> {
             st.delay = 0;
             dv.setText(delayText(0));
+            dw.setText(delayWords(0));
             changed();
-        }), gap(wrap(), 10, 0));
-        s.addView(delay, gap(fill(), 0, 7));
+        }), gap(wrap(), 8, 0));
+        s.addView(delay, gap(fill(), 0, 6));
+        s.addView(dw, gap(fill(), 0, 5));
         // Font
         s.addView(label(R.string.ps_font), gap(fill(), 0, 14));
         final LinearLayout font = new LinearLayout(pv);
@@ -506,17 +513,23 @@ final class PlayerPanels {
     }
 
     private static String delayText(int ms) {
-        return String.format(Locale.ROOT, "%+.3fs", ms / 1000f);
+        return ms == 0 ? "0.0 s" : String.format(Locale.ROOT, "%+.1f s", ms / 1000f);
+    }
+
+    private String delayWords(int ms) {
+        if (ms == 0) return pv.getString(R.string.ps_delay_in_sync);
+        String n = String.format(Locale.getDefault(), "%.1f", Math.abs(ms) / 1000f);
+        return pv.getString(ms > 0 ? R.string.ps_delay_later : R.string.ps_delay_earlier, n);
     }
 
     private TextView label(int text) {
-        TextView l = t(13, Ui.medium, 0xFFFFFFFF);
+        TextView l = t(11, Ui.medium, 0xCCFFFFFF);
         l.setText(text);
         return l;
     }
 
     private TextView value(String text) {
-        TextView v = t(12.5f, Ui.medium, 0xFFFFFFFF);
+        TextView v = t(11, Ui.medium, 0xFFFFFFFF);
         v.setText(text);
         v.setGravity(Gravity.CENTER);
         v.setBackground(box(PILL, 0, 10));
@@ -524,12 +537,14 @@ final class PlayerPanels {
     }
 
     private TextView step(String sign, Runnable click) {
-        final TextView b = t(15, Ui.semibold, 0xFFFFFFFF);
+        final TextView b = t(13, Ui.semibold, 0xFFFFFFFF);
         b.setText(sign);
         b.setGravity(Gravity.CENTER);
         b.setBackground(box(PILL, 0, 8));
-        b.setMinWidth(Ui.dp(34));
-        b.setMinHeight(Ui.dp(30));
+        b.setMinWidth(Ui.dp(28));
+        b.setMinHeight(Ui.dp(24));
+        b.setMinimumWidth(Ui.dp(28));
+        b.setMinimumHeight(Ui.dp(24));
         clickable(b, click);
         b.setOnFocusChangeListener((v, has) -> {
             b.setBackground(box(has ? 0xFFFFFFFF : PILL, 0, 10));
@@ -542,8 +557,8 @@ final class PlayerPanels {
         LinearLayout l = new LinearLayout(pv);
         l.setGravity(Gravity.CENTER_VERTICAL);
         l.addView(step("−", minus), wrap());
-        l.addView(value, gap(new LinearLayout.LayoutParams(Ui.dp(70), Ui.dp(30)), 6, 0));
-        l.addView(step("+", plus), gap(wrap(), 8, 0));
+        l.addView(value, gap(new LinearLayout.LayoutParams(Ui.dp(56), Ui.dp(24)), 6, 0));
+        l.addView(step("+", plus), gap(wrap(), 6, 0));
         return l;
     }
 
@@ -558,9 +573,9 @@ final class PlayerPanels {
         final int[] now = {chosen};
         LinearLayout row = null;
         for (int i = 0; i < PlayerSubs.COLORS.length; i++) {
-            if (i % 8 == 0) {
+            if (i % 5 == 0) {
                 row = new LinearLayout(pv);
-                rows.addView(row, gap(wrap(), 0, i == 0 ? 0 : 8));
+                rows.addView(row, gap(wrap(), 0, i == 0 ? 0 : 6));
             }
             final int k = i;
             final View dot = new View(pv);
@@ -573,7 +588,7 @@ final class PlayerPanels {
             });
             dot.setOnFocusChangeListener((v, has) -> v.animate().scaleX(has ? 1.22f : 1f).scaleY(has ? 1.22f : 1f).setDuration(100).start());
             all.add(dot);
-            row.addView(dot, gap(new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)), i % 8 == 0 ? 2 : 7, 0));
+            row.addView(dot, gap(new LinearLayout.LayoutParams(Ui.dp(15), Ui.dp(15)), i % 5 == 0 ? 2 : 6, 0));
         }
         return rows;
     }
@@ -582,7 +597,7 @@ final class PlayerPanels {
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(PlayerSubs.COLORS[i]);
-        if (chosen) g.setStroke(Ui.dp(3), i == 0 ? BLUE : 0xFFFFFFFF);
+        if (chosen) g.setStroke(Ui.dp(2), i == 0 ? BLUE : 0xFFFFFFFF);
         else if (i == 9) g.setStroke(Ui.dp(1), 0x40FFFFFF);
         return g;
     }

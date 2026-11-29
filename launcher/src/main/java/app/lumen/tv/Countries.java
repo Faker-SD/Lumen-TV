@@ -108,7 +108,7 @@ final class Countries {
         }
         Country c = read(group);
         synchronized (SEEN) {
-            if (SEEN.size() < 20000) SEEN.put(group, c);
+            if (SEEN.size() < 400_000) SEEN.put(group, c);
         }
         return c;
     }

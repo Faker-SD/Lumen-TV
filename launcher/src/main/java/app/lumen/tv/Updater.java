@@ -222,7 +222,14 @@ final class Updater {
             if (md != null && !hex(md.digest()).equals(sha256)) throw new IOException("the download doesn't match the release (damaged on the way)");
             answeredAt = 0;
             refused = null;
-            s.commit(PendingIntent.getBroadcast(c, id, new Intent(c, Done.class), PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
+            // the settings written to disk before the install closes Lumen: a change made a moment ago
+            // (a channel taken off a game's list) came back after updating (owner, 2026-11-29)
+            try {
+                Prefs.of(c).edit().commit();
+                Prefs.device(c).edit().commit();
+            } catch (RuntimeException ignored) {
+            }
+                        s.commit(PendingIntent.getBroadcast(c, id, new Intent(c, Done.class), PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
         } catch (IOException | RuntimeException e) {
             pi.abandonSession(id);
             throw e;

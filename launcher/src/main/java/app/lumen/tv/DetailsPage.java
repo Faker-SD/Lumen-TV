@@ -130,6 +130,9 @@ final class DetailsPage {
         if (m != null) {
             name.setText(m.name);
             if (!m.background.isEmpty()) hub.art.into(back, m.background, Ui.dp(960));
+            // the film's picture behind the player's Loading (owner, 2026-11-29)
+            PlayVideo.cover = !m.background.isEmpty() ? m.background : m.poster;
+            PlayVideo.coverId = m.id;
             if (!m.logo.isEmpty()) {
                 logo.setVisibility(View.VISIBLE);
                 hub.art.into(logo, m.logo, Ui.dp(340));

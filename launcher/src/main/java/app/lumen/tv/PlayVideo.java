@@ -107,6 +107,52 @@ public class PlayVideo extends Activity {
     /** What the player says back when no source it tried would play: show them all. */
     static final int NONE_PLAYED = Activity.RESULT_FIRST_USER;
 
+    /** A film's picture (its background), shown with Loading till the picture comes; and the film it's for. */
+    static volatile String cover, coverId;
+    private FrameLayout coverBox;
+
+    /** The film's picture for {@code w}: the one its page showed, else its poster. */
+    static String coverFor(Progress.Entry w) {
+        if (w == null) return null;
+        if (cover != null && coverId != null && coverId.equals(w.metaId)) return cover;
+        return w.poster == null || w.poster.isEmpty() ? null : w.poster;
+    }
+
+    /** The film's picture full screen, darkened, a ring and "Loading" in the middle. */
+    static FrameLayout loadingCover(Context c, Posters art, String img) {
+        FrameLayout f = new FrameLayout(c);
+        f.setBackgroundColor(0xFF000000);
+        f.setClickable(true);
+        if (img != null && !img.isEmpty() && art != null) {
+            ImageView iv = new ImageView(c);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+            art.into(iv, img, Ui.dp(960));
+        }
+        View dim = new View(c);
+        dim.setBackgroundColor(0x99000000);
+        f.addView(dim, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout mid = new LinearLayout(c);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setGravity(Gravity.CENTER_HORIZONTAL);
+        android.widget.ProgressBar ring = new android.widget.ProgressBar(c);
+        mid.addView(ring, new LinearLayout.LayoutParams(Ui.dp(44), Ui.dp(44)));
+        TextView t = Ui.text(c, 15, Ui.semibold, 0xFFFFFFFF);
+        t.setText(R.string.pv_loading);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.topMargin = Ui.dp(12);
+        mid.addView(t, tl);
+        f.addView(mid, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        return f;
+    }
+
+    private void hideCover() {
+        final FrameLayout c = coverBox;
+        if (c == null) return;
+        coverBox = null;
+        c.animate().alpha(0f).setDuration(250).withEndAction(() -> root.removeView(c)).start();
+    }
+
     /** What's playing, for Continue watching (a film or an episode; null for a channel), and where it starts. */
     static Progress.Entry watching;
 
@@ -351,6 +397,11 @@ public class PlayVideo extends Activity {
         root.addView(subs, sl);
         placeSubs();
         root.addView(full, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        // a film: its picture and Loading over everything till it plays
+        if (watching != null && !queue.isEmpty() && !queue.get(Math.min(startAt, queue.size() - 1)).live) {
+            coverBox = loadingCover(this, art, coverFor(watching));
+            root.addView(coverBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
         setContentView(root);
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitPicture());
         try {
@@ -567,6 +618,7 @@ public class PlayVideo extends Activity {
                         player.seekTo(watching.pos);
                     }
                     started = true;
+                    hideCover();
                     if (item().live) wayWorked(PlayVideo.this);
                     status.setText("");
                     main.removeCallbacks(hideBar);
@@ -589,6 +641,7 @@ public class PlayVideo extends Activity {
                 Trouble.note("PLAY", "stream error " + e.getErrorCodeName() + (Why.code(e) > 0 ? " http " + Why.code(e) : ""));
                 // the reason in plain words, kept for the screen (Vesper's: too many connections, refused…)
                 lastWhy = Why.words(PlayVideo.this, e);
+                if (!item().live && !sources) hideCover();
                 refusedCode = Why.code(e);
                 // the TV can't decode or read this one (an 8K / RAW version, a format it lacks): asking
                 // again won't help; the next of the game's options instead, as CH+ would
@@ -1166,7 +1219,8 @@ public class PlayVideo extends Activity {
         final ImageView t = new ImageView(this);
         t.setImageResource(icon);
         t.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int pad = play ? Ui.dp(10) : Ui.dp(8);
+        // smaller, as the owner asked (2026-11-29): 36 / 30 dp, not 46 / 40
+        int pad = play ? Ui.dp(8) : Ui.dp(6);
         t.setPadding(pad, pad, pad, pad);
         t.setColorFilter(play ? 0xFFFFFFFF : 0xD9FFFFFF);
         t.setBackground(play ? circle(PlayerPanels.BLUE, 0) : null);
@@ -1183,9 +1237,9 @@ public class PlayVideo extends Activity {
                 t.setColorFilter(has ? 0xFFFFFFFF : 0xD9FFFFFF);
             }
         });
-        int size = play ? Ui.dp(46) : Ui.dp(40);
+        int size = play ? Ui.dp(36) : Ui.dp(30);
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(size, size);
-        l.rightMargin = Ui.dp(play ? 12 : 8);
+        l.rightMargin = Ui.dp(play ? 10 : 6);
         buttons.addView(t, l);
     }
 

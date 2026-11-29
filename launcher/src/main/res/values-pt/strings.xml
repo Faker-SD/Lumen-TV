@@ -1924,4 +1924,10 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="find_guide_now">Agora</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_delay_in_sync">No tempo da imagem</string>
+    <string name="ps_delay_later">Legendas %1$s s mais tarde</string>
+    <string name="ps_delay_earlier">Legendas %1$s s antes</string>
+    <string name="pv_loading">Carregando</string>
 </resources>
