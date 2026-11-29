@@ -686,7 +686,17 @@ final class Sports {
 
         /** The feed as Move and Remove know it (its first version's key). */
         String key() {
-            return versions.isEmpty() ? name : feedKey(versions.values().iterator().next());
+            return versions.isEmpty() ? name : versions.values().iterator().next().url;
+        }
+
+        /** Where the owner put it: the place of whichever of its versions the saved order names first; -1 if none. */
+        int rankIn(List<String> order) {
+            int best = -1;
+            for (M3u.Channel c : versions.values()) {
+                int i = order.indexOf(c.url);
+                if (i >= 0 && (best < 0 || i < best)) best = i;
+            }
+            return best;
         }
 
         Feed(String name, String country, int score) {
@@ -707,12 +717,19 @@ final class Sports {
     static volatile java.util.Set<String> blocked = new java.util.HashSet<>();
 
     static java.util.Set<String> blocked(android.content.Context c) {
-        return new java.util.HashSet<>(Prefs.of(c).getStringSet(BLOCKED, java.util.Collections.<String>emptySet()));
+        // by the channel's address only (the first ones were by name, and caught the wrong channels)
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (String x : Prefs.of(c).getStringSet(BLOCKED, java.util.Collections.<String>emptySet())) if (x.contains("://")) out.add(x);
+        return out;
     }
 
-    static void block(android.content.Context c, String league, M3u.Channel ch) {
+    /**
+     * Takes a feed off: each of its versions by the channel itself (its address), not by its name
+     * (event channels rename through the day, and "PPV 010" and "PPV 011" read the same once numbers go).
+     */
+    static void block(android.content.Context c, String league, Feed f) {
         java.util.Set<String> b = blocked(c);
-        b.add((league == null ? "*" : league) + "\t" + feedKey(ch));
+        for (M3u.Channel ch : f.versions.values()) b.add((league == null ? "*" : league) + "\t" + ch.url);
         Prefs.of(c).edit().putStringSet(BLOCKED, b).apply();
         blocked = b;
     }
@@ -740,10 +757,7 @@ final class Sports {
         Map<String, Feed> by = new LinkedHashMap<>();
         java.util.Set<String> off = blocked;
         for (M3u.Channel c : found) {
-            if (!off.isEmpty()) {
-                String fk = feedKey(c);
-                if (off.contains(g.league + "\t" + fk) || off.contains("*\t" + fk)) continue;
-            }
+            if (!off.isEmpty() && (off.contains(g.league + "\t" + c.url) || off.contains("*\t" + c.url))) continue;
             String[] w = norm(c.name).split(" ");
             StringBuilder base = new StringBuilder(), q = new StringBuilder();
             for (int i = 0; i < w.length; i++) {
@@ -783,7 +797,7 @@ final class Sports {
         if (mine != null && !mine.isEmpty()) {
             final List<Feed> was = new ArrayList<>(out);
             Collections.sort(out, (a, b) -> {
-                int ia = mine.indexOf(a.key()), ib = mine.indexOf(b.key());
+                int ia = a.rankIn(mine), ib = b.rankIn(mine);
                 if (ia >= 0 || ib >= 0) return Integer.compare(ia < 0 ? Integer.MAX_VALUE : ia, ib < 0 ? Integer.MAX_VALUE : ib);
                 return was.indexOf(a) - was.indexOf(b);
             });

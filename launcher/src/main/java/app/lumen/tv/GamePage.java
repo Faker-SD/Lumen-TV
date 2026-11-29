@@ -399,11 +399,14 @@ final class GamePage {
         }
         note.setText(hub.getString(R.string.game_n_feeds, feeds.size()));
         if (!first && list.getChildCount() == feeds.size() && shownFeeds != null && same(shownFeeds, feeds)) return;
+        // a card being moved: the list stays as it is under it (the new order shows next time)
+        if (!first && moving != null) return;
         shownFeeds = feeds;
         boolean had = list.hasFocus();
         list.removeAllViews();
         looks.clear();
         cardKey.clear();
+        if (moving != null) hub.grab = null;
         moving = null;
         // every version of every feed, in order: what CH+ / CH- step through once one plays
         final List<M3u.Channel> order = new ArrayList<>();
@@ -493,7 +496,7 @@ final class GamePage {
         final View card = c;
         cardKey.put(card, f.key());
         View.OnLongClickListener hold = v -> {
-            offerRemove(best, card, v);
+            offerRemove(f, best, card, v);
             return true;
         };
         for (int i = 0; i < chips.getChildCount(); i++) chips.getChildAt(i).setOnLongClickListener(hold);
@@ -505,7 +508,7 @@ final class GamePage {
     /** The card being moved (Up / Down move it, OK leaves it there). */
     private View moving;
 
-    private void offerRemove(final M3u.Channel ch, final View card, final View button) {
+    private void offerRemove(final Sports.Feed f, final M3u.Channel ch, final View card, final View button) {
         String name = Countries.shown(hub, ch.name);
         new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(name)
@@ -520,7 +523,7 @@ final class GamePage {
                         return;
                     }
                     int w = w0 - 2;
-                    Sports.block(hub, w == 0 ? g.league : null, ch);
+                    Sports.block(hub, w == 0 ? g.league : null, f);
                     if (ch == previewing) stopPreview();
                     View next = null;
                     int at = list.indexOfChild(card);
@@ -551,41 +554,40 @@ final class GamePage {
         card.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120).start();
         android.widget.Toast.makeText(hub, R.string.game_move_hint, android.widget.Toast.LENGTH_LONG).show();
         button.requestFocus();
-        button.setOnKeyListener((v, code, e) -> {
-            if (moving != card) return false;
-            boolean down = e.getAction() == android.view.KeyEvent.ACTION_DOWN;
+        // the remote's keys come here first while moving (home's own handling took Up / Down before the card saw them)
+        hub.grab = code -> {
+            if (moving != card) {
+                hub.grab = null;
+                return false;
+            }
             switch (code) {
                 case android.view.KeyEvent.KEYCODE_DPAD_UP:
                 case android.view.KeyEvent.KEYCODE_DPAD_DOWN: {
-                    if (!down) return true;
                     int i = list.indexOfChild(card), to = code == android.view.KeyEvent.KEYCODE_DPAD_UP ? i - 1 : i + 1;
                     if (i < 0 || to < 0 || to >= list.getChildCount()) return true;
                     android.view.ViewGroup.LayoutParams lp = card.getLayoutParams();
                     list.removeView(card);
                     list.addView(card, to, lp);
                     button.requestFocus();
+                    card.post(() -> card.requestRectangleOnScreen(new android.graphics.Rect(0, 0, card.getWidth(), card.getHeight()), false));
                     saveOrder();
                     return true;
                 }
                 case android.view.KeyEvent.KEYCODE_DPAD_CENTER:
                 case android.view.KeyEvent.KEYCODE_ENTER:
                 case android.view.KeyEvent.KEYCODE_BACK:
-                    if (!down) {
-                        moving = null;
-                        button.setOnKeyListener(null);
-                        card.setBackground(was);
-                        card.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
-                        saveOrder();
-                        android.widget.Toast.makeText(hub, hub.getString(R.string.game_moved, g.league), android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                    return true;
-                case android.view.KeyEvent.KEYCODE_DPAD_LEFT:
-                case android.view.KeyEvent.KEYCODE_DPAD_RIGHT:
+                    moving = null;
+                    hub.grab = null;
+                    card.setBackground(was);
+                    card.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                    saveOrder();
+                    android.widget.Toast.makeText(hub, hub.getString(R.string.game_moved, g.league), android.widget.Toast.LENGTH_SHORT).show();
                     return true;
                 default:
-                    return false;
+                    // Left, Right and the rest: held while moving
+                    return true;
             }
-        });
+        };
     }
 
     private void saveOrder() {
