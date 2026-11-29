@@ -186,7 +186,7 @@ public class PlayVideo extends Activity {
     private android.widget.ProgressBar seek;
     private TextView clock, subs;
     /** Picture: 0 fit, 1 fill (cropped), 2 stretched. */
-    private int aspect;
+    private int aspect = -1;
     private float speed = 1f;
     /** Subtitles from the add-ons (url, language, add-on), read once per title; the one chosen. */
     private List<String[]> extSubs;
@@ -708,6 +708,11 @@ public class PlayVideo extends Activity {
     }
 
     private void showItem(Item it) {
+        // a film or episode fills the screen from the start (owner, 2026-11-28); a channel shows whole
+        if (aspect < 0) {
+            aspect = it.live ? 0 : 1;
+            fitPicture();
+        }
         kicker.setText(it.live ? (queue.size() > 1 ? (at + 1) + "  ·  " : "") + it.kicker : it.kicker);
         title.setText(it.title);
         logo.setVisibility(it.logo.isEmpty() ? View.GONE : View.VISIBLE);
@@ -717,7 +722,15 @@ public class PlayVideo extends Activity {
         showBar(true);
     }
 
+    private ImageView playIcon;
+
+    private void paintPlay() {
+        if (playIcon == null || player == null) return;
+        playIcon.setImageResource(player.getPlayWhenReady() ? R.drawable.mi_pause : R.drawable.mi_play_arrow);
+    }
+
     private void showBar(boolean thenHide) {
+        paintPlay();
         main.removeCallbacks(hideBar);
         panel.animate().cancel();
         panel.setAlpha(1f);
@@ -799,11 +812,13 @@ public class PlayVideo extends Activity {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.leftMargin = Ui.dp(10);
         buttons.addView(tip, tl);
-        button(player != null && !player.getPlayWhenReady() ? R.drawable.mi_play_arrow : R.drawable.mi_pause, getString(R.string.pc_play), () -> {
+        // playing: the pause sign; paused: the play sign (kept so as the player goes)
+        button(R.drawable.mi_pause, getString(R.string.pc_play), () -> {
             player.setPlayWhenReady(!player.getPlayWhenReady());
-            buildButtons();
-            buttons.getChildAt(0).requestFocus();
+            paintPlay();
         });
+        playIcon = (ImageView) ((LinearLayout) buttons.getChildAt(0)).getChildAt(0);
+        paintPlay();
         if (nextUp != null) button(R.drawable.mi_skip_next, getString(R.string.pc_next), this::playNext);
         button(R.drawable.mi_replay_10, getString(R.string.pc_back10), () -> player.seekTo(Math.max(0, player.getCurrentPosition() - SKIP_MS)));
         button(R.drawable.mi_forward_10, getString(R.string.pc_fwd10), () -> player.seekTo(player.getCurrentPosition() + SKIP_MS));
