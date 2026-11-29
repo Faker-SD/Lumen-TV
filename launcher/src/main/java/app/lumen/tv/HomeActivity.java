@@ -5941,8 +5941,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                     if (next != null) {
                         next.requestFocus(dir);
                     } else if (dir == View.FOCUS_UP) {
-                        // inside a game's page (or any page opened over the tab): Up stays there, Back leaves
-                        if (!panel.atTop()) return true;
+                        // nothing above, even inside a game's page: the tabs (owner, 2026-11-29: up to All apps,
+                        // Sports, Movies from a game's top)
                         focusTabsFromPanel();
                     } else if (dir == View.FOCUS_LEFT && panel.openMenu()) {
                         // Movies: its own menu (Home, Search, Library, Settings), not home's

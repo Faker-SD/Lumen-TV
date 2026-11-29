@@ -1900,4 +1900,9 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_group_copies">Senderkopien zusammenfassen</string>
     <string name="ws_group_copies_sub">RAW, SD, HD, FHD und 4K als ein Sender; OK fragt die Auflösung.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_removed_head">Entfernt</string>
+    <string name="game_put_back">Zurückholen</string>
+    <string name="game_put_back_done">%1$s ist zurück</string>
 </resources>

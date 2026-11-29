@@ -39,6 +39,7 @@ final class GamePage {
     static final String AUTO = "game_auto_preview";
     static final String SOUND = "live_preview_sound";
     private final LinearLayout list;
+    private LinearLayout removedBox;
     private LinearLayout others;
     private final TextView note;
 
@@ -119,6 +120,10 @@ final class GamePage {
         list = new LinearLayout(hub);
         list.setOrientation(LinearLayout.VERTICAL);
         left.addView(list, new LinearLayout.LayoutParams(-1, -2));
+        // the channels taken off this competition's games, last: put back, or tried once more
+        removedBox = new LinearLayout(hub);
+        removedBox.setOrientation(LinearLayout.VERTICAL);
+        left.addView(removedBox, new LinearLayout.LayoutParams(-1, -2));
         below.addView(left, new LinearLayout.LayoutParams(0, -2, 1.55f));
         others = new LinearLayout(hub);
         others.setOrientation(LinearLayout.VERTICAL);
@@ -335,8 +340,9 @@ final class GamePage {
             Sports.blocked = Sports.blocked(app);
             Sports.orders.put(g.league, Sports.order(app, g.league));
             List<Sports.Feed> found;
+            final List<Sports.Feed> gone = new ArrayList<>();
             try {
-                found = Sports.feeds(g, all);
+                found = Sports.feeds(g, all, gone);
             } catch (RuntimeException e) {
                 // a fault in the search: said, and the page not left waiting forever
                 Trouble.caught("feeds", e);
@@ -347,6 +353,7 @@ final class GamePage {
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
                 show(feeds, true);
+                showRemoved(gone);
                 // the guide not in memory yet: read in the background for next time (the feeds show now)
                 if (!guided) hub.net.execute(() -> {
                     try {
@@ -377,6 +384,53 @@ final class GamePage {
                 }
             });
         });
+    }
+
+    /** The feeds taken off, under the others: each with Preview, Watch and Put back. */
+    private void showRemoved(List<Sports.Feed> gone) {
+        removedBox.removeAllViews();
+        if (gone.isEmpty()) return;
+        TextView h = Ui.text(hub, 12, Ui.bold, PlayHub.SOFT);
+        h.setLetterSpacing(0.16f);
+        h.setText(hub.getString(R.string.game_removed_head).toUpperCase(java.util.Locale.getDefault()));
+        removedBox.addView(h, PlayHub.lp(-1, -2, 4, 14, 0, 8));
+        final List<M3u.Channel> order = new ArrayList<>();
+        for (Sports.Feed f : gone) order.addAll(f.versions.values());
+        for (final Sports.Feed f : gone) {
+            final LinearLayout c = new LinearLayout(hub);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setPadding(Ui.dp(12), Ui.dp(8), Ui.dp(12), Ui.dp(8));
+            c.setAlpha(0.75f);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xFF15171E);
+            bg.setCornerRadius(Ui.dpf(12));
+            c.setBackground(bg);
+            TextView n = Ui.text(hub, 12.5f, Ui.bold, PlayHub.INK);
+            n.setEllipsize(TextUtils.TruncateAt.END);
+            n.setText(f.name + (f.country.isEmpty() ? "" : "   " + f.country));
+            c.addView(n, PlayHub.lp(-1, -2, 0, 0, 0, 6));
+            LinearLayout chips = new LinearLayout(hub);
+            chips.setGravity(Gravity.CENTER_VERTICAL);
+            final M3u.Channel best = f.versions.values().iterator().next();
+            TextView back = hub.button("↺  " + hub.getString(R.string.game_put_back), true, () -> {
+                Sports.unblock(hub, g.league, f);
+                android.widget.Toast.makeText(hub, hub.getString(R.string.game_put_back_done, f.name), android.widget.Toast.LENGTH_SHORT).show();
+                find();
+            });
+            TextView look = hub.button("◱  " + hub.getString(R.string.game_preview), false, () -> {
+                if (f.versions.containsValue(previewing)) stopPreview();
+                else preview(best, order);
+            });
+            TextView watch = hub.button("▶  " + hub.getString(R.string.game_watch), false, () -> watchFrom(best, order));
+            for (TextView b : new TextView[]{back, look, watch}) {
+                b.setTextSize(11);
+                b.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
+                ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(8);
+                chips.addView(b);
+            }
+            c.addView(chips);
+            removedBox.addView(c, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        }
     }
 
     /** The same feeds, in the same order (by their first channel). */

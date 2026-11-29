@@ -1900,4 +1900,9 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_group_copies">Juntar las copias de un canal</string>
     <string name="ws_group_copies_sub">Bein Sport 01 RAW, SD, HD, FHD y 4K como un solo canal; OK te pregunta qué resolución.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_removed_head">Quitados</string>
+    <string name="game_put_back">Volver a poner</string>
+    <string name="game_put_back_done">%1$s volvió</string>
 </resources>

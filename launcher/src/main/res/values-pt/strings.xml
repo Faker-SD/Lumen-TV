@@ -1900,4 +1900,9 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_group_copies">Agrupar cópias do canal</string>
     <string name="ws_group_copies_sub">RAW, SD, HD, FHD e 4K como um canal; OK pergunta a resolução.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_removed_head">Removidos</string>
+    <string name="game_put_back">Recolocar</string>
+    <string name="game_put_back_done">%1$s voltou</string>
 </resources>

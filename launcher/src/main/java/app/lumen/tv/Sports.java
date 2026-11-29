@@ -727,6 +727,17 @@ final class Sports {
      * Takes a feed off: each of its versions by the channel itself (its address), not by its name
      * (event channels rename through the day, and "PPV 010" and "PPV 011" read the same once numbers go).
      */
+    /** A feed taken off, put back (in this competition's games and in every game). */
+    static void unblock(android.content.Context c, String league, Feed f) {
+        java.util.Set<String> b = blocked(c);
+        for (M3u.Channel ch : f.versions.values()) {
+            b.remove(league + "\t" + ch.url);
+            b.remove("*\t" + ch.url);
+        }
+        Prefs.of(c).edit().putStringSet(BLOCKED, b).apply();
+        blocked = b;
+    }
+
     static void block(android.content.Context c, String league, Feed f) {
         java.util.Set<String> b = blocked(c);
         for (M3u.Channel ch : f.versions.values()) b.add((league == null ? "*" : league) + "\t" + ch.url);
@@ -750,6 +761,34 @@ final class Sports {
     private static final int USUAL_MAX = 12;
 
     static List<Feed> feeds(Game g, List<M3u.Channel> all) {
+        return feeds(g, all, null);
+    }
+
+    /** As {@link #feeds(Game, List)}; {@code removed} (when given) gets the feeds the owner took off, to offer back. */
+    static List<Feed> feeds(Game g, List<M3u.Channel> all, List<Feed> removed) {
+        List<M3u.Channel> gone = new ArrayList<>();
+        List<Feed> out = feedsOf(g, all, gone);
+        if (removed != null && !gone.isEmpty()) {
+            Map<String, Feed> by = new LinkedHashMap<>();
+            for (M3u.Channel c : gone) {
+                String k = feedKey(c);
+                Feed f = by.get(k);
+                if (f == null) {
+                    Countries.Country co = Countries.of(c.name);
+                    if (co == null) co = Countries.of(c.group);
+                    by.put(k, f = new Feed(Countries.label(LivePage.baseName(c.name)), co != null ? co.code : "", 0));
+                }
+                String q = LivePage.qualityOf(c.name);
+                String qk = q.equals("·") ? "" : q;
+                while (f.versions.containsKey(qk)) qk = qk + "·";
+                f.versions.put(qk, c);
+            }
+            removed.addAll(by.values());
+        }
+        return out;
+    }
+
+    private static List<Feed> feedsOf(Game g, List<M3u.Channel> all, List<M3u.Channel> gone) {
         final Map<M3u.Channel, Integer> sc = scores(g, all);
         List<M3u.Channel> found = new ArrayList<>(sc.keySet());
         Collections.sort(found, (x, y) -> sc.get(y) - sc.get(x));
@@ -757,12 +796,15 @@ final class Sports {
         Map<String, Feed> by = new LinkedHashMap<>();
         java.util.Set<String> off = blocked;
         for (M3u.Channel c : found) {
-            if (!off.isEmpty() && (off.contains(g.league + "\t" + c.url) || off.contains("*\t" + c.url))) continue;
+            if (!off.isEmpty() && (off.contains(g.league + "\t" + c.url) || off.contains("*\t" + c.url))) {
+                gone.add(c);
+                continue;
+            }
             String[] w = norm(c.name).split(" ");
             StringBuilder base = new StringBuilder(), q = new StringBuilder();
             for (int i = 0; i < w.length; i++) {
                 if (QUALITY.contains(w[i])) q.append(q.length() > 0 ? " " : "").append(w[i].toUpperCase(Locale.ROOT));
-                else if (!(i == 0 && w.length > 1 && REGIONS.contains(w[i]))) base.append(base.length() > 0 ? " " : "").append(w[i]);
+                else if (!(i == 0 && w.length > 1 && REGIONS.contains(w[i]))) base.append(base.length() > 0 ? " " : "").append(w[i].matches("0+\\d+") ? w[i].replaceFirst("^0+", "") : w[i]);
             }
             Countries.Country k = Countries.of(c.name);
             if (k == null) k = Countries.of(c.group);
@@ -790,6 +832,30 @@ final class Sports {
             });
             f.versions.clear();
             for (Map.Entry<String, M3u.Channel> e : v) f.versions.put(e.getKey(), e.getValue());
+        }
+        // a copy whose country can't be told (a "4K" group, say) joins its channel's feed when there's one
+        // such feed (beIN Sports 02 4K beside its FHD and HD, not apart)
+        Map<String, List<String>> byBase = new LinkedHashMap<>();
+        for (String k : by.keySet()) {
+            String b = k.substring(0, k.lastIndexOf('|'));
+            List<String> l = byBase.get(b);
+            if (l == null) byBase.put(b, l = new ArrayList<>());
+            l.add(k);
+        }
+        for (List<String> ks : byBase.values()) {
+            if (ks.size() < 2) continue;
+            List<String> plain = new ArrayList<>(), named = new ArrayList<>();
+            for (String k : ks) (k.endsWith("|") ? plain : named).add(k);
+            if (named.size() != 1 || plain.isEmpty()) continue;
+            Feed into = by.get(named.get(0));
+            for (String k : plain) {
+                for (Map.Entry<String, M3u.Channel> v : by.get(k).versions.entrySet()) {
+                    String qk = v.getKey();
+                    while (into.versions.containsKey(qk)) qk = qk + "·";
+                    into.versions.put(qk, v.getValue());
+                }
+                by.remove(k);
+            }
         }
         List<Feed> out = new ArrayList<>(by.values());
         // the order the owner moved them to for this competition: those first, in it; the rest after
