@@ -113,13 +113,29 @@ final class LivePage {
                 copyName.put(c, base);
             } else copies.get(rep).add(c);
         }
-        // one copy: as it was (its own name); more: sorted, the best first
-        for (M3u.Channel rep : new ArrayList<>(copies.keySet())) {
+        // one copy: as it was (its own name); more: sorted, the best first, and offered to the player
+        List<M3u.Playlist> lists = M3u.lists(hub);
+        for (int i = 0; i < out.size(); i++) {
+            M3u.Channel rep = out.get(i);
             List<M3u.Channel> l = copies.get(rep);
+            if (l == null) continue;
             if (l.size() < 2) {
                 copies.remove(rep);
                 copyName.remove(rep);
-            } else Collections.sort(l, (a, b) -> qualityRank(qualityOf(a.name)) - qualityRank(qualityOf(b.name)));
+                continue;
+            }
+            Collections.sort(l, (a, b) -> qualityRank(qualityOf(a.name)) - qualityRank(qualityOf(b.name)));
+            // the best copy stands for the channel (OK previews it straight away)
+            M3u.Channel best = l.get(0);
+            if (best != rep) {
+                out.set(i, best);
+                copies.remove(rep);
+                copies.put(best, l);
+                copyName.put(best, copyName.remove(rep));
+            }
+            List<String> labels = new ArrayList<>();
+            for (M3u.Channel c : l) labels.add(qualityOf(c.name));
+            PlayVideo.offerVersions(lists, labels, l);
         }
         return out;
     }
@@ -142,13 +158,8 @@ final class LivePage {
             then.go(x);
             return;
         }
-        String[] names = new String[l.size()];
-        for (int i = 0; i < l.size(); i++) names[i] = qualityOf(l.get(i).name);
-        new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(label(c))
-                .setItems(names, (d, w) -> then.go(l.get(w)))
-                .setNegativeButton(R.string.play_cancel, null)
-                .show();
+        // no question (owner, 2026-11-29): the best copy; the others are in the player's resolution button
+        then.go(l.get(0));
     }
 
     private interface ChannelPick {

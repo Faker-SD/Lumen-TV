@@ -1,7 +1,7 @@
 package app.lumen.tv;
 
 import android.view.Gravity;
-import android.view.TextureView;
+import android.view.SurfaceView;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -21,7 +21,8 @@ final class Peek {
     private final PlayHub hub;
     final LinearLayout view;
     private final FrameLayout box;
-    private final TextureView tex;
+    /** A SurfaceView (not a TextureView): the TV composes it itself, so moving down the list stays smooth while it plays. */
+    private final SurfaceView tex;
     private final View blank;
     private final ProgressBar spin;
     private final TextView name, now, when, next, msg, playing;
@@ -41,7 +42,7 @@ final class Peek {
         box = new FrameLayout(hub);
         box.setClipToOutline(true);
         box.setBackground(PlayHub.pill(0xFF000000, 14));
-        tex = new TextureView(hub);
+        tex = new SurfaceView(hub);
         box.addView(tex, PlayHub.match());
         blank = new View(hub);
         blank.setBackgroundColor(0xFF000000);
@@ -168,7 +169,7 @@ final class Peek {
                             .setTargetBufferBytes(16 << 20).setPrioritizeTimeOverSizeThresholds(false).build())
                     .build();
             pv = p;
-            p.setVideoTextureView(tex);
+            p.setVideoSurfaceView(tex);
             p.setVolume(0f);
             PlayVideo.preview = p;
             p.addListener(new androidx.media3.common.Player.Listener() {

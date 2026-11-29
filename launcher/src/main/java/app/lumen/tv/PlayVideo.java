@@ -635,7 +635,51 @@ public class PlayVideo extends Activity {
     }
 
     private Item item() {
-        return queue.get(at);
+        Item sw = swapped.get(at);
+        return sw != null ? sw : queue.get(at);
+    }
+
+    // ---- a channel's other resolutions (Bein Sport 01 FHD, HD, 4K…), chosen inside the player ------
+
+    /** By each copy's address (as played): the channel's copies, best first, each {label, channel}. */
+    static final Map<String, List<Object[]>> versions = new java.util.concurrent.ConcurrentHashMap<>();
+    /** A copy chosen in place of the list's own, by its place in the list. */
+    private final Map<Integer, Item> swapped = new java.util.HashMap<>();
+    /** A game's channel left with Back: its page previews it again (owner, 2026-11-29). */
+    static volatile String backToPreview;
+
+    /** Offers {@code chans} (labelled) as one channel's resolutions, wherever one of them plays. */
+    static void offerVersions(List<M3u.Playlist> lists, List<String> labels, List<M3u.Channel> chans) {
+        if (chans.size() < 2) return;
+        List<Object[]> l = new ArrayList<>();
+        for (int i = 0; i < chans.size(); i++) l.add(new Object[]{labels.get(i), chans.get(i)});
+        for (M3u.Channel ch : chans) versions.put(M3u.resolve(lists, ch.url), l);
+    }
+
+    private void chooseVersion(final List<Object[]> vs) {
+        List<String[]> rows = new ArrayList<>();
+        int chosen = 0;
+        List<M3u.Playlist> lists = M3u.lists(this);
+        for (int i = 0; i < vs.size(); i++) {
+            M3u.Channel ch = (M3u.Channel) vs.get(i)[1];
+            rows.add(new String[]{(String) vs.get(i)[0], Countries.shown(this, ch.name)});
+            if (M3u.resolve(lists, ch.url).equals(item().url)) chosen = i;
+        }
+        final int was = chosen;
+        panels.pick("res", getString(R.string.live_resolution), rows, chosen, i -> {
+            if (i == was) return;
+            M3u.Channel ch = (M3u.Channel) vs.get(i)[1];
+            swapped.put(at, PlayHub.channelItems(this, java.util.Collections.singletonList(ch)).get(0));
+            if (player != null) player.stop();
+            if (shift != null) {
+                shift.stop();
+                shift = null;
+            }
+            // one connection at a time: the old one let go before the new one's asked
+            main.postDelayed(() -> {
+                if (!isFinishing()) open(true);
+            }, M3u.maxConnections(this) == 1 ? 1_500 : 100);
+        });
     }
 
     /** The current item opened from the start ({@code fresh}: a new item, its tries counted from none). */
@@ -779,6 +823,9 @@ public class PlayVideo extends Activity {
             if (!l.isEmpty() && !langs.contains(l)) langs.add(l);
         }
         if (langs.size() > 1) button(R.drawable.mi_language, () -> chooseLanguage(langs));
+        // the channel in other resolutions: beside Language, to go sharper or lighter
+        final List<Object[]> vs = versions.get(item().url);
+        if (vs != null && vs.size() > 1) button(R.drawable.mi_hd, () -> chooseVersion(vs));
         // small, plain white over the picture: no coloured circle, no band behind them (owner, 2026-11-29)
         for (int i = 0; i < buttons.getChildCount(); i++) {
             final ImageView b = (ImageView) buttons.getChildAt(i);
@@ -1543,6 +1590,8 @@ public class PlayVideo extends Activity {
 
     @Override
     protected void onDestroy() {
+        // a game's channel: its page shows it again in the preview
+        if (options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
         if (shift != null) {

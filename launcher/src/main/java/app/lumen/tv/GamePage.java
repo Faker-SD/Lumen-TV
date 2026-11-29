@@ -158,6 +158,40 @@ final class GamePage {
         col.addView(below, new LinearLayout.LayoutParams(-1, -2));
         otherGames();
         find();
+        // back from full screen: the channel left previews here again, the same game going on
+        final android.view.ViewTreeObserver.OnWindowFocusChangeListener back = has -> {
+            if (has) backFromFull();
+        };
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                v.getViewTreeObserver().addOnWindowFocusChangeListener(back);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                v.getViewTreeObserver().removeOnWindowFocusChangeListener(back);
+            }
+        });
+    }
+
+    private void backFromFull() {
+        final String u = PlayVideo.backToPreview;
+        if (u == null || previewOrder.isEmpty() && shownFeeds == null) return;
+        PlayVideo.backToPreview = null;
+        List<M3u.Playlist> lists = M3u.lists(hub);
+        List<M3u.Channel> order = new ArrayList<>(previewOrder);
+        if (order.isEmpty()) for (Sports.Feed f : shownFeeds) order.addAll(f.versions.values());
+        for (final M3u.Channel ch : order) {
+            if (!M3u.resolve(lists, ch.url).equals(u)) continue;
+            final List<M3u.Channel> o = order;
+            stopPreview();
+            // the full screen's connection let go first, on an account that allows one
+            root.postDelayed(() -> {
+                if (root.isAttachedToWindow() && previewing == null) preview(ch, o);
+            }, M3u.maxConnections(hub) == 1 ? 2_500 : 300);
+            return;
+        }
     }
 
     View view() {
@@ -674,6 +708,12 @@ final class GamePage {
         chips.addView(watch);
         // each quality under the name (owner, 2026-11-29): OK previews that one, OK again on it: full screen
         feedOf.put(best, f.versions.values());
+        // the player's resolution button: this feed's versions
+        {
+            List<String> labels = new ArrayList<>();
+            for (String k : f.versions.keySet()) labels.add(k.replace("·", "").isEmpty() ? "·" : k.replace("·", ""));
+            PlayVideo.offerVersions(M3u.lists(hub), labels, new ArrayList<>(f.versions.values()));
+        }
         cardOf.put(best, c);
         if (f.versions.size() > 1) {
             LinearLayout quals = new LinearLayout(hub);
