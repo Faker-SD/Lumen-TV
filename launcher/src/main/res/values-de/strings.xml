@@ -1610,4 +1610,23 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_reading_guide">Programm wird gelesen…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ct_title">Sender testen</string>
+    <string name="ct_sub">Findet heraus, was dein Server annimmt</string>
+    <string name="ct_going">Test läuft… bis zu einer Minute. Andere Apps vorher schließen.</string>
+    <string name="ct_no_xtream">Kein Xtream-Konto zum Testen.</string>
+    <string name="ct_account">Konto: %1$s · Verbindungen: %2$s von %3$s · Formate: %4$s</string>
+    <string name="ct_account_unknown">Der Server gab keine Kontodaten.</string>
+    <string name="ct_all_in_use">Alle Verbindungen belegt (%1$s von %2$s). Andere App schließen, eine Minute warten.</string>
+    <string name="ct_no_channels">Keine Sender geladen.</string>
+    <string name="ct_trying">"%1$s" wird auf jede Art angefragt:</string>
+    <string name="ct_ok">geht</string>
+    <string name="ct_empty">Antwort ohne Video</string>
+    <string name="ct_not_video">Antwort ist kein Video</string>
+    <string name="ct_refused">abgewiesen (%1$d)</string>
+    <string name="ct_failed">keine Verbindung</string>
+    <string name="ct_silent">keine Antwort</string>
+    <string name="ct_won">Gefunden: %1$s als %2$s. Lumen fragt jetzt so an.</string>
+    <string name="ct_none">Nichts ging. Schick diesen Bildschirm: die Codes zeigen, was der Server will.</string>
 </resources>

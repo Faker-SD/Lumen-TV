@@ -287,7 +287,7 @@ final class M3u {
         return url;
     }
 
-    private static JSONObject xtreamJson(Playlist p, String action) throws IOException {
+    static JSONObject xtreamJson(Playlist p, String action) throws IOException {
         try {
             return new JSONObject(PlayNet.text(xtreamApi(p, action), 64 << 20));
         } catch (JSONException e) {

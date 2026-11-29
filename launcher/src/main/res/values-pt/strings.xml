@@ -1610,4 +1610,23 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_reading_guide">lendo o guia para achar mais…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ct_title">Testar canais</string>
+    <string name="ct_sub">Descobre o que o servidor aceita e usa</string>
+    <string name="ct_going">Testando… leva até um minuto. Feche antes outros apps assistindo.</string>
+    <string name="ct_no_xtream">Não há conta Xtream para testar.</string>
+    <string name="ct_account">Conta: %1$s · conexões em uso: %2$s de %3$s · formatos: %4$s</string>
+    <string name="ct_account_unknown">O servidor não deu os dados da conta.</string>
+    <string name="ct_all_in_use">Todas as conexões estão em uso agora (%1$s de %2$s). Feche o outro app, espere um minuto e teste de novo.</string>
+    <string name="ct_no_channels">A conta não tem canais carregados.</string>
+    <string name="ct_trying">Pedindo "%1$s" de cada jeito:</string>
+    <string name="ct_ok">funciona</string>
+    <string name="ct_empty">respondeu, sem vídeo</string>
+    <string name="ct_not_video">respondeu algo que não é vídeo</string>
+    <string name="ct_refused">recusado (%1$d)</string>
+    <string name="ct_failed">sem conexão</string>
+    <string name="ct_silent">não respondeu</string>
+    <string name="ct_won">Achado: %1$s como %2$s. O Lumen pede todos os canais assim.</string>
+    <string name="ct_none">Nenhum jeito funcionou. Mande esta tela: os códigos dizem o que o servidor quer.</string>
 </resources>

@@ -1610,4 +1610,23 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_reading_guide">reading the guide for more…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ct_title">Test channels</string>
+    <string name="ct_sub">Finds what your server accepts, and uses it</string>
+    <string name="ct_going">Testing… this takes up to a minute. Close other apps watching first.</string>
+    <string name="ct_no_xtream">There is no Xtream account here to test.</string>
+    <string name="ct_account">Account: %1$s · connections in use: %2$s of %3$s · formats: %4$s</string>
+    <string name="ct_account_unknown">The server did not describe the account.</string>
+    <string name="ct_all_in_use">All your connections are in use right now (%1$s of %2$s). Close the other app or device, wait a minute, and test again.</string>
+    <string name="ct_no_channels">The account has no live channels loaded.</string>
+    <string name="ct_trying">Asking for "%1$s" each way:</string>
+    <string name="ct_ok">works</string>
+    <string name="ct_empty">answered, no video</string>
+    <string name="ct_not_video">answered, not video</string>
+    <string name="ct_refused">refused (%1$d)</string>
+    <string name="ct_failed">no connection</string>
+    <string name="ct_silent">no answer</string>
+    <string name="ct_won">Found: %1$s as %2$s. Lumen now asks for every channel this way.</string>
+    <string name="ct_none">No way worked. Send me this screen: the codes above say what the server wants.</string>
 </resources>

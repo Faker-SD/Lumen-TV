@@ -897,6 +897,19 @@ final class SettingsPanel {
                     }
                 }, "guides").start();
             });
+            // what the server accepts: the account's answer, then one channel asked each way
+            add(act.getString(R.string.ct_title), act.getString(R.string.ct_sub), "ctest", () -> {
+                host.hud(R.drawable.ic_info, act.getString(R.string.ct_going));
+                final android.content.Context app = act.getApplicationContext();
+                new SafeThread(() -> {
+                    final String out = ChannelTest.run(app);
+                    act.runOnUiThread(() -> {
+                        if (act.isFinishing()) return;
+                        new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                                .setTitle(R.string.ct_title).setMessage(out).setPositiveButton(android.R.string.ok, null).show();
+                    });
+                }, "channel test").start();
+            });
             boolean sound = Prefs.of(act).getBoolean(GamePage.SOUND, false);
             add(act.getString(R.string.set_preview_sound), act.getString(sound ? R.string.on : R.string.set_muted), GamePage.SOUND, () -> {
                 Prefs.of(act).edit().putBoolean(GamePage.SOUND, !sound).apply();
@@ -929,6 +942,19 @@ final class SettingsPanel {
             add(act.getString(R.string.set_sports_order), act.getString(R.string.sports_order_reset), "sorder", () -> {
                 sp.edit().remove("sports_order").apply();
                 host.hud(R.drawable.ic_check, act.getString(R.string.sports_order_reset));
+            });
+            // what the server accepts: the account's answer, then one channel asked each way
+            add(act.getString(R.string.ct_title), act.getString(R.string.ct_sub), "ctest", () -> {
+                host.hud(R.drawable.ic_info, act.getString(R.string.ct_going));
+                final android.content.Context app = act.getApplicationContext();
+                new SafeThread(() -> {
+                    final String out = ChannelTest.run(app);
+                    act.runOnUiThread(() -> {
+                        if (act.isFinishing()) return;
+                        new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                                .setTitle(R.string.ct_title).setMessage(out).setPositiveButton(android.R.string.ok, null).show();
+                    });
+                }, "channel test").start();
             });
             boolean sound = Prefs.of(act).getBoolean(GamePage.SOUND, false);
             add(act.getString(R.string.set_preview_sound), act.getString(sound ? R.string.on : R.string.set_muted), GamePage.SOUND, () -> {
