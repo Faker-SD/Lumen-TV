@@ -636,7 +636,7 @@ final class Sports {
             // where this competition is usually shown in the US, Mexico and Spain (Usual): worth a
             // try, only on channels of those countries and only when nothing above found it
             if (s == 0 && usual != null && Usual.ours(c) && !Usual.offTopic(full)) {
-                for (String u : usual) if (words(full, u)) {
+                for (String u : usual) if (Usual.own(c.name, u)) {
                     usualHits++;
                     if (usualHits <= USUAL_MAX) s = 2;
                     break;

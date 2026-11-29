@@ -44,6 +44,25 @@ final class Usual {
         put("NHL", "espn", "abc", "tnt", "tbs", "nhl network", "trutv", "sportsnet");
     }
 
+    /** Words a network's own channel may add to its name ("ESPN 2", "FOX Sports 1 MX", "TUDN USA"). */
+    private static final java.util.Set<String> TAIL = new java.util.HashSet<>(java.util.Arrays.asList(
+            "mx", "us", "usa", "es", "esp", "mexico", "espana", "spain", "east", "west", "este", "oeste", "plus", "premium", "sports", "sport", "deportes",
+            "network", "channel", "tv", "en", "vivo", "live", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "hd", "fhd", "uhd", "4k"));
+
+    /**
+     * The network's own channel, not one of its numbered event feeds: "VIX" or "ViX 2", never
+     * "VIX: Costa Rica vs Brasil" (a row of those, none this game, owner 2026-11-28).
+     */
+    static boolean own(String channelName, String network) {
+        String k = Guide.key(channelName), n = Guide.key(network);
+        if (n.isEmpty() || !(k.equals(n) || k.startsWith(n + " "))) return false;
+        for (String w : k.substring(n.length()).trim().split(" ")) {
+            if (w.isEmpty()) continue;
+            if (!TAIL.contains(w)) return false;
+        }
+        return true;
+    }
+
     /** A channel of a network that isn't its sport side ("FOX News", "CBS 2 Local", "NBC Kids"). */
     static boolean offTopic(String name) {
         for (String w : new String[]{"news", "noticias", "business", "kids", "movies", "cine", "life", "local", "weather", "music", "comedy", "drama", "novelas"}) {
