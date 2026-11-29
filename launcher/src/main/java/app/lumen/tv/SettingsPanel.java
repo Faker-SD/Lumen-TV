@@ -414,8 +414,8 @@ final class SettingsPanel {
                 final int[] bufs = {1500, 3000, 5000, 10000};
                 w.choices(PlayVideo.BUFFER_MS, act.getString(R.string.ws_buffer), act.getString(R.string.ws_buffer_sub), new String[]{act.getString(R.string.pc_normal), "3 s", "5 s", "10 s"},
                         indexOf(bufs, sp.getInt(PlayVideo.BUFFER_MS, 1500)), i -> sp.edit().putInt(PlayVideo.BUFFER_MS, bufs[i]).apply());
-                w.choices(PlayVideo.UPDOWN, act.getString(R.string.set_updown), null, new String[]{act.getString(R.string.set_updown_info), act.getString(R.string.set_updown_zap)},
-                        sp.getBoolean(PlayVideo.UPDOWN, false) ? 1 : 0, i -> sp.edit().putBoolean(PlayVideo.UPDOWN, i == 1).apply());
+                w.toggle(PlayVideo.SHIFT, act.getString(R.string.ws_shift), act.getString(R.string.ws_shift_sub), sp.getBoolean(PlayVideo.SHIFT, true),
+                        on -> sp.edit().putBoolean(PlayVideo.SHIFT, on).apply());
                 hideControlsRow(w, sp);
                 w.section(act.getString(R.string.ws_sound));
                 w.toggle(GamePage.SOUND, act.getString(R.string.set_preview_sound), act.getString(R.string.ws_preview_sound_sub), sp.getBoolean(GamePage.SOUND, false),

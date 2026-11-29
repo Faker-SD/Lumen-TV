@@ -1905,4 +1905,10 @@
     <string name="game_removed_head">Entfernt</string>
     <string name="game_put_back">Zurückholen</string>
     <string name="game_put_back_done">%1$s ist zurück</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_now_pill">LIVE</string>
+    <string name="live_shift_starting">Sender wird gespeichert: gleich geht Zurückspulen</string>
+    <string name="ws_shift">Live pausieren und zurückspulen</string>
+    <string name="ws_shift_sub">Der Sender wird auf dem TV gespeichert (etwa fünf Minuten), eine Verbindung.</string>
 </resources>

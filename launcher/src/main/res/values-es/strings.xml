@@ -1905,4 +1905,10 @@
     <string name="game_removed_head">Quitados</string>
     <string name="game_put_back">Volver a poner</string>
     <string name="game_put_back_done">%1$s volvió</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_now_pill">EN VIVO</string>
+    <string name="live_shift_starting">Guardando el canal en el TV: en unos segundos ya puedes retroceder</string>
+    <string name="ws_shift">Pausar y retroceder canales en vivo</string>
+    <string name="ws_shift_sub">El canal se guarda en el TV mientras lo ves (unos cinco minutos), con una sola conexión a tu servidor. Izquierda y derecha: 5 s atrás o adelante.</string>
 </resources>

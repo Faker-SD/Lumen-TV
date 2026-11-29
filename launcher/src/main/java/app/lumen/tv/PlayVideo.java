@@ -242,7 +242,7 @@ public class PlayVideo extends Activity {
                     seek.setSecondaryProgress((int) (Math.min(dur, player.getBufferedPosition()) * 1000 / dur));
                     clock.setText(time(pos) + " / " + time(dur));
                 }
-            }
+            } else if (player != null) paintLive();
             main.postDelayed(this, 500);
         }
     };
@@ -645,7 +645,7 @@ public class PlayVideo extends Activity {
         started = false;
         status.setText(R.string.play_loading);
         try {
-            player.setMediaSource(source(this, it));
+            player.setMediaSource(it.live && shiftOn(it) ? shiftSource(it) : source(this, it));
             player.prepare();
             player.setPlayWhenReady(true);
         } catch (RuntimeException e) {
@@ -655,6 +655,143 @@ public class PlayVideo extends Activity {
         }
         openedAt = movedAt = SystemClock.uptimeMillis();
         lastPos = -1;
+    }
+
+    // ---- live: stop, back, ahead, live again (as Vesper's) -------------------------------------
+
+    /** Settings → Live TV → Playback: a live channel kept on the TV as it plays, so it can stop and go back. */
+    static final String SHIFT = "live_shift";
+    /** The channel as kept on the TV; the offset the player reads from now; Left / Right pressed, not yet done. */
+    private LiveShift shift;
+    private long shiftFrom, pendingShift;
+    private TextView livePill;
+
+    private boolean shiftOn(Item it) {
+        if (!Prefs.of(this).getBoolean(SHIFT, true)) return false;
+        // an HLS address (one of the ways tried) keeps its own window; a plain stream is kept here
+        return !liveUrl(this, it.url).toLowerCase(Locale.ROOT).contains("m3u8");
+    }
+
+    private androidx.media3.exoplayer.source.MediaSource shiftSource(Item it) {
+        if (shift != null) shift.stop();
+        java.util.Map<String, String> h = new java.util.HashMap<>(it.headers);
+        h.put("User-Agent", liveAgent(this));
+        shift = new LiveShift(this, liveUrl(this, it.url), h);
+        return shiftAt(0);
+    }
+
+    private androidx.media3.exoplayer.source.MediaSource shiftAt(long o) {
+        shiftFrom = o;
+        return new androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(shift.from(o))
+                .createMediaSource(new MediaItem.Builder().setUri(Uri.parse("lumen-shift://live")).build());
+    }
+
+    /** How far behind live the picture is, in ms (0 with nothing kept). */
+    private long lagMs() {
+        if (shift == null || player == null) return 0;
+        long anchor = shift.timeOf(shiftFrom);
+        return Math.max(0, SystemClock.elapsedRealtime() - anchor - player.getCurrentPosition());
+    }
+
+    private boolean atLive() {
+        return lagMs() < 6_000;
+    }
+
+    /** Left / Right: back or ahead, 5 s a press; a few presses in a row go as one. */
+    private void shiftBy(long ms) {
+        if (shift == null) {
+            // a preview's player carried on here: from now on kept on the TV, so it can go back
+            if (!Prefs.of(this).getBoolean(SHIFT, true) || failed) return;
+            Toast.makeText(this, R.string.live_shift_starting, Toast.LENGTH_SHORT).show();
+            player.stop();
+            main.postDelayed(() -> {
+                if (!isFinishing()) open(false);
+            }, M3u.maxConnections(this) == 1 ? 2_500 : 300);
+            return;
+        }
+        pendingShift += ms;
+        main.removeCallbacks(applyShift);
+        main.postDelayed(applyShift, 450);
+        showBar(true);
+        paintLive();
+    }
+
+    private final Runnable applyShift = () -> {
+        if (shift == null || player == null) return;
+        long now = SystemClock.elapsedRealtime();
+        long target = shift.timeOf(shiftFrom) + player.getCurrentPosition() + pendingShift;
+        pendingShift = 0;
+        if (target >= now - 3_000) goLive();
+        else reopenAt(shift.offsetAt(target));
+    };
+
+    /** Live again: the newest the TV has. */
+    private void goLive() {
+        if (shift == null) {
+            open(false);
+            return;
+        }
+        reopenAt(shift.liveOffset());
+    }
+
+    private void reopenAt(long o) {
+        try {
+            player.setMediaSource(shiftAt(o));
+            player.prepare();
+            player.setPlayWhenReady(true);
+        } catch (RuntimeException e) {
+            Trouble.caught("live shift", e);
+        }
+        openedAt = movedAt = SystemClock.uptimeMillis();
+        lastPos = -1;
+        paintPlay();
+    }
+
+    private void togglePause() {
+        if (player == null) return;
+        player.setPlayWhenReady(!player.getPlayWhenReady());
+        paintPlay();
+        showBar(true);
+        paintLive();
+    }
+
+    /** A live channel's buttons: Pause, back 5 s, ahead 5 s, and LIVE (red when live, grey and pressable when behind). */
+    private void buildLiveButtons() {
+        buttons.removeAllViews();
+        button(R.drawable.mi_pause, this::togglePause);
+        playIcon = (ImageView) buttons.getChildAt(0);
+        paintPlay();
+        button(R.drawable.mi_replay_5, () -> shiftBy(-5_000));
+        button(R.drawable.mi_forward_5, () -> shiftBy(5_000));
+        livePill = Ui.text(this, 13, Ui.bold, 0xFFFFFFFF);
+        livePill.setGravity(Gravity.CENTER);
+        livePill.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+        livePill.setFocusable(ctlOpen);
+        livePill.setClickable(true);
+        livePill.setOnClickListener(v -> {
+            pendingShift = 0;
+            goLive();
+        });
+        livePill.setOnFocusChangeListener((v, has) -> paintLive());
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        l.leftMargin = Ui.dp(6);
+        buttons.addView(livePill, l);
+        paintLive();
+    }
+
+    private void paintLive() {
+        if (livePill == null || !item().live) return;
+        long lag = lagMs() - pendingShift;
+        boolean live = shift == null || lag < 6_000 && pendingShift == 0;
+        boolean has = livePill.hasFocus();
+        livePill.setText(live ? "●  " + getString(R.string.live_now_pill) : getString(R.string.live_now_pill));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(Ui.dpf(20));
+        g.setColor(has ? 0xFFFFFFFF : live ? 0xFFE53935 : 0x40FFFFFF);
+        livePill.setBackground(g);
+        livePill.setTextColor(has ? 0xFF111111 : 0xFFFFFFFF);
+        // how far behind, beside the buttons
+        clock.setText(live ? "" : "−" + time(Math.max(0, lag)));
     }
 
     /** What ExoPlayer reads {@code it} from: its headers, and its kind when the address tells. Also the game page's preview. */
@@ -802,8 +939,10 @@ public class PlayVideo extends Activity {
         }
         logo.setVisibility(it.logo.isEmpty() ? View.GONE : View.VISIBLE);
         art.into(logo, it.logo, Ui.dp(96));
-        controls.setVisibility(it.live ? View.GONE : View.VISIBLE);
-        if (!it.live) buildButtons();
+        controls.setVisibility(View.VISIBLE);
+        seek.setVisibility(it.live ? View.GONE : View.VISIBLE);
+        if (it.live) buildLiveButtons();
+        else buildButtons();
         showBar(true);
     }
 
@@ -1254,7 +1393,7 @@ public class PlayVideo extends Activity {
             return super.onKeyDown(code, e);
         }
         // the controls in focus: the arrows move between them, Back puts them away
-        if (!live && controlsFocused()) {
+        if (controlsFocused()) {
             if (code == KeyEvent.KEYCODE_BACK) {
                 hideControls();
                 return true;
@@ -1266,8 +1405,8 @@ public class PlayVideo extends Activity {
             }
             return super.onKeyDown(code, e);
         }
-        if (!live && player != null && !failed && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_DPAD_DOWN)) {
-            // a film: OK (or Down) brings the controls, Play in focus
+        if (player != null && !failed && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || !live && code == KeyEvent.KEYCODE_DPAD_DOWN)) {
+            // OK (a film: Down too) brings the controls, Play in focus
             showBar(true);
             openControls();
             return true;
@@ -1282,18 +1421,17 @@ public class PlayVideo extends Activity {
                     player.setPlayWhenReady(!player.getPlayWhenReady());
                     showBar(player.getPlayWhenReady());
                 } else {
-                    showBar(true);
+                    togglePause();
                 }
                 return true;
             case KeyEvent.KEYCODE_MENU:
                 openElsewhere();
                 return true;
-            // Up and Down only show what's on; the remote's own channel keys change channel
+            // Up and Down only show what's on (no more changing channel with them: owner, 2026-11-29);
+            // the remote's own channel keys change channel
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                // a game's options: the next or the one before, among the ways to watch it only
-                if ((options || Prefs.of(this).getBoolean(UPDOWN, false)) && live && queue.size() > 1) step(code == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
-                else showBar(true);
+                showBar(true);
                 return true;
             case KeyEvent.KEYCODE_CHANNEL_UP:
             case KeyEvent.KEYCODE_PAGE_UP:
@@ -1313,6 +1451,11 @@ public class PlayVideo extends Activity {
                     boolean back = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_MEDIA_REWIND;
                     long to = player.getCurrentPosition() + (back ? -SKIP_MS : SKIP_MS);
                     player.seekTo(Math.max(0, to));
+                } else if (live && player != null && !failed) {
+                    // a live channel: 5 s back or ahead (kept on the TV), as Vesper's
+                    boolean back = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_MEDIA_REWIND;
+                    shiftBy(back ? -5_000 : 5_000);
+                    return true;
                 }
                 showBar(true);
                 return true;
@@ -1343,6 +1486,10 @@ public class PlayVideo extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
+        if (shift != null) {
+            shift.stop();
+            shift = null;
+        }
         if (player != null) {
             player.release();
             player = null;

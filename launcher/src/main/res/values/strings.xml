@@ -1905,4 +1905,10 @@
     <string name="game_removed_head">Removed</string>
     <string name="game_put_back">Put back</string>
     <string name="game_put_back_done">%1$s is back</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_now_pill">LIVE</string>
+    <string name="live_shift_starting">Keeping the channel on the TV: a few seconds, and it can go back</string>
+    <string name="ws_shift">Pause and rewind live channels</string>
+    <string name="ws_shift_sub">The channel is kept on the TV as it plays (about five minutes), with one connection to your server. Left and Right: 5 s back or ahead.</string>
 </resources>

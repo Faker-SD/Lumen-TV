@@ -39,6 +39,10 @@ final class GamePage {
     static final String AUTO = "game_auto_preview";
     static final String SOUND = "live_preview_sound";
     private final LinearLayout list;
+    private android.widget.HorizontalScrollView langScroll;
+    private LinearLayout langRow;
+    /** Settings: the language chosen last ("" every language). */
+    static final String FEED_LANG = "feed_lang";
     private LinearLayout removedBox;
     private LinearLayout others;
     private final TextView note;
@@ -117,6 +121,14 @@ final class GamePage {
         note = Ui.text(hub, 12, Ui.regular, PlayHub.FAINT);
         note.setText(R.string.home_finding_channel);
         left.addView(note, PlayHub.lp(-1, -2, 4, 0, 0, 10));
+        // the languages the sources come in (owner, 2026-11-29): English, Español… one tap shows only those
+        langScroll = new android.widget.HorizontalScrollView(hub);
+        langScroll.setHorizontalScrollBarEnabled(false);
+        langRow = new LinearLayout(hub);
+        langRow.setGravity(Gravity.CENTER_VERTICAL);
+        langScroll.addView(langRow);
+        langScroll.setVisibility(View.GONE);
+        left.addView(langScroll, PlayHub.lp(-1, -2, 0, 0, 0, 10));
         list = new LinearLayout(hub);
         list.setOrientation(LinearLayout.VERTICAL);
         left.addView(list, new LinearLayout.LayoutParams(-1, -2));
@@ -387,6 +399,72 @@ final class GamePage {
         });
     }
 
+    /** A feed's language, as its country and its name say: US and UK English, MX, LAT and ES Spanish… */
+    static String language(Sports.Feed f) {
+        String n = " " + Sports.norm(f.name) + " ";
+        // Spanish channels of US networks, and names that say so
+        for (String w : new String[]{" deportes ", " tudn ", " univision ", " unimas ", " telemundo ", " galavision ", " vix ", " espanol ", " spanish ", " latino ", " latam ", " lat ", " esp "})
+            if (n.contains(w)) return "es";
+        if (n.contains(" english ") || n.contains(" eng ")) return "en";
+        if (n.contains(" portugues ") || n.contains(" brasil ")) return "pt";
+        if (n.contains(" arabic ") || n.contains(" arab ")) return "ar";
+        if (n.contains(" french ") || n.contains(" francais ")) return "fr";
+        switch (f.country) {
+            case "US": case "GB": case "UK": case "CA": case "AU": case "IE": case "NZ": case "ZA": return "en";
+            case "MX": case "ES": case "AR": case "CO": case "CL": case "PE": case "VE": case "EC": case "UY": case "PY": case "BO":
+            case "CR": case "GT": case "HN": case "SV": case "NI": case "PA": case "DO": case "PR": case "CU": case "LAT": return "es";
+            case "BR": case "PT": return "pt";
+            case "FR": case "BE": return "fr";
+            case "DE": case "AT": case "CH": return "de";
+            case "IT": return "it";
+            case "NL": return "nl";
+            case "TR": return "tr";
+            case "PL": return "pl";
+            case "SA": case "AE": case "QA": case "EG": case "MA": case "DZ": case "TN": case "KW": case "JO": case "LB": return "ar";
+            default: return "";
+        }
+    }
+
+    /** The feeds in the language chosen (all when none is, or none come in it); the chips above, drawn for the ones there. */
+    private List<Sports.Feed> byLanguage(final List<Sports.Feed> all) {
+        java.util.LinkedHashMap<String, Integer> langs = new java.util.LinkedHashMap<>();
+        for (Sports.Feed f : all) {
+            String l = language(f);
+            if (!l.isEmpty()) langs.put(l, langs.containsKey(l) ? langs.get(l) + 1 : 1);
+        }
+        String want = Prefs.of(hub).getString(FEED_LANG, "");
+        if (!langs.containsKey(want)) want = "";
+        langRow.removeAllViews();
+        langScroll.setVisibility(langs.size() > 1 ? View.VISIBLE : View.GONE);
+        if (langs.size() > 1) {
+            addLang("", hub.getString(R.string.ps_all) + "  " + all.size(), want.isEmpty(), all);
+            for (java.util.Map.Entry<String, Integer> e : langs.entrySet()) {
+                String name = PlayerSubs.name(hub, e.getKey());
+                addLang(e.getKey(), name + "  " + e.getValue(), e.getKey().equals(want), all);
+            }
+        }
+        if (want.isEmpty()) return all;
+        List<Sports.Feed> out = new ArrayList<>();
+        for (Sports.Feed f : all) if (language(f).equals(want)) out.add(f);
+        return out.isEmpty() ? all : out;
+    }
+
+    private void addLang(final String code, String label, boolean on, final List<Sports.Feed> all) {
+        final TextView b = hub.button(label, on, () -> {
+            Prefs.of(hub).edit().putString(FEED_LANG, code).apply();
+            shownFeeds = null;
+            show(all, false);
+            // focus stays on the language chosen
+            View again = langRow.findViewWithTag("lang:" + code);
+            if (again != null) again.requestFocus();
+        });
+        b.setTag("lang:" + code);
+        b.setTextSize(11);
+        b.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
+        ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(8);
+        langRow.addView(b);
+    }
+
     /** The feeds taken off, under the others: each with Preview, Watch and Put back. */
     private void showRemoved(List<Sports.Feed> gone) {
         removedBox.removeAllViews();
@@ -463,12 +541,14 @@ final class GamePage {
             note.setText(nets.isEmpty() ? hub.getString(R.string.home_no_channel_no_net) : hub.getString(R.string.home_no_channel_for_game, nets));
             return;
         }
-        note.setText(hub.getString(R.string.game_n_feeds, feeds.size()));
-        if (!first && list.getChildCount() == feeds.size() && shownFeeds != null && same(shownFeeds, feeds)) return;
+        if (!first && shownFeeds != null && same(shownFeeds, feeds)) return;
         // a card being moved: the list stays as it is under it (the new order shows next time)
         if (!first && moving != null) return;
         shownFeeds = feeds;
-        boolean had = list.hasFocus();
+        final List<Sports.Feed> all = feeds;
+        feeds = byLanguage(all);
+        note.setText(hub.getString(R.string.game_n_feeds, feeds.size()));
+        boolean had = list.hasFocus() || langRow.hasFocus();
         list.removeAllViews();
         looks.clear();
         feedOf.clear();

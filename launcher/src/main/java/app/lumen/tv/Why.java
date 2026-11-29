@@ -18,6 +18,9 @@ final class Why {
     static int code(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
             if (t instanceof HttpDataSource.InvalidResponseCodeException) return ((HttpDataSource.InvalidResponseCodeException) t).responseCode;
+            // a live channel kept on the TV (LiveShift): the server's answer to its one connection
+            if (t instanceof LiveShift.Refused) return ((LiveShift.Refused) t).code;
+            if (t instanceof PlayNet.Failed && ((PlayNet.Failed) t).code > 0) return ((PlayNet.Failed) t).code;
             if (t.getCause() == t) break;
         }
         return 0;
