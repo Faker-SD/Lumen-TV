@@ -864,12 +864,12 @@ final class PlayHub extends android.content.ContextWrapper {
         screenBack = new ImageView(this);
         screenBack.setScaleType(ImageView.ScaleType.CENTER_CROP);
         layer.addView(screenBack, match());
-        View down = new View(this);
-        down.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0x00050506, 0x66050506, 0xFF050506}));
-        layer.addView(down, match());
-        View side = new View(this);
-        side.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xB3050506, 0x4D050506, 0x00050506}));
-        layer.addView(side, match());
+        // the two fades in one view, drawn once (fewer full-screen layers: lighter on a TV)
+        View shade = new View(this);
+        shade.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0x00050506, 0x66050506, 0xFF050506}),
+                new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xB3050506, 0x4D050506, 0x00050506})}));
+        layer.addView(shade, match());
         page.addView(layer, new FrameLayout.LayoutParams(-1, 0, Gravity.TOP));
         page.addView(sv, match());
         final LinearLayout c = col;
@@ -1559,8 +1559,11 @@ final class PlayHub extends android.content.ContextWrapper {
         card.setOnFocusChangeListener((v, has) -> {
             // no frame (owner, 2026-11-28): the poster in focus grows and comes forward
             name.setTextColor(INK);
-            v.setTranslationZ(has ? Ui.dpf(8) : 0f);
-            v.animate().scaleX(has ? 1.11f : 1f).scaleY(has ? 1.11f : 1f).setDuration(140).start();
+            // no shadow (a TV's graphics chip drew one per move, and the rows lagged): only the scale
+            // in front of its neighbours, without a shadow to draw (no outline: Z orders, nothing more)
+            v.setOutlineProvider(null);
+            v.setTranslationZ(has ? 1f : 0f);
+            v.animate().scaleX(has ? 1.09f : 1f).scaleY(has ? 1.09f : 1f).setDuration(120).withLayer().start();
         });
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
         l.rightMargin = Ui.dp(6);
