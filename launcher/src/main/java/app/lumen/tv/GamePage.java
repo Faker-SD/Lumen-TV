@@ -251,9 +251,10 @@ final class GamePage {
             }
             java.util.Collections.sort(over, (p, q) -> Long.compare(q.startMs, p.startMs));
             java.util.Collections.sort(soon, (p, q) -> Long.compare(p.startMs, q.startMs));
-            on.addAll(over);
+            // live first, then the round's games still to come, then those over (owner, 2026-11-29)
             on.addAll(soon);
-            while (on.size() > 10) on.remove(on.size() - 1);
+            on.addAll(over);
+            while (on.size() > 12) on.remove(on.size() - 1);
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
                 if (on.isEmpty()) {
