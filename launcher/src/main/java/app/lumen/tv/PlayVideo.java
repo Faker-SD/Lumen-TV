@@ -621,8 +621,15 @@ public class PlayVideo extends Activity {
                         resumed = true;
                         player.seekTo(watching.pos);
                     }
+                    // a film's first time playing: its buttons up with Play in focus, so an arrow
+                    // moves between them and doesn't jump the film (owner, 2026-11-29)
+                    if (!started && !item().live && !ctlOpen && buttons != null && buttons.getChildCount() > 0) {
+                        showBar(false);
+                        openControls();
+                    }
                     started = true;
-                    hideCover();
+                    if (item().live) hideCover();
+                    else main.postDelayed(PlayVideo.this::hideCover, 1500);
                     if (item().live) wayWorked(PlayVideo.this);
                     status.setText("");
                     main.removeCallbacks(hideBar);
@@ -666,6 +673,17 @@ public class PlayVideo extends Activity {
                     return;
                 }
                 retry(e.getErrorCodeName());
+            }
+
+            @Override
+            public void onTracksChanged(androidx.media3.common.Tracks t) {
+                subTrackBack();
+            }
+
+            @Override
+            public void onRenderedFirstFrame() {
+                // the picture's here: the film's cover goes (not on its sound alone)
+                hideCover();
             }
 
             @Override
@@ -751,7 +769,12 @@ public class PlayVideo extends Activity {
         started = false;
         status.setText(R.string.play_loading);
         try {
-            player.setMediaSource(it.live && shiftOn(it) ? shiftSource(it) : source(this, it));
+            // Continue watching: opened where it was left, not from the start and moved there once
+            // playing (the sound ran on a frozen picture till the jump caught up: owner, 2026-11-29)
+            if (!it.live && !resumed && watching != null && watching.pos > Progress.MIN_MS) {
+                resumed = true;
+                player.setMediaSource(source(this, it), watching.pos);
+            } else player.setMediaSource(it.live && shiftOn(it) ? shiftSource(it) : source(this, it));
             player.prepare();
             player.setPlayWhenReady(true);
         } catch (RuntimeException e) {
@@ -1071,7 +1094,9 @@ public class PlayVideo extends Activity {
     private void showItem(Item it) {
         // a film or episode fills the screen from the start (owner, 2026-11-28); a channel shows whole
         if (aspect < 0) {
-            aspect = it.live ? 0 : 1;
+            // a film as it was made, all of it on the screen, black bars if its shape asks (owner,
+            // 2026-11-29: not zoomed to fill); the Aspect button still changes it
+            aspect = 0;
             fitPicture();
         }
         kicker.setText(it.live ? (queue.size() > 1 ? (at + 1) + "  ·  " : "") + it.kicker : "");
@@ -1319,8 +1344,88 @@ public class PlayVideo extends Activity {
         finish();
     }
 
+    // ---- the subtitle a film was left with, kept for it (Continue watching, owner 2026-11-29) ----
+
+    private static final String FILM_SUB = "film_sub:";
+    /** The saved choice is put back once a film opens: the stream's own (once its tracks are known), an add-on's (once they've come). */
+    private boolean subTrackBack, subExtBack;
+
+    private String savedSub() {
+        if (watching == null || watching.metaId == null || item().live) return null;
+        return Prefs.of(this).getString(FILM_SUB + watching.metaId, null);
+    }
+
+    private void saveSub(String v) {
+        if (watching == null || watching.metaId == null || item().live) return;
+        Prefs.of(this).edit().putString(FILM_SUB + watching.metaId, v).apply();
+    }
+
+    /** The stream's tracks known: its own subtitle chosen before put back ("off", or by its language and name). */
+    private void subTrackBack() {
+        if (subTrackBack || player == null) return;
+        String v = savedSub();
+        if (v == null) {
+            subTrackBack = true;
+            return;
+        }
+        if (v.equals("off")) {
+            subTrackBack = true;
+            subsOff();
+            return;
+        }
+        if (!v.startsWith("track\t")) {
+            subTrackBack = true;
+            return;
+        }
+        String[] p = v.split("\t", -1);
+        String lang = p.length > 1 ? p[1] : "", label = p.length > 2 ? p[2] : "", fid = p.length > 3 ? p[3] : "";
+        androidx.media3.common.Tracks.Group alike = null;
+        int alikeAt = -1;
+        boolean anyText = false;
+        for (androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
+            if (g.getType() != C.TRACK_TYPE_TEXT) continue;
+            anyText = true;
+            for (int i = 0; i < g.length; i++) {
+                androidx.media3.common.Format f = g.getTrackFormat(i);
+                String fl = f.language == null ? "" : f.language, fn = f.label == null ? "" : f.label, fi = f.id == null ? "" : f.id;
+                if (fl.equals(lang) && fn.equals(label) && fi.equals(fid)) {
+                    subTrackBack = true;
+                    useTrack(g, i);
+                    return;
+                }
+                if (alike == null && fl.equals(lang) && fn.equals(label)) {
+                    alike = g;
+                    alikeAt = i;
+                }
+            }
+        }
+        if (!anyText) return;
+        subTrackBack = true;
+        if (alike != null) useTrack(alike, alikeAt);
+    }
+
+    /** The add-ons' subtitles come: the one chosen before put back (the same file, else the same language). True when it was. */
+    private boolean subExtBack() {
+        if (subExtBack || extSubs == null) return false;
+        subExtBack = true;
+        String v = savedSub();
+        if (v == null || !v.startsWith("ext\t")) return false;
+        String[] p = v.split("\t", -1);
+        String url = p.length > 1 ? p[1] : "", lang = p.length > 2 ? p[2] : "";
+        for (String[] x : extSubs) if (x[0].equals(url)) {
+            useExt(x);
+            return true;
+        }
+        for (String[] x : extSubs) if (PlayerSubs.key(x[1]).equals(PlayerSubs.key(lang)) && !lang.isEmpty()) {
+            useExt(x);
+            return true;
+        }
+        return false;
+    }
+
     /** Subtitles off. */
     void subsOff() {
+        saveSub("off");
         subsOff = true;
         extChosen = null;
         extLines = null;
@@ -1330,6 +1435,11 @@ public class PlayVideo extends Activity {
 
     /** One of the stream's own subtitles. */
     void useTrack(androidx.media3.common.Tracks.Group g, int k) {
+        try {
+            androidx.media3.common.Format f = g.getTrackFormat(k);
+            saveSub("track\t" + (f.language == null ? "" : f.language) + "\t" + (f.label == null ? "" : f.label) + "\t" + (f.id == null ? "" : f.id));
+        } catch (RuntimeException ignored) {
+        }
         subsOff = false;
         extChosen = null;
         extLines = null;
@@ -1341,6 +1451,7 @@ public class PlayVideo extends Activity {
 
     /** An add-on's subtitle: read here (SRT, VTT) and drawn by the clock; any other kind, given to the player. */
     void useExt(final String[] x) {
+        saveSub("ext\t" + x[0] + "\t" + (x.length > 1 && x[1] != null ? x[1] : ""));
         subsOff = false;
         extChosen = x[0];
         extLines = null;
@@ -1452,7 +1563,7 @@ public class PlayVideo extends Activity {
                 extLoading = false;
                 if (isFinishing()) return;
                 extSubs = all;
-                autoSub();
+                if (!subExtBack()) autoSub();
                 panels.subsArrived();
             });
         }, "subs").start();
