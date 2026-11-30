@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'league_page.dart';
 import 'sports.dart';
 import 'sports_brain.dart';
 import 'ui.dart';
@@ -33,6 +34,9 @@ String leagueFlag(String path) {
   final pre = slug.contains('.') ? slug.substring(0, slug.indexOf('.')) : slug;
   return _fifa[pre] ?? '';
 }
+
+/// "England" for "gb-eng"; '' when it isn't one country.
+String countryOfFlag(String f) => _country[f] ?? '';
 
 String _sportOf(String path) {
   for (final l in leagues) {
@@ -212,7 +216,8 @@ class _Box extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         InkWell(
-          onTap: toggle,
+          // the name opens the competition; the arrow folds it
+          onTap: l.path.isEmpty ? toggle : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(l))),
           child: Container(
             color: const Color(0xFF222429),
             padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
@@ -227,14 +232,18 @@ class _Box extends StatelessWidget {
               Expanded(
                   child: Text(where == null ? l.name : '$where - ${l.name}',
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
-              Icon(closed ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_up_rounded, color: Colors.white60),
+              if (l.path.isNotEmpty) const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+              IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: toggle,
+                  icon: Icon(closed ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_up_rounded, color: Colors.white60)),
             ]),
           ),
         ),
         if (!closed)
           for (var k = 0; k < games.length; k++) ...[
             if (k > 0) const Divider(height: 1, color: Colors.white10),
-            _Line(games[k]),
+            ScoreLine(games[k]),
           ],
       ]),
     );
@@ -242,9 +251,9 @@ class _Box extends StatelessWidget {
 }
 
 /// One game in a row: its state at the left, the two sides around the score.
-class _Line extends StatelessWidget {
+class ScoreLine extends StatelessWidget {
   final Game g;
-  const _Line(this.g);
+  const ScoreLine(this.g, {super.key});
   @override
   Widget build(BuildContext context) {
     final pill = g.live

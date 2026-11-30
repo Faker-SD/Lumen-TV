@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'livetv.dart';
 import 'highlights.dart';
+import 'league_page.dart';
 import 'match_info.dart';
 import 'sports_brain.dart';
 import 'sports_list.dart';
@@ -634,7 +635,10 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 26, 20, 12),
-          child: Row(children: [
+          child: GestureDetector(
+           // a competition's name opens its page (table, games)
+           onTap: firstLeague(title) == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(title)!))),
+           child: Row(children: [
             Flexible(child: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
             if (live > 0) ...[
               const SizedBox(width: 10),
@@ -643,7 +647,9 @@ class _Row extends StatelessWidget {
             ],
             const SizedBox(width: 8),
             Text('${games.length}', style: const TextStyle(color: Colors.white38)),
+            if (firstLeague(title) != null) const Icon(Icons.chevron_right_rounded, color: Colors.white38),
           ]),
+          ),
         ),
         SizedBox(
           height: 196,

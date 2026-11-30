@@ -1,0 +1,344 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import 'sports.dart';
+import 'sports_brain.dart';
+import 'sports_list.dart';
+import 'ui.dart';
+
+const _lime = Color(0xFFD4FF3A);
+
+class _Row {
+  final String id, name, logo, note;
+  final Map<String, String> st;
+  _Row(this.id, this.name, this.logo, this.note, this.st);
+}
+
+Map _m(Object? x) => x is Map ? x : const {};
+List _l(Object? x) => x is List ? x : const [];
+
+/// A competition: its table (short, full, form) and its games before and after today.
+class LeaguePage extends StatefulWidget {
+  final League l;
+  const LeaguePage(this.l, {super.key});
+  @override
+  State<LeaguePage> createState() => _LeaguePageState();
+}
+
+class _LeaguePageState extends State<LeaguePage> {
+  int tab = 0, view = 0;
+  List<_Row>? table;
+  List<String> groups = [];
+  Map<String, List<_Row>> byGroup = {};
+  String group = '';
+  List<Game>? games;
+  String logo = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _table();
+    _games();
+  }
+
+  Future<void> _table() async {
+    try {
+      final r = await http.get(Uri.parse('https://site.api.espn.com/apis/v2/sports/${widget.l.path}/standings')).timeout(const Duration(seconds: 15));
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      final out = <String, List<_Row>>{};
+      void read(Map g, String name) {
+        final rows = <_Row>[];
+        for (final e0 in _l(_m(g['standings'])['entries'])) {
+          final e = _m(e0);
+          final t = _m(e['team']);
+          final st = <String, String>{};
+          for (final s0 in _l(e['stats'])) {
+            final s = _m(s0);
+            st['${s['name']}'] = '${s['displayValue'] ?? s['value'] ?? ''}';
+          }
+          final logos = _l(t['logos']);
+          rows.add(_Row('${t['id'] ?? ''}', '${t['shortDisplayName'] ?? t['displayName'] ?? ''}', logos.isEmpty ? '' : '${_m(logos.first)['href']}',
+              '${_m(e['note'])['color'] ?? ''}', st));
+        }
+        if (rows.isNotEmpty) {
+          int rank(_Row x) => int.tryParse(x.st['rank'] ?? '') ?? 999;
+          rows.sort((a, b) => rank(a) - rank(b));
+          out[name] = rows;
+        }
+      }
+
+      final root = _m(j);
+      if (_m(root['standings']).isNotEmpty) read(root, widget.l.name);
+      for (final c in _l(root['children'])) {
+        read(_m(c), '${_m(c)['name'] ?? ''}');
+      }
+      if (!mounted) return;
+      setState(() {
+        byGroup = out;
+        groups = out.keys.toList();
+        group = groups.isEmpty ? '' : groups.first;
+        table = out[group] ?? [];
+      });
+    } catch (_) {
+      if (mounted) setState(() => table = []);
+    }
+  }
+
+  static String _d(DateTime d) => '${d.year}${'${d.month}'.padLeft(2, '0')}${'${d.day}'.padLeft(2, '0')}';
+
+  /// Six weeks back (for the results and each side's form) and three ahead, in one ask.
+  Future<void> _games() async {
+    final now = DateTime.now();
+    final k = leagues.indexOf(widget.l);
+    try {
+      final u = 'https://site.api.espn.com/apis/site/v2/sports/${widget.l.path}/scoreboard?limit=1000&dates=${_d(now.subtract(const Duration(days: 45)))}-${_d(now.add(const Duration(days: 21)))}';
+      final r = await http.get(Uri.parse(u)).timeout(const Duration(seconds: 20));
+      final body = utf8.decode(r.bodyBytes);
+      final got = parseBoard(['$k', body]);
+      final j = jsonDecode(body);
+      final ls = _l(_m(j)['leagues']);
+      final lg = ls.isEmpty ? const {} : _m(ls.first);
+      final logos = _l(lg['logos']);
+      got.sort((a, b) => a.startMs - b.startMs);
+      if (!mounted) return;
+      setState(() {
+        games = got;
+        logo = logos.isEmpty ? '' : '${_m(logos.first)['href']}';
+      });
+    } catch (_) {
+      if (mounted) setState(() => games = []);
+    }
+  }
+
+  /// A side's last five, oldest first: W, D or L.
+  List<String> _form(String id) {
+    final played = (games ?? []).where((g) => g.state == 'post' && (g.homeId == id || g.awayId == id)).toList()..sort((a, b) => b.startMs - a.startMs);
+    final out = <String>[];
+    for (final g in played.take(5)) {
+      final h = int.tryParse(g.homeScore) ?? 0, a = int.tryParse(g.awayScore) ?? 0;
+      final mine = g.homeId == id ? h : a, theirs = g.homeId == id ? a : h;
+      out.add(mine > theirs ? 'W' : mine == theirs ? 'D' : 'L');
+    }
+    return out.reversed.toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = leagueFlag(widget.l.path);
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, actions: [
+        ListenableBuilder(
+          listenable: Sports.i,
+          builder: (context, _) {
+            final on = Sports.i.leagueOrder.isNotEmpty && Sports.i.leagueOrder.first == widget.l.name;
+            return Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: FilledButton.tonal(
+                style: FilledButton.styleFrom(backgroundColor: on ? Colors.white : const Color(0xFF22252B), foregroundColor: on ? Colors.black : Colors.white),
+                onPressed: () {
+                  final names = [for (final l in Sports.i.ordered) l.name]..remove(widget.l.name);
+                  // following puts it first everywhere; letting go puts it back with the rest
+                  Sports.i.setOrder(on ? [...names] : [widget.l.name, ...names]);
+                },
+                child: Text(on ? 'Following' : 'Follow', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            );
+          },
+        ),
+      ]),
+      body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+          child: Row(children: [
+            SizedBox(
+              width: 64,
+              height: 64,
+              child: logo.isEmpty ? Icon(sportIcons[widget.l.sport] ?? Icons.emoji_events_rounded, size: 44) : Image.network(logo, errorBuilder: (_, __, ___) => const Icon(Icons.emoji_events_rounded, size: 44)),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(widget.l.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                if (countryOfFlag(f).isNotEmpty) Text(countryOfFlag(f), style: const TextStyle(color: Colors.white60, fontSize: 17)),
+              ]),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(children: [
+            for (final t in ['Table', 'Fixtures'])
+              GestureDetector(
+                onTap: () => setState(() => tab = t == 'Table' ? 0 : 1),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 6, 26, 10),
+                  child: Text(t, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: (tab == 0) == (t == 'Table') ? Colors.white : Colors.white38)),
+                ),
+              ),
+          ]),
+        ),
+        if (tab == 0) ..._tableView() else ..._fixtures(),
+      ]),
+    );
+  }
+
+  List<Widget> _tableView() {
+    final t = table;
+    if (t == null) return [const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))];
+    if (t.isEmpty) return [const Padding(padding: EdgeInsets.all(24), child: Text('No table for this competition.', style: TextStyle(color: Colors.white60)))];
+    final soccer = t.any((r) => (r.st['points'] ?? '').isNotEmpty);
+    const head = TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, fontSize: 14);
+    Widget c(String s, {double w = 40, bool bold = false, TextStyle? style}) =>
+        SizedBox(width: w, child: Text(s, textAlign: TextAlign.center, style: style ?? TextStyle(fontSize: 15.5, fontWeight: bold ? FontWeight.w900 : FontWeight.w500)));
+    final cols = view == 1
+        ? (soccer ? ['PL', 'W', 'D', 'L', '+/-', 'GD', 'PTS'] : ['GP', 'W', 'L', 'PCT', 'GB'])
+        : (soccer ? ['PL', 'GD', 'PTS'] : ['W', 'L', 'PCT']);
+    String val(_Row r, String k) {
+      final s = r.st;
+      switch (k) {
+        case 'PL':
+        case 'GP':
+          return s['gamesPlayed'] ?? '';
+        case 'W':
+          return s['wins'] ?? '';
+        case 'D':
+          return s['ties'] ?? '';
+        case 'L':
+          return s['losses'] ?? '';
+        case '+/-':
+          return '${s['pointsFor'] ?? ''}-${s['pointsAgainst'] ?? ''}';
+        case 'GD':
+          return s['pointDifferential'] ?? '';
+        case 'PTS':
+          return s['points'] ?? '';
+        case 'PCT':
+          return s['winPercent'] ?? '';
+        case 'GB':
+          return s['gamesBehind'] ?? '';
+      }
+      return '';
+    }
+
+    double w(String k) => k == '+/-' ? 58 : (view == 1 ? 32 : 46);
+    return [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(children: [
+          Expanded(
+            child: SegmentedButton<int>(
+              segments: const [ButtonSegment(value: 0, label: Text('Short')), ButtonSegment(value: 1, label: Text('Full')), ButtonSegment(value: 2, label: Text('Form'))],
+              selected: {view},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) => setState(() => view = v.first),
+            ),
+          ),
+          if (groups.length > 1) ...[
+            const SizedBox(width: 8),
+            PopupMenuButton<String>(
+              initialValue: group,
+              onSelected: (g) => setState(() {
+                group = g;
+                table = byGroup[g];
+              }),
+              itemBuilder: (c) => [for (final g in groups) PopupMenuItem(value: g, child: Text(g))],
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(color: const Color(0xFF1A1C20), borderRadius: BorderRadius.circular(20)),
+                child: const Row(children: [Text('Group', style: TextStyle(fontWeight: FontWeight.w700)), Icon(Icons.keyboard_arrow_down_rounded)]),
+              ),
+            ),
+          ],
+        ]),
+      ),
+      const SizedBox(height: 12),
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(color: const Color(0xFF1A1C20), borderRadius: BorderRadius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
+            child: Row(children: [
+              const SizedBox(width: 28, child: Text('#', style: head)),
+              const Expanded(child: Text('Team', style: head)),
+              if (view == 2) const Text('LAST MATCHES', style: head) else for (final k in cols) c(k, w: w(k), style: head),
+            ]),
+          ),
+          for (final r in t)
+            Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: const BorderSide(color: Colors.white10),
+                  left: BorderSide(color: r.note.length == 6 ? Color(0xFF000000 | int.parse(r.note, radix: 16)) : Colors.transparent, width: 4),
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+              child: Row(children: [
+                SizedBox(width: 28, child: Text(r.st['rank'] ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                TeamBadge(r.logo, size: 28),
+                const SizedBox(width: 10),
+                Expanded(child: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5))),
+                if (view == 2)
+                  Row(children: [
+                    for (final x in _form(r.id))
+                      Container(
+                        width: 28,
+                        height: 28,
+                        margin: const EdgeInsets.only(left: 5),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                            color: x == 'W' ? const Color(0xFF2E9B4E) : x == 'L' ? const Color(0xFFD33A33) : const Color(0xFF6B6F78), borderRadius: BorderRadius.circular(6)),
+                        child: Text(x, style: const TextStyle(fontWeight: FontWeight.w900)),
+                      ),
+                  ])
+                else
+                  for (final k in cols) c(val(r, k), w: w(k), bold: k == 'PTS' || k == 'PCT'),
+              ]),
+            ),
+        ]),
+      ),
+    ];
+  }
+
+  List<Widget> _fixtures() {
+    final g = games;
+    if (g == null) return [const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))];
+    if (g.isEmpty) return [const Padding(padding: EdgeInsets.all(24), child: Text('No games around now.', style: TextStyle(color: Colors.white60)))];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final days = <DateTime, List<Game>>{};
+    for (final x in g) {
+      final d = DateTime.fromMillisecondsSinceEpoch(x.startMs);
+      (days[DateTime(d.year, d.month, d.day)] ??= []).add(x);
+    }
+    final ahead = days.keys.where((d) => !d.isBefore(today)).toList()..sort();
+    final back = days.keys.where((d) => d.isBefore(today)).toList()..sort((a, b) => b.compareTo(a));
+    const wd = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const mo = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    String name(DateTime d) => d == today
+        ? 'Today'
+        : d == today.add(const Duration(days: 1))
+            ? 'Tomorrow'
+            : d == today.subtract(const Duration(days: 1))
+                ? 'Yesterday'
+                : '${wd[d.weekday - 1]}, ${mo[d.month - 1]} ${d.day}';
+    Widget box(DateTime d) => Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+          decoration: BoxDecoration(color: const Color(0xFF1A1C20), borderRadius: BorderRadius.circular(20)),
+          clipBehavior: Clip.antiAlias,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: Text(name(d), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            const Divider(height: 1, color: Colors.white10),
+            for (final x in days[d]!) ScoreLine(x),
+          ]),
+        );
+    return [
+      for (final d in ahead) box(d),
+      if (back.isNotEmpty) const Padding(padding: EdgeInsets.fromLTRB(22, 12, 20, 12), child: Text('Results', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _lime))),
+      for (final d in back) box(d),
+    ];
+  }
+}
