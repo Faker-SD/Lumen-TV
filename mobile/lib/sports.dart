@@ -1,0 +1,898 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'livetv.dart';
+import 'sports_brain.dart';
+import 'store.dart';
+import 'ui.dart';
+
+const _lime = Color(0xFFD4FF3A);
+
+/// Today's and tomorrow's games from ESPN's scoreboards, every league asked at once.
+class Sports extends ChangeNotifier {
+  Sports._();
+  static final Sports i = Sports._();
+
+  List<Game> today = [], tomorrow = [];
+  bool loading = false;
+  String? error;
+  DateTime? at;
+  Timer? _tick;
+
+  /// Every 90 seconds while there's a game on.
+  void keepFresh() {
+    _tick ??= Timer.periodic(const Duration(seconds: 90), (_) {
+      if (today.any((g) => g.live) || today.any((g) => g.state == 'pre' && g.startMs < DateTime.now().millisecondsSinceEpoch)) load();
+    });
+  }
+
+  Future<void> load({bool force = false}) async {
+    if (loading) return;
+    if (!force && at != null && DateTime.now().difference(at!).inSeconds < 60) return;
+    loading = true;
+    error = null;
+    notifyListeners();
+    final t = await _day(0);
+    if (t.isEmpty && today.isEmpty) error = 'The scores didn\'t come. Check the phone\'s connection and pull to try again.';
+    if (t.isNotEmpty) today = t;
+    at = DateTime.now();
+    loading = false;
+    notifyListeners();
+    if (tomorrow.isEmpty || force) {
+      final n = await _day(1);
+      if (n.isNotEmpty) tomorrow = n.where((g) => g.state == 'pre').toList();
+      notifyListeners();
+    }
+  }
+
+  static String _date(DateTime d) => '${d.year}${'${d.month}'.padLeft(2, '0')}${'${d.day}'.padLeft(2, '0')}';
+
+  Future<List<Game>> _day(int offset) async {
+    final day = DateTime.now().add(Duration(days: offset));
+    final date = _date(day);
+    final all = <Game>[];
+    var next = 0;
+    Future<void> worker() async {
+      while (next < leagues.length) {
+        final k = next++;
+        try {
+          final r = await http
+              .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/scoreboard?limit=300&dates=$date'))
+              .timeout(const Duration(seconds: 12));
+          if (r.statusCode != 200) continue;
+          final body = r.body;
+          all.addAll(body.length > 300000 ? await compute(parseBoard, ['$k', body]) : parseBoard(['$k', body]));
+        } catch (_) {
+          // that league stays out this time
+        }
+      }
+    }
+
+    await Future.wait(List.generate(8, (_) => worker()));
+    // one game in two competitions' feeds once
+    final one = <String, Game>{};
+    for (final g in all) {
+      one['${g.startMs}|${norm(g.home)}|${norm(g.away)}'] ??= g;
+    }
+    final midnight = DateTime(day.year, day.month, day.day).millisecondsSinceEpoch;
+    final out = one.values.where((g) => !(offset == 0 && g.state == 'post' && g.startMs > 0 && g.startMs < midnight)).toList();
+    int rank(Game g) => g.live ? 0 : (g.state == 'pre' ? 1 : 2);
+    out.sort((a, b) {
+      final ra = rank(a), rb = rank(b);
+      if (ra != rb) return ra - rb;
+      return ra == 2 ? b.startMs - a.startMs : a.startMs - b.startMs;
+    });
+    return out;
+  }
+}
+
+/// The channel list read for matching, once per list loaded; and the owner's order and removals.
+class Finder {
+  Finder._();
+  static final Finder i = Finder._();
+  List<Channel>? _for;
+  Future<ChannelIndex>? _index;
+  final Map<String, List<Feed>> _found = {};
+
+  /// The channels the index was read from (its numbers point into this list).
+  List<Channel> get channels => _for ?? const [];
+
+  Future<ChannelIndex> index() {
+    final all = Live.i.all;
+    if (!identical(all, _for) || _index == null) {
+      _for = all;
+      _found.clear();
+      final raw = [for (final c in all) c.name], groups = [for (final c in all) c.group];
+      _index = compute(buildIndex, [raw, groups]);
+    }
+    return _index!;
+  }
+
+  static const _orderKey = 'sports_order:', _offKey = 'sports_blocked';
+
+  Future<List<String>> order(String league) async => (await SharedPreferences.getInstance()).getStringList('$_orderKey$league') ?? [];
+  Future<Set<String>> off() async => ((await SharedPreferences.getInstance()).getStringList(_offKey) ?? []).toSet();
+
+  Future<List<Feed>> feeds(Game g, {bool again = false}) async {
+    if (!again && _found.containsKey(g.id)) return _found[g.id]!;
+    if (Live.i.all.isEmpty) await Live.i.load();
+    final x = await index();
+    final moved = await order(g.league), gone = await off();
+    final job = FindJob(g, x, moved, gone);
+    final got = await compute(findFeeds, job);
+    _found[g.id] = got;
+    return got;
+  }
+
+  /// Put first in this competition's games (the star), or taken back out of first.
+  Future<void> star(Game g, Feed f, ChannelIndex x, bool on) async {
+    final p = await SharedPreferences.getInstance();
+    final keys = List.of(p.getStringList('$_orderKey${g.league}') ?? <String>[]);
+    final mine = f.keys(x);
+    keys.removeWhere(mine.contains);
+    if (on) keys.insertAll(0, mine);
+    await p.setStringList('$_orderKey${g.league}', keys);
+    _found.removeWhere((k, _) => k.startsWith('${g.league}:'));
+  }
+
+  Future<bool> starred(Game g, Feed f, ChannelIndex x) async {
+    final o = await order(g.league);
+    return f.keys(x).any(o.contains);
+  }
+
+  /// Taken off, in this competition's games or in every game.
+  Future<void> remove(Game g, Feed f, ChannelIndex x, {bool everywhere = false}) async {
+    final p = await SharedPreferences.getInstance();
+    final s = (p.getStringList(_offKey) ?? <String>[]).toSet();
+    for (final i in f.index) {
+      final n = byName(x.raw[i]), k = byCard(x.raw[i], x.country[i]);
+      s.add('${everywhere ? '*' : g.league}\t$n');
+      if (k != null) s.add('${everywhere ? '*' : g.league}\t$k');
+    }
+    await p.setStringList(_offKey, s.toList());
+    _found.clear();
+  }
+
+  Future<int> clearRemoved() async {
+    final p = await SharedPreferences.getInstance();
+    final n = (p.getStringList(_offKey) ?? []).length;
+    await p.remove(_offKey);
+    _found.clear();
+    return n;
+  }
+}
+
+Color _team(String hex, Color fallback) {
+  if (hex.length != 6) return fallback;
+  final c = Color(0xFF000000 | int.parse(hex, radix: 16));
+  // a black or near-white side reads badly behind white type: a bit lifted or dimmed
+  final l = c.computeLuminance();
+  if (l < 0.02) return const Color(0xFF2A2F3E);
+  if (l > 0.8) return const Color(0xFF8C93A6);
+  return c;
+}
+
+const _days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+String clockOf(int ms) {
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  return '$h:${'${d.minute}'.padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
+}
+
+String whenOf(Game g) {
+  if (g.live) return 'LIVE · ${g.clock}';
+  if (g.state == 'post') return g.clock.isEmpty ? 'FINAL' : g.clock.toUpperCase();
+  if (g.startMs <= 0) return g.clock;
+  final d = DateTime.fromMillisecondsSinceEpoch(g.startMs), now = DateTime.now();
+  final same = d.year == now.year && d.month == now.month && d.day == now.day;
+  return same ? clockOf(g.startMs) : '${_days[d.weekday - 1]} ${clockOf(g.startMs)}';
+}
+
+class TeamBadge extends StatelessWidget {
+  final String url;
+  final double size;
+  const TeamBadge(this.url, {super.key, this.size = 64});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: url.isEmpty
+            ? Icon(Icons.shield_outlined, size: size * 0.7, color: Colors.white38)
+            : Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(Icons.shield_outlined, size: size * 0.7, color: Colors.white38)),
+      );
+}
+
+/// Two sides' colours split on a slant, as a game card's back.
+class _Split extends CustomPainter {
+  final Color a, b;
+  _Split(this.a, this.b);
+  @override
+  void paint(Canvas c, Size s) {
+    c.drawRect(Offset.zero & s, Paint()..color = a);
+    final p = Path()
+      ..moveTo(s.width * 0.6, 0)
+      ..lineTo(s.width, 0)
+      ..lineTo(s.width, s.height)
+      ..lineTo(s.width * 0.42, s.height)
+      ..close();
+    c.drawPath(p, Paint()..color = b);
+    c.drawRect(
+        Offset.zero & s,
+        Paint()
+          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x22000000), Color(0xCC0B0B0D)])
+              .createShader(Offset.zero & s));
+  }
+
+  @override
+  bool shouldRepaint(_Split o) => o.a != a || o.b != b;
+}
+
+class SportsPage extends StatefulWidget {
+  const SportsPage({super.key});
+  @override
+  State<SportsPage> createState() => _SportsPageState();
+}
+
+class _SportsPageState extends State<SportsPage> {
+  String league = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+    Sports.i.load();
+    Sports.i.keepFresh();
+  }
+
+  void _open(Game g) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(g)));
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Sports.i,
+      builder: (context, _) {
+        final s = Sports.i;
+        final names = <String>[];
+        for (final l in leagues) {
+          if (s.today.any((g) => g.league == l.name)) names.add(l.name);
+        }
+        bool pick(Game g) => league == 'All' || g.league == league;
+        final games = s.today.where(pick).toList();
+        final live = games.where((g) => g.live).toList();
+        final later = games.where((g) => g.state == 'pre').toList();
+        final done = games.where((g) => g.state == 'post').toList();
+        final next = s.tomorrow.where(pick).toList();
+        final hero = live.isNotEmpty ? live.first : (later.isNotEmpty ? later.first : null);
+        return Scaffold(
+          backgroundColor: Ink2.bg,
+          body: SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
+              onRefresh: () => s.load(force: true),
+              child: ListView(padding: const EdgeInsets.only(bottom: 30), children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
+                  child: Row(children: [
+                    const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+                    if (s.loading) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    IconButton(onPressed: () => s.load(force: true), icon: const Icon(Icons.refresh_rounded)),
+                  ]),
+                ),
+                SizedBox(
+                  height: 44,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+                    for (final n in ['All', ...names])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(n),
+                          selected: league == n,
+                          showCheckmark: false,
+                          selectedColor: Colors.white,
+                          labelStyle: TextStyle(color: league == n ? Colors.black : Colors.white, fontWeight: FontWeight.w600),
+                          shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
+                          backgroundColor: Colors.transparent,
+                          onSelected: (_) => setState(() => league = n),
+                        ),
+                      ),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+                if (s.error != null) Padding(padding: const EdgeInsets.all(20), child: Text(s.error!, style: const TextStyle(color: Colors.orangeAccent))),
+                if (s.today.isEmpty && s.loading) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
+                if (hero != null) _Hero(hero, () => _open(hero)),
+                if (live.length > 1) _Row('Live now', live.skip(1).toList(), _open),
+                if (later.length > (live.isEmpty ? 1 : 0)) _Row('Later today', live.isEmpty ? later.skip(1).toList() : later, _open),
+                if (done.isNotEmpty) _Row('Finished', done, _open),
+                if (next.isNotEmpty) _Row('Tomorrow', next, _open),
+                if (!s.loading && games.isEmpty && next.isEmpty && s.error == null)
+                  const Padding(padding: EdgeInsets.all(30), child: Text('No games today here.', style: TextStyle(color: Ink2.soft))),
+              ]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The game on now (or next), big, with its best channel.
+class _Hero extends StatefulWidget {
+  final Game g;
+  final VoidCallback onTap;
+  const _Hero(this.g, this.onTap);
+  @override
+  State<_Hero> createState() => _HeroState();
+}
+
+class _HeroState extends State<_Hero> {
+  List<Feed>? feeds;
+  String gameId = '';
+
+  void _find() {
+    if (gameId == widget.g.id || Store.i.lists.isEmpty) return;
+    gameId = widget.g.id;
+    feeds = null;
+    Finder.i.feeds(widget.g).then((f) {
+      if (mounted && gameId == widget.g.id) setState(() => feeds = f);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _find();
+    final g = widget.g;
+    final best = feeds != null && feeds!.isNotEmpty ? feeds!.first : null;
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: CustomPaint(
+        painter: _Split(_team(g.homeColor, const Color(0xFF1B3A8A)), _team(g.awayColor, const Color(0xFF14532D))),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 26, 20, 22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              _When(g),
+              const SizedBox(width: 12),
+              Expanded(child: Text(g.league, style: const TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+            ]),
+            const SizedBox(height: 22),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: _Side(g.homeLogo, g.home)),
+              Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: Text(g.state == 'pre' ? 'vs' : '${g.homeScore}–${g.awayScore}',
+                    style: TextStyle(fontSize: g.state == 'pre' ? 26 : 46, fontWeight: FontWeight.w900, color: g.state == 'pre' ? Colors.white70 : Colors.white)),
+              ),
+              Expanded(child: _Side(g.awayLogo, g.away)),
+            ]),
+            const SizedBox(height: 22),
+            Row(children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: _lime, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14)),
+                onPressed: widget.onTap,
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text(g.live ? 'Watch live' : 'Open', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              ),
+              const SizedBox(width: 14),
+              if (feeds != null) Text('${feeds!.length} stream${feeds!.length == 1 ? '' : 's'}', style: const TextStyle(color: Colors.white70, fontSize: 16)),
+            ]),
+            if (best != null) ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                const Text('Best stream: ', style: TextStyle(color: Colors.white60)),
+                Flexible(child: Text(best.name, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
+                if (best.country.isNotEmpty) _Chip(best.country),
+                if (best.quality.first.isNotEmpty) _Chip(best.quality.first, lime: true),
+              ]),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _When extends StatelessWidget {
+  final Game g;
+  const _When(this.g);
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(color: g.live ? const Color(0xFFE5262B) : Colors.black54, borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (g.live) ...[const Icon(Icons.circle, size: 9, color: Colors.white), const SizedBox(width: 6)],
+          Text(whenOf(g), style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.8, fontSize: 13)),
+        ]),
+      );
+}
+
+class _Side extends StatelessWidget {
+  final String logo, name;
+  const _Side(this.logo, this.name);
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        TeamBadge(logo, size: 76),
+        const SizedBox(height: 10),
+        Text(name, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      ]);
+}
+
+class _Chip extends StatelessWidget {
+  final String text;
+  final bool lime;
+  const _Chip(this.text, {this.lime = false});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(left: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(color: lime ? const Color(0x33D4FF3A) : Colors.white12, borderRadius: BorderRadius.circular(5)),
+        child: Text(text, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: lime ? _lime : Colors.white70)),
+      );
+}
+
+class _Row extends StatelessWidget {
+  final String title;
+  final List<Game> games;
+  final void Function(Game) open;
+  const _Row(this.title, this.games, this.open);
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(20, 26, 20, 12), child: Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+        SizedBox(
+          height: 196,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            itemCount: games.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (c, k) => GameCard(games[k], () => open(games[k])),
+          ),
+        ),
+      ]);
+}
+
+class GameCard extends StatelessWidget {
+  final Game g;
+  final VoidCallback onTap;
+  const GameCard(this.g, this.onTap, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          width: 290,
+          color: const Color(0xFF151821),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(
+              height: 104,
+              child: CustomPaint(
+                painter: _Split(_team(g.homeColor, const Color(0xFF1B3A8A)), _team(g.awayColor, const Color(0xFF3A3F55))),
+                child: Stack(children: [
+                  Positioned(left: 10, top: 10, child: _When(g)),
+                  Positioned(left: 40, bottom: 8, child: TeamBadge(g.homeLogo, size: 52)),
+                  Positioned(right: 40, bottom: 8, child: TeamBadge(g.awayLogo, size: 52)),
+                  if (g.state != 'pre')
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 30),
+                        child: Text('${g.homeScore}–${g.awayScore}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                ]),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: g.home, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const TextSpan(text: ' vs ', style: TextStyle(color: Colors.white54)),
+                  TextSpan(text: g.away, style: const TextStyle(fontWeight: FontWeight.w800)),
+                ]),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 16),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+              child: Text(g.league, style: const TextStyle(color: Ink2.soft, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ---- a game's page --------------------------------------------------------------------------
+
+class GamePage extends StatefulWidget {
+  final Game g;
+  const GamePage(this.g, {super.key});
+  @override
+  State<GamePage> createState() => _GamePageState();
+}
+
+class _GamePageState extends State<GamePage> {
+  late Game g = widget.g;
+  List<Feed>? feeds;
+  ChannelIndex? x;
+  final starred = <Feed>{};
+  Player? player;
+  VideoController? video;
+  int feedAt = -1, versionAt = 0;
+  bool hls = false, muted = true, open = true, failed = false;
+  StreamSubscription? err;
+
+  @override
+  void initState() {
+    super.initState();
+    _find();
+  }
+
+  Future<void> _find({bool again = false}) async {
+    if (Store.i.lists.isEmpty) {
+      setState(() => feeds = []);
+      return;
+    }
+    final f = await Finder.i.feeds(g, again: again);
+    final ix = await Finder.i.index();
+    final st = <Feed>{};
+    for (final e in f) {
+      if (await Finder.i.starred(g, e, ix)) st.add(e);
+    }
+    if (!mounted) return;
+    setState(() {
+      feeds = f;
+      x = ix;
+      starred
+        ..clear()
+        ..addAll(st);
+    });
+    // the best one previewed by itself, muted, while the game's on (the game hasn't begun: on a tap)
+    if (f.isNotEmpty && g.state != 'post' && feedAt < 0) _play(0, 0);
+  }
+
+  Channel _channel(int index) => Finder.i.channels[index];
+
+  void _play(int feed, int version, {bool asHls = false}) {
+    final f = feeds![feed];
+    final c = _channel(f.index[version]);
+    player ??= Player();
+    video ??= VideoController(player!);
+    err?.cancel();
+    err = player!.stream.error.listen((_) => _failed());
+    player!.setVolume(muted ? 0 : 100);
+    player!.open(Media(Live.i.urlOf(c, hls: asHls)));
+    setState(() {
+      feedAt = feed;
+      versionAt = version;
+      hls = asHls;
+      failed = false;
+    });
+  }
+
+  /// This one wouldn't play: its other ending, then its next version, then the next channel.
+  void _failed() {
+    if (!mounted || feeds == null || feedAt < 0) return;
+    final f = feeds![feedAt];
+    final c = _channel(f.index[versionAt]);
+    if (!hls && c.url.isEmpty) return _play(feedAt, versionAt, asHls: true);
+    if (versionAt + 1 < f.index.length) return _play(feedAt, versionAt + 1);
+    if (feedAt + 1 < feeds!.length) return _play(feedAt + 1, 0);
+    setState(() => failed = true);
+  }
+
+  void _sound() {
+    muted = !muted;
+    player?.setVolume(muted ? 0 : 100);
+    setState(() {});
+  }
+
+  Future<void> _full() async {
+    if (player == null || video == null) return;
+    muted = false;
+    player!.setVolume(100);
+    final f = feeds![feedAt];
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FullScreen(video!, f.name)));
+    // back: the same channel, still playing, with its sound
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _menu(Feed f) async {
+    final ix = x;
+    if (ix == null) return;
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF151821),
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(title: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(leading: const Icon(Icons.remove_circle_outline), title: Text('Remove from ${g.league} games'), onTap: () => Navigator.pop(c, 'league')),
+          ListTile(leading: const Icon(Icons.block), title: const Text('Remove from every game'), onTap: () => Navigator.pop(c, 'all')),
+        ]),
+      ),
+    );
+    if (pick == null) return;
+    await Finder.i.remove(g, f, ix, everywhere: pick == 'all');
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${f.name} won\'t come up ${pick == 'all' ? 'in any game' : 'in ${g.league} games'}.')));
+    final playing = feedAt >= 0 && feeds![feedAt] == f;
+    if (playing) {
+      player?.stop();
+      feedAt = -1;
+    }
+    _find(again: true);
+  }
+
+  Future<void> _star(Feed f) async {
+    final ix = x;
+    if (ix == null) return;
+    final on = !starred.contains(f);
+    await Finder.i.star(g, f, ix, on);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(on ? '${f.name} comes first in ${g.league} games.' : '${f.name} is no longer first.')));
+    final was = feedAt >= 0 ? feeds![feedAt] : null;
+    await _find(again: true);
+    if (was != null && feeds != null) {
+      final k = feeds!.indexWhere((e) => e.name == was.name && e.country == was.country);
+      if (k >= 0) setState(() => feedAt = k);
+    }
+  }
+
+  @override
+  void dispose() {
+    // the sound stops with the page
+    err?.cancel();
+    player?.setVolume(0);
+    player?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = feeds;
+    final cur = f != null && feedAt >= 0 && feedAt < f.length ? f[feedAt] : null;
+    final others = Sports.i.today.where((o) => o.league == g.league && o.id != g.id && o.live).toList();
+    return Scaffold(
+      backgroundColor: Ink2.bg,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+            child: Row(children: [RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)), const Spacer()]),
+          ),
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Container(
+              color: Colors.black,
+              child: video == null
+                  ? Center(
+                      child: f == null
+                          ? const Column(mainAxisSize: MainAxisSize.min, children: [
+                              CircularProgressIndicator(),
+                              SizedBox(height: 12),
+                              Text('Finding channels…', style: TextStyle(color: Ink2.soft)),
+                            ])
+                          : Text(f.isEmpty ? 'No channel found for this game.' : 'Pick a channel below.', style: const TextStyle(color: Ink2.soft)),
+                    )
+                  : Stack(children: [
+                      Positioned.fill(child: GestureDetector(onTap: _full, child: Video(controller: video!, controls: NoVideoControls))),
+                      if (failed) const Center(child: Text('None of these channels would play right now.', style: TextStyle(color: Ink2.soft))),
+                      Positioned(
+                        right: 10,
+                        bottom: 10,
+                        child: Row(children: [
+                          RoundIcon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, _sound, size: 40),
+                          const SizedBox(width: 8),
+                          RoundIcon(Icons.fullscreen_rounded, _full, size: 40),
+                        ]),
+                      ),
+                    ]),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+            child: Text('${g.home} v ${g.away}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+            child: Row(children: [
+              TeamBadge(g.homeLogo, size: 40),
+              TeamBadge(g.awayLogo, size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(g.league, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  Text(
+                      [
+                        if (g.state != 'pre') '${g.homeScore}–${g.awayScore}',
+                        whenOf(g),
+                        if (g.startMs > 0) 'Kick-off ${clockOf(g.startMs)}',
+                      ].join(' · '),
+                      style: TextStyle(color: g.live ? const Color(0xFFFF5A5F) : Ink2.soft)),
+                ]),
+              ),
+            ]),
+          ),
+          if (Store.i.lists.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('No Live TV list here yet. In Settings → Bring from your TV, scan the code your TV shows.', style: TextStyle(color: Ink2.soft)),
+            ),
+          if (f != null && f.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(color: const Color(0xFF151821), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
+              child: Column(children: [
+                InkWell(
+                  onTap: () => setState(() => open = !open),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('WATCHING ON', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 4),
+                          Row(children: [
+                            Flexible(child: Text(cur?.name ?? '—', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
+                            if (cur != null && cur.country.isNotEmpty) _Chip(cur.country),
+                            if (cur != null && cur.quality[versionAt].isNotEmpty) _Chip(cur.quality[versionAt].replaceAll('·', ''), lime: true),
+                          ]),
+                          if (cur != null) Text(cur.likely, style: const TextStyle(color: Ink2.soft)),
+                        ]),
+                      ),
+                      Text('${feedAt + 1} of ${f.length}', style: const TextStyle(color: Ink2.soft)),
+                      Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+                    ]),
+                  ),
+                ),
+                if (open) const Divider(height: 1, color: Colors.white10),
+                if (open)
+                  for (var k = 0; k < f.length; k++) _FeedRow(f[k], k == feedAt, k == feedAt ? versionAt : -1, starred.contains(f[k]), (v) => _play(k, v), () => _star(f[k]), () => _menu(f[k])),
+              ]),
+            ),
+          if (f != null && f.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(22, 10, 22, 0),
+              child: Text('★ puts a channel first in this competition. Hold one to remove it.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
+            ),
+          if (others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
+        ]),
+      ),
+    );
+  }
+}
+
+class _FeedRow extends StatelessWidget {
+  final Feed f;
+  final bool on, star;
+  final int version;
+  final void Function(int) play;
+  final VoidCallback onStar, onHold;
+  const _FeedRow(this.f, this.on, this.version, this.star, this.play, this.onStar, this.onHold);
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      child: Material(
+        color: on ? const Color(0xFF23271C) : const Color(0xFF1C1F29),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? const Color(0x99D4FF3A) : Colors.transparent)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => play(0),
+          onLongPress: onHold,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(child: Text(f.name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                if (f.country.isNotEmpty) _Chip(f.country),
+                const Spacer(),
+                IconButton(onPressed: onStar, icon: Icon(star ? Icons.star_rounded : Icons.star_border_rounded, color: star ? _lime : Colors.white54)),
+              ]),
+              Text(f.likely, style: const TextStyle(color: Ink2.soft)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 6, children: [
+                for (var v = 0; v < f.quality.length; v++)
+                  GestureDetector(
+                    onTap: () => play(v),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: v == version ? _lime : Colors.transparent,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: v == version ? _lime : Colors.white30),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(v == version ? Icons.equalizer_rounded : Icons.play_arrow_rounded, size: 16, color: v == version ? Colors.black : Colors.white),
+                        const SizedBox(width: 5),
+                        Text(f.quality[v].replaceAll('·', '').isEmpty ? 'Standard' : f.quality[v].replaceAll('·', ''),
+                            style: TextStyle(fontWeight: FontWeight.w800, color: v == version ? Colors.black : Colors.white)),
+                      ]),
+                    ),
+                  ),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The same picture, sideways and full screen: nothing reloads, and back keeps it playing on the page.
+class _FullScreen extends StatefulWidget {
+  final VideoController video;
+  final String name;
+  const _FullScreen(this.video, this.name);
+  @override
+  State<_FullScreen> createState() => _FullScreenState();
+}
+
+class _FullScreenState extends State<_FullScreen> {
+  bool shown = true;
+  Timer? hide;
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    _later();
+  }
+
+  void _later() {
+    hide?.cancel();
+    hide = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => shown = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    hide?.cancel();
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    // after the turn back, the phone may turn freely again
+    Future.delayed(const Duration(milliseconds: 800), () => SystemChrome.setPreferredOrientations(DeviceOrientation.values));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.black,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            setState(() => shown = !shown);
+            if (shown) _later();
+          },
+          child: Stack(children: [
+            Positioned.fill(child: Video(controller: widget.video, controls: NoVideoControls)),
+            if (shown)
+              Positioned(
+                left: 16,
+                top: 16,
+                child: Row(children: [
+                  RoundIcon(Icons.close_rounded, () => Navigator.pop(context)),
+                  const SizedBox(width: 12),
+                  Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, shadows: [Shadow(blurRadius: 6)])),
+                ]),
+              ),
+          ]),
+        ),
+      );
+}

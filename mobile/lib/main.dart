@@ -5,6 +5,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'downloads.dart';
 import 'home.dart';
 import 'livetv.dart';
+import 'sports.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'update.dart';
@@ -70,7 +71,7 @@ class _ShellState extends State<Shell> {
       case 1:
         return const LivePage();
       case 2:
-        return const _Soon('Sports', 'Today\'s games and where to watch them come after Live TV.');
+        return const SportsPage();
       case 3:
         return const SearchPage();
       case 4:

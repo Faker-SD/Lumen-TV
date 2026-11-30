@@ -82,6 +82,23 @@ class Store extends ChangeNotifier {
       if (had == null || had.at < pr.at) progress[pr.metaId] = pr;
     }
     await _p.setStringList('progress', progress.values.map((x) => jsonEncode(x.toJson())).toList());
+    // Sports: the channels put first in each competition, and the ones taken off, as on the TV
+    final sp = j['sports'];
+    if (sp is Map) {
+      final orders = sp['orders'];
+      if (orders is Map) {
+        for (final e in orders.entries) {
+          final mine = _p.getStringList('sports_order:${e.key}') ?? <String>[];
+          final tv = (e.value as List).map((v) => '$v').toList();
+          await _p.setStringList('sports_order:${e.key}', [...tv, ...mine.where((k) => !tv.contains(k))]);
+        }
+      }
+      final off = sp['blocked'];
+      if (off is List) {
+        final had = (_p.getStringList('sports_blocked') ?? <String>[]).toSet()..addAll(off.map((v) => '$v'));
+        await _p.setStringList('sports_blocked', had.toList());
+      }
+    }
     notifyListeners();
     return null;
   }

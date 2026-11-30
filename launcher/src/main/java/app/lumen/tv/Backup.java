@@ -55,7 +55,22 @@ final class Backup {
             JSONArray going = new JSONArray();
             for (Progress.Entry e : Progress.all(c)) going.put(e.json());
             Trouble.note("PHONE", "passed to Lumen Mobile: " + lists.length() + " lists, " + addons.length() + " add-ons");
-            return new JSONObject().put("lumen", 1).put("lists", lists).put("addons", addons).put("progress", going).toString();
+            // Sports: the order the owner moved channels to, and those taken off, by name and card only
+            // (never a channel's address: it can hold the login)
+            JSONObject orders = new JSONObject();
+            for (Map.Entry<String, ?> e : Prefs.of(c).getAll().entrySet()) {
+                if (!e.getKey().startsWith(Sports.ORDER) || !(e.getValue() instanceof String)) continue;
+                JSONArray keys = new JSONArray();
+                for (String k : ((String) e.getValue()).split("\n")) if (k.startsWith("n:") || k.startsWith("k:")) keys.put(k);
+                if (keys.length() > 0) orders.put(e.getKey().substring(Sports.ORDER.length()), keys);
+            }
+            JSONArray off = new JSONArray();
+            for (String x : Sports.blocked(c)) {
+                String v = x.substring(x.indexOf('\t') + 1);
+                if (v.startsWith("n:") || v.startsWith("k:")) off.put(x);
+            }
+            JSONObject sports = new JSONObject().put("orders", orders).put("blocked", off);
+            return new JSONObject().put("lumen", 1).put("lists", lists).put("addons", addons).put("progress", going).put("sports", sports).toString();
         } catch (JSONException e) {
             return "{}";
         }

@@ -1,0 +1,916 @@
+import 'dart:convert';
+
+import 'livetv.dart' show countryOf;
+
+/// The games and which of your channels carry them: Lumen on the TV's own reading (Sports.java,
+/// Usual.java), the same rules, for the phone. Pure Dart, so the finding runs off the screen's thread.
+
+class League {
+  final String path, name, sport;
+  const League(this.path, this.name, this.sport);
+}
+
+const leagues = <League>[
+  League('soccer/mex.1', 'Liga MX', 'Soccer'),
+  League('soccer/uefa.champions', 'Champions League', 'Soccer'),
+  League('soccer/eng.1', 'Premier League', 'Soccer'),
+  League('soccer/esp.1', 'LaLiga', 'Soccer'),
+  League('soccer/ger.1', 'Bundesliga', 'Soccer'),
+  League('soccer/ita.1', 'Serie A', 'Soccer'),
+  League('soccer/fra.1', 'Ligue 1', 'Soccer'),
+  League('soccer/usa.1', 'MLS', 'Soccer'),
+  League('soccer/arg.1', 'Liga Profesional Argentina', 'Soccer'),
+  League('soccer/bra.1', 'Brasileirão', 'Soccer'),
+  League('soccer/uefa.europa', 'Europa League', 'Soccer'),
+  League('soccer/uefa.europa.conf', 'Conference League', 'Soccer'),
+  League('soccer/fifa.world', 'World Cup', 'Soccer'),
+  League('soccer/fifa.cwc', 'Club World Cup', 'Soccer'),
+  League('football/nfl', 'NFL', 'Football'),
+  League('basketball/nba', 'NBA', 'Basketball'),
+  League('baseball/mlb', 'MLB', 'Baseball'),
+  League('hockey/nhl', 'NHL', 'Hockey'),
+  League('football/college-football', 'NCAAF', 'Football'),
+  League('basketball/mens-college-basketball', 'NCAAM', 'Basketball'),
+  League('basketball/wnba', 'WNBA', 'Basketball'),
+  League('soccer/ned.1', 'Eredivisie', 'Soccer'),
+  League('soccer/por.1', 'Primeira Liga', 'Soccer'),
+  League('soccer/sco.1', 'Scottish Premiership', 'Soccer'),
+  League('soccer/bel.1', 'Belgian Pro League', 'Soccer'),
+  League('soccer/tur.1', 'Süper Lig', 'Soccer'),
+  League('soccer/ksa.1', 'Saudi Pro League', 'Soccer'),
+  League('soccer/gre.1', 'Greek Super League', 'Soccer'),
+  League('soccer/aut.1', 'Austrian Bundesliga', 'Soccer'),
+  League('soccer/sui.1', 'Swiss Super League', 'Soccer'),
+  League('soccer/den.1', 'Danish Superliga', 'Soccer'),
+  League('soccer/nor.1', 'Eliteserien', 'Soccer'),
+  League('soccer/swe.1', 'Allsvenskan', 'Soccer'),
+  League('soccer/eng.2', 'Championship', 'Soccer'),
+  League('soccer/eng.3', 'League One', 'Soccer'),
+  League('soccer/esp.2', 'LaLiga 2', 'Soccer'),
+  League('soccer/ger.2', '2. Bundesliga', 'Soccer'),
+  League('soccer/ita.2', 'Serie B', 'Soccer'),
+  League('soccer/fra.2', 'Ligue 2', 'Soccer'),
+  League('soccer/mex.2', 'Liga de Expansión MX', 'Soccer'),
+  League('soccer/usa.usl.1', 'USL Championship', 'Soccer'),
+  League('soccer/eng.fa', 'FA Cup', 'Soccer'),
+  League('soccer/eng.league_cup', 'Carabao Cup', 'Soccer'),
+  League('soccer/esp.copa_del_rey', 'Copa del Rey', 'Soccer'),
+  League('soccer/ger.dfb_pokal', 'DFB-Pokal', 'Soccer'),
+  League('soccer/ita.coppa_italia', 'Coppa Italia', 'Soccer'),
+  League('soccer/fra.coupe_de_france', 'Coupe de France', 'Soccer'),
+  League('soccer/usa.open', 'U.S. Open Cup', 'Soccer'),
+  League('soccer/mex.copa_mx', 'Copa MX', 'Soccer'),
+  League('soccer/conmebol.libertadores', 'Libertadores', 'Soccer'),
+  League('soccer/conmebol.sudamericana', 'Sudamericana', 'Soccer'),
+  League('soccer/concacaf.champions', 'Concacaf Champions Cup', 'Soccer'),
+  League('soccer/concacaf.leagues.cup', 'Leagues Cup', 'Soccer'),
+  League('soccer/bra.copa_do_brazil', 'Copa do Brasil', 'Soccer'),
+  League('soccer/col.1', 'Liga BetPlay', 'Soccer'),
+  League('soccer/chi.1', 'Primera División de Chile', 'Soccer'),
+  League('soccer/per.1', 'Liga 1 Perú', 'Soccer'),
+  League('soccer/uru.1', 'Primera División de Uruguay', 'Soccer'),
+  League('soccer/ecu.1', 'LigaPro Ecuador', 'Soccer'),
+  League('soccer/par.1', 'Primera División de Paraguay', 'Soccer'),
+  League('soccer/crc.1', 'Primera División de Costa Rica', 'Soccer'),
+  League('soccer/hon.1', 'Liga Nacional de Honduras', 'Soccer'),
+  League('soccer/gua.1', 'Liga Nacional de Guatemala', 'Soccer'),
+  League('soccer/slv.1', 'Primera División de El Salvador', 'Soccer'),
+  League('soccer/jpn.1', 'J1 League', 'Soccer'),
+  League('soccer/aus.1', 'A-League', 'Soccer'),
+  League('soccer/kor.1', 'K League 1', 'Soccer'),
+  League('soccer/uefa.nations', 'Nations League', 'Soccer'),
+  League('soccer/concacaf.nations.league', 'Concacaf Nations League', 'Soccer'),
+  League('soccer/caf.nations', 'Africa Cup of Nations', 'Soccer'),
+  League('soccer/fifa.worldq.uefa', 'WC Qualifying UEFA', 'Soccer'),
+  League('soccer/fifa.worldq.conmebol', 'WC Qualifying CONMEBOL', 'Soccer'),
+  League('soccer/fifa.worldq.concacaf', 'WC Qualifying Concacaf', 'Soccer'),
+  League('soccer/uefa.euro', 'Euro', 'Soccer'),
+  League('soccer/conmebol.america', 'Copa América', 'Soccer'),
+  League('soccer/concacaf.gold', 'Gold Cup', 'Soccer'),
+  League('soccer/fifa.friendly', 'Internationals', 'Soccer'),
+  League('soccer/club.friendly', 'Club Friendlies', 'Soccer'),
+  League('football/ufl', 'UFL', 'Football'),
+  League('football/cfl', 'CFL', 'Football'),
+  League('basketball/nba-development', 'G League', 'Basketball'),
+  League('basketball/fiba', 'FIBA', 'Basketball'),
+  League('baseball/world-baseball-classic', 'World Baseball Classic', 'Baseball'),
+  League('mma/ufc', 'UFC', 'Fighting'),
+  League('rugby/180659', 'Six Nations', 'Rugby'),
+  League('australian-football/afl', 'AFL', 'Aussie rules'),
+  League('racing/f1', 'Formula 1', 'Racing'),
+  League('racing/nascar-premier', 'NASCAR Cup', 'Racing'),
+  League('golf/pga', 'PGA Tour', 'Golf'),
+  League('tennis/atp', 'ATP', 'Tennis'),
+  League('tennis/wta', 'WTA', 'Tennis'),
+];
+
+class Game {
+  String id = '', league = '', sport = '', home = '', away = '', homeShort = '', awayShort = '';
+  String homeScore = '', awayScore = '', clock = '', homeColor = '', awayColor = '', homeLogo = '', awayLogo = '';
+  /// pre, in or post.
+  String state = 'pre';
+  int startMs = 0;
+  List<String> networks = [];
+
+  bool get live => state == 'in';
+  String get title => '$home v $away';
+}
+
+/// ESPN's own resizer: a small picture comes quicker.
+String _small(String url) =>
+    url.startsWith('https://a.espncdn.com/i/') ? 'https://a.espncdn.com/combiner/i?img=${url.substring('https://a.espncdn.com'.length)}&w=200&h=200' : url;
+
+/// One scoreboard reply as games: [league's index, the reply].
+List<Game> parseBoard(List<String> a) {
+  final l = leagues[int.parse(a[0])];
+  final out = <Game>[];
+  Object? root0;
+  try {
+    root0 = jsonDecode(a[1]);
+  } catch (_) {
+    return out;
+  }
+  if (root0 is! Map) return out;
+  Map m(Object? x) => x is Map ? x : const {};
+  List li(Object? x) => x is List ? x : const [];
+  String s(Object? x) => x == null ? '' : '$x';
+  for (final e0 in li(root0['events'])) {
+    final e = m(e0);
+    final all = <Map>[];
+    for (final g in li(e['groupings'])) {
+      for (final c in li(m(g)['competitions'])) {
+        all.add(m(c));
+      }
+    }
+    for (final c in li(e['competitions'])) {
+      all.add(m(c));
+    }
+    for (final c in all) {
+      final sides = li(c['competitors']);
+      if (sides.length < 2) continue;
+      final field = sides.length != 2;
+      Map side(String where, int k) {
+        for (final x in sides) {
+          if (m(x)['homeAway'] == where) return m(x);
+        }
+        return m(sides[k]);
+      }
+
+      final h = field ? const {} : side('home', 0), aw = field ? const {} : side('away', 1);
+      String name(Map x) {
+        final t = m(x['team']);
+        if (t.isNotEmpty) return s(t['displayName'] ?? t['name']);
+        return s(m(x['athlete'])['displayName']);
+      }
+
+      String logo(Map x) {
+        final t = m(x['team']);
+        if (s(t['logo']).isNotEmpty) return _small(s(t['logo']));
+        final ls = li(t['logos']);
+        if (ls.isNotEmpty) return s(m(ls[0])['href']);
+        return s(m(m(x['athlete'])['flag'])['href']);
+      }
+
+      String color(Map x) {
+        final v = s(m(x['team'])['color']);
+        return RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(v) ? v : '';
+      }
+
+      final g = Game()
+        ..id = '${l.name}:${s(c['id'] ?? e['id'])}'
+        ..league = l.name
+        ..sport = l.sport
+        ..home = field ? l.name : name(h)
+        ..away = field ? s(e['name'] ?? e['shortName']) : name(aw)
+        ..homeShort = s(m(h['team'])['abbreviation'])
+        ..awayShort = s(m(aw['team'])['abbreviation'])
+        ..homeScore = s(h['score'])
+        ..awayScore = s(aw['score'])
+        ..homeColor = color(h)
+        ..awayColor = color(aw)
+        ..homeLogo = logo(h)
+        ..awayLogo = logo(aw);
+      final status = m(c['status']).isNotEmpty ? m(c['status']) : m(e['status']);
+      final type = m(status['type']);
+      g.state = s(type['state']).isEmpty ? 'pre' : s(type['state']);
+      // not begun: no score, not "0–0" (read as a draw: owner, 2026-11-29)
+      if (g.state == 'pre') g.homeScore = g.awayScore = '';
+      g.clock = s(type['shortDetail']);
+      g.startMs = DateTime.tryParse(s(c['date'] ?? e['date']))?.millisecondsSinceEpoch ?? 0;
+      final nets = <String>{};
+      for (final b in li(c['broadcasts'])) {
+        for (final n in li(m(b)['names'])) {
+          nets.add(s(n));
+        }
+      }
+      for (final b in li(c['geoBroadcasts'])) {
+        final n = s(m(m(b)['media'])['shortName']);
+        if (n.isNotEmpty) nets.add(n);
+      }
+      g.networks = nets.toList();
+      // golf weeks and races: one card, the event's name and the league; ESPN lists the away side first
+      if (!field && l.sport != 'Soccer') {
+        // US sports read "away at home": kept as the TV has them, home side named first for soccer only
+        final t = [g.home, g.homeShort, g.homeScore, g.homeColor, g.homeLogo];
+        g
+          ..home = g.away
+          ..homeShort = g.awayShort
+          ..homeScore = g.awayScore
+          ..homeColor = g.awayColor
+          ..homeLogo = g.awayLogo
+          ..away = t[0]
+          ..awayShort = t[1]
+          ..awayScore = t[2]
+          ..awayColor = t[3]
+          ..awayLogo = t[4];
+      }
+      if (g.home.isNotEmpty && g.away.isNotEmpty) out.add(g);
+    }
+  }
+  return out;
+}
+
+// ---- words ------------------------------------------------------------------------------
+
+const _accented = 'àáâãäåāăąçćčďèéêëēęěìíîïīñńňòóôõöøōŕřśšťùúûüūůýÿźżž';
+const _plain = 'aaaaaaaaacccdeeeeeeeiiiiinnnooooooorrsstuuuuuuyyzzz';
+
+/// Lower case, no accents, letters and digits only, single spaces; one pass, no regular expressions.
+String norm(String s) {
+  if (s.isEmpty) return '';
+  final b = StringBuffer();
+  var space = true;
+  for (var i = 0; i < s.length; i++) {
+    var c = s.codeUnitAt(i);
+    if (c >= 65 && c <= 90) {
+      c += 32;
+    } else if (c >= 0xC0) {
+      final l = String.fromCharCode(c).toLowerCase();
+      final k = _accented.indexOf(l);
+      final lc = l.isEmpty ? 32 : l.codeUnitAt(0);
+      c = k >= 0 ? _plain.codeUnitAt(k) : (l == 'ß' ? 115 : (lc >= 97 && lc <= 122 ? lc : 32));
+    }
+    if ((c >= 97 && c <= 122) || (c >= 48 && c <= 57)) {
+      b.writeCharCode(c);
+      space = false;
+    } else if (!space) {
+      b.write(' ');
+      space = true;
+    }
+  }
+  final out = b.toString();
+  return out.endsWith(' ') ? out.substring(0, out.length - 1) : out;
+}
+
+const _regions = {'us', 'usa', 'mx', 'es', 'latam', 'lat', 'ca', 'uk', 'ar', 'co', 'cl'};
+const _tags = {'hd', 'fhd', 'uhd', 'sd', '4k', 'hevc', 'h265', 'backup', 'east', '720p', '1080p', '60fps', 'vip'};
+const _quality = ['8k', '4k', 'uhd', 'fhd', 'hd', 'sd', 'raw', 'hevc', 'h265', '1080p', '720p', '60fps', '50fps', 'backup', 'vip'];
+
+/// "US: ESPN FHD" → "espn".
+String channelWords(String name) {
+  final w = norm(name).split(' ');
+  final b = <String>[];
+  for (var i = 0; i < w.length; i++) {
+    if (w[i].isEmpty || (i == 0 && w.length > 1 && _regions.contains(w[i])) || _tags.contains(w[i])) continue;
+    b.add(w[i]);
+  }
+  return b.join(' ');
+}
+
+bool words(String hay, String needle) {
+  if (needle.isEmpty || hay.length < needle.length) return false;
+  for (var at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + 1)) {
+    final end = at + needle.length;
+    if ((at == 0 || hay.codeUnitAt(at - 1) == 32) && (end == hay.length || hay.codeUnitAt(end) == 32)) return true;
+  }
+  return false;
+}
+
+bool _any(String hay, List<String> keys) => keys.any((k) => words(hay, k));
+
+const _shared = {
+  'borussia', 'real', 'sporting', 'atletico', 'athletic', 'olympique', 'racing', 'deportivo', 'union', 'dynamo', 'dinamo',
+  'inter', 'club', 'royal', 'red', 'west', 'new', 'san', 'santa', 'saint', 'st', 'nacional', 'universidad',
+  'central', 'united', 'city', 'town', 'county', 'rovers', 'wanderers', 'albion', 'juniors', 'junior',
+  'plate', 'sports', 'unidos', 'ciudad', 'rangers', 'star', 'stars', 'fire', 'galaxy',
+};
+
+const _also = <String, List<String>>{
+  'tottenham hotspur': ['spurs', 'tottenham'], 'wolverhampton wanderers': ['wolves'], 'nottingham forest': ['forest', 'nottm forest'],
+  'crystal palace': ['palace'], 'aston villa': ['villa'], 'brighton hove albion': ['brighton'], 'brighton and hove albion': ['brighton'],
+  'west ham united': ['west ham'], 'newcastle united': ['newcastle'], 'leicester city': ['leicester'], 'afc bournemouth': ['bournemouth'],
+  'paris saint germain': ['psg', 'paris sg'], 'internazionale': ['inter', 'inter milan'], 'inter milan': ['inter'], 'atletico madrid': ['atletico', 'atleti'],
+  'atletico de madrid': ['atletico', 'atleti'], 'borussia dortmund': ['dortmund', 'bvb'], 'bayern munich': ['bayern'], 'bayern munchen': ['bayern'],
+  'real madrid': ['madrid'], 'fc barcelona': ['barca', 'barcelona'], 'barcelona': ['barca'], 'sheffield united': ['sheffield utd'], 'leeds united': ['leeds'],
+};
+
+List<String> _bareWords(String n, Set<String> club) {
+  final w = n.split(' ');
+  while (w.length > 1 && club.contains(w.last)) {
+    w.removeLast();
+  }
+  while (w.length > 1 && club.contains(w.first)) {
+    w.removeAt(0);
+  }
+  return w;
+}
+
+void _manchester(List<String> w, List<String> out) {
+  if (w.length > 1 && w.first == 'manchester') {
+    out.add('man ${w.last}');
+    if (w.last == 'united') out.addAll(['man utd', 'man u']);
+  }
+}
+
+/// A team by its whole name and its known short names ("Manchester City", "Man City"), no word of it alone.
+List<String> fullKeys(String team) {
+  final n = norm(team);
+  if (n.isEmpty) return [];
+  final out = [n];
+  final w = _bareWords(n, {'fc', 'cf', 'sc', 'ac', 'afc', 'cd', 'club', 'de', 'the', 'ca'});
+  final bare = w.join(' ');
+  if (!out.contains(bare) && (w.length > 1 || !_shared.contains(bare))) out.add(bare);
+  _manchester(w, out);
+  for (final x in _also[bare] ?? const <String>[]) {
+    if (!out.contains(x)) out.add(x);
+  }
+  return out;
+}
+
+String _teamWord(String team) {
+  final n = norm(team);
+  if (n.isEmpty) return '';
+  final w = n.split(' ');
+  final last = w.last;
+  if (const {'fc', 'cf', 'sc', 'united', 'city'}.contains(last) && w.length > 1) return '${w[w.length - 2]} $last';
+  return last.length >= 4 ? last : n;
+}
+
+/// Every name a side goes by, for a match's own name ("Dortmund vs Leverkusen").
+List<String> teamKeys(String team, String short) {
+  final n = norm(team);
+  if (n.isEmpty) return [];
+  final out = [n];
+  final w = _bareWords(n, {'fc', 'cf', 'sc', 'ac', 'afc', 'cd', 'club', 'de', 'the'});
+  final bare = w.join(' ');
+  if (!out.contains(bare)) out.add(bare);
+  if (w.length > 1) {
+    final last = w.last;
+    if (last.length >= 4 && !_shared.contains(last)) out.add(last);
+    final city = w.sublist(0, w.length - 1).join(' ');
+    if (city.length >= 4 && !_shared.contains(city)) out.add(city);
+  }
+  _manchester(w, out);
+  for (final x in _also[bare] ?? const <String>[]) {
+    if (!out.contains(x)) out.add(x);
+  }
+  final sh = norm(short);
+  if (sh.length >= 4 && !out.contains(sh) && !_shared.contains(sh)) out.add(sh);
+  final old = _teamWord(team);
+  if (old.isNotEmpty && !out.contains(old) && !_shared.contains(old)) out.add(old);
+  return out;
+}
+
+bool leagueIn(String hay, String league) {
+  if (league.isEmpty || hay.isEmpty) return false;
+  if (words(hay, league)) return true;
+  var n = 0;
+  for (final w in league.split(' ')) {
+    if (w.length < 3 || const {'de', 'del', 'the', 'fc'}.contains(w)) continue;
+    if (!words(hay, w)) return false;
+    n++;
+  }
+  return n >= 2;
+}
+
+final _matchup = RegExp(r'(\bvs\.?(\s|$)|\sv\.?\s|\s@\s|\s[x]\s)', caseSensitive: false);
+
+const _months = 'jan(?:uary)?|ene(?:ro)?|feb(?:rero|ruary)?|mar(?:ch|zo)?|apr(?:il)?|abr(?:il)?|may(?:o)?|jun(?:e|io)?|jul(?:y|io)?|aug(?:ust)?|ago(?:sto)?|sep(?:t|tember|tiembre)?|oct(?:ober|ubre)?|nov(?:ember|iembre)?|dec(?:ember)?|dic(?:iembre)?';
+final _isoDay = RegExp(r'\b(20\d\d)-(\d\d)-(\d\d)\b');
+final _monthDay = RegExp('\\b($_months)\\.?\\s+(\\d{1,2})\\b(?![:.h]\\d)', caseSensitive: false);
+final _dayMonth = RegExp('\\b(\\d{1,2})\\s+($_months)\\b', caseSensitive: false);
+
+int _month(String m) {
+  switch (m.substring(0, 3).toLowerCase()) {
+    case 'jan':
+    case 'ene':
+      return 1;
+    case 'feb':
+      return 2;
+    case 'mar':
+      return 3;
+    case 'apr':
+    case 'abr':
+      return 4;
+    case 'may':
+      return 5;
+    case 'jun':
+      return 6;
+    case 'jul':
+      return 7;
+    case 'aug':
+    case 'ago':
+      return 8;
+    case 'sep':
+      return 9;
+    case 'oct':
+      return 10;
+    case 'nov':
+      return 11;
+    default:
+      return 12;
+  }
+}
+
+/// A name that gives a date, and not this game's ("Sat 28 Nov", "2026-12-09"); a day either side allowed.
+bool otherDay(String text, Game g) {
+  if (g.startMs <= 0) return false;
+  final said = <List<int>>[];
+  for (final m in _isoDay.allMatches(text)) {
+    said.add([int.parse(m.group(2)!), int.parse(m.group(3)!)]);
+  }
+  for (final m in _monthDay.allMatches(text)) {
+    said.add([_month(m.group(1)!), int.parse(m.group(2)!)]);
+  }
+  for (final m in _dayMonth.allMatches(text)) {
+    said.add([_month(m.group(2)!), int.parse(m.group(1)!)]);
+  }
+  if (said.isEmpty) return false;
+  for (var d = -1; d <= 1; d++) {
+    final k = DateTime.fromMillisecondsSinceEpoch(g.startMs + d * 86400000);
+    for (final x in said) {
+      if (x[0] == k.month && x[1] == k.day) return false;
+    }
+  }
+  return true;
+}
+
+// ---- networks -----------------------------------------------------------------------------
+
+const _aliases = <String, List<String>>{
+  'espn': ['espn', 'espn hd', 'espn usa'], 'espn2': ['espn2', 'espn 2'], 'espnu': ['espnu', 'espn u'], 'espnews': ['espnews', 'espn news'],
+  'espn deportes': ['espn deportes'], 'abc': ['abc', 'abc east', 'abc west'], 'nbc': ['nbc', 'nbc east', 'nbc west'], 'cbs': ['cbs', 'cbs east', 'cbs west'],
+  'fox': ['fox', 'fox east', 'fox west'], 'fs1': ['fs1', 'fox sports 1', 'fox sports one'], 'fs2': ['fs2', 'fox sports 2'], 'fox deportes': ['fox deportes'],
+  'tnt': ['tnt', 'tnt east', 'tnt west', 'tnt usa'], 'tbs': ['tbs', 'tbs east'], 'trutv': ['trutv', 'tru tv'], 'usa net': ['usa network'],
+  'nba tv': ['nba tv', 'nbatv'], 'nfl net': ['nfl network'], 'nfl network': ['nfl network'], 'mlb net': ['mlb network'], 'mlb network': ['mlb network'],
+  'nhl network': ['nhl network'], 'peacock': ['peacock'], 'prime video': ['prime video', 'amazon prime'], 'cbssn': ['cbs sports network', 'cbssn'],
+  'cbs sports network': ['cbs sports network', 'cbssn'], 'sec network': ['sec network'], 'acc network': ['acc network'], 'big ten network': ['big ten network', 'btn'],
+  'btn': ['big ten network', 'btn'], 'univision': ['univision'], 'unimas': ['unimas'], 'tudn': ['tudn'], 'telemundo': ['telemundo'], 'universo': ['universo'],
+  'galavision': ['galavision'], 'tv azteca': ['azteca 7', 'azteca deportes'], 'azteca 7': ['azteca 7'], 'canal 5': ['canal 5'], 'vix': ['vix'],
+  'paramount': ['paramount'], 'dazn': ['dazn'], 'apple tv': ['apple tv', 'mls season pass'],
+};
+
+const _same = {'usa', 'us', 'tv', 'network', 'channel', 'latino', 'latin', 'mexico', 'mx', 'en', 'vivo', 'live', 'hd', 'plus', 'america'};
+
+bool sameNetwork(String channel, String network) {
+  if (!words(channel, network)) return false;
+  final rest = ' $channel '.replaceFirst(' $network ', ' ').trim();
+  if (rest.isEmpty) return true;
+  return rest.split(' ').every(_same.contains);
+}
+
+/// Where each competition is usually shown: [Mexico, Spain, US, its own country, Italy] (Usual.java).
+final Map<String, List<List<String>>> _byCountry = {};
+final Map<String, String> _homeOf = {};
+final Map<String, List<List<String>>> _elsewhere = {};
+
+void _put(String l, List<String> mx, List<String> es, List<String> us) => _byCountry[l] = [mx, es, us, [], []];
+void _home(String l, String code, List<String> n) {
+  final b = _byCountry[l];
+  if (b == null) return;
+  b[3] = n;
+  _homeOf[l] = code;
+}
+
+void _italy(String l, List<String> n) => _byCountry[l]?[4] = n;
+void _else(String l, String code, List<String> n) => (_elsewhere[l] ??= []).add([code, ...n]);
+
+bool _usualMade = false;
+void _usual() {
+  if (_usualMade) return;
+  _usualMade = true;
+  _put('Liga MX', ['tudn', 'canal 5', 'las estrellas', 'azteca 7', 'azteca deportes', 'fox sports', 'fox', 'vix', 'caliente'], [],
+      ['tudn', 'univision', 'unimas', 'telemundo', 'universo', 'fox deportes', 'estrella tv', 'cbs sports golazo', 'cbssn']);
+  _put('Liga de Expansión MX', ['tudn', 'fox sports', 'claro sports', 'vix'], [], ['tudn', 'fox deportes']);
+  _put('Copa MX', ['tudn', 'fox sports', 'vix'], [], ['tudn', 'fox deportes']);
+  _put('MLS', ['apple'], ['apple'], ['fox', 'fs1', 'fox sports', 'fox deportes', 'tudn', 'unimas', 'univision', 'apple']);
+  _put('Premier League', ['fox', 'fox sports', 'tnt sports', 'hbo max', 'max', 'caliente'], ['dazn'], ['nbc', 'usa network', 'peacock', 'telemundo', 'universo']);
+  _put('LaLiga', ['sky sports', 'canal 5', 'izzi'], ['movistar laliga', 'm laliga', 'laliga tv', 'dazn laliga', 'dazn'], ['espn', 'espn 2', 'espn deportes', 'abc']);
+  _put('LaLiga 2', ['sky sports'], ['laliga hypermotion', 'movistar'], ['espn', 'espn deportes']);
+  _put('Copa del Rey', ['sky sports'], ['movistar', 'la 1', 'tve'], ['espn', 'espn deportes']);
+  _put('Champions League', ['fox', 'fox sports', 'tnt sports', 'hbo max', 'max', 'caliente'], ['m liga de campeones', 'liga de campeones', 'movistar'],
+      ['paramount', 'cbs', 'cbssn', 'tudn', 'unimas', 'vix', 'dazn']);
+  _put('Europa League', ['fox sports', 'fox', 'espn', 'disney', 'claro sports'], ['m liga de campeones', 'liga de campeones', 'movistar'], ['paramount', 'cbssn', 'dazn', 'tudn']);
+  _put('Conference League', ['espn', 'fox sports', 'claro sports'], ['m liga de campeones', 'movistar'], ['paramount', 'cbssn']);
+  _put('Serie A', ['espn', 'disney'], ['dazn'], ['cbs', 'cbssn', 'paramount', 'fox deportes', 'dazn', 'telemundo']);
+  _put('Bundesliga', ['sky sports', 'fox'], ['dazn'], ['usa network', 'telemundo', 'universo', 'peacock', 'espn']);
+  _put('Ligue 1', ['fox', 'fox one', 'caliente'], ['movistar', 'tv5'], ['bein', 'bein sports']);
+  _put('Liga Profesional Argentina', ['espn', 'espn 2', 'espn 3', 'espn 4', 'disney'], ['liga de campeones', 'm liga de campeones', 'movistar liga de campeones', 'fanatiz'],
+      ['fanatiz', 'tyc sports', 'tyc', 'fubo sports']);
+  _put('Libertadores', ['espn', 'fox sports'], [], ['bein', 'fox deportes']);
+  _put('Concacaf Champions Cup', ['tudn', 'fox sports', 'vix'], [], ['fox', 'fs1', 'fox deportes', 'tudn']);
+  _put('NFL', ['espn', 'fox', 'fox sports', 'canal 5', 'azteca 7'], ['dazn', 'movistar'], ['nfl network', 'redzone', 'cbs', 'fox', 'nbc', 'espn', 'abc', 'prime']);
+  _put('NBA', ['espn', 'fox sports'], ['movistar', 'dazn'], ['espn', 'abc', 'nba tv', 'nbc', 'peacock', 'prime']);
+  _put('MLB', ['espn', 'fox sports', 'sky sports'], ['dazn'], ['mlb network', 'fox', 'fs1', 'espn', 'tbs', 'apple']);
+  _put('NHL', ['espn', 'sky sports'], ['movistar'], ['espn', 'abc', 'tnt', 'tbs', 'nhl network', 'trutv']);
+  _home('Liga Profesional Argentina', 'AR', ['espn premium', 'tnt sports premium', 'tnt sports', 'espn', 'tyc sports', 'tv publica']);
+  _home('Libertadores', 'AR', ['espn', 'fox sports', 'telefe']);
+  _home('Serie A', 'IT', ['dazn', 'sky sport', 'sky sport calcio', 'sky sport uno']);
+  _home('Premier League', 'GB', ['sky sports', 'sky sports premier league', 'sky sports main event', 'tnt sports']);
+  _home('Bundesliga', 'DE', ['sky', 'sky sport', 'sky bundesliga', 'dazn']);
+  _home('Ligue 1', 'FR', ['ligue 1', 'ligue 1+', 'bein sports', 'bein']);
+  _home('LaLiga', 'ES', ['movistar laliga', 'dazn laliga', 'laliga tv']);
+  _home('Liga MX', 'MX', ['tudn', 'canal 5', 'azteca 7', 'fox']);
+  _home('MLS', 'US', ['fox', 'fs1', 'apple']);
+  _italy('Premier League', ['sky sport', 'sky sport calcio', 'sky sport uno', 'sky sport 24', 'now']);
+  _italy('Bundesliga', ['sky sport', 'sky sport calcio', 'sky sport uno']);
+  _italy('LaLiga', ['dazn', 'dazn 1', 'dazn 2']);
+  _italy('Champions League', ['sky sport', 'sky sport calcio', 'sky sport uno', 'prime video', 'amazon prime']);
+  _italy('Europa League', ['sky sport', 'sky sport calcio', 'sky sport uno']);
+  _italy('Conference League', ['sky sport', 'sky sport calcio', 'sky sport uno']);
+  _italy('NBA', ['sky sport nba', 'sky sport']);
+  _italy('NFL', ['dazn']);
+  _italy('Liga Profesional Argentina', ['sportitalia']);
+  _else('Liga Profesional Argentina', 'US', ['vix']);
+  _else('Liga Profesional Argentina', 'DE', ['sportdigital', 'sportdigital fussball', 'sport1']);
+  _else('Liga Profesional Argentina', 'AT', ['sportdigital', 'sportdigital fussball', 'sport1']);
+  _else('Liga Profesional Argentina', 'CH', ['sportdigital', 'sportdigital fussball']);
+  _else('Liga Profesional Argentina', 'PT', ['sport tv', 'sport tv 1', 'sport tv 2', 'sport tv 3']);
+  _else('Liga Profesional Argentina', 'FR', ['bein sports', 'bein']);
+  for (final k in ['UY', 'CL', 'CO', 'PE', 'EC', 'PY', 'BO', 'VE']) {
+    _else('Liga Profesional Argentina', k, ['espn', 'espn 2', 'espn 3', 'espn 4', 'espn 5', 'disney']);
+  }
+  _else('Liga Profesional Argentina', '*', ['tyc sports internacional', 'tyc sports int', 'afa play']);
+  _put('Brasileirão', ['azteca deportes', 'azteca 7', 'fanatiz'], [], ['fanatiz']);
+  _home('Brasileirão', 'BR', ['premiere', 'sportv', 'globo', 'tv globo', 'record', 'record tv', 'cazetv', 'caze tv', 'ge tv', 'prime video', 'amazon prime']);
+  _else('Brasileirão', 'GB', ['premier sports', 'premier sports 1', 'premier sports 2']);
+  _else('Brasileirão', 'PT', ['canal 11']);
+  _else('Brasileirão', 'PL', ['polsat sport']);
+  _else('Brasileirão', '*', ['globo internacional', 'tv globo internacional', 'globo int']);
+  _put('Copa do Brasil', ['fanatiz'], [], ['fanatiz']);
+  _home('Copa do Brasil', 'BR', ['premiere', 'sportv', 'globo', 'tv globo', 'prime video', 'amazon prime']);
+  _else('Copa do Brasil', '*', ['globo internacional', 'tv globo internacional']);
+}
+
+final _prefix = RegExp(r'^(USA|US|MEX|MX|ESP|ES|ARG|AR|ITA|IT|UK|GB|GER|DE|FRA|FR|POR|PT|BRA|BR)\b');
+const _prefixCode = {'USA': 'US', 'MEX': 'MX', 'ESP': 'ES', 'ARG': 'AR', 'ITA': 'IT', 'UK': 'GB', 'GER': 'DE', 'FRA': 'FR', 'POR': 'PT', 'BRA': 'BR'};
+
+String? _usualCountry(String name, String group) {
+  final m = _prefix.firstMatch(name.trim().toUpperCase());
+  if (m != null) return _prefixCode[m.group(1)] ?? m.group(1);
+  final k = countryOf(group);
+  if (k.isEmpty) return null;
+  return k == 'UK' ? 'GB' : k;
+}
+
+String _deaccent(String s) {
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    final ch = s[i];
+    final k = _accented.indexOf(ch);
+    b.write(k >= 0 ? _plain[k] : ch);
+  }
+  return b.toString();
+}
+
+/// A channel name as guides write it: no country prefix, quality, accents or signs.
+String guideKey(String name) {
+  var n = _deaccent(name.toLowerCase());
+  n = n.replaceFirst(RegExp(r'^\s*[a-z]{2,3}\s*[:|\-]\s*'), '');
+  n = n.replaceAll(RegExp(r'\b(8k|4k|uhd|fhd|hd|sd|raw|hevc|h265|1080p|720p|50fps|60fps|backup|vip)\b'), ' ');
+  return n.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim().replaceAll(RegExp(r'\s+'), ' ');
+}
+
+const _tail = {
+  'mx', 'us', 'usa', 'es', 'esp', 'mexico', 'espana', 'spain', 'east', 'west', 'este', 'oeste', 'plus', 'premium', 'sports', 'sport', 'deportes',
+  'network', 'channel', 'tv', 'en', 'vivo', 'live', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'hd', 'fhd', 'uhd', '4k',
+};
+
+/// The network's own channel ("ViX 2"), not one of its event feeds ("VIX: Costa Rica vs Brasil").
+bool _own(String channelName, String network) {
+  final k = guideKey(channelName);
+  if (network.isEmpty || !(k == network || k.startsWith('$network '))) return false;
+  return k.substring(network.length).trim().split(' ').every((w) => w.isEmpty || _tail.contains(w));
+}
+
+bool _offTopic(String n) =>
+    const ['news', 'noticias', 'business', 'kids', 'movies', 'cine', 'life', 'local', 'weather', 'music', 'comedy', 'drama', 'novelas'].any(n.contains);
+
+int _usualRank(String name, String group, String full, String league, String sport) {
+  final by = _byCountry[league];
+  if (by == null) return -1;
+  final home = _homeOf[league];
+  final tiers = <List<Object>>[];
+  if (sport == 'Soccer') {
+    if (home != null) tiers.add([home, 3]);
+    tiers.addAll([
+      ['MX', 0],
+      ['US', 2],
+      ['ES', 1],
+    ]);
+    if (home != 'IT') tiers.add(['IT', 4]);
+  } else {
+    tiers.addAll([
+      ['US', 2],
+      ['MX', 0],
+      ['ES', 1],
+    ]);
+    if (home != 'IT') tiers.add(['IT', 4]);
+    if (home != null) tiers.add([home, 3]);
+  }
+  final extra = _elsewhere[league] ?? const <List<String>>[];
+  String? where;
+  var looked = false;
+  for (var t = 0; t < tiers.length + extra.length; t++) {
+    final String want;
+    final List<String> names;
+    var from = 0;
+    if (t < tiers.length) {
+      want = tiers[t][0] as String;
+      names = by[tiers[t][1] as int];
+    } else {
+      names = extra[t - tiers.length];
+      want = names[0];
+      from = 1;
+    }
+    for (var i = from; i < names.length; i++) {
+      final u = names[i];
+      if (!full.contains(u) || !_own(name, u)) continue;
+      if (want == '*') return t;
+      if (!looked) {
+        where = _usualCountry(name, group);
+        looked = true;
+      }
+      if (want == where) return t;
+    }
+  }
+  return -1;
+}
+
+// ---- the channels of a game ----------------------------------------------------------------
+
+/// Each channel's names, read once a list: its name normalized, without tags, its group normalized, its country.
+class ChannelIndex {
+  final List<String> raw, groups, full, cw, grp, country;
+  ChannelIndex(this.raw, this.groups, this.full, this.cw, this.grp, this.country);
+}
+
+ChannelIndex buildIndex(List<List<String>> a) {
+  final raw = a[0], groups = a[1];
+  final full = <String>[], cw = <String>[], grp = <String>[], country = <String>[];
+  final groupNorm = <String, String>{}, groupCountry = <String, String>{};
+  for (var i = 0; i < raw.length; i++) {
+    final n = norm(raw[i]);
+    full.add(n);
+    cw.add(channelWords(raw[i]));
+    final g = groups[i];
+    grp.add(groupNorm[g] ??= norm(g));
+    final k = countryOf(raw[i]);
+    country.add(k.isNotEmpty ? k : (groupCountry[g] ??= countryOf(g)));
+  }
+  return ChannelIndex(raw, groups, full, cw, grp, country);
+}
+
+/// "n:espn hd": a channel by its exact name, every copy alike.
+String byName(String name) => 'n:${name.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).join(' ')}';
+
+/// {base name, quality words, country}, as a game's cards group them.
+List<String> groupParts(String name, String country) {
+  final w = norm(name).split(' ');
+  final base = <String>[], q = <String>[];
+  for (var i = 0; i < w.length; i++) {
+    if (_quality.contains(w[i])) {
+      q.add(w[i].toUpperCase());
+    } else if (!(i == 0 && w.length > 1 && _regions.contains(w[i]))) {
+      base.add(RegExp(r'^0+\d+$').hasMatch(w[i]) ? w[i].replaceFirst(RegExp(r'^0+'), '') : w[i]);
+    }
+  }
+  return [base.join(' '), q.join(' '), country];
+}
+
+/// "k:espn|us": the card a channel lands on, whatever its quality or spelling.
+String? byCard(String name, String country) {
+  final p = groupParts(name, country);
+  return p[0].isEmpty ? null : 'k:${p[0]}|${p[2]}';
+}
+
+/// One channel of a game, in all its versions ("FHD", "HD", "" for the plain one): indexes into the list.
+class Feed {
+  final String name, country;
+  final int score;
+  final List<String> quality = [];
+  final List<int> index = [];
+  Feed(this.name, this.country, this.score);
+
+  /// The keys the owner's order and removals know it by.
+  List<String> keys(ChannelIndex x) {
+    if (index.isEmpty) return [];
+    final i = index.first;
+    final k = byCard(x.raw[i], x.country[i]);
+    return [byName(x.raw[i]), if (k != null) k];
+  }
+
+  String get likely => score >= 5000
+      ? 'Your pick'
+      : score >= 1100
+          ? 'Very likely'
+          : score >= 900
+              ? 'Usually shown here'
+              : score >= 10
+                  ? 'Likely'
+                  : 'Worth a try';
+}
+
+class FindJob {
+  final Game g;
+  final ChannelIndex x;
+  final List<String> moved;
+  final Set<String> off;
+  FindJob(this.g, this.x, this.moved, this.off);
+}
+
+const versionOrder = ['4K', 'UHD', 'FHD', 'HD', '', 'SD', '8K', 'RAW'];
+
+int versionRank(String q) {
+  final k = q.replaceAll('·', '').trim().toUpperCase();
+  final i = versionOrder.indexOf(k);
+  if (i >= 0) return i;
+  for (var j = 0; j < versionOrder.length; j++) {
+    if (versionOrder[j].isNotEmpty && k.contains(versionOrder[j])) return j;
+  }
+  return 50;
+}
+
+final _qualityWords = RegExp(r'\b(8K|4K|UHD|FHD|HD|SD|RAW|HEVC|H265|1080p|720p|60fps|50fps|BACKUP|VIP)\b', caseSensitive: false);
+
+/// The channels most likely to carry a game, in feeds, best first (Sports.feeds on the TV, without its guide).
+List<Feed> findFeeds(FindJob j) {
+  _usual();
+  final g = j.g, x = j.x;
+  final nets = <String>[];
+  for (final n in g.networks) {
+    final k = norm(n);
+    nets.addAll(_aliases[k] ?? [k]);
+  }
+  final league = norm(g.league);
+  final hasUsual = _byCountry.containsKey(g.league);
+  final home = teamKeys(g.home, g.homeShort), away = teamKeys(g.away, g.awayShort);
+  final homeFull = fullKeys(g.home), awayFull = fullKeys(g.away);
+  final score = <int, int>{};
+  final usualRank = <int, int>{};
+  var sureCount = 0;
+  for (var i = 0; i < x.raw.length; i++) {
+    final full = x.full[i], cw = x.cw[i];
+    final listing = _matchup.hasMatch(x.raw[i]);
+    final h = listing ? _any(full, home) : _any(full, homeFull), a = listing ? _any(full, away) : _any(full, awayFull);
+    // a match named: both of this game's teams, and not another day's
+    if (listing && !(h && a)) continue;
+    if ((listing || (h && a)) && otherDay(x.raw[i], g)) continue;
+    var s = 0;
+    if (h && a) {
+      s += 10;
+    } else if ((h || a) && (leagueIn(full, league) || leagueIn(x.grp[i], league) || (g.league == 'Premier League' && ' $full '.contains(' epl ')))) {
+      s += 6;
+    }
+    for (final n in nets) {
+      if (cw == n) {
+        s += 5;
+        break;
+      }
+      if (sameNetwork(cw, n)) {
+        s += 3;
+        break;
+      }
+    }
+    if (hasUsual && !_offTopic(full)) {
+      final r = _usualRank(x.raw[i], x.groups[i], full, g.league, g.sport);
+      if (r >= 0) usualRank[i] = r;
+    }
+    if (h && a) {
+      s += 1100;
+      sureCount++;
+    }
+    if (s > 0 || usualRank.containsKey(i)) score[i] = s;
+  }
+  // the usual networks: a few of each country's, fewer when the game's own channels were found
+  final u = usualRank.entries.toList()..sort((p, q) => p.value - q.value);
+  final perTier = <int, int>{};
+  var taken = 0;
+  final perCountry = sureCount >= 3 ? 3 : 9, most = sureCount >= 3 ? 12 : 36;
+  for (final e in u) {
+    final n = perTier[e.value] ?? 0;
+    final had = score[e.key];
+    if (had != null && had >= 1100) continue;
+    if (n < perCountry && taken < most) {
+      perTier[e.value] = n + 1;
+      taken++;
+      score[e.key] = (had == null ? 0 : (had < 60 ? had : 60)) + 1000 - 40 * (e.value < 20 ? e.value : 20);
+    } else if (had != null && had <= 0) {
+      score.remove(e.key);
+    }
+  }
+  // the ones the owner put first in this competition: always offered, above the rest
+  final wanted = j.moved.toSet();
+  if (wanted.isNotEmpty) {
+    final hints = <String>[];
+    for (final k in wanted) {
+      if (!k.startsWith('k:')) continue;
+      final base = k.substring(2, k.lastIndexOf('|') > 2 ? k.lastIndexOf('|') : k.length);
+      var best = '';
+      for (final w in base.split(' ')) {
+        if (w.length > best.length) best = w;
+      }
+      if (best.isNotEmpty) hints.add(best);
+    }
+    for (var i = 0; i < x.raw.length; i++) {
+      var hit = wanted.contains(byName(x.raw[i]));
+      if (!hit && hints.any(x.full[i].contains)) hit = wanted.contains(byCard(x.raw[i], x.country[i]));
+      if (!hit) continue;
+      if (_matchup.hasMatch(x.raw[i]) && !score.containsKey(i)) continue;
+      final was = score[i] ?? 0;
+      score[i] = was > 5000 ? was : 5000;
+    }
+  }
+  // the ones taken off, out before the places are counted
+  bool isOff(int i) {
+    if (j.off.isEmpty) return false;
+    final n = byName(x.raw[i]);
+    if (j.off.contains('${g.league}\t$n') || j.off.contains('*\t$n')) return true;
+    final k = byCard(x.raw[i], x.country[i]);
+    return k != null && (j.off.contains('${g.league}\t$k') || j.off.contains('*\t$k'));
+  }
+
+  var found = score.keys.where((i) => !isOff(i)).toList()..sort((p, q) => score[q]! - score[p]!);
+  if (found.length > 60) found = found.sublist(0, 60);
+  final by = <String, Feed>{};
+  for (final i in found) {
+    final p = groupParts(x.raw[i], x.country[i]);
+    final key = '${p[0]}|${p[2]}';
+    var f = by[key];
+    if (f == null) {
+      var shown = x.raw[i].replaceAll(_qualityWords, '').replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+      shown = shown.replaceFirst(RegExp(r'^\s*[A-Za-z]{2,4}\s*[|:\-–]\s*'), '').trim();
+      f = by[key] = Feed(shown.isEmpty ? x.raw[i] : shown, p[2], score[i] ?? 0);
+    }
+    if (!f.quality.contains(p[1])) {
+      f.quality.add(p[1]);
+      f.index.add(i);
+    }
+  }
+  // a copy whose country can't be told joins its channel's one feed that has a country
+  final byBase = <String, List<String>>{};
+  for (final k in by.keys) {
+    (byBase[k.substring(0, k.lastIndexOf('|'))] ??= []).add(k);
+  }
+  for (final ks in byBase.values) {
+    if (ks.length < 2) continue;
+    final plain = ks.where((k) => k.endsWith('|')).toList(), named = ks.where((k) => !k.endsWith('|')).toList();
+    if (named.length != 1 || plain.isEmpty) continue;
+    final into = by[named.first]!;
+    for (final k in plain) {
+      final from = by.remove(k)!;
+      for (var v = 0; v < from.index.length; v++) {
+        var q = from.quality[v];
+        while (into.quality.contains(q)) {
+          q = '$q·';
+        }
+        into.quality.add(q);
+        into.index.add(from.index[v]);
+      }
+    }
+  }
+  final out = by.values.toList();
+  for (final f in out) {
+    final order = List.generate(f.index.length, (k) => k)..sort((p, q) => versionRank(f.quality[p]) - versionRank(f.quality[q]));
+    final qs = [for (final k in order) f.quality[k]], ix = [for (final k in order) f.index[k]];
+    f.quality
+      ..clear()
+      ..addAll(qs);
+    f.index
+      ..clear()
+      ..addAll(ix);
+  }
+  // the owner's order for this competition first, in it
+  if (j.moved.isNotEmpty) {
+    int rank(Feed f) {
+      var best = -1;
+      for (final i in f.index) {
+        var r = j.moved.indexOf(byName(x.raw[i]));
+        if (r < 0) {
+          final k = byCard(x.raw[i], x.country[i]);
+          if (k != null) r = j.moved.indexOf(k);
+        }
+        if (r >= 0 && (best < 0 || r < best)) best = r;
+      }
+      return best;
+    }
+
+    final was = List.of(out);
+    out.sort((p, q) {
+      final ia = rank(p), ib = rank(q);
+      if (ia >= 0 || ib >= 0) return (ia < 0 ? 1 << 30 : ia).compareTo(ib < 0 ? 1 << 30 : ib);
+      return was.indexOf(p) - was.indexOf(q);
+    });
+  }
+  return out;
+}
