@@ -18,6 +18,8 @@ class Store extends ChangeNotifier {
   List<Map<String, dynamic>> lists = [];
   static const _keys = FlutterSecureStorage();
   final Map<String, Progress> progress = {};
+  /// My list: titles kept to watch later, newest first (as the add-on gave them).
+  List<Map<String, dynamic>> library = [];
 
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
@@ -28,6 +30,12 @@ class Store extends ChangeNotifier {
       final raw = await _keys.read(key: 'lists');
       if (raw != null) lists = (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     } catch (_) {}
+    library = [];
+    for (final s in _p.getStringList('library') ?? <String>[]) {
+      try {
+        library.add(Map<String, dynamic>.from(jsonDecode(s) as Map));
+      } catch (_) {}
+    }
     for (final s in _p.getStringList('progress') ?? <String>[]) {
       try {
         final pr = Progress.fromJson(jsonDecode(s) as Map<String, dynamic>);
@@ -131,6 +139,19 @@ class Store extends ChangeNotifier {
   Future<void> save(Progress p) async {
     progress[p.metaId] = p;
     await _p.setStringList('progress', progress.values.map((x) => jsonEncode(x.toJson())).toList());
+    notifyListeners();
+  }
+
+  bool kept(String id) => library.any((m) => '${m['id']}' == id);
+
+  /// Into My list, or out of it.
+  Future<void> keep(Map<String, dynamic> raw, bool on) async {
+    library.removeWhere((m) => '${m['id']}' == '${raw['id']}');
+    if (on) {
+      // the little a row needs, not the whole page
+      library.insert(0, {for (final k in ['id', 'type', 'name', 'poster', 'background', 'logo', 'releaseInfo', 'imdbRating', 'genres']) if (raw[k] != null) k: raw[k]});
+    }
+    await _p.setStringList('library', library.map(jsonEncode).toList());
     notifyListeners();
   }
 

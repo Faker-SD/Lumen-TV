@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'league_page.dart';
+import 'prefs.dart';
 import 'sports.dart';
 import 'sports_brain.dart';
 import 'ui.dart';
@@ -81,6 +82,28 @@ class _ScoresPageState extends State<ScoresPage> {
             padding: const EdgeInsets.fromLTRB(20, 10, 12, 4),
             child: Row(children: [
               const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+              // scores on or off, so nothing spoils a replay
+              ListenableBuilder(
+                listenable: AppPrefs.i,
+                builder: (context, _) => GestureDetector(
+                  onTap: () => AppPrefs.i.set('live_scores', !AppPrefs.i.liveScores),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
+                    decoration: BoxDecoration(color: const Color(0xFF1C1F29), borderRadius: BorderRadius.circular(20)),
+                    child: Row(children: [
+                      const Text('Score', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        height: 28,
+                        child: FittedBox(
+                          child: Switch(value: AppPrefs.i.liveScores, activeTrackColor: const Color(0xFFD4FF3A), onChanged: (v) => AppPrefs.i.set('live_scores', v)),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
               GestureDetector(
                 onTap: () => setState(() {
                   liveOnly = !liveOnly;
@@ -232,7 +255,6 @@ class _Box extends StatelessWidget {
               Expanded(
                   child: Text(where == null ? l.name : '$where - ${l.name}',
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
-              if (l.path.isNotEmpty) const Icon(Icons.chevron_right_rounded, color: Colors.white38),
               IconButton(
                   visualDensity: VisualDensity.compact,
                   onPressed: toggle,

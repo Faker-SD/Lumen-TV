@@ -85,6 +85,16 @@ class _HomeTabState extends State<HomeTab> {
                   ]),
                 ),
               ],
+              if (Store.i.library.isNotEmpty) ...[
+                _heading('My list'),
+                SizedBox(
+                  height: 230,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+                    for (final r in Store.i.library)
+                      PosterCard(Preview(r), sub: '${r['releaseInfo'] ?? ''}', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(Preview(r))))),
+                  ]),
+                ),
+              ],
               if (games.isNotEmpty) ...[
                 _heading(mine.isNotEmpty ? 'Your teams' : 'Live now', onMore: widget.openSports),
                 SizedBox(

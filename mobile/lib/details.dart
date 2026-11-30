@@ -58,6 +58,27 @@ class _DetailsPageState extends State<DetailsPage> {
   }
 
   Map<String, String> omdb = {};
+  final Map<String, String> faces = {};
+
+  /// An actor's picture from Wikipedia (free, no key), when the add-on gave none; one at a time.
+  Future<void> _faces(List<List<String>> cast) async {
+    for (final c in cast.take(14)) {
+      if (c[2].isNotEmpty || faces.containsKey(c[0]) || c[0].isEmpty) continue;
+      faces[c[0]] = '';
+      try {
+        final r = await http
+            .get(Uri.parse('https://en.wikipedia.org/api/rest_v1/page/summary/${Uri.encodeComponent(c[0].replaceAll(' ', '_'))}'))
+            .timeout(const Duration(seconds: 8));
+        final j = jsonDecode(utf8.decode(r.bodyBytes));
+        final u = j is Map ? '${(j['thumbnail'] ?? const {})['source'] ?? ''}' : '';
+        // only a person's page (not a film's or a place's of the same name)
+        final what = j is Map ? '${j['description'] ?? ''}'.toLowerCase() : '';
+        if (u.isNotEmpty && RegExp(r'actor|actress|comedian|singer|director|model|presenter|player|musician|rapper|wrestler|personality').hasMatch(what)) {
+          if (mounted) setState(() => faces[c[0]] = u);
+        }
+      } catch (_) {}
+    }
+  }
   bool more = false;
   Future<List<Preview>>? like;
 
@@ -85,18 +106,33 @@ class _DetailsPageState extends State<DetailsPage> {
     }
   }
 
-  /// More of the same kind: the first genre's titles from the add-on's catalog, this one left out.
+  /// Related: the titles of its genres that share the most of them with it, the best rated first.
   Future<List<Preview>> _like(Preview t) async {
     if (t.genres.isEmpty) return [];
+    final seen = <String, Preview>{};
     for (final a in Store.i.addons) {
       for (final c in a.catalogs) {
-        if (c.type == t.type && c.genres.contains(t.genres.first)) {
-          final l = await catalog(a, c, genre: t.genres.first);
-          return l.where((x) => x.id != t.id).take(20).toList();
+        if (c.type != t.type || c.genres.isEmpty) continue;
+        final asks = [for (final g in t.genres.take(3)) if (c.genres.contains(g)) catalog(a, c, genre: g)];
+        for (final l in await Future.wait(asks)) {
+          for (final x in l) {
+            if (x.id != t.id) seen[x.id] = x;
+          }
         }
+        if (seen.isNotEmpty) break;
       }
+      if (seen.isNotEmpty) break;
     }
-    return [];
+    final year = int.tryParse(t.year.length >= 4 ? t.year.substring(0, 4) : '') ?? 0;
+    double score(Preview x) {
+      final shared = x.genres.where(t.genres.contains).length;
+      final y = int.tryParse(x.year.length >= 4 ? x.year.substring(0, 4) : '') ?? 0;
+      final near = year == 0 || y == 0 ? 0 : (10 - (year - y).abs()).clamp(0, 10) / 10;
+      return shared * 3 + near + (double.tryParse(x.rating) ?? 0) / 10;
+    }
+
+    final out = seen.values.toList()..sort((a, b) => score(b).compareTo(score(a)));
+    return out.take(20).toList();
   }
 
   @override
@@ -125,6 +161,10 @@ class _DetailsPageState extends State<DetailsPage> {
         cast.add(['$n', '', '']);
       }
     }
+    for (final c in cast) {
+      if (c[2].isEmpty && (faces[c[0]] ?? '').isNotEmpty) c[2] = faces[c[0]]!;
+    }
+    if (m != null && cast.isNotEmpty && faces.isEmpty) Future.microtask(() => _faces(cast));
     String runtime() {
       final m = RegExp(r'(\d+)').firstMatch(t.runtime);
       if (m == null) return t.runtime;
@@ -138,7 +178,7 @@ class _DetailsPageState extends State<DetailsPage> {
         final was = Store.i.progress[t.id];
         final art = wide || t.poster.isEmpty ? t.backdrop : t.poster;
         return Scaffold(
-          backgroundColor: const Color(0xFF14181F),
+          backgroundColor: Colors.black,
           extendBodyBehindAppBar: true,
           appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
           body: ListView(padding: EdgeInsets.zero, children: [
@@ -152,7 +192,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 child: Container(
                     decoration: const BoxDecoration(
                         gradient: LinearGradient(
-                            begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF14181F), Color(0xB314181F), Color(0x0014181F)], stops: [0, 0.3, 0.6]))),
+                            begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Colors.black, Color(0xB3000000), Color(0x00000000)], stops: [0, 0.3, 0.6]))),
               ),
               Positioned(
                 left: 24,
@@ -190,6 +230,7 @@ class _DetailsPageState extends State<DetailsPage> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(32),
                         onTap: () => _play(t, was),
+                        onLongPress: series ? null : () => _chooseSource(t, t.id),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -202,7 +243,12 @@ class _DetailsPageState extends State<DetailsPage> {
                     ),
                   ),
                   const SizedBox(width: 14),
-                  if (!series) RoundIcon(Icons.cloud_queue_rounded, () => _chooseSource(t, t.id), tip: 'Sources', size: 54) else RoundIcon(Icons.info_outline_rounded, () => setState(() => more = !more), size: 54),
+                  // into My list, to watch later (the sources: hold Watch now)
+                  RoundIcon(Store.i.kept(t.id) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, () {
+                    final on = !Store.i.kept(t.id);
+                    Store.i.keep(t.raw, on);
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(on ? 'In My list' : 'Taken off My list')));
+                  }, tip: 'My list', size: 54),
                 ]),
                 const SizedBox(height: 18),
                 Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [

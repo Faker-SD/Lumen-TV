@@ -55,6 +55,16 @@ class _MoviesPageState extends State<MoviesPage> {
             child: ListView(padding: EdgeInsets.zero, children: [
               if (rows.isNotEmpty) _Hero(rows.first.items),
               const _Genres(),
+              if (Store.i.library.isNotEmpty) ...[
+                _heading('My list'),
+                SizedBox(
+                  height: 230,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+                    for (final r in Store.i.library)
+                      PosterCard(Preview(r), sub: '${r['releaseInfo'] ?? ''}', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(Preview(r))))),
+                  ]),
+                ),
+              ],
               if (going.isNotEmpty) ...[
                 _heading('Continue watching'),
                 SizedBox(

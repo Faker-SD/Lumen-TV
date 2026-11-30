@@ -100,16 +100,33 @@ class _LeaguePageState extends State<LeaguePage> {
       final j = jsonDecode(body);
       final ls = _l(_m(j)['leagues']);
       final lg = ls.isEmpty ? const {} : _m(ls.first);
-      final logos = _l(lg['logos']);
       got.sort((a, b) => a.startMs - b.startMs);
       if (!mounted) return;
       setState(() {
         games = got;
-        logo = logos.isEmpty ? '' : '${_m(logos.first)['href']}';
+        logo = _logoOf(lg);
       });
+      if (logo.isEmpty) {
+        final r2 = await http.get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${widget.l.path}/scoreboard')).timeout(const Duration(seconds: 12));
+        final ls2 = _l(_m(jsonDecode(utf8.decode(r2.bodyBytes)))['leagues']);
+        final lg2 = ls2.isEmpty ? const {} : _m(ls2.first);
+        var u = _logoOf(lg2);
+        // ESPN's own address for a league's badge, by its number
+        if (u.isEmpty && '${lg2['id'] ?? ''}'.isNotEmpty && widget.l.path.startsWith('soccer/')) u = 'https://a.espncdn.com/i/leaguelogos/soccer/500-dark/${lg2['id']}.png';
+        if (mounted && u.isNotEmpty) setState(() => logo = u);
+      }
     } catch (_) {
       if (mounted) setState(() => games = []);
     }
+  }
+
+  /// The badge for a dark page ("dark" among its uses), else the first.
+  String _logoOf(Map lg) {
+    final logos = _l(lg['logos']);
+    for (final x in logos) {
+      if (_l(_m(x)['rel']).contains('dark')) return '${_m(x)['href']}';
+    }
+    return logos.isEmpty ? '' : '${_m(logos.first)['href']}';
   }
 
   /// A side's last five, oldest first: W, D or L.
@@ -156,7 +173,7 @@ class _LeaguePageState extends State<LeaguePage> {
             SizedBox(
               width: 64,
               height: 64,
-              child: logo.isEmpty ? Icon(sportIcons[widget.l.sport] ?? Icons.emoji_events_rounded, size: 44) : Image.network(logo, errorBuilder: (_, __, ___) => const Icon(Icons.emoji_events_rounded, size: 44)),
+              child: logo.isEmpty ? Icon(sportIcons[widget.l.sport] ?? Icons.emoji_events_rounded, size: 44) : Image.network(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.emoji_events_rounded, size: 44)),
             ),
             const SizedBox(width: 16),
             Expanded(
