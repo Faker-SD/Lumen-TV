@@ -43,6 +43,15 @@ Future<void> turnScreen(BuildContext context) {
       sideways ? [DeviceOrientation.portraitUp] : [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
 }
 
+/// A player opening: it stays the way the screen stands (it turned twice, owner 2026-11-30), then follows
+/// the phone as it's turned; the turn button turns it by hand.
+void keepTurnThenFollow(BuildContext context) {
+  final sideways = MediaQuery.orientationOf(context) == Orientation.landscape;
+  SystemChrome.setPreferredOrientations(
+      sideways ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight] : [DeviceOrientation.portraitUp]);
+  Future.delayed(const Duration(milliseconds: 1500), () => SystemChrome.setPreferredOrientations(DeviceOrientation.values));
+}
+
 Future<void> uprightOutsidePlayer() => SystemChrome.setPreferredOrientations(isPhone ? [DeviceOrientation.portraitUp] : DeviceOrientation.values);
 
 class RoundIcon extends StatelessWidget {

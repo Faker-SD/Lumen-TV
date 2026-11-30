@@ -818,7 +818,11 @@ class _GamePageState extends State<GamePage> {
   String get _wanted => want.isNotEmpty && _counts.containsKey(want) ? want : '';
 
   Future<void> _want(String l) async {
-    setState(() => want = l);
+    // the channels in it shown, open
+    setState(() {
+      want = l;
+      open = true;
+    });
     (await SharedPreferences.getInstance()).setString('feed_lang', l);
   }
 
@@ -1464,8 +1468,9 @@ class _FullScreenState extends State<_FullScreen> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    // it turns with the phone (owner, 2026-11-30); the button at the top right turns it by hand
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) keepTurnThenFollow(context);
+    });
     playing = p.player?.stream.playing.listen((_) {
       if (mounted) setState(() {});
     });
@@ -1525,15 +1530,22 @@ class _FullScreenState extends State<_FullScreen> {
               onTap: () => Navigator.pop(c, e.key),
             ),
         ]);
-    if (pick != null) p._toLang(pick);
+    if (pick != null) {
+      p._toLang(pick);
+      if (mounted) setState(() {});
+      // then the channels in that language, to choose from
+      return _channels();
+    }
     if (mounted) setState(() {});
     _later();
   }
 
   Future<void> _channels() async {
     final f = _feeds;
-    final k = await _sheet<int>('Channels for this game', (c) => [
+    final w = p._wanted;
+    final k = await _sheet<int>(w.isEmpty ? 'Channels for this game' : 'Channels in ${feedLangs[w] ?? w}', (c) => [
           for (var i = 0; i < f.length; i++)
+            if (w.isEmpty || p._lang(f[i]) == w)
             ListTile(
               dense: true,
               leading: Icon(i == p.feedAt ? Icons.equalizer_rounded : Icons.play_arrow_rounded, color: i == p.feedAt ? _lime : Colors.white54),

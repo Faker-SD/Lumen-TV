@@ -6,6 +6,8 @@ import 'dart:typed_data' show Uint8List;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -197,6 +199,9 @@ class _NoList implements Exception {
 class Live extends ChangeNotifier {
   Live._();
   static final Live i = Live._();
+
+  /// The tab left: the preview stops (set by Live TV's page).
+  static VoidCallback leftTab = () {};
 
   List<Group> groups = [];
   List<Channel> all = [];
@@ -515,6 +520,10 @@ class Epg extends ChangeNotifier {
   }
 }
 
+/// Live TV's page, while it's open: a channel tapped there plays in its preview (see [ChannelRow]).
+bool Function(Channel c, List<Channel>? copies)? liveTap;
+ModalRoute? liveTapRoute;
+
 /// Plays [c] in Live TV's player; with its [copies] (FHD, HD, SD…), the resolution changes between them.
 void playChannel(BuildContext context, Channel c, [List<Channel>? copies]) {
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => LivePlayerPage(c, copies: copies)));
@@ -572,6 +581,176 @@ String countryName(String code) => code.isEmpty ? 'Other' : countryNames[code] ?
 
 class _LivePageState extends State<LivePage> {
   String q = '', country = '', topic = 'All topics';
+  // the preview: the channel tapped, its copies, its player
+  Channel? pc;
+  List<Channel> pcs = const [];
+  int pat = 0;
+  bool phls = false, pmuted = false, pwait = false, pfailed = false;
+  Player? pv;
+  VideoController? pvc;
+  final psubs = <StreamSubscription>[];
+  ModalRoute? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    liveTap = _tap;
+    liveTapRoute = _route;
+  }
+
+  @override
+  void dispose() {
+    if (liveTap == _tap) liveTap = null;
+    Live.leftTab = () {};
+    for (final x in psubs) {
+      x.cancel();
+    }
+    pv?.dispose();
+    super.dispose();
+  }
+
+  /// A channel tapped: it plays in the picture at the top; the same one tapped again: full screen.
+  bool _tap(Channel c, List<Channel>? copies) {
+    final again = pc != null && (pc == c || pcs.contains(c));
+    if (again) {
+      _fullLive();
+      return true;
+    }
+    pcs = copies == null || copies.length < 2 ? [c] : copies;
+    pc = c;
+    pat = pcs.indexOf(c).clamp(0, pcs.length - 1);
+    phls = false;
+    _popen();
+    return true;
+  }
+
+  void _popen() {
+    final c = pcs[pat];
+    if (pv == null) {
+      pv = Player(configuration: const PlayerConfiguration(bufferSize: 32 * 1024 * 1024));
+      pvc = VideoController(pv!);
+      psubs.add(pv!.stream.buffering.listen((b) {
+        if (mounted && b != pwait) setState(() => pwait = b);
+      }));
+      psubs.add(pv!.stream.error.listen((_) => _pfailed()));
+    }
+    Live.leftTab = () => pv?.pause();
+    pv!.setVolume(pmuted ? 0 : 100);
+    pv!.open(Media(Live.i.urlOf(c, hls: phls), httpHeaders: const {'User-Agent': liveAgent}));
+    setState(() {
+      pwait = true;
+      pfailed = false;
+    });
+  }
+
+  void _pfailed() {
+    if (!mounted || pc == null) return;
+    if (!phls && pcs[pat].url.isEmpty) {
+      phls = true;
+      return _popen();
+    }
+    if (pat + 1 < pcs.length) {
+      pat++;
+      phls = false;
+      return _popen();
+    }
+    setState(() => pfailed = true);
+  }
+
+  /// Full screen: the preview lets go of the channel (a list may allow one at a time), and takes it again after.
+  Future<void> _fullLive() async {
+    final c = pcs[pat];
+    await pv?.stop();
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LivePlayerPage(c, copies: pcs)));
+    if (mounted && pc != null) _popen();
+  }
+
+  Widget _preview() {
+    final c = pc!;
+    final show = Epg.i.now(c);
+    return Column(children: [
+      AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Container(
+          color: Colors.black,
+          child: Stack(children: [
+            if (pvc != null) Positioned.fill(child: GestureDetector(onTap: _fullLive, child: TurnedVideo(Video(controller: pvc!, controls: NoVideoControls)))),
+            if (pwait && !pfailed)
+              IgnorePointer(
+                child: Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const CircularProgressIndicator(color: Colors.white),
+                    const SizedBox(height: 10),
+                    Text('Loading ${pcs.length > 1 ? c.base : c.name}…', style: const TextStyle(shadows: [Shadow(blurRadius: 6)])),
+                  ]),
+                ),
+              ),
+            if (pfailed) const Center(child: Text('This channel won\'t play right now.', style: TextStyle(color: Ink2.soft))),
+            Positioned(
+              left: 8,
+              top: 8,
+              child: RoundIcon(Icons.close_rounded, () {
+                pv?.stop();
+                setState(() => pc = null);
+              }, size: 36, tip: 'Close', dark: true),
+            ),
+            // as a game's preview: sound, start again, full screen
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: Row(children: [
+                RoundIcon(pmuted ? Icons.volume_off_rounded : Icons.volume_up_rounded, () {
+                  pmuted = !pmuted;
+                  pv?.setVolume(pmuted ? 0 : 100);
+                  setState(() {});
+                }, size: 40, tip: pmuted ? 'Sound on' : 'Sound off', dark: true),
+                const SizedBox(width: 8),
+                RoundIcon(Icons.refresh_rounded, _popen, size: 40, tip: 'Start the channel again', dark: true),
+                const SizedBox(width: 8),
+                RoundIcon(Icons.fullscreen_rounded, _fullLive, size: 40, tip: 'Full screen', dark: true),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(pcs.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              Text(show?.title ?? folderLabel(c.group), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+            ]),
+          ),
+          if (pcs.length > 1)
+            for (var k = 0; k < pcs.length && k < 4; k++)
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: GestureDetector(
+                  onTap: () {
+                    pat = k;
+                    phls = false;
+                    _popen();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: k == pat ? Ink2.accent : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: k == pat ? Ink2.accent : Colors.white30),
+                    ),
+                    child: Text(pcs[k].qual.isEmpty ? 'SD' : pcs[k].qual,
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: k == pat ? Colors.black : Colors.white)),
+                  ),
+                ),
+              ),
+        ]),
+      ),
+      const Divider(height: 1, color: Colors.white12),
+    ]);
+  }
   List<Channel>? _for;
   Map<String, List<Channel>> byCountry = {};
 
@@ -676,7 +855,11 @@ class _LivePageState extends State<LivePage> {
           backgroundColor: Ink2.bg,
           body: SafeArea(
             bottom: false,
-            child: RefreshIndicator(
+            child: Column(children: [
+              // a channel tapped plays here; the list scrolls under it (owner, 2026-11-30)
+              if (pc != null) _preview(),
+              Expanded(
+                child: RefreshIndicator(
               onRefresh: () => Live.i.load(again: true),
               child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
                 SliverToBoxAdapter(
@@ -767,6 +950,8 @@ class _LivePageState extends State<LivePage> {
                 const SliverToBoxAdapter(child: SizedBox(height: 30)),
               ]),
             ),
+              ),
+            ]),
           ),
         );
       },
@@ -907,7 +1092,12 @@ class ChannelRow extends StatelessWidget {
     final f = flagUrl(countryOf(c.group));
     final many = copies != null && copies!.length > 1;
     return InkWell(
-      onTap: () => playChannel(context, c, copies),
+      onTap: () {
+        // on Live TV's own page: into the preview at the top; elsewhere straight to the player
+        final t = liveTap;
+        if (t != null && ModalRoute.of(context) == liveTapRoute && t(c, copies)) return;
+        playChannel(context, c, copies);
+      },
       onLongPress: () => channelMenu(context, c),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),

@@ -71,6 +71,13 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int at = 0;
+  List<int> _ids = const [0, 1, 2, 3, 4, 5];
+
+  /// Another tab: Live TV's preview stops when it's left (it would play on unseen).
+  void _go(int a) {
+    setState(() => at = a);
+    if (a >= _ids.length || _ids[a] != 2) Live.leftTab();
+  }
 
   // synced as the app opens, comes back, and goes to the background
   @override
@@ -122,7 +129,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget _page(int i) {
     switch (i) {
       case 0:
-        return HomeTab(openSettings: _settings, openSports: () => setState(() => at = 1));
+        return HomeTab(openSettings: _settings, openSports: () => _go(1));
       case 1:
         return const SportsPage();
       case 2:
@@ -146,7 +153,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       builder: (context, _) {
         final wide = MediaQuery.of(context).size.width > 700;
         // the tabs shown: Movies only when it's on (Settings), Settings in the bar on the iPad only
-        final ids = [0, 1, 2, if (AppPrefs.i.showMovies) 3, 4, 5, if (wide) 6];
+        final ids = _ids = [0, 1, 2, if (AppPrefs.i.showMovies) 3, 4, 5, if (wide) 6];
         if (at >= ids.length) at = 0;
         final body = IndexedStack(index: at, children: [for (final i in ids) _page(i)]);
         if (wide) {
@@ -156,7 +163,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 backgroundColor: Colors.black,
                 selectedIndex: at,
                 labelType: NavigationRailLabelType.all,
-                onDestinationSelected: (i) => setState(() => at = i),
+                onDestinationSelected: (i) => _go(i),
                 destinations: [for (final i in ids) NavigationRailDestination(icon: Icon(tabs[i][0] as IconData), label: Text(tabs[i][1] as String))],
               ),
               Expanded(child: body),
@@ -182,14 +189,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       padding: const EdgeInsets.all(5),
                       child: Row(children: [
                         for (final i in bar)
-                          Expanded(child: _Tab(tabs[i][0] as IconData, tabs[i][1] as String, ids.indexOf(i) == at, () => setState(() => at = ids.indexOf(i)))),
+                          Expanded(child: _Tab(tabs[i][0] as IconData, tabs[i][1] as String, ids.indexOf(i) == at, () => _go(ids.indexOf(i)))),
                       ]),
                     ),
                   ),
                 ),
                 const SizedBox(width: 10),
                 GestureDetector(
-                  onTap: () => setState(() => at = searchAt),
+                  onTap: () => _go(searchAt),
                   child: _Glass(
                     radius: 34,
                     child: SizedBox(width: 66, height: 66, child: Icon(Icons.search_rounded, size: 32, color: at == searchAt ? _Tab.on : Colors.white)),

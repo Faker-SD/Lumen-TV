@@ -119,6 +119,30 @@ class _LeaguePageState extends State<LeaguePage> {
           if (ls.isNotEmpty) lg = _m(ls.first);
         }
       }
+      // nothing by the week: day by day, as Sports asks (a few at a time)
+      if (got.isEmpty) {
+        final days = [for (var d = -35; d <= 14; d++) now.add(Duration(days: d))];
+        var next = 0;
+        Future<void> worker() async {
+          while (next < days.length) {
+            final day = days[next++];
+            try {
+              final r = await http.get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${widget.l.path}/scoreboard?dates=${_d(day)}')).timeout(const Duration(seconds: 15));
+              if (r.statusCode != 200) continue;
+              final body = utf8.decode(r.bodyBytes);
+              for (final g in parseBoard(['$k', body])) {
+                if (seen.add(g.eventId.isEmpty ? '${g.home}|${g.away}|${g.startMs}' : g.eventId)) got.add(g);
+              }
+              if (lg.isEmpty) {
+                final ls = _l(_m(jsonDecode(body))['leagues']);
+                if (ls.isNotEmpty) lg = _m(ls.first);
+              }
+            } catch (_) {}
+          }
+        }
+
+        await Future.wait([for (var w = 0; w < 8; w++) worker()]);
+      }
       got.sort((a, b) => a.startMs - b.startMs);
       if (!mounted) return;
       setState(() {

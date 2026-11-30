@@ -45,7 +45,9 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) keepTurnThenFollow(context);
+    });
     at = copies.indexOf(ch).clamp(0, copies.length - 1);
     subs.add(player.stream.buffering.listen((b) {
       if (mounted) setState(() => buffering = b);
@@ -290,6 +292,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                     _glass(Row(mainAxisSize: MainAxisSize.min, children: [
                       _i(Icons.refresh_rounded, 'Start the channel again', _open),
                       _i(Icons.view_timeline_rounded, 'Guide', () => _guide()),
+                      _i(Icons.emoji_events_rounded, 'Add to a sport or competition', () => channelMenu(context, ch)),
                       _i(fav ? Icons.star_rounded : Icons.star_border_rounded, fav ? 'Take off Favorites' : 'Add to Favorites', () => ChannelPrefs.i.setFav(ch, !fav),
                           color: fav ? _lime : null),
                     ])),
@@ -334,8 +337,8 @@ class _GuideSheet extends StatefulWidget {
 
 class _GuideSheetState extends State<_GuideSheet> {
   late int tab = widget.tab;
-  static const px = 8.0; // a minute's width
-  static const logoW = 150.0, rowH = 92.0, gap = 8.0;
+  static const px = 6.0; // a minute's width
+  static const logoW = 104.0, rowH = 58.0, gap = 6.0;
   static const hours = 12;
   static const copper = Color(0xFF6E3B2A), ember = Color(0xFF34201A), slate = Color(0xFF2A2A2C), cell = Color(0xFF1D1816);
   double dx = 0;
@@ -481,7 +484,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                     onTap: () => Navigator.pop(context, g),
                     child: Container(
                       height: rowH,
-                      margin: const EdgeInsets.only(bottom: 10),
+                      margin: const EdgeInsets.only(bottom: 6),
                       child: Row(children: [
                         Container(
                           width: logoW,
@@ -490,7 +493,7 @@ class _GuideSheetState extends State<_GuideSheet> {
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: mine ? Ink2.accent : Colors.white10, width: mine ? 2 : 1),
                           ),
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           child: c.logo.isEmpty
                               ? Center(child: Text(c.base, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)))
                               : Image.network(c.logo,
@@ -540,17 +543,16 @@ class _GuideSheetState extends State<_GuideSheet> {
       top: 0,
       bottom: 0,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: Stack(children: [
           Positioned.fill(child: Container(color: s.on ? ember : slate)),
           if (s.on) Positioned(left: 0, top: 0, bottom: 0, width: done, child: Container(color: copper)),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(s.on ? '${c.base.toUpperCase()} · ${timeOf(s.start)}' : timeOf(s.start),
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 13, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 2),
-              Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w600)),
+              Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             ]),
           ),
         ]),
