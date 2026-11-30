@@ -366,6 +366,25 @@ final class M3u {
         return colon > 0 ? s.substring(0, colon) : s;
     }
 
+    /** A list edited on another device: its name, password and guide (the same address and user). */
+    static synchronized void update(Context c, String id, String name, String pass, String epg) {
+        List<Playlist> list = lists(c);
+        for (int i = 0; i < list.size(); i++) {
+            Playlist p = list.get(i);
+            if (!p.id.equals(id)) continue;
+            Playlist q = new Playlist(p.id, name != null && !name.trim().isEmpty() ? name.trim() : p.name, p.url, p.kind, p.user,
+                    p.xtream() && pass != null && !pass.isEmpty() ? pass : p.pass);
+            q.epg = epg != null ? epg.trim() : p.epg;
+            list.set(i, q);
+        }
+        save(c, list);
+    }
+
+    /** Every list's favourites, as a set of channel addresses (a sync puts them). */
+    static void setFavourites(Context c, Set<String> urls) {
+        Prefs.of(c).edit().putStringSet(FAVS, new HashSet<>(urls)).apply();
+    }
+
     static synchronized void remove(Context c, String id) {
         List<Playlist> list = lists(c);
         for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).id.equals(id)) list.remove(i);

@@ -131,8 +131,7 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Continue watching here: what this device took off stays off here only (the other devices keep theirs),
-  /// till it's watched again.
+  /// Continue watching (the few taken off here before syncing removals stay off till watched again).
   List<Progress> get going {
     final off = <String, int>{};
     for (final x in _p.getStringList('cw_hidden') ?? <String>[]) {
@@ -181,11 +180,10 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Off Continue watching, on every device at their next sync (owner, 2026-11-29).
   Future<void> forget(String metaId) async {
-    // off here, not off the account: the TV and other devices keep it
-    final off = (_p.getStringList('cw_hidden') ?? <String>[]).where((x) => !x.startsWith('$metaId|')).toList()
-      ..add('$metaId|${DateTime.now().millisecondsSinceEpoch}');
-    await _p.setStringList('cw_hidden', off);
+    progress.remove(metaId);
+    await _p.setStringList('progress', progress.values.map((x) => jsonEncode(x.toJson())).toList());
     notifyListeners();
   }
 

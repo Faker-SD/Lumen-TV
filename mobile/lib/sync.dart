@@ -203,9 +203,17 @@ class Account extends ChangeNotifier {
     };
   }
 
+  /// The keys a part carries on this device (to take off the ones another device took off).
+  bool _owns(String part, String k) => part == 'prefs'
+      ? _prefKeys.contains(k) || k.startsWith('live_order:')
+      : _sportKeys.contains(k) || k.startsWith('sports_order:');
+
   Future<void> _apply(String key, Object? value) async {
     final p = await SharedPreferences.getInstance();
     if (value is Map && (key == 'prefs' || key == 'sports')) {
+      for (final k in p.getKeys().toList()) {
+        if (_owns(key, k) && !value.containsKey(k)) await p.remove(k);
+      }
       for (final e in value.entries) {
         final x = e.value;
         if (x is bool) {
@@ -218,26 +226,96 @@ class Account extends ChangeNotifier {
           await p.setInt(e.key, x.toInt());
         }
       }
-    } else if (value is List && (key == 'library' || key == 'addons')) {
+    } else if (value is List && (key == 'library' || key == 'addons' || key == 'progress')) {
       await p.setStringList(key, value.map((y) => '$y').toList());
     }
   }
 
-  /// Continue watching from both: the later of the two for each title.
-  List<String> _merge(List a, List b) {
-    final by = <String, Map>{};
-    for (final s in [...a, ...b]) {
-      try {
-        final m = jsonDecode('$s') as Map;
-        final had = by['${m['meta']}'];
-        if (had == null || ((had['at'] as num?) ?? 0) < ((m['at'] as num?) ?? 0)) by['${m['meta']}'] = m;
-      } catch (_) {}
-    }
-    return by.values.map(jsonEncode).toList();
+  static bool _same(Object? a, Object? b) => jsonEncode(a) == jsonEncode(b);
+
+  /// Three ways, for a set: what the account had at this device's last sync ([b]), what this device has ([m]),
+  /// what the account has ([t]). Added on either side stays; taken off on either side goes.
+  static List<String> _set3(List? b, List m, List t) {
+    final bs = (b ?? const []).map((x) => '$x').toSet(), ms = m.map((x) => '$x').toSet(), ts = t.map((x) => '$x').toSet();
+    return [
+      for (final x in ms) if (ts.contains(x) || !bs.contains(x)) x,
+      for (final x in ts) if (!ms.contains(x) && !bs.contains(x)) x,
+    ];
   }
 
-  /// Both ways: what changed here goes up, what changed on the other device comes down (the later wins);
-  /// Continue watching is put together from both. Null when done, else why not.
+  /// The same for a set of settings, key by key: a changed one wins over an unchanged one; changed on both,
+  /// a set is put together and anything else is this device's.
+  static Map<String, dynamic> _map3(Map? b, Map m, Map t) {
+    final out = <String, dynamic>{};
+    for (final k in {...m.keys, ...t.keys, ...?b?.keys}.map((x) => '$x')) {
+      final bv = b?[k], mv = m[k], tv = t[k];
+      Object? r;
+      if (_same(mv, bv)) {
+        r = tv;
+      } else if (_same(tv, bv)) {
+        r = mv;
+      } else if (mv is List && tv is List && !k.contains('order')) {
+        r = _set3(bv is List ? bv : null, mv, tv);
+      } else {
+        r = mv;
+      }
+      if (r != null) out[k] = r;
+    }
+    return out;
+  }
+
+  /// Continue watching three ways, by title: taken off on one device goes (unless it was watched since),
+  /// else the later of the two.
+  static List<String> _progress3(List? b, List m, List t) {
+    Map<String, Map> by(List? l) {
+      final o = <String, Map>{};
+      for (final s in l ?? const []) {
+        try {
+          final x = jsonDecode('$s') as Map;
+          o['${x['meta']}'] = x;
+        } catch (_) {}
+      }
+      return o;
+    }
+
+    final bm = b == null ? null : by(b), mm = by(m), tm = by(t);
+    int at(Map? x) => ((x?['at'] as num?) ?? 0).toInt();
+    final out = <String>[];
+    for (final k in {...mm.keys, ...tm.keys}) {
+      final mi = mm[k], ti = tm[k], bi = bm?[k];
+      if (bi != null) {
+        if (mi == null && at(ti) <= at(bi)) continue;
+        if (ti == null && at(mi) <= at(bi)) continue;
+      }
+      out.add(jsonEncode(mi == null ? ti : ti == null ? mi : at(mi) >= at(ti) ? mi : ti));
+    }
+    return out;
+  }
+
+  /// The lists three ways, by address and user: added or taken off on either device; edited, the edit.
+  static List<Map<String, dynamic>> _lists3(List? b, List m, List t) {
+    String id(Object? l) => l is Map ? '${l['url']}|${l['user']}' : '';
+    Map<String, Map> by(List? l) => {for (final x in l ?? const []) if (x is Map) id(x): x};
+    final bm = b == null ? null : by(b), mm = by(m), tm = by(t);
+    final out = <Map<String, dynamic>>[];
+    for (final k in {...mm.keys, ...tm.keys}) {
+      final mi = mm[k], ti = tm[k], bi = bm?[k];
+      Map? r;
+      if (bm == null) {
+        r = mi ?? ti; // the first time: none taken away
+      } else if (_same(mi, bi)) {
+        r = ti;
+      } else if (_same(ti, bi)) {
+        r = mi;
+      } else {
+        r = mi ?? ti;
+      }
+      if (r != null) out.add(Map<String, dynamic>.from(r));
+    }
+    return out;
+  }
+
+  /// Both ways: what's added or taken off on any device reaches the others at their next sync. Null when done, else why not.
   Future<String?> sync() async {
     if (busy) return null;
     if (!await _fresh()) return signedIn ? 'Sign in again: the session ended.' : null;
@@ -264,30 +342,36 @@ class Account extends ChangeNotifier {
         {'key': 'device:$id', 'value': {'name': deviceName, 'kind': 'phone', 'at': DateTime.now().millisecondsSinceEpoch}},
       ];
       var changed = false;
+      // What the account held at this device's last sync ("base2:"): from it, what was added and what was
+      // taken off here or on the other devices. Without one yet, the account's comes here as it is
+      // (the TV started it, owner 2026-11-29).
+      final bases = <String, String>{};
       for (final e in local.entries) {
-        final mine = jsonEncode(e.value);
-        final last = p.getString('sync_sent:${e.key}');
-        final theirs = remote[e.key];
-        if (e.key == 'progress') {
-          final merged = _merge(e.value as List, (theirs?['value'] as List?) ?? []);
-          if (jsonEncode(merged) != mine) {
-            await p.setStringList('progress', merged);
-            changed = true;
-          }
-          if (theirs == null || jsonEncode(merged) != jsonEncode(theirs['value'])) up.add({'key': 'progress', 'value': merged});
-          await p.setString('sync_sent:progress', jsonEncode(merged));
-          continue;
+        final k = e.key;
+        final mine = e.value;
+        final theirs = remote[k]?['value'];
+        final bs = p.getString('base2:$k');
+        final base = bs == null ? null : jsonDecode(bs);
+        Object? result;
+        if (theirs == null) {
+          result = mine;
+        } else if (base == null) {
+          result = theirs is Map && mine is Map ? {...mine, ...theirs} : theirs;
+        } else if (k == 'progress' && mine is List && theirs is List) {
+          result = _progress3(base is List ? base : null, mine, theirs);
+        } else if (mine is Map && theirs is Map) {
+          result = _map3(base is Map ? base : null, mine, theirs);
+        } else if (mine is List && theirs is List) {
+          result = _set3(base is List ? base : null, mine, theirs);
+        } else {
+          result = mine;
         }
-        final iChanged = last != mine;
-        final theyChanged = theirs != null && jsonEncode(theirs['value']) != last;
-        if (theirs != null && theyChanged && !iChanged) {
-          await _apply(e.key, theirs['value']);
-          await p.setString('sync_sent:${e.key}', jsonEncode(theirs['value']));
+        if (!_same(result, mine)) {
+          await _apply(k, result);
           changed = true;
-        } else if (iChanged || theirs == null) {
-          up.add({'key': e.key, 'value': e.value});
-          await p.setString('sync_sent:${e.key}', mine);
         }
+        if (theirs == null || !_same(result, theirs)) up.add({'key': k, 'value': result});
+        bases[k] = jsonEncode(result);
       }
       // the Live TV lists, locked with the sync code
       final c = await code();
@@ -295,47 +379,28 @@ class Account extends ChangeNotifier {
         said = 'Your lists are on the server, locked: type your sync code in Lumen account, then Sync now.';
       }
       if (c.length >= 6) {
-        final theirs = remote['lists'];
-        final mine = jsonEncode(Store.i.lists);
-        final last = p.getString('sync_sent:lists');
-        if (theirs != null && ((jsonEncode(theirs['value']) != p.getString('sync_got:lists') && last == mine) || Store.i.lists.isEmpty)) {
-          final plain = await _unlock(theirs['value'] as Map, c);
-          final none = plain != null && (jsonDecode(plain) as List).isEmpty;
-          if (none) {
-            // an empty list from the other device never takes these away
-            await p.setString('sync_got:lists', jsonEncode(theirs['value']));
-          } else if (plain == null) {
+        final locked = remote['lists']?['value'];
+        List? theirs;
+        var readable = true;
+        if (locked is Map) {
+          final plain = await _unlock(locked, c);
+          if (plain == null) {
+            readable = false;
             said = 'Your lists on the server are locked with another sync code. Type the same code as on your other device.';
           } else {
-            await Store.i.setLists((jsonDecode(plain) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList());
-            await p.setString('sync_sent:lists', plain);
-            await p.setString('sync_got:lists', jsonEncode(theirs['value']));
+            theirs = jsonDecode(plain) as List;
+          }
+        }
+        if (readable) {
+          final mine = Store.i.lists;
+          final bs = p.getString('base2:lists');
+          final result = theirs == null ? mine : _lists3(bs == null ? null : jsonDecode(bs) as List, mine, theirs);
+          if (!_same(result, mine)) {
+            await Store.i.setLists(result);
             changed = true;
           }
-        } else if (last != mine && Store.i.lists.isNotEmpty) {
-          // what's taken off here stays on the account for the other devices: theirs and these together,
-          // these winning where they're the same list (an edit goes up)
-          var both = Store.i.lists;
-          if (theirs != null) {
-            final plain = await _unlock(theirs['value'] as Map, c);
-            if (plain != null) {
-              String id(Map l) => '${l['url']}|${l['user']}';
-              final mineIds = both.map(id).toSet();
-              final removed = ((jsonDecode(last ?? '[]') as List).cast<Map>()).map(id).toSet().difference(mineIds);
-              both = [
-                ...both,
-                for (final l in (jsonDecode(plain) as List).cast<Map>())
-                  if (!mineIds.contains(id(l)) && !removed.contains(id(l)) || removed.contains(id(l))) Map<String, dynamic>.from(l),
-              ];
-              // (a list taken off here is kept for the others too)
-              final seen = <String>{};
-              both = [for (final l in both) if (seen.add(id(l))) l];
-            }
-          }
-          final locked = await _lock(jsonEncode(both), c);
-          up.add({'key': 'lists', 'value': locked});
-          await p.setString('sync_sent:lists', mine);
-          await p.setString('sync_got:lists', jsonEncode(locked));
+          if (theirs == null ? mine.isNotEmpty : !_same(result, theirs)) up.add({'key': 'lists', 'value': await _lock(jsonEncode(result), c)});
+          if (theirs != null || mine.isNotEmpty) bases['lists'] = jsonEncode(result);
         }
       }
       if (up.isNotEmpty) {
@@ -345,6 +410,10 @@ class Account extends ChangeNotifier {
                 body: jsonEncode([for (final x in up) {...x, 'updated_at': DateTime.now().toUtc().toIso8601String()}]))
             .timeout(const Duration(seconds: 20));
         if (w.statusCode >= 300) return said = 'The Lumen server didn\'t keep the changes (${w.statusCode}).';
+      }
+      // only once the account has them
+      for (final e in bases.entries) {
+        await p.setString('base2:${e.key}', e.value);
       }
       if (changed) {
         await Store.i.load();

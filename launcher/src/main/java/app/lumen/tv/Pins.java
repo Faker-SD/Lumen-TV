@@ -32,6 +32,14 @@ final class Pins {
         prefs(c).edit().putStringSet(channelUrl, s).apply();
     }
 
+    /** One tag off a channel (another device took it off). */
+    static void remove(Context c, String channelUrl, String tag) {
+        Set<String> s = of(c, channelUrl);
+        if (!s.remove(tag)) return;
+        if (s.isEmpty()) prefs(c).edit().remove(channelUrl).apply();
+        else prefs(c).edit().putStringSet(channelUrl, s).apply();
+    }
+
     static void clear(Context c, String channelUrl) {
         prefs(c).edit().remove(channelUrl).apply();
     }

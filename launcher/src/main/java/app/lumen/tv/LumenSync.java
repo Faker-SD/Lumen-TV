@@ -236,114 +236,232 @@ final class LumenSync {
             up.put(row("device:" + deviceId(c), new JSONObject().put("name", me).put("kind", "tv").put("at", System.currentTimeMillis())));
             SharedPreferences s = p(c);
 
-            // Continue watching: from both, the later of the two for each title
-            Map<String, JSONObject> by = new HashMap<>();
-            for (Progress.Entry e : Progress.all(c)) by.put(e.metaId, e.json());
+            Map<String, String> bases = new HashMap<>();
+            Sync3.Index index = null;
+
+            // Continue watching, by title: taken off on a device goes (unless watched since), else the later
+            Map<String, JSONObject> mineP = new java.util.LinkedHashMap<>(), theirsP = new java.util.LinkedHashMap<>();
+            for (Progress.Entry e : Progress.all(c)) mineP.put(e.metaId, e.json());
             Object rp = remote.get("progress");
             if (rp instanceof JSONArray) {
                 JSONArray a = (JSONArray) rp;
                 for (int i = 0; i < a.length(); i++) {
                     Object x = a.opt(i);
                     JSONObject o = x instanceof JSONObject ? (JSONObject) x : new JSONObject(String.valueOf(x));
-                    JSONObject had = by.get(o.optString("meta"));
-                    if (had == null || had.optLong("at") < o.optLong("at")) by.put(o.optString("meta"), o);
+                    theirsP.put(o.optString("meta"), o);
                 }
             }
-            List<JSONObject> merged = new ArrayList<>(by.values());
+            String bp = Sync3.base(c, "progress");
+            JSONObject baseP = bp == null ? null : new JSONObject(bp);
+            List<JSONObject> merged = new ArrayList<>();
+            Set<String> metas = new java.util.LinkedHashSet<>(mineP.keySet());
+            if (baseP != null) metas.addAll(theirsP.keySet());
+            for (String k : metas) {
+                JSONObject mi = mineP.get(k), ti = theirsP.get(k);
+                if (baseP != null && baseP.has(k)) {
+                    long at = baseP.optLong(k);
+                    if (mi == null && (ti == null || ti.optLong("at") <= at)) continue;
+                    if (ti == null && mi.optLong("at") <= at) continue;
+                }
+                merged.add(mi == null ? ti : ti == null ? mi : mi.optLong("at") >= ti.optLong("at") ? mi : ti);
+            }
             java.util.Collections.sort(merged, (a, b) -> Long.compare(b.optLong("at"), a.optLong("at")));
             Progress.replace(c, merged);
             JSONArray asText = new JSONArray();
-            for (JSONObject o : merged) asText.put(o.toString());
+            JSONObject newBaseP = new JSONObject();
+            for (JSONObject o : merged) {
+                asText.put(o.toString());
+                newBaseP.put(o.optString("meta"), o.optLong("at"));
+            }
             if (rp == null || !asText.toString().equals(String.valueOf(rp))) up.put(row("progress", asText));
+            bases.put("progress", newBaseP.toString());
 
-            // add-ons: the phone's put on here too, and these up
-            Set<String> mine = new java.util.LinkedHashSet<>();
-            for (Stremio.Addon a : Stremio.installed(c)) mine.add(a.url);
+            // add-ons: put on and taken off as on the other devices
+            Set<String> mineA = new java.util.LinkedHashSet<>();
+            for (Stremio.Addon a : Stremio.installed(c)) mineA.add(a.url);
             Object ra = remote.get("addons");
+            Set<String> addons = ra instanceof JSONArray ? Sync3.set(Sync3.baseSet(c, "addons"), mineA, Sync3.strings(ra)) : mineA;
+            Set<String> addonsBase = new java.util.LinkedHashSet<>(addons);
             boolean addMore = false;
-            if (ra instanceof JSONArray) {
-                for (int i = 0; i < ((JSONArray) ra).length(); i++) {
-                    String u = ((JSONArray) ra).optString(i);
-                    if (!u.isEmpty() && !mine.contains(u)) {
-                        try {
-                            Stremio.install(c, u);
-                            mine.add(u);
-                        } catch (Exception ignored) {
-                            addMore = true;
-                        }
-                    }
+            for (String u : addons) {
+                if (mineA.contains(u) || u.isEmpty()) continue;
+                try {
+                    Stremio.install(c, u);
+                } catch (Exception ignored) {
+                    addMore = true;
+                    addonsBase.remove(u); // tried again next time
                 }
             }
-            JSONArray addons = new JSONArray(mine);
-            if (ra == null || !addons.toString().equals(String.valueOf(ra))) up.put(row("addons", addons));
+            for (String u : mineA) if (!addons.contains(u)) Stremio.remove(c, u);
+            JSONArray addonsUp = Sync3.array(addons);
+            if (ra == null || !addonsUp.toString().equals(String.valueOf(ra))) up.put(row("addons", addonsUp));
+            bases.put("addons", Sync3.array(addonsBase).toString());
 
-            // the settings: the MDBList key comes here (the TV's goes up when the phone has none)
+            // the settings: the MDBList key, favourites, hidden channels and folders (the phone's other settings kept)
             Object rs = remote.get("prefs");
             JSONObject prefs = rs instanceof JSONObject ? new JSONObject(rs.toString()) : new JSONObject();
             String theirs = prefs.optString("mdblist_key", "");
             if (!theirs.isEmpty()) Mdblist.setKey(c, theirs);
-            else if (!Mdblist.key(c).isEmpty()) {
-                prefs.put("mdblist_key", Mdblist.key(c));
-                up.put(row("prefs", prefs));
-            }
+            else if (!Mdblist.key(c).isEmpty()) prefs.put("mdblist_key", Mdblist.key(c));
+            index = new Sync3.Index(c);
+            Set<String> favUrls = M3u.favourites(c), hidUrls = LivePage.set(c, LivePage.HID_CH);
+            Set<String> favWere = index.names(favUrls), hidWere = index.names(hidUrls);
+            Set<String> favs = rs == null ? favWere : Sync3.set(Sync3.baseSet(c, "favs"), favWere, Sync3.strings(prefs.opt("live_favs")));
+            Set<String> hid = rs == null ? hidWere : Sync3.set(Sync3.baseSet(c, "hidden"), hidWere, Sync3.strings(prefs.opt("live_hidden")));
+            Set<String> grWere = LivePage.set(c, LivePage.HID_GR);
+            Set<String> groups = rs == null ? grWere : Sync3.set(Sync3.baseSet(c, "groups"), grWere, Sync3.strings(prefs.opt("live_hidden_groups")));
+            if (!favs.equals(favWere)) M3u.setFavourites(c, index.apply(favUrls, favWere, favs));
+            Set<String> hidNow = hid.equals(hidWere) ? hidUrls : index.apply(hidUrls, hidWere, hid);
+            Prefs.of(c).edit().putStringSet(LivePage.HID_CH, hidNow).putStringSet(LivePage.HID_GR, new java.util.HashSet<>(groups)).apply();
+            prefs.put("live_favs", Sync3.array(favs)).put("live_hidden", Sync3.array(hid)).put("live_hidden_groups", Sync3.array(groups));
+            if (rs == null || !prefs.toString().equals(rs.toString())) up.put(row("prefs", prefs));
+            bases.put("favs", Sync3.array(favs).toString());
+            bases.put("hidden", Sync3.array(hid).toString());
+            bases.put("groups", Sync3.array(groups).toString());
+            HomeFeeds.forget(HomeFeeds.LIVE);
 
-            // Sports: removals from both; each competition's order the phone has and the TV hasn't; the TV's pins up
+            // Sports: feeds taken off, each competition's order, channels given to a sport or competition
             Object rsp = remote.get("sports");
             JSONObject sports = rsp instanceof JSONObject ? new JSONObject(rsp.toString()) : new JSONObject();
-            Set<String> off = new HashSet<>(Sports.blocked(c));
-            JSONArray rOff = sports.optJSONArray("sports_blocked");
-            for (int i = 0; rOff != null && i < rOff.length(); i++) off.add(rOff.optString(i));
-            Prefs.of(c).edit().putStringSet(Sports.BLOCKED, off).commit();
-            Sports.blocked = off;
-            JSONArray offUp = new JSONArray();
-            for (String x : off) {
+            Set<String> allOff = new HashSet<>(Sports.blocked(c)), offWere = new java.util.LinkedHashSet<>();
+            for (String x : allOff) {
                 String v = x.substring(x.indexOf('\t') + 1);
-                if (v.startsWith("n:") || v.startsWith("k:")) offUp.put(x);
+                if (v.startsWith("n:") || v.startsWith("k:")) offWere.add(x);
             }
-            sports.put("sports_blocked", offUp);
-            java.util.Iterator<String> it = sports.keys();
-            List<String> keys = new ArrayList<>();
-            while (it.hasNext()) keys.add(it.next());
-            for (String k : keys) {
-                if (!k.startsWith("sports_order:")) continue;
-                String league = k.substring("sports_order:".length());
-                if (!Sports.order(c, league).isEmpty()) continue;
-                JSONArray o = sports.optJSONArray(k);
-                List<String> l = new ArrayList<>();
-                for (int i = 0; o != null && i < o.length(); i++) l.add(o.optString(i));
-                if (!l.isEmpty()) Sports.setOrder(c, league, l);
+            Set<String> off = rsp == null ? offWere : Sync3.set(Sync3.baseSet(c, "blocked"), offWere, Sync3.strings(sports.opt("sports_blocked")));
+            if (!off.equals(offWere)) {
+                for (String x : offWere) {
+                    if (off.contains(x)) continue;
+                    // put back: every copy of it, by address too
+                    allOff.remove(x);
+                    int tab = x.indexOf('\t');
+                    for (String u : index.of(x.substring(tab + 1))) allOff.remove(x.substring(0, tab) + "\t" + u);
+                }
+                allOff.addAll(off);
+                Prefs.of(c).edit().putStringSet(Sports.BLOCKED, allOff).commit();
+                Sports.blocked = allOff;
             }
+            sports.put("sports_blocked", Sync3.array(off));
+            bases.put("blocked", Sync3.array(off).toString());
+
+            Map<String, String> ordWere = new HashMap<>(), ordTheirs = new HashMap<>();
             for (Map.Entry<String, ?> e : Prefs.of(c).getAll().entrySet()) {
                 if (!e.getKey().startsWith(Sports.ORDER) || !(e.getValue() instanceof String)) continue;
                 JSONArray ks = new JSONArray();
                 for (String k : ((String) e.getValue()).split("\n")) if (k.startsWith("n:") || k.startsWith("k:")) ks.put(k);
-                if (ks.length() > 0) sports.put("sports_order:" + e.getKey().substring(Sports.ORDER.length()), ks);
+                if (ks.length() > 0) ordWere.put(e.getKey().substring(Sports.ORDER.length()), ks.toString());
             }
-            JSONArray pins = new JSONArray();
-            Map<String, Set<String>> pinned = Pins.all(c);
-            if (!pinned.isEmpty()) {
-                for (M3u.Playlist pl : M3u.lists(c)) {
-                    for (M3u.Channel ch : M3u.channels(c, pl)) {
-                        Set<String> tags = pinned.get(ch.url);
-                        if (tags == null) continue;
-                        String card = Sports.byCard(ch);
-                        for (String tg : tags) {
-                            pins.put(Sports.byName(ch) + "\t" + tg);
-                            if (card != null) pins.put(card + "\t" + tg);
-                        }
-                    }
+            java.util.Iterator<String> it = sports.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                if (k.startsWith("sports_order:") && sports.optJSONArray(k) != null) ordTheirs.put(k.substring("sports_order:".length()), sports.optJSONArray(k).toString());
+            }
+            String bo = Sync3.base(c, "orders");
+            JSONObject baseO = bo == null ? null : new JSONObject(bo), newBaseO = new JSONObject();
+            Set<String> leagues = new java.util.LinkedHashSet<>(ordWere.keySet());
+            leagues.addAll(ordTheirs.keySet());
+            for (String lg : leagues) {
+                String m = ordWere.get(lg), t2 = ordTheirs.get(lg), b = Sync3.text(baseO, lg), res;
+                if (baseO == null) res = m != null ? m : t2;
+                else if (Sync3.same(m, b)) res = t2;
+                else if (Sync3.same(t2, b)) res = m;
+                else res = m;
+                if (!Sync3.same(res, m)) {
+                    List<String> l = new ArrayList<>();
+                    if (res != null) for (String k : Sync3.strings(new JSONArray(res))) l.add(k);
+                    if (l.isEmpty()) Prefs.of(c).edit().remove(Sports.ORDER + lg).commit();
+                    else Sports.setOrder(c, lg, l);
                 }
-                sports.put("sports_pins", pins);
+                if (res == null) sports.remove("sports_order:" + lg);
+                else {
+                    sports.put("sports_order:" + lg, new JSONArray(res));
+                    newBaseO.put(lg, new JSONArray(res));
+                }
             }
+            bases.put("orders", newBaseO.toString());
+
+            Set<String> pinsWere = new java.util.LinkedHashSet<>();
+            for (Map.Entry<String, Set<String>> e : Pins.all(c).entrySet()) {
+                String n = index.nameOf.get(e.getKey());
+                if (n == null) continue;
+                List<String> keys = new ArrayList<>();
+                keys.add(n);
+                String card = index.cardOf.get(e.getKey());
+                if (card != null) keys.add(card);
+                for (String tg : e.getValue()) for (String k : keys) pinsWere.add(k + "\t" + tg);
+            }
+            Set<String> pins = rsp == null ? pinsWere : Sync3.set(Sync3.baseSet(c, "pins"), pinsWere, Sync3.strings(sports.opt("sports_pins")));
+            for (String x : pins) {
+                if (pinsWere.contains(x)) continue;
+                int tab = x.indexOf('\t');
+                if (tab > 0) for (String u : index.of(x.substring(0, tab))) Pins.add(c, u, x.substring(tab + 1));
+            }
+            for (String x : pinsWere) {
+                if (pins.contains(x)) continue;
+                int tab = x.indexOf('\t');
+                if (tab > 0) for (String u : index.of(x.substring(0, tab))) Pins.remove(c, u, x.substring(tab + 1));
+            }
+            sports.put("sports_pins", Sync3.array(pins));
+            bases.put("pins", Sync3.array(pins).toString());
             if (rsp == null || !sports.toString().equals(rsp.toString())) up.put(row("sports", sports));
 
-            // the lists, locked with the sync code, when they changed here
+            // the lists, locked with the sync code: added, edited and taken off as on the other devices
             String code = code(c);
-            if (code.length() >= 6 && !M3u.lists(c).isEmpty()) {
-                String plain = lists(c).toString();
-                if (!plain.equals(s.getString("lumen_sent_lists", ""))) {
-                    up.put(row("lists", lock(plain, code)));
-                    s.edit().putString("lumen_sent_lists", plain).apply();
+            if (code.length() >= 6) {
+                Object rl = remote.get("lists");
+                JSONArray theirsL = null;
+                boolean readable = true;
+                if (rl instanceof JSONObject) {
+                    String plain = unlock((JSONObject) rl, code);
+                    if (plain == null) readable = false;
+                    else theirsL = new JSONArray(plain);
+                }
+                if (readable) {
+                    Map<String, JSONObject> mineL = byList(lists(c)), tl = theirsL == null ? null : byList(theirsL);
+                    String bl = Sync3.base(c, "lists");
+                    Map<String, JSONObject> baseL = bl == null ? null : byList(new JSONArray(bl));
+                    Map<String, JSONObject> res = new java.util.LinkedHashMap<>();
+                    if (tl == null) res.putAll(mineL);
+                    else {
+                        Set<String> ids = new java.util.LinkedHashSet<>(mineL.keySet());
+                        ids.addAll(tl.keySet());
+                        for (String id : ids) {
+                            JSONObject mi = mineL.get(id), ti = tl.get(id), r2;
+                            if (baseL == null) r2 = mi != null ? mi : ti; // the first time: none taken away
+                            else {
+                                JSONObject bi = baseL.get(id);
+                                if (Sync3.same(mi, bi)) r2 = ti;
+                                else if (Sync3.same(ti, bi)) r2 = mi;
+                                else r2 = mi != null ? mi : ti;
+                            }
+                            if (r2 != null) res.put(id, r2);
+                        }
+                    }
+                    Map<String, JSONObject> resBase = new java.util.LinkedHashMap<>(res);
+                    for (M3u.Playlist pl : M3u.lists(c)) {
+                        String id = pl.url + "|" + pl.user;
+                        JSONObject want = res.get(id);
+                        if (want == null) M3u.remove(c, pl.id);
+                        else if (!Sync3.same(want, mineL.get(id))) M3u.update(c, pl.id, want.optString("name"), want.optString("pass"), want.optString("epg"));
+                    }
+                    for (Map.Entry<String, JSONObject> e : res.entrySet()) {
+                        if (mineL.containsKey(e.getKey())) continue;
+                        JSONObject l = e.getValue();
+                        try {
+                            if ("xtream".equals(l.optString("kind")))
+                                M3u.addXtream(c, l.optString("url"), l.optString("user"), l.optString("pass"), l.optString("name"), l.optString("epg"));
+                            else M3u.add(c, l.optString("url"), l.optString("name"), l.optString("epg"));
+                        } catch (Exception ignored) {
+                            resBase.remove(e.getKey()); // tried again next time
+                            addMore = true;
+                        }
+                    }
+                    JSONArray resArr = new JSONArray(), baseArr = new JSONArray();
+                    for (JSONObject o : res.values()) resArr.put(o);
+                    for (JSONObject o : resBase.values()) baseArr.put(o);
+                    boolean push = tl == null ? !res.isEmpty() : !sameLists(res, tl);
+                    if (push) up.put(row("lists", lock(resArr.toString(), code)));
+                    if (tl != null || !res.isEmpty()) bases.put("lists", baseArr.toString());
                 }
             }
 
@@ -353,12 +471,47 @@ final class LumenSync {
                 Reply w = call("POST", "/rest/v1/lumen_state?on_conflict=user_id,key", t, up.toString(), more);
                 if (w.code < 0 || w.code >= 300) return "The Lumen server didn't keep the changes (" + w.code + ").";
             }
+            Sync3.keep(c, bases); // only once the account has them
             s.edit().putLong("lumen_synced", System.currentTimeMillis()).apply();
             Trouble.note("SYNC", "synced: " + up.length() + " parts up" + (addMore ? ", an add-on didn't install" : ""));
             return null;
         } catch (Exception e) {
             Trouble.caught("sync", e);
             return "The sync didn't finish. Try again.";
+        }
+    }
+
+    /** The lists by address and user, each as the phone keeps one (the same fields, the same order). */
+    private static Map<String, JSONObject> byList(JSONArray a) throws org.json.JSONException {
+        Map<String, JSONObject> out = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            JSONObject l = new JSONObject();
+            for (String k : new String[]{"name", "kind", "url", "user", "pass", "epg"}) l.put(k, o.optString(k, ""));
+            if (!"xtream".equals(l.optString("kind"))) l.put("kind", "m3u");
+            out.put(l.optString("url") + "|" + l.optString("user"), l);
+        }
+        return out;
+    }
+
+    private static boolean sameLists(Map<String, JSONObject> a, Map<String, JSONObject> b) {
+        if (!a.keySet().equals(b.keySet())) return false;
+        for (Map.Entry<String, JSONObject> e : a.entrySet()) if (!Sync3.same(e.getValue(), b.get(e.getKey()))) return false;
+        return true;
+    }
+
+    /** The lists as the account keeps them, opened with the sync code; null when it's another code. */
+    static String unlock(JSONObject j, String code) {
+        try {
+            byte[] salt = android.util.Base64.decode(j.optString("salt"), android.util.Base64.DEFAULT);
+            byte[] iv = android.util.Base64.decode(j.optString("iv"), android.util.Base64.DEFAULT);
+            byte[] data = android.util.Base64.decode(j.optString("data"), android.util.Base64.DEFAULT);
+            javax.crypto.Cipher ci = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            ci.init(javax.crypto.Cipher.DECRYPT_MODE, new javax.crypto.spec.SecretKeySpec(derive(code, salt), "AES"), new javax.crypto.spec.GCMParameterSpec(128, iv));
+            return new String(ci.doFinal(data), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
         }
     }
 
