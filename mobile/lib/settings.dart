@@ -143,6 +143,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   ['top_series', 'Top 10 series', ''],
                 ])
                   _Switch(r[1], r[2].isEmpty ? 'Shown on Home' : r[2], !p.homeOff.contains(r[0]), (v) => p.setHome(r[0], v)),
+                _Switch('Resume at once', 'Continue watching goes straight back into the film. Off: its page opens first, with Resume', p.resumeAtOnce,
+                    (v) => p.set('resume_at_once', v)),
               ]),
               _head('Sports'),
               _Card([

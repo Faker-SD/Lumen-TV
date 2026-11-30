@@ -1212,9 +1212,8 @@ class _GamePageState extends State<GamePage> {
                   for (var k = 0; k < f.length; k++)
                     if (_wanted.isEmpty || _lang(f[k]) == _wanted || k == feedAt)
                       _FeedRow(f[k], k == feedAt, k == feedAt ? versionAt : -1, starred.contains(f[k]), (v) {
-                    // a channel chosen by hand: it plays full screen, sideways
+                    // a channel chosen by hand plays in the picture at the top (full screen from there)
                     _play(k, v);
-                    _full();
                   }, () => _star(f[k]), () => _menu(f[k])),
               ]),
             ),

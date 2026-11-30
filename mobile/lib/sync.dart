@@ -20,7 +20,7 @@ const lumenKey = 'sb_publishable_gACX6Pq2vMChACXQleOkkg_6F54ty5u';
 
 /// The settings each part carries (the rest of the phone's settings stay its own).
 const _prefKeys = [
-  'live_scores', 'clock12', 'adult', 'show_movies', 'guide', 'youtube_key', 'mdblist_key', 'debrid', 'sports_style', 'live_country',
+  'live_scores', 'clock12', 'adult', 'show_movies', 'guide', 'resume_at_once', 'youtube_key', 'mdblist_key', 'debrid', 'sports_style', 'live_country',
   'movies_layout', 'movies_off', 'guides', 'home_off', 'live_favs', 'live_hidden', 'live_hidden_groups', 'live_country_order',
 ];
 const _sportKeys = ['sports_hidden', 'league_order', 'sports_teams', 'sports_blocked', 'sports_pins', 'feed_lang_over', 'feed_lang'];

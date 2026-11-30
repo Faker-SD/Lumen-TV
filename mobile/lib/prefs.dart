@@ -16,6 +16,8 @@ class AppPrefs extends ChangeNotifier {
   /// Home's rows turned off (Settings → Home).
   Set<String> homeOff = {};
   bool liveScores = true, clock12 = true, adult = false, showMovies = true, guide = true;
+  /// Continue watching: straight back into the film (true), or its page with Resume first (false, the default).
+  bool resumeAtOnce = false;
 
   Future<void> load() async {
     final p = _p = await SharedPreferences.getInstance();
@@ -24,6 +26,7 @@ class AppPrefs extends ChangeNotifier {
     adult = p.getBool('adult') ?? false;
     showMovies = p.getBool('show_movies') ?? true;
     guide = p.getBool('guide') ?? true;
+    resumeAtOnce = p.getBool('resume_at_once') ?? false;
     youtubeKey = p.getString('youtube_key') ?? '';
     mdblistKey = p.getString('mdblist_key') ?? '';
     debrid = p.getString('debrid') ?? 'any';
@@ -69,6 +72,8 @@ class AppPrefs extends ChangeNotifier {
         showMovies = v;
       case 'guide':
         guide = v;
+      case 'resume_at_once':
+        resumeAtOnce = v;
     }
     await (_p ?? await SharedPreferences.getInstance()).setBool(key, v);
     notifyListeners();

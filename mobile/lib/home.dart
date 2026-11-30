@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
 import 'details.dart';
+import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -236,10 +237,12 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
 /// Continue watching: its page first, then it plays, so Back lands on the page (as on the TV).
 void resumeTitle(BuildContext context, Progress p) {
   final t = Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster});
-  Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
-  Future.delayed(const Duration(milliseconds: 350), () {
-    if (context.mounted) watch(context, t, p.videoId, what: p.what, startMs: p.posMs);
-  });
+  // its page first, Resume on it (owner, 2026-11-30); straight into the film when set so in Settings → Home
+  if (!AppPrefs.i.resumeAtOnce) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
+    return;
+  }
+  watch(context, t, p.videoId, what: p.what, startMs: p.posMs);
 }
 
 Widget _heading(String s) => Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(s, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)));
