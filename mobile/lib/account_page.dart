@@ -19,7 +19,7 @@ class _AccountPageState extends State<AccountPage> {
   @override
   void initState() {
     super.initState();
-    mail.text = Account.i.email;
+    mail.text = Account.i.username;
     Account.i.code().then((c) {
       if (mounted) setState(() => code.text = c);
     });
@@ -31,7 +31,7 @@ class _AccountPageState extends State<AccountPage> {
       ));
 
   Future<void> _go(bool make) async {
-    if (mail.text.trim().isEmpty || pass.text.isEmpty) return _say('Type your email and a password.');
+    if (mail.text.trim().isEmpty || pass.text.isEmpty) return _say('Type a username and a password.');
     setState(() => working = true);
     final err = make ? await Account.i.signUp(mail.text, pass.text) : await Account.i.signIn(mail.text, pass.text);
     if (!mounted) return;
@@ -66,7 +66,7 @@ class _AccountPageState extends State<AccountPage> {
                 style: TextStyle(color: Ink2.soft)),
             const SizedBox(height: 20),
             if (!a.signedIn) ...[
-              TextField(controller: mail, keyboardType: TextInputType.emailAddress, autocorrect: false, decoration: const InputDecoration(labelText: 'Email')),
+              TextField(controller: mail, autocorrect: false, enableSuggestions: false, textCapitalization: TextCapitalization.none, decoration: const InputDecoration(labelText: 'Username', helperText: '3 to 30 letters or numbers, no spaces')),
               const SizedBox(height: 10),
               TextField(
                 controller: pass,
@@ -95,7 +95,7 @@ class _AccountPageState extends State<AccountPage> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(a.email, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      Text(a.username, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                       Text(a.lastSync == null ? 'Not synced yet on this device' : 'Synced ${TimeOfDay.fromDateTime(a.lastSync!).format(context)}',
                           style: const TextStyle(color: Ink2.soft)),
                     ]),

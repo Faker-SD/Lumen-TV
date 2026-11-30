@@ -23,6 +23,13 @@ const _prefKeys = [
 ];
 const _sportKeys = ['sports_hidden', 'league_order', 'sports_teams', 'sports_blocked', 'sports_pins'];
 
+/// A username as the server keeps it: Supabase signs in by email, so "faker" is "faker@users.lumentv.app"
+/// inside (never shown, never written to: confirming by email is off for this project).
+const _domain = 'users.lumentv.app';
+String? usernameError(String u) =>
+    RegExp(r'^[a-z0-9._-]{3,30}$').hasMatch(u.trim().toLowerCase()) ? null : 'A username is 3 to 30 letters, numbers, dots, dashes or underscores.';
+String _asEmail(String u) => '${u.trim().toLowerCase()}@$_domain';
+
 class Account extends ChangeNotifier {
   Account._();
   static final Account i = Account._();
@@ -35,6 +42,9 @@ class Account extends ChangeNotifier {
   DateTime? lastSync;
 
   bool get signedIn => _refresh.isNotEmpty;
+
+  /// The username signed in ("faker").
+  String get username => email.endsWith('@$_domain') ? email.substring(0, email.length - _domain.length - 1) : email;
 
   Future<void> load() async {
     try {
@@ -64,16 +74,19 @@ class Account extends ChangeNotifier {
   /// In plain words, never the server's text.
   String _why(http.Response r) {
     final b = r.body.toLowerCase();
-    if (b.contains('invalid login') || b.contains('invalid_credentials')) return 'That email and password don\'t match an account.';
-    if (b.contains('not confirmed')) return 'Confirm the email first: tap the link Lumen sent you, then sign in.';
-    if (b.contains('already registered') || b.contains('already been registered')) return 'There\'s already an account with that email. Sign in instead.';
+    if (b.contains('invalid login') || b.contains('invalid_credentials')) return 'That username and password don\'t match an account.';
+    if (b.contains('not confirmed')) return 'The Lumen server still asks to confirm by email. In Supabase: Authentication → Sign In / Providers → turn off Confirm email.';
+    if (b.contains('already registered') || b.contains('already been registered') || b.contains('already exists')) return 'That username is taken. Pick another, or sign in.';
     if (b.contains('password') && b.contains('6')) return 'The password needs at least 6 characters.';
     if (r.statusCode == 429) return 'Too many tries. Wait a minute and try again.';
     return 'The Lumen server didn\'t take that (${r.statusCode}). Try again.';
   }
 
   /// A new account; null when it's made (and signed in if the server allows at once).
-  Future<String?> signUp(String mail, String pass) async {
+  Future<String?> signUp(String user, String pass) async {
+    final bad = usernameError(user);
+    if (bad != null) return bad;
+    final mail = _asEmail(user);
     try {
       final r = await http.post(Uri.parse('$lumenServer/auth/v1/signup'), headers: _base, body: jsonEncode({'email': mail.trim(), 'password': pass}));
       if (r.statusCode >= 300) return _why(r);
@@ -83,14 +96,17 @@ class Account extends ChangeNotifier {
         notifyListeners();
         return null;
       }
-      email = mail.trim();
-      return 'Account made. Open the email from Lumen, tap its link, then come back and sign in.';
+      email = mail;
+      return 'The account was made, but the server still asks to confirm by email. In Supabase: Authentication → Sign In / Providers → turn off Confirm email, then sign in.';
     } catch (_) {
       return 'Couldn\'t reach the Lumen server. Check the connection.';
     }
   }
 
-  Future<String?> signIn(String mail, String pass) async {
+  Future<String?> signIn(String user, String pass) async {
+    final bad = usernameError(user);
+    if (bad != null) return bad;
+    final mail = _asEmail(user);
     try {
       final r = await http.post(Uri.parse('$lumenServer/auth/v1/token?grant_type=password'), headers: _base, body: jsonEncode({'email': mail.trim(), 'password': pass}));
       if (r.statusCode >= 300) return _why(r);

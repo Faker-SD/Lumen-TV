@@ -130,7 +130,7 @@ class _SettingsPageState extends State<SettingsPage> {
               if (!widget.pushed) const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
               _head('The app'),
               _Card([
-                _Nav(Icons.cloud_sync_rounded, 'Lumen account', Account.i.signedIn ? Account.i.email : 'Sign in to have the same everything on the phone and the TV',
+                _Nav(Icons.cloud_sync_rounded, 'Lumen account', Account.i.signedIn ? Account.i.username : 'Sign in to have the same everything on the phone and the TV',
                     () => _go(const AccountPage())),
                 _Nav(Icons.cast_connected_rounded, 'Bring from your TV', 'Lists, add-ons and Continue watching, by the TV\'s code', () => _setup()),
                 _Switch('12-hour clock', '9:00 PM instead of 21:00', p.clock12, (v) => p.set('clock12', v)),
