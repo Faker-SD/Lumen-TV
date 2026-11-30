@@ -1957,4 +1957,8 @@
     <string name="dl_ready">On the TV · %1$s</string>
     <string name="dl_delete">Delete from the TV</string>
     <string name="dl_on_tv">Downloaded</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_peek">Info card on hover</string>
+    <string name="ws_peek_sub">Resting on a title opens its card, with a moment of the film playing</string>
 </resources>

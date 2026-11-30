@@ -1703,7 +1703,8 @@ final class PlayHub extends android.content.ContextWrapper {
             if (has && section == DISCOVER && stack.isEmpty() && !filmOnly) {
                 peekFor = v;
                 peekWhat = p;
-                main.postDelayed(peekCard, 1_100);
+                long wait = Prefs.of(this).getInt(PEEK_MS, 1_500);
+                if (wait > 0) main.postDelayed(peekCard, wait);
             } else if (!has) hidePeekCard();
             // no frame (owner, 2026-11-28): the poster in focus grows and comes forward
             name.setTextColor(INK);
@@ -1725,16 +1726,19 @@ final class PlayHub extends android.content.ContextWrapper {
     private Stremio.Preview peekWhat;
     private final Runnable peekCard = this::showPeekCard;
 
-    private android.webkit.WebView peekTrailer;
+    /** Settings → Movies → Look: how long on a title before its card opens (0: never). */
+    static final String PEEK_MS = "movies_peek_ms";
+    private androidx.media3.exoplayer.ExoPlayer peekPlayer;
+    private int peekTicket;
 
     private void hidePeekCard() {
         main.removeCallbacks(peekCard);
-        android.webkit.WebView wv = peekTrailer;
-        peekTrailer = null;
-        if (wv != null) {
+        peekTicket++;
+        androidx.media3.exoplayer.ExoPlayer pp = peekPlayer;
+        peekPlayer = null;
+        if (pp != null) {
             try {
-                wv.loadUrl("about:blank");
-                wv.destroy();
+                pp.release();
             } catch (RuntimeException ignored) {
             }
         }
@@ -1822,10 +1826,10 @@ final class PlayHub extends android.content.ContextWrapper {
         int[] xy = new int[2];
         at.getLocationOnScreen(xy);
         int sw = top.getWidth(), sh = top.getHeight();
-        int x = xy[0] + at.getWidth() + Ui.dp(8);
-        if (x + w > sw - Ui.dp(16)) x = xy[0] - w - Ui.dp(8);
-        x = Math.max(Ui.dp(16), x);
-        int y = Math.max(Ui.dp(16), Math.min(xy[1] - Ui.dp(20), sh - Ui.dp(330)));
+        // over the poster itself, its middle on the poster's, as Vesper's (the ones beside it under its edges)
+        int x = xy[0] + at.getWidth() / 2 - w / 2;
+        x = Math.max(Ui.dp(16), Math.min(x, sw - w - Ui.dp(16)));
+        int y = Math.max(Ui.dp(16), Math.min(xy[1] - Ui.dp(16), sh - Ui.dp(330)));
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(w, -2);
         cl.leftMargin = x;
         cl.topMargin = y;
@@ -1833,24 +1837,74 @@ final class PlayHub extends android.content.ContextWrapper {
         ((FrameLayout) top).addView(card, cl);
         card.animate().alpha(1f).setDuration(160).start();
         peekView = card;
-        // its trailer over the picture, muted, as Vesper's: the catalog's id, else its page's
-        String yt = trailerOf(o);
-        if (yt != null) playPeekTrailer(pic, card, yt);
-        else {
-            final String type = p.type, id = p.id;
-            final Context app = getApplicationContext();
-            net.execute(() -> {
-                String got = null;
-                try {
-                    Stremio.Meta m = Stremio.meta(Stremio.installed(app), type, id);
-                    if (m != null) got = trailerOf(m.raw);
-                } catch (RuntimeException ignored) {
+        // a moment of the film itself over the picture, muted, from one of its sources (a sharp but
+        // light one), as Vesper plays its trailer there (owner, 2026-11-29: "something of the film")
+        if (!p.type.equals("movie")) return;
+        final int ticket = ++peekTicket;
+        final String type = p.type, id = p.id;
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            PlayVideo.Item pick = null;
+            try {
+                List<List<Stremio.Stream>> per = new ArrayList<>();
+                for (Stremio.Addon a : Stremio.installed(app)) {
+                    if (ticket != peekTicket) return;
+                    if (!a.serves("stream", type, id)) continue;
+                    try {
+                        per.add(Stremio.streams(a, type, id));
+                    } catch (Exception ignored) {
+                    }
+                    if (!per.isEmpty() && !per.get(per.size() - 1).isEmpty()) break;
                 }
-                final String tid = got;
-                if (tid != null) main.post(() -> {
-                    if (peekView == card) playPeekTrailer(pic, card, tid);
-                });
+                int best = -1;
+                for (List<Stremio.Stream> l : per) for (Stremio.Stream st : l) {
+                    if (st.url.isEmpty()) continue;
+                    int q = SourceRules.quality(st.name + " " + st.title);
+                    // 1080p first, then 720p, then whatever there is; never a 4K one (too heavy for a corner)
+                    int rank = q == 1080 ? 3 : q == 720 ? 2 : q > 0 && q < 2160 ? 1 : q == 0 ? 1 : 0;
+                    if (rank > best) {
+                        best = rank;
+                        pick = new PlayVideo.Item(p.name, st.url, "", "", false, st.headers);
+                    }
+                }
+            } catch (RuntimeException e) {
+                Trouble.caught("card preview", e);
+            }
+            final PlayVideo.Item it = pick;
+            if (it != null) main.post(() -> {
+                if (ticket == peekTicket && peekView == card) playPeek(pic, it);
             });
+        });
+    }
+
+    private void playPeek(FrameLayout pic, PlayVideo.Item it) {
+        try {
+            android.view.TextureView tv = new android.view.TextureView(this);
+            tv.setAlpha(0f);
+            pic.addView(tv, 1, new FrameLayout.LayoutParams(-1, -1));
+            final androidx.media3.exoplayer.ExoPlayer pp = new androidx.media3.exoplayer.ExoPlayer.Builder(this, PlayVideo.renderers(this))
+                    .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(2_000, 8_000, 800, 1_500).setTargetBufferBytes(8 << 20).setPrioritizeTimeOverSizeThresholds(false).build())
+                    .build();
+            peekPlayer = pp;
+            pp.setVideoTextureView(tv);
+            pp.setVolume(0f);
+            pp.addListener(new androidx.media3.common.Player.Listener() {
+                @Override
+                public void onRenderedFirstFrame() {
+                    if (peekPlayer == pp) tv.animate().alpha(1f).setDuration(300).start();
+                }
+
+                @Override
+                public void onPlayerError(androidx.media3.common.PlaybackException e) {
+                    if (peekPlayer == pp) tv.setVisibility(View.GONE);
+                }
+            });
+            // some minutes in: past the studio logos
+            pp.setMediaSource(PlayVideo.source(this, it), 8 * 60_000L);
+            pp.prepare();
+            pp.setPlayWhenReady(true);
+        } catch (RuntimeException | LinkageError e) {
+            Trouble.caught("card preview", e);
         }
     }
 
@@ -1866,34 +1920,6 @@ final class PlayHub extends android.content.ContextWrapper {
             if (t != null && !t.optString("source").isEmpty()) return t.optString("source");
         }
         return null;
-    }
-
-    /** YouTube's own player in the card, muted, without its controls; it never takes the focus. */
-    @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    private void playPeekTrailer(FrameLayout pic, View card, String yt) {
-        if (!yt.matches("[A-Za-z0-9_-]{6,20}")) return;
-        try {
-            android.webkit.WebView wv = new android.webkit.WebView(this);
-            wv.setFocusable(false);
-            wv.setFocusableInTouchMode(false);
-            wv.setBackgroundColor(0xFF000000);
-            wv.getSettings().setJavaScriptEnabled(true);
-            wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
-            String html = "<html><body style='margin:0;background:#000;overflow:hidden'>"
-                    + "<iframe style='position:absolute;top:0;left:0;width:100%;height:100%;border:0' "
-                    + "src='https://www.youtube.com/embed/" + yt + "?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&loop=1&playlist=" + yt + "' "
-                    + "allow='autoplay; encrypted-media'></iframe></body></html>";
-            wv.setAlpha(0f);
-            pic.addView(wv, 1, new FrameLayout.LayoutParams(-1, -1));
-            wv.loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "utf-8", null);
-            // shown once it's had a moment to start, over the picture
-            wv.postDelayed(() -> {
-                if (peekView == card) wv.animate().alpha(1f).setDuration(300).start();
-            }, 1_800);
-            peekTrailer = wv;
-        } catch (RuntimeException | LinkageError e) {
-            Trouble.caught("trailer in card", e);
-        }
     }
 
     // ---- Search ------------------------------------------------------------------------------

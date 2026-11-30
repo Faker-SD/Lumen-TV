@@ -1957,4 +1957,8 @@
     <string name="dl_ready">En la tele · %1$s</string>
     <string name="dl_delete">Borrar de la tele</string>
     <string name="dl_on_tv">Descargada</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_peek">Tarjeta al quedarte encima</string>
+    <string name="ws_peek_sub">Quedarte en un título abre su tarjeta, con un momento de la película</string>
 </resources>

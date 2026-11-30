@@ -1957,4 +1957,8 @@
     <string name="dl_ready">Auf dem Fernseher · %1$s</string>
     <string name="dl_delete">Vom Fernseher löschen</string>
     <string name="dl_on_tv">Heruntergeladen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_peek">Infokarte beim Verweilen</string>
+    <string name="ws_peek_sub">Beim Verweilen öffnet sich die Karte mit einem Ausschnitt</string>
 </resources>
