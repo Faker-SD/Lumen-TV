@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'addons.dart';
 import 'details.dart';
 import 'home.dart';
+import 'prefs.dart';
 import 'sports.dart';
 import 'store.dart';
 import 'ui.dart';
@@ -47,10 +48,11 @@ class _HomeTabState extends State<HomeTab> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Store.i, Sports.i]),
+      listenable: Listenable.merge([Store.i, Sports.i, AppPrefs.i]),
       builder: (context, _) {
         _lists();
         final going = Store.i.going;
+        final off = AppPrefs.i.homeOff;
         // your teams' games first (today's and tomorrow's), then what's on now
         final mine = [...Sports.i.today.where((g) => g.state != 'post'), ...Sports.i.tomorrow].where(Sports.i.follows).toList();
         final games = [...mine, ...Sports.i.today.where((g) => g.live && !mine.contains(g))];
@@ -63,14 +65,14 @@ class _HomeTabState extends State<HomeTab> {
             },
             child: ListView(padding: EdgeInsets.zero, children: [
               Stack(children: [
-                _Carousel(movies, series),
+                if (off.contains('featured')) SizedBox(height: MediaQuery.of(context).padding.top + 64) else _Carousel(movies, series),
                 Positioned(
                   top: MediaQuery.of(context).padding.top + 8,
                   right: 14,
                   child: RoundIcon(Icons.settings_rounded, widget.openSettings, tip: 'Settings'),
                 ),
               ]),
-              if (going.isNotEmpty) ...[
+              if (going.isNotEmpty && !off.contains('continue')) ...[
                 _heading('Continue watching'),
                 SizedBox(
                   height: 230,
@@ -86,7 +88,7 @@ class _HomeTabState extends State<HomeTab> {
                   ]),
                 ),
               ],
-              if (Store.i.library.isNotEmpty) ...[
+              if (Store.i.library.isNotEmpty && !off.contains('mylist')) ...[
                 _heading('My list'),
                 SizedBox(
                   height: 230,
@@ -96,7 +98,7 @@ class _HomeTabState extends State<HomeTab> {
                   ]),
                 ),
               ],
-              if (games.isNotEmpty) ...[
+              if (games.isNotEmpty && !off.contains('games')) ...[
                 _heading(mine.isNotEmpty ? 'Your teams' : 'Live now', onMore: widget.openSports),
                 SizedBox(
                   height: 196,
@@ -109,8 +111,8 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ),
               ],
-              if (movies != null) _TopTen('Top 10 movies', movies!),
-              if (series != null) _TopTen('Top 10 series', series!),
+              if (movies != null && !off.contains('top_movies')) _TopTen('Top 10 movies', movies!),
+              if (series != null && !off.contains('top_series')) _TopTen('Top 10 series', series!),
               const SizedBox(height: 40),
             ]),
           ),

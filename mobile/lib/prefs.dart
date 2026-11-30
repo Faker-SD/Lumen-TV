@@ -13,6 +13,8 @@ class AppPrefs extends ChangeNotifier {
   String mdblistKey = '';
   /// Where downloads come from: 'any' debrid service's cache, or one ('rd', 'tb', 'ad', 'pm', 'dl').
   String debrid = 'any';
+  /// Home's rows turned off (Settings → Home).
+  Set<String> homeOff = {};
   bool liveScores = true, clock12 = true, adult = false, showMovies = true, guide = true;
 
   Future<void> load() async {
@@ -25,6 +27,13 @@ class AppPrefs extends ChangeNotifier {
     youtubeKey = p.getString('youtube_key') ?? '';
     mdblistKey = p.getString('mdblist_key') ?? '';
     debrid = p.getString('debrid') ?? 'any';
+    homeOff = (p.getStringList('home_off') ?? []).toSet();
+  }
+
+  Future<void> setHome(String row, bool on) async {
+    on ? homeOff.remove(row) : homeOff.add(row);
+    await (_p ?? await SharedPreferences.getInstance()).setStringList('home_off', homeOff.toList());
+    notifyListeners();
   }
 
   Future<void> setDebrid(String d) async {
