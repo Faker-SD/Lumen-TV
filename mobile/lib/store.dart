@@ -36,6 +36,7 @@ class Store extends ChangeNotifier {
         library.add(Map<String, dynamic>.from(jsonDecode(s) as Map));
       } catch (_) {}
     }
+    progress.clear(); // as kept now: one taken off on another device is gone here too
     for (final s in _p.getStringList('progress') ?? <String>[]) {
       try {
         final pr = Progress.fromJson(jsonDecode(s) as Map<String, dynamic>);

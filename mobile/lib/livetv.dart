@@ -124,6 +124,7 @@ class Live extends ChangeNotifier {
   String? error;
   String _for = '';
 
+  static String get keyNow => _keyOf();
   static String _keyOf() => Store.i.lists.map((l) => '${l['url']}|${l['user']}|${l['kind']}').join('\n');
 
   /// The lists changed (added, taken off, a sync brought them): their channels read at once, not when Live TV opens.
@@ -238,7 +239,25 @@ class Live extends ChangeNotifier {
   }
 
   Future<void> _load(bool again) async {
+    try {
+      await _loadNow(again);
+    } catch (_) {
+      error ??= 'Live TV couldn\'t read the channels. Pull down to try again.';
+    } finally {
+      if (loading) {
+        loading = false;
+        step = '';
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Read once by itself for these lists; after that only when asked (pulled down, a list changed).
+  String triedFor = '';
+
+  Future<void> _loadNow(bool again) async {
     final key = _keyOf();
+    triedFor = key;
     if (!again && key == _for && all.isNotEmpty) return;
     _for = key;
     loading = true;
@@ -273,6 +292,9 @@ class Live extends ChangeNotifier {
     }
     _raw = [for (final g in got) ...g];
     _sort();
+    if (error == null && all.isEmpty) {
+      error = _raw.isEmpty ? 'Your list answered with no live channels.' : 'Every channel is hidden (Adult categories off, or hidden folders in Settings → Live TV → Hidden).';
+    }
     step = '';
     loading = false;
     notifyListeners();
@@ -297,7 +319,8 @@ class Live extends ChangeNotifier {
     }
     // each folder in the order the owner moved its channels to
     for (final e in byName.entries) {
-      final o = cp.ordered(e.key, e.value.channels);
+      // a copy: with no order moved, ordered() gives back the same list, and clearing it emptied every folder
+      final o = List.of(cp.ordered(e.key, e.value.channels));
       e.value.channels
         ..clear()
         ..addAll(o);
@@ -530,7 +553,7 @@ class _LivePageState extends State<LivePage> {
         if (Store.i.lists.isEmpty) {
           return _Empty('No Live TV list here yet. Add one here, or sign in to your Lumen account to bring your TV\'s.', add: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddListPage())));
         }
-        if (Live.i.all.isEmpty && !Live.i.loading && Live.i.error == null) Live.i.load();
+        if (Live.i.all.isEmpty && !Live.i.loading && Live.i.error == null && Live.i.triedFor != Live.keyNow) Live.i.load();
         _index();
         final cs = _countries;
         if (cs.isNotEmpty && !byCountry.containsKey(country)) country = cs.contains('MX') ? 'MX' : cs.first;
@@ -551,7 +574,7 @@ class _LivePageState extends State<LivePage> {
             bottom: false,
             child: RefreshIndicator(
               onRefresh: () => Live.i.load(again: true),
-              child: CustomScrollView(slivers: [
+              child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
