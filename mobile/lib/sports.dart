@@ -1649,10 +1649,10 @@ class _FullScreenState extends State<_FullScreen> {
             ),
         ]);
     if (pick != null) {
-      p._toLang(pick);
+      // the language kept; its channels offered, and the picture stays till one is tapped (owner, 2026-11-30)
+      p._want(pick);
       if (mounted) setState(() {});
-      // then the channels in that language, to choose from
-      return _channels();
+      return _channels(only: pick);
     }
     if (mounted) setState(() {});
     _later();
@@ -1672,13 +1672,6 @@ class _FullScreenState extends State<_FullScreen> {
   /// Swiped up: the other games across the bottom, as cards to slide through (as YouTube's).
   bool others = false;
 
-  void _others() {
-    hide?.cancel();
-    setState(() {
-      others = true;
-      shown = true;
-    });
-  }
 
   void _go(Game o) {
     final nav = Navigator.of(p.context);
@@ -1686,77 +1679,60 @@ class _FullScreenState extends State<_FullScreen> {
     nav.pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)));
   }
 
-  String othersLeague = '';
+  /// How far the strip of other games is pulled up (0 hidden … its height open): it follows the finger.
+  double pulled = 0;
+  static const stripH = 168.0;
 
-  /// As YouTube's "More videos": the title and a close at the top, a chip for each competition, and the
-  /// games as large pictures across, slid sideways; swiped down it closes.
+  void _drag(DragUpdateDetails d) {
+    hide?.cancel();
+    setState(() {
+      others = true;
+      pulled = (pulled - d.delta.dy).clamp(0.0, stripH);
+    });
+  }
+
+  void _let(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    final open = v < -200 || (v <= 200 && pulled > stripH / 2);
+    setState(() {
+      pulled = open ? stripH : 0;
+      others = open;
+    });
+    if (!open) _later();
+  }
+
+  /// As YouTube's More videos: the games on now across the bottom, small, the game still seen above.
   Widget _strip() {
-    final all = _onNow;
-    final leagues = <String>[];
-    for (final x in all) {
-      if (!leagues.contains(x.league)) leagues.add(x.league);
-    }
-    if (!leagues.contains(othersLeague)) othersLeague = '';
-    final l = othersLeague.isEmpty ? all : all.where((x) => x.league == othersLeague).toList();
-    final h = MediaQuery.sizeOf(context).height;
-    final cardH = (h * 0.42).clamp(120.0, 260.0);
-    return Positioned.fill(
+    final l = _onNow;
+    return AnimatedPositioned(
+      duration: const Duration(milliseconds: 60),
+      left: 0,
+      right: 0,
+      bottom: pulled - stripH,
+      height: stripH,
       child: GestureDetector(
-        onVerticalDragEnd: (d) {
-          if ((d.primaryVelocity ?? 0) > 200) {
-            setState(() => others = false);
-            _later();
-          }
-        },
+        onVerticalDragUpdate: _drag,
+        onVerticalDragEnd: _let,
         child: Container(
-          color: const Color(0xB3000000),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xEE000000), Color(0x00000000)])),
           child: SafeArea(
+            top: false,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Center(child: Container(margin: const EdgeInsets.only(top: 6, bottom: 6), width: 38, height: 4, decoration: BoxDecoration(color: Colors.white38, borderRadius: BorderRadius.circular(2)))),
               Padding(
-                padding: const EdgeInsets.fromLTRB(28, 10, 16, 6),
-                child: Row(children: [
-                  Text(all.isEmpty ? 'No other game on now' : 'More games', style: const TextStyle(fontSize: 18)),
-                  const Spacer(),
-                  IconButton(
-                      onPressed: () {
-                        setState(() => others = false);
-                        _later();
-                      },
-                      icon: const Icon(Icons.close_rounded, size: 28)),
-                ]),
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
+                child: Text(l.isEmpty ? 'No other game on now' : 'More games', style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
-              if (leagues.length > 1)
-                SizedBox(
-                  height: 44,
-                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 24), children: [
-                    for (final lg in ['', ...leagues])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: GestureDetector(
-                          onTap: () => setState(() => othersLeague = lg),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: othersLeague == lg ? Colors.white : Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
-                            child: Text(lg.isEmpty ? 'All' : lg, style: TextStyle(fontWeight: FontWeight.w600, color: othersLeague == lg ? Colors.black : Colors.white)),
-                          ),
-                        ),
-                      ),
-                  ]),
-                ),
-              const Spacer(),
               if (l.isNotEmpty)
-                SizedBox(
-                  height: cardH + 46,
+                Expanded(
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     itemCount: l.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 16),
-                    itemBuilder: (context, k) => _card(l[k], cardH),
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (context, k) => _card(l[k], 80),
                   ),
                 ),
-              const SizedBox(height: 10),
             ]),
           ),
         ),
@@ -1800,16 +1776,16 @@ class _FullScreenState extends State<_FullScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 6),
-            Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-            Text(x.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+            const SizedBox(height: 4),
+            Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
           ]),
         ),
       );
 
-  Future<void> _channels() async {
+  /// Every channel for the game; after a language is chosen, only those in it.
+  Future<void> _channels({String only = ''}) async {
     final f = _feeds;
-    final w = p._wanted;
+    final w = only;
     final k = await _sheet<int>(w.isEmpty ? 'Channels for this game' : 'Channels in ${feedLangs[w] ?? w}', (c) => [
           for (var i = 0; i < f.length; i++)
             if (w.isEmpty || p._lang(f[i]) == w)
@@ -1888,10 +1864,9 @@ class _FullScreenState extends State<_FullScreen> {
           setState(() => shown = !shown);
           if (shown) _later();
         },
-        // swiped up: the other games on now
-        onVerticalDragEnd: (d) {
-          if (!locked && (d.primaryVelocity ?? 0) < -300) _others();
-        },
+        // pulled up: the other games come up with the finger
+        onVerticalDragUpdate: locked ? null : _drag,
+        onVerticalDragEnd: locked ? null : _let,
         child: Stack(children: [
           if (p.video != null) Positioned.fill(child: TurnedVideo(Video(controller: p.video!, controls: NoVideoControls))),
           if (p.waiting && !p.failed) const IgnorePointer(child: Center(child: CircularProgressIndicator(color: Colors.white))),
@@ -1901,8 +1876,8 @@ class _FullScreenState extends State<_FullScreen> {
               top: 12,
               child: SafeArea(child: _glass(_i(Icons.lock_rounded, 'Unlock', () => setState(() => locked = false)), round: true)),
             ),
-          if (others) _strip(),
-          if (shown && !locked && !others) ...[
+          if (others || pulled > 0) _strip(),
+          if (shown && !locked && !others && pulled == 0) ...[
             const Positioned.fill(
               child: IgnorePointer(
                 child: DecoratedBox(
