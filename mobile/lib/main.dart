@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -63,11 +65,11 @@ class _ShellState extends State<Shell> {
   // Home first; Settings on the phone from Home's gear (six tabs fit the bar), on the iPad in the rail too
   static const tabs = [
     [Icons.home_rounded, 'Home'],
-    [Icons.sports_soccer_outlined, 'Sports'],
-    [Icons.live_tv_outlined, 'Live TV'],
-    [Icons.movie_outlined, 'Movies'],
+    [Icons.sports_soccer_rounded, 'Sports'],
+    [Icons.live_tv_rounded, 'Live'],
+    [Icons.movie_creation_rounded, 'Movies'],
     [Icons.search_rounded, 'Search'],
-    [Icons.download_outlined, 'Downloads'],
+    [Icons.download_rounded, 'Downloads'],
     [Icons.settings_outlined, 'Settings'],
   ];
 
@@ -116,14 +118,39 @@ class _ShellState extends State<Shell> {
             ]),
           );
         }
+        // the phone: a floating glass bar (Home, Sports, Live TV, Movies, Downloads) and Search round beside it
+        final bar = [for (final i in ids) if (i != 4) i];
+        final searchAt = ids.indexOf(4);
         return Scaffold(
+          extendBody: true,
           body: body,
-          bottomNavigationBar: NavigationBar(
-            backgroundColor: Colors.black,
-            selectedIndex: at,
-            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-            onDestinationSelected: (i) => setState(() => at = i),
-            destinations: [for (final i in ids) NavigationDestination(icon: Icon(tabs[i][0] as IconData), label: tabs[i][1] as String)],
+          bottomNavigationBar: SafeArea(
+            minimum: const EdgeInsets.only(bottom: 6),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
+              child: Row(children: [
+                Expanded(
+                  child: _Glass(
+                    radius: 36,
+                    child: Padding(
+                      padding: const EdgeInsets.all(5),
+                      child: Row(children: [
+                        for (final i in bar)
+                          Expanded(child: _Tab(tabs[i][0] as IconData, tabs[i][1] as String, ids.indexOf(i) == at, () => setState(() => at = ids.indexOf(i)))),
+                      ]),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                GestureDetector(
+                  onTap: () => setState(() => at = searchAt),
+                  child: _Glass(
+                    radius: 34,
+                    child: SizedBox(width: 66, height: 66, child: Icon(Icons.search_rounded, size: 32, color: at == searchAt ? _Tab.on : Colors.white)),
+                  ),
+                ),
+              ]),
+            ),
           ),
         );
       },
@@ -278,4 +305,53 @@ class _ScannerState extends State<_Scanner> {
       ),
     );
   }
+}
+
+
+/// Frosted glass, rounded: the bar's look.
+class _Glass extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  const _Glass({required this.child, required this.radius});
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xB3202228),
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: child,
+          ),
+        ),
+      );
+}
+
+/// One place in the bar: its icon over its name, the chosen one on a darker pill, in colour.
+class _Tab extends StatelessWidget {
+  static const on = Color(0xFFFF6A3D);
+  final IconData icon;
+  final String label;
+  final bool chosen;
+  final VoidCallback tap;
+  const _Tab(this.icon, this.label, this.chosen, this.tap);
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: tap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(color: chosen ? const Color(0xCC121317) : Colors.transparent, borderRadius: BorderRadius.circular(30)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 27, color: chosen ? on : Colors.white),
+            const SizedBox(height: 2),
+            Text(label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false,
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: chosen ? on : Colors.white)),
+          ]),
+        ),
+      );
 }
