@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'addons.dart';
 import 'downloads.dart';
 import 'player_panels.dart';
+import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -71,7 +72,13 @@ class _PlayerPageState extends State<PlayerPage> {
     subs.add(player.stream.buffer.listen((b) => buffered = b));
     subs.add(player.stream.playing.listen((p) => setState(() => playing = p)));
     subs.add(player.stream.tracks.listen((_) {
+      _prefer();
       if (mounted) setState(() {});
+    }));
+    // the end: the next episode, when set so (Settings → Movies)
+    subs.add(player.stream.completed.listen((done) {
+      final n = _nextEp;
+      if (done && mounted && AppPrefs.i.autoNext && n != null) _play(n);
     }));
     // "Loading" till a picture shows (a channel opened, a resolution changed), and while it waits for more
     subs.add(player.stream.buffering.listen((b) {
@@ -106,6 +113,7 @@ class _PlayerPageState extends State<PlayerPage> {
           files = l;
           askingSubs = false;
         });
+        _prefer();
       });
       if (info == null && widget.title.type == 'series') {
         meta(Store.i.addons, 'series', widget.title.id).then((m) {
@@ -206,6 +214,33 @@ class _PlayerPageState extends State<PlayerPage> {
       l.add(SubPick(lang, lang, f.addon, SubtitleTrack.uri(f.url, title: '${f.addon} · $lang', language: f.lang)));
     }
     return l;
+  }
+
+  /// The sound and subtitles in the languages chosen in Settings, once each, when the film has them.
+  bool _audioSet = false, _subsSet = false;
+
+  void _prefer() {
+    final a = AppPrefs.i.audioLang, t = AppPrefs.i.subLang;
+    if (!_audioSet && a.isNotEmpty) {
+      final m = player.state.tracks.audio.where((x) => x.id != 'auto' && x.id != 'no' && langName(x.language) == a).firstOrNull;
+      if (m != null) {
+        _audioSet = true;
+        player.setAudioTrack(m);
+      }
+    }
+    if (!_subsSet && t.isNotEmpty) {
+      final m = player.state.tracks.subtitle.where((x) => x.id != 'auto' && x.id != 'no' && langName(x.language) == t).firstOrNull;
+      if (m != null) {
+        _subsSet = true;
+        player.setSubtitleTrack(m);
+      } else {
+        final f = files.where((x) => langName(x.lang) == t).firstOrNull;
+        if (f != null) {
+          _subsSet = true;
+          player.setSubtitleTrack(SubtitleTrack.uri(f.url, title: '${f.addon} · $t', language: f.lang));
+        }
+      }
+    }
   }
 
   Future<void> _delay(double d) async {

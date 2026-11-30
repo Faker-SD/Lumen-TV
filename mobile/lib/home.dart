@@ -22,6 +22,9 @@ class _Row {
   _Row(this.name, this.items);
 }
 
+/// Settings → Movies → Movie rows: the same Customize the Movies tab has (set while that tab is there).
+VoidCallback? customizeMovies;
+
 class _MoviesPageState extends State<MoviesPage> {
   List<_Row> rows = [];
   Map<String, _Row> byId = {};
@@ -31,8 +34,15 @@ class _MoviesPageState extends State<MoviesPage> {
   Set<String> off = {};
 
   @override
+  void dispose() {
+    if (customizeMovies == _customize) customizeMovies = null;
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
+    customizeMovies = _customize;
     SharedPreferences.getInstance().then((p) {
       if (!mounted) return;
       setState(() {

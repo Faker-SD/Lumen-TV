@@ -13,7 +13,10 @@ class Store extends ChangeNotifier {
   static final Store i = Store._();
 
   late SharedPreferences _p;
-  List<Addon> addons = [];
+  /// Every add-on, in the owner's order; [addons] the ones on (Add-ons: a switch each).
+  List<Addon> every = [];
+  Set<String> off = {};
+  List<Addon> get addons => every.where((a) => !off.contains(a.url)).toList();
   /** The Live TV lists, logins and all: in the Keychain, never in the plain settings. */
   List<Map<String, dynamic>> lists = [];
   static const _keys = FlutterSecureStorage();
@@ -25,7 +28,8 @@ class Store extends ChangeNotifier {
     _p = await SharedPreferences.getInstance();
     final urls = _p.getStringList('addons') ?? [cinemeta];
     final got = await Future.wait(urls.map(readAddon));
-    addons = got.whereType<Addon>().toList();
+    every = got.whereType<Addon>().toList();
+    off = (_p.getStringList('addons_off') ?? []).toSet();
     try {
       final raw = await _keys.read(key: 'lists');
       if (raw != null) lists = (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -49,9 +53,9 @@ class Store extends ChangeNotifier {
   Future<String?> addAddon(String url) async {
     final a = await readAddon(url);
     if (a == null) return 'That address didn\'t answer as an add-on.';
-    if (addons.any((x) => x.url == a.url)) return 'It\'s here already.';
-    addons.add(a);
-    await _p.setStringList('addons', addons.map((x) => x.url).toList());
+    if (every.any((x) => x.url == a.url)) return 'It\'s here already.';
+    every.add(a);
+    await _p.setStringList('addons', every.map((x) => x.url).toList());
     notifyListeners();
     return null;
   }
@@ -78,11 +82,11 @@ class Store extends ChangeNotifier {
     await _keys.write(key: 'lists', value: jsonEncode(lists));
     // the add-ons: the TV's added to these
     for (final u in ((j['addons'] ?? []) as List).map((e) => '$e')) {
-      if (addons.any((a) => a.url == u)) continue;
+      if (every.any((a) => a.url == u)) continue;
       final a = await readAddon(u);
-      if (a != null) addons.add(a);
+      if (a != null) every.add(a);
     }
-    await _p.setStringList('addons', addons.map((x) => x.url).toList());
+    await _p.setStringList('addons', every.map((x) => x.url).toList());
     // Continue watching: the later of the two for each title
     for (final e in (j['progress'] ?? []) as List) {
       final m = Map<String, dynamic>.from(e as Map);
@@ -127,9 +131,38 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> removeAddon(Addon a) async {
-    addons.removeWhere((x) => x.url == a.url);
-    await _p.setStringList('addons', addons.map((x) => x.url).toList());
+    every.removeWhere((x) => x.url == a.url);
+    off.remove(a.url);
+    await _p.setStringList('addons', every.map((x) => x.url).toList());
+    await _p.setStringList('addons_off', off.toList());
     notifyListeners();
+  }
+
+  /// On or off: an add-on off gives no rows, details or sources, and stays to turn on again.
+  Future<void> setAddonOn(Addon a, bool on) async {
+    on ? off.remove(a.url) : off.add(a.url);
+    await _p.setStringList('addons_off', off.toList());
+    notifyListeners();
+  }
+
+  /// Up or down one place (the first ones are asked first).
+  Future<void> moveAddon(Addon a, int by) async {
+    final i = every.indexWhere((x) => x.url == a.url);
+    final j = i + by;
+    if (i < 0 || j < 0 || j >= every.length) return;
+    every.insert(j, every.removeAt(i));
+    await _p.setStringList('addons', every.map((x) => x.url).toList());
+    notifyListeners();
+  }
+
+  /// Read again from its address (a new version, a new setting).
+  Future<bool> refreshAddon(Addon a) async {
+    final n = await readAddon(a.url);
+    if (n == null) return false;
+    final i = every.indexWhere((x) => x.url == a.url);
+    if (i >= 0) every[i] = n;
+    notifyListeners();
+    return true;
   }
 
   /// Continue watching (the few taken off here before syncing removals stay off till watched again).

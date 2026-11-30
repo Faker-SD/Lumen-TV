@@ -18,6 +18,12 @@ class AppPrefs extends ChangeNotifier {
   bool liveScores = true, clock12 = true, adult = false, showMovies = true, guide = true;
   /// Continue watching: straight back into the film (true), or its page with Resume first (false, the default).
   bool resumeAtOnce = false;
+  /// The next episode plays by itself when one ends.
+  bool autoNext = true;
+  /// Home's rows in the owner's order (Settings → Home, dragged).
+  List<String> homeOrder = const ['continue', 'mylist', 'games', 'top_movies', 'top_series'];
+  /// The film's sound and subtitles chosen by themselves when they're there ("Spanish"; '' as the file has it / off).
+  String audioLang = '', subLang = '';
 
   Future<void> load() async {
     final p = _p = await SharedPreferences.getInstance();
@@ -27,6 +33,11 @@ class AppPrefs extends ChangeNotifier {
     showMovies = p.getBool('show_movies') ?? true;
     guide = p.getBool('guide') ?? true;
     resumeAtOnce = p.getBool('resume_at_once') ?? false;
+    autoNext = p.getBool('auto_next') ?? true;
+    audioLang = p.getString('audio_lang') ?? '';
+    subLang = p.getString('sub_lang') ?? '';
+    final ho = p.getStringList('home_order');
+    if (ho != null) homeOrder = [...ho.where(homeRows.contains), ...homeRows.where((r) => !ho.contains(r))];
     youtubeKey = p.getString('youtube_key') ?? '';
     mdblistKey = p.getString('mdblist_key') ?? '';
     debrid = p.getString('debrid') ?? 'any';
@@ -36,6 +47,20 @@ class AppPrefs extends ChangeNotifier {
   Future<void> setHome(String row, bool on) async {
     on ? homeOff.remove(row) : homeOff.add(row);
     await (_p ?? await SharedPreferences.getInstance()).setStringList('home_off', homeOff.toList());
+    notifyListeners();
+  }
+
+  static const homeRows = ['continue', 'mylist', 'games', 'top_movies', 'top_series'];
+
+  Future<void> setHomeOrder(List<String> o) async {
+    homeOrder = o;
+    await (_p ?? await SharedPreferences.getInstance()).setStringList('home_order', o);
+    notifyListeners();
+  }
+
+  Future<void> setLang(String key, String v) async {
+    key == 'audio_lang' ? audioLang = v : subLang = v;
+    await (_p ?? await SharedPreferences.getInstance()).setString(key, v);
     notifyListeners();
   }
 
@@ -74,6 +99,8 @@ class AppPrefs extends ChangeNotifier {
         guide = v;
       case 'resume_at_once':
         resumeAtOnce = v;
+      case 'auto_next':
+        autoNext = v;
     }
     await (_p ?? await SharedPreferences.getInstance()).setBool(key, v);
     notifyListeners();

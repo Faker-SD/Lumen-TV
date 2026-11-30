@@ -229,7 +229,12 @@ class _DownloadsPageState extends State<DownloadsPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
               children: [
-                const Text('Downloads', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+                Row(children: [
+                  // opened from Settings: a way back beside the title
+                  if (Navigator.of(context).canPop())
+                    Padding(padding: const EdgeInsets.only(right: 6), child: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.of(context).pop())),
+                  const Text('Downloads', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+                ]),
                 const SizedBox(height: 14),
                 Wrap(spacing: 8, children: [
                   for (final f in const [['all', 'All'], ['movie', 'Movies'], ['series', 'Series']])

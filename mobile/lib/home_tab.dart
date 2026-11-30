@@ -73,7 +73,10 @@ class _HomeTabState extends State<HomeTab> {
                   child: RoundIcon(Icons.settings_rounded, widget.openSettings, tip: 'Settings', dark: true),
                 ),
               ]),
-              if (going.isNotEmpty && !off.contains('continue')) ...[
+              // the rows in the owner's order (Settings → Home)
+              for (final row in AppPrefs.i.homeOrder) ...switch (row) {
+                'continue' => [
+                  if (going.isNotEmpty && !off.contains('continue')) ...[
                 _heading('Continue watching'),
                 SizedBox(
                   height: 230,
@@ -89,7 +92,9 @@ class _HomeTabState extends State<HomeTab> {
                   ]),
                 ),
               ],
-              if (Store.i.library.isNotEmpty && !off.contains('mylist')) ...[
+                ],
+                'mylist' => [
+                  if (Store.i.library.isNotEmpty && !off.contains('mylist')) ...[
                 _heading('My list'),
                 SizedBox(
                   height: 230,
@@ -99,7 +104,9 @@ class _HomeTabState extends State<HomeTab> {
                   ]),
                 ),
               ],
-              if (games.isNotEmpty && !off.contains('games')) ...[
+                ],
+                'games' => [
+                  if (games.isNotEmpty && !off.contains('games')) ...[
                 _heading(mine.isNotEmpty ? 'Your teams' : 'Live now', onMore: widget.openSports),
                 SizedBox(
                   height: 196,
@@ -112,8 +119,15 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ),
               ],
-              if (movies != null && !off.contains('top_movies')) _TopTen('Top 10 movies', movies!),
-              if (series != null && !off.contains('top_series')) _TopTen('Top 10 series', series!),
+                ],
+                'top_movies' => [
+                  if (movies != null && !off.contains('top_movies')) _TopTen('Top 10 movies', movies!),
+                ],
+                'top_series' => [
+                  if (series != null && !off.contains('top_series')) _TopTen('Top 10 series', series!),
+                ],
+                _ => const <Widget>[],
+              },
               const SizedBox(height: 40),
             ]),
           ),

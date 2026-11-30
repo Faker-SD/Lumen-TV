@@ -6,10 +6,11 @@ import 'account_page.dart';
 import 'downloads.dart';
 import 'pair_page.dart';
 import 'lists_page.dart';
+import 'addons_page.dart';
+import 'home.dart' show customizeMovies;
 import 'live_edit.dart';
 import 'live_more.dart';
 import 'livetv.dart';
-import 'main.dart' show SetupPage;
 import 'prefs.dart';
 import 'ratings.dart';
 import 'sports.dart';
@@ -23,7 +24,9 @@ const _lime = Color(0xFFE6B450);
 /// Settings, by part of the app: the app in general, Live TV, Sports, Movies and series.
 class SettingsPage extends StatefulWidget {
   final bool pushed;
-  const SettingsPage({super.key, this.pushed = false});
+  /// One area's page (home, sports, live, movies, app); none: the list of areas.
+  final String? section;
+  const SettingsPage({super.key, this.pushed = false, this.section});
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
@@ -32,7 +35,71 @@ class _SettingsPageState extends State<SettingsPage> {
   bool checking = false;
 
   void _go(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-  void _setup() => _go(Scaffold(backgroundColor: Ink2.bg, appBar: AppBar(backgroundColor: Ink2.bg), body: const SetupPage()));
+  void _area(String a) => _go(SettingsPage(section: a));
+
+  /// The areas, each opening its own page (owner, 2026-11-30).
+  List<Widget> _menu(AppPrefs p) => [
+        _Card([
+          _Nav(Icons.cloud_sync_rounded, 'Lumen account', Account.i.signedIn ? '${Account.i.username} · ${Account.i.devices.length + 1} devices' : 'The same everything on the phone and the TV',
+              () => _go(const AccountPage())),
+        ]),
+        const SizedBox(height: 14),
+        _Card([
+          _Nav(Icons.home_rounded, 'Home', 'Rows, their order, Continue watching', () => _area('home')),
+          _Nav(Icons.sports_soccer_rounded, 'Sports', 'Leagues, your teams, scores, highlights', () => _area('sports')),
+          _Nav(Icons.live_tv_rounded, 'Live TV', 'Your lists, guides, channels', () => _area('live')),
+          _Nav(Icons.movie_rounded, 'Movies', 'Add-ons, rows, playback, subtitles, downloads', () => _area('movies')),
+          _Nav(Icons.phone_iphone_rounded, 'The app', 'Your TV, the clock, updates', () => _area('app')),
+        ]),
+      ];
+
+  int subSize = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((sp) {
+      if (mounted) setState(() => subSize = sp.getInt('sub_size') ?? 1);
+    });
+  }
+
+  Future<void> _subSize() async {
+    final sp = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final got = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: const Color(0xFF16181F),
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(padding: EdgeInsets.all(16), child: Text('Subtitles size', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          for (final e in const ['Small', 'Medium', 'Large'].asMap().entries)
+            ListTile(title: Text(e.value), trailing: subSize == e.key ? const Icon(Icons.check_rounded, color: _lime) : null, onTap: () => Navigator.pop(c, e.key)),
+        ]),
+      ),
+    );
+    if (got == null) return;
+    await sp.setInt('sub_size', got);
+    setState(() => subSize = got);
+  }
+
+  Future<void> _lang(String key, String now, String none) async {
+    const langs = ['English', 'Spanish', 'Spanish (Latin America)', 'Portuguese', 'Portuguese (Brazil)', 'French', 'German', 'Italian', 'Japanese', 'Korean', 'Chinese', 'Arabic', 'Russian', 'Dutch', 'Turkish', 'Polish'];
+    final got = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF16181F),
+      builder: (c) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(c).height * 0.6,
+          child: ListView(children: [
+            ListTile(title: Text(none), trailing: now.isEmpty ? const Icon(Icons.check_rounded, color: _lime) : null, onTap: () => Navigator.pop(c, '')),
+            for (final l in langs) ListTile(title: Text(l), trailing: now == l ? const Icon(Icons.check_rounded, color: _lime) : null, onTap: () => Navigator.pop(c, l)),
+          ]),
+        ),
+      ),
+    );
+    if (got != null) AppPrefs.i.setLang(key, got);
+  }
 
   Future<void> _check() async {
     setState(() => checking = true);
@@ -128,24 +195,44 @@ class _SettingsPageState extends State<SettingsPage> {
         final hidden = Sports.i.hidden.length;
         return Scaffold(
           backgroundColor: Ink2.bg,
-          appBar: widget.pushed ? AppBar(backgroundColor: Ink2.bg, title: const Text('Settings')) : null,
+          appBar: widget.pushed || widget.section != null
+              ? AppBar(backgroundColor: Ink2.bg, title: Text(const {'home': 'Home', 'sports': 'Sports', 'live': 'Live TV', 'movies': 'Movies', 'app': 'The app'}[widget.section] ?? 'Settings'))
+              : null,
           body: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
-              if (!widget.pushed) const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
-              _head('Home'),
+              if (!widget.pushed && widget.section == null) const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+              if (widget.section == null) ..._menu(p)
+              else if (widget.section == 'home') ...[
+              _head('Rows'),
               _Card([
-                for (final r in const [
-                  ['featured', 'Featured', 'The large title turning by itself'],
-                  ['continue', 'Continue watching', ''],
-                  ['mylist', 'My list', ''],
-                  ['games', 'Your teams and live games', ''],
-                  ['top_movies', 'Top 10 movies', ''],
-                  ['top_series', 'Top 10 series', ''],
-                ])
-                  _Switch(r[1], r[2].isEmpty ? 'Shown on Home' : r[2], !p.homeOff.contains(r[0]), (v) => p.setHome(r[0], v)),
-                _Switch('Resume at once', 'Continue watching goes straight back into the film. Off: its page opens first, with Resume', p.resumeAtOnce,
-                    (v) => p.set('resume_at_once', v)),
+                _Switch('Featured', 'The large title turning by itself, at the top', !p.homeOff.contains('featured'), (v) => p.setHome('featured', v)),
+                ReorderableListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  onReorder: (a, b) {
+                    final o = List.of(p.homeOrder);
+                    if (b > a) b--;
+                    o.insert(b, o.removeAt(a));
+                    p.setHomeOrder(o);
+                  },
+                  children: [
+                    for (var k = 0; k < p.homeOrder.length; k++)
+                      ListTile(
+                        key: ValueKey(p.homeOrder[k]),
+                        leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded, color: Ink2.faint)),
+                        title: Text(const {'continue': 'Continue watching', 'mylist': 'My list', 'games': 'Your teams and live games', 'top_movies': 'Top 10 movies', 'top_series': 'Top 10 series'}[p.homeOrder[k]] ?? p.homeOrder[k]),
+                        subtitle: const Text('Drag ☰ to move it', style: TextStyle(color: Ink2.faint)),
+                        trailing: Switch(value: !p.homeOff.contains(p.homeOrder[k]), activeColor: _lime, onChanged: (v) => p.setHome(p.homeOrder[k], v)),
+                      ),
+                  ],
+                ),
               ]),
+              _head('Continue watching'),
+              _Card([
+                _Switch('Resume at once', 'Straight back into the film. Off: its page opens first, with Resume', p.resumeAtOnce, (v) => p.set('resume_at_once', v)),
+              ]),
+              ] else if (widget.section == 'sports') ...[
               _head('Sports'),
               _Card([
                 _Switch('Live scores', 'Off hides them everywhere, so nothing spoils a replay', p.liveScores, (v) => p.set('live_scores', v)),
@@ -175,6 +262,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(n == 0 ? 'Nothing was removed.' : 'Every removed channel is back.')));
                 }),
               ]),
+              ] else if (widget.section == 'live') ...[
               _head('Live TV'),
               _Card([
                 _Nav(Icons.playlist_play_rounded, 'Your lists', Live.i.loading ? 'Loading channels…' : '${Store.i.lists.length} list${Store.i.lists.length == 1 ? '' : 's'} · ${Live.i.all.length} channels · add one here', () => _go(const ListsPage())),
@@ -188,11 +276,27 @@ class _SettingsPageState extends State<SettingsPage> {
                   Live.i.refilter();
                 }),
               ]),
-              _head('Movies'),
+              ] else if (widget.section == 'movies') ...[
+              _head('Content & discovery'),
               _Card([
                 _Switch('Movies tab', 'Show or hide it in the bar', p.showMovies, (v) => p.set('show_movies', v)),
+                _Nav(Icons.extension_rounded, 'Add-ons', '${Store.i.every.length} add-ons · ${Store.i.addons.length} on · where the rows and the sources come from', () => _go(const AddonsPage())),
+                _Nav(Icons.view_agenda_rounded, 'Movie rows', 'Drag the rows into place, take some off', () {
+                  final c = customizeMovies;
+                  if (c == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Turn the Movies tab on first.')));
+                  } else {
+                    c();
+                  }
+                }),
                 _Nav(Icons.star_half_rounded, 'Ratings · MDBList', p.mdblistKey.isEmpty ? 'Your own MDBList key, for TMDB, Rotten Tomatoes, Metacritic…' : 'Key: ${p.mdblistKey}', _omdbKey),
-                _Nav(Icons.extension_rounded, 'Add-ons and updates', '${Store.i.addons.length} add-ons', () => _setup()),
+              ]),
+              _head('Playback'),
+              _Card([
+                _Switch('Next episode by itself', 'When an episode ends, the next one starts', p.autoNext, (v) => p.set('auto_next', v)),
+                _Nav(Icons.multitrack_audio_rounded, 'Audio language', p.audioLang.isEmpty ? 'As the film has it' : p.audioLang, () => _lang('audio_lang', p.audioLang, 'As the film has it')),
+                _Nav(Icons.closed_caption_rounded, 'Subtitles language', p.subLang.isEmpty ? 'Off' : p.subLang, () => _lang('sub_lang', p.subLang, 'Off')),
+                _Nav(Icons.format_size_rounded, 'Subtitles size', const ['Small', 'Medium', 'Large'][subSize.clamp(0, 2)], _subSize),
               ]),
               _head('Downloads'),
               _Card([
@@ -212,6 +316,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (got != null) p.setDebrid(got);
                 }),
               ]),
+              ] else ...[
               _head('The app'),
               _Card([
                 _Nav(Icons.qr_code_scanner_rounded, 'Sign in your TV', 'Scan the code on the TV: Settings → Lumen account', () => _go(const ScanTvPage())),
@@ -230,6 +335,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ]),
               const SizedBox(height: 14),
               Text('Lumen Mobile ${version.replaceFirst('mobile-', '')}', style: const TextStyle(color: Ink2.faint)),
+              ],
             ]),
           ),
         );

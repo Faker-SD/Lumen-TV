@@ -24,7 +24,13 @@ class Addon {
   final String url, name;
   final List<Catalog> catalogs;
   final List<String> resources, types;
-  Addon(this.url, this.name, this.catalogs, this.resources, this.types);
+  /// From its manifest: its version, picture, what it says of itself, and whether it has a settings page.
+  final String version, logo, description;
+  final bool configurable;
+  Addon(this.url, this.name, this.catalogs, this.resources, this.types, {this.version = '', this.logo = '', this.description = '', this.configurable = false});
+
+  /// Its own settings page ("…/configure"), when it has one.
+  String get configure => '$base/configure';
 
   String get base => url.replaceAll(RegExp(r'/manifest\.json$'), '');
 
@@ -189,7 +195,12 @@ Future<Addon?> readAddon(String url) async {
     res.add(r is String ? r : '${(r as Map)['name']}');
   }
   final types = ((m['types'] ?? []) as List).map((e) => '$e').toList();
-  return Addon(u, '${m['name'] ?? u}', cats, res, types);
+  final hints = m['behaviorHints'] is Map ? m['behaviorHints'] as Map : const {};
+  return Addon(u, '${m['name'] ?? u}', cats, res, types,
+      version: '${m['version'] ?? ''}',
+      logo: '${m['logo'] ?? m['icon'] ?? ''}',
+      description: '${m['description'] ?? ''}',
+      configurable: hints['configurable'] == true || hints['configurationRequired'] == true);
 }
 
 Future<List<Preview>> catalog(Addon a, Catalog c, {String genre = '', int skip = 0}) async {
