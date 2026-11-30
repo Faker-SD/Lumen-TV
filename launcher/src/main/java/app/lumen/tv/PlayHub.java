@@ -900,7 +900,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 col.addView(heroBox, lp(-1, Ui.dp(heroH()), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 14));
                 heroBox.setVisibility(View.GONE);
                 if (!going.isEmpty()) continueRow(col, going);
-                downloadsRow(col);
+                // downloads are for the phone and tablet app, not the TV (owner, 2026-11-29)
+                if (Downloads.ON_THIS_DEVICE) downloadsRow(col);
                 // where the spotlight's picture ends: at the first catalog row (Popular movies)
                 topEnd = going.isEmpty() ? heroBox : col.getChildAt(col.getChildCount() - 1);
                 // the first catalog add-on (Cinemeta) as Vesper's rows: popular films, popular series, then the rest of it
@@ -1826,9 +1827,10 @@ final class PlayHub extends android.content.ContextWrapper {
         int[] xy = new int[2];
         at.getLocationOnScreen(xy);
         int sw = top.getWidth(), sh = top.getHeight();
-        // over the poster itself, its middle on the poster's, as Vesper's (the ones beside it under its edges)
-        int x = xy[0] + at.getWidth() / 2 - w / 2;
-        x = Math.max(Ui.dp(16), Math.min(x, sw - w - Ui.dp(16)));
+        // beside the poster, not over it (owner, 2026-11-29): to its right when there's room, else its left
+        int x = xy[0] + at.getWidth() + Ui.dp(8);
+        if (x + w > sw - Ui.dp(16)) x = xy[0] - w - Ui.dp(8);
+        x = Math.max(Ui.dp(16), x);
         int y = Math.max(Ui.dp(16), Math.min(xy[1] - Ui.dp(16), sh - Ui.dp(330)));
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(w, -2);
         cl.leftMargin = x;

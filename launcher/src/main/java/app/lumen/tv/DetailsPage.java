@@ -174,7 +174,7 @@ final class DetailsPage {
         final String yt = m != null ? firstTrailer(m.raw) : null;
         if (yt != null) round(R.drawable.mi_play_circle, hub.getString(R.string.play_trailers), () -> hub.openUri("https://www.youtube.com/watch?v=" + yt));
         // kept on the TV to watch later, as Vesper's Download
-        if (!series) round(R.drawable.mi_download, hub.getString(R.string.dl_button), () -> hub.download(entry(p.type, p.id, title, "", poster)));
+        if (!series && Downloads.ON_THIS_DEVICE) round(R.drawable.mi_download, hub.getString(R.string.dl_button), () -> hub.download(entry(p.type, p.id, title, "", poster)));
         if (Progress.of(hub, p.id) != null) round(R.drawable.mi_check, hub.getString(R.string.cw_remove), () -> {
             Progress.forget(hub, p.id);
             android.widget.Toast.makeText(hub, R.string.cw_removed, android.widget.Toast.LENGTH_SHORT).show();

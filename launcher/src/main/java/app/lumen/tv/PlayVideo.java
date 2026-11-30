@@ -1249,7 +1249,7 @@ public class PlayVideo extends Activity {
         });
         button(R.drawable.mi_speed, panels::speed);
         // this very source kept on the TV, from where it plays now
-        if (watching != null && !item().url.startsWith("file:")) button(R.drawable.mi_download, () -> {
+        if (Downloads.ON_THIS_DEVICE && watching != null && !item().url.startsWith("file:")) button(R.drawable.mi_download, () -> {
             try {
                 Downloads.start(this, watching, item());
                 Toast.makeText(this, getString(R.string.dl_started, Downloads.size(Downloads.free(this))), Toast.LENGTH_LONG).show();

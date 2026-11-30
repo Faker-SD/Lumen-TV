@@ -28,6 +28,8 @@ final class Downloads {
     }
 
     private static final String KEY = "downloads";
+    /** Off on the TV: downloading is for the phone and tablet app to come (owner, 2026-11-29). */
+    static final boolean ON_THIS_DEVICE = false;
 
     static final class D {
         long id;
