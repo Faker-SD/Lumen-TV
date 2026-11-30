@@ -8,7 +8,7 @@ import 'sports_brain.dart';
 import 'sports_list.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFD4FF3A);
+const _lime = Color(0xFFE6B450);
 
 class _Row {
   final String id, name, logo, note;
@@ -88,18 +88,37 @@ class _LeaguePageState extends State<LeaguePage> {
 
   static String _d(DateTime d) => '${d.year}${'${d.month}'.padLeft(2, '0')}${'${d.day}'.padLeft(2, '0')}';
 
-  /// Six weeks back (for the results and each side's form) and three ahead, in one ask.
+  /// Six weeks back (for the results and each side's form) and three ahead, a week per ask, all at once.
   Future<void> _games() async {
     final now = DateTime.now();
-    final k = leagues.indexOf(widget.l);
+    // the competition by its address: the page may hold another copy of it (Fixtures and Form came up empty)
+    var k = leagues.indexWhere((x) => x.path == widget.l.path && x.name == widget.l.name);
+    if (k < 0) k = leagues.indexWhere((x) => x.path == widget.l.path);
+    if (k < 0) {
+      if (mounted) setState(() => games = []);
+      return;
+    }
     try {
-      final u = 'https://site.api.espn.com/apis/site/v2/sports/${widget.l.path}/scoreboard?limit=1000&dates=${_d(now.subtract(const Duration(days: 45)))}-${_d(now.add(const Duration(days: 21)))}';
-      final r = await http.get(Uri.parse(u)).timeout(const Duration(seconds: 20));
-      final body = utf8.decode(r.bodyBytes);
-      final got = parseBoard(['$k', body]);
-      final j = jsonDecode(body);
-      final ls = _l(_m(j)['leagues']);
-      final lg = ls.isEmpty ? const {} : _m(ls.first);
+      final asks = <Future<http.Response?>>[];
+      for (var d = -45; d <= 21; d += 7) {
+        final a = now.add(Duration(days: d)), b = now.add(Duration(days: d + 6));
+        final u = 'https://site.api.espn.com/apis/site/v2/sports/${widget.l.path}/scoreboard?limit=500&dates=${_d(a)}-${_d(b)}';
+        asks.add(http.get(Uri.parse(u)).timeout(const Duration(seconds: 20)).then<http.Response?>((r) => r).catchError((_) => null));
+      }
+      final got = <Game>[];
+      final seen = <String>{};
+      Map lg = const {};
+      for (final r in await Future.wait(asks)) {
+        if (r == null || r.statusCode != 200) continue;
+        final body = utf8.decode(r.bodyBytes);
+        for (final g in parseBoard(['$k', body])) {
+          if (seen.add(g.eventId.isEmpty ? '${g.home}|${g.away}|${g.startMs}' : g.eventId)) got.add(g);
+        }
+        if (lg.isEmpty) {
+          final ls = _l(_m(jsonDecode(body))['leagues']);
+          if (ls.isNotEmpty) lg = _m(ls.first);
+        }
+      }
       got.sort((a, b) => a.startMs - b.startMs);
       if (!mounted) return;
       setState(() {

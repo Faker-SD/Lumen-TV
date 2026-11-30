@@ -97,7 +97,7 @@ class _ScoresPageState extends State<ScoresPage> {
                       SizedBox(
                         height: 28,
                         child: FittedBox(
-                          child: Switch(value: AppPrefs.i.liveScores, activeTrackColor: const Color(0xFFD4FF3A), onChanged: (v) => AppPrefs.i.set('live_scores', v)),
+                          child: Switch(value: AppPrefs.i.liveScores, activeTrackColor: const Color(0xFFE6B450), onChanged: (v) => AppPrefs.i.set('live_scores', v)),
                         ),
                       ),
                     ]),

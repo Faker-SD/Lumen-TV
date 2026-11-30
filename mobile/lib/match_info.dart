@@ -182,7 +182,7 @@ Future<MatchInfo?> matchInfo(Game g) async {
 
 // ---- the tabs -----------------------------------------------------------------------------
 
-const _lime = Color(0xFFD4FF3A);
+const _lime = Color(0xFFE6B450);
 
 Widget _evIcon(String kind) {
   switch (kind) {
@@ -548,7 +548,7 @@ class TableTab extends StatelessWidget {
           return Container(
             margin: const EdgeInsets.symmetric(vertical: 2),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(color: on ? const Color(0xFF23271C) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: on ? const Color(0xFF2A2418) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
               SizedBox(width: 30, child: Text(r.rank, style: const TextStyle(color: Colors.white70))),
               SizedBox(

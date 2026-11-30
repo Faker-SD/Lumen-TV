@@ -109,3 +109,16 @@ class Rating extends StatelessWidget {
     ]);
   }
 }
+
+
+/// A picture drawn again at the new size when the screen turns: the player's picture kept the old one
+/// (small in the middle, or stretched, till something else redrew it).
+class TurnedVideo extends StatelessWidget {
+  final Widget video;
+  const TurnedVideo(this.video, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = MediaQuery.sizeOf(context);
+    return KeyedSubtree(key: ValueKey('${s.width.round()}x${s.height.round()}'), child: video);
+  }
+}

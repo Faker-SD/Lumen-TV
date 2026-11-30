@@ -18,7 +18,7 @@ import 'sync.dart';
 import 'ui.dart';
 import 'update.dart';
 
-const _lime = Color(0xFFD4FF3A);
+const _lime = Color(0xFFE6B450);
 
 /// Settings, by part of the app: the app in general, Live TV, Sports, Movies and series.
 class SettingsPage extends StatefulWidget {

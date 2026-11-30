@@ -12,7 +12,7 @@ import 'sports_brain.dart';
 import 'store.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFD4FF3A);
+const _lime = Color(0xFFE6B450);
 
 /// What the owner did to the channels, as on the TV: favourites, hidden channels and folders, the order moved to.
 /// By the channel's exact name ("n:espn hd"), so every copy of it counts and it syncs between devices.

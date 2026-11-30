@@ -19,7 +19,7 @@ import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFD4FF3A);
+const _lime = Color(0xFFE6B450);
 
 /// Today's and tomorrow's games from ESPN's scoreboards, every league asked at once.
 League? firstLeague(String name) {
@@ -657,7 +657,7 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(left: 6),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(color: lime ? const Color(0x33D4FF3A) : Colors.white12, borderRadius: BorderRadius.circular(5)),
+        decoration: BoxDecoration(color: lime ? const Color(0x33E6B450) : Colors.white12, borderRadius: BorderRadius.circular(5)),
         child: Text(text, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: lime ? _lime : Colors.white70)),
       );
 }
@@ -1092,7 +1092,7 @@ class _GamePageState extends State<GamePage> {
                           : Text(f.isEmpty ? 'No channel found for this game.' : 'Pick a channel below.', style: const TextStyle(color: Ink2.soft)),
                     )
                   : Stack(children: [
-                      Positioned.fill(child: GestureDetector(onTap: _full, child: Video(controller: video!, controls: NoVideoControls))),
+                      Positioned.fill(child: GestureDetector(onTap: _full, child: TurnedVideo(Video(controller: video!, controls: NoVideoControls)))),
                       if (failed) const Center(child: Text('None of these channels would play right now.', style: TextStyle(color: Ink2.soft))),
                       if (waiting && !failed)
                         IgnorePointer(
@@ -1316,8 +1316,8 @@ class _FeedRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       child: Material(
-        color: on ? const Color(0xFF23271C) : const Color(0xFF1C1F29),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? const Color(0x99D4FF3A) : Colors.transparent)),
+        color: on ? const Color(0xFF2A2418) : const Color(0xFF1C1F29),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? const Color(0x99E6B450) : Colors.transparent)),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () => play(0),
@@ -1615,7 +1615,7 @@ class _FullScreenState extends State<_FullScreen> {
           if (!locked && (d.primaryVelocity ?? 0) < -300) _channels();
         },
         child: Stack(children: [
-          if (p.video != null) Positioned.fill(child: Video(controller: p.video!, controls: NoVideoControls)),
+          if (p.video != null) Positioned.fill(child: TurnedVideo(Video(controller: p.video!, controls: NoVideoControls))),
           if (p.waiting && !p.failed) const IgnorePointer(child: Center(child: CircularProgressIndicator(color: Colors.white))),
           if (shown && locked)
             Positioned(

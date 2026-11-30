@@ -4,7 +4,7 @@ import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFD4FF3A);
+const _lime = Color(0xFFE6B450);
 
 /// Lumen account: make one or sign in, the sync code for the lists, and Sync now.
 class AccountPage extends StatefulWidget {

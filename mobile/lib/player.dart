@@ -298,7 +298,7 @@ class _PlayerPageState extends State<PlayerPage> {
               },
         child: Stack(children: [
           Positioned.fill(
-            child: Video(
+            child: TurnedVideo(Video(
               controller: video,
               controls: NoVideoControls,
               fit: fit,
@@ -310,7 +310,7 @@ class _PlayerPageState extends State<PlayerPage> {
                   shadows: const [Shadow(blurRadius: 6, color: Colors.black), Shadow(blurRadius: 2, color: Colors.black)],
                 ),
               ),
-            ),
+            )),
           ),
           // the title's picture and Loading till the film comes
           if (!ready)

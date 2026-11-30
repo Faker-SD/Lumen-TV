@@ -4,7 +4,7 @@ import 'live_more.dart';
 import 'livetv.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFD4FF3A);
+const _lime = Color(0xFFE6B450);
 
 /// A folder's name without the country in front: "US| SPORTS" → "SPORTS".
 String folderLabel(String group) {

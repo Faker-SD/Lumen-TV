@@ -13,12 +13,12 @@ import 'livetv.dart';
 import 'prefs.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFD4FF3A);
+const _lime = Color(0xFFE6B450);
 const _red = Color(0xFFE5262B);
 
 /// Live TV's player, laid out as a game's full screen (owner, 2026-11-30): close at the top left; the
 /// resolution, lock, sound and turn at the top right; the channel and what's on at the bottom left; pause,
-/// start again, the guide, the settings and ★ at the right; the programme's line with LIVE under it.
+/// start again, the guide and ★ at the right; the programme's line with LIVE under it.
 /// Swiped up: Details and the Guide (the folder's channels on a time line). It turns with the phone.
 class LivePlayerPage extends StatefulWidget {
   final Channel channel;
@@ -34,11 +34,10 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   late Channel ch = widget.channel;
   late List<Channel> copies = widget.copies == null || widget.copies!.length < 2 ? [widget.channel] : widget.copies!;
   int at = 0;
-  bool hls = false, ready = false, buffering = true, shown = true, locked = false, muted = false, failed = false, settings = false;
+  bool hls = false, ready = false, buffering = true, shown = true, locked = false, muted = false, failed = false;
   BoxFit fit = BoxFit.contain;
   /// Network buffer, seconds kept ahead: short starts quicker, long rides out a weak connection.
   int buffer = 20;
-  String page = '';
   Timer? hide;
   final subs = <StreamSubscription>[];
 
@@ -110,7 +109,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   void _later() {
     hide?.cancel();
     hide = Timer(const Duration(seconds: 4), () {
-      if (mounted && !settings) setState(() => shown = false);
+      if (mounted) setState(() => shown = false);
     });
   }
 
@@ -178,24 +177,13 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     hide?.cancel();
     final to = await showModalBottomSheet<List<Channel>>(
       context: context,
-      backgroundColor: const Color(0xF2121418),
+      backgroundColor: const Color(0xFA141414),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (c) => SizedBox(height: MediaQuery.sizeOf(c).height * 0.62, child: _GuideSheet(ch, tab)),
+      builder: (c) => SizedBox(height: MediaQuery.sizeOf(c).height * 0.92, child: _GuideSheet(ch, tab)),
     );
     if (to != null && to.isNotEmpty) _switch(to);
     _later();
-  }
-
-  Future<void> _setFit(int k) async {
-    setState(() => fit = const [BoxFit.contain, BoxFit.cover, BoxFit.fill][k]);
-    (await SharedPreferences.getInstance()).setInt('live_fit', k);
-  }
-
-  Future<void> _setBuffer(int s) async {
-    setState(() => buffer = s);
-    _cache();
-    (await SharedPreferences.getInstance()).setInt('live_buffer', s);
   }
 
   @override
@@ -211,7 +199,6 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
-          if (settings) return setState(() => settings = false);
           setState(() => shown = !shown);
           if (shown) _later();
         },
@@ -220,7 +207,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
           if (!locked && (d.primaryVelocity ?? 0) < -300) _guide();
         },
         child: Stack(children: [
-          Positioned.fill(child: Video(controller: video, controls: NoVideoControls, fit: fit)),
+          Positioned.fill(child: TurnedVideo(Video(controller: video, controls: NoVideoControls, fit: fit))),
           if (!failed && (!ready || buffering))
             IgnorePointer(
               child: Center(
@@ -303,10 +290,6 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                     _glass(Row(mainAxisSize: MainAxisSize.min, children: [
                       _i(Icons.refresh_rounded, 'Start the channel again', _open),
                       _i(Icons.view_timeline_rounded, 'Guide', () => _guide()),
-                      _i(Icons.settings_rounded, 'Settings', () => setState(() {
-                            settings = true;
-                            page = '';
-                          })),
                       _i(fav ? Icons.star_rounded : Icons.star_border_rounded, fav ? 'Take off Favorites' : 'Add to Favorites', () => ChannelPrefs.i.setFav(ch, !fav),
                           color: fav ? _lime : null),
                     ])),
@@ -332,80 +315,11 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
               ),
             ),
           ],
-          if (settings) _settings(),
         ]),
       ),
     );
   }
 
-  /// The settings, a glass panel at the right: aspect ratio, network buffer, start again.
-  Widget _settings() {
-    Widget row(IconData i, String t, {String? sub, VoidCallback? tap, bool more = false, bool on = false}) => InkWell(
-          onTap: tap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            child: Row(children: [
-              Icon(i, color: Colors.white),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t, style: const TextStyle(fontSize: 17)),
-                  if (sub != null) Text(sub, style: const TextStyle(color: Colors.white54, fontSize: 13)),
-                ]),
-              ),
-              if (more) const Icon(Icons.chevron_right_rounded, color: Colors.white70),
-              if (on) const Icon(Icons.check_rounded, color: _lime),
-            ]),
-          ),
-        );
-    const fits = ['Fit (whole picture)', 'Fill (cut the edges)', 'Stretch'];
-    final fk = fit == BoxFit.cover ? 1 : fit == BoxFit.fill ? 2 : 0;
-    const buffers = {5: 'Short (starts quicker)', 20: 'Normal', 60: 'Long (for a weak connection)'};
-    final rows = page == 'fit'
-        ? [
-            row(Icons.arrow_back_rounded, 'Aspect ratio', tap: () => setState(() => page = '')),
-            for (var k = 0; k < 3; k++) row(Icons.aspect_ratio_rounded, fits[k], on: k == fk, tap: () => _setFit(k)),
-          ]
-        : page == 'buffer'
-            ? [
-                row(Icons.arrow_back_rounded, 'Network buffer', tap: () => setState(() => page = '')),
-                for (final e in buffers.entries) row(Icons.wifi_rounded, e.value, sub: '${e.key} seconds ahead', on: e.key == buffer, tap: () => _setBuffer(e.key)),
-              ]
-            : [
-                row(Icons.aspect_ratio_rounded, 'Aspect ratio', sub: fits[fk], more: true, tap: () => setState(() => page = 'fit')),
-                row(Icons.wifi_rounded, 'Network buffer', sub: buffers[buffer] ?? '$buffer s', more: true, tap: () => setState(() => page = 'buffer')),
-                if (copies.length > 1) row(Icons.hd_rounded, 'Resolution', sub: _q(copies[at]), more: true, tap: _resolution),
-                row(Icons.refresh_rounded, 'Start the channel again', tap: () {
-                  _open();
-                  setState(() => settings = false);
-                }),
-                row(Icons.info_outline_rounded, 'About this channel', sub: _name, more: true, tap: () {
-                  setState(() => settings = false);
-                  _guide(tab: 0);
-                }),
-              ];
-    return Positioned(
-      right: 16,
-      top: 12,
-      bottom: 12,
-      child: SafeArea(
-        child: GestureDetector(
-          onTap: () {},
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Container(
-                width: 340,
-                decoration: BoxDecoration(color: const Color(0x99343A2E), borderRadius: BorderRadius.circular(28), border: Border.all(color: Colors.white24)),
-                child: ListView(padding: const EdgeInsets.symmetric(vertical: 10), children: rows),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Swiped up: Details of what's on, and the Guide — the folder's channels down the side, their programmes
@@ -420,35 +334,49 @@ class _GuideSheet extends StatefulWidget {
 
 class _GuideSheetState extends State<_GuideSheet> {
   late int tab = widget.tab;
-  static const px = 5.0; // a minute's width
-  static const logoW = 120.0, rowH = 64.0;
+  static const px = 8.0; // a minute's width
+  static const logoW = 150.0, rowH = 92.0, gap = 8.0;
+  static const hours = 12;
+  static const copper = Color(0xFF6E3B2A), ember = Color(0xFF34201A), slate = Color(0xFF2A2A2C), cell = Color(0xFF1D1816);
   double dx = 0;
+
   /// The half hour before the last one gone: where the line starts.
   late final int from = _start();
   static int _start() {
     final n = DateTime.now();
     return DateTime(n.year, n.month, n.day, n.hour, n.minute < 30 ? 0 : 30).millisecondsSinceEpoch - 30 * 60000;
   }
-  static const hours = 12;
 
   late final List<List<Channel>> rows = copiesOf(Live.i.all.where((c) => c.group == widget.ch.group).toList());
 
   double _x(int ms) => (ms - from) / 60000 * px;
 
   @override
+  void initState() {
+    super.initState();
+    // a little of what's gone shows, now near the left
+    dx = (_x(DateTime.now().millisecondsSinceEpoch) - 120).clamp(0.0, double.infinity);
+  }
+
+  @override
   Widget build(BuildContext context) => Column(children: [
-        Center(child: Container(margin: const EdgeInsets.only(top: 10), width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
+        Center(child: Container(margin: const EdgeInsets.only(top: 10), width: 44, height: 5, decoration: BoxDecoration(color: Colors.white30, borderRadius: BorderRadius.circular(3)))),
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (final t in const ['Details', 'Guide'].asMap().entries)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: ChoiceChip(label: Text(t.value), selected: tab == t.key, onSelected: (_) => setState(() => tab = t.key)),
+              GestureDetector(
+                onTap: () => setState(() => tab = t.key),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                  decoration: BoxDecoration(color: tab == t.key ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(24)),
+                  child: Text(t.value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: tab == t.key ? Colors.black : Colors.white70)),
+                ),
               ),
           ]),
         ),
-        const Divider(height: 1, color: Colors.white12),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Divider(height: 1, color: Colors.white12)),
         Expanded(child: tab == 0 ? _details() : _grid()),
       ]);
 
@@ -458,17 +386,36 @@ class _GuideSheetState extends State<_GuideSheet> {
           final c = widget.ch;
           final n = DateTime.now().millisecondsSinceEpoch;
           final list = Epg.i.shows(c).where((s) => s.end > n).toList()..sort((a, b) => a.start - b.start);
-          return ListView(padding: const EdgeInsets.all(20), children: [
-            Text(c.base, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-            Text(folderLabel(c.group), style: const TextStyle(color: Ink2.soft)),
-            const SizedBox(height: 16),
+          return ListView(padding: const EdgeInsets.all(24), children: [
+            Row(children: [
+              if (c.logo.isNotEmpty)
+                Container(
+                  width: 90,
+                  height: 56,
+                  margin: const EdgeInsets.only(right: 14),
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(color: cell, borderRadius: BorderRadius.circular(12)),
+                  child: Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox()),
+                ),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(c.base, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  Text(folderLabel(c.group), style: const TextStyle(color: Ink2.soft)),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 18),
             if (list.isEmpty) const Text('This channel has no programme information.', style: TextStyle(color: Ink2.faint)),
-            for (final s in list.take(6))
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: s.on ? const Icon(Icons.circle, size: 10, color: _red) : const SizedBox(width: 10),
-                title: Text(s.title, style: TextStyle(fontWeight: s.on ? FontWeight.w800 : FontWeight.w500)),
-                subtitle: Text('${timeOf(s.start)} – ${timeOf(s.end)}', style: const TextStyle(color: Ink2.faint)),
+            for (final s in list.take(8))
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: s.on ? copper : slate, borderRadius: BorderRadius.circular(14)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${s.on ? 'NOW · ' : ''}${timeOf(s.start)} – ${timeOf(s.end)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(height: 2),
+                  Text(s.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                ]),
               ),
           ]);
         },
@@ -478,26 +425,41 @@ class _GuideSheetState extends State<_GuideSheet> {
     final n = DateTime.now().millisecondsSinceEpoch;
     final width = hours * 60 * px;
     return LayoutBuilder(builder: (context, box) {
-      final view = box.maxWidth - logoW - 24;
+      final view = box.maxWidth - logoW - 32 - gap;
       final maxDx = (width - view).clamp(0.0, double.infinity);
+      if (dx > maxDx) dx = maxDx;
       return GestureDetector(
+        // sideways moves through the hours; up and down scrolls the channels
         onHorizontalDragUpdate: (d) => setState(() => dx = (dx - d.delta.dx).clamp(0.0, maxDx)),
         child: Column(children: [
-          // the hours
+          // the hours: the whole ones bright, the halves grey; ▼ is now
           SizedBox(
-            height: 34,
+            height: 52,
             child: Row(children: [
-              const SizedBox(width: logoW + 12, child: Padding(padding: EdgeInsets.only(left: 16), child: Text('Today', style: TextStyle(fontWeight: FontWeight.w800)))),
+              const SizedBox(
+                width: logoW + 16 + gap,
+                child: Padding(
+                  padding: EdgeInsets.only(left: 20),
+                  child: Row(children: [
+                    Text('Today', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                    SizedBox(width: 6),
+                    Icon(Icons.check_circle_rounded, size: 18, color: Colors.white38),
+                  ]),
+                ),
+              ),
               Expanded(
                 child: ClipRect(
                   child: Stack(clipBehavior: Clip.hardEdge, children: [
-                    for (var m = 0; m <= hours * 60; m += 30)
+                    for (var m = 0; m <= hours * 60; m += 30) ...[
                       Positioned(
                         left: m * px - dx,
-                        top: 8,
-                        child: Text(timeOf(from + m * 60000), style: TextStyle(color: m % 60 == 0 ? Colors.white : Colors.white54, fontWeight: FontWeight.w700, fontSize: 13)),
+                        top: 10,
+                        child: Text(timeOf(from + m * 60000),
+                            style: TextStyle(color: m % 60 == 0 ? Colors.white : Colors.white54, fontWeight: m % 60 == 0 ? FontWeight.w800 : FontWeight.w500, fontSize: 14)),
                       ),
-                    Positioned(left: _x(n) - dx - 5, bottom: 0, child: const Icon(Icons.arrow_drop_down_rounded, size: 16)),
+                      Positioned(left: m * px - dx, bottom: 0, child: Container(width: 1, height: 10, color: Colors.white24)),
+                    ],
+                    Positioned(left: _x(n) - dx - 8, bottom: -2, child: const Icon(Icons.arrow_drop_down_rounded, size: 18, color: Colors.white)),
                   ]),
                 ),
               ),
@@ -507,60 +469,51 @@ class _GuideSheetState extends State<_GuideSheet> {
             child: ListenableBuilder(
               listenable: Listenable.merge([Epg.i, Guides.i]),
               builder: (context, _) => ListView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
                 itemCount: rows.length,
                 itemBuilder: (context, k) {
                   final g = rows[k];
                   final c = g.first;
                   final mine = g.contains(widget.ch);
                   final shows = Epg.i.shows(c).where((s) => s.end > from && s.start < from + hours * 3600000).toList();
+                  final live = shows.any((s) => s.on);
                   return GestureDetector(
                     onTap: () => Navigator.pop(context, g),
                     child: Container(
                       height: rowH,
-                      margin: const EdgeInsets.only(bottom: 6),
+                      margin: const EdgeInsets.only(bottom: 10),
                       child: Row(children: [
                         Container(
                           width: logoW,
                           decoration: BoxDecoration(
-                              color: const Color(0xFF1E1A18), borderRadius: BorderRadius.circular(12), border: mine ? Border.all(color: _lime, width: 1.5) : null),
-                          padding: const EdgeInsets.all(8),
+                            color: live ? const Color(0xFF241815) : cell,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: mine ? Ink2.accent : Colors.white10, width: mine ? 2 : 1),
+                          ),
+                          padding: const EdgeInsets.all(12),
                           child: c.logo.isEmpty
-                              ? Center(child: Text(c.base, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)))
-                              : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: Text(c.base, maxLines: 2, style: const TextStyle(fontSize: 12)))),
+                              ? Center(child: Text(c.base, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)))
+                              : Image.network(c.logo,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => Center(child: Text(c.base, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)))),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: gap),
                         Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
+                          child: ClipRect(
                             child: Stack(children: [
                               if (shows.isEmpty)
                                 Positioned.fill(
                                   child: Container(
-                                    color: const Color(0xFF26282C),
-                                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                                    decoration: BoxDecoration(color: slate, borderRadius: BorderRadius.circular(16)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 16),
                                     alignment: Alignment.centerLeft,
-                                    child: Text(c.base, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                  ),
-                                ),
-                              for (final s in shows)
-                                Positioned(
-                                  left: _x(s.start).clamp(0.0, width) - dx,
-                                  width: (_x(s.end).clamp(0.0, width) - _x(s.start).clamp(0.0, width) - 4).clamp(8.0, width),
-                                  top: 0,
-                                  bottom: 0,
-                                  child: Container(
-                                    decoration: BoxDecoration(color: s.on ? const Color(0xFF6E3A2A) : const Color(0xFF26282C), borderRadius: BorderRadius.circular(12)),
-                                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                                      Text(s.on ? '${c.base.toUpperCase()} · ${timeOf(s.start)}' : timeOf(s.start),
-                                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 11)),
-                                      Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Text(c.base.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                                      const Text('No programme information', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white70)),
                                     ]),
                                   ),
                                 ),
-                              // now
-                              Positioned(left: _x(n) - dx, top: 0, bottom: 0, child: Container(width: 2, color: Colors.white70)),
+                              for (final s in shows) _block(c, s, n, width),
                             ]),
                           ),
                         ),
@@ -574,5 +527,34 @@ class _GuideSheetState extends State<_GuideSheet> {
         ]),
       );
     });
+  }
+
+  /// One programme: grey; the one on now copper up to now, darker after.
+  Widget _block(Channel c, Show s, int n, double width) {
+    final l = _x(s.start).clamp(0.0, width), r = _x(s.end).clamp(0.0, width);
+    final w = (r - l - 6).clamp(10.0, width);
+    final done = s.on ? (_x(n) - l).clamp(0.0, w) : 0.0;
+    return Positioned(
+      left: l - dx,
+      width: w,
+      top: 0,
+      bottom: 0,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(children: [
+          Positioned.fill(child: Container(color: s.on ? ember : slate)),
+          if (s.on) Positioned(left: 0, top: 0, bottom: 0, width: done, child: Container(color: copper)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(s.on ? '${c.base.toUpperCase()} · ${timeOf(s.start)}' : timeOf(s.start),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19)),
+            ]),
+          ),
+        ]),
+      ),
+    );
   }
 }
