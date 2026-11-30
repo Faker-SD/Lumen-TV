@@ -33,13 +33,15 @@ class RoundIcon extends StatelessWidget {
   final VoidCallback onTap;
   final String? tip;
   final double size;
-  const RoundIcon(this.icon, this.onTap, {super.key, this.tip, this.size = 44});
+  /// On a picture: a dark round behind it, so it shows on a light one too.
+  final bool dark;
+  const RoundIcon(this.icon, this.onTap, {super.key, this.tip, this.size = 44, this.dark = false});
   @override
   Widget build(BuildContext context) {
     final b = Material(
-      color: Colors.white12,
-      shape: const CircleBorder(),
-      child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: SizedBox(width: size, height: size, child: Icon(icon, size: size * 0.5))),
+      color: dark ? Colors.black.withValues(alpha: 0.55) : Colors.white12,
+      shape: CircleBorder(side: dark ? const BorderSide(color: Colors.white24) : BorderSide.none),
+      child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: SizedBox(width: size, height: size, child: Icon(icon, size: size * 0.5, color: Colors.white))),
     );
     return tip == null ? b : Tooltip(message: tip!, child: b);
   }

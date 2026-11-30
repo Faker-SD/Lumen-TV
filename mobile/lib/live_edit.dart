@@ -25,7 +25,9 @@ List<_Country> _countries() {
   for (final e in Live.i.folders.entries) {
     (by[countryOf(e.key)] ??= _Country(countryOf(e.key))).folders.add(e);
   }
-  final l = by.values.toList()..sort((a, b) => b.count - a.count);
+  final counted = by.values.toList()..sort((a, b) => b.count - a.count);
+  final order = ChannelPrefs.i.sortCountries(counted.map((c) => c.code));
+  final l = [for (final k in order) by[k]!];
   for (final c in l) {
     c.folders.sort((a, b) => folderLabel(a.key).toLowerCase().compareTo(folderLabel(b.key).toLowerCase()));
   }
@@ -48,22 +50,32 @@ class EditChannelsPage extends StatelessWidget {
             appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Edit channels')),
             body: cs.isEmpty
                 ? Center(child: Text(Live.i.loading ? 'Loading channels…' : 'No channels yet.', style: const TextStyle(color: Ink2.soft)))
-                : ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 40), children: [
-                    const Padding(
+                : ReorderableListView.builder(
+                    buildDefaultDragHandles: false,
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 40),
+                    header: const Padding(
                       padding: EdgeInsets.fromLTRB(8, 4, 8, 14),
-                      child: Text('Turn off a country or the folders inside it. What you turn off goes from Live TV on every device on your Lumen account.',
+                      child: Text(
+                          'Turn off a country or the folders inside it, and drag the countries into your order (hold one to send it to the top or the bottom). '
+                          'What you change here changes on every device on your Lumen account. Search still finds what\'s off.',
                           style: TextStyle(color: Ink2.soft)),
                     ),
-                    for (final c in cs) _CountryRow(c, cp),
-                    const SizedBox(height: 10),
-                    ListTile(
+                    footer: ListTile(
                       leading: const Icon(Icons.visibility_off_rounded),
                       title: const Text('Hidden channels'),
                       subtitle: Text('${cp.hidden.length} channels hidden one by one', style: const TextStyle(color: Ink2.faint)),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HiddenPage())),
                     ),
-                  ]),
+                    itemCount: cs.length,
+                    onReorder: (from, to) {
+                      final codes = cs.map((c) => c.code).toList();
+                      if (to > from) to--;
+                      codes.insert(to, codes.removeAt(from));
+                      cp.setCountryOrder(codes);
+                    },
+                    itemBuilder: (context, k) => _CountryRow(cs[k], cp, k, cs.map((c) => c.code).toList(), key: ValueKey(cs[k].code)),
+                  ),
           );
         },
       );
@@ -72,7 +84,30 @@ class EditChannelsPage extends StatelessWidget {
 class _CountryRow extends StatelessWidget {
   final _Country c;
   final ChannelPrefs cp;
-  const _CountryRow(this.c, this.cp);
+  final int at;
+  final List<String> codes;
+  const _CountryRow(this.c, this.cp, this.at, this.codes, {super.key});
+
+  Future<void> _menu(BuildContext context) async {
+    final to = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF16181F),
+      builder: (s) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(padding: const EdgeInsets.all(16), child: Text(countryName(c.code), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          ListTile(leading: const Icon(Icons.vertical_align_top_rounded), title: const Text('Move to the top'), onTap: () => Navigator.pop(s, 'top')),
+          ListTile(leading: const Icon(Icons.arrow_upward_rounded), title: const Text('Move up'), onTap: () => Navigator.pop(s, 'up')),
+          ListTile(leading: const Icon(Icons.arrow_downward_rounded), title: const Text('Move down'), onTap: () => Navigator.pop(s, 'down')),
+          ListTile(leading: const Icon(Icons.vertical_align_bottom_rounded), title: const Text('Move to the bottom'), onTap: () => Navigator.pop(s, 'bottom')),
+        ]),
+      ),
+    );
+    if (to == null) return;
+    final l = List.of(codes)..remove(c.code);
+    final i = switch (to) { 'top' => 0, 'up' => (at - 1).clamp(0, l.length), 'down' => (at + 1).clamp(0, l.length), _ => l.length };
+    l.insert(i, c.code);
+    await cp.setCountryOrder(l);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,9 +124,10 @@ class _CountryRow extends StatelessWidget {
             '${c.count} channels · ${c.folders.length} folder${c.folders.length == 1 ? '' : 's'}${off > 0 && on ? ' · $off off' : ''}',
             style: const TextStyle(color: Ink2.faint)),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FoldersPage(c.code))),
+        onLongPress: () => _menu(context),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           Switch(value: on, activeColor: _lime, onChanged: (v) => cp.hideGroups(c.folders.map((f) => f.key), !v)),
-          const Icon(Icons.chevron_right_rounded, color: Ink2.faint),
+          ReorderableDragStartListener(index: at, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_handle_rounded, color: Ink2.faint))),
         ]),
       ),
     );

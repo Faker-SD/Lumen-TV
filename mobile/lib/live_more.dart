@@ -21,6 +21,8 @@ class ChannelPrefs extends ChangeNotifier {
   static final ChannelPrefs i = ChannelPrefs._();
   SharedPreferences? _p;
   Set<String> favs = {}, hidden = {}, hiddenGroups = {};
+  /// The countries in the owner's order (Edit channels: dragged, or held → to the top / bottom).
+  List<String> countryOrder = [];
   final Map<String, List<String>> orders = {};
 
   Future<void> load() async {
@@ -28,6 +30,7 @@ class ChannelPrefs extends ChangeNotifier {
     favs = (p.getStringList('live_favs') ?? []).toSet();
     hidden = (p.getStringList('live_hidden') ?? []).toSet();
     hiddenGroups = (p.getStringList('live_hidden_groups') ?? []).toSet();
+    countryOrder = p.getStringList('live_country_order') ?? [];
     orders.clear();
     for (final k in p.getKeys()) {
       if (k.startsWith('live_order:')) orders[k.substring(11)] = p.getStringList(k) ?? [];
@@ -44,6 +47,7 @@ class ChannelPrefs extends ChangeNotifier {
     await p.setStringList('live_favs', favs.toList());
     await p.setStringList('live_hidden', hidden.toList());
     await p.setStringList('live_hidden_groups', hiddenGroups.toList());
+    await p.setStringList('live_country_order', countryOrder);
     for (final e in orders.entries) {
       await p.setStringList('live_order:${e.key}', e.value);
     }
@@ -58,6 +62,24 @@ class ChannelPrefs extends ChangeNotifier {
 
   Future<void> hide(Channel c, bool on) {
     on ? hidden.add(key(c)) : hidden.remove(key(c));
+    return _save();
+  }
+
+  /// Countries as the owner put them: the ones he moved first, in his order; the rest as given (most channels first).
+  List<String> sortCountries(Iterable<String> codes) {
+    final l = codes.toList();
+    int at(String c) {
+      final i = countryOrder.indexOf(c);
+      return i < 0 ? 1 << 30 : i;
+    }
+
+    final was = List.of(l);
+    return l..sort((a, b) => at(a) != at(b) ? at(a) - at(b) : was.indexOf(a) - was.indexOf(b));
+  }
+
+  /// The whole order, as it now stands on screen.
+  Future<void> setCountryOrder(List<String> codes) {
+    countryOrder = List.of(codes);
     return _save();
   }
 

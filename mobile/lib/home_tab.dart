@@ -69,7 +69,7 @@ class _HomeTabState extends State<HomeTab> {
                 Positioned(
                   top: MediaQuery.of(context).padding.top + 8,
                   right: 14,
-                  child: RoundIcon(Icons.settings_rounded, widget.openSettings, tip: 'Settings'),
+                  child: RoundIcon(Icons.settings_rounded, widget.openSettings, tip: 'Settings', dark: true),
                 ),
               ]),
               if (going.isNotEmpty && !off.contains('continue')) ...[

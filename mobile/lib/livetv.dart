@@ -311,6 +311,9 @@ class Live extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Every channel the search looks in: the hidden ones too (a game on a country turned off still comes up).
+  List<Channel> searchable = [];
+
   /// Every folder and how many channels it has, the hidden ones too (Edit channels).
   Map<String, int> folders = {};
 
@@ -321,6 +324,7 @@ class Live extends ChangeNotifier {
     for (final c in allowed) {
       folders[c.group] = (folders[c.group] ?? 0) + 1;
     }
+    searchable = allowed;
     final got = allowed.where(cp.shown).toList();
     final byName = <String, Group>{};
     for (final c in got) {
@@ -522,8 +526,12 @@ class _LivePageState extends State<LivePage> {
 
   List<String> get _countries {
     final k = byCountry.keys.toList()..sort((a, b) => byCountry[b]!.length - byCountry[a]!.length);
-    return k;
+    return ChannelPrefs.i.sortCountries(k);
   }
+
+  static const _all = '*', _favs = '★';
+
+  String _name(String c) => c == _all ? 'All channels' : c == _favs ? 'Favorites' : countryName(c);
 
   Future<void> _pickCountry() async {
     final got = await showModalBottomSheet<String>(
@@ -535,6 +543,21 @@ class _LivePageState extends State<LivePage> {
         initialChildSize: 0.7,
         builder: (c, sc) => ListView(controller: sc, children: [
           const Padding(padding: EdgeInsets.all(18), child: Text('Country', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+          ListTile(
+            leading: const SizedBox(width: 30, child: Icon(Icons.apps_rounded)),
+            title: const Text('All channels'),
+            trailing: Text('${Live.i.all.length}', style: const TextStyle(color: Ink2.faint)),
+            selected: country == _all,
+            onTap: () => Navigator.pop(c, _all),
+          ),
+          ListTile(
+            leading: const SizedBox(width: 30, child: Icon(Icons.star_rounded, color: Color(0xFFD4FF3A))),
+            title: const Text('Favorites'),
+            trailing: Text('${Live.i.all.where(ChannelPrefs.i.fav).length}', style: const TextStyle(color: Ink2.faint)),
+            selected: country == _favs,
+            onTap: () => Navigator.pop(c, _favs),
+          ),
+          const Divider(height: 1, color: Colors.white12),
           for (final k in _countries)
             ListTile(
               leading: _Flag(k),
@@ -565,13 +588,15 @@ class _LivePageState extends State<LivePage> {
         if (Live.i.all.isEmpty && !Live.i.loading && Live.i.error == null && Live.i.triedFor != Live.keyNow) Live.i.load();
         _index();
         final cs = _countries;
-        if (cs.isNotEmpty && !byCountry.containsKey(country)) country = cs.contains('MX') ? 'MX' : cs.first;
-        final mine = byCountry[country] ?? const <Channel>[];
+        if (cs.isNotEmpty && country != _all && country != _favs && !byCountry.containsKey(country)) {
+          country = ChannelPrefs.i.countryOrder.isEmpty && cs.contains('MX') ? 'MX' : cs.first;
+        }
         final favs = Live.i.all.where(ChannelPrefs.i.fav).toList();
+        final mine = country == _all ? Live.i.all : country == _favs ? favs : byCountry[country] ?? const <Channel>[];
         final here = [if (favs.isNotEmpty) '★ Favorites', ...topics.where((t) => t == 'All topics' || mine.any((c) => topicOf(c) == t))];
         if (!here.contains(topic)) topic = 'All topics';
         final list = q.length >= 2
-            ? Live.i.all.where((c) => c.name.toLowerCase().contains(q)).take(300).toList()
+            ? Live.i.searchable.where((c) => c.name.toLowerCase().contains(q)).take(300).toList()
             : topic == '★ Favorites'
                 ? favs
                 : topic == 'All topics'
@@ -627,9 +652,14 @@ class _LivePageState extends State<LivePage> {
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             decoration: BoxDecoration(color: const Color(0xFF22252F), borderRadius: BorderRadius.circular(20)),
                             child: Row(children: [
-                              _Flag(country, size: 18),
+                              if (country == _all)
+                                const Icon(Icons.apps_rounded, size: 18)
+                              else if (country == _favs)
+                                const Icon(Icons.star_rounded, size: 18, color: Color(0xFFD4FF3A))
+                              else
+                                _Flag(country, size: 18),
                               const SizedBox(width: 8),
-                              Text(countryName(country), style: const TextStyle(fontWeight: FontWeight.w800)),
+                              Text(_name(country), style: const TextStyle(fontWeight: FontWeight.w800)),
                               const Icon(Icons.chevron_right_rounded, size: 20),
                             ]),
                           ),
