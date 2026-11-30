@@ -29,6 +29,7 @@ final class DetailsPage {
     private final Stremio.Preview p;
     private final FrameLayout page;
     private final ImageView back, logo;
+    private LinearLayout ratings;
     private final TextView name, line, genres, about;
     private final LinearLayout buttons, below;
 
@@ -71,6 +72,11 @@ final class DetailsPage {
         line = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
         line.setText(p.year);
         words.addView(line, PlayHub.lp(-1, -2, 0, 16, 0, 0));
+        // its ratings as badges under the year, as Vesper shows them (IMDb's yellow)
+        ratings = new LinearLayout(hub);
+        ratings.setGravity(Gravity.CENTER_VERTICAL);
+        ratings.setVisibility(View.GONE);
+        words.addView(ratings, PlayHub.lp(-2, -2, 0, 8, 0, 0));
         genres = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
         words.addView(genres, PlayHub.lp(-1, -2, 0, 8, 0, 0));
         about = Ui.text(hub, 13, Ui.regular, 0xD9FFFFFF);
@@ -140,7 +146,12 @@ final class DetailsPage {
                 logo.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> name.setVisibility(logo.getDrawable() != null ? View.GONE : View.VISIBLE));
             }
             List<String> bits = new ArrayList<>();
-            for (String s : new String[]{m.year, m.runtime, m.rating.isEmpty() ? "" : "★ IMDb " + m.rating}) if (!s.isEmpty()) bits.add(s);
+            for (String s : new String[]{m.year, m.runtime}) if (!s.isEmpty()) bits.add(s);
+            ratings.removeAllViews();
+            if (!m.rating.isEmpty()) badge("IMDb", m.rating, 0xFFF5C518, 0xFF000000);
+            String tmdb = m.raw.optString("tmdbRating", "");
+            if (!tmdb.isEmpty()) badge("TMDB", tmdb, 0xFF01B4E4, 0xFF001A26);
+            ratings.setVisibility(ratings.getChildCount() > 0 ? View.VISIBLE : View.GONE);
             line.setText(TextUtils.join("   ·   ", bits));
             String director = names(m.raw.optJSONArray("director"), 2);
             genres.setText(m.genres + (director.isEmpty() ? "" : (m.genres.isEmpty() ? "" : "   ·   ") + hub.getString(R.string.play_director, director)));
@@ -158,7 +169,14 @@ final class DetailsPage {
             first = w;
         }
         // the sources to choose from by hand, and the same title in Stremio or Nuvio
-        if (!series) buttons.addView(hub.button(hub.getString(R.string.play_sources), false, () -> hub.sources(p.type, p.id, title, poster)));
+        // round buttons after Play, as Vesper's: the sources, the trailer, done with it
+        if (!series) round(R.drawable.mi_cloud_queue, hub.getString(R.string.play_sources), () -> hub.sources(p.type, p.id, title, poster));
+        final String yt = m != null ? firstTrailer(m.raw) : null;
+        if (yt != null) round(R.drawable.mi_play_circle, hub.getString(R.string.play_trailers), () -> hub.openUri("https://www.youtube.com/watch?v=" + yt));
+        if (Progress.of(hub, p.id) != null) round(R.drawable.mi_check, hub.getString(R.string.cw_remove), () -> {
+            Progress.forget(hub, p.id);
+            android.widget.Toast.makeText(hub, R.string.cw_removed, android.widget.Toast.LENGTH_SHORT).show();
+        });
         // no Stremio or Nuvio buttons here (owner, 2026-11-28): Lumen plays it itself
         if (series) seasons(m, title, poster);
         if (m != null) {
@@ -166,6 +184,55 @@ final class DetailsPage {
             if (!cast(m.raw)) trailers(m.raw);
         }
         if (first != null && !first.hasFocus()) first.requestFocus();
+    }
+
+    /** A rating as a badge: the source's name on its colour, the value after it. */
+    private void badge(String who, String value, int bg, int ink) {
+        LinearLayout b = new LinearLayout(hub);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        TextView w = Ui.text(hub, 10, Ui.heavy, ink);
+        w.setText(who);
+        w.setPadding(Ui.dp(5), Ui.dp(1), Ui.dp(5), Ui.dp(1));
+        w.setBackground(PlayHub.pill(bg, 4));
+        b.addView(w);
+        TextView v = Ui.text(hub, 12.5f, Ui.bold, PlayHub.INK);
+        v.setText(value);
+        b.addView(v, PlayHub.lp(-2, -2, 6, 0, 0, 0));
+        ratings.addView(b, PlayHub.lp(-2, -2, 0, 0, 14, 0));
+    }
+
+    /** A round icon button in the row after Play; its name said under focus, as a hint. */
+    private void round(int icon, String name, Runnable go) {
+        final ImageView b = new ImageView(hub);
+        b.setImageResource(icon);
+        b.setColorFilter(0xFFFFFFFF);
+        b.setPadding(Ui.dp(11), Ui.dp(11), Ui.dp(11), Ui.dp(11));
+        b.setContentDescription(name);
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setBackground(PlayHub.pill(0x33FFFFFF, 23));
+        b.setOnClickListener(v -> go.run());
+        b.setOnFocusChangeListener((v, has) -> {
+            b.setBackground(PlayHub.pill(has ? 0xF2FFFFFF : 0x33FFFFFF, 23));
+            b.setColorFilter(has ? 0xFF111111 : 0xFFFFFFFF);
+            v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(140).start();
+            if (has) android.widget.Toast.makeText(hub, name, android.widget.Toast.LENGTH_SHORT).show();
+        });
+        buttons.addView(b, PlayHub.lp(Ui.dp(46), Ui.dp(46), 12, 0, 0, 0));
+    }
+
+    private static String firstTrailer(JSONObject raw) {
+        JSONArray a = raw.optJSONArray("trailerStreams");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject t = a.optJSONObject(i);
+            if (t != null && !t.optString("ytId").isEmpty()) return t.optString("ytId");
+        }
+        JSONArray b = raw.optJSONArray("trailers");
+        for (int i = 0; b != null && i < b.length(); i++) {
+            JSONObject t = b.optJSONObject(i);
+            if (t != null && !t.optString("source").isEmpty()) return t.optString("source");
+        }
+        return null;
     }
 
     private static Stremio.Video firstEpisode(Stremio.Meta m) {

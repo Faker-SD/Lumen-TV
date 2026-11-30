@@ -1941,4 +1941,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_full_screen">Tela cheia</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_removed">Removido de Continuar assistindo</string>
 </resources>

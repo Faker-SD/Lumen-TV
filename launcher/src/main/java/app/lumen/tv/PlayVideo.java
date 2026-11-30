@@ -362,17 +362,21 @@ public class PlayVideo extends Activity {
         // a film's controls, as Nuvio's: the time line, then the buttons, the time at the right
         controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.VERTICAL);
+        // the time at the right, over the line, as Vesper's ("00:07 / 2:52:35")
+        clock = Ui.text(this, 13, Ui.medium, 0xE6FFFFFF);
+        LinearLayout.LayoutParams ckl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ckl.gravity = Gravity.END;
+        ckl.bottomMargin = Ui.dp(6);
+        controls.addView(clock, ckl);
         seek = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         seek.setMax(1000);
         seek.setProgressDrawable(seekDrawable());
-        controls.addView(seek, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(4)));
+        controls.addView(seek, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(3)));
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         buttons = new LinearLayout(this);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(buttons, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        clock = Ui.text(this, 15, Ui.medium, 0xE6FFFFFF);
-        row.addView(clock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bl.topMargin = Ui.dp(12);
         controls.addView(row, bl);

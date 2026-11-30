@@ -1941,4 +1941,7 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_full_screen">Pantalla completa</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_removed">Quitado de Seguir viendo</string>
 </resources>
