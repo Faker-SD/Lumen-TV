@@ -81,6 +81,7 @@ class _HomeTabState extends State<HomeTab> {
                         sub: p.left,
                         done: p.done,
                         onTap: () => resumeTitle(context, p),
+                        onHold: () => forgetTitle(context, p),
                       ),
                   ]),
                 ),

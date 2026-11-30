@@ -41,6 +41,8 @@ class _PlayerPageState extends State<PlayerPage> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    // films and channels sideways, as a TV
+    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     subs.add(player.stream.position.listen((p) {
       pos = p;
       if (mounted && shown) setState(() {});
@@ -97,6 +99,8 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     player.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    Future.delayed(const Duration(milliseconds: 800), () => SystemChrome.setPreferredOrientations(DeviceOrientation.values));
     super.dispose();
   }
 

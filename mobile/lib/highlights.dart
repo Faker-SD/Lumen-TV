@@ -96,3 +96,55 @@ class _HighlightsState extends State<Highlights> {
     );
   }
 }
+
+
+/// Where a finished game's picture would be: its best highlight, "Tap to watch the highlights"; a word on the key without one.
+class HighlightBox extends StatefulWidget {
+  final Game g;
+  const HighlightBox(this.g, {super.key});
+  @override
+  State<HighlightBox> createState() => _HighlightBoxState();
+}
+
+class _HighlightBoxState extends State<HighlightBox> {
+  late Future<List<Clip>?> clips = highlightsOf(widget.g);
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Clip>?>(
+        future: clips,
+        builder: (context, s) {
+          Widget word(String t) => Center(
+                  child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.smart_display_rounded, size: 44, color: Colors.white38),
+                  const SizedBox(height: 10),
+                  Text(t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+                ]),
+              ));
+          if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          if (s.hasError) return word('YouTube didn\'t answer. Check your key in Settings → Sports → Highlights.');
+          final l = s.data;
+          if (l == null) return word('Full time. For the highlights here, add your YouTube key in Settings → Sports → Highlights.');
+          if (l.isEmpty) return word('Full time. No highlights on YouTube yet.');
+          final c = l.first;
+          return GestureDetector(
+            onTap: () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=${c.id}'), mode: LaunchMode.externalApplication),
+            child: Stack(fit: StackFit.expand, children: [
+              Image.network(c.thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Colors.black)),
+              Container(color: Colors.black45),
+              Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.play_circle_fill_rounded, size: 64, color: Colors.white),
+                  const SizedBox(height: 8),
+                  const Text('Tap to watch the highlights', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+                    child: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                  ),
+                ]),
+              ),
+            ]),
+          );
+        },
+      );
+}

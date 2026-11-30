@@ -949,7 +949,9 @@ class _GamePageState extends State<GamePage> {
             aspectRatio: 16 / 9,
             child: Container(
               color: Colors.black,
-              child: video == null
+              child: video == null && g.state == 'post'
+                  ? HighlightBox(g)
+                  : video == null
                   ? Center(
                       child: f == null
                           ? const Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1067,7 +1069,7 @@ class _GamePageState extends State<GamePage> {
                           : TableTab(info!, g),
             ),
           if (tab == 0) ...[
-          if (g.state == 'post') Highlights(g),
+          if (g.state == 'post' && AppPrefs.i.youtubeKey.isNotEmpty) Highlights(g),
           if (Store.i.lists.isEmpty)
             const Padding(
               padding: EdgeInsets.all(20),
@@ -1102,7 +1104,11 @@ class _GamePageState extends State<GamePage> {
                 ),
                 if (open) const Divider(height: 1, color: Colors.white10),
                 if (open)
-                  for (var k = 0; k < f.length; k++) _FeedRow(f[k], k == feedAt, k == feedAt ? versionAt : -1, starred.contains(f[k]), (v) => _play(k, v), () => _star(f[k]), () => _menu(f[k])),
+                  for (var k = 0; k < f.length; k++) _FeedRow(f[k], k == feedAt, k == feedAt ? versionAt : -1, starred.contains(f[k]), (v) {
+                    // a channel chosen by hand: it plays full screen, sideways
+                    _play(k, v);
+                    _full();
+                  }, () => _star(f[k]), () => _menu(f[k])),
               ]),
             ),
           if (f != null && f.isNotEmpty)

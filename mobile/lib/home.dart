@@ -165,6 +165,7 @@ class _MoviesPageState extends State<MoviesPage> {
                   sub: '${p.what.isEmpty ? '' : '${p.what.split(' ·').first} · '}${p.left}',
                   done: p.done,
                   onTap: () => _resume(p),
+                  onHold: () => forgetTitle(context, p),
                 ),
             ]),
           ),
@@ -215,6 +216,21 @@ class _MoviesPageState extends State<MoviesPage> {
   }
 
   void _resume(Progress p) => resumeTitle(context, p);
+}
+
+/// Held in Continue watching: take it off.
+Future<void> forgetTitle(BuildContext context, Progress p) async {
+  final yes = await showModalBottomSheet<bool>(
+    context: context,
+    backgroundColor: const Color(0xFF16181F),
+    builder: (c) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+        ListTile(leading: const Icon(Icons.remove_circle_outline_rounded), title: const Text('Remove from Continue watching'), onTap: () => Navigator.pop(c, true)),
+      ]),
+    ),
+  );
+  if (yes == true) await Store.i.forget(p.metaId);
 }
 
 /// Continue watching: its page first, then it plays, so Back lands on the page (as on the TV).
@@ -312,11 +328,13 @@ class PosterCard extends StatelessWidget {
   final String sub;
   final double? done;
   final VoidCallback onTap;
-  const PosterCard(this.t, {required this.sub, required this.onTap, this.done});
+  final VoidCallback? onHold;
+  const PosterCard(this.t, {required this.sub, required this.onTap, this.done, this.onHold});
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onHold,
       child: Container(
         width: 120,
         margin: const EdgeInsets.symmetric(horizontal: 4),
