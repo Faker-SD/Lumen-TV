@@ -843,7 +843,8 @@ class _GamePageState extends State<GamePage> {
       backgroundColor: Ink2.bg,
       body: SafeArea(
         bottom: false,
-        child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+        // the picture stays at the top; only the channels and the rest scroll under it
+        child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
             child: Row(children: [RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)), const Spacer()]),
@@ -877,6 +878,8 @@ class _GamePageState extends State<GamePage> {
                     ]),
             ),
           ),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
             child: Text('${g.home} v ${g.away}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
@@ -992,6 +995,8 @@ class _GamePageState extends State<GamePage> {
             ),
           ],
           if (tab == 0 && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
+        ]),
+          ),
         ]),
       ),
     );
