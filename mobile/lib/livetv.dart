@@ -590,6 +590,7 @@ class _LivePageState extends State<LivePage> {
   VideoController? pvc;
   final psubs = <StreamSubscription>[];
   ModalRoute? _route;
+  List<List<Channel>> _around = const [];
 
   @override
   void didChangeDependencies() {
@@ -663,7 +664,7 @@ class _LivePageState extends State<LivePage> {
     final c = pcs[pat];
     await pv?.stop();
     if (!mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LivePlayerPage(c, copies: pcs)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LivePlayerPage(c, copies: pcs, around: _around)));
     if (mounted && pc != null) _popen();
   }
 
@@ -851,6 +852,8 @@ class _LivePageState extends State<LivePage> {
                     ? mine
                     : mine.where((c) => topicOf(c) == topic).toList();
         final flat = q.length >= 2 || topic == '★ Favorites' ? copiesOf(list) : const <List<Channel>>[];
+        // what's being looked at (a country, a topic, a search): the guide in the player shows these
+        _around = q.length >= 2 || topic == '★ Favorites' ? flat : copiesOf(list);
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: SafeArea(

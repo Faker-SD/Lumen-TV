@@ -1237,7 +1237,14 @@ class _GamePageState extends State<GamePage> {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(g.league, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  // the competition's page (its table, Form, Fixtures) from its name
+                  GestureDetector(
+                    onTap: firstLeague(g.league) == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!))),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(child: Text(g.league, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+                      if (firstLeague(g.league) != null) const Icon(Icons.chevron_right_rounded, color: Ink2.soft),
+                    ]),
+                  ),
                   Text(
                       [
                         if (g.state != 'pre') scoreOf(g),
@@ -1652,33 +1659,153 @@ class _FullScreenState extends State<_FullScreen> {
   }
 
   /// The games on now: this competition's first, then the rest in the owner's order of competitions.
-  Future<void> _others() async {
+  List<Game> get _onNow {
     final g = p.g;
     final rank = {for (final e in Sports.i.ordered.asMap().entries) e.value.name: e.key};
-    final live = Sports.i.today.where((o) => o.live && o.id != g.id).toList()
+    return Sports.i.today.where((o) => o.live && o.id != g.id).toList()
       ..sort((a, b) {
         final sa = a.league == g.league ? -1 : rank[a.league] ?? 999, sb = b.league == g.league ? -1 : rank[b.league] ?? 999;
         return sa - sb;
       });
-    final o = await _sheet<Game>(live.isEmpty ? 'No other game on now' : 'On now', (c) => [
-          for (final x in live)
-            ListTile(
-              dense: true,
-              leading: SizedBox(width: 30, child: x.homeLogo.isEmpty ? const Icon(Icons.sports_rounded) : Image.network(x.homeLogo, width: 26, errorBuilder: (_, __, ___) => const Icon(Icons.sports_rounded))),
-              title: Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text([scoreOf(x), whenOf(x), x.league].where((y) => y.isNotEmpty).join(' · '), maxLines: 1),
-              onTap: () => Navigator.pop(c, x),
-            ),
-        ]);
-    if (o == null || !mounted) {
-      _later();
-      return;
-    }
-    // that game's page, its best channel playing
+  }
+
+  /// Swiped up: the other games across the bottom, as cards to slide through (as YouTube's).
+  bool others = false;
+
+  void _others() {
+    hide?.cancel();
+    setState(() {
+      others = true;
+      shown = true;
+    });
+  }
+
+  void _go(Game o) {
     final nav = Navigator.of(p.context);
     Navigator.pop(context);
     nav.pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)));
   }
+
+  String othersLeague = '';
+
+  /// As YouTube's "More videos": the title and a close at the top, a chip for each competition, and the
+  /// games as large pictures across, slid sideways; swiped down it closes.
+  Widget _strip() {
+    final all = _onNow;
+    final leagues = <String>[];
+    for (final x in all) {
+      if (!leagues.contains(x.league)) leagues.add(x.league);
+    }
+    if (!leagues.contains(othersLeague)) othersLeague = '';
+    final l = othersLeague.isEmpty ? all : all.where((x) => x.league == othersLeague).toList();
+    final h = MediaQuery.sizeOf(context).height;
+    final cardH = (h * 0.42).clamp(120.0, 260.0);
+    return Positioned.fill(
+      child: GestureDetector(
+        onVerticalDragEnd: (d) {
+          if ((d.primaryVelocity ?? 0) > 200) {
+            setState(() => others = false);
+            _later();
+          }
+        },
+        child: Container(
+          color: const Color(0xB3000000),
+          child: SafeArea(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(28, 10, 16, 6),
+                child: Row(children: [
+                  Text(all.isEmpty ? 'No other game on now' : 'More games', style: const TextStyle(fontSize: 18)),
+                  const Spacer(),
+                  IconButton(
+                      onPressed: () {
+                        setState(() => others = false);
+                        _later();
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 28)),
+                ]),
+              ),
+              if (leagues.length > 1)
+                SizedBox(
+                  height: 44,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 24), children: [
+                    for (final lg in ['', ...leagues])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: GestureDetector(
+                          onTap: () => setState(() => othersLeague = lg),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: othersLeague == lg ? Colors.white : Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
+                            child: Text(lg.isEmpty ? 'All' : lg, style: TextStyle(fontWeight: FontWeight.w600, color: othersLeague == lg ? Colors.black : Colors.white)),
+                          ),
+                        ),
+                      ),
+                  ]),
+                ),
+              const Spacer(),
+              if (l.isNotEmpty)
+                SizedBox(
+                  height: cardH + 46,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    itemCount: l.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 16),
+                    itemBuilder: (context, k) => _card(l[k], cardH),
+                  ),
+                ),
+              const SizedBox(height: 10),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A game as a picture: its two colours, the badges and the score, the minute and the competition under.
+  Widget _card(Game x, double h) => GestureDetector(
+        onTap: () => _go(x),
+        child: SizedBox(
+          width: h * 16 / 9,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                height: h,
+                child: CustomPaint(
+                  painter: _Split(_team(x.homeColor, const Color(0xFF1B3A8A)), _team(x.awayColor, const Color(0xFF14532D))),
+                  child: Stack(children: [
+                    Center(
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        TeamBadge(x.homeLogo, size: h * 0.36),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(scoreOf(x), style: TextStyle(fontSize: h * 0.2, fontWeight: FontWeight.w900, shadows: [Shadow(blurRadius: 6)])),
+                        ),
+                        TeamBadge(x.awayLogo, size: h * 0.36),
+                      ]),
+                    ),
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(color: const Color(0xFFE5262B), borderRadius: BorderRadius.circular(6)),
+                        child: Text(whenOf(x), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            Text(x.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+          ]),
+        ),
+      );
 
   Future<void> _channels() async {
     final f = _feeds;
@@ -1774,7 +1901,8 @@ class _FullScreenState extends State<_FullScreen> {
               top: 12,
               child: SafeArea(child: _glass(_i(Icons.lock_rounded, 'Unlock', () => setState(() => locked = false)), round: true)),
             ),
-          if (shown && !locked) ...[
+          if (others) _strip(),
+          if (shown && !locked && !others) ...[
             const Positioned.fill(
               child: IgnorePointer(
                 child: DecoratedBox(

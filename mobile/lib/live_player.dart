@@ -23,7 +23,9 @@ const _red = Color(0xFFE5262B);
 class LivePlayerPage extends StatefulWidget {
   final Channel channel;
   final List<Channel>? copies;
-  const LivePlayerPage(this.channel, {super.key, this.copies});
+  /// The channels being looked at when it opened (a country and a topic): the guide's list.
+  final List<List<Channel>>? around;
+  const LivePlayerPage(this.channel, {super.key, this.copies, this.around});
   @override
   State<LivePlayerPage> createState() => _LivePlayerPageState();
 }
@@ -175,17 +177,195 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     _later();
   }
 
-  Future<void> _guide({int tab = 1}) async {
+  /// The guide, as on the TV: the channels at the left; the picture at the top right, the channel's
+  /// programmes under it. A channel tapped plays; the picture tapped goes back to full screen.
+  bool guide = false;
+
+  late final List<List<Channel>> around = widget.around != null && widget.around!.isNotEmpty
+      ? widget.around!
+      : copiesOf(Live.i.all.where((c) => c.group == widget.channel.group).toList());
+
+  void _guide() {
     hide?.cancel();
-    final to = await showModalBottomSheet<List<Channel>>(
-      context: context,
-      backgroundColor: const Color(0xFA141414),
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (c) => SizedBox(height: MediaQuery.sizeOf(c).height * 0.92, child: _GuideSheet(ch, tab)),
+    setState(() {
+      guide = true;
+      shown = true;
+    });
+  }
+
+  Widget _guideView() {
+    final wide = MediaQuery.orientationOf(context) == Orientation.landscape;
+    final picture = GestureDetector(
+      onTap: () {
+        setState(() => guide = false);
+        _later();
+      },
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(wide ? 16 : 0),
+          child: Container(
+            color: Colors.black,
+            child: Stack(children: [
+              Positioned.fill(child: TurnedVideo(Video(controller: video, controls: NoVideoControls))),
+              if (!ready || buffering) const Center(child: CircularProgressIndicator(color: Colors.white)),
+              const Positioned(right: 8, bottom: 8, child: Icon(Icons.fullscreen_rounded)),
+            ]),
+          ),
+        ),
+      ),
     );
-    if (to != null && to.isNotEmpty) _switch(to);
-    _later();
+    final channels = ListenableBuilder(
+      listenable: Listenable.merge([Epg.i, Guides.i]),
+      builder: (context, _) => ListView.builder(
+        padding: const EdgeInsets.only(bottom: 20),
+        itemCount: around.length,
+        itemBuilder: (context, k) {
+          final g = around[k];
+          final c = g.first;
+          final on = g.contains(ch) || copies.contains(c);
+          final now = Epg.i.now(c);
+          final n = DateTime.now().millisecondsSinceEpoch;
+          return InkWell(
+            onTap: () => _switch(g),
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(6, 2, 6, 2),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+              decoration: BoxDecoration(color: on ? Colors.white.withValues(alpha: 0.12) : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+              child: Row(children: [
+                SizedBox(width: 26, child: Text('${k + 1}', style: const TextStyle(color: Colors.white54, fontSize: 12))),
+                SizedBox(
+                  width: 46,
+                  height: 28,
+                  child: c.logo.isEmpty
+                      ? const Icon(Icons.tv_rounded, color: Ink2.faint, size: 18)
+                      : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Ink2.faint, size: 18)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Flexible(child: Text(g.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+                      if (ChannelPrefs.i.fav(c)) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.star_rounded, size: 13, color: Ink2.accent)),
+                    ]),
+                    if (now != null) Text(now.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 11)),
+                  ]),
+                ),
+                if (now != null)
+                  SizedBox(
+                    width: 66,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text('until ${timeOf(now.end)}', style: const TextStyle(fontSize: 10, color: Colors.white70)),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(
+                            value: ((n - now.start) / (now.end - now.start)).clamp(0.0, 1.0), minHeight: 2, color: Colors.white, backgroundColor: Colors.white12),
+                      ),
+                    ]),
+                  ),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+    final programmes = ListenableBuilder(
+      listenable: Listenable.merge([Epg.i, Guides.i]),
+      builder: (context, _) {
+        final n = DateTime.now().millisecondsSinceEpoch;
+        final list = Epg.i.shows(ch).where((x) => x.end > n).toList()..sort((a, b) => a.start - b.start);
+        final now = list.where((x) => x.on).firstOrNull;
+        final after = list.where((x) => !x.on).toList();
+        final num = around.indexWhere((g) => g.contains(ch)) + 1;
+        return ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 20), children: [
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(color: const Color(0xFFE5262B), borderRadius: BorderRadius.circular(5)),
+              child: const Text('● LIVE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text('${num > 0 ? '$num  ' : ''}$_name', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 6),
+          Text(now?.title ?? _name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          if (now != null) ...[
+            Text('${timeOf(now.start)}–${timeOf(now.end)}', style: const TextStyle(color: Ink2.soft)),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(value: ((n - now.start) / (now.end - now.start)).clamp(0.0, 1.0), minHeight: 3, color: Colors.white, backgroundColor: Colors.white12),
+            ),
+          ] else
+            Text(folderLabel(ch.group), style: const TextStyle(color: Ink2.soft)),
+          if (after.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(children: [
+              const Text('Up next  ', style: TextStyle(color: Ink2.soft)),
+              Text('${timeOf(after.first.start)}  ', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Expanded(child: Text(after.first.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
+            ]),
+            for (final x in after.skip(1).take(6))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(children: [
+                  SizedBox(width: 62, child: Text(timeOf(x.start), style: const TextStyle(color: Colors.white54, fontSize: 12))),
+                  Expanded(child: Text(x.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13))),
+                ]),
+              ),
+          ],
+          if (list.isEmpty) const Padding(padding: EdgeInsets.only(top: 10), child: Text('No programme information for this channel.', style: TextStyle(color: Ink2.faint))),
+        ]);
+      },
+    );
+    final top = Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+      child: Row(children: [
+        IconButton(
+            tooltip: 'Back to the picture',
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () {
+              setState(() => guide = false);
+              _later();
+            }),
+        const Text('Guide', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const Spacer(),
+        IconButton(tooltip: 'Turn the screen', icon: const Icon(Icons.screen_rotation_rounded), onPressed: () => turnScreen(context)),
+      ]),
+    );
+    return Positioned.fill(
+      child: Container(
+        color: const Color(0xFF101114),
+        child: SafeArea(
+          child: Column(children: [
+            top,
+            Expanded(
+              child: wide
+                  ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: MediaQuery.sizeOf(context).width * 0.56, child: channels),
+                      Expanded(
+                        child: Column(children: [
+                          Padding(padding: const EdgeInsets.fromLTRB(4, 0, 12, 0), child: picture),
+                          Expanded(child: programmes),
+                        ]),
+                      ),
+                    ])
+                  // upright: the picture across the top, the channels and the programmes side by side under it
+                  : Column(children: [
+                      picture,
+                      Expanded(
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Expanded(flex: 11, child: channels),
+                          Expanded(flex: 9, child: programmes),
+                        ]),
+                      ),
+                    ]),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 
   @override
@@ -201,16 +381,17 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
+          if (guide) return;
           setState(() => shown = !shown);
           if (shown) _later();
         },
         // swiped up: the guide
         onVerticalDragEnd: (d) {
-          if (!locked && (d.primaryVelocity ?? 0) < -300) _guide();
+          if (!guide && !locked && (d.primaryVelocity ?? 0) < -300) _guide();
         },
         child: Stack(children: [
-          Positioned.fill(child: TurnedVideo(Video(controller: video, controls: NoVideoControls, fit: fit))),
-          if (!failed && (!ready || buffering))
+          if (guide) _guideView() else Positioned.fill(child: TurnedVideo(Video(controller: video, controls: NoVideoControls, fit: fit))),
+          if (!guide && !failed && (!ready || buffering))
             IgnorePointer(
               child: Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -220,7 +401,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                 ]),
               ),
             ),
-          if (failed)
+          if (failed && !guide)
             Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 const Text('This channel won\'t play right now.', style: TextStyle(fontSize: 16)),
@@ -235,9 +416,9 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                     label: const Text('Try again')),
               ]),
             ),
-          if (shown && locked)
+          if (shown && locked && !guide)
             Positioned(right: 16, top: 12, child: SafeArea(child: _glass(_i(Icons.lock_rounded, 'Unlock', () => setState(() => locked = false)), round: true))),
-          if (shown && !locked) ...[
+          if (shown && !locked && !guide) ...[
             const Positioned.fill(
               child: IgnorePointer(
                 child: DecoratedBox(
@@ -291,7 +472,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                     const SizedBox(width: 10),
                     _glass(Row(mainAxisSize: MainAxisSize.min, children: [
                       _i(Icons.refresh_rounded, 'Start the channel again', _open),
-                      _i(Icons.view_timeline_rounded, 'Guide', () => _guide()),
+                      _i(Icons.view_timeline_rounded, 'Guide', _guide),
                       _i(Icons.emoji_events_rounded, 'Add to a sport or competition', () => channelMenu(context, ch)),
                       _i(fav ? Icons.star_rounded : Icons.star_border_rounded, fav ? 'Take off Favorites' : 'Add to Favorites', () => ChannelPrefs.i.setFav(ch, !fav),
                           color: fav ? _lime : null),
@@ -325,238 +506,3 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
 
 }
 
-/// Swiped up: Details of what's on, and the Guide — the folder's channels down the side, their programmes
-/// along the hours, now marked. Dragged sideways it moves through the hours; a channel tapped plays.
-class _GuideSheet extends StatefulWidget {
-  final Channel ch;
-  final int tab;
-  const _GuideSheet(this.ch, this.tab);
-  @override
-  State<_GuideSheet> createState() => _GuideSheetState();
-}
-
-class _GuideSheetState extends State<_GuideSheet> {
-  late int tab = widget.tab;
-  static const px = 6.0; // a minute's width
-  static const logoW = 104.0, rowH = 58.0, gap = 6.0;
-  static const hours = 12;
-  static const copper = Color(0xFF6E3B2A), ember = Color(0xFF34201A), slate = Color(0xFF2A2A2C), cell = Color(0xFF1D1816);
-  double dx = 0;
-
-  /// The half hour before the last one gone: where the line starts.
-  late final int from = _start();
-  static int _start() {
-    final n = DateTime.now();
-    return DateTime(n.year, n.month, n.day, n.hour, n.minute < 30 ? 0 : 30).millisecondsSinceEpoch - 30 * 60000;
-  }
-
-  late final List<List<Channel>> rows = copiesOf(Live.i.all.where((c) => c.group == widget.ch.group).toList());
-
-  double _x(int ms) => (ms - from) / 60000 * px;
-
-  @override
-  void initState() {
-    super.initState();
-    // a little of what's gone shows, now near the left
-    dx = (_x(DateTime.now().millisecondsSinceEpoch) - 120).clamp(0.0, double.infinity);
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(children: [
-        Center(child: Container(margin: const EdgeInsets.only(top: 10), width: 44, height: 5, decoration: BoxDecoration(color: Colors.white30, borderRadius: BorderRadius.circular(3)))),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (final t in const ['Details', 'Guide'].asMap().entries)
-              GestureDetector(
-                onTap: () => setState(() => tab = t.key),
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-                  decoration: BoxDecoration(color: tab == t.key ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(24)),
-                  child: Text(t.value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: tab == t.key ? Colors.black : Colors.white70)),
-                ),
-              ),
-          ]),
-        ),
-        const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Divider(height: 1, color: Colors.white12)),
-        Expanded(child: tab == 0 ? _details() : _grid()),
-      ]);
-
-  Widget _details() => ListenableBuilder(
-        listenable: Listenable.merge([Epg.i, Guides.i]),
-        builder: (context, _) {
-          final c = widget.ch;
-          final n = DateTime.now().millisecondsSinceEpoch;
-          final list = Epg.i.shows(c).where((s) => s.end > n).toList()..sort((a, b) => a.start - b.start);
-          return ListView(padding: const EdgeInsets.all(24), children: [
-            Row(children: [
-              if (c.logo.isNotEmpty)
-                Container(
-                  width: 90,
-                  height: 56,
-                  margin: const EdgeInsets.only(right: 14),
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(color: cell, borderRadius: BorderRadius.circular(12)),
-                  child: Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox()),
-                ),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(c.base, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                  Text(folderLabel(c.group), style: const TextStyle(color: Ink2.soft)),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 18),
-            if (list.isEmpty) const Text('This channel has no programme information.', style: TextStyle(color: Ink2.faint)),
-            for (final s in list.take(8))
-              Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: s.on ? copper : slate, borderRadius: BorderRadius.circular(14)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${s.on ? 'NOW · ' : ''}${timeOf(s.start)} – ${timeOf(s.end)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                  const SizedBox(height: 2),
-                  Text(s.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                ]),
-              ),
-          ]);
-        },
-      );
-
-  Widget _grid() {
-    final n = DateTime.now().millisecondsSinceEpoch;
-    final width = hours * 60 * px;
-    return LayoutBuilder(builder: (context, box) {
-      final view = box.maxWidth - logoW - 32 - gap;
-      final maxDx = (width - view).clamp(0.0, double.infinity);
-      if (dx > maxDx) dx = maxDx;
-      return GestureDetector(
-        // sideways moves through the hours; up and down scrolls the channels
-        onHorizontalDragUpdate: (d) => setState(() => dx = (dx - d.delta.dx).clamp(0.0, maxDx)),
-        child: Column(children: [
-          // the hours: the whole ones bright, the halves grey; ▼ is now
-          SizedBox(
-            height: 52,
-            child: Row(children: [
-              const SizedBox(
-                width: logoW + 16 + gap,
-                child: Padding(
-                  padding: EdgeInsets.only(left: 20),
-                  child: Row(children: [
-                    Text('Today', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-                    SizedBox(width: 6),
-                    Icon(Icons.check_circle_rounded, size: 18, color: Colors.white38),
-                  ]),
-                ),
-              ),
-              Expanded(
-                child: ClipRect(
-                  child: Stack(clipBehavior: Clip.hardEdge, children: [
-                    for (var m = 0; m <= hours * 60; m += 30) ...[
-                      Positioned(
-                        left: m * px - dx,
-                        top: 10,
-                        child: Text(timeOf(from + m * 60000),
-                            style: TextStyle(color: m % 60 == 0 ? Colors.white : Colors.white54, fontWeight: m % 60 == 0 ? FontWeight.w800 : FontWeight.w500, fontSize: 14)),
-                      ),
-                      Positioned(left: m * px - dx, bottom: 0, child: Container(width: 1, height: 10, color: Colors.white24)),
-                    ],
-                    Positioned(left: _x(n) - dx - 8, bottom: -2, child: const Icon(Icons.arrow_drop_down_rounded, size: 18, color: Colors.white)),
-                  ]),
-                ),
-              ),
-            ]),
-          ),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: Listenable.merge([Epg.i, Guides.i]),
-              builder: (context, _) => ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
-                itemCount: rows.length,
-                itemBuilder: (context, k) {
-                  final g = rows[k];
-                  final c = g.first;
-                  final mine = g.contains(widget.ch);
-                  final shows = Epg.i.shows(c).where((s) => s.end > from && s.start < from + hours * 3600000).toList();
-                  final live = shows.any((s) => s.on);
-                  return GestureDetector(
-                    onTap: () => Navigator.pop(context, g),
-                    child: Container(
-                      height: rowH,
-                      margin: const EdgeInsets.only(bottom: 6),
-                      child: Row(children: [
-                        Container(
-                          width: logoW,
-                          decoration: BoxDecoration(
-                            color: live ? const Color(0xFF241815) : cell,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: mine ? Ink2.accent : Colors.white10, width: mine ? 2 : 1),
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          child: c.logo.isEmpty
-                              ? Center(child: Text(c.base, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)))
-                              : Image.network(c.logo,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (_, __, ___) => Center(child: Text(c.base, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)))),
-                        ),
-                        const SizedBox(width: gap),
-                        Expanded(
-                          child: ClipRect(
-                            child: Stack(children: [
-                              if (shows.isEmpty)
-                                Positioned.fill(
-                                  child: Container(
-                                    decoration: BoxDecoration(color: slate, borderRadius: BorderRadius.circular(16)),
-                                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                                    alignment: Alignment.centerLeft,
-                                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      Text(c.base.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),
-                                      const Text('No programme information', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white70)),
-                                    ]),
-                                  ),
-                                ),
-                              for (final s in shows) _block(c, s, n, width),
-                            ]),
-                          ),
-                        ),
-                      ]),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ]),
-      );
-    });
-  }
-
-  /// One programme: grey; the one on now copper up to now, darker after.
-  Widget _block(Channel c, Show s, int n, double width) {
-    final l = _x(s.start).clamp(0.0, width), r = _x(s.end).clamp(0.0, width);
-    final w = (r - l - 6).clamp(10.0, width);
-    final done = s.on ? (_x(n) - l).clamp(0.0, w) : 0.0;
-    return Positioned(
-      left: l - dx,
-      width: w,
-      top: 0,
-      bottom: 0,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Stack(children: [
-          Positioned.fill(child: Container(color: s.on ? ember : slate)),
-          if (s.on) Positioned(left: 0, top: 0, bottom: 0, width: done, child: Container(color: copper)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(s.on ? '${c.base.toUpperCase()} · ${timeOf(s.start)}' : timeOf(s.start),
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w600)),
-              Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
-}
