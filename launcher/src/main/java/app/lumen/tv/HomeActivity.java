@@ -393,6 +393,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         handler.postDelayed(hourly, 90_000);
         final Context syncApp = getApplicationContext();
         if (LumenSync.signedIn(syncApp)) new SafeThread(() -> LumenSync.sync(syncApp), "sync").start();
+        handler.postDelayed(syncEvery, SYNC_EVERY);
         // today's games asked early, so Sports opens with them ready
         worker.execute(() -> {
             try {
@@ -607,6 +608,18 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             reloadApps();
         }
         return false;
+    };
+
+    /** The Lumen account every 2 minutes (owner, 2026-11-30): what the other devices added or took off comes here. */
+    private static final long SYNC_EVERY = 120_000;
+    private final Runnable syncEvery = new Runnable() {
+        @Override
+        public void run() {
+            final Context app = getApplicationContext();
+            if (LumenSync.signedIn(app) && System.currentTimeMillis() - Prefs.device(app).getLong("lumen_synced", 0) > SYNC_EVERY - 5_000)
+                new SafeThread(() -> LumenSync.sync(app), "sync").start();
+            handler.postDelayed(this, SYNC_EVERY);
+        }
     };
 
     @Override
@@ -855,6 +868,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(hourly);
+        handler.removeCallbacks(syncEvery);
         // nothing posted earlier runs on a torn-down home: several hand work to the workers below,
         // which refuse it once shut (a crash), and the rest touch views that are gone
         handler.removeCallbacksAndMessages(null);

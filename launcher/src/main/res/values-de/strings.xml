@@ -1985,7 +1985,7 @@ Solange diese Seite offen ist.</string>
     <string name="ls_sign_in">Anmelden</string>
     <string name="ls_sign_out">Vom Lumen-Konto abmelden</string>
     <string name="ls_sync_now">Jetzt abgleichen</string>
-    <string name="ls_synced">Fertig: Fernseher und Handy sind gleich</string>
+    <string name="ls_synced">Erfolg: Fernseher und andere Geräte sind gleich</string>
     <string name="ls_user">Benutzername</string>
     <string name="ls_pass">Passwort</string>
     <string name="ls_code">Sync-Code (wie auf dem Handy)</string>
@@ -1998,4 +1998,8 @@ Solange diese Seite offen ist.</string>
     <string name="ls_scan_kicker">LUMEN-KONTO</string>
     <string name="ls_scan_head">Mit der Handykamera scannen</string>
     <string name="ls_here">Hier mit der Fernbedienung anmelden</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ls_syncing">Wird abgeglichen…</string>
+    <string name="ls_last">Zuletzt abgeglichen: %1$s</string>
 </resources>

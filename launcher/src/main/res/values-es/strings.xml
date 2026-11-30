@@ -1985,7 +1985,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="ls_sign_in">Entrar</string>
     <string name="ls_sign_out">Salir de la cuenta de Lumen</string>
     <string name="ls_sync_now">Sincronizar</string>
-    <string name="ls_synced">Listo: la tele y tu teléfono ya tienen lo mismo</string>
+    <string name="ls_synced">Success: la tele y tus otros aparatos ya tienen lo mismo</string>
     <string name="ls_user">Usuario</string>
     <string name="ls_pass">Contraseña</string>
     <string name="ls_code">Sync code (el mismo del teléfono)</string>
@@ -1998,4 +1998,8 @@ Funciona mientras esta página esté abierta.</string>
     <string name="ls_scan_kicker">CUENTA DE LUMEN</string>
     <string name="ls_scan_head">Escanea con la cámara de tu teléfono</string>
     <string name="ls_here">Entrar aquí con el control</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ls_syncing">Sincronizando…</string>
+    <string name="ls_last">Última sincronización: %1$s</string>
 </resources>

@@ -51,7 +51,8 @@ final class LumenSync {
     }
 
     static void signOut(Context c) {
-        p(c).edit().remove("lumen_refresh").remove("lumen_access").remove("lumen_email").remove("lumen_expires").apply();
+        p(c).edit().remove("lumen_refresh").remove("lumen_access").remove("lumen_email").remove("lumen_expires")
+                .remove("lumen_lists_seen").remove("lumen_lists_plain").apply();
     }
 
     // ---- the web -------------------------------------------------------------------------------
@@ -303,7 +304,7 @@ final class LumenSync {
             String theirs = prefs.optString("mdblist_key", "");
             if (!theirs.isEmpty()) Mdblist.setKey(c, theirs);
             else if (!Mdblist.key(c).isEmpty()) prefs.put("mdblist_key", Mdblist.key(c));
-            index = new Sync3.Index(c);
+            index = Sync3.Index.of(c);
             Set<String> favUrls = M3u.favourites(c), hidUrls = LivePage.set(c, LivePage.HID_CH);
             Set<String> favWere = index.names(favUrls), hidWere = index.names(hidUrls);
             Set<String> favs = rs == null ? favWere : Sync3.set(Sync3.baseSet(c, "favs"), favWere, Sync3.strings(prefs.opt("live_favs")));
@@ -412,7 +413,13 @@ final class LumenSync {
                 JSONArray theirsL = null;
                 boolean readable = true;
                 if (rl instanceof JSONObject) {
-                    String plain = unlock((JSONObject) rl, code);
+                    // opened once per change: the code's key takes a moment to work out
+                    String seenL = ((JSONObject) rl).optString("iv") + ((JSONObject) rl).optString("data");
+                    String plain = seenL.equals(s.getString("lumen_lists_seen", "")) ? s.getString("lumen_lists_plain", null) : null;
+                    if (plain == null) {
+                        plain = unlock((JSONObject) rl, code);
+                        if (plain != null) s.edit().putString("lumen_lists_seen", seenL).putString("lumen_lists_plain", plain).apply();
+                    }
                     if (plain == null) readable = false;
                     else theirsL = new JSONArray(plain);
                 }
@@ -460,7 +467,11 @@ final class LumenSync {
                     for (JSONObject o : res.values()) resArr.put(o);
                     for (JSONObject o : resBase.values()) baseArr.put(o);
                     boolean push = tl == null ? !res.isEmpty() : !sameLists(res, tl);
-                    if (push) up.put(row("lists", lock(resArr.toString(), code)));
+                    if (push) {
+                        JSONObject locked = lock(resArr.toString(), code);
+                        up.put(row("lists", locked));
+                        s.edit().putString("lumen_lists_seen", locked.optString("iv") + locked.optString("data")).putString("lumen_lists_plain", resArr.toString()).apply();
+                    }
                     if (tl != null || !res.isEmpty()) bases.put("lists", baseArr.toString());
                 }
             }

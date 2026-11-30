@@ -71,7 +71,24 @@ final class Sync3 {
         final Map<String, List<String>> urls = new HashMap<>();
         final Map<String, String> nameOf = new HashMap<>(), cardOf = new HashMap<>();
 
-        Index(Context c) {
+        private static Index last;
+        private static String lastKey = "";
+
+        /** Made again only when a list changed (read again, added, taken off). */
+        static synchronized Index of(Context c) {
+            StringBuilder k = new StringBuilder();
+            for (M3u.Playlist pl : M3u.lists(c)) {
+                java.io.File f = M3u.file(c, pl.id);
+                k.append(pl.id).append(':').append(f.lastModified()).append(':').append(f.length()).append(';');
+            }
+            if (last == null || !lastKey.equals(k.toString())) {
+                last = new Index(c);
+                lastKey = k.toString();
+            }
+            return last;
+        }
+
+        private Index(Context c) {
             for (M3u.Playlist pl : M3u.lists(c)) {
                 for (M3u.Channel ch : M3u.channels(c, pl)) {
                     String n = Sports.byName(ch);

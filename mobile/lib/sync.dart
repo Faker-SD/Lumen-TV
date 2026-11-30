@@ -135,6 +135,7 @@ class Account extends ChangeNotifier {
     devices = [];
     await _vault.delete(key: 'lumen_session');
     await _vault.delete(key: 'lumen_pass');
+    await _vault.delete(key: 'lists_plain');
     notifyListeners();
   }
 
@@ -346,6 +347,7 @@ class Account extends ChangeNotifier {
       // taken off here or on the other devices. Without one yet, the account's comes here as it is
       // (the TV started it, owner 2026-11-29).
       final bases = <String, String>{};
+      String? listsBase;
       for (final e in local.entries) {
         final k = e.key;
         final mine = e.value;
@@ -383,7 +385,16 @@ class Account extends ChangeNotifier {
         List? theirs;
         var readable = true;
         if (locked is Map) {
-          final plain = await _unlock(locked, c);
+          // opened once per change: the code's key takes a moment to work out
+          final seen = '${locked['iv']}${locked['data']}';
+          var plain = seen == p.getString('lists_seen') ? await _vault.read(key: 'lists_plain') : null;
+          if (plain == null) {
+            plain = await _unlock(locked, c);
+            if (plain != null) {
+              await p.setString('lists_seen', seen);
+              await _vault.write(key: 'lists_plain', value: plain);
+            }
+          }
           if (plain == null) {
             readable = false;
             said = 'Your lists on the server are locked with another sync code. Type the same code as on your other device.';
@@ -393,14 +404,22 @@ class Account extends ChangeNotifier {
         }
         if (readable) {
           final mine = Store.i.lists;
-          final bs = p.getString('base2:lists');
+          // the lists' base holds the logins: in the Keychain, never in the settings
+          await p.remove('base2:lists');
+          await p.remove('sync_sent:lists');
+          final bs = await _vault.read(key: 'base2_lists');
           final result = theirs == null ? mine : _lists3(bs == null ? null : jsonDecode(bs) as List, mine, theirs);
           if (!_same(result, mine)) {
             await Store.i.setLists(result);
             changed = true;
           }
-          if (theirs == null ? mine.isNotEmpty : !_same(result, theirs)) up.add({'key': 'lists', 'value': await _lock(jsonEncode(result), c)});
-          if (theirs != null || mine.isNotEmpty) bases['lists'] = jsonEncode(result);
+          if (theirs == null ? mine.isNotEmpty : !_same(result, theirs)) {
+            final box = await _lock(jsonEncode(result), c);
+            up.add({'key': 'lists', 'value': box});
+            await p.setString('lists_seen', '${box['iv']}${box['data']}');
+            await _vault.write(key: 'lists_plain', value: jsonEncode(result));
+          }
+          if (theirs != null || mine.isNotEmpty) listsBase = jsonEncode(result);
         }
       }
       if (up.isNotEmpty) {
@@ -415,6 +434,7 @@ class Account extends ChangeNotifier {
       for (final e in bases.entries) {
         await p.setString('base2:${e.key}', e.value);
       }
+      if (listsBase != null) await _vault.write(key: 'base2_lists', value: listsBase);
       if (changed) {
         await Store.i.load();
         await AppPrefs.i.load();

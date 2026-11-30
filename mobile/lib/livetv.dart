@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
@@ -51,30 +55,47 @@ String flagUrl(String code) {
   return c.isEmpty ? '' : 'https://flagcdn.com/w80/$c.png';
 }
 
-List<Channel> _parseXtream(List<String> args) {
-  final list = int.parse(args[0]);
+/// The provider sees a TV's browser, as Lumen on the TV sends: some servers answer nothing to an app's own name.
+const liveAgent = 'Mozilla/5.0 (Linux; Android 9; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36';
+
+List<Channel> _parseXtream(List<Object> args) {
+  final list = args[0] as int;
   final cats = <String, String>{};
-  for (final c in jsonDecode(args[1]) as List) {
-    cats['${c['category_id']}'] = '${c['category_name'] ?? ''}';
+  final cj = jsonDecode(utf8.decode(args[1] as Uint8List, allowMalformed: true));
+  if (cj is List) {
+    for (final c in cj) {
+      if (c is Map) cats['${c['category_id']}'] = '${c['category_name'] ?? ''}';
+    }
   }
+  final sj = jsonDecode(utf8.decode(args[2] as Uint8List, allowMalformed: true));
   final out = <Channel>[];
-  for (final s in jsonDecode(args[2]) as List) {
+  if (sj is! List) return out;
+  for (final s in sj) {
+    if (s is! Map || s['stream_id'] == null) continue;
     out.add(Channel('${s['name'] ?? ''}'.trim(), '${s['stream_icon'] ?? ''}', cats['${s['category_id']}'] ?? '', '${s['epg_channel_id'] ?? ''}', list, '${s['stream_id']}', ''));
   }
   return out;
 }
 
-List<Channel> _parseM3u(List<String> args) {
-  final list = int.parse(args[0]);
+List<Channel> _parseM3u(List<Object> args) {
+  final list = args[0] as int;
   final out = <Channel>[];
   String name = '', logo = '', group = '', id = '';
-  for (final raw in const LineSplitter().convert(args[1])) {
+  final attrs = RegExp(r'([a-z-]+)="([^"]*)"');
+  for (final raw in const LineSplitter().convert(utf8.decode(args[1] as Uint8List, allowMalformed: true))) {
     final line = raw.trim();
     if (line.startsWith('#EXTINF')) {
-      String attr(String k) => RegExp('$k="([^"]*)"').firstMatch(line)?.group(1) ?? '';
-      logo = attr('tvg-logo');
-      group = attr('group-title');
-      id = attr('tvg-id');
+      logo = group = id = '';
+      for (final m in attrs.allMatches(line)) {
+        switch (m.group(1)) {
+          case 'tvg-logo':
+            logo = m.group(2)!;
+          case 'group-title':
+            group = m.group(2)!;
+          case 'tvg-id':
+            id = m.group(2)!;
+        }
+      }
       final comma = line.lastIndexOf(',');
       name = comma >= 0 ? line.substring(comma + 1).trim() : '';
     } else if (line.isNotEmpty && !line.startsWith('#')) {
@@ -85,7 +106,14 @@ List<Channel> _parseM3u(List<String> args) {
   return out;
 }
 
-/// Every list's channels, read once a session (the parsing off the screen's thread), by group.
+/// Why a list didn't come, in plain words (never the error: it can quote the address with the login).
+class _NoList implements Exception {
+  final String why;
+  _NoList(this.why);
+}
+
+/// Every list's channels, by group. Kept on the phone after the first time, so Live TV opens at once;
+/// read again from the provider every 12 hours, or when pulled down. The parsing off the screen's thread.
 class Live extends ChangeNotifier {
   Live._();
   static final Live i = Live._();
@@ -96,46 +124,156 @@ class Live extends ChangeNotifier {
   String? error;
   String _for = '';
 
+  static String _keyOf() => Store.i.lists.map((l) => '${l['url']}|${l['user']}|${l['kind']}').join('\n');
+
   /// The lists changed (added, taken off, a sync brought them): their channels read at once, not when Live TV opens.
   void follow() {
     Store.i.addListener(() {
-      final key = Store.i.lists.map((l) => '${l['url']}${l['user']}').join('|');
-      if (key != _for && !loading) load();
+      if (_keyOf() != _for) load(again: true);
     });
   }
 
-  /// What's happening, for the screens: "Reading your channels…" and from which list.
+  /// What's happening, for the screens: "Loading channels from … 12 MB".
   String step = '';
 
-  Future<void> load({bool again = false}) async {
-    final key = Store.i.lists.map((l) => '${l['url']}${l['user']}').join('|');
+  Future<void>? _running;
+  bool _more = false, _moreAgain = false;
+
+  /// One reading at a time: asked again while one runs, it runs once more after.
+  Future<void> load({bool again = false}) {
+    if (_running != null) {
+      _more = true;
+      _moreAgain |= again;
+      return _running!;
+    }
+    final f = _running = _load(again);
+    f.whenComplete(() {
+      _running = null;
+      if (_more) {
+        final a = _moreAgain;
+        _more = _moreAgain = false;
+        if (a || _keyOf() != _for) load(again: a);
+      }
+    });
+    return f;
+  }
+
+  static String _hash(String s) {
+    var h = 0x811c9dc5;
+    for (final c in utf8.encode(s)) {
+      h = ((h ^ c) * 0x01000193) & 0xffffffff;
+    }
+    return h.toRadixString(16);
+  }
+
+  /// The list's file on this phone: named by its address and user only (no password in it).
+  static Future<File> _file(Map l, String part) async {
+    final d = Directory('${(await getApplicationSupportDirectory()).path}/live');
+    await d.create(recursive: true);
+    return File('${d.path}/${_hash('${l['url']}|${l['user']}')}.$part');
+  }
+
+  /// The list's answer as it comes, the size on screen; gives up after 40 seconds with nothing coming, not before.
+  Future<Uint8List> _fetch(Uri u, String label) async {
+    final client = http.Client();
+    try {
+      final rq = http.Request('GET', u)..headers['User-Agent'] = liveAgent;
+      final r = await client.send(rq).timeout(const Duration(seconds: 40));
+      if (r.statusCode == 401 || r.statusCode == 403) throw _NoList('The list\'s server turned the login away. Check the user and password in Your lists.');
+      if (r.statusCode >= 300) throw _NoList('The list\'s server answered with an error (${r.statusCode}). Try again later.');
+      final b = BytesBuilder(copy: false);
+      var shown = 0;
+      await for (final chunk in r.stream.timeout(const Duration(seconds: 40))) {
+        b.add(chunk);
+        final mb = b.length ~/ (1 << 20);
+        if (mb > shown) {
+          shown = mb;
+          step = '$label $mb MB…';
+          notifyListeners();
+        }
+      }
+      return b.takeBytes();
+    } on _NoList {
+      rethrow;
+    } on TimeoutException {
+      throw _NoList('The list\'s server stopped answering. Check the phone\'s connection and pull down to try again.');
+    } catch (_) {
+      throw _NoList('Couldn\'t reach the list\'s server. Check the phone\'s connection and pull down to try again.');
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<List<Channel>> _read(int n, Map l, {required bool net}) async {
+    final xt = '${l['kind']}' == 'xtream';
+    final a = await _file(l, xt ? 'cats' : 'm3u'), b = await _file(l, 'streams');
+    if (!net) {
+      if (!await a.exists() || (xt && !await b.exists())) return [];
+      return xt ? compute(_parseXtream, <Object>[n, await a.readAsBytes(), await b.readAsBytes()]) : compute(_parseM3u, <Object>[n, await a.readAsBytes()]);
+    }
+    final label = 'Loading channels from ${l['name'] ?? 'your list'}${Store.i.lists.length > 1 ? ' (${n + 1} of ${Store.i.lists.length})' : ''}…';
+    step = label;
+    notifyListeners();
+    List<Channel> got;
+    if (xt) {
+      final api = '${l['url']}/player_api.php?username=${Uri.encodeComponent('${l['user']}')}&password=${Uri.encodeComponent('${l['pass']}')}';
+      final cats = await _fetch(Uri.parse('$api&action=get_live_categories'), label);
+      final streams = await _fetch(Uri.parse('$api&action=get_live_streams'), label);
+      step = 'Sorting ${l['name'] ?? 'your list'}\'s channels…';
+      notifyListeners();
+      got = await compute(_parseXtream, <Object>[n, cats, streams]);
+      if (got.isNotEmpty) {
+        await a.writeAsBytes(cats, flush: true);
+        await b.writeAsBytes(streams, flush: true);
+      }
+    } else {
+      final body = await _fetch(Uri.parse('${l['url']}'), label);
+      step = 'Sorting ${l['name'] ?? 'your list'}\'s channels…';
+      notifyListeners();
+      got = await compute(_parseM3u, <Object>[n, body]);
+      if (got.isNotEmpty) await a.writeAsBytes(body, flush: true);
+    }
+    if (got.isEmpty) throw _NoList('${l['name'] ?? 'A list'} answered, but with no live channels.');
+    return got;
+  }
+
+  Future<void> _load(bool again) async {
+    final key = _keyOf();
     if (!again && key == _for && all.isNotEmpty) return;
     _for = key;
     loading = true;
     error = null;
+    step = 'Loading channels…';
     notifyListeners();
-    final got = <Channel>[];
-    for (var n = 0; n < Store.i.lists.length; n++) {
-      final l = Store.i.lists[n];
-      step = 'Loading channels from ${l['name'] ?? 'your list'}${Store.i.lists.length > 1 ? ' (${n + 1} of ${Store.i.lists.length})' : ''}…';
-      notifyListeners();
+    final lists = [...Store.i.lists];
+    final got = List<List<Channel>>.filled(lists.length, const []);
+    final p = await SharedPreferences.getInstance();
+    // what's kept here first: the channels show at once
+    for (var n = 0; n < lists.length; n++) {
       try {
-        if ('${l['kind']}' == 'xtream') {
-          final api = '${l['url']}/player_api.php?username=${Uri.encodeComponent('${l['user']}')}&password=${Uri.encodeComponent('${l['pass']}')}';
-          final cats = await http.get(Uri.parse('$api&action=get_live_categories')).timeout(const Duration(seconds: 40));
-          final streams = await http.get(Uri.parse('$api&action=get_live_streams')).timeout(const Duration(seconds: 90));
-          got.addAll(await compute(_parseXtream, ['$n', utf8.decode(cats.bodyBytes), utf8.decode(streams.bodyBytes)]));
-        } else {
-          final r = await http.get(Uri.parse('${l['url']}')).timeout(const Duration(seconds: 90));
-          got.addAll(await compute(_parseM3u, ['$n', utf8.decode(r.bodyBytes, allowMalformed: true)]));
-        }
-      } catch (_) {
-        // the reason in plain words, never the error (it can quote the address with the login)
-        error = 'A list didn\'t answer. Check the phone\'s connection and try again.';
-      }
+        got[n] = await _read(n, lists[n], net: false);
+      } catch (_) {}
     }
-    _raw = got;
+    _raw = [for (final g in got) ...g];
     _sort();
+    notifyListeners();
+    // then the provider, when it's been 12 hours or asked
+    for (var n = 0; n < lists.length; n++) {
+      final at = p.getInt('live_read:${_hash('${lists[n]['url']}|${lists[n]['user']}')}') ?? 0;
+      if (!again && got[n].isNotEmpty && DateTime.now().millisecondsSinceEpoch - at < 12 * 3600000) continue;
+      try {
+        got[n] = await _read(n, lists[n], net: true);
+        await p.setInt('live_read:${_hash('${lists[n]['url']}|${lists[n]['user']}')}', DateTime.now().millisecondsSinceEpoch);
+      } on _NoList catch (e) {
+        if (got[n].isEmpty) error = e.why;
+      } catch (_) {
+        if (got[n].isEmpty) error = 'A list didn\'t come. Pull down to try again.';
+      }
+      if (_keyOf() != key) break; // the lists changed meanwhile: read again after
+    }
+    _raw = [for (final g in got) ...g];
+    _sort();
+    step = '';
     loading = false;
     notifyListeners();
   }
@@ -233,7 +371,7 @@ class Epg extends ChangeNotifier {
       final shows = <Show>[];
       try {
         final api = '${l['url']}/player_api.php?username=${Uri.encodeComponent('${l['user']}')}&password=${Uri.encodeComponent('${l['pass']}')}';
-        final r = await http.get(Uri.parse('$api&action=get_short_epg&stream_id=${c.streamId}&limit=4')).timeout(const Duration(seconds: 12));
+        final r = await http.get(Uri.parse('$api&action=get_short_epg&stream_id=${c.streamId}&limit=4'), headers: const {'User-Agent': liveAgent}).timeout(const Duration(seconds: 12));
         final j = jsonDecode(utf8.decode(r.bodyBytes, allowMalformed: true));
         for (final e in (j is Map ? (j['epg_listings'] ?? []) : []) as List) {
           String t = '${e['title'] ?? ''}';
@@ -255,6 +393,12 @@ class Epg extends ChangeNotifier {
   }
 }
 
+const _agent = {
+  'proxyHeaders': {
+    'request': {'User-Agent': liveAgent}
+  }
+};
+
 void playChannel(BuildContext context, Channel c) {
   final t = Preview({'id': 'live:${c.list}:${c.streamId}${c.url}', 'type': 'tv', 'name': c.name, 'poster': c.logo});
   Navigator.of(context).push(MaterialPageRoute(
@@ -265,8 +409,8 @@ void playChannel(BuildContext context, Channel c) {
             what: c.group,
             // the server's two endings: TS first, HLS if that one won't play
             sources: [
-              Source(c.group, {'name': 'Live', 'url': Live.i.urlOf(c)}),
-              if (c.url.isEmpty) Source(c.group, {'name': 'Live', 'url': Live.i.urlOf(c, hls: true)}),
+              Source(c.group, {'name': 'Live', 'url': Live.i.urlOf(c), 'behaviorHints': _agent}),
+              if (c.url.isEmpty) Source(c.group, {'name': 'Live', 'url': Live.i.urlOf(c, hls: true), 'behaviorHints': _agent}),
             ],
           )));
 }

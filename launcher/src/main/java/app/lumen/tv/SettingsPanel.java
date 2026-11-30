@@ -1960,8 +1960,11 @@ final class SettingsPanel {
                 StringBuilder who = new StringBuilder();
                 for (String[] d : LumenSync.devices) who.append("\n•  ").append(d[0]);
                 note.setText(act.getString(R.string.ls_connected, LumenSync.user(act), Math.max(1, LumenSync.devices.size())) + who);
-                add(act.getString(R.string.ls_sync_now), "", "lumen:sync", () -> {
+                long last = Prefs.device(act).getLong("lumen_synced", 0);
+                add(act.getString(R.string.ls_sync_now), last == 0 ? "" : act.getString(R.string.ls_last,
+                        android.text.format.DateFormat.getTimeFormat(act).format(new java.util.Date(last))), "lumen:sync", () -> {
                     final android.content.Context app = act.getApplicationContext();
+                    host.hud(R.drawable.ic_info, act.getString(R.string.ls_syncing));
                     new SafeThread(() -> {
                         final String err = LumenSync.sync(app);
                         act.runOnUiThread(() -> {

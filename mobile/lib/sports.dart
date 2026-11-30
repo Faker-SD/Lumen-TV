@@ -841,7 +841,7 @@ class _GamePageState extends State<GamePage> {
     err?.cancel();
     err = player!.stream.error.listen((_) => _failed());
     player!.setVolume(muted ? 0 : 100);
-    player!.open(Media(Live.i.urlOf(c, hls: asHls)));
+    player!.open(Media(Live.i.urlOf(c, hls: asHls), httpHeaders: const {'User-Agent': liveAgent}));
     setState(() {
       feedAt = feed;
       versionAt = version;

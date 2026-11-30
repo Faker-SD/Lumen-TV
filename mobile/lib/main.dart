@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -73,11 +74,21 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState st) {
     if (st == AppLifecycleState.resumed || st == AppLifecycleState.paused) Account.i.sync();
+    if (st == AppLifecycleState.resumed) _every();
+    if (st == AppLifecycleState.paused) _tick?.cancel();
+  }
+
+  /// And every 2 minutes while the app is open (owner, 2026-11-30): what the TV added or took off comes here.
+  Timer? _tick;
+  void _every() {
+    _tick?.cancel();
+    _tick = Timer.periodic(const Duration(minutes: 2), (_) => Account.i.sync());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _tick?.cancel();
     super.dispose();
   }
 
@@ -86,6 +97,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Account.i.sync();
+    _every();
     // a newer Lumen Mobile on GitHub: said once as the app opens
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final v = await checkForUpdate();

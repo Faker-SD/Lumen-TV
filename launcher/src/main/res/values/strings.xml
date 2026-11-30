@@ -1985,7 +1985,7 @@ This stays open while this page is up.</string>
     <string name="ls_sign_in">Sign in</string>
     <string name="ls_sign_out">Sign out of the Lumen account</string>
     <string name="ls_sync_now">Sync now</string>
-    <string name="ls_synced">Success: the TV and your phone have the same now</string>
+    <string name="ls_synced">Success: the TV and your other devices have the same now</string>
     <string name="ls_user">Username</string>
     <string name="ls_pass">Password</string>
     <string name="ls_code">Sync code (the same as on the phone)</string>
@@ -1998,4 +1998,8 @@ This stays open while this page is up.</string>
     <string name="ls_scan_kicker">LUMEN ACCOUNT</string>
     <string name="ls_scan_head">Scan with your phone\'s camera</string>
     <string name="ls_here">Sign in here with the remote</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ls_syncing">Syncing…</string>
+    <string name="ls_last">Last sync: %1$s</string>
 </resources>

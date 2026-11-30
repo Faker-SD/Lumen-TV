@@ -17,7 +17,7 @@ class ListsPage extends StatelessWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Take off "${l['name'] ?? 'this list'}"?'),
-        content: const Text('Its channels leave Live TV on this phone only: your TV and other devices keep it. "Undo the last change" brings it back here.'),
+        content: const Text('It goes from Live TV on every device on your Lumen account at their next sync. "Undo the last change" brings it back.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Take off')),
@@ -119,7 +119,7 @@ class _AddListPageState extends State<AddListPage> {
         if (!base.startsWith('http')) base = 'http://$base';
         base = base.replaceAll(RegExp(r'/(player_api\.php|get\.php).*$'), '');
         final r = await http
-            .get(Uri.parse('$base/player_api.php?username=${Uri.encodeComponent(user.text.trim())}&password=${Uri.encodeComponent(pass.text)}'))
+            .get(Uri.parse('$base/player_api.php?username=${Uri.encodeComponent(user.text.trim())}&password=${Uri.encodeComponent(pass.text)}'), headers: const {'User-Agent': liveAgent})
             .timeout(const Duration(seconds: 25));
         final j = jsonDecode(utf8.decode(r.bodyBytes, allowMalformed: true));
         final ok = j is Map && j['user_info'] is Map && '${j['user_info']['auth']}' == '1';
@@ -130,7 +130,7 @@ class _AddListPageState extends State<AddListPage> {
         }
       } else {
         final u = url.text.trim();
-        final r = await http.get(Uri.parse(u)).timeout(const Duration(seconds: 40));
+        final r = await http.get(Uri.parse(u), headers: const {'User-Agent': liveAgent}).timeout(const Duration(seconds: 40));
         final head = utf8.decode(r.bodyBytes.take(2000).toList(), allowMalformed: true);
         if (r.statusCode != 200 || !head.contains('#EXT')) {
           err = 'That address didn\'t answer with a playlist (${r.statusCode}).';
