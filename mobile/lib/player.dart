@@ -58,6 +58,7 @@ class _PlayerPageState extends State<PlayerPage> {
   void initState() {
     super.initState();
     _players++;
+    playersOpen++;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) keepTurnThenFollow(context);
@@ -184,6 +185,7 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     player.dispose();
     _players--;
+    playersOpen--;
     if (_players == 0) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       // back upright on a phone, and kept so (it turned twice: upright, then free and sideways again);

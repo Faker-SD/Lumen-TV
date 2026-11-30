@@ -91,7 +91,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Timer? _tick;
   void _every() {
     _tick?.cancel();
-    _tick = Timer.periodic(const Duration(minutes: 2), (_) => Account.i.sync());
+    _tick = Timer.periodic(const Duration(minutes: 2), (_) {
+      if (playersOpen == 0) Account.i.sync();
+    });
   }
 
   @override

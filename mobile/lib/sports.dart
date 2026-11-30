@@ -941,6 +941,7 @@ class _GamePageState extends State<GamePage> {
   @override
   void initState() {
     super.initState();
+    playersOpen++;
     _langs();
     _find();
     _info();
@@ -1138,6 +1139,7 @@ class _GamePageState extends State<GamePage> {
   void dispose() {
     // the sound stops with the page
     fresh?.cancel();
+    playersOpen--;
     Sports.i.removeListener(_scores);
     err?.cancel();
     shows?.cancel();

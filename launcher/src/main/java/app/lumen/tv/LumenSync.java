@@ -267,7 +267,13 @@ final class LumenSync {
                 merged.add(mi == null ? ti : ti == null ? mi : mi.optLong("at") >= ti.optLong("at") ? mi : ti);
             }
             java.util.Collections.sort(merged, (a, b) -> Long.compare(b.optLong("at"), a.optLong("at")));
-            Progress.replace(c, merged);
+            // written only when it changed: a write here made the TV's pages build again (a game left for All apps)
+            boolean progressChanged = merged.size() != mineP.size();
+            for (JSONObject o : merged) {
+                JSONObject m = mineP.get(o.optString("meta"));
+                if (m == null || m.optLong("at") != o.optLong("at")) progressChanged = true;
+            }
+            if (progressChanged) Progress.replace(c, merged);
             JSONArray asText = new JSONArray();
             JSONObject newBaseP = new JSONObject();
             for (JSONObject o : merged) {
@@ -302,7 +308,7 @@ final class LumenSync {
             Object rs = remote.get("prefs");
             JSONObject prefs = rs instanceof JSONObject ? new JSONObject(rs.toString()) : new JSONObject();
             String theirs = prefs.optString("mdblist_key", "");
-            if (!theirs.isEmpty()) Mdblist.setKey(c, theirs);
+            if (!theirs.isEmpty() && !theirs.equals(Mdblist.key(c))) Mdblist.setKey(c, theirs);
             else if (!Mdblist.key(c).isEmpty()) prefs.put("mdblist_key", Mdblist.key(c));
             index = Sync3.Index.of(c);
             Set<String> favUrls = M3u.favourites(c), hidUrls = LivePage.set(c, LivePage.HID_CH);
@@ -313,13 +319,14 @@ final class LumenSync {
             Set<String> groups = rs == null ? grWere : Sync3.set(Sync3.baseSet(c, "groups"), grWere, Sync3.strings(prefs.opt("live_hidden_groups")));
             if (!favs.equals(favWere)) M3u.setFavourites(c, index.apply(favUrls, favWere, favs));
             Set<String> hidNow = hid.equals(hidWere) ? hidUrls : index.apply(hidUrls, hidWere, hid);
-            Prefs.of(c).edit().putStringSet(LivePage.HID_CH, hidNow).putStringSet(LivePage.HID_GR, new java.util.HashSet<>(groups)).apply();
+            if (!hidNow.equals(hidUrls) || !groups.equals(grWere))
+                Prefs.of(c).edit().putStringSet(LivePage.HID_CH, new java.util.HashSet<>(hidNow)).putStringSet(LivePage.HID_GR, new java.util.HashSet<>(groups)).apply();
             prefs.put("live_favs", Sync3.array(favs)).put("live_hidden", Sync3.array(hid)).put("live_hidden_groups", Sync3.array(groups));
             if (rs == null || !prefs.toString().equals(rs.toString())) up.put(row("prefs", prefs));
             bases.put("favs", Sync3.array(favs).toString());
             bases.put("hidden", Sync3.array(hid).toString());
             bases.put("groups", Sync3.array(groups).toString());
-            HomeFeeds.forget(HomeFeeds.LIVE);
+            if (!favs.equals(favWere) || !hid.equals(hidWere) || !groups.equals(grWere)) HomeFeeds.forget(HomeFeeds.LIVE);
 
             // Sports: feeds taken off, each competition's order, channels given to a sport or competition
             Object rsp = remote.get("sports");

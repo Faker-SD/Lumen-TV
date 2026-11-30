@@ -48,7 +48,14 @@ bool get isPhone {
 
 /// The player's turn button: sideways if it stands, upright if it's sideways (it never turns by itself,
 /// owner 2026-11-30).
+/// Players open now (a game, a channel, a film): the 2-minute sync waits till none is (it made the picture stall).
+int playersOpen = 0;
+
+/// Turned by hand with the button: kept so till the player closes (the next game opened sideways, then stood up).
+bool turnedByHand = false;
+
 Future<void> turnScreen(BuildContext context) {
+  turnedByHand = true;
   final sideways = MediaQuery.orientationOf(context) == Orientation.landscape;
   return SystemChrome.setPreferredOrientations(
       sideways ? [DeviceOrientation.portraitUp] : [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
@@ -60,10 +67,17 @@ void keepTurnThenFollow(BuildContext context) {
   final sideways = MediaQuery.orientationOf(context) == Orientation.landscape;
   SystemChrome.setPreferredOrientations(
       sideways ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight] : [DeviceOrientation.portraitUp]);
-  Future.delayed(const Duration(milliseconds: 1500), () => SystemChrome.setPreferredOrientations(DeviceOrientation.values));
+  Future.delayed(const Duration(milliseconds: 1500), () {
+    if (!turnedByHand) SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+  });
 }
 
-Future<void> uprightOutsidePlayer() => SystemChrome.setPreferredOrientations(isPhone ? [DeviceOrientation.portraitUp] : DeviceOrientation.values);
+Future<void> uprightOutsidePlayer() {
+  turnedByHand = false;
+  return _upright();
+}
+
+Future<void> _upright() => SystemChrome.setPreferredOrientations(isPhone ? [DeviceOrientation.portraitUp] : DeviceOrientation.values);
 
 class RoundIcon extends StatelessWidget {
   final IconData icon;

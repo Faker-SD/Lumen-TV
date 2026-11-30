@@ -616,7 +616,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         @Override
         public void run() {
             final Context app = getApplicationContext();
-            if (LumenSync.signedIn(app) && System.currentTimeMillis() - Prefs.device(app).getLong("lumen_synced", 0) > SYNC_EVERY - 5_000)
+            // not while the player is on top (a game, a channel): the work made the picture stall; it catches up after
+            if (resumed && LumenSync.signedIn(app) && System.currentTimeMillis() - Prefs.device(app).getLong("lumen_synced", 0) > SYNC_EVERY - 5_000)
                 new SafeThread(() -> LumenSync.sync(app), "sync").start();
             handler.postDelayed(this, SYNC_EVERY);
         }

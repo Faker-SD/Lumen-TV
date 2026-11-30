@@ -46,6 +46,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   @override
   void initState() {
     super.initState();
+    playersOpen++;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) keepTurnThenFollow(context);
@@ -124,6 +125,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
       s.cancel();
     }
     player.dispose();
+    playersOpen--;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     uprightOutsidePlayer();
     super.dispose();
