@@ -784,6 +784,9 @@ class _GamePageState extends State<GamePage> {
   VideoController? video;
   int feedAt = -1, versionAt = 0;
   bool hls = false, muted = true, open = true, failed = false;
+  /// The preview waiting for its picture (a channel tapped, started again).
+  bool waiting = false;
+  StreamSubscription? shows;
   StreamSubscription? err;
   MatchInfo? info;
   bool infoLoaded = false;
@@ -931,6 +934,11 @@ class _GamePageState extends State<GamePage> {
     video ??= VideoController(player!);
     err?.cancel();
     err = player!.stream.error.listen((_) => _failed());
+    shows?.cancel();
+    shows = player!.stream.buffering.listen((b) {
+      if (mounted && b != waiting) setState(() => waiting = b);
+    });
+    waiting = true;
     player!.setVolume(muted ? 0 : 100);
     player!.open(Media(Live.i.urlOf(c, hls: asHls), httpHeaders: const {'User-Agent': liveAgent}));
     setState(() {
@@ -1062,6 +1070,7 @@ class _GamePageState extends State<GamePage> {
     fresh?.cancel();
     Sports.i.removeListener(_scores);
     err?.cancel();
+    shows?.cancel();
     player?.setVolume(0);
     player?.dispose();
     super.dispose();
@@ -1101,6 +1110,16 @@ class _GamePageState extends State<GamePage> {
                   : Stack(children: [
                       Positioned.fill(child: GestureDetector(onTap: _full, child: Video(controller: video!, controls: NoVideoControls))),
                       if (failed) const Center(child: Text('None of these channels would play right now.', style: TextStyle(color: Ink2.soft))),
+                      if (waiting && !failed)
+                        IgnorePointer(
+                          child: Center(
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              const CircularProgressIndicator(color: Colors.white),
+                              const SizedBox(height: 10),
+                              Text('Loading ${feedAt >= 0 && feeds != null ? feeds![feedAt].name : ''}…', style: const TextStyle(shadows: [Shadow(blurRadius: 6)])),
+                            ]),
+                          ),
+                        ),
                       Positioned(
                         right: 10,
                         bottom: 10,

@@ -41,7 +41,7 @@ class _PlayerPageState extends State<PlayerPage> {
   late final Player player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024));
   late final VideoController video = VideoController(player);
   int at = 0;
-  bool shown = true, ready = false, locked = false, playing = false, phone = true, askingSubs = true;
+  bool shown = true, ready = false, locked = false, playing = false, phone = true, askingSubs = true, buffering = true;
   Timer? hide;
   Duration pos = Duration.zero, dur = Duration.zero, buffered = Duration.zero;
   BoxFit fit = BoxFit.contain;
@@ -71,8 +71,15 @@ class _PlayerPageState extends State<PlayerPage> {
     subs.add(player.stream.tracks.listen((_) {
       if (mounted) setState(() {});
     }));
+    // "Loading" till a picture shows (a channel opened, a resolution changed), and while it waits for more
     subs.add(player.stream.buffering.listen((b) {
-      if (!b && !ready && mounted) setState(() => ready = true);
+      if (mounted) setState(() => buffering = b);
+    }));
+    subs.add(player.stream.width.listen((w) {
+      if ((w ?? 0) > 0 && !ready && mounted) setState(() => ready = true);
+    }));
+    subs.add(player.stream.position.listen((p) {
+      if (!ready && p > const Duration(milliseconds: 600) && mounted) setState(() => ready = true);
     }));
     subs.add(player.stream.error.listen((e) => _next()));
     _open(widget.startMs);
@@ -110,6 +117,12 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   void _open(int startMs) {
+    if (mounted) {
+      setState(() {
+        ready = false;
+        buffering = true;
+      });
+    }
     final s = widget.sources[at];
     player.open(Media(s.url, httpHeaders: s.headers, start: Duration(milliseconds: startMs)));
   }
@@ -312,6 +325,15 @@ class _PlayerPageState extends State<PlayerPage> {
                 ])),
               ]),
             ),
+          // waiting for more of it, once it showed
+          if (ready && buffering)
+            const Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                CircularProgressIndicator(color: Colors.white),
+                SizedBox(height: 10),
+                Text('Loading…', style: TextStyle(shadows: [Shadow(blurRadius: 6)])),
+              ]),
+            ),
           if (shown && locked)
             Positioned(
               top: 0,
@@ -383,8 +405,8 @@ class _PlayerPageState extends State<PlayerPage> {
                             if (!widget.live) _btn(Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),
                             _btn(fit == BoxFit.contain ? Icons.fit_screen_rounded : fit == BoxFit.cover ? Icons.crop_free_rounded : Icons.aspect_ratio_rounded, 'Picture size',
                                 () => setState(() => fit = fit == BoxFit.contain ? BoxFit.cover : fit == BoxFit.cover ? BoxFit.fill : BoxFit.contain)),
-                            _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
-                            _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
+                            if (!widget.live) _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
+                            if (!widget.live) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
                             if (widget.sources.length > 1 && !widget.live) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
                             if (info != null && info!.episodes.isNotEmpty) _btn(Icons.video_library_rounded, 'Episodes', () => _show(_Panel.episodes)),
                             if (!widget.live)
