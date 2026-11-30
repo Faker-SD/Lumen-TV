@@ -71,13 +71,14 @@ class Preview {
 }
 
 class Episode {
-  final String id, title, thumbnail, overview;
+  final String id, title, thumbnail, overview, released;
   final int season, episode;
   Episode(Map<String, dynamic> o)
       : id = '${o['id'] ?? ''}',
         title = '${o['title'] ?? o['name'] ?? ''}',
         thumbnail = '${o['thumbnail'] ?? ''}',
         overview = '${o['overview'] ?? o['description'] ?? ''}',
+        released = '${o['released'] ?? o['firstAired'] ?? ''}',
         season = (o['season'] as num?)?.toInt() ?? 0,
         episode = (o['episode'] as num?)?.toInt() ?? (o['number'] as num?)?.toInt() ?? 0;
 }
@@ -124,11 +125,16 @@ class Source {
     return 0;
   }
 
-  /// Ready at once on a debrid service ("[RD+]", "[TB+]", "⚡ TorBox"), not one it would still have to fetch.
-  /// [service]: '' any, else 'rd', 'tb', 'ad', 'pm', 'dl'.
+  /// Says it's ready at once on a debrid service ("[TB ⚡]", "[RD+]", "Cached").
+  bool get markedReady => RegExp(r'\+\]|\+ |⚡|CACHED|INSTANT').hasMatch(text.toUpperCase()) && !RegExp(r'UNCACHED|NOT CACHED').hasMatch(text.toUpperCase());
+
+  /// Can be downloaded now: a web address that doesn't say it still has to be fetched ("[RD download]", "⏳"),
+  /// and, when [service] is set ('rd', 'tb'…), not one that names another service. Many add-ons give a
+  /// debrid link with no mark at all; those count (owner, 2026-11-30: none were found before).
   bool cachedOn(String service) {
+    if (!url.startsWith('http')) return false;
     final t = text.toUpperCase();
-    if (RegExp(r'DOWNLOAD|UNCACHED|⏳|NOT CACHED').hasMatch(t)) return false;
+    if (RegExp(r'DOWNLOAD|UNCACHED|⏳|NOT CACHED|⬇').hasMatch(t)) return false;
     const tags = {
       'rd': r'\bRD\b|REAL-?DEBRID',
       'tb': r'\bTB\b|TORBOX',
@@ -136,9 +142,9 @@ class Source {
       'pm': r'\bPM\b|PREMIUMIZE',
       'dl': r'\bDL\b|DEBRID-?LINK',
     };
-    final which = service.isEmpty ? tags.values.join('|') : tags[service] ?? tags.values.join('|');
-    if (!RegExp(which).hasMatch(t)) return false;
-    return RegExp(r'\+\]|\+ |⚡|CACHED|INSTANT').hasMatch(t);
+    final named = {for (final e in tags.entries) if (RegExp(e.value).hasMatch(t)) e.key};
+    if (service.isNotEmpty && named.isNotEmpty && !named.contains(service)) return false;
+    return true;
   }
 
   String get qualityLabel => quality == 2160 ? '4K' : quality == 0 ? '' : '${quality}p';
@@ -216,6 +222,21 @@ Future<Meta?> meta(List<Addon> addons, String type, String id) async {
 }
 
 /// Every add-on's sources for a film or an episode ({@code id}: the episode's), each asked at once.
+/// A subtitle file an add-on offers (OpenSubtitles and the like).
+class SubFile {
+  final String addon, url, lang;
+  SubFile(this.addon, this.url, this.lang);
+}
+
+/// Every subtitles add-on's files for this film or episode, asked at once.
+Future<List<SubFile>> subtitlesFor(List<Addon> addons, String type, String id) async {
+  final asks = addons.where((a) => a.serves('subtitles', type)).map((a) async {
+    final j = await _get('${a.base}/subtitles/$type/${Uri.encodeComponent(id)}.json');
+    return ((j?['subtitles'] ?? []) as List).whereType<Map>().map((x) => SubFile(a.name, '${x['url'] ?? ''}', '${x['lang'] ?? ''}')).where((x) => x.url.startsWith('http')).toList();
+  });
+  return (await Future.wait(asks)).expand((l) => l).toList();
+}
+
 Future<List<Source>> sources(List<Addon> addons, String type, String id) async {
   final asks = addons.where((a) => a.serves('stream', type)).map((a) async {
     final j = await _get('${a.base}/stream/$type/${Uri.encodeComponent(id)}.json');

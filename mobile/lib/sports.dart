@@ -1214,10 +1214,9 @@ class _FullScreenState extends State<_FullScreen> {
   @override
   void dispose() {
     hide?.cancel();
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    // after the turn back, the phone may turn freely again
-    Future.delayed(const Duration(milliseconds: 800), () => SystemChrome.setPreferredOrientations(DeviceOrientation.values));
+    // upright again on a phone, and kept so; an iPad turns as it's held
+    uprightOutsidePlayer();
     super.dispose();
   }
 

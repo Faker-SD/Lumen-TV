@@ -1,0 +1,405 @@
+import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart';
+
+import 'addons.dart';
+import 'ui.dart';
+
+/// The panels over the film: Subtitles (by language, then each file, then delay and size), Audio,
+/// Sources (by add-on) and Episodes (by season). Each fills its side of the screen, the film dim behind.
+
+const _blue = Color(0xFF2F7BF6);
+const _panel = Color(0xF0151821);
+
+const _langs = {
+  'en': 'English', 'eng': 'English', 'es': 'Spanish', 'spa': 'Spanish', 'es-419': 'Spanish (Latin America)', 'spl': 'Spanish (Latin America)', 'ea': 'Spanish (Latin America)',
+  'pt': 'Portuguese', 'por': 'Portuguese', 'pob': 'Portuguese (Brazil)', 'pt-br': 'Portuguese (Brazil)', 'pb': 'Portuguese (Brazil)',
+  'fr': 'French', 'fre': 'French', 'fra': 'French', 'de': 'German', 'ger': 'German', 'deu': 'German', 'it': 'Italian', 'ita': 'Italian',
+  'ja': 'Japanese', 'jpn': 'Japanese', 'ko': 'Korean', 'kor': 'Korean', 'zh': 'Chinese', 'chi': 'Chinese', 'zho': 'Chinese', 'ze': 'Chinese',
+  'ar': 'Arabic', 'ara': 'Arabic', 'ru': 'Russian', 'rus': 'Russian', 'nl': 'Dutch', 'dut': 'Dutch', 'nld': 'Dutch', 'pl': 'Polish', 'pol': 'Polish',
+  'tr': 'Turkish', 'tur': 'Turkish', 'el': 'Greek', 'gre': 'Greek', 'ell': 'Greek', 'bn': 'Bengali', 'ben': 'Bengali', 'hi': 'Hindi', 'hin': 'Hindi',
+  'sv': 'Swedish', 'swe': 'Swedish', 'no': 'Norwegian', 'nor': 'Norwegian', 'nb': 'Norwegian', 'da': 'Danish', 'dan': 'Danish', 'fi': 'Finnish', 'fin': 'Finnish',
+  'he': 'Hebrew', 'heb': 'Hebrew', 'id': 'Indonesian', 'ind': 'Indonesian', 'ms': 'Malay', 'may': 'Malay', 'msa': 'Malay', 'th': 'Thai', 'tha': 'Thai',
+  'vi': 'Vietnamese', 'vie': 'Vietnamese', 'ro': 'Romanian', 'rum': 'Romanian', 'ron': 'Romanian', 'hu': 'Hungarian', 'hun': 'Hungarian',
+  'cs': 'Czech', 'cze': 'Czech', 'ces': 'Czech', 'uk': 'Ukrainian', 'ukr': 'Ukrainian', 'hr': 'Croatian', 'hrv': 'Croatian', 'sr': 'Serbian', 'srp': 'Serbian',
+  'bg': 'Bulgarian', 'bul': 'Bulgarian', 'sk': 'Slovak', 'slo': 'Slovak', 'slk': 'Slovak', 'sl': 'Slovenian', 'slv': 'Slovenian', 'fa': 'Persian', 'per': 'Persian', 'fas': 'Persian',
+  'ta': 'Tamil', 'tam': 'Tamil', 'te': 'Telugu', 'tel': 'Telugu', 'ml': 'Malayalam', 'mal': 'Malayalam', 'ca': 'Catalan', 'cat': 'Catalan', 'eu': 'Basque', 'baq': 'Basque',
+};
+
+/// "spa" → "Spanish"; a name already ("Spanish") as it is; nothing → "Unknown".
+String langName(String? code) {
+  final c = (code ?? '').trim();
+  if (c.isEmpty || c == 'und') return 'Unknown';
+  final n = _langs[c.toLowerCase()];
+  if (n != null) return n;
+  return c.length <= 3 ? c.toUpperCase() : '${c[0].toUpperCase()}${c.substring(1)}';
+}
+
+/// One subtitle to choose: in the file, or from an add-on.
+class SubPick {
+  final String lang, label, from;
+  final SubtitleTrack track;
+  SubPick(this.lang, this.label, this.from, this.track);
+}
+
+/// A panel's frame: its title, Close, and what's in it; across the screen or on the right.
+Widget panelFrame({required String title, required VoidCallback close, required Widget child, bool right = false, String? sub}) {
+  final body = Container(
+    color: right ? _panel : const Color(0xE0101218),
+    padding: const EdgeInsets.fromLTRB(28, 18, 24, 0),
+    child: SafeArea(
+      bottom: false,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
+          TextButton(
+            style: TextButton.styleFrom(backgroundColor: Colors.white10, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10)),
+            onPressed: close,
+            child: const Text('Close', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          ),
+        ]),
+        if (sub != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(sub, style: const TextStyle(color: Ink2.soft))),
+        const SizedBox(height: 12),
+        Expanded(child: child),
+      ]),
+    ),
+  );
+  if (!right) return Positioned.fill(child: body);
+  return Positioned.fill(
+    child: Row(children: [
+      Expanded(flex: 9, child: GestureDetector(onTap: close, child: Container(color: Colors.black45))),
+      Expanded(flex: 11, child: ClipRRect(borderRadius: const BorderRadius.horizontal(left: Radius.circular(24)), child: body)),
+    ]),
+  );
+}
+
+Widget _choice(String text, {String? sub, String? tag, bool on = false, int? count, required VoidCallback tap}) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: on ? _blue : Colors.white.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: tap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (tag != null && tag.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: on ? 0.2 : 0.08), borderRadius: BorderRadius.circular(20)),
+                      child: Text(tag, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    ),
+                  Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  if (sub != null && sub.isNotEmpty) Text(sub, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white70 : Ink2.soft, fontSize: 13)),
+                ]),
+              ),
+              if (count != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(color: on ? Colors.white24 : _blue, borderRadius: BorderRadius.circular(20)),
+                  child: Text('$count', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                ),
+              if (on && count == null) const Icon(Icons.check_rounded),
+            ]),
+          ),
+        ),
+      ),
+    );
+
+Widget _head(String s) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w700)));
+
+/// Subtitles: the languages, that language's subtitles, and how they show (delay, size).
+class SubtitlesPanel extends StatefulWidget {
+  final List<SubPick> picks;
+  final String currentId;
+  final double delay;
+  final int size;
+  final bool searching;
+  final void Function(SubPick? p) choose;
+  final void Function(double d) setDelay;
+  final void Function(int s) setSize;
+  final VoidCallback close;
+  const SubtitlesPanel(
+      {super.key,
+      required this.picks,
+      required this.currentId,
+      required this.delay,
+      required this.size,
+      required this.searching,
+      required this.choose,
+      required this.setDelay,
+      required this.setSize,
+      required this.close});
+  @override
+  State<SubtitlesPanel> createState() => _SubtitlesPanelState();
+}
+
+class _SubtitlesPanelState extends State<SubtitlesPanel> {
+  String? lang;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = widget.picks.where((p) => p.track.id == widget.currentId).firstOrNull;
+    lang = now?.lang;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final byLang = <String, List<SubPick>>{};
+    for (final p in widget.picks) {
+      (byLang[p.lang] ??= []).add(p);
+    }
+    final langs = byLang.keys.toList()..sort();
+    final shown = lang == null ? const <SubPick>[] : byLang[lang] ?? const <SubPick>[];
+    return panelFrame(
+      title: 'Subtitles',
+      close: widget.close,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          width: 230,
+          child: ListView(children: [
+            _head('Languages'),
+            _choice('None', on: widget.currentId == 'no' || widget.currentId.isEmpty, tap: () {
+              widget.choose(null);
+              setState(() => lang = null);
+            }),
+            for (final l in langs) _choice(l, count: byLang[l]!.length, on: l == lang, tap: () => setState(() => lang = l)),
+            if (widget.searching) const Padding(padding: EdgeInsets.all(8), child: Text('Asking your add-ons…', style: TextStyle(color: Ink2.faint))),
+          ]),
+        ),
+        const SizedBox(width: 18),
+        Expanded(
+          child: ListView(children: [
+            _head('Subtitles'),
+            if (lang == null) const Text('Choose a language.', style: TextStyle(color: Ink2.faint)),
+            for (final p in shown) _choice(p.label, tag: p.from, on: p.track.id == widget.currentId, tap: () => widget.choose(p)),
+          ]),
+        ),
+        const SizedBox(width: 18),
+        SizedBox(
+          width: 230,
+          child: ListView(children: [
+            _head('Style'),
+            const Text('Subtitle delay', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Row(children: [
+              _square(Icons.remove_rounded, () => widget.setDelay(widget.delay - 0.25)),
+              Expanded(child: Center(child: Text('${widget.delay >= 0 ? '+' : ''}${widget.delay.toStringAsFixed(2)}s', style: const TextStyle(fontSize: 16)))),
+              _square(Icons.add_rounded, () => widget.setDelay(widget.delay + 0.25)),
+            ]),
+            const SizedBox(height: 6),
+            const Text('Minus shows them sooner, plus later.', style: TextStyle(color: Ink2.faint, fontSize: 12)),
+            TextButton(onPressed: () => widget.setDelay(0), child: const Text('Reset', style: TextStyle(color: Colors.white))),
+            const SizedBox(height: 14),
+            const Text('Size', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, children: [
+              for (final e in const ['Small', 'Medium', 'Large'].asMap().entries)
+                ChoiceChip(label: Text(e.value), selected: widget.size == e.key, onSelected: (_) => widget.setSize(e.key)),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _square(IconData i, VoidCallback tap) => Material(
+        color: Colors.white10,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(borderRadius: BorderRadius.circular(14), onTap: tap, child: SizedBox(width: 48, height: 44, child: Icon(i))),
+      );
+}
+
+/// The film's sound tracks: each with its language.
+Widget audioPanel(List<AudioTrack> tracks, String currentId, void Function(AudioTrack) choose, VoidCallback close) => panelFrame(
+      title: 'Audio',
+      close: close,
+      child: ListView(children: [
+        if (tracks.isEmpty) const Text('This film has one sound track.', style: TextStyle(color: Ink2.faint)),
+        for (var k = 0; k < tracks.length; k++)
+          _choice((tracks[k].title ?? '').isNotEmpty ? tracks[k].title! : '${langName(tracks[k].language)} · track ${k + 1}',
+              sub: langName(tracks[k].language), on: tracks[k].id == currentId, tap: () => choose(tracks[k])),
+      ]),
+    );
+
+/// Every source, by add-on: the one playing marked; another plays from the same place.
+class SourcesPanel extends StatefulWidget {
+  final List<Source> sources;
+  final int at;
+  final String sub;
+  final void Function(int) choose;
+  final VoidCallback close;
+  const SourcesPanel({super.key, required this.sources, required this.at, required this.sub, required this.choose, required this.close});
+  @override
+  State<SourcesPanel> createState() => _SourcesPanelState();
+}
+
+class _SourcesPanelState extends State<SourcesPanel> {
+  String addon = '';
+  @override
+  Widget build(BuildContext context) {
+    final addons = <String>[];
+    for (final s in widget.sources) {
+      if (!addons.contains(s.addon)) addons.add(s.addon);
+    }
+    final idx = [for (var k = 0; k < widget.sources.length; k++) if (addon.isEmpty || widget.sources[k].addon == addon) k];
+    return panelFrame(
+      title: 'Sources',
+      sub: widget.sub,
+      right: true,
+      close: widget.close,
+      child: Column(children: [
+        SizedBox(
+          height: 44,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final a in ['', ...addons])
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(label: Text(a.isEmpty ? 'All' : a), selected: addon == a, onSelected: (_) => setState(() => addon = a)),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+            for (final k in idx)
+              _choice(
+                widget.sources[k].name.replaceAll('\n', ' ').trim().isEmpty ? widget.sources[k].addon : widget.sources[k].name.replaceAll('\n', ' '),
+                tag: widget.sources[k].addon,
+                sub: [widget.sources[k].title.replaceAll('\n', ' '), [widget.sources[k].qualityLabel, widget.sources[k].size].where((x) => x.isNotEmpty).join(' · ')]
+                    .where((x) => x.isNotEmpty)
+                    .join('\n'),
+                on: k == widget.at,
+                tap: () => widget.choose(k),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+String _date(String iso) {
+  final d = DateTime.tryParse(iso);
+  if (d == null) return '';
+  const m = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return '${m[d.month - 1]} ${d.day}, ${d.year}';
+}
+
+/// The series' episodes by season, the one playing marked; another starts at once.
+class EpisodesPanel extends StatefulWidget {
+  final Meta meta;
+  final String videoId;
+  final void Function(Episode) choose;
+  final VoidCallback close;
+  const EpisodesPanel({super.key, required this.meta, required this.videoId, required this.choose, required this.close});
+  @override
+  State<EpisodesPanel> createState() => _EpisodesPanelState();
+}
+
+class _EpisodesPanelState extends State<EpisodesPanel> {
+  int season = 1;
+  final sc = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    final now = widget.meta.episodes.where((e) => e.id == widget.videoId).firstOrNull;
+    season = now?.season ?? (widget.meta.seasons.isEmpty ? 1 : widget.meta.seasons.first);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final eps = widget.meta.episodes.where((e) => e.season == season).toList()..sort((a, b) => a.episode - b.episode);
+    return panelFrame(
+      title: 'Episodes',
+      right: true,
+      close: widget.close,
+      child: Column(children: [
+        SizedBox(
+          height: 44,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final s in widget.meta.seasons)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(label: Text(s == 0 ? 'Specials' : 'Season $s'), selected: season == s, onSelected: (_) => setState(() => season = s)),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: ListView.builder(
+            controller: sc,
+            padding: const EdgeInsets.only(bottom: 24),
+            itemCount: eps.length,
+            itemBuilder: (context, k) {
+              final e = eps[k];
+              final on = e.id == widget.videoId;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Material(
+                  color: Colors.white.withValues(alpha: 0.04),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: on ? const BorderSide(color: _blue, width: 2) : BorderSide.none),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: on ? widget.close : () => widget.choose(e),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: SizedBox(
+                            width: 150,
+                            height: 84,
+                            child: Stack(fit: StackFit.expand, children: [
+                              if (e.thumbnail.isNotEmpty)
+                                Image.network(e.thumbnail, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))
+                              else
+                                Container(color: Ink2.card),
+                              Positioned(
+                                left: 6,
+                                bottom: 6,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(8)),
+                                  child: Text('S${e.season} E${e.episode}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                ),
+                              ),
+                            ]),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(e.title.isEmpty ? 'Episode ${e.episode}' : e.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                            if (_date(e.released).isNotEmpty) Text(_date(e.released), style: const TextStyle(color: Ink2.faint, fontSize: 12)),
+                            const SizedBox(height: 4),
+                            Text(e.overview, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 12)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Speed: a few steps.
+Widget speedPanel(double rate, void Function(double) choose, VoidCallback close) => panelFrame(
+      title: 'Speed',
+      close: close,
+      child: Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final r in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+          ChoiceChip(label: Text(r == 1.0 ? 'Normal' : '${r}x'), selected: (rate - r).abs() < 0.01, onSelected: (_) => choose(r)),
+      ]),
+    );

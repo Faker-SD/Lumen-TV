@@ -30,6 +30,8 @@ Future<void> main() async {
   await ChannelPrefs.i.load();
   await Guides.i.load();
   Live.i.follow();
+  // a phone stands upright outside the player
+  await uprightOutsidePlayer();
   runApp(const LumenApp());
 }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// The app's colours, as the TV's.
 class Ink2 {
@@ -27,6 +28,14 @@ class Pic extends StatelessWidget {
     );
   }
 }
+
+/// A phone (not an iPad): the app stands upright outside the player.
+bool get isPhone {
+  final v = WidgetsBinding.instance.platformDispatcher.views.first;
+  return (v.physicalSize / v.devicePixelRatio).shortestSide < 600;
+}
+
+Future<void> uprightOutsidePlayer() => SystemChrome.setPreferredOrientations(isPhone ? [DeviceOrientation.portraitUp] : DeviceOrientation.values);
 
 class RoundIcon extends StatelessWidget {
   final IconData icon;

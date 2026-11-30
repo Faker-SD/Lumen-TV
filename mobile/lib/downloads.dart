@@ -18,8 +18,24 @@ class Dl {
   final TaskStatus status;
   final double progress;
   final int size;
+  final TaskException? exception;
   final Map<String, dynamic> m;
-  Dl(this.task, this.status, this.progress, this.size) : m = _meta(task);
+  Dl(this.task, this.status, this.progress, this.size, [this.exception]) : m = _meta(task);
+
+  /// Why it didn't finish, in plain words (never the error's own text: it can quote the link).
+  String get why {
+    final e = exception;
+    if (e is TaskHttpException) {
+      final c = e.httpResponseCode;
+      if (c == 401 || c == 403) return 'The link was refused (it may have run out). Try again for a new one.';
+      if (c == 404 || c == 410) return 'The link is gone. Try again for a new one.';
+      return 'The server answered with an error ($c). Try again.';
+    }
+    if (e is TaskConnectionException) return 'The connection dropped. Try again.';
+    if (e is TaskFileSystemException) return 'The phone has no room for it.';
+    if (status == TaskStatus.canceled) return 'Stopped.';
+    return 'It didn\'t finish. Try again.';
+  }
 
   static Map<String, dynamic> _meta(Task t) {
     try {
@@ -78,27 +94,46 @@ class Downloads extends ChangeNotifier {
 
   Future<void> refresh() async {
     final recs = await FileDownloader().database.allRecords();
-    all = recs.map((r) => Dl(r.task, r.status, r.progress, r.expectedFileSize)).toList();
+    all = recs.map((r) => Dl(r.task, r.status, r.progress, r.expectedFileSize, r.exception)).toList();
     notifyListeners();
   }
 
+  /// The download of this, coming or done (one that failed doesn't count: it can be asked again).
   Dl? of(String metaId, String videoId) {
     for (final d in all) {
-      if (d.metaId == metaId && d.videoId == videoId) return d;
+      if (d.metaId == metaId && d.videoId == videoId && (d.done || d.coming)) return d;
     }
     return null;
+  }
+
+  /// Those that didn't finish, to try again or take off.
+  List<Dl> get failed => all.where((d) => !d.done && !d.coming).toList();
+
+  Future<String?> retry(Dl d) async {
+    await delete(d);
+    return get(title: Preview({'id': d.metaId, 'type': d.type, 'name': d.name, 'poster': d.poster, 'background': d.backdrop}), videoId: d.videoId,
+        ep: d.series ? Episode({'id': d.videoId, 'season': d.season, 'episode': d.episode, 'title': d.epTitle, 'thumbnail': d.thumb}) : null);
   }
 
   /// A film or an episode downloaded from its sources: a 1080p one first (light, sharp), else the first.
   Future<String?> get({required Preview title, required String videoId, Episode? ep}) async {
     if (of(title.id, videoId) != null) return 'It\'s in Downloads already.';
     // only what's ready on your debrid service (Settings → Movies → Downloads from): no torrent to wait for
-    final svc = AppPrefs.i.debrid;
-    final list = (await sources(Store.i.addons, title.type, videoId)).where((x) => x.cachedOn(svc == 'any' ? '' : svc)).toList();
-    if (list.isEmpty) {
-      return 'Nothing ready on ${debridNames[svc] ?? 'your debrid service'} for this. Your sources add-on needs your debrid account set in it.';
+    // the old try that didn't finish, out of the way
+    for (final d in failed.where((d) => d.metaId == title.id && d.videoId == videoId).toList()) {
+      await delete(d);
     }
-    final s = list.firstWhere((x) => x.quality == 1080, orElse: () => list.firstWhere((x) => x.quality > 0 && x.quality < 2160, orElse: () => list.first));
+    final svc = AppPrefs.i.debrid;
+    final every = await sources(Store.i.addons, title.type, videoId);
+    if (every.isEmpty) return 'Your add-ons found no sources for this.';
+    final list = every.where((x) => x.cachedOn(svc == 'any' ? '' : svc)).toList();
+    if (list.isEmpty) {
+      return 'None of the ${every.length} sources is ready on ${debridNames[svc] ?? 'your debrid service'} now: they would still have to be fetched.';
+    }
+    // those marked ready first, then 1080p (light, sharp), then any under 4K
+    final marked = list.where((x) => x.markedReady).toList();
+    final pool = marked.isNotEmpty ? marked : list;
+    final s = pool.firstWhere((x) => x.quality == 1080, orElse: () => pool.firstWhere((x) => x.quality > 0 && x.quality < 2160, orElse: () => pool.first));
     final ext = RegExp(r'\.(mkv|mp4|avi|webm|m4v)$', caseSensitive: false).firstMatch(Uri.parse(s.url).path)?.group(0) ?? '.mkv';
     final base = '${title.name}${ep == null ? '' : ' S${ep.season}E${ep.episode}'}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
     final task = DownloadTask(
@@ -182,6 +217,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
         final all = Downloads.i.all.where((d) => filter == 'all' || (filter == 'series') == d.series).toList();
         final coming = all.where((d) => d.coming).toList();
         final done = all.where((d) => d.done).toList();
+        final failed = all.where((d) => !d.done && !d.coming).toList();
         // the downloaded ones by title
         final byTitle = <String, List<Dl>>{};
         for (final d in done) {
@@ -209,6 +245,29 @@ class _DownloadsPageState extends State<DownloadsPage> {
                   Text('Downloading · ${coming.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   const Divider(color: Colors.white12),
                   for (final d in coming) _ComingRow(d),
+                ],
+                if (failed.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  Text('Didn\'t finish · ${failed.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  const Divider(color: Colors.white12),
+                  for (final d in failed)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.error_outline_rounded, color: Colors.orangeAccent),
+                      title: Text(d.line, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(d.why, style: const TextStyle(color: Ink2.faint)),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                          tooltip: 'Try again',
+                          icon: const Icon(Icons.refresh_rounded),
+                          onPressed: () async {
+                            final err = await Downloads.i.retry(d);
+                            if (err != null && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+                          },
+                        ),
+                        IconButton(tooltip: 'Take off', icon: const Icon(Icons.close_rounded), onPressed: () => Downloads.i.delete(d)),
+                      ]),
+                    ),
                 ],
                 if (byTitle.isNotEmpty) ...[
                   const SizedBox(height: 22),
