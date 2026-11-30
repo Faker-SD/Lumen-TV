@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'addons.dart';
 import 'downloads.dart';
+import 'play_prefs.dart';
 import 'player.dart';
 import 'prefs.dart';
 import 'ratings.dart';
@@ -27,6 +28,36 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No source plays this. Add a sources add-on in Settings.')));
     return;
   }
+  // as set in Settings → Movies → Player: the best, as last time, or the list
+  final mode = PlayPrefs.i.streamMode;
+  if (mode == 'last') {
+    final last = await PlayPrefs.lastAddon(title.id);
+    if (last.isNotEmpty) list.sort((a, b) => (a.addon == last ? 0 : 1) - (b.addon == last ? 0 : 1));
+  }
+  if (mode == 'ask' && list.length > 1 && context.mounted) {
+    final k = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: const Color(0xF2161A24),
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(c).height * 0.7,
+          child: ListView(children: [
+            const Padding(padding: EdgeInsets.all(16), child: Text('Sources', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+            for (var i = 0; i < list.length; i++)
+              ListTile(
+                title: Text([list[i].qualityLabel, list[i].size].where((x) => x.isNotEmpty).join(' · ')),
+                subtitle: Text('${list[i].addon} · ${list[i].title.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                onTap: () => Navigator.pop(c, i),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (k == null || !context.mounted) return;
+    list.insert(0, list.removeAt(k));
+  }
+  if (!context.mounted) return;
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerPage(title: title, videoId: videoId, what: what, sources: list, startMs: startMs, ep: ep)));
 }
 

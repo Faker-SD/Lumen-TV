@@ -12,6 +12,7 @@ import 'live_more.dart';
 import 'livetv.dart';
 import 'sports.dart';
 import 'store.dart';
+import 'play_prefs.dart';
 import 'sub_look.dart';
 import 'ui.dart';
 import 'update.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
   Live.i.follow();
   // a phone stands upright outside the player
   await SubLook.i.load();
+  await PlayPrefs.i.load();
   await uprightOutsidePlayer();
   runApp(const LumenApp());
 }

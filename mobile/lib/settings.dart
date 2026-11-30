@@ -13,6 +13,7 @@ import 'live_more.dart';
 import 'livetv.dart';
 import 'prefs.dart';
 import 'ratings.dart';
+import 'play_prefs.dart';
 import 'sports.dart';
 import 'subs_settings.dart';
 import 'store.dart';
@@ -295,6 +296,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _head('Playback'),
               _Card([
                 _Switch('Next episode by itself', 'When an episode ends, the next one starts', p.autoNext, (v) => p.set('auto_next', v)),
+                _Nav(Icons.smart_display_rounded, 'Player', 'Stream selection, up next, skip, logo, buttons', () => _go(const PlayerSettingsPage())),
                 _Nav(Icons.multitrack_audio_rounded, 'Audio', p.audioLang.isEmpty ? 'Languages, night mode' : '${p.audioLang}${p.audioLang2.isEmpty ? '' : ', then ${p.audioLang2}'}',
                     () => _go(const AudioSettingsPage())),
                 _Nav(Icons.closed_caption_rounded, 'Subtitles', p.subLang.isEmpty ? 'Language, forced ones, font, size, colour, outline…' : '${p.subLang} · their look',

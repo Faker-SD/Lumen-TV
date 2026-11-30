@@ -1,0 +1,128 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'ui.dart';
+
+/// The film player's own settings (Settings → Movies → Player), as Nuvio offers them: how a source is chosen,
+/// the next-episode card, the skip buttons and their step, the title's logo, the loading picture, and which
+/// buttons the bar shows.
+class PlayPrefs extends ChangeNotifier {
+  PlayPrefs._();
+  static final PlayPrefs i = PlayPrefs._();
+
+  /// 'auto' the best first, 'last' the add-on used last time first, 'ask' the list each time.
+  String streamMode = 'auto';
+  /// Seconds before the end the next-episode card shows (0: not shown).
+  int nextPrompt = 30;
+  int seekStep = 10;
+  bool showSkips = true, showLogo = true, loadingCover = true;
+  /// Buttons taken off the bar.
+  Set<String> hidden = {};
+
+  static const buttons = {
+    'speed': 'Speed',
+    'fit': 'Picture size',
+    'subs': 'Subtitles',
+    'audio': 'Audio',
+    'sources': 'Sources',
+    'episodes': 'Episodes',
+    'download': 'Download',
+  };
+
+  Future<void> load() async {
+    final p = await SharedPreferences.getInstance();
+    streamMode = p.getString('pp_stream') ?? 'auto';
+    nextPrompt = p.getInt('pp_next') ?? 30;
+    seekStep = p.getInt('pp_seek') ?? 10;
+    showSkips = p.getBool('pp_skips') ?? true;
+    showLogo = p.getBool('pp_logo') ?? true;
+    loadingCover = p.getBool('pp_cover') ?? true;
+    hidden = (p.getStringList('pp_hidden') ?? []).toSet();
+    notifyListeners();
+  }
+
+  Future<void> put(String key, Object v) async {
+    final p = await SharedPreferences.getInstance();
+    if (v is bool) await p.setBool(key, v);
+    if (v is int) await p.setInt(key, v);
+    if (v is String) await p.setString(key, v);
+    if (v is Set<String>) await p.setStringList(key, v.toList());
+    await load();
+  }
+
+  bool shows(String b) => !hidden.contains(b);
+
+  /// The add-on that played this title last (and any title, after).
+  static Future<String> lastAddon(String metaId) async {
+    final p = await SharedPreferences.getInstance();
+    return p.getString('last_src:$metaId') ?? p.getString('last_src') ?? '';
+  }
+
+  static Future<void> played(String metaId, String addon) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('last_src:$metaId', addon);
+    await p.setString('last_src', addon);
+  }
+
+  IconData get back => switch (seekStep) { 5 => Icons.replay_5_rounded, 10 => Icons.replay_10_rounded, 30 => Icons.replay_30_rounded, _ => Icons.replay_rounded };
+  IconData get ahead => switch (seekStep) { 5 => Icons.forward_5_rounded, 10 => Icons.forward_10_rounded, 30 => Icons.forward_30_rounded, _ => Icons.forward_rounded };
+}
+
+const _gold = Color(0xFFE6B450);
+
+/// Settings → Movies → Player.
+class PlayerSettingsPage extends StatelessWidget {
+  const PlayerSettingsPage({super.key});
+
+  Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)));
+  Widget _card(List<Widget> rows) => Container(decoration: BoxDecoration(color: const Color(0xFF17191F), borderRadius: BorderRadius.circular(18)), child: Column(children: rows));
+  Widget _sw(String t, String sub, bool on, void Function(bool) f) => SwitchListTile(title: Text(t), subtitle: Text(sub, style: const TextStyle(color: Ink2.faint)), value: on, activeColor: _gold, onChanged: f);
+  Widget _chips<T>(String t, String sub, List<T> vals, T now, String Function(T) label, void Function(T) pick) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t, style: const TextStyle(fontSize: 16)),
+          Text(sub, style: const TextStyle(color: Ink2.faint, fontSize: 13)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 6, children: [for (final v in vals) ChoiceChip(label: Text(label(v)), selected: v == now, onSelected: (_) => pick(v))]),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: PlayPrefs.i,
+        builder: (context, _) {
+          final s = PlayPrefs.i;
+          return Scaffold(
+            backgroundColor: Ink2.bg,
+            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Player')),
+            body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 60), children: [
+              _head('Stream selection'),
+              _card([
+                _chips<String>('Which source plays', 'The best one, the add-on you used last time, or the list each time', const ['auto', 'last', 'ask'], s.streamMode,
+                    (v) => const {'auto': 'The best', 'last': 'As last time', 'ask': 'Ask me'}[v]!, (v) => s.put('pp_stream', v)),
+              ]),
+              _head('Up next'),
+              _card([
+                _chips<int>('Next episode card', 'Shown this long before an episode ends, with Play now', const [0, 10, 20, 30, 60], s.nextPrompt, (v) => v == 0 ? 'Off' : '${v}s',
+                    (v) => s.put('pp_next', v)),
+              ]),
+              _head('Skip'),
+              _card([
+                _sw('Skip buttons', 'Back and on in the bar; a double tap on either side works either way', s.showSkips, (v) => s.put('pp_skips', v)),
+                _chips<int>('Skip step', 'How far a skip goes', const [5, 10, 15, 30], s.seekStep, (v) => '${v}s', (v) => s.put('pp_seek', v)),
+              ]),
+              _head('Player interface'),
+              _card([
+                _sw('Show the title\'s logo', 'Its picture-name in place of the written one, when the add-on has it', s.showLogo, (v) => s.put('pp_logo', v)),
+                _sw('Loading picture', 'The title\'s picture till the film comes', s.loadingCover, (v) => s.put('pp_cover', v)),
+              ]),
+              _head('Player buttons'),
+              _card([
+                for (final e in PlayPrefs.buttons.entries)
+                  _sw(e.value, 'In the bar', s.shows(e.key), (v) => s.put('pp_hidden', v ? (Set.of(s.hidden)..remove(e.key)) : (Set.of(s.hidden)..add(e.key)))),
+              ]),
+            ]),
+          );
+        },
+      );
+}

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
 import 'downloads.dart';
+import 'play_prefs.dart';
 import 'player_panels.dart';
 import 'prefs.dart';
 import 'store.dart';
@@ -87,7 +88,10 @@ class _PlayerPageState extends State<PlayerPage> {
       if (mounted) setState(() => buffering = b);
     }));
     subs.add(player.stream.width.listen((w) {
-      if ((w ?? 0) > 0 && !ready && mounted) setState(() => ready = true);
+      if ((w ?? 0) > 0 && !ready && mounted) {
+        setState(() => ready = true);
+        if (!widget.live) PlayPrefs.played(widget.title.id, widget.sources[at].addon);
+      }
     }));
     subs.add(player.stream.position.listen((p) {
       if (!ready && p > const Duration(milliseconds: 600) && mounted) setState(() => ready = true);
@@ -272,6 +276,8 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// Night mode: loud and quiet evened out (mpv's compressor and level).
   bool night = false;
+  /// The next-episode card closed by hand.
+  bool nextShut = false;
   Future<void> _night() async {
     night = !night;
     final p = player.platform;
@@ -371,7 +377,7 @@ class _PlayerPageState extends State<PlayerPage> {
           if (!ready)
             Positioned.fill(
               child: Stack(fit: StackFit.expand, children: [
-                if (cover.isNotEmpty) Image.network(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+                if (cover.isNotEmpty && PlayPrefs.i.loadingCover) Image.network(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
                 Container(color: Colors.black54),
                 Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -380,6 +386,34 @@ class _PlayerPageState extends State<PlayerPage> {
                   Text('Loading ${[s.qualityLabel, s.addon].where((x) => x.isNotEmpty).join(' · ')}'),
                 ])),
               ]),
+            ),
+          // the next episode, a little before the end (Settings → Movies → Player → Up next)
+          if (!widget.live && next != null && PlayPrefs.i.nextPrompt > 0 && dur.inSeconds > 60 && (dur - pos).inSeconds <= PlayPrefs.i.nextPrompt && !nextShut)
+            Positioned(
+              right: 24,
+              bottom: 120,
+              child: SafeArea(
+                child: Material(
+                  color: const Color(0xE6181A20),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        Text('Up next · in ${(dur - pos).inSeconds}s', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                        Text('S${next.season} E${next.episode}${next.title.isEmpty ? '' : ' · ${next.title}'}', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      ]),
+                      const SizedBox(width: 12),
+                      FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: Ink2.accent, foregroundColor: Colors.black),
+                        onPressed: () => _play(next),
+                        child: const Text('Play now'),
+                      ),
+                      IconButton(onPressed: () => setState(() => nextShut = true), icon: const Icon(Icons.close_rounded, size: 18)),
+                    ]),
+                  ),
+                ),
+              ),
             ),
           // waiting for more of it, once it showed
           if (ready && buffering)
@@ -434,7 +468,11 @@ class _PlayerPageState extends State<PlayerPage> {
                     Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                          if (PlayPrefs.i.showLogo && t.logo.startsWith('http'))
+                            Image.network(t.logo, height: 56, fit: BoxFit.contain, alignment: Alignment.centerLeft,
+                                errorBuilder: (_, __, ___) => Text(t.name, maxLines: 1, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)))
+                          else
+                            Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                           if (line.isNotEmpty) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Colors.white70)),
                         ]),
                       ),
@@ -453,20 +491,20 @@ class _PlayerPageState extends State<PlayerPage> {
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: _bar([
-                            if (!widget.live) _btn(Icons.replay_10_rounded, 'Back 10 seconds', () => player.seek(pos - const Duration(seconds: 10))),
+                            if (!widget.live && PlayPrefs.i.showSkips) _btn(PlayPrefs.i.back, 'Back ${PlayPrefs.i.seekStep} seconds', () => player.seek(pos - Duration(seconds: PlayPrefs.i.seekStep))),
                             _btn(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, playing ? 'Pause' : 'Play', player.playOrPause),
-                            if (!widget.live) _btn(Icons.forward_10_rounded, 'On 10 seconds', () => player.seek(pos + const Duration(seconds: 10))),
+                            if (!widget.live && PlayPrefs.i.showSkips) _btn(PlayPrefs.i.ahead, 'On ${PlayPrefs.i.seekStep} seconds', () => player.seek(pos + Duration(seconds: PlayPrefs.i.seekStep))),
                             if (widget.variants > 1) _btn(Icons.hd_rounded, 'Resolution', () => _show(_Panel.resolution)),
                             if (next != null) _btn(Icons.skip_next_rounded, 'Next episode', () => _play(next)),
-                            if (!widget.live) _btn(Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),
-                            _btn(fit == BoxFit.contain ? Icons.fit_screen_rounded : fit == BoxFit.cover ? Icons.crop_free_rounded : Icons.aspect_ratio_rounded, 'Picture size',
+                            if (!widget.live && PlayPrefs.i.shows('speed')) _btn(Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),
+                            if (PlayPrefs.i.shows('fit')) _btn(fit == BoxFit.contain ? Icons.fit_screen_rounded : fit == BoxFit.cover ? Icons.crop_free_rounded : Icons.aspect_ratio_rounded, 'Picture size',
                                 () => setState(() => fit = fit == BoxFit.contain ? BoxFit.cover : fit == BoxFit.cover ? BoxFit.fill : BoxFit.contain)),
-                            if (!widget.live) _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
-                            if (!widget.live) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
+                            if (!widget.live && PlayPrefs.i.shows('subs')) _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
+                            if (!widget.live && PlayPrefs.i.shows('audio')) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
                             if (!widget.live && SubLook.i.nightButton) _btn(night ? Icons.nightlight_rounded : Icons.nightlight_outlined, night ? 'Night mode on' : 'Night mode', _night),
-                            if (widget.sources.length > 1 && !widget.live) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
-                            if (info != null && info!.episodes.isNotEmpty) _btn(Icons.video_library_rounded, 'Episodes', () => _show(_Panel.episodes)),
-                            if (!widget.live)
+                            if (widget.sources.length > 1 && !widget.live && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
+                            if (info != null && info!.episodes.isNotEmpty && PlayPrefs.i.shows('episodes')) _btn(Icons.video_library_rounded, 'Episodes', () => _show(_Panel.episodes)),
+                            if (!widget.live && PlayPrefs.i.shows('download'))
                               _btn(Icons.download_rounded, 'Download', () {
                                 Downloads.i.get(title: widget.title, videoId: widget.videoId, ep: widget.ep).then((err) {
                                   if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Downloading ${widget.title.name}')));
