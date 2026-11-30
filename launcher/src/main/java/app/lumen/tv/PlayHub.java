@@ -3209,36 +3209,25 @@ final class PlayHub extends android.content.ContextWrapper {
     void flagOn(View row, M3u.Channel c) {
         Countries.Country k = Countries.of(c.name);
         if (k == null) k = Countries.of(c.group);
-        if (k == null || k.code.length() != 2 || !(row instanceof LinearLayout)) return;
+        String url = k != null ? k.flagUrl() : "";
+        if (url.isEmpty() || !(row instanceof LinearLayout)) return;
         LinearLayout r = (LinearLayout) row;
         View img = r.getChildAt(0);
-        TextView f = Ui.text(this, 13, Ui.regular, 0xFFFFFFFF);
-        String iso = k.code.equals("UK") ? "GB" : k.code;
-        String emoji = new String(Character.toChars(0x1F1E6 + iso.charAt(0) - 'A')) + new String(Character.toChars(0x1F1E6 + iso.charAt(1) - 'A'));
-        // the flag where the TV's font has it; its two letters on a pill where it hasn't
-        boolean drawn = android.os.Build.VERSION.SDK_INT >= 23 && f.getPaint().hasGlyph(emoji);
-        if (drawn) f.setText(emoji);
-        else {
-            f.setText(iso);
-            f.setTextSize(9);
-            f.setTypeface(Ui.bold);
-            f.setPadding(Ui.dp(4), Ui.dp(1), Ui.dp(4), Ui.dp(1));
-            f.setBackground(pill(0xCC000000, 4));
-        }
-        f.setIncludeFontPadding(false);
+        // the same flag pictures as Live TV's rows
+        ImageView f = new ImageView(this);
+        f.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        art.into(f, url, Ui.dp(36));
         if (img instanceof ImageView && img.getLayoutParams().width > 0) {
             ViewGroup.LayoutParams il = img.getLayoutParams();
             r.removeViewAt(0);
             FrameLayout box = new FrameLayout(this);
             box.addView(img, new FrameLayout.LayoutParams(-1, -1));
-            FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
-            fl.setMargins(0, 0, Ui.dp(2), Ui.dp(1));
-            f.setShadowLayer(Ui.dpf(2), 0, 0, 0xCC000000);
+            FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(Ui.dp(22), Ui.dp(15), Gravity.BOTTOM | Gravity.END);
+            fl.setMargins(0, 0, Ui.dp(2), Ui.dp(2));
             box.addView(f, fl);
             r.addView(box, 0, il);
         } else {
-            if (drawn) f.setTextSize(16);
-            r.addView(f, 1, lp(-2, -2, 0, 0, 12, 0));
+            r.addView(f, 1, lp(Ui.dp(24), Ui.dp(16), 0, 0, 12, 0));
         }
     }
 

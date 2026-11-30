@@ -85,7 +85,13 @@ final class SourceRules {
         }
         // the language asked for first; then (Best ready stream) the sharpest; then, asked, the smaller of the same quality
         final List<Stremio.Stream> order = new ArrayList<>(out);
+        // a TV with no Dolby Vision decoder: those sources last (one showed a green picture), not left out
+        final boolean dvLast = !p.contains(NO_DV) && !dvDecoder();
         Collections.sort(out, (a, b) -> {
+            if (dvLast) {
+                boolean da = DV.matcher(text(a)).find(), db = DV.matcher(text(b)).find();
+                if (da != db) return da ? 1 : -1;
+            }
             if (!lang.isEmpty()) {
                 boolean la = speaks(text(a), lang), lb = speaks(text(b), lang);
                 if (la != lb) return la ? -1 : 1;
@@ -102,6 +108,25 @@ final class SourceRules {
             return order.indexOf(a) - order.indexOf(b);
         });
         return out;
+    }
+
+    private static volatile Boolean dv;
+
+    /** Whether this TV can decode Dolby Vision itself. */
+    static boolean dvDecoder() {
+        Boolean k = dv;
+        if (k != null) return k;
+        boolean has = false;
+        try {
+            for (android.media.MediaCodecInfo i : new android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                if (i.isEncoder()) continue;
+                for (String t : i.getSupportedTypes()) if (t.equalsIgnoreCase("video/dolby-vision")) has = true;
+            }
+        } catch (RuntimeException ignored) {
+            has = true;
+        }
+        dv = has;
+        return has;
     }
 
     /** Whether a source says it's in {@code lang} ("es", "en"…): its words, flags or "multi". */

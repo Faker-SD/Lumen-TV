@@ -1098,7 +1098,7 @@ final class LivePage {
         TextView q = (TextView) row.getChildAt(3);
         String qual = Countries.quality(c.name);
         q.setText(qual);
-        q.setVisibility(qual.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+        q.setVisibility(qual.isEmpty() ? View.GONE : View.VISIBLE);
         LinearLayout when = (LinearLayout) row.getChildAt(4);
         android.widget.ProgressBar bar = (android.widget.ProgressBar) when.getChildAt(1);
         if (now != null && now[0].stop > now[0].start) {
@@ -1107,7 +1107,8 @@ final class LivePage {
             bar.setProgress((int) Math.max(0, Math.min(1000, (t - now[0].start) * 1000 / (now[0].stop - now[0].start))));
             when.setVisibility(View.VISIBLE);
         } else {
-            when.setVisibility(View.INVISIBLE);
+            // nothing to show: its room given to the name (names were cut short: "BEIN NE…")
+            when.setVisibility(View.GONE);
         }
         return row;
     }
