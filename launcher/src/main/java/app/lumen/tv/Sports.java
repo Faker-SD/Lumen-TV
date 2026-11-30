@@ -277,9 +277,16 @@ final class Sports {
         Map<String, Game> one = new LinkedHashMap<>();
         for (Game g : all) one.put(g.startMs + "|" + norm(g.home) + "|" + norm(g.away), g);
         List<Game> out = new ArrayList<>();
+        // today's games all stay, finished ones too (some played today were gone: owner, 2026-11-29);
+        // only a finished one from before today's midnight is left out
+        java.util.Calendar mid = java.util.Calendar.getInstance();
+        mid.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        mid.set(java.util.Calendar.MINUTE, 0);
+        mid.set(java.util.Calendar.SECOND, 0);
+        mid.set(java.util.Calendar.MILLISECOND, 0);
+        long today = mid.getTimeInMillis();
         for (Game g : one.values()) {
-            // today: finished more than five hours ago is old news
-            if (offset == 0 && g.state.equals("post") && now - g.startMs > 5 * 3600_000L) continue;
+            if (offset == 0 && g.state.equals("post") && g.startMs > 0 && g.startMs < today) continue;
             out.add(g);
         }
         sort(out);

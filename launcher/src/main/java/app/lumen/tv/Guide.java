@@ -229,10 +229,25 @@ final class Guide {
 
     /** {@code wait}: not fetched now even when old (it failed a moment ago). False when the old copy was used because fetching failed. */
     private static boolean ready(Context c, M3u.Playlist p, boolean again, boolean wait) throws IOException {
-        String url = address(p);
+        // the guide added for the list, and the Xtream server's own as well: with one added, only that
+        // one was read (348 channels with listings; Vesper reads the server's: owner, 2026-11-29)
+        boolean ok = readyOne(c, p, address(p), p.id, FRESH_MS, again, wait);
+        if (!p.epg.isEmpty() && p.xtream()) {
+            String own = p.url + "/xmltv.php?username=" + Stremio.enc(p.user) + "&password=" + Stremio.enc(p.pass);
+            try {
+                // the server builds it whole each time (minutes on a big account): every six hours, not each hour
+                readyOne(c, p, own, p.id + "_own", 6 * FRESH_MS, again, wait);
+            } catch (IOException | RuntimeException e) {
+                Trouble.note("GUIDE", "the server's own guide couldn't be read: " + PlayNet.clean(e.getMessage()));
+            }
+        }
+        return ok;
+    }
+
+    private static boolean readyOne(Context c, M3u.Playlist p, String url, String key, long freshMs, boolean again, boolean wait) throws IOException {
         if (url.isEmpty()) return true;
-        File f = file(c, p.id);
-        boolean fresh = f.isFile() && System.currentTimeMillis() - f.lastModified() < FRESH_MS;
+        File f = file(c, key);
+        boolean fresh = f.isFile() && System.currentTimeMillis() - f.lastModified() < freshMs;
         boolean ok = true;
         if ((!fresh && !wait) || again) {
             try {
@@ -249,8 +264,8 @@ final class Guide {
         }
         if (!f.isFile()) return ok;
         synchronized (loaded) {
-            if (loaded.contains(p.id + f.lastModified()) && !again) return ok;
-            loaded.add(p.id + f.lastModified());
+            if (loaded.contains(key + f.lastModified()) && !again) return ok;
+            loaded.add(key + f.lastModified());
         }
         readFile(f);
         link(c, p);

@@ -719,7 +719,7 @@ final class GamePage {
         // after a moment on the page: passing through games quickly doesn't open stream after stream;
         // never on an account with a single connection: the preview would hold it, and Watch on
         // another feed would then be turned away while the server still counts it
-        if (!order.isEmpty() && (first || previewing == null) && Prefs.of(root.getContext()).getBoolean(AUTO, true)) root.postDelayed(() -> {
+        if (!order.isEmpty() && (first || previewing == null) && !g.state.equals("post") && Prefs.of(root.getContext()).getBoolean(AUTO, true)) root.postDelayed(() -> {
             if (root.isAttachedToWindow() && previewing == null && !order.isEmpty()) preview(order.get(0), order);
         }, 1_500);
     }
