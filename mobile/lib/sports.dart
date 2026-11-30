@@ -835,7 +835,9 @@ class GameCard extends StatelessWidget {
 
 class GamePage extends StatefulWidget {
   final Game g;
-  const GamePage(this.g, {super.key});
+  /// Opened from another game's full screen: its best channel goes full screen at once, the same way up.
+  final bool full;
+  const GamePage(this.g, {super.key, this.full = false});
   @override
   State<GamePage> createState() => _GamePageState();
 }
@@ -934,35 +936,11 @@ class _GamePageState extends State<GamePage> {
     }
   }
 
-  /// A picture stuck (the time not moving while it should play): the channel started again by itself.
-  Timer? stuck;
-  Duration lastPos = Duration.zero;
-  int still = 0;
-
-  void _watch() {
-    stuck?.cancel();
-    stuck = Timer.periodic(const Duration(seconds: 3), (_) {
-      final pl = player;
-      if (pl == null || feedAt < 0 || failed || !mounted) return;
-      final pos = pl.state.position;
-      final wants = pl.state.playing || pl.state.buffering;
-      if (wants && pos == lastPos) {
-        still += 3;
-      } else {
-        still = 0;
-      }
-      lastPos = pos;
-      if (still >= 12) {
-        still = 0;
-        _reset();
-      }
-    });
-  }
+  bool wentFull = false;
 
   @override
   void initState() {
     super.initState();
-    _watch();
     _langs();
     _find();
     _info();
@@ -1017,6 +995,10 @@ class _GamePageState extends State<GamePage> {
       final w = _wanted;
       final k = w.isEmpty ? 0 : f.indexWhere((e) => _lang(e) == w);
       _play(k < 0 ? 0 : k, 0);
+      if (widget.full && !wentFull) {
+        wentFull = true;
+        _full();
+      }
     }
   }
 
@@ -1156,7 +1138,6 @@ class _GamePageState extends State<GamePage> {
   void dispose() {
     // the sound stops with the page
     fresh?.cancel();
-    stuck?.cancel();
     Sports.i.removeListener(_scores);
     err?.cancel();
     shows?.cancel();
@@ -1606,9 +1587,11 @@ class _FullScreenState extends State<_FullScreen> {
   void dispose() {
     hide?.cancel();
     playing?.cancel();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    // upright again on a phone, and kept so; an iPad turns as it's held
-    uprightOutsidePlayer();
+    if (!onward) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      // upright again on a phone, and kept so; an iPad turns as it's held
+      uprightOutsidePlayer();
+    }
     super.dispose();
   }
 
@@ -1673,10 +1656,14 @@ class _FullScreenState extends State<_FullScreen> {
   bool others = false;
 
 
+  /// Another game: straight into its full screen, the screen kept as it is (it doesn't stand up between).
+  bool onward = false;
+
   void _go(Game o) {
     final nav = Navigator.of(p.context);
+    onward = true;
     Navigator.pop(context);
-    nav.pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)));
+    nav.pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o, full: true)));
   }
 
   /// How far the strip of other games is pulled up (0 hidden … its height open): it follows the finger.
@@ -1861,6 +1848,15 @@ class _FullScreenState extends State<_FullScreen> {
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
+          // the strip open: a tap on the game closes it
+          if (others || pulled > 0) {
+            setState(() {
+              others = false;
+              pulled = 0;
+            });
+            _later();
+            return;
+          }
           setState(() => shown = !shown);
           if (shown) _later();
         },
