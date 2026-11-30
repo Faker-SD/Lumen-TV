@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
 import 'details.dart';
@@ -22,16 +23,156 @@ class _Row {
 
 class _MoviesPageState extends State<MoviesPage> {
   List<_Row> rows = [];
+  Map<String, _Row> byId = {};
   String forAddons = '';
+  /// The page's rows in the owner's order ("hero", "continue", "mylist", "genres", "cat:…"), and those taken off.
+  List<String> layout = [];
+  Set<String> off = {};
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (!mounted) return;
+      setState(() {
+        layout = p.getStringList('movies_layout') ?? [];
+        off = (p.getStringList('movies_off') ?? []).toSet();
+      });
+    });
+  }
 
   void _rows() {
     final key = Store.i.addons.map((a) => a.url).join('|');
     if (key == forAddons) return;
     forAddons = key;
-    rows = [
-      for (final a in Store.i.addons)
-        for (final c in a.catalogs) _Row(_rowName(c), catalog(a, c)),
-    ];
+    rows = [];
+    byId = {};
+    for (final a in Store.i.addons) {
+      for (final c in a.catalogs) {
+        final r = _Row(_rowName(c), catalog(a, c));
+        rows.add(r);
+        byId['cat:${a.url}|${c.type}|${c.id}'] = r;
+      }
+    }
+  }
+
+  /// Every row there can be, in the owner's order, new ones after.
+  List<String> get order {
+    final all = ['hero', 'continue', 'mylist', 'genres', ...byId.keys];
+    return [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
+  }
+
+  String _label(String k) => switch (k) {
+        'hero' => 'Featured',
+        'continue' => 'Continue watching',
+        'mylist' => 'My list',
+        'genres' => 'Genres',
+        _ => byId[k]?.name ?? k,
+      };
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList('movies_layout', layout);
+    await p.setStringList('movies_off', off.toList());
+  }
+
+  /// Customize: drag the rows into place, take one off, add it back, or start again.
+  Future<void> _customize() async {
+    var o = order;
+    final gone = Set.of(off);
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF16181F),
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.85,
+          builder: (c, sc) => Column(children: [
+            const Padding(padding: EdgeInsets.all(18), child: Text('Customize Movies', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
+            Expanded(
+              child: ReorderableListView(
+                scrollController: sc,
+                onReorder: (a, b) => set(() {
+                  if (b > a) b--;
+                  o.insert(b, o.removeAt(a));
+                }),
+                footer: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(children: [
+                    const Text('Hold ☰ and drag to move a row. The bin takes it off the page; + puts it back.', style: TextStyle(color: Ink2.soft)),
+                    TextButton(
+                        onPressed: () => set(() {
+                              o = ['hero', 'continue', 'mylist', 'genres', ...byId.keys];
+                              gone.clear();
+                            }),
+                        child: const Text('Restore default layout')),
+                  ]),
+                ),
+                children: [
+                  for (var k = 0; k < o.length; k++)
+                    ListTile(
+                      key: ValueKey(o[k]),
+                      leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded)),
+                      title: Text(_label(o[k]), style: TextStyle(color: gone.contains(o[k]) ? Colors.white38 : Colors.white, fontSize: 17)),
+                      trailing: IconButton(
+                        icon: Icon(gone.contains(o[k]) ? Icons.add_circle_outline_rounded : Icons.delete_outline_rounded),
+                        onPressed: () => set(() => gone.contains(o[k]) ? gone.remove(o[k]) : gone.add(o[k])),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+    setState(() {
+      layout = o;
+      off = gone;
+    });
+    _save();
+  }
+
+  Widget _part(String k, List<Progress> going) {
+    switch (k) {
+      case 'hero':
+        return rows.isEmpty ? const SizedBox.shrink() : _Hero(rows.first.items);
+      case 'genres':
+        return const _Genres();
+      case 'mylist':
+        if (Store.i.library.isEmpty) return const SizedBox.shrink();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _heading('My list'),
+          SizedBox(
+            height: 230,
+            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+              for (final r in Store.i.library)
+                PosterCard(Preview(r), sub: '${r['releaseInfo'] ?? ''}', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(Preview(r))))),
+            ]),
+          ),
+        ]);
+      case 'continue':
+        if (going.isEmpty) return const SizedBox.shrink();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _heading('Continue watching'),
+          SizedBox(
+            height: 230,
+            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+              for (final p in going)
+                PosterCard(
+                  Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster}),
+                  sub: '${p.what.isEmpty ? '' : '${p.what.split(' ·').first} · '}${p.left}',
+                  done: p.done,
+                  onTap: () => _resume(p),
+                ),
+            ]),
+          ),
+        ]);
+      default:
+        final r = byId[k];
+        return r == null ? const SizedBox.shrink() : _CatalogRow(r);
+    }
   }
 
   String _rowName(Catalog c) {
@@ -52,40 +193,22 @@ class _MoviesPageState extends State<MoviesPage> {
         final going = Store.i.going;
         return Scaffold(
           backgroundColor: Ink2.bg,
-          body: RefreshIndicator(
-            onRefresh: () async => setState(() => forAddons = ''),
-            child: ListView(padding: EdgeInsets.zero, children: [
-              if (rows.isNotEmpty) _Hero(rows.first.items),
-              const _Genres(),
-              if (Store.i.library.isNotEmpty) ...[
-                _heading('My list'),
-                SizedBox(
-                  height: 230,
-                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-                    for (final r in Store.i.library)
-                      PosterCard(Preview(r), sub: '${r['releaseInfo'] ?? ''}', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(Preview(r))))),
-                  ]),
-                ),
-              ],
-              if (going.isNotEmpty) ...[
-                _heading('Continue watching'),
-                SizedBox(
-                  height: 230,
-                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-                    for (final p in going)
-                      PosterCard(
-                        Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster}),
-                        sub: '${p.what.isEmpty ? '' : '${p.what.split(' ·').first} · '}${p.left}',
-                        done: p.done,
-                        onTap: () => _resume(p),
-                      ),
-                  ]),
-                ),
-              ],
-              for (final r in rows) _CatalogRow(r),
-              const SizedBox(height: 40),
-            ]),
-          ),
+          body: Stack(children: [
+            RefreshIndicator(
+              onRefresh: () async => setState(() => forAddons = ''),
+              child: ListView(padding: EdgeInsets.zero, children: [
+                if (off.contains('hero') || !order.contains('hero') || order.first != 'hero') SizedBox(height: MediaQuery.of(context).padding.top + 56),
+                for (final k in order)
+                  if (!off.contains(k)) _part(k, going),
+                const SizedBox(height: 40),
+              ]),
+            ),
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 8,
+              left: 14,
+              child: RoundIcon(Icons.tune_rounded, _customize, tip: 'Customize'),
+            ),
+          ]),
         );
       },
     );

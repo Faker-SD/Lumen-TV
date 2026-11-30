@@ -122,7 +122,8 @@ class _ShellState extends State<Shell> {
         final bar = [for (final i in ids) if (i != 4) i];
         final searchAt = ids.indexOf(4);
         return Scaffold(
-          extendBody: true,
+          // the pages end above the bar, so nothing is ever under it
+          backgroundColor: Colors.black,
           body: body,
           bottomNavigationBar: SafeArea(
             minimum: const EdgeInsets.only(bottom: 6),

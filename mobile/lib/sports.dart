@@ -374,6 +374,30 @@ const sportNames = <String, String>{'Soccer': 'Football', 'Football': 'American 
 
 class _SportsPageState extends State<SportsPage> {
   String league = 'All', sport = 'All';
+  /// The day shown: 0 today, -1 yesterday, 1 tomorrow…
+  int day = 0;
+  final Map<int, List<Game>> days = {};
+
+  void _day(int d) {
+    setState(() {
+      day = d;
+      league = 'All';
+    });
+    if (d != 0 && !days.containsKey(d)) {
+      Sports.i.dayOf(d).then((g) {
+        if (mounted) setState(() => days[d] = g);
+      });
+    }
+  }
+
+  static String dayName(int d) {
+    if (d == 0) return 'Today';
+    if (d == -1) return 'Yesterday';
+    if (d == 1) return 'Tomorrow';
+    final t = DateTime.now().add(Duration(days: d));
+    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${wd[t.weekday - 1]} ${mo[t.month - 1]} ${t.day}';
+  }
 
   @override
   void initState() {
@@ -405,8 +429,9 @@ class _SportsPageState extends State<SportsPage> {
         }
         if (!names.contains(league)) league = 'All';
         bool pick(Game g) => sportOk(g) && (league == 'All' || g.league == league);
-        final games = s.today.where(pick).toList();
-        final next = liveOnly ? <Game>[] : s.tomorrow.where(pick).toList();
+        final shownDay = liveOnly ? 0 : day;
+        final games = (shownDay == 0 ? s.today : days[shownDay] ?? <Game>[]).where(pick).toList();
+        final next = liveOnly || shownDay != 0 ? <Game>[] : s.tomorrow.where(pick).toList();
         final live = games.where((g) => g.live).toList(), later = games.where((g) => g.state == 'pre').toList();
         final hero = live.isNotEmpty ? live.first : (later.isNotEmpty ? later.first : null);
         final nLive = s.today.where((g) => g.live).length;
@@ -469,22 +494,19 @@ class _SportsPageState extends State<SportsPage> {
                       ),
                   ]),
                 ),
-                if (names.length > 1)
+                // the days, where the competitions were: yesterday, today, tomorrow and the week ahead
+                if (!liveOnly)
                   SizedBox(
-                    height: 44,
-                    child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-                      for (final n in ['All', ...names])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(n),
-                            selected: league == n,
-                            showCheckmark: false,
-                            selectedColor: Colors.white,
-                            labelStyle: TextStyle(color: league == n ? Colors.black : Colors.white, fontWeight: FontWeight.w600),
-                            shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
-                            backgroundColor: Colors.transparent,
-                            onSelected: (_) => setState(() => league = n),
+                    height: 46,
+                    child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+                      for (var d = -1; d <= 6; d++)
+                        GestureDetector(
+                          onTap: () => _day(d),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Center(
+                              child: Text(dayName(d), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: d == day ? Colors.white : Colors.white38)),
+                            ),
                           ),
                         ),
                     ]),
@@ -492,8 +514,9 @@ class _SportsPageState extends State<SportsPage> {
                 const SizedBox(height: 10),
                 if (s.error != null) Padding(padding: const EdgeInsets.all(20), child: Text(s.error!, style: const TextStyle(color: Colors.orangeAccent))),
                 if (s.today.isEmpty && s.loading) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
-                if (hero != null) _Hero(hero, () => _open(hero)),
-                if (!liveOnly && [...s.today, ...s.tomorrow].any(s.follows))
+                if (shownDay != 0 && !days.containsKey(shownDay)) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
+                if (hero != null && shownDay == 0) _Hero(hero, () => _open(hero)),
+                if (!liveOnly && shownDay == 0 && [...s.today, ...s.tomorrow].any(s.follows))
                   _Row('Your teams', [...s.today.where((g) => g.state != 'post'), ...s.tomorrow].where(s.follows).toList(), _open),
                 ...byLeague(games),
                 if (next.isNotEmpty) ...[
