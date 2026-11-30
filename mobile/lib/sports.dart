@@ -268,6 +268,15 @@ class Finder {
     _found.removeWhere((k, _) => k.startsWith('${g.league}:'));
   }
 
+  /// The channels dragged into place: [top] in this order first in this competition's games, then the rest as before.
+  Future<void> setOrder(Game g, List<Feed> top, ChannelIndex x) async {
+    final p = await SharedPreferences.getInstance();
+    final mine = [for (final f in top) ...f.keys(x)];
+    final rest = (p.getStringList('$_orderKey${g.league}') ?? <String>[]).where((k) => !mine.contains(k));
+    await p.setStringList('$_orderKey${g.league}', [...mine, ...rest]);
+    _found.removeWhere((k, _) => k.startsWith('${g.league}:'));
+  }
+
   Future<bool> starred(Game g, Feed f, ChannelIndex x) async {
     final o = await order(g.league);
     return f.keys(x).any(o.contains);
@@ -943,6 +952,38 @@ class _GamePageState extends State<GamePage> {
     setState(() => failed = true);
   }
 
+  /// The channel opened again from its start (stuck or behind).
+  void _reset() {
+    if (feeds == null || feedAt < 0) return;
+    _play(feedAt, versionAt, asHls: hls);
+  }
+
+  /// The first channel in [l], and [l] kept as the language chosen.
+  void _toLang(String l) {
+    _want(l);
+    final f = feeds;
+    if (f == null) return;
+    final k = l.isEmpty ? 0 : f.indexWhere((e) => _lang(e) == l);
+    if (k >= 0 && k != feedAt) _play(k, 0);
+  }
+
+  /// Dragged: the channels shown, in their new order, first in this competition.
+  Future<void> _moved(List<int> shownIdx, int from, int to) async {
+    final ix = x;
+    final f = feeds;
+    if (ix == null || f == null) return;
+    if (to > from) to--;
+    final l = [for (final k in shownIdx) f[k]];
+    l.insert(to, l.removeAt(from));
+    final was = feedAt >= 0 ? f[feedAt] : null;
+    await Finder.i.setOrder(g, l.sublist(0, (from > to ? from : to) + 1), ix);
+    await _find(again: true);
+    if (was != null && feeds != null && mounted) {
+      final k = feeds!.indexWhere((e) => e.name == was.name && e.country == was.country);
+      if (k >= 0) setState(() => feedAt = k);
+    }
+  }
+
   void _sound() {
     muted = !muted;
     player?.setVolume(muted ? 0 : 100);
@@ -954,7 +995,14 @@ class _GamePageState extends State<GamePage> {
     muted = false;
     player!.setVolume(100);
     final f = feeds![feedAt];
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FullScreen(video!, f.name)));
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => _FullScreen(video!, f.name,
+            player: player!,
+            reset: _reset,
+            langs: () => _counts,
+            want: () => _wanted,
+            toLang: _toLang,
+            now: () => feedAt >= 0 && feeds != null ? feeds![feedAt].name : f.name)));
     // back: the same channel, still playing, with its sound
     if (mounted) setState(() {});
   }
@@ -1057,9 +1105,11 @@ class _GamePageState extends State<GamePage> {
                         right: 10,
                         bottom: 10,
                         child: Row(children: [
-                          RoundIcon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, _sound, size: 40),
+                          RoundIcon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, _sound, size: 40, tip: muted ? 'Sound on' : 'Sound off', dark: true),
                           const SizedBox(width: 8),
-                          RoundIcon(Icons.fullscreen_rounded, _full, size: 40),
+                          RoundIcon(Icons.refresh_rounded, _reset, size: 40, tip: 'Start the channel again', dark: true),
+                          const SizedBox(width: 8),
+                          RoundIcon(Icons.fullscreen_rounded, _full, size: 40, tip: 'Full screen', dark: true),
                         ]),
                       ),
                     ]),
@@ -1209,18 +1259,37 @@ class _GamePageState extends State<GamePage> {
                     ]),
                   ),
                 if (open)
-                  for (var k = 0; k < f.length; k++)
-                    if (_wanted.isEmpty || _lang(f[k]) == _wanted || k == feedAt)
-                      _FeedRow(f[k], k == feedAt, k == feedAt ? versionAt : -1, starred.contains(f[k]), (v) {
-                    // a channel chosen by hand plays in the picture at the top (full screen from there)
-                    _play(k, v);
-                  }, () => _star(f[k]), () => _menu(f[k])),
+                  (() {
+                    final shownIdx = [for (var k = 0; k < f.length; k++) if (_wanted.isEmpty || _lang(f[k]) == _wanted || k == feedAt) k];
+                    return ReorderableListView(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      buildDefaultDragHandles: false,
+                      padding: const EdgeInsets.only(bottom: 8),
+                      onReorder: (a, b) => _moved(shownIdx, a, b),
+                      children: [
+                        for (var j = 0; j < shownIdx.length; j++)
+                          _FeedRow(
+                            f[shownIdx[j]],
+                            shownIdx[j] == feedAt,
+                            shownIdx[j] == feedAt ? versionAt : -1,
+                            starred.contains(f[shownIdx[j]]) || f[shownIdx[j]].score >= 1500,
+                            // a channel chosen by hand plays in the picture at the top (full screen from there)
+                            (v) => _play(shownIdx[j], v),
+                            () => _star(f[shownIdx[j]]),
+                            () => _menu(f[shownIdx[j]]),
+                            j,
+                            key: ValueKey('${f[shownIdx[j]].name}|${f[shownIdx[j]].country}'),
+                          ),
+                      ],
+                    );
+                  })(),
               ]),
             ),
           if (f != null && f.isNotEmpty)
             const Padding(
               padding: EdgeInsets.fromLTRB(22, 10, 22, 0),
-              child: Text('★ puts a channel first in this competition. Hold one to set its language or remove it.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
+              child: Text('★ marks your channels for this competition (pinned or put first); tap it to put one first. Drag ☰ to put them in your order, hold one to set its language or remove it.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
             ),
           ],
           if (tab == 0 && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
@@ -1235,52 +1304,67 @@ class _GamePageState extends State<GamePage> {
 class _FeedRow extends StatelessWidget {
   final Feed f;
   final bool on, star;
-  final int version;
+  final int version, at;
   final void Function(int) play;
   final VoidCallback onStar, onHold;
-  const _FeedRow(this.f, this.on, this.version, this.star, this.play, this.onStar, this.onHold);
+  const _FeedRow(this.f, this.on, this.version, this.star, this.play, this.onStar, this.onHold, this.at, {super.key});
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       child: Material(
         color: on ? const Color(0xFF23271C) : const Color(0xFF1C1F29),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? const Color(0x99D4FF3A) : Colors.transparent)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? const Color(0x99D4FF3A) : Colors.transparent)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           onTap: () => play(0),
           onLongPress: onHold,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Flexible(child: Text(f.name, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                if (f.country.isNotEmpty) _Chip(f.country),
-                const Spacer(),
-                IconButton(onPressed: onStar, icon: Icon(star ? Icons.star_rounded : Icons.star_border_rounded, color: star ? _lime : Colors.white54)),
-              ]),
-              Text(f.likely, style: const TextStyle(color: Ink2.soft)),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 6, children: [
-                for (var v = 0; v < f.quality.length; v++)
-                  GestureDetector(
-                    onTap: () => play(v),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: v == version ? _lime : Colors.transparent,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: v == version ? _lime : Colors.white30),
+            padding: const EdgeInsets.fromLTRB(4, 6, 2, 8),
+            child: Row(children: [
+              ReorderableDragStartListener(
+                index: at,
+                child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10), child: Icon(Icons.drag_handle_rounded, color: Colors.white38, size: 20)),
+              ),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Flexible(child: Text(f.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    if (f.country.isNotEmpty) _Chip(f.country),
+                  ]),
+                  Text(f.likely, style: const TextStyle(color: Ink2.soft, fontSize: 12)),
+                  const SizedBox(height: 5),
+                  Wrap(spacing: 6, runSpacing: 4, children: [
+                    for (var v = 0; v < f.quality.length; v++)
+                      GestureDetector(
+                        onTap: () => play(v),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: v == version ? _lime : Colors.transparent,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: v == version ? _lime : Colors.white30),
+                          ),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(v == version ? Icons.equalizer_rounded : Icons.play_arrow_rounded, size: 14, color: v == version ? Colors.black : Colors.white),
+                            const SizedBox(width: 4),
+                            Text(f.quality[v].replaceAll('·', '').isEmpty ? 'Standard' : f.quality[v].replaceAll('·', ''),
+                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: v == version ? Colors.black : Colors.white)),
+                          ]),
+                        ),
                       ),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(v == version ? Icons.equalizer_rounded : Icons.play_arrow_rounded, size: 16, color: v == version ? Colors.black : Colors.white),
-                        const SizedBox(width: 5),
-                        Text(f.quality[v].replaceAll('·', '').isEmpty ? 'Standard' : f.quality[v].replaceAll('·', ''),
-                            style: TextStyle(fontWeight: FontWeight.w800, color: v == version ? Colors.black : Colors.white)),
-                      ]),
-                    ),
-                  ),
-              ]),
+                  ]),
+                ]),
+              ),
+              // always at the right edge, the same place on every row
+              SizedBox(
+                width: 44,
+                child: IconButton(
+                  tooltip: star ? 'One of your channels here' : 'Put first in this competition',
+                  onPressed: onStar,
+                  icon: Icon(star ? Icons.star_rounded : Icons.star_border_rounded, color: star ? _lime : Colors.white54),
+                ),
+              ),
             ]),
           ),
         ),
@@ -1293,25 +1377,36 @@ class _FeedRow extends StatelessWidget {
 class _FullScreen extends StatefulWidget {
   final VideoController video;
   final String name;
-  const _FullScreen(this.video, this.name);
+  final Player player;
+  final VoidCallback reset;
+  final Map<String, int> Function() langs;
+  final String Function() want, now;
+  final void Function(String) toLang;
+  const _FullScreen(this.video, this.name,
+      {required this.player, required this.reset, required this.langs, required this.want, required this.toLang, required this.now});
   @override
   State<_FullScreen> createState() => _FullScreenState();
 }
 
+/// Full screen: the channel's name; below, Pause, Start again, the language, Turn.
 class _FullScreenState extends State<_FullScreen> {
   bool shown = true;
   Timer? hide;
+  StreamSubscription? playing;
 
   @override
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    playing = widget.player.stream.playing.listen((_) {
+      if (mounted) setState(() {});
+    });
     _later();
   }
 
   void _later() {
     hide?.cancel();
-    hide = Timer(const Duration(seconds: 3), () {
+    hide = Timer(const Duration(seconds: 4), () {
       if (mounted) setState(() => shown = false);
     });
   }
@@ -1319,42 +1414,109 @@ class _FullScreenState extends State<_FullScreen> {
   @override
   void dispose() {
     hide?.cancel();
+    playing?.cancel();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     // upright again on a phone, and kept so; an iPad turns as it's held
     uprightOutsidePlayer();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.black,
-        body: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            setState(() => shown = !shown);
-            if (shown) _later();
+  Future<void> _language() async {
+    hide?.cancel();
+    final l = widget.langs();
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF151821),
+      builder: (c) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          const ListTile(title: Text('Language of the broadcast', style: TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(title: const Text('Any'), trailing: widget.want().isEmpty ? const Icon(Icons.check_rounded) : null, onTap: () => Navigator.pop(c, '')),
+          for (final e in l.entries)
+            ListTile(
+              title: Text(feedLangs[e.key] ?? e.key),
+              subtitle: Text('${e.value} channel${e.value == 1 ? '' : 's'}'),
+              trailing: widget.want() == e.key ? const Icon(Icons.check_rounded) : null,
+              onTap: () => Navigator.pop(c, e.key),
+            ),
+        ]),
+      ),
+    );
+    if (pick != null) widget.toLang(pick);
+    if (mounted) setState(() {});
+    _later();
+  }
+
+  Widget _b(IconData i, String label, VoidCallback tap) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
+          onPressed: () {
+            tap();
+            if (mounted) setState(() {});
+            _later();
           },
-          child: Stack(children: [
-            Positioned.fill(child: Video(controller: widget.video, controls: NoVideoControls)),
-            if (shown)
-              Positioned(
-                left: 16,
-                top: 16,
-                child: Row(children: [
-                  RoundIcon(Icons.close_rounded, () => Navigator.pop(context)),
-                  const SizedBox(width: 12),
-                  Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, shadows: [Shadow(blurRadius: 6)])),
-                ]),
-              ),
-            if (shown)
-              Positioned(
-                right: 16,
-                bottom: 16,
-                child: SafeArea(child: RoundIcon(Icons.screen_rotation_rounded, () => turnScreen(context), tip: 'Turn the screen', dark: true)),
-              ),
-          ]),
+          icon: Icon(i),
+          label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
       );
+
+  @override
+  Widget build(BuildContext context) {
+    final on = widget.player.state.playing;
+    final langs = widget.langs();
+    final w = widget.want();
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          setState(() => shown = !shown);
+          if (shown) _later();
+        },
+        child: Stack(children: [
+          Positioned.fill(child: Video(controller: widget.video, controls: NoVideoControls)),
+          if (shown)
+            Positioned(
+              left: 16,
+              top: 16,
+              child: SafeArea(
+                child: Row(children: [
+                  RoundIcon(Icons.close_rounded, () => Navigator.pop(context), dark: true),
+                  const SizedBox(width: 12),
+                  Text(widget.now(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, shadows: [Shadow(blurRadius: 6)])),
+                ]),
+              ),
+            ),
+          if (shown)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 12,
+              child: SafeArea(
+                top: false,
+                child: Row(children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Container(
+                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(40), border: Border.all(color: Colors.white24)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          _b(on ? Icons.pause_rounded : Icons.play_arrow_rounded, on ? 'Pause' : 'Play', widget.player.playOrPause),
+                          _b(Icons.refresh_rounded, 'Start again', widget.reset),
+                          if (langs.length > 1) _b(Icons.translate_rounded, w.isEmpty ? 'Language' : (feedLangs[w] ?? w), _language),
+                        ]),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  RoundIcon(Icons.screen_rotation_rounded, () => turnScreen(context), tip: 'Turn the screen', dark: true),
+                ]),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
 }
 
 
