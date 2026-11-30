@@ -236,7 +236,7 @@ class _ComingRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(children: [
-        Thumb(d.thumb.isNotEmpty ? d.thumb : d.backdrop, width: 112, height: 63),
+        Pic(d.thumb.isNotEmpty ? d.thumb : d.backdrop, width: 112, height: 63),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -272,7 +272,7 @@ class _TitleRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(children: [
-          Thumb(d.backdrop.isNotEmpty ? d.backdrop : d.poster, width: 140, height: 79),
+          Pic(d.backdrop.isNotEmpty ? d.backdrop : d.poster, width: 140, height: 79),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -347,7 +347,7 @@ class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
             children: [
               Row(children: [
-                Thumb(d.backdrop.isNotEmpty ? d.backdrop : d.poster, width: 150, height: 85),
+                Pic(d.backdrop.isNotEmpty ? d.backdrop : d.poster, width: 150, height: 85),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -462,7 +462,7 @@ class _EpisodeRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(children: [
-        Thumb(thumb, width: 150, height: 85),
+        Pic(thumb, width: 150, height: 85),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

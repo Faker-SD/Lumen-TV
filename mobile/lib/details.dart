@@ -197,7 +197,7 @@ class _DetailsPageState extends State<DetailsPage> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 7),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Thumb(e.thumbnail, width: 150, height: 85),
+              Pic(e.thumbnail, width: 150, height: 85),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

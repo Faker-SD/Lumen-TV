@@ -184,7 +184,7 @@ class _Poster extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
-            Thumb(t.poster, width: 120, height: 180),
+            Pic(t.poster, width: 120, height: 180),
             if (t.rating.isNotEmpty) Positioned(left: 6, bottom: 6, child: Container(padding: const EdgeInsets.all(3), color: Colors.black54, child: Rating(t.rating))),
           ]),
           if (done != null) ...[

@@ -11,10 +11,10 @@ class Ink2 {
 }
 
 /// A picture from the network, rounded, a plain block while it comes or when there's none.
-class Thumb extends StatelessWidget {
+class Pic extends StatelessWidget {
   final String url;
   final double width, height, radius;
-  const Thumb(this.url, {super.key, required this.width, required this.height, this.radius = 10});
+  const Pic(this.url, {super.key, required this.width, required this.height, this.radius = 10});
   @override
   Widget build(BuildContext context) {
     final box = Container(width: width, height: height, color: Ink2.card);
