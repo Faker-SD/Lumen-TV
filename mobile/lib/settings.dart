@@ -61,6 +61,27 @@ class _SettingsPageState extends State<SettingsPage> {
     if (got != null) await AppPrefs.i.setYoutubeKey(got);
   }
 
+  Future<void> _omdbKey() async {
+    final t = TextEditingController(text: AppPrefs.i.omdbKey);
+    final got = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('OMDb key'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('A film\'s page shows Rotten Tomatoes, Metacritic and its age rating with your own free key from omdbapi.com. It stays on this phone.',
+              style: TextStyle(color: Ink2.soft)),
+          const SizedBox(height: 12),
+          TextField(controller: t, autocorrect: false, decoration: const InputDecoration(hintText: 'Your key')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.pop(c, t.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (got != null) await AppPrefs.i.setOmdbKey(got);
+  }
+
   Future<void> _wipe() async {
     final yes = await showDialog<bool>(
       context: context,
@@ -147,6 +168,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _head('Movies and series'),
               _Card([
                 _Switch('Movies tab', 'Show or hide it in the bar', p.showMovies, (v) => p.set('show_movies', v)),
+                _Nav(Icons.star_half_rounded, 'Ratings', p.omdbKey.isEmpty ? 'Your own OMDb key, for Rotten Tomatoes and Metacritic' : 'OMDb key added', _omdbKey),
                 _Nav(Icons.extension_rounded, 'Add-ons', '${Store.i.addons.length} added', () => _setup()),
                 _Nav(Icons.download_rounded, 'Downloads', 'Films and episodes kept on this phone', () => _go(const DownloadsPage())),
               ]),

@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'addons.dart';
 import 'downloads.dart';
 import 'player.dart';
+import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -53,70 +57,301 @@ class _DetailsPageState extends State<DetailsPage> {
     });
   }
 
+  Map<String, String> omdb = {};
+  bool more = false;
+  Future<List<Preview>>? like;
+
+  /// Rotten Tomatoes, Metacritic, the age rating and the country, with the owner's own OMDb key (Settings).
+  Future<void> _omdb(String id) async {
+    final key = AppPrefs.i.omdbKey;
+    if (key.isEmpty || !id.startsWith('tt')) return;
+    try {
+      final r = await http.get(Uri.https('www.omdbapi.com', '/', {'i': id, 'apikey': key})).timeout(const Duration(seconds: 12));
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      if (j is! Map || j['Response'] == 'False') return;
+      final out = <String, String>{};
+      for (final x in (j['Ratings'] ?? []) as List) {
+        final src = '${x['Source']}', v = '${x['Value']}';
+        if (src.contains('Rotten')) out['RT'] = v;
+        if (src.contains('Metacritic')) out['Metacritic'] = v.split('/').first;
+      }
+      for (final k in ['Rated', 'Country', 'Director']) {
+        final v = '${j[k] ?? ''}';
+        if (v.isNotEmpty && v != 'N/A') out[k] = v;
+      }
+      if (mounted) setState(() => omdb = out);
+    } catch (_) {
+      // no ratings from there this time
+    }
+  }
+
+  /// More of the same kind: the first genre's titles from the add-on's catalog, this one left out.
+  Future<List<Preview>> _like(Preview t) async {
+    if (t.genres.isEmpty) return [];
+    for (final a in Store.i.addons) {
+      for (final c in a.catalogs) {
+        if (c.type == t.type && c.genres.contains(t.genres.first)) {
+          final l = await catalog(a, c, genre: t.genres.first);
+          return l.where((x) => x.id != t.id).take(20).toList();
+        }
+      }
+    }
+    return [];
+  }
+
   @override
   Widget build(BuildContext context) {
     final Preview t = m ?? widget.p;
     final series = t.type == 'series';
-    final wide = MediaQuery.of(context).size.width > 700;
+    final size = MediaQuery.of(context).size;
+    final wide = size.width > 700;
+    if (m != null && like == null) {
+      like = _like(t);
+      _omdb(t.id);
+    }
+    final raw = t.raw;
+    final trailers = <List<String>>[
+      for (final x in (raw['trailerStreams'] ?? []) as List)
+        if ('${x['ytId'] ?? ''}'.isNotEmpty) ['${x['ytId']}', '${x['title'] ?? 'Trailer'}'],
+    ];
+    if (trailers.isEmpty && t.trailer != null) trailers.add([t.trailer!, 'Trailer']);
+    final extras = raw['app_extras'] is Map ? raw['app_extras'] as Map : const {};
+    final cast = <List<String>>[
+      for (final x in (extras['cast'] ?? []) as List)
+        if (x is Map) ['${x['name'] ?? ''}', '${x['character'] ?? ''}', '${x['photo'] ?? ''}'],
+    ];
+    if (cast.isEmpty) {
+      for (final n in (raw['cast'] ?? []) as List) {
+        cast.add(['$n', '', '']);
+      }
+    }
+    String runtime() {
+      final m = RegExp(r'(\d+)').firstMatch(t.runtime);
+      if (m == null) return t.runtime;
+      final n = int.parse(m.group(1)!);
+      return n >= 60 ? '${n ~/ 60}h ${n % 60}m' : '${n}m';
+    }
+
     return ListenableBuilder(
       listenable: Listenable.merge([Store.i, Downloads.i]),
       builder: (context, _) {
         final was = Store.i.progress[t.id];
+        final art = wide || t.poster.isEmpty ? t.backdrop : t.poster;
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: const Color(0xFF14181F),
           extendBodyBehindAppBar: true,
           appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
           body: ListView(padding: EdgeInsets.zero, children: [
             Stack(children: [
-              AspectRatio(
-                aspectRatio: wide ? 16 / 7 : 4 / 3,
-                child: Image.network(t.backdrop, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+              SizedBox(
+                height: wide ? size.height * 0.62 : size.height * 0.74,
+                width: double.infinity,
+                child: Image.network(art, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
               ),
               Positioned.fill(
                 child: Container(
                     decoration: const BoxDecoration(
-                        gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, Color(0x330B0B0D), Color(0x000B0B0D)], stops: [0, 0.6, 1]))),
+                        gradient: LinearGradient(
+                            begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFF14181F), Color(0xB314181F), Color(0x0014181F)], stops: [0, 0.3, 0.6]))),
               ),
               Positioned(
-                left: 20,
-                right: 20,
-                bottom: 10,
-                child: t.logo.isNotEmpty
-                    ? Align(alignment: Alignment.bottomLeft, child: Image.network(t.logo, height: wide ? 110 : 70, errorBuilder: (_, __, ___) => _name(t)))
-                    : _name(t),
+                left: 24,
+                right: 24,
+                bottom: 14,
+                child: Column(children: [
+                  if (t.logo.isNotEmpty) Image.network(t.logo, height: wide ? 120 : 96, errorBuilder: (_, __, ___) => _name(t)) else _name(t),
+                  const SizedBox(height: 12),
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Flexible(
+                      child: Text([series ? 'Series' : 'Movie', ...t.genres.take(2)].join(' · '),
+                          textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w600)),
+                    ),
+                    if (omdb['Rated'] != null)
+                      Container(
+                        margin: const EdgeInsets.only(left: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(border: Border.all(color: Colors.white60), borderRadius: BorderRadius.circular(5)),
+                        child: Text(omdb['Rated']!, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      ),
+                  ]),
+                ]),
               ),
             ]),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  if (t.year.isNotEmpty) Text(t.year, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  if (t.runtime.isNotEmpty) Text(t.runtime, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Rating(t.rating),
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+              child: Column(children: [
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  if (!series) _downloadButton(t, t.id, null, size: 54) else RoundIcon(Icons.smart_display_rounded, () => _trailer(trailers), tip: 'Trailer', size: 54),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(32),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(32),
+                        onTap: () => _play(t, was),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            const Icon(Icons.play_arrow_rounded, color: Colors.black, size: 30),
+                            const SizedBox(width: 6),
+                            Flexible(child: Text(was == null && !series ? 'Watch now' : _playLabel(t, was), style: const TextStyle(color: Colors.black, fontSize: 19, fontWeight: FontWeight.w800))),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  if (!series) RoundIcon(Icons.cloud_queue_rounded, () => _chooseSource(t, t.id), tip: 'Sources', size: 54) else RoundIcon(Icons.info_outline_rounded, () => setState(() => more = !more), size: 54),
                 ]),
-                if (t.genres.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(t.genres.join(' • '), style: const TextStyle(color: Ink2.soft))),
-                if (t.description.isNotEmpty)
-                  Padding(padding: const EdgeInsets.only(top: 10), child: Text(t.description, style: const TextStyle(height: 1.4, color: Color(0xE6FFFFFF)))),
                 const SizedBox(height: 18),
-                Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  PillButton(Icons.play_arrow_rounded, _playLabel(t, was), () => _play(t, was), primary: true),
-                  if (!series) RoundIcon(Icons.cloud_queue_rounded, () => _chooseSource(t, t.id), tip: 'Sources'),
-                  if (t.trailer != null)
-                    RoundIcon(Icons.smart_display_rounded, () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=${t.trailer}'), mode: LaunchMode.externalApplication), tip: 'Trailer'),
-                  if (!series) _downloadButton(t, t.id, null),
-                  if (was != null) RoundIcon(Icons.check_circle_outline_rounded, () => Store.i.forget(t.id), tip: 'Take off Continue watching'),
+                Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+                  if (t.rating.isNotEmpty) _Score('IMDb', t.rating, const Color(0xFFF5C518)),
+                  if (omdb['RT'] != null) _Score('RT', omdb['RT']!, const Color(0xFFFA320A)),
+                  if (omdb['Metacritic'] != null) _Score('Metacritic', omdb['Metacritic']!, const Color(0xFFFFCC33)),
                 ]),
+                if (t.description.isNotEmpty)
+                  GestureDetector(
+                    onTap: () => setState(() => more = !more),
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Text(t.description,
+                          textAlign: TextAlign.center,
+                          maxLines: more ? 40 : 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(height: 1.4, color: Color(0xCCFFFFFF), fontSize: 15.5)),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                Text(
+                    [
+                      if (t.year.isNotEmpty) t.year,
+                      if (t.runtime.isNotEmpty) runtime(),
+                      if (omdb['Country'] != null) omdb['Country']!.split(',').first,
+                      if (omdb['Director'] != null) 'by ${omdb['Director']!.split(',').first}',
+                    ].join('  ·  '),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white60, fontSize: 15)),
+                if (was != null)
+                  TextButton.icon(
+                    onPressed: () => Store.i.forget(t.id),
+                    icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+                    label: const Text('Take off Continue watching'),
+                  ),
                 if (series && m != null) ..._episodes(m!),
               ]),
             ),
-            const SizedBox(height: 40),
+            if (trailers.isNotEmpty) ...[
+              _heading('Trailers & Videos'),
+              SizedBox(
+                height: 200,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: trailers.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (c, k) => GestureDetector(
+                    onTap: () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=${trailers[k][0]}'), mode: LaunchMode.externalApplication),
+                    child: SizedBox(
+                      width: 270,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Stack(alignment: Alignment.center, children: [
+                            Image.network('https://img.youtube.com/vi/${trailers[k][0]}/hqdefault.jpg', width: 270, height: 152, fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(width: 270, height: 152, color: Colors.white10)),
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                              child: const Icon(Icons.play_arrow_rounded, size: 30),
+                            ),
+                          ]),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(trailers[k][1], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (cast.isNotEmpty) ...[
+              _heading('Cast'),
+              SizedBox(
+                height: 170,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: cast.length > 25 ? 25 : cast.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (c, k) => SizedBox(
+                    width: 96,
+                    child: Column(children: [
+                      ClipOval(
+                        child: Container(
+                          width: 88,
+                          height: 88,
+                          color: Colors.white10,
+                          child: cast[k][2].isEmpty
+                              ? const Icon(Icons.person_rounded, size: 44, color: Colors.white38)
+                              : Image.network(cast[k][2], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 44, color: Colors.white38)),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(cast[k][0], maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      if (cast[k][1].isNotEmpty)
+                        Text(cast[k][1], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
+                    ]),
+                  ),
+                ),
+              ),
+            ],
+            if (like != null)
+              FutureBuilder<List<Preview>>(
+                future: like,
+                builder: (c, s) {
+                  final l = s.data ?? [];
+                  if (l.isEmpty) return const SizedBox.shrink();
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    _heading('You might like'),
+                    SizedBox(
+                      height: 230,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        itemCount: l.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
+                        itemBuilder: (c, k) => GestureDetector(
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(l[k]))),
+                          child: SizedBox(
+                            width: 128,
+                            child: Column(children: [
+                              Pic(l[k].poster, width: 128, height: 190, radius: 14),
+                              const SizedBox(height: 6),
+                              Text(l[k].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ]);
+                },
+              ),
+            const SizedBox(height: 50),
           ]),
         );
       },
     );
   }
 
-  Widget _name(Preview t) => Text(t.name, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800));
+  void _trailer(List<List<String>> trailers) {
+    if (trailers.isEmpty) return;
+    launchUrl(Uri.parse('https://www.youtube.com/watch?v=${trailers.first[0]}'), mode: LaunchMode.externalApplication);
+  }
+
+  Widget _heading(String s) => Padding(padding: const EdgeInsets.fromLTRB(20, 30, 20, 12), child: Text(s, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)));
+
+  Widget _name(Preview t) => Text(t.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900));
 
   String _playLabel(Preview t, Progress? was) {
     if (was != null) return was.what.isEmpty ? 'Resume' : 'Resume ${was.what.split(' ·').first}';
@@ -166,7 +401,7 @@ class _DetailsPageState extends State<DetailsPage> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerPage(title: t, videoId: videoId, sources: chosen, ep: ep, what: ep == null ? '' : 'S${ep.season} E${ep.episode}')));
   }
 
-  Widget _downloadButton(Preview t, String videoId, Episode? ep) {
+  Widget _downloadButton(Preview t, String videoId, Episode? ep, {double size = 44}) {
     final d = Downloads.i.of(t.id, videoId);
     final icon = d == null ? Icons.download_rounded : d.done ? Icons.download_done_rounded : Icons.downloading_rounded;
     return RoundIcon(icon, () async {
@@ -176,7 +411,7 @@ class _DetailsPageState extends State<DetailsPage> {
       }
       final err = await Downloads.i.get(title: t, videoId: videoId, ep: ep);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Downloading — see Downloads')));
-    }, tip: 'Download');
+    }, tip: 'Download', size: size);
   }
 
   List<Widget> _episodes(Meta mm) {
@@ -213,4 +448,22 @@ class _DetailsPageState extends State<DetailsPage> {
         ),
     ];
   }
+}
+
+
+/// "IMDb 8.3" as Vesper-like badges: the source in its colour, the score after.
+class _Score extends StatelessWidget {
+  final String source, value;
+  final Color color;
+  const _Score(this.source, this.value, this.color);
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(color: const Color(0xFF2A303B), borderRadius: BorderRadius.circular(10)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(source, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 15)),
+          const SizedBox(width: 8),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+        ]),
+      );
 }
