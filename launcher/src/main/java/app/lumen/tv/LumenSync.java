@@ -198,6 +198,18 @@ final class LumenSync {
         return lists;
     }
 
+    /** The devices on the account, as the last sync saw them: "Lumen TV · Chromecast", "iPhone"… with when last seen. */
+    static volatile List<String[]> devices = new ArrayList<>();
+
+    static String deviceId(Context c) {
+        String id = p(c).getString("lumen_device", "");
+        if (id.isEmpty()) {
+            id = java.util.UUID.randomUUID().toString();
+            p(c).edit().putString("lumen_device", id).apply();
+        }
+        return id;
+    }
+
     /** Both ways, as on the phone; null when done, else why not. Off the main thread. */
     static synchronized String sync(Context c) {
         String t = token(c);
@@ -208,8 +220,20 @@ final class LumenSync {
         try {
             Map<String, Object> remote = new HashMap<>();
             JSONArray rows = new JSONArray(r.body);
-            for (int i = 0; i < rows.length(); i++) remote.put(rows.getJSONObject(i).getString("key"), rows.getJSONObject(i).opt("value"));
+            List<String[]> seen = new ArrayList<>();
+            for (int i = 0; i < rows.length(); i++) {
+                String k = rows.getJSONObject(i).getString("key");
+                Object v = rows.getJSONObject(i).opt("value");
+                remote.put(k, v);
+                if (k.startsWith("device:") && v instanceof JSONObject && !k.equals("device:" + deviceId(c)))
+                    seen.add(new String[]{((JSONObject) v).optString("name"), ((JSONObject) v).optString("kind"), String.valueOf(((JSONObject) v).optLong("at"))});
+            }
             JSONArray up = new JSONArray();
+            // this TV on the account, for the phone to show
+            String me = "Lumen TV · " + android.os.Build.MODEL;
+            seen.add(0, new String[]{me, "tv", String.valueOf(System.currentTimeMillis())});
+            devices = seen;
+            up.put(row("device:" + deviceId(c), new JSONObject().put("name", me).put("kind", "tv").put("at", System.currentTimeMillis())));
             SharedPreferences s = p(c);
 
             // Continue watching: from both, the later of the two for each title

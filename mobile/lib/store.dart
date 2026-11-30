@@ -142,6 +142,25 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The Live TV lists changed here (added, taken off): kept in the Keychain, the old ones one step back.
+  Future<void> setLists(List<Map<String, dynamic>> l) async {
+    final was = await _keys.read(key: 'lists');
+    if (was != null) await _keys.write(key: 'lists_before', value: was);
+    lists = l;
+    await _keys.write(key: 'lists', value: jsonEncode(lists));
+    notifyListeners();
+  }
+
+  /// The lists as they were before the last change (a sync that took them, a removal).
+  Future<bool> listsBack() async {
+    final was = await _keys.read(key: 'lists_before');
+    if (was == null) return false;
+    final l = (jsonDecode(was) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    if (l.isEmpty) return false;
+    await setLists(l);
+    return true;
+  }
+
   bool kept(String id) => library.any((m) => '${m['id']}' == id);
 
   /// Into My list, or out of it.

@@ -103,6 +103,14 @@ class _AccountPageState extends State<AccountPage> {
                 ]),
               ),
             ],
+            if (a.signedIn) ...[
+              const SizedBox(height: 18),
+              Text('DEVICES ON THIS ACCOUNT · ${a.devices.length + 1}', style: const TextStyle(color: Colors.white54, letterSpacing: 1.4, fontWeight: FontWeight.w800, fontSize: 12)),
+              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.phone_iphone_rounded, color: _lime), title: Text('${Account.deviceName} (this one)')),
+              for (final d in a.devices)
+                ListTile(contentPadding: EdgeInsets.zero, leading: Icon(d[1] == 'tv' ? Icons.tv_rounded : Icons.phone_iphone_rounded, color: _lime), title: Text(d[0])),
+              if (a.devices.isEmpty) const Text('Only this one so far. On the TV: Settings → Lumen account, then scan its code with the camera.', style: TextStyle(color: Ink2.soft)),
+            ],
             const SizedBox(height: 26),
             const Text('Sync code', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),

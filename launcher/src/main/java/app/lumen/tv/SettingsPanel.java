@@ -1953,6 +1953,32 @@ final class SettingsPanel {
             note.setText(act.getString(R.string.in_developer_options_switch_on));
             if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
             add(act.getString(R.string.developer_options), "", "pair:dev", () -> host.open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), panel));
+        } else if (page.equals("lumen")) {
+            Ui.fit(title, act.getString(R.string.ls_title), Ui.dp(300), 52, 30);
+            boolean in = LumenSync.signedIn(act);
+            if (in) {
+                StringBuilder who = new StringBuilder();
+                for (String[] d : LumenSync.devices) who.append("\n•  ").append(d[0]);
+                note.setText(act.getString(R.string.ls_connected, LumenSync.user(act), Math.max(1, LumenSync.devices.size())) + who);
+                add(act.getString(R.string.ls_sync_now), "", "lumen:sync", () -> {
+                    final android.content.Context app = act.getApplicationContext();
+                    new SafeThread(() -> {
+                        final String err = LumenSync.sync(app);
+                        act.runOnUiThread(() -> {
+                            host.hud(err == null ? R.drawable.ic_check : R.drawable.ic_info, err == null ? act.getString(R.string.ls_synced) : err);
+                            if (isOpen() && "lumen".equals(page)) build();
+                        });
+                    }, "sync").start();
+                });
+                add(act.getString(R.string.ls_sign_out), "", "lumen:out", () -> {
+                    LumenSync.signOut(act);
+                    openLumen();
+                });
+            } else {
+                note.setText(act.getString(R.string.ls_scan_note));
+                if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
+                add(act.getString(R.string.ls_here), "", "lumen:here", this::lumenByHand);
+            }
         } else if (page.equals("mobile")) {
             Ui.fit(title, act.getString(R.string.mob_title), Ui.dp(300), 52, 30);
             note.setText(mobileCode != null ? act.getString(R.string.mob_note, mobileCode) : act.getString(R.string.connect_the_tv_to_wi));
@@ -2045,6 +2071,10 @@ final class SettingsPanel {
             Ui.fit(title, act.getString(R.string.settings), Ui.dp(300), 52, 30);
             Weather.Now w = Weather.now(act);
             note.setText(act.getString(R.string.changes_apply_at_once_everything));
+            // the Lumen account first of all (owner, 2026-11-29)
+            add(act.getString(R.string.ls_title), LumenSync.signedIn(act)
+                    ? act.getString(R.string.ls_on_as, LumenSync.user(act), Math.max(1, LumenSync.devices.size()))
+                    : act.getString(R.string.ls_off), "lumen", this::openLumen);
             // the one setting that makes the others work, first and set apart (not in a kids' profile)
             // Set up on this TV left the top of Settings (owner, 2026-11-28): it stays under This TV
             // only while Android still sends Home to another launcher: Android asks, or (Google TV,
@@ -2115,7 +2145,6 @@ final class SettingsPanel {
             add(act.getString(R.string.android_settings), "", "android", () -> host.open(new Intent(Settings.ACTION_SETTINGS), panel));
             section("LUMEN");
             add(act.getString(R.string.your_setup), act.getString(R.string.save_to_your_phone_or), "backup", this::openBackup);
-            add(act.getString(R.string.mob_title), act.getString(R.string.mob_sub), "mobile", this::openMobile);
             int problems = Trouble.count(act);
             add(act.getString(R.string.problem_reports), problems == 0 ? act.getString(R.string.none_lately) : act.getResources().getQuantityString(R.plurals.n_notes_read_on_your_phone, problems, problems),
                     "trouble", this::openTrouble);
@@ -2419,6 +2448,89 @@ final class SettingsPanel {
     private String mobileCode;
 
     /** To Lumen Mobile on the same Wi-Fi: its address and code, typed in the app (owner, 2026-11-29). */
+    /** The Lumen account's page: signed in, who and which devices; else a QR code Lumen Mobile scans to sign this TV in. */
+    private void openLumen() {
+        keepDrop = false;
+        stopDrop();
+        keyCard = null;
+        if (!LumenSync.signedIn(act)) {
+            drop = new Drop(act, new Drop.Quiet() {
+                @Override
+                public void onPair(org.json.JSONObject a) {
+                    final String u = a.optString("user"), pw = a.optString("pass"), cd = a.optString("code");
+                    final android.content.Context app = act.getApplicationContext();
+                    new SafeThread(() -> {
+                        String err = LumenSync.signIn(app, u, pw, false);
+                        if (err == null) {
+                            if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
+                            err = LumenSync.sync(app);
+                        }
+                        final String said = err;
+                        act.runOnUiThread(() -> {
+                            host.hud(said == null ? R.drawable.ic_check : R.drawable.ic_info, said == null ? act.getString(R.string.ls_synced) : said);
+                            if (said == null) {
+                                stopDropNow();
+                                openLumen();
+                            }
+                        });
+                    }, "pair").start();
+                }
+            });
+            drop.only("/pair");
+            String url = drop.start();
+            String at = url == null ? null : url.replaceFirst("^https?://", "");
+            // a link the phone's camera opens in Lumen Mobile (lumen://lumen/pair…), which signs the TV in
+            keyCard = at == null ? null : qrCard("lumen://lumen/pair?tv=" + android.net.Uri.encode(at) + "&name=" + android.net.Uri.encode(android.os.Build.MODEL),
+                    act.getString(R.string.ls_scan_kicker), act.getString(R.string.ls_scan_head), android.os.Build.MODEL);
+        } else {
+            final android.content.Context app = act.getApplicationContext();
+            new SafeThread(() -> {
+                LumenSync.sync(app);
+                act.runOnUiThread(() -> {
+                    if (isOpen() && "lumen".equals(page)) build();
+                });
+            }, "sync").start();
+        }
+        go("lumen");
+    }
+
+    /** Signed in with the remote: username, password and the sync code typed on the TV. */
+    private void lumenByHand() {
+        final android.widget.LinearLayout box = new android.widget.LinearLayout(act);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
+        final android.widget.EditText user = new android.widget.EditText(act), pass = new android.widget.EditText(act), code = new android.widget.EditText(act);
+        user.setSingleLine(true);
+        user.setHint(R.string.ls_user);
+        pass.setSingleLine(true);
+        pass.setHint(R.string.ls_pass);
+        pass.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        code.setSingleLine(true);
+        code.setHint(R.string.ls_code);
+        box.addView(user);
+        box.addView(pass);
+        box.addView(code);
+        new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.ls_title).setView(box)
+                .setPositiveButton(R.string.ls_sign_in, (d, x) -> {
+                    final String u = user.getText().toString(), pw = pass.getText().toString(), cd = code.getText().toString();
+                    final android.content.Context app = act.getApplicationContext();
+                    new SafeThread(() -> {
+                        String err = LumenSync.signIn(app, u, pw, false);
+                        if (err == null) {
+                            if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
+                            err = LumenSync.sync(app);
+                        }
+                        final String said = err;
+                        act.runOnUiThread(() -> {
+                            host.hud(said == null ? R.drawable.ic_check : R.drawable.ic_info, said == null ? act.getString(R.string.ls_synced) : said);
+                            if (said == null) openLumen();
+                        });
+                    }, "sign-in").start();
+                })
+                .setNegativeButton(R.string.play_cancel, null).show();
+    }
+
     private void openMobile() {
         keepDrop = false;
         stopDrop();

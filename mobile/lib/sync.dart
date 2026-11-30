@@ -34,12 +34,16 @@ String _asEmail(String u) => '${u.trim().toLowerCase()}@$_domain';
 
 class Account extends ChangeNotifier {
   Account._();
+  /// "iPhone" or "iPad", set as the app opens.
+  static String deviceName = 'iPhone';
   static final Account i = Account._();
   static const _vault = FlutterSecureStorage();
 
   String email = '', _access = '', _refresh = '';
   int _expires = 0;
   bool busy = false;
+  /// The other devices on the account, as the last sync saw them: [name, kind].
+  List<List<String>> devices = [];
   String? said;
   DateTime? lastSync;
 
@@ -95,6 +99,7 @@ class Account extends ChangeNotifier {
       final j = jsonDecode(r.body) as Map;
       if (j['access_token'] != null) {
         await _keep(j);
+        await _vault.write(key: 'lumen_pass', value: pass);
         notifyListeners();
         return null;
       }
@@ -113,6 +118,8 @@ class Account extends ChangeNotifier {
       final r = await http.post(Uri.parse('$lumenServer/auth/v1/token?grant_type=password'), headers: _base, body: jsonEncode({'email': mail.trim(), 'password': pass}));
       if (r.statusCode >= 300) return _why(r);
       await _keep(jsonDecode(r.body) as Map);
+      // kept in the Keychain, to sign the TV in by its QR code
+      await _vault.write(key: 'lumen_pass', value: pass);
       notifyListeners();
       return null;
     } catch (_) {
@@ -120,10 +127,14 @@ class Account extends ChangeNotifier {
     }
   }
 
+  Future<String?> password() => _vault.read(key: 'lumen_pass');
+
   Future<void> signOut() async {
     _access = _refresh = '';
     email = '';
+    devices = [];
     await _vault.delete(key: 'lumen_session');
+    await _vault.delete(key: 'lumen_pass');
     notifyListeners();
   }
 
@@ -238,8 +249,20 @@ class Account extends ChangeNotifier {
       final r = await http.get(Uri.parse('$lumenServer/rest/v1/lumen_state?select=key,value,updated_at'), headers: _auth).timeout(const Duration(seconds: 20));
       if (r.statusCode >= 300) return said = 'The Lumen server didn\'t answer (${r.statusCode}).';
       final remote = <String, Map>{for (final x in jsonDecode(r.body) as List) '${x['key']}': x as Map};
+      // this device on the account, and the others as they were last seen
+      var id = p.getString('device_id') ?? '';
+      if (id.isEmpty) {
+        id = '${DateTime.now().microsecondsSinceEpoch}${Random.secure().nextInt(1 << 30)}';
+        await p.setString('device_id', id);
+      }
+      devices = [
+        for (final e in remote.entries)
+          if (e.key.startsWith('device:') && e.key != 'device:$id' && e.value['value'] is Map) ['${e.value['value']['name']}', '${e.value['value']['kind']}'],
+      ];
       final local = await _parts();
-      final up = <Map<String, dynamic>>[];
+      final up = <Map<String, dynamic>>[
+        {'key': 'device:$id', 'value': {'name': deviceName, 'kind': 'phone', 'at': DateTime.now().millisecondsSinceEpoch}},
+      ];
       var changed = false;
       for (final e in local.entries) {
         final mine = jsonEncode(e.value);
@@ -274,10 +297,14 @@ class Account extends ChangeNotifier {
         final last = p.getString('sync_sent:lists');
         if (theirs != null && jsonEncode(theirs['value']) != p.getString('sync_got:lists') && (last == mine || Store.i.lists.isEmpty)) {
           final plain = await _unlock(theirs['value'] as Map, c);
-          if (plain == null) {
+          final none = plain != null && (jsonDecode(plain) as List).isEmpty;
+          if (none) {
+            // an empty list from the other device never takes these away
+            await p.setString('sync_got:lists', jsonEncode(theirs['value']));
+          } else if (plain == null) {
             said = 'Your lists on the server are locked with another sync code. Type the same code as on your other device.';
           } else {
-            await const FlutterSecureStorage().write(key: 'lists', value: plain);
+            await Store.i.setLists((jsonDecode(plain) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList());
             await p.setString('sync_sent:lists', plain);
             await p.setString('sync_got:lists', jsonEncode(theirs['value']));
             changed = true;

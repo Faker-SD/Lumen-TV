@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'account_page.dart';
 import 'downloads.dart';
+import 'pair_page.dart';
+import 'lists_page.dart';
 import 'live_more.dart';
 import 'livetv.dart';
 import 'main.dart' show SetupPage;
@@ -131,16 +133,16 @@ class _SettingsPageState extends State<SettingsPage> {
               if (!widget.pushed) const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
               _head('The app'),
               _Card([
-                _Nav(Icons.cloud_sync_rounded, 'Lumen account', Account.i.signedIn ? Account.i.username : 'Sign in to have the same everything on the phone and the TV',
+                _Nav(Icons.qr_code_scanner_rounded, 'Sign in your TV', 'Scan the code on the TV: Settings → Lumen account', () => _go(const ScanTvPage())),
+                _Nav(Icons.cloud_sync_rounded, 'Lumen account', Account.i.signedIn ? '${Account.i.username} · ${Account.i.devices.length + 1} devices' : 'Sign in to have the same everything on the phone and the TV',
                     () => _go(const AccountPage())),
-                _Nav(Icons.cast_connected_rounded, 'Bring from your TV', 'Lists, add-ons and Continue watching, by the TV\'s code', () => _setup()),
                 _Switch('12-hour clock', '9:00 PM instead of 21:00', p.clock12, (v) => p.set('clock12', v)),
                 _Nav(Icons.system_update_rounded, 'Check for updates', 'Lumen Mobile ${version.replaceFirst('mobile-', '')}', checking ? () {} : _check),
                 _Nav(Icons.add_link_rounded, 'Add Lumen to Feather', 'New versions then show in Feather, to install over this one', () => openInFeather()),
               ]),
               _head('Live TV'),
               _Card([
-                _Nav(Icons.playlist_play_rounded, 'Your lists', '${Store.i.lists.length} list${Store.i.lists.length == 1 ? '' : 's'} · ${Live.i.all.length} channels', () => _setup()),
+                _Nav(Icons.playlist_play_rounded, 'Your lists', '${Store.i.lists.length} list${Store.i.lists.length == 1 ? '' : 's'} · ${Live.i.all.length} channels · add one here', () => _go(const ListsPage())),
                 _Nav(Icons.event_note_rounded, 'Guides', '${Guides.i.fromLists.length + Guides.i.added.length} guide${Guides.i.fromLists.length + Guides.i.added.length == 1 ? '' : 's'} · add up to ${Guides.most}',
                     () => _go(const GuidesPage())),
                 _Nav(Icons.visibility_off_rounded, 'Hidden', '${ChannelPrefs.i.hidden.length} channels, ${ChannelPrefs.i.hiddenGroups.length} folders hidden', () => _go(const HiddenPage())),
@@ -183,7 +185,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _Card([
                 _Switch('Movies tab', 'Show or hide it in the bar', p.showMovies, (v) => p.set('show_movies', v)),
                 _Nav(Icons.star_half_rounded, 'Ratings · MDBList', p.mdblistKey.isEmpty ? 'Your own MDBList key, for TMDB, Rotten Tomatoes, Metacritic…' : 'Key: ${p.mdblistKey}', _omdbKey),
-                _Nav(Icons.extension_rounded, 'Add-ons', '${Store.i.addons.length} added', () => _setup()),
+                _Nav(Icons.extension_rounded, 'Add-ons and updates', '${Store.i.addons.length} add-ons', () => _setup()),
                 _Nav(Icons.download_rounded, 'Downloads', 'Films and episodes kept on this phone', () => _go(const DownloadsPage())),
                 _Nav(Icons.bolt_rounded, 'Downloads from', 'Only what\'s ready on ${debridNames[p.debrid]}', () async {
                   final got = await showModalBottomSheet<String>(

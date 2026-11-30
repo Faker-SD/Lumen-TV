@@ -16,6 +16,7 @@ import 'update.dart';
 import 'prefs.dart';
 import 'settings.dart';
 import 'sync.dart';
+import 'pair_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,6 +45,15 @@ class LumenApp extends StatelessWidget {
         useMaterial3: true,
       ),
       home: const Shell(),
+      // lumen://lumen/pair?tv=…: the TV's account code, opened by the phone's camera
+      onGenerateRoute: (st) {
+        final n = st.name ?? '';
+        if (n.contains('pair') && n.contains('tv=')) {
+          final u = Uri.parse(n.startsWith('/') ? 'lumen://lumen$n' : n);
+          return MaterialPageRoute(builder: (_) => PairPage(u.queryParameters['tv'] ?? '', u.queryParameters['name'] ?? 'your TV'));
+        }
+        return null;
+      },
     );
   }
 }
@@ -115,6 +125,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    Account.deviceName = MediaQuery.of(context).size.shortestSide >= 600 ? 'iPad' : 'iPhone';
     return ListenableBuilder(
       listenable: AppPrefs.i,
       builder: (context, _) {
@@ -236,32 +247,8 @@ class _SetupPageState extends State<SetupPage> {
         backgroundColor: Ink2.bg,
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(20), children: [
-            const Text('Lists, add-ons and updates', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            const Text('Add-ons and updates', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
             const SizedBox(height: 18),
-            const Text('Bring from your TV', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            const Text('Your Live TV lists, add-ons and Continue watching from Lumen on the TV. On the TV: Settings → To your phone or iPad; then, on the same Wi-Fi, type what it shows.',
-                style: TextStyle(color: Ink2.soft)),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(
-                  child: TextField(
-                      controller: tv,
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      decoration: const InputDecoration(hintText: '192.168.1.20:8686/abc123', filled: true),
-                      onSubmitted: (_) => _bring())),
-              const SizedBox(width: 10),
-              bringing ? const CircularProgressIndicator() : FilledButton(onPressed: _bring, child: const Text('Bring')),
-            ]),
-            const SizedBox(height: 8),
-            Align(alignment: Alignment.centerLeft, child: PillButton(Icons.qr_code_scanner_rounded, 'Scan the TV\'s code', _scan)),
-            if (Store.i.lists.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text('Live TV lists here: ${Store.i.lists.map((l) => l['name']).join(', ')}', style: const TextStyle(color: Ink2.soft)),
-              ),
-            const SizedBox(height: 26),
             const Text('Add-ons', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             const Text('Where the rows, the details and the sources come from. Paste an add-on\'s address (…/manifest.json).', style: TextStyle(color: Ink2.soft)),
@@ -315,7 +302,7 @@ class _ScannerState extends State<_Scanner> {
           if (done) return;
           for (final b in capture.barcodes) {
             final v = b.rawValue ?? '';
-            if (v.startsWith('lumen-tv:')) {
+            if (v.startsWith('lumen-tv:') || v.startsWith('lumen://')) {
               done = true;
               Navigator.of(context).pop(v);
               return;

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
+import 'lists_page.dart';
 import 'live_more.dart';
 import 'player.dart';
 import 'prefs.dart';
@@ -370,7 +371,7 @@ class _LivePageState extends State<LivePage> {
       listenable: Listenable.merge([Live.i, Store.i]),
       builder: (context, _) {
         if (Store.i.lists.isEmpty) {
-          return const _Empty('No Live TV list here yet. In Settings → Bring from your TV, scan the code your TV shows.');
+          return _Empty('No Live TV list here yet. Add one here, or sign in to your Lumen account to bring your TV\'s.', add: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddListPage())));
         }
         if (Live.i.all.isEmpty && !Live.i.loading && Live.i.error == null) Live.i.load();
         _index();
@@ -472,7 +473,8 @@ class _Flag extends StatelessWidget {
 
 class _Empty extends StatelessWidget {
   final String text;
-  const _Empty(this.text);
+  final VoidCallback? add;
+  const _Empty(this.text, {this.add});
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Ink2.bg,
@@ -483,6 +485,7 @@ class _Empty extends StatelessWidget {
               const Text('Channels', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),
               Text(text, style: const TextStyle(color: Ink2.soft)),
+              if (add != null) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: add, icon: const Icon(Icons.add_rounded), label: const Text('Add a list'))],
             ]),
           ),
         ),

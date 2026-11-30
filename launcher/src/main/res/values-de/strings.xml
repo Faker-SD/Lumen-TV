@@ -1989,4 +1989,13 @@ Solange diese Seite offen ist.</string>
     <string name="ls_user">Benutzername</string>
     <string name="ls_pass">Passwort</string>
     <string name="ls_code">Sync-Code (wie auf dem Handy)</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ls_on_as">%1$s · %2$d Geräte</string>
+    <string name="ls_off">Nicht angemeldet: Code mit dem Handy scannen</string>
+    <string name="ls_connected">Verbunden als %1$s. %2$d Geräte in diesem Konto:</string>
+    <string name="ls_scan_note">Handykamera auf den Code richten: Lumen Mobile öffnet sich und meldet diesen Fernseher an. Gleiches WLAN.</string>
+    <string name="ls_scan_kicker">LUMEN-KONTO</string>
+    <string name="ls_scan_head">Mit der Handykamera scannen</string>
+    <string name="ls_here">Hier mit der Fernbedienung anmelden</string>
 </resources>

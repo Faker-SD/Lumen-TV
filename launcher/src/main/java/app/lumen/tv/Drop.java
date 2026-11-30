@@ -79,6 +79,10 @@ final class Drop {
         default void onLink(String kind, String url, String name) {
         }
 
+        /** Lumen Mobile, signed in, sent its account to sign this TV in: {user, pass, code} (the TV's own page open). */
+        default void onPair(JSONObject account) {
+        }
+
         /** An M3U list sent from the phone, with its guide's address or "". */
         default void onList(String url, String name, String epg) {
             onLink("m3u", url, name);
@@ -375,6 +379,17 @@ final class Drop {
                                 + "<label class=\"b ghost\">Bring one back<input id=\"f\" type=\"file\" accept=\".json,application/json\" hidden></label>",
                         "f.onchange=async()=>{const x=f.files[0];if(!x)return;s.textContent='Sending…';try{const r=await fetch('restore',{method:'POST',headers:{'X-Aura':'1'},body:await x.text()});"
                                 + "const j=await r.json();s.textContent=j.ok?'Back on the TV: '+j.count+' settings. Lumen is starting again.':'That file is not an Lumen setup.'}catch(e){s.textContent='Could not reach the TV.'}}"));
+            } else if (method.equals("POST") && rest.equals("/pair")) {
+                // Lumen Mobile signing this TV in to the same account, with this page's code, on the same Wi-Fi
+                JSONObject o;
+                try {
+                    o = new JSONObject(new String(body(in, head, 8192), StandardCharsets.UTF_8));
+                } catch (JSONException e) {
+                    o = null;
+                }
+                send(s, 200, "application/json", ("{\"ok\":" + (o != null) + "}").getBytes(StandardCharsets.UTF_8));
+                final JSONObject got = o;
+                if (got != null) main.post(() -> listener.onPair(got));
             } else if (rest.equals("/phone.json")) {
                 // Lumen Mobile, asked with this code on the same Wi-Fi: the lists, add-ons and Continue watching
                 send(s, 200, "application/json", Backup.forPhone(app).getBytes(StandardCharsets.UTF_8));
