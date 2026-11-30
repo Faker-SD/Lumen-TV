@@ -48,6 +48,14 @@ final class GamePage {
     private LinearLayout others;
     private final TextView note;
 
+    /** Opened from another game's full screen (Down, then a game): its first feed full screen at once. */
+    private boolean autoFull;
+
+    GamePage(PlayHub hub, Sports.Game g, boolean full) {
+        this(hub, g);
+        autoFull = full;
+    }
+
     GamePage(PlayHub hub, Sports.Game g) {
         this.hub = hub;
         this.g = g;
@@ -176,6 +184,13 @@ final class GamePage {
     }
 
     private void backFromFull() {
+        final Sports.Game next = PlayVideo.goGame;
+        if (next != null) {
+            PlayVideo.goGame = null;
+            PlayVideo.backToPreview = null;
+            hub.push(new GamePage(hub, next, true).view());
+            return;
+        }
         final String u = PlayVideo.backToPreview;
         if (u == null || previewOrder.isEmpty() && shownFeeds == null) return;
         PlayVideo.backToPreview = null;
@@ -718,6 +733,17 @@ final class GamePage {
         // after a moment on the page: passing through games quickly doesn't open stream after stream;
         // never on an account with a single connection: the preview would hold it, and Watch on
         // another feed would then be turned away while the server still counts it
+        if (autoFull && !order.isEmpty()) {
+            // picked from another game's full screen: full screen straight away; if it won't play, back here to the channels
+            autoFull = false;
+            final List<M3u.Channel> o = order;
+            root.post(() -> {
+                if (!root.isAttachedToWindow() && !hub.isDestroyed()) return;
+                PlayVideo.exitOnFail = true;
+                watchFrom(o.get(0), o);
+            });
+            return;
+        }
         if (!order.isEmpty() && (first || previewing == null) && !g.state.equals("post") && Prefs.of(root.getContext()).getBoolean(AUTO, true)) root.postDelayed(() -> {
             if (root.isAttachedToWindow() && previewing == null && !order.isEmpty()) preview(order.get(0), order);
         }, 1_500);
@@ -1116,6 +1142,7 @@ final class GamePage {
      * the full screen (one connection, not two); any other preview stops first.
      */
     private void watchFrom(M3u.Channel ch, List<M3u.Channel> order) {
+        PlayVideo.game = g;
         List<PlayVideo.Item> items = PlayHub.channelItems(hub.getApplicationContext(), order);
         int at = Math.max(0, order.indexOf(ch));
         boolean internal = Prefs.of(hub).getString(PlayHub.PLAYER, "internal").equals("internal");

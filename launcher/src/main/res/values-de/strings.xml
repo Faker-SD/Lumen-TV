@@ -2002,4 +2002,7 @@ Solange diese Seite offen ist.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ls_syncing">Wird abgeglichen…</string>
     <string name="ls_last">Zuletzt abgeglichen: %1$s</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_no_other_games">Gerade kein anderes Spiel live</string>
 </resources>

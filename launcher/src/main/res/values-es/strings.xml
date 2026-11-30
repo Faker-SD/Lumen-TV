@@ -2002,4 +2002,7 @@ Funciona mientras esta página esté abierta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ls_syncing">Sincronizando…</string>
     <string name="ls_last">Última sincronización: %1$s</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_no_other_games">No hay otros partidos en vivo ahora</string>
 </resources>

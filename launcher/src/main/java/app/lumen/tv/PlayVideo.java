@@ -553,6 +553,13 @@ public class PlayVideo extends Activity {
         return true;
     }
 
+    /** The game being watched (from its page): Down shows the other games on now. */
+    static volatile Sports.Game game;
+    /** A game picked from those: its page opens it full screen. */
+    static volatile Sports.Game goGame;
+    /** Opened straight from another game: if it won't play, back to that game's channels. */
+    static volatile boolean exitOnFail;
+
     /** A player handed over by the game page, playing {@link #handOffUrl}; taken (or let go) by the next player screen. */
     static ExoPlayer handOff;
     private static final long LIVE_START_MS = 9_000;
@@ -1054,6 +1061,11 @@ public class PlayVideo extends Activity {
         if (player != null) player.stop();
         status.setText(lastWhy != null ? lastWhy : getString(R.string.play_cant_here));
         showBar(false);
+        if (exitOnFail) {
+            // picked from another game and it won't play: its channels, to choose another
+            exitOnFail = false;
+            root.postDelayed(this::finish, 1_500);
+        }
     }
 
     /** Why the stream last failed, in plain words, or null. */
@@ -1748,8 +1760,89 @@ public class PlayVideo extends Activity {
         return true;
     }
 
+    // ---- Down in a game: the other games on now, along the bottom ----------------------------------------
+
+    private android.widget.HorizontalScrollView gamesStrip;
+
+    private void showGames() {
+        final Sports.Game g = game;
+        if (g == null || gamesStrip != null) return;
+        List<Sports.Game> on = new ArrayList<>();
+        for (Sports.Game x : Sports.today()) if (x.live() && !x.id.equals(g.id) && x.league.equals(g.league)) on.add(x);
+        for (Sports.Game x : Sports.today()) if (x.live() && !x.id.equals(g.id) && !x.league.equals(g.league)) on.add(x);
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(Ui.dp(40), Ui.dp(10), Ui.dp(40), Ui.dp(26));
+        if (on.isEmpty()) {
+            TextView t = Ui.text(this, 15, Ui.semibold, 0xFFFFFFFF);
+            t.setText(R.string.play_no_other_games);
+            row.addView(t);
+        }
+        View firstCard = null;
+        for (final Sports.Game x : on) {
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(Ui.dp(14));
+            bg.setColor(0xE61A1C22);
+            c.setBackground(bg);
+            TextView score = Ui.text(this, 17, Ui.heavy, 0xFFFFFFFF);
+            score.setText(x.away + "  " + x.awayScore + " – " + x.homeScore + "  " + x.home);
+            score.setSingleLine(true);
+            score.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            c.addView(score);
+            TextView sub = Ui.text(this, 12.5f, Ui.semibold, 0xB3FFFFFF);
+            sub.setText((x.clock.isEmpty() ? "" : x.clock + " · ") + x.league);
+            c.addView(sub);
+            c.setFocusable(true);
+            c.setClickable(true);
+            c.setOnFocusChangeListener((v, f) -> {
+                v.setScaleX(f ? 1.06f : 1f);
+                v.setScaleY(f ? 1.06f : 1f);
+                ((GradientDrawable) v.getBackground()).setStroke(f ? Ui.dp(2) : 0, 0xFFE6B450);
+            });
+            c.setOnClickListener(v -> {
+                // that game, full screen: this one let go, its page opens it
+                goGame = x;
+                backToPreview = null;
+                finish();
+            });
+            row.addView(c, new LinearLayout.LayoutParams(Ui.dp(300), ViewGroup.LayoutParams.WRAP_CONTENT));
+            ((LinearLayout.LayoutParams) c.getLayoutParams()).rightMargin = Ui.dp(14);
+            if (firstCard == null) firstCard = c;
+        }
+        gamesStrip = new android.widget.HorizontalScrollView(this);
+        gamesStrip.setHorizontalScrollBarEnabled(false);
+        gamesStrip.addView(row);
+        GradientDrawable shade = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xE6000000, 0x00000000});
+        gamesStrip.setBackground(shade);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM);
+        root.addView(gamesStrip, lp);
+        showBar(false);
+        if (firstCard != null) firstCard.requestFocus();
+    }
+
+    private void hideGames() {
+        if (gamesStrip == null) return;
+        root.removeView(gamesStrip);
+        gamesStrip = null;
+    }
+
     @Override
     public boolean onKeyDown(int code, KeyEvent e) {
+        // the other games open: Back or Up puts them away, the arrows move along them, OK opens one
+        if (gamesStrip != null) {
+            if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_DPAD_UP) {
+                hideGames();
+                return true;
+            }
+            return super.onKeyDown(code, e);
+        }
+        // in a game: Down brings the other games on now (owner, 2026-11-30, as on the phone)
+        if (code == KeyEvent.KEYCODE_DPAD_DOWN && options && game != null && !panels.isOpen() && !controlsFocused()) {
+            showGames();
+            return true;
+        }
         boolean live = item().live;
         // a panel open (Subtitles, Audio, Sources…): Back closes it, the arrows move in it
         if (panels.isOpen()) {
