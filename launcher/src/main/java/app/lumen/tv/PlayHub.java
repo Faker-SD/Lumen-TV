@@ -1682,12 +1682,22 @@ final class PlayHub extends android.content.ContextWrapper {
         if (p.year.isEmpty()) year.setVisibility(View.GONE);
         card.setFocusable(true);
         card.setClickable(true);
-        card.setOnClickListener(v -> click.run());
+        card.setOnClickListener(v -> {
+            hidePeekCard();
+            click.run();
+        });
         GradientDrawable ring = new GradientDrawable();
         ring.setCornerRadius(corners(this));
         ring.setColor(Color.TRANSPARENT);
         ring.setStroke(Ui.dp(3), Ui.RING_TOP);
         card.setOnFocusChangeListener((v, has) -> {
+            // resting on a title in Movies' rows: its card opens over it, as Vesper's (owner, 2026-11-29)
+            main.removeCallbacks(peekCard);
+            if (has && !named && section == DISCOVER) {
+                peekFor = v;
+                peekWhat = p;
+                main.postDelayed(peekCard, 1_100);
+            } else if (!has) hidePeekCard();
             // no frame (owner, 2026-11-28): the poster in focus grows and comes forward
             name.setTextColor(INK);
             // no shadow (a TV's graphics chip drew one per move, and the rows lagged): only the scale
@@ -1700,6 +1710,111 @@ final class PlayHub extends android.content.ContextWrapper {
         l.rightMargin = Ui.dp(6);
         card.setLayoutParams(l);
         return card;
+    }
+
+    // ---- the card over a title rested on ----------------------------------------------------------
+
+    private View peekFor, peekView;
+    private Stremio.Preview peekWhat;
+    private final Runnable peekCard = this::showPeekCard;
+
+    private void hidePeekCard() {
+        main.removeCallbacks(peekCard);
+        View v = peekView;
+        peekView = null;
+        if (v != null && v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+    }
+
+    /** Its picture across, its name, IMDb, year, length and what it's about; OK still opens its page. */
+    private void showPeekCard() {
+        hidePeekCard();
+        final View at = peekFor;
+        Stremio.Preview p = peekWhat;
+        if (at == null || p == null || !at.isAttachedToWindow() || !at.hasFocus() || isDestroyed()) return;
+        View top = act.getWindow().getDecorView();
+        if (!(top instanceof FrameLayout)) return;
+        JSONObject o = p.raw;
+        String back = o.optString("background", "");
+        if (back.isEmpty() && p.id.startsWith("tt")) back = "https://images.metahub.space/background/medium/" + p.id + "/img";
+        if (back.isEmpty()) back = p.poster;
+        int w = Ui.dp(340);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(pill(0xF2161A24, 14));
+        card.setClipToOutline(true);
+        card.setElevation(Ui.dpf(12));
+        FrameLayout pic = new FrameLayout(this);
+        ImageView img = new ImageView(this);
+        img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        pic.addView(img, new FrameLayout.LayoutParams(-1, -1));
+        art.into(img, back, w);
+        View fade = new View(this);
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xF2161A24, 0x00161A24}));
+        pic.addView(fade, new FrameLayout.LayoutParams(-1, Ui.dp(60), Gravity.BOTTOM));
+        TextView nm = Ui.text(this, 16, Ui.bold, 0xFFFFFFFF);
+        nm.setText(p.name);
+        nm.setSingleLine(true);
+        nm.setEllipsize(TextUtils.TruncateAt.END);
+        FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        nl.setMargins(Ui.dp(14), 0, Ui.dp(14), Ui.dp(8));
+        pic.addView(nm, nl);
+        card.addView(pic, new LinearLayout.LayoutParams(w, w * 9 / 16));
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(14));
+        LinearLayout line = new LinearLayout(this);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        String imdb = o.optString("imdbRating", "");
+        if (!imdb.isEmpty()) {
+            TextView b = Ui.text(this, 9.5f, Ui.heavy, 0xFF000000);
+            b.setText("IMDb");
+            b.setPadding(Ui.dp(4), Ui.dp(1), Ui.dp(4), Ui.dp(1));
+            b.setBackground(pill(0xFFF5C518, 3));
+            line.addView(b);
+            TextView r = Ui.text(this, 12, Ui.bold, INK);
+            r.setText(imdb);
+            line.addView(r, lp(-2, -2, 5, 0, 12, 0));
+        }
+        List<String> bits = new ArrayList<>();
+        for (String x : new String[]{o.optString("releaseInfo", ""), o.optString("runtime", "")}) if (!x.isEmpty()) bits.add(x);
+        TextView yr = Ui.text(this, 12, Ui.medium, SOFT);
+        yr.setText(TextUtils.join("  ·  ", bits));
+        line.addView(yr);
+        info.addView(line);
+        org.json.JSONArray gs = o.optJSONArray("genres");
+        if (gs == null) gs = o.optJSONArray("genre");
+        if (gs != null && gs.length() > 0) {
+            List<String> g = new ArrayList<>();
+            for (int i = 0; i < gs.length() && i < 3; i++) g.add(gs.optString(i));
+            TextView gt = Ui.text(this, 11.5f, Ui.regular, FAINT);
+            gt.setText(TextUtils.join(" · ", g));
+            info.addView(gt, lp(-1, -2, 0, 4, 0, 0));
+        }
+        String about = o.optString("description", "");
+        if (!about.isEmpty()) {
+            TextView ab = Ui.text(this, 12, Ui.regular, SOFT);
+            ab.setSingleLine(false);
+            ab.setMaxLines(3);
+            ab.setEllipsize(TextUtils.TruncateAt.END);
+            ab.setText(about);
+            info.addView(ab, lp(-1, -2, 0, 6, 0, 0));
+        }
+        card.addView(info, new LinearLayout.LayoutParams(w, -2));
+        // over the poster, kept on the screen: to its right when there's room, else its left
+        int[] xy = new int[2];
+        at.getLocationOnScreen(xy);
+        int sw = top.getWidth(), sh = top.getHeight();
+        int x = xy[0] + at.getWidth() + Ui.dp(8);
+        if (x + w > sw - Ui.dp(16)) x = xy[0] - w - Ui.dp(8);
+        x = Math.max(Ui.dp(16), x);
+        int y = Math.max(Ui.dp(16), Math.min(xy[1] - Ui.dp(20), sh - Ui.dp(330)));
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(w, -2);
+        cl.leftMargin = x;
+        cl.topMargin = y;
+        card.setAlpha(0f);
+        ((FrameLayout) top).addView(card, cl);
+        card.animate().alpha(1f).setDuration(160).start();
+        peekView = card;
     }
 
     // ---- Search ------------------------------------------------------------------------------
