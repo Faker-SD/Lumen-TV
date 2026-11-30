@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+
+/// The app's colours, as the TV's.
+class Ink2 {
+  static const bg = Color(0xFF0B0B0D);
+  static const card = Color(0xFF1C2030);
+  static const soft = Color(0xA6FFFFFF);
+  static const faint = Color(0x66FFFFFF);
+  static const accent = Color(0xFFE6B450);
+  static const blue = Color(0xFF2F7BF6);
+}
+
+/// A picture from the network, rounded, a plain block while it comes or when there's none.
+class Thumb extends StatelessWidget {
+  final String url;
+  final double width, height, radius;
+  const Thumb(this.url, {super.key, required this.width, required this.height, this.radius = 10});
+  @override
+  Widget build(BuildContext context) {
+    final box = Container(width: width, height: height, color: Ink2.card);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: url.isEmpty
+          ? box
+          : Image.network(url, width: width, height: height, fit: BoxFit.cover, cacheWidth: (width * 2).round(),
+              errorBuilder: (_, __, ___) => box, loadingBuilder: (c, w, p) => p == null ? w : box),
+    );
+  }
+}
+
+class RoundIcon extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tip;
+  final double size;
+  const RoundIcon(this.icon, this.onTap, {super.key, this.tip, this.size = 44});
+  @override
+  Widget build(BuildContext context) {
+    final b = Material(
+      color: Colors.white12,
+      shape: const CircleBorder(),
+      child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: SizedBox(width: size, height: size, child: Icon(icon, size: size * 0.5))),
+    );
+    return tip == null ? b : Tooltip(message: tip!, child: b);
+  }
+}
+
+class PillButton extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final VoidCallback onTap;
+  final bool primary;
+  const PillButton(this.icon, this.text, this.onTap, {super.key, this.primary = false});
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: primary ? Colors.white : Colors.white12,
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(30),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: primary ? 24 : 16, vertical: primary ? 13 : 10),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 19, color: primary ? Colors.black : Colors.white),
+            const SizedBox(width: 7),
+            Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: primary ? Colors.black : Colors.white)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// "IMDb 7.1" as a yellow badge.
+class Rating extends StatelessWidget {
+  final String value;
+  const Rating(this.value, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (value.isEmpty) return const SizedBox.shrink();
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+        decoration: BoxDecoration(color: const Color(0xFFF5C518), borderRadius: BorderRadius.circular(3)),
+        child: const Text('IMDb', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 10.5)),
+      ),
+      const SizedBox(width: 5),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF5C518))),
+    ]);
+  }
+}

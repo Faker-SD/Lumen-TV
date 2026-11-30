@@ -1,0 +1,87 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'addons.dart';
+
+/// What the app keeps on the phone: its add-ons and Continue watching.
+class Store extends ChangeNotifier {
+  Store._();
+  static final Store i = Store._();
+
+  late SharedPreferences _p;
+  List<Addon> addons = [];
+  final Map<String, Progress> progress = {};
+
+  Future<void> load() async {
+    _p = await SharedPreferences.getInstance();
+    final urls = _p.getStringList('addons') ?? [cinemeta];
+    final got = await Future.wait(urls.map(readAddon));
+    addons = got.whereType<Addon>().toList();
+    for (final s in _p.getStringList('progress') ?? <String>[]) {
+      try {
+        final pr = Progress.fromJson(jsonDecode(s) as Map<String, dynamic>);
+        progress[pr.metaId] = pr;
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
+  Future<String?> addAddon(String url) async {
+    final a = await readAddon(url);
+    if (a == null) return 'That address didn\'t answer as an add-on.';
+    if (addons.any((x) => x.url == a.url)) return 'It\'s here already.';
+    addons.add(a);
+    await _p.setStringList('addons', addons.map((x) => x.url).toList());
+    notifyListeners();
+    return null;
+  }
+
+  Future<void> removeAddon(Addon a) async {
+    addons.removeWhere((x) => x.url == a.url);
+    await _p.setStringList('addons', addons.map((x) => x.url).toList());
+    notifyListeners();
+  }
+
+  List<Progress> get going {
+    final l = progress.values.where((p) => !p.finished).toList()..sort((a, b) => b.at.compareTo(a.at));
+    return l;
+  }
+
+  Future<void> save(Progress p) async {
+    progress[p.metaId] = p;
+    await _p.setStringList('progress', progress.values.map((x) => jsonEncode(x.toJson())).toList());
+    notifyListeners();
+  }
+
+  Future<void> forget(String metaId) async {
+    progress.remove(metaId);
+    await _p.setStringList('progress', progress.values.map((x) => jsonEncode(x.toJson())).toList());
+    notifyListeners();
+  }
+}
+
+/// Where a title was left: the film, or which episode of a series.
+class Progress {
+  final String metaId, type, videoId, name, poster, what;
+  final int posMs, durMs, at;
+  Progress({required this.metaId, required this.type, required this.videoId, required this.name, this.poster = '', this.what = '', this.posMs = 0, this.durMs = 0, int? at})
+      : at = at ?? DateTime.now().millisecondsSinceEpoch;
+
+  bool get finished => durMs > 0 && posMs > durMs * 0.92;
+  double get done => durMs > 0 ? (posMs / durMs).clamp(0, 1).toDouble() : 0;
+
+  String get left {
+    final m = ((durMs - posMs) / 60000).round();
+    return m >= 60 ? '${m ~/ 60}h ${m % 60}m left' : '${m}m left';
+  }
+
+  Progress at2(int pos, int dur) => Progress(metaId: metaId, type: type, videoId: videoId, name: name, poster: poster, what: what, posMs: pos, durMs: dur);
+
+  Map<String, dynamic> toJson() => {'meta': metaId, 'type': type, 'video': videoId, 'name': name, 'poster': poster, 'what': what, 'pos': posMs, 'dur': durMs, 'at': at};
+
+  factory Progress.fromJson(Map<String, dynamic> j) => Progress(
+      metaId: '${j['meta']}', type: '${j['type']}', videoId: '${j['video']}', name: '${j['name']}', poster: '${j['poster'] ?? ''}', what: '${j['what'] ?? ''}',
+      posMs: (j['pos'] as num?)?.toInt() ?? 0, durMs: (j['dur'] as num?)?.toInt() ?? 0, at: (j['at'] as num?)?.toInt());
+}

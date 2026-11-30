@@ -1,0 +1,204 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+/// Stremio-style add-ons: catalogs, a title's details and its sources, as Lumen on the TV reads them.
+const String cinemeta = 'https://v3-cinemeta.strem.io/manifest.json';
+
+/// The first that matches, or null.
+T? firstOr<T>(Iterable<T> l, bool Function(T) test) {
+  for (final x in l) {
+    if (test(x)) return x;
+  }
+  return null;
+}
+
+class Catalog {
+  final String type, id, name;
+  Catalog(this.type, this.id, this.name);
+}
+
+class Addon {
+  final String url, name;
+  final List<Catalog> catalogs;
+  final List<String> resources, types;
+  Addon(this.url, this.name, this.catalogs, this.resources, this.types);
+
+  String get base => url.replaceAll(RegExp(r'/manifest\.json$'), '');
+
+  bool serves(String resource, String type) => resources.contains(resource) && (types.isEmpty || types.contains(type));
+
+  Map<String, dynamic> toJson() => {'url': url, 'name': name};
+}
+
+class Preview {
+  final String id, type, name, poster, background, logo, description, year, rating, runtime;
+  final List<String> genres;
+  final Map<String, dynamic> raw;
+  Preview(this.raw)
+      : id = '${raw['id'] ?? ''}',
+        type = '${raw['type'] ?? 'movie'}',
+        name = '${raw['name'] ?? ''}',
+        poster = '${raw['poster'] ?? ''}',
+        background = '${raw['background'] ?? ''}',
+        logo = '${raw['logo'] ?? ''}',
+        description = '${raw['description'] ?? ''}',
+        year = '${raw['releaseInfo'] ?? raw['year'] ?? ''}',
+        rating = '${raw['imdbRating'] ?? ''}',
+        runtime = '${raw['runtime'] ?? ''}',
+        genres = ((raw['genres'] ?? raw['genre'] ?? []) as List).map((e) => '$e').toList();
+
+  /// The largest picture there is for it: its own background, else Metahub's for an IMDb id.
+  String get backdrop {
+    if (background.isNotEmpty) return background;
+    if (id.startsWith('tt')) return 'https://images.metahub.space/background/large/$id/img';
+    return poster;
+  }
+
+  String? get trailer {
+    for (final t in (raw['trailerStreams'] ?? []) as List) {
+      final y = '${t['ytId'] ?? ''}';
+      if (y.isNotEmpty) return y;
+    }
+    for (final t in (raw['trailers'] ?? []) as List) {
+      final y = '${t['source'] ?? ''}';
+      if (y.isNotEmpty) return y;
+    }
+    return null;
+  }
+}
+
+class Episode {
+  final String id, title, thumbnail, overview;
+  final int season, episode;
+  Episode(Map<String, dynamic> o)
+      : id = '${o['id'] ?? ''}',
+        title = '${o['title'] ?? o['name'] ?? ''}',
+        thumbnail = '${o['thumbnail'] ?? ''}',
+        overview = '${o['overview'] ?? o['description'] ?? ''}',
+        season = (o['season'] as num?)?.toInt() ?? 0,
+        episode = (o['episode'] as num?)?.toInt() ?? (o['number'] as num?)?.toInt() ?? 0;
+}
+
+class Meta extends Preview {
+  final List<Episode> episodes;
+  Meta(Map<String, dynamic> raw)
+      : episodes = ((raw['videos'] ?? []) as List).map((v) => Episode(Map<String, dynamic>.from(v as Map))).toList(),
+        super(raw);
+
+  List<int> get seasons {
+    final s = episodes.map((e) => e.season).toSet().toList()..sort();
+    // the specials (season 0) last, as the TV shows them
+    if (s.remove(0)) s.add(0);
+    return s;
+  }
+}
+
+class Source {
+  final String addon, name, title, url, filename;
+  final Map<String, String> headers;
+  Source(this.addon, Map<String, dynamic> o)
+      : name = '${o['name'] ?? ''}',
+        title = '${o['title'] ?? o['description'] ?? ''}',
+        url = '${o['url'] ?? ''}',
+        filename = '${(o['behaviorHints'] ?? const {})['filename'] ?? ''}',
+        headers = _headers(o);
+
+  static Map<String, String> _headers(Map<String, dynamic> o) {
+    final h = ((o['behaviorHints'] ?? const {})['proxyHeaders'] ?? const {})['request'];
+    if (h is Map) return h.map((k, v) => MapEntry('$k', '$v'));
+    return {};
+  }
+
+  String get text => '$name $title $filename';
+
+  /// 2160, 1080, 720, 480 or 0 when it doesn't say.
+  int get quality {
+    final t = text.toLowerCase();
+    if (RegExp(r'2160|\b4k\b|uhd').hasMatch(t)) return 2160;
+    if (t.contains('1080')) return 1080;
+    if (t.contains('720')) return 720;
+    if (t.contains('480')) return 480;
+    return 0;
+  }
+
+  String get qualityLabel => quality == 2160 ? '4K' : quality == 0 ? '' : '${quality}p';
+
+  /// "18.2 GB" when the add-on says it.
+  String get size {
+    final m = RegExp(r'(\d+(?:[.,]\d+)?)\s*(GB|MB)', caseSensitive: false).firstMatch(text);
+    return m == null ? '' : '${m.group(1)} ${m.group(2)!.toUpperCase()}';
+  }
+}
+
+final _client = http.Client();
+
+Future<Map<String, dynamic>?> _get(String url) async {
+  try {
+    final r = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 20));
+    if (r.statusCode != 200) return null;
+    final j = jsonDecode(utf8.decode(r.bodyBytes));
+    return j is Map<String, dynamic> ? j : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<Addon?> readAddon(String url) async {
+  var u = url.trim();
+  if (u.startsWith('stremio://')) u = 'https://${u.substring(10)}';
+  if (!u.endsWith('manifest.json')) u = '${u.replaceAll(RegExp(r'/+$'), '')}/manifest.json';
+  final m = await _get(u);
+  if (m == null) return null;
+  final cats = <Catalog>[];
+  for (final c in (m['catalogs'] ?? []) as List) {
+    // a catalog that needs something typed (search) isn't a row
+    final extra = (c['extra'] ?? []) as List;
+    if (extra.any((e) => e is Map && e['isRequired'] == true)) continue;
+    cats.add(Catalog('${c['type']}', '${c['id']}', '${c['name'] ?? c['id']}'));
+  }
+  final res = <String>[];
+  for (final r in (m['resources'] ?? []) as List) {
+    res.add(r is String ? r : '${(r as Map)['name']}');
+  }
+  final types = ((m['types'] ?? []) as List).map((e) => '$e').toList();
+  return Addon(u, '${m['name'] ?? u}', cats, res, types);
+}
+
+Future<List<Preview>> catalog(Addon a, Catalog c) async {
+  final j = await _get('${a.base}/catalog/${c.type}/${c.id}.json');
+  return ((j?['metas'] ?? []) as List).map((e) => Preview(Map<String, dynamic>.from(e as Map))).toList();
+}
+
+Future<List<Preview>> search(List<Addon> addons, String q) async {
+  final out = <Preview>[];
+  for (final a in addons) {
+    for (final type in ['movie', 'series']) {
+      if (!a.types.contains(type) && a.types.isNotEmpty) continue;
+      final j = await _get('${a.base}/catalog/$type/top/search=${Uri.encodeComponent(q)}.json');
+      out.addAll(((j?['metas'] ?? []) as List).map((e) => Preview(Map<String, dynamic>.from(e as Map))));
+    }
+    if (out.isNotEmpty) break;
+  }
+  return out;
+}
+
+Future<Meta?> meta(List<Addon> addons, String type, String id) async {
+  for (final a in addons) {
+    if (!a.serves('meta', type)) continue;
+    final j = await _get('${a.base}/meta/$type/${Uri.encodeComponent(id)}.json');
+    final m = j?['meta'];
+    if (m is Map) return Meta(Map<String, dynamic>.from(m));
+  }
+  return null;
+}
+
+/// Every add-on's sources for a film or an episode ({@code id}: the episode's), each asked at once.
+Future<List<Source>> sources(List<Addon> addons, String type, String id) async {
+  final asks = addons.where((a) => a.serves('stream', type)).map((a) async {
+    final j = await _get('${a.base}/stream/$type/${Uri.encodeComponent(id)}.json');
+    return ((j?['streams'] ?? []) as List).map((s) => Source(a.name, Map<String, dynamic>.from(s as Map))).where((s) => s.url.isNotEmpty).toList();
+  });
+  final all = await Future.wait(asks);
+  return all.expand((l) => l).toList();
+}

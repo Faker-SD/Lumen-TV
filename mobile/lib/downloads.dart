@@ -1,0 +1,478 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:background_downloader/background_downloader.dart';
+import 'package:flutter/material.dart';
+
+import 'addons.dart';
+import 'details.dart';
+import 'player.dart';
+import 'store.dart';
+import 'ui.dart';
+
+/// One download: which title it is (kept in the task), and how it stands.
+class Dl {
+  final Task task;
+  final TaskStatus status;
+  final double progress;
+  final int size;
+  final Map<String, dynamic> m;
+  Dl(this.task, this.status, this.progress, this.size) : m = _meta(task);
+
+  static Map<String, dynamic> _meta(Task t) {
+    try {
+      return Map<String, dynamic>.from(jsonDecode(t.metaData) as Map);
+    } catch (_) {
+      return {};
+    }
+  }
+
+  String get metaId => '${m['meta'] ?? ''}';
+  String get videoId => '${m['video'] ?? ''}';
+  String get type => '${m['type'] ?? 'movie'}';
+  String get name => '${m['name'] ?? task.displayName}';
+  String get poster => '${m['poster'] ?? ''}';
+  String get backdrop => '${m['backdrop'] ?? ''}';
+  String get thumb => '${m['thumb'] ?? ''}';
+  String get epTitle => '${m['epTitle'] ?? ''}';
+  String get quality => '${m['quality'] ?? ''}';
+  int get season => (m['season'] as num?)?.toInt() ?? 0;
+  int get episode => (m['episode'] as num?)?.toInt() ?? 0;
+  bool get series => type == 'series';
+  bool get done => status == TaskStatus.complete;
+  bool get coming => status == TaskStatus.running || status == TaskStatus.enqueued || status == TaskStatus.waitingToRetry || status == TaskStatus.paused;
+  String get line => series ? '$name · S$season E$episode${epTitle.isEmpty ? '' : ' · $epTitle'}' : name;
+}
+
+String gb(int b) {
+  if (b <= 0) return '';
+  final g = b / 1073741824;
+  return g >= 1 ? '${g.toStringAsFixed(2)} GB' : '${(b / 1048576).toStringAsFixed(1)} MB';
+}
+
+/// The downloads, kept by the system's own downloader (they go on with the app in the background).
+class Downloads extends ChangeNotifier {
+  Downloads._();
+  static final Downloads i = Downloads._();
+
+  List<Dl> all = [];
+  final Map<String, double> speed = {};
+  StreamSubscription<TaskUpdate>? _sub;
+
+  Future<void> start() async {
+    await FileDownloader().trackTasks();
+    FileDownloader().configureNotification(
+      running: const TaskNotification('Downloading', '{displayName}'),
+      complete: const TaskNotification('Downloaded', '{displayName}'),
+      error: const TaskNotification('Download failed', '{displayName}'),
+      progressBar: true,
+    );
+    _sub ??= FileDownloader().updates.listen((u) {
+      if (u is TaskProgressUpdate && u.networkSpeed > 0) speed[u.task.taskId] = u.networkSpeed;
+      refresh();
+    });
+    await refresh();
+  }
+
+  Future<void> refresh() async {
+    final recs = await FileDownloader().database.allRecords();
+    all = recs.map((r) => Dl(r.task, r.status, r.progress, r.expectedFileSize)).toList();
+    notifyListeners();
+  }
+
+  Dl? of(String metaId, String videoId) {
+    for (final d in all) {
+      if (d.metaId == metaId && d.videoId == videoId) return d;
+    }
+    return null;
+  }
+
+  /// A film or an episode downloaded from its sources: a 1080p one first (light, sharp), else the first.
+  Future<String?> get({required Preview title, required String videoId, Episode? ep}) async {
+    if (of(title.id, videoId) != null) return 'It\'s in Downloads already.';
+    final list = await sources(Store.i.addons, title.type, videoId);
+    if (list.isEmpty) return 'No source to download.';
+    final s = list.firstWhere((x) => x.quality == 1080, orElse: () => list.firstWhere((x) => x.quality > 0 && x.quality < 2160, orElse: () => list.first));
+    final ext = RegExp(r'\.(mkv|mp4|avi|webm|m4v)$', caseSensitive: false).firstMatch(Uri.parse(s.url).path)?.group(0) ?? '.mkv';
+    final base = '${title.name}${ep == null ? '' : ' S${ep.season}E${ep.episode}'}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
+    final task = DownloadTask(
+      url: s.url,
+      headers: s.headers,
+      filename: '${base.isEmpty ? 'video' : base} ${DateTime.now().millisecondsSinceEpoch % 100000}$ext',
+      directory: 'Downloads',
+      baseDirectory: BaseDirectory.applicationDocuments,
+      updates: Updates.statusAndProgress,
+      allowPause: true,
+      retries: 3,
+      displayName: ep == null ? title.name : '${title.name} · S${ep.season} E${ep.episode}',
+      metaData: jsonEncode({
+        'meta': title.id,
+        'video': videoId,
+        'type': title.type,
+        'name': title.name,
+        'poster': title.poster,
+        'backdrop': title.backdrop,
+        'quality': s.qualityLabel,
+        if (ep != null) ...{'season': ep.season, 'episode': ep.episode, 'epTitle': ep.title, 'thumb': ep.thumbnail},
+      }),
+    );
+    final ok = await FileDownloader().enqueue(task);
+    await refresh();
+    return ok ? null : 'The download didn\'t start.';
+  }
+
+  Future<void> pause(Dl d) async {
+    if (d.task is DownloadTask) await FileDownloader().pause(d.task as DownloadTask);
+    await refresh();
+  }
+
+  Future<void> resume(Dl d) async {
+    if (d.task is DownloadTask) await FileDownloader().resume(d.task as DownloadTask);
+    await refresh();
+  }
+
+  Future<void> delete(Dl d) async {
+    await FileDownloader().cancelTaskWithId(d.task.taskId);
+    try {
+      final f = File(await d.task.filePath());
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+    await FileDownloader().database.deleteRecordWithId(d.task.taskId);
+    await refresh();
+  }
+
+  Future<void> play(BuildContext context, Dl d) async {
+    final path = await d.task.filePath();
+    if (!context.mounted) return;
+    final title = Preview({'id': d.metaId, 'type': d.type, 'name': d.name, 'poster': d.poster, 'background': d.backdrop});
+    final was = Store.i.progress[d.metaId];
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => PlayerPage(
+              title: title,
+              videoId: d.videoId,
+              what: d.series ? 'S${d.season} E${d.episode}${d.epTitle.isEmpty ? '' : ' · ${d.epTitle}'}' : '',
+              sources: [Source('Downloaded', {'name': 'On this device', 'title': d.quality, 'url': Uri.file(path).toString()})],
+              startMs: was != null && was.videoId == d.videoId ? was.posMs : 0,
+            )));
+  }
+}
+
+// ---- the Downloads page, as the owner showed it: what's coming, then each title -------------------------
+
+class DownloadsPage extends StatefulWidget {
+  const DownloadsPage({super.key});
+  @override
+  State<DownloadsPage> createState() => _DownloadsPageState();
+}
+
+class _DownloadsPageState extends State<DownloadsPage> {
+  String filter = 'all';
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Downloads.i,
+      builder: (context, _) {
+        final all = Downloads.i.all.where((d) => filter == 'all' || (filter == 'series') == d.series).toList();
+        final coming = all.where((d) => d.coming).toList();
+        final done = all.where((d) => d.done).toList();
+        // the downloaded ones by title
+        final byTitle = <String, List<Dl>>{};
+        for (final d in done) {
+          byTitle.putIfAbsent(d.metaId, () => []).add(d);
+        }
+        return Scaffold(
+          backgroundColor: Ink2.bg,
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+              children: [
+                const Text('Downloads', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 14),
+                Wrap(spacing: 8, children: [
+                  for (final f in const [['all', 'All'], ['movie', 'Movies'], ['series', 'Series']])
+                    ChoiceChip(label: Text(f[1]), selected: filter == f[0], onSelected: (_) => setState(() => filter = f[0])),
+                ]),
+                if (all.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 60),
+                    child: Text('Nothing downloaded yet. On a film or an episode, tap the download button.', style: TextStyle(color: Ink2.soft)),
+                  ),
+                if (coming.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  Text('Downloading · ${coming.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  const Divider(color: Colors.white12),
+                  for (final d in coming) _ComingRow(d),
+                ],
+                if (byTitle.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  const Text('Downloaded', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  const Divider(color: Colors.white12),
+                  for (final e in byTitle.entries) _TitleRow(e.value),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ComingRow extends StatelessWidget {
+  final Dl d;
+  const _ComingRow(this.d);
+  @override
+  Widget build(BuildContext context) {
+    final sp = Downloads.i.speed[d.task.taskId] ?? -1;
+    final got = d.size > 0 && d.progress > 0 ? (d.size * d.progress).round() : 0;
+    final bits = [
+      if (d.size > 0) '${gb(got)} of ${gb(d.size)}',
+      if (sp > 0 && d.status == TaskStatus.running) '${sp.toStringAsFixed(1)} MB/s',
+      if (d.status == TaskStatus.paused) 'Paused',
+      if (d.quality.isNotEmpty) d.quality,
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(children: [
+        Thumb(d.thumb.isNotEmpty ? d.thumb : d.backdrop, width: 112, height: 63),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(d.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(value: d.progress > 0 ? d.progress : null, minHeight: 3, color: Colors.white, backgroundColor: Colors.white12),
+            const SizedBox(height: 5),
+            Text(bits.join(' · '), style: const TextStyle(color: Ink2.soft, fontSize: 12)),
+          ]),
+        ),
+        RoundIcon(d.status == TaskStatus.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+            () => d.status == TaskStatus.paused ? Downloads.i.resume(d) : Downloads.i.pause(d)),
+        const SizedBox(width: 6),
+        RoundIcon(Icons.close_rounded, () => Downloads.i.delete(d)),
+      ]),
+    );
+  }
+}
+
+class _TitleRow extends StatelessWidget {
+  final List<Dl> eps;
+  const _TitleRow(this.eps);
+  @override
+  Widget build(BuildContext context) {
+    final d = eps.first;
+    final size = eps.fold<int>(0, (a, b) => a + b.size);
+    final sub = d.series ? '${eps.length} episode${eps.length == 1 ? '' : 's'} · ${gb(size)}' : '${d.quality.isEmpty ? '' : '${d.quality} · '}${gb(size)}';
+    return InkWell(
+      onTap: () => d.series
+          ? Navigator.of(context).push(MaterialPageRoute(builder: (_) => DownloadedTitlePage(metaId: d.metaId)))
+          : Downloads.i.play(context, d),
+      onLongPress: d.series ? null : () => _deleteOne(context, d),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(children: [
+          Thumb(d.backdrop.isNotEmpty ? d.backdrop : d.poster, width: 140, height: 79),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text(sub, style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
+            ]),
+          ),
+          Icon(d.series ? Icons.chevron_right_rounded : Icons.play_arrow_rounded, color: Colors.white70),
+        ]),
+      ),
+    );
+  }
+}
+
+Future<void> _deleteOne(BuildContext context, Dl d) async {
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('Delete ${d.line}?'),
+      content: const Text('It goes from this device. You can download it again later.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+      ],
+    ),
+  );
+  if (yes == true) await Downloads.i.delete(d);
+}
+
+/// A series' downloaded episodes by season, and its other episodes to download (as the owner's pictures).
+class DownloadedTitlePage extends StatefulWidget {
+  final String metaId;
+  const DownloadedTitlePage({super.key, required this.metaId});
+  @override
+  State<DownloadedTitlePage> createState() => _DownloadedTitlePageState();
+}
+
+class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
+  bool more = false;
+  Meta? m;
+  int season = -1;
+
+  Future<void> _loadMeta(Dl d) async {
+    if (m != null) return;
+    final got = await meta(Store.i.addons, d.type, d.metaId);
+    if (!mounted) return;
+    setState(() {
+      m = got;
+      if (got != null && season < 0) season = d.season;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Downloads.i,
+      builder: (context, _) {
+        final eps = Downloads.i.all.where((x) => x.metaId == widget.metaId).toList()..sort((a, b) => a.season != b.season ? a.season - b.season : a.episode - b.episode);
+        if (eps.isEmpty) {
+          return Scaffold(backgroundColor: Ink2.bg, appBar: AppBar(backgroundColor: Ink2.bg), body: const Center(child: Text('Nothing downloaded here any more.')));
+        }
+        final d = eps.first;
+        final done = eps.where((x) => x.done).toList();
+        final size = done.fold<int>(0, (a, b) => a + b.size);
+        final seasons = done.map((x) => x.season).toSet().toList()..sort();
+        if (season < 0) season = seasons.isNotEmpty ? seasons.first : d.season;
+        return Scaffold(
+          backgroundColor: Ink2.bg,
+          appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Downloads')),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+            children: [
+              Row(children: [
+                Thumb(d.backdrop.isNotEmpty ? d.backdrop : d.poster, width: 150, height: 85),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(d.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                    Text('${done.length} episode${done.length == 1 ? '' : 's'} · ${gb(size)}', style: const TextStyle(color: Ink2.soft)),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 14),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final s in seasons) ChoiceChip(label: Text(s == 0 ? 'Specials' : 'Season $s'), selected: !more && season == s, onSelected: (_) => setState(() {
+                      season = s;
+                      more = false;
+                    })),
+                PillButton(more ? Icons.download_done_rounded : Icons.download_rounded, more ? 'Downloaded' : 'Download more episodes', () {
+                  setState(() => more = !more);
+                  _loadMeta(d);
+                }),
+                PillButton(Icons.open_in_new_rounded, 'Open its page', () {
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(Preview({'id': d.metaId, 'type': d.type, 'name': d.name, 'poster': d.poster, 'background': d.backdrop}))));
+                }),
+                PillButton(Icons.delete_outline_rounded, 'Delete all', () async {
+                  final yes = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: Text('Delete every episode of ${d.name}?'),
+                      content: const Text('They go from this device.'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete all')),
+                      ],
+                    ),
+                  );
+                  if (yes == true) {
+                    for (final x in eps) {
+                      await Downloads.i.delete(x);
+                    }
+                  }
+                }),
+              ]),
+              const SizedBox(height: 18),
+              if (!more) ...[
+                Text('${season == 0 ? 'Specials' : 'Season $season'} · ${done.where((x) => x.season == season).length} episodes · ${gb(done.where((x) => x.season == season).fold<int>(0, (a, b) => a + b.size))}',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                for (final x in done.where((x) => x.season == season))
+                  _EpisodeRow(
+                    thumb: x.thumb,
+                    title: '${x.episode}. ${x.epTitle}',
+                    sub: [x.quality, gb(x.size)].where((s) => s.isNotEmpty).join(' · '),
+                    trailing: [
+                      RoundIcon(Icons.play_arrow_rounded, () => Downloads.i.play(context, x)),
+                      const SizedBox(width: 6),
+                      RoundIcon(Icons.delete_outline_rounded, () => _deleteOne(context, x)),
+                    ],
+                  ),
+              ] else
+                _moreEpisodes(context, d),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _moreEpisodes(BuildContext context, Dl d) {
+    final mm = m;
+    if (mm == null) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()));
+    final ss = mm.seasons;
+    if (!ss.contains(season) && ss.isNotEmpty) season = ss.first;
+    final list = mm.episodes.where((e) => e.season == season).toList()..sort((a, b) => a.episode - b.episode);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 8, children: [
+        for (final s in ss) ChoiceChip(label: Text(s == 0 ? 'Specials' : 'Season $s'), selected: season == s, onSelected: (_) => setState(() => season = s)),
+      ]),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(child: Text('${season == 0 ? 'Specials' : 'Season $season'} · ${list.length} episodes', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+        PillButton(Icons.download_rounded, 'Download all', () async {
+          for (final e in list) {
+            if (Downloads.i.of(mm.id, e.id) == null) await Downloads.i.get(title: mm, videoId: e.id, ep: e);
+          }
+        }),
+      ]),
+      const SizedBox(height: 8),
+      for (final e in list)
+        _EpisodeRow(
+          thumb: e.thumbnail,
+          title: '${e.episode}. ${e.title}',
+          sub: e.overview,
+          trailing: [
+            Builder(builder: (context) {
+              final have = Downloads.i.of(mm.id, e.id);
+              return RoundIcon(have == null ? Icons.download_rounded : (have.done ? Icons.download_done_rounded : Icons.downloading_rounded), () async {
+                if (have != null) return;
+                final err = await Downloads.i.get(title: mm, videoId: e.id, ep: e);
+                if (err != null && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+              });
+            }),
+          ],
+        ),
+    ]);
+  }
+}
+
+class _EpisodeRow extends StatelessWidget {
+  final String thumb, title, sub;
+  final List<Widget> trailing;
+  const _EpisodeRow({required this.thumb, required this.title, required this.sub, required this.trailing});
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(children: [
+        Thumb(thumb, width: 150, height: 85),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+            const SizedBox(height: 4),
+            Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
+          ]),
+        ),
+        ...trailing,
+      ]),
+    );
+  }
+}

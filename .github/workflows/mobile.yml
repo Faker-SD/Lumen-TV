@@ -1,0 +1,67 @@
+# Lumen Mobile (iPhone and iPad): builds an unsigned .ipa from mobile/, for the owner's own
+# certificate to sign on the device. A tag like mobile-v0.1 (or Actions -> mobile -> Run workflow
+# with a tag) publishes it as a pre-release, so the TV's updater (releases/latest) never sees it.
+name: mobile
+
+on:
+  push:
+    tags: ["mobile-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag for the .ipa (mobile-v0.1). Empty: just build."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: iOS project
+        run: |
+          # the Xcode project made here, the app's own code and Podfile kept
+          flutter create --platforms=ios --org app.lumen --project-name lumen_mobile .
+          P=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Lumen" $P || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Lumen" $P
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" $P || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" $P || true
+          /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" $P || true
+          /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" $P || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $P || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string fetch" $P || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:1 string audio" $P || true
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/g' ios/Runner.xcodeproj/project.pbxproj
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Build
+        run: flutter build ios --release --no-codesign
+      - name: Package
+        run: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr Lumen-Mobile.ipa Payload
+          ls -la Lumen-Mobile.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lumen-Mobile
+          path: mobile/Lumen-Mobile.ipa
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+        run: |
+          [ -z "$TAG" ] && exit 0
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "Lumen Mobile $TAG" --notes "iPhone and iPad. Unsigned: sign it with your certificate on the device."
+          gh release upload "$TAG" Lumen-Mobile.ipa --clobber

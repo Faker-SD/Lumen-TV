@@ -1,0 +1,249 @@
+import 'package:flutter/material.dart';
+
+import 'addons.dart';
+import 'details.dart';
+import 'store.dart';
+import 'ui.dart';
+
+/// Movies: a title large at the top, Continue watching, then every add-on's catalogs as rows.
+class MoviesPage extends StatefulWidget {
+  const MoviesPage({super.key});
+  @override
+  State<MoviesPage> createState() => _MoviesPageState();
+}
+
+class _Row {
+  final String name;
+  final Future<List<Preview>> items;
+  _Row(this.name, this.items);
+}
+
+class _MoviesPageState extends State<MoviesPage> {
+  List<_Row> rows = [];
+  String forAddons = '';
+
+  void _rows() {
+    final key = Store.i.addons.map((a) => a.url).join('|');
+    if (key == forAddons) return;
+    forAddons = key;
+    rows = [
+      for (final a in Store.i.addons)
+        for (final c in a.catalogs) _Row(_rowName(c), catalog(a, c)),
+    ];
+  }
+
+  String _rowName(Catalog c) {
+    final kind = c.type == 'movie' ? 'movies' : c.type == 'series' ? 'series' : c.type;
+    final n = c.name.toLowerCase();
+    if (n.contains('popular') || n == 'top') return 'Popular $kind';
+    if (n.contains('new')) return 'New $kind';
+    if (n.contains('featured')) return 'Featured $kind';
+    return '${c.name} · $kind';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Store.i,
+      builder: (context, _) {
+        _rows();
+        final going = Store.i.going;
+        return Scaffold(
+          backgroundColor: Ink2.bg,
+          body: RefreshIndicator(
+            onRefresh: () async => setState(() => forAddons = ''),
+            child: ListView(padding: EdgeInsets.zero, children: [
+              if (rows.isNotEmpty) _Hero(rows.first.items),
+              if (going.isNotEmpty) ...[
+                _heading('Continue watching'),
+                SizedBox(
+                  height: 230,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+                    for (final p in going)
+                      _Poster(
+                        Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster}),
+                        sub: '${p.what.isEmpty ? '' : '${p.what.split(' ·').first} · '}${p.left}',
+                        done: p.done,
+                        onTap: () => _resume(p),
+                      ),
+                  ]),
+                ),
+              ],
+              for (final r in rows) _CatalogRow(r),
+              const SizedBox(height: 40),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Continue watching: its page first, then it plays, so Back lands on the page (as on the TV).
+  void _resume(Progress p) {
+    final t = Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster});
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
+    Future.delayed(const Duration(milliseconds: 350), () {
+      if (mounted) watch(context, t, p.videoId, what: p.what, startMs: p.posMs);
+    });
+  }
+}
+
+Widget _heading(String s) => Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(s, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)));
+
+class _Hero extends StatelessWidget {
+  final Future<List<Preview>> items;
+  const _Hero(this.items);
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.of(context).size.width > 700;
+    return FutureBuilder<List<Preview>>(
+      future: items,
+      builder: (context, s) {
+        final list = s.data ?? [];
+        if (list.isEmpty) return SizedBox(height: wide ? 380 : 300);
+        final t = list.first;
+        return GestureDetector(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))),
+          child: Stack(children: [
+            AspectRatio(aspectRatio: wide ? 16 / 7 : 4 / 3.4, child: Image.network(t.backdrop, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))),
+            Positioned.fill(
+              child: Container(
+                  decoration: const BoxDecoration(
+                      gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, Color(0x000B0B0D)], stops: [0, 0.7]))),
+            ),
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 12,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (t.logo.isNotEmpty)
+                  Image.network(t.logo, height: wide ? 100 : 64, errorBuilder: (_, __, ___) => Text(t.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)))
+                else
+                  Text(t.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text([t.type == 'series' ? 'Series' : 'Movie', ...t.genres.take(1), t.year].where((x) => x.isNotEmpty).join(' · '), style: const TextStyle(color: Ink2.soft)),
+                  Rating(t.rating),
+                ]),
+                const SizedBox(height: 6),
+                Text(t.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF))),
+                const SizedBox(height: 12),
+                Row(children: [
+                  PillButton(Icons.play_arrow_rounded, 'Play', () => watch(context, t, t.id), primary: true),
+                  const SizedBox(width: 10),
+                  PillButton(Icons.info_outline_rounded, 'More info', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                ]),
+              ]),
+            ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+class _CatalogRow extends StatelessWidget {
+  final _Row r;
+  const _CatalogRow(this.r);
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Preview>>(
+      future: r.items,
+      builder: (context, s) {
+        final list = s.data ?? [];
+        if (s.connectionState == ConnectionState.done && list.isEmpty) return const SizedBox.shrink();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _heading(r.name),
+          SizedBox(
+            height: 230,
+            child: list.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+                    for (final t in list.take(30))
+                      _Poster(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                  ]),
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+class _Poster extends StatelessWidget {
+  final Preview t;
+  final String sub;
+  final double? done;
+  final VoidCallback onTap;
+  const _Poster(this.t, {required this.sub, required this.onTap, this.done});
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 120,
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Stack(children: [
+            Thumb(t.poster, width: 120, height: 180),
+            if (t.rating.isNotEmpty) Positioned(left: 6, bottom: 6, child: Container(padding: const EdgeInsets.all(3), color: Colors.black54, child: Rating(t.rating))),
+          ]),
+          if (done != null) ...[
+            const SizedBox(height: 5),
+            LinearProgressIndicator(value: done, minHeight: 3, color: Ink2.accent, backgroundColor: Colors.white12),
+          ],
+          const SizedBox(height: 6),
+          Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.faint, fontSize: 11)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Search across the add-ons' catalogs.
+class SearchPage extends StatefulWidget {
+  const SearchPage({super.key});
+  @override
+  State<SearchPage> createState() => _SearchPageState();
+}
+
+class _SearchPageState extends State<SearchPage> {
+  Future<List<Preview>>? found;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Ink2.bg,
+      body: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              autofocus: true,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(hintText: 'Search movies and series', filled: true, prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(30))),
+              onSubmitted: (q) => setState(() => found = q.trim().isEmpty ? null : search(Store.i.addons, q.trim())),
+            ),
+          ),
+          Expanded(
+            child: found == null
+                ? const SizedBox()
+                : FutureBuilder<List<Preview>>(
+                    future: found,
+                    builder: (context, s) {
+                      if (!s.hasData) return const Center(child: CircularProgressIndicator());
+                      final l = s.data!;
+                      if (l.isEmpty) return const Center(child: Text('Nothing found.'));
+                      return GridView.count(
+                        crossAxisCount: (MediaQuery.of(context).size.width / 130).floor().clamp(2, 10),
+                        childAspectRatio: 120 / 230,
+                        padding: const EdgeInsets.all(12),
+                        children: [for (final t in l) _Poster(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))))],
+                      );
+                    },
+                  ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
