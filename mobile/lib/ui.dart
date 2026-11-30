@@ -15,10 +15,21 @@ class Ink2 {
 class Pic extends StatelessWidget {
   final String url;
   final double width, height, radius;
-  const Pic(this.url, {super.key, required this.width, required this.height, this.radius = 10});
+  /// Written on the box when there's no picture (a library's files have none).
+  final String label;
+  const Pic(this.url, {super.key, required this.width, required this.height, this.radius = 10, this.label = ''});
   @override
   Widget build(BuildContext context) {
-    final box = Container(width: width, height: height, color: Ink2.card);
+    final box = Container(
+      width: width,
+      height: height,
+      color: Ink2.card,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(10),
+      child: label.isEmpty
+          ? null
+          : Text(label, maxLines: 5, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
+    );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: url.isEmpty

@@ -170,9 +170,9 @@ class Source {
 
 final _client = http.Client();
 
-Future<Map<String, dynamic>?> _get(String url) async {
+Future<Map<String, dynamic>?> _get(String url, {int seconds = 20}) async {
   try {
-    final r = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 20));
+    final r = await _client.get(Uri.parse(url)).timeout(Duration(seconds: seconds));
     if (r.statusCode != 200) return null;
     final j = jsonDecode(utf8.decode(r.bodyBytes));
     return j is Map<String, dynamic> ? j : null;
@@ -215,10 +215,21 @@ Future<Addon?> readAddon(String url) async {
 }
 
 Future<List<Preview>> catalog(Addon a, Catalog c, {String genre = '', int skip = 0}) async {
+  try {
+    return await catalogOrFail(a, c, genre: genre, skip: skip);
+  } catch (_) {
+    return [];
+  }
+}
+
+/// A catalog's titles; throws when the add-on didn't answer (twice, a minute in all), so a row can say so.
+Future<List<Preview>> catalogOrFail(Addon a, Catalog c, {String genre = '', int skip = 0}) async {
   if (genre.isEmpty) genre = c.mustGenre;
   final extra = [if (genre.isNotEmpty) 'genre=${Uri.encodeComponent(genre)}', if (skip > 0) 'skip=$skip'].join('&');
-  final j = await _get('${a.base}/catalog/${c.type}/${c.id}${extra.isEmpty ? '' : '/$extra'}.json');
-  return ((j?['metas'] ?? []) as List).map((e) => Preview(Map<String, dynamic>.from(e as Map))).toList();
+  final u = '${a.base}/catalog/${c.type}/${Uri.encodeComponent(c.id)}${extra.isEmpty ? '' : '/$extra'}.json';
+  final j = await _get(u, seconds: 30) ?? await _get(u, seconds: 30);
+  if (j == null) throw StateError('no answer');
+  return ((j['metas'] ?? []) as List).whereType<Map>().map((e) => Preview(Map<String, dynamic>.from(e))).toList();
 }
 
 Future<List<Preview>> search(List<Addon> addons, String q) async {

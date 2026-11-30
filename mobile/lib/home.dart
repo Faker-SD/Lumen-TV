@@ -19,7 +19,9 @@ class MoviesPage extends StatefulWidget {
 class _Row {
   final String name;
   final Future<List<Preview>> items;
-  _Row(this.name, this.items);
+  /// Asked again (Tap to ask again).
+  final Future<List<Preview>> Function() ask;
+  _Row(this.name, this.items, this.ask);
 }
 
 /// Settings → Movies → Movie rows: the same Customize the Movies tab has (set while that tab is there).
@@ -53,14 +55,16 @@ class _MoviesPageState extends State<MoviesPage> {
   }
 
   void _rows() {
-    final key = Store.i.addons.map((a) => a.url).join('|');
+    // the catalogs too: an add-on read again with new catalogs (Bingecat's 21) makes the rows again
+    final key = Store.i.addons.map((a) => '${a.url}#${a.catalogs.map((c) => '${c.type}/${c.id}').join(',')}').join('|');
     if (key == forAddons) return;
     forAddons = key;
     rows = [];
     byId = {};
     for (final a in Store.i.addons) {
       for (final c in a.catalogs) {
-        final r = _Row(_rowName(c), catalog(a, c));
+        Future<List<Preview>> ask() => catalogOrFail(a, c);
+        final r = _Row(_rowName(c), ask(), ask);
         rows.add(r);
         byId['cat:${a.url}|${c.type}|${c.id}'] = r;
       }
@@ -309,6 +313,29 @@ class _Hero extends StatelessWidget {
   }
 }
 
+/// A row whose add-on didn't answer in time (an AI one can take long): said, with a way to ask again.
+class _Retry extends StatefulWidget {
+  final _Row r;
+  const _Retry(this.r);
+  @override
+  State<_Retry> createState() => _RetryState();
+}
+
+class _RetryState extends State<_Retry> {
+  Future<List<Preview>>? again;
+  @override
+  Widget build(BuildContext context) {
+    if (again != null) return _CatalogRow(_Row(widget.r.name, again!, widget.r.ask));
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      title: Text(widget.r.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+      subtitle: const Text('Its add-on didn\'t answer in time. Tap to ask again.', style: TextStyle(color: Ink2.faint)),
+      trailing: const Icon(Icons.refresh_rounded),
+      onTap: () => setState(() => again = widget.r.ask()),
+    );
+  }
+}
+
 class _CatalogRow extends StatelessWidget {
   final _Row r;
   const _CatalogRow(this.r);
@@ -318,6 +345,9 @@ class _CatalogRow extends StatelessWidget {
       future: r.items,
       builder: (context, s) {
         final list = s.data ?? [];
+        if (s.connectionState == ConnectionState.done && s.hasError) {
+          return _Retry(r);
+        }
         if (s.connectionState == ConnectionState.done && list.isEmpty) return const SizedBox.shrink();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _heading(r.name),
@@ -353,7 +383,7 @@ class PosterCard extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
-            Pic(t.poster, width: 120, height: 180),
+            Pic(t.poster, width: 120, height: 180, label: t.name),
             // the rating on every poster: the catalog's, else asked once of the add-on's details
             ListenableBuilder(
               listenable: Ratings.i,
