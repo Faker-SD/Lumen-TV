@@ -1779,27 +1779,17 @@ public class PlayVideo extends Activity {
         }
         View firstCard = null;
         for (final Sports.Game x : on) {
-            LinearLayout c = new LinearLayout(this);
-            c.setOrientation(LinearLayout.VERTICAL);
-            c.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
-            GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(Ui.dp(14));
-            bg.setColor(0xE61A1C22);
-            c.setBackground(bg);
-            TextView score = Ui.text(this, 17, Ui.heavy, 0xFFFFFFFF);
-            score.setText(x.away + "  " + x.awayScore + " – " + x.homeScore + "  " + x.home);
-            score.setSingleLine(true);
-            score.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            c.addView(score);
-            TextView sub = Ui.text(this, 12.5f, Ui.semibold, 0xB3FFFFFF);
-            sub.setText((x.clock.isEmpty() ? "" : x.clock + " · ") + x.league);
-            c.addView(sub);
+            // as the games on the game page: its scoreboard card (owner, 2026-11-30)
+            final FrameLayout c = GamePage.scoreCard(this, art, x);
             c.setFocusable(true);
             c.setClickable(true);
+            final GradientDrawable ring = new GradientDrawable();
+            ring.setCornerRadius(Ui.dp(12));
+            c.setForeground(ring);
             c.setOnFocusChangeListener((v, f) -> {
                 v.setScaleX(f ? 1.06f : 1f);
                 v.setScaleY(f ? 1.06f : 1f);
-                ((GradientDrawable) v.getBackground()).setStroke(f ? Ui.dp(2) : 0, 0xFFE6B450);
+                ring.setStroke(f ? Ui.dp(2) : 0, 0xFFE6B450);
             });
             c.setOnClickListener(v -> {
                 // that game, full screen: this one let go, its page opens it
@@ -1807,7 +1797,7 @@ public class PlayVideo extends Activity {
                 backToPreview = null;
                 finish();
             });
-            row.addView(c, new LinearLayout.LayoutParams(Ui.dp(300), ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(c, new LinearLayout.LayoutParams(Ui.dp(200), ViewGroup.LayoutParams.WRAP_CONTENT));
             ((LinearLayout.LayoutParams) c.getLayoutParams()).rightMargin = Ui.dp(14);
             if (firstCard == null) firstCard = c;
         }

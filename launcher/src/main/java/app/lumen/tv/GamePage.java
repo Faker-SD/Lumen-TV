@@ -188,7 +188,15 @@ final class GamePage {
         if (next != null) {
             PlayVideo.goGame = null;
             PlayVideo.backToPreview = null;
-            hub.push(new GamePage(hub, next, true).view());
+            // after the return settles (pushed in the middle of it, the app fell and started again)
+            hub.main.postDelayed(() -> {
+                if (hub.isDestroyed()) return;
+                try {
+                    hub.push(new GamePage(hub, next, true).view());
+                } catch (RuntimeException e) {
+                    Trouble.caught("next game", e);
+                }
+            }, 250);
             return;
         }
         final String u = PlayVideo.backToPreview;
@@ -309,7 +317,7 @@ final class GamePage {
         t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         int bs = Ui.dp(g.awayGoals.isEmpty() && g.homeGoals.isEmpty() ? 62 : 44);
-        t.addView(badge(logo), new LinearLayout.LayoutParams(bs, bs));
+        t.addView(badge(hub, hub.art, logo), new LinearLayout.LayoutParams(bs, bs));
         TextView n = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
         n.setGravity(Gravity.CENTER);
         n.setMaxLines(2);
@@ -357,7 +365,8 @@ final class GamePage {
         });
     }
 
-    private View mini(final Sports.Game x) {
+    /** A game as its scoreboard card: the two colours and badges, the minute, both sides and the score. */
+    static FrameLayout scoreCard(Context hub, Posters art, final Sports.Game x) {
         FrameLayout f = new FrameLayout(hub);
         f.setClipToOutline(true);
         f.setBackground(PlayHub.pill(0xFF1A1D26, 12));
@@ -367,9 +376,9 @@ final class GamePage {
         band.addView(new SportsPage.Banner(hub, Ui.mix(team(x.awayColor, 0xFF2A3350), 0xFF000000, 0.15f), Ui.mix(team(x.homeColor, 0xFF4A2440), 0xFF000000, 0.15f)), PlayHub.match());
         LinearLayout crests = new LinearLayout(hub);
         crests.setGravity(Gravity.CENTER_VERTICAL);
-        crests.addView(badge(x.awayLogo), PlayHub.lp(Ui.dp(36), Ui.dp(36), 0, 0, 0, 0));
+        crests.addView(badge(hub, art, x.awayLogo), PlayHub.lp(Ui.dp(36), Ui.dp(36), 0, 0, 0, 0));
         ((LinearLayout.LayoutParams) crests.getChildAt(0).getLayoutParams()).weight = 1f;
-        crests.addView(badge(x.homeLogo), PlayHub.lp(Ui.dp(36), Ui.dp(36), 0, 0, 0, 0));
+        crests.addView(badge(hub, art, x.homeLogo), PlayHub.lp(Ui.dp(36), Ui.dp(36), 0, 0, 0, 0));
         ((LinearLayout.LayoutParams) crests.getChildAt(1).getLayoutParams()).weight = 1f;
         band.addView(crests, PlayHub.match());
         TextView pill = Ui.text(hub, 9, Ui.bold, 0xFFFFFFFF);
@@ -396,13 +405,18 @@ final class GamePage {
             c.addView(r);
         }
         f.addView(c, PlayHub.match());
+        return f;
+    }
+
+    private View mini(final Sports.Game x) {
+        FrameLayout f = scoreCard(hub, hub.art, x);
         f.setFocusable(true);
         f.setClickable(true);
         f.setOnClickListener(v -> hub.push(new GamePage(hub, x).view()));
         return SportsPage.ringed(f, 12, 1.02f);
     }
 
-    private static int team(String hex, int fallback) {
+    static int team(String hex, int fallback) {
         try {
             return hex == null || hex.isEmpty() ? fallback : 0xFF000000 | Integer.parseInt(hex, 16);
         } catch (NumberFormatException e) {
@@ -410,7 +424,7 @@ final class GamePage {
         }
     }
 
-    private View badge(String logo) {
+    private static View badge(Context hub, Posters art, String logo) {
         FrameLayout f = new FrameLayout(hub);
         GradientDrawable o = new GradientDrawable();
         o.setShape(GradientDrawable.OVAL);
@@ -419,7 +433,7 @@ final class GamePage {
         ImageView img = new ImageView(hub);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
         f.addView(img, new FrameLayout.LayoutParams(Ui.dp(40), Ui.dp(40), Gravity.CENTER));
-        hub.art.into(img, logo, Ui.dp(64));
+        if (art != null) art.into(img, logo, Ui.dp(64));
         return f;
     }
 
