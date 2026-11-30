@@ -54,6 +54,7 @@ class _MoviesPageState extends State<MoviesPage> {
             onRefresh: () async => setState(() => forAddons = ''),
             child: ListView(padding: EdgeInsets.zero, children: [
               if (rows.isNotEmpty) _Hero(rows.first.items),
+              const _Genres(),
               if (going.isNotEmpty) ...[
                 _heading('Continue watching'),
                 SizedBox(
@@ -246,6 +247,136 @@ class _SearchPageState extends State<SearchPage> {
           ),
         ]),
       ),
+    );
+  }
+}
+
+
+/// The genres to browse by, as chips under the large title.
+class _Genres extends StatelessWidget {
+  const _Genres();
+  @override
+  Widget build(BuildContext context) {
+    final names = <String>[];
+    for (final a in Store.i.addons) {
+      for (final c in a.catalogs) {
+        for (final g in c.genres) {
+          if (!names.contains(g)) names.add(g);
+        }
+      }
+    }
+    if (names.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _heading('Genres'),
+      SizedBox(
+        height: 44,
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+          for (final g in names)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ActionChip(
+                label: Text(g, style: const TextStyle(fontWeight: FontWeight.w600)),
+                shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
+                backgroundColor: const Color(0xFF1C1F29),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GenrePage(g))),
+              ),
+            ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// One genre's movies or series, in a grid, more as you scroll down.
+class GenrePage extends StatefulWidget {
+  final String genre;
+  const GenrePage(this.genre, {super.key});
+  @override
+  State<GenrePage> createState() => _GenrePageState();
+}
+
+class _GenrePageState extends State<GenrePage> {
+  String type = 'movie';
+  final items = <Preview>[];
+  bool busy = false, done = false;
+
+  (Addon, Catalog)? _source() {
+    for (final a in Store.i.addons) {
+      for (final c in a.catalogs) {
+        if (c.type == type && c.genres.contains(widget.genre)) return (a, c);
+      }
+    }
+    return null;
+  }
+
+  Future<void> _more() async {
+    if (busy || done) return;
+    final s = _source();
+    if (s == null) {
+      setState(() => done = true);
+      return;
+    }
+    busy = true;
+    final got = await catalog(s.$1, s.$2, genre: widget.genre, skip: items.length);
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      final have = items.map((e) => e.id).toSet();
+      final fresh = got.where((e) => !have.contains(e.id)).toList();
+      if (fresh.isEmpty) done = true;
+      items.addAll(fresh);
+    });
+  }
+
+  void _type(String t) {
+    setState(() {
+      type = t;
+      items.clear();
+      done = false;
+      busy = false;
+    });
+    _more();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _more();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Ink2.bg,
+      appBar: AppBar(backgroundColor: Ink2.bg, title: Text(widget.genre)),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: SegmentedButton<String>(
+            segments: const [ButtonSegment(value: 'movie', label: Text('Movies')), ButtonSegment(value: 'series', label: Text('Series'))],
+            selected: {type},
+            onSelectionChanged: (v) => _type(v.first),
+          ),
+        ),
+        Expanded(
+          child: items.isEmpty
+              ? Center(child: done ? const Text('Nothing here.', style: TextStyle(color: Ink2.soft)) : const CircularProgressIndicator())
+              : NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    if (n.metrics.pixels > n.metrics.maxScrollExtent - 600) _more();
+                    return false;
+                  },
+                  child: GridView.count(
+                    crossAxisCount: (MediaQuery.of(context).size.width / 130).floor().clamp(2, 10),
+                    childAspectRatio: 120 / 230,
+                    padding: const EdgeInsets.all(12),
+                    children: [
+                      for (final t in items) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                    ],
+                  ),
+                ),
+        ),
+      ]),
     );
   }
 }

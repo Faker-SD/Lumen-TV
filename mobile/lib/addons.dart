@@ -15,7 +15,9 @@ T? firstOr<T>(Iterable<T> l, bool Function(T) test) {
 
 class Catalog {
   final String type, id, name;
-  Catalog(this.type, this.id, this.name);
+  /// The genres it can be narrowed to (its "genre" extra), if any.
+  final List<String> genres;
+  Catalog(this.type, this.id, this.name, [this.genres = const []]);
 }
 
 class Addon {
@@ -155,7 +157,9 @@ Future<Addon?> readAddon(String url) async {
     // a catalog that needs something typed (search) isn't a row
     final extra = (c['extra'] ?? []) as List;
     if (extra.any((e) => e is Map && e['isRequired'] == true)) continue;
-    cats.add(Catalog('${c['type']}', '${c['id']}', '${c['name'] ?? c['id']}'));
+    final genre = firstOr(extra.whereType<Map>(), (e) => e['name'] == 'genre');
+    final genres = ((genre?['options'] ?? c['genres'] ?? []) as List).map((e) => '$e').toList();
+    cats.add(Catalog('${c['type']}', '${c['id']}', '${c['name'] ?? c['id']}', genres));
   }
   final res = <String>[];
   for (final r in (m['resources'] ?? []) as List) {
@@ -165,8 +169,9 @@ Future<Addon?> readAddon(String url) async {
   return Addon(u, '${m['name'] ?? u}', cats, res, types);
 }
 
-Future<List<Preview>> catalog(Addon a, Catalog c) async {
-  final j = await _get('${a.base}/catalog/${c.type}/${c.id}.json');
+Future<List<Preview>> catalog(Addon a, Catalog c, {String genre = '', int skip = 0}) async {
+  final extra = [if (genre.isNotEmpty) 'genre=${Uri.encodeComponent(genre)}', if (skip > 0) 'skip=$skip'].join('&');
+  final j = await _get('${a.base}/catalog/${c.type}/${c.id}${extra.isEmpty ? '' : '/$extra'}.json');
   return ((j?['metas'] ?? []) as List).map((e) => Preview(Map<String, dynamic>.from(e as Map))).toList();
 }
 

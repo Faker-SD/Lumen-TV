@@ -248,27 +248,109 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) => Padding(padding: const EdgeInsets.all(24), child: Text(text, style: const TextStyle(color: Colors.white60)));
 }
 
-/// Each side's eleven on a pitch, with their pictures, goals, cards and who came on; then the bench.
+/// Both elevens on one pitch, this side at the top and the other at the bottom, as the game is played;
+/// the two benches after, side by side.
 class LineupsTab extends StatelessWidget {
   final MatchInfo info;
   final Game g;
   const LineupsTab(this.info, this.g, {super.key});
+
+  Color _ring(String hex) => hex.length == 6 ? Color(0xFF000000 | int.parse(hex, radix: 16)) : Colors.white54;
+
   @override
   Widget build(BuildContext context) {
     if (info.lineups.isEmpty) return const _Empty('The line-ups come about an hour before kick-off.');
-    final order = List.of(info.lineups)..sort((a, b) => (a.teamId == g.homeId ? 0 : 1) - (b.teamId == g.homeId ? 0 : 1));
-    return Column(children: [for (final l in order) _Team(l, info, l.teamId == g.homeId ? g.homeColor : g.awayColor)]);
+    Lineup? of(String id) => firstWhere(info.lineups, (l) => l.teamId == id);
+    final home = of(g.homeId) ?? info.lineups.first;
+    final away = of(g.awayId) ?? (info.lineups.length > 1 ? info.lineups.firstWhere((l) => l != home, orElse: () => home) : null);
+    final hr = _ring(g.homeColor), ar = _ring(g.awayColor);
+    Map<int, List<Squad>> lines(Lineup l) {
+      final out = <int, List<Squad>>{};
+      for (final p in l.players.where((p) => p.starter)) {
+        (out[_line(p.position)] ??= []).add(p);
+      }
+      for (final v in out.values) {
+        v.sort((a, b) => _side(a.position) - _side(b.position));
+      }
+      return out;
+    }
+
+    Widget row(List<Squad> ps, Lineup l, Color ring, {bool flip = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            for (final p in flip ? ps.reversed : ps) Flexible(child: _PlayerDot(p, ring, info, l.teamId)),
+          ]),
+        );
+
+    Widget title(Lineup l) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(children: [
+            if (l.logo.isNotEmpty) Image.network(l.logo, width: 26, height: 26, errorBuilder: (_, __, ___) => const SizedBox(width: 26)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(l.team, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+            if (l.formation.isNotEmpty) Text(l.formation, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700, fontSize: 16)),
+          ]),
+        );
+
+    final hl = lines(home), al = away == null ? <int, List<Squad>>{} : lines(away);
+    return Column(children: [
+      Container(
+        decoration: BoxDecoration(color: const Color(0xFF1A1D22), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
+        child: Column(children: [
+          title(home),
+          // the top side: keeper first, attacking down
+          for (final k in [0, 1, 2, 3, 4])
+            if (hl[k] != null) row(hl[k]!, home, hr),
+          // the halfway line and its circle
+          SizedBox(
+            height: 40,
+            child: Stack(alignment: Alignment.center, children: [
+              Container(height: 2, color: Colors.white12),
+              Container(width: 90, height: 40, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white12, width: 2))),
+            ]),
+          ),
+          if (away != null) ...[
+            // the bottom side: attackers first, keeper last, mirrored
+            for (final k in [4, 3, 2, 1, 0])
+              if (al[k] != null) row(al[k]!, away, ar, flip: true),
+            title(away),
+          ],
+        ]),
+      ),
+      const SizedBox(height: 16),
+      _Bench(home, away, info, hr, ar),
+    ]);
   }
+}
+
+T? firstWhere<T>(Iterable<T> l, bool Function(T) test) {
+  for (final x in l) {
+    if (test(x)) return x;
+  }
+  return null;
 }
 
 int _line(String pos) {
   final p = pos.toUpperCase();
   if (p == 'G' || p == 'GK') return 0;
-  if (p.startsWith('AM') || p == 'CF' || p.startsWith('F') || (p.contains('W') && !p.contains('WB')) || p == 'ST' || p == 'SS') return p.startsWith('AM') ? 3 : 4;
+  if (p.startsWith('AM')) return 3;
+  if (p == 'CF' || p.startsWith('F') || (p.contains('W') && !p.contains('WB')) || p == 'ST' || p == 'SS') return 4;
   if (p.startsWith('DM')) return 2;
   if (p.contains('B') || p.startsWith('D') || p.startsWith('CD') || p == 'SW') return 1;
-  if (p.contains('M')) return 2;
   return 2;
+}
+
+String _role(String pos) {
+  switch (_line(pos)) {
+    case 0:
+      return 'Goalkeeper';
+    case 1:
+      return 'Defender';
+    case 4:
+      return 'Attacker';
+    default:
+      return 'Midfielder';
+  }
 }
 
 int _side(String pos) {
@@ -278,110 +360,109 @@ int _side(String pos) {
   return 1;
 }
 
-class _Team extends StatelessWidget {
-  final Lineup l;
-  final MatchInfo info;
-  final String color;
-  const _Team(this.l, this.info, this.color);
+/// When a player came on, went off, scored or was booked: from the game's events, by name.
+String? _offAt(MatchInfo i, Squad p, String team) => firstWhere(i.events, (e) => e.kind == 'sub' && (e.teamId == team || e.teamId.isEmpty) && _same(e.second, p))?.minute;
+String? _onAt(MatchInfo i, Squad p, String team) => firstWhere(i.events, (e) => e.kind == 'sub' && (e.teamId == team || e.teamId.isEmpty) && _same(e.name, p))?.minute;
+int _goals(MatchInfo i, Squad p) => i.events.where((e) => (e.kind == 'goal' || e.kind == 'pen') && _same(e.name, p)).length;
+String _card(MatchInfo i, Squad p) {
+  if (i.events.any((e) => e.kind == 'red' && _same(e.name, p))) return 'red';
+  if (i.events.any((e) => e.kind == 'yellow' && _same(e.name, p))) return 'yellow';
+  return '';
+}
 
-  Color get ring {
-    if (color.length != 6) return Colors.white54;
-    return Color(0xFF000000 | int.parse(color, radix: 16));
+class _Bench extends StatelessWidget {
+  final Lineup home;
+  final Lineup? away;
+  final MatchInfo info;
+  final Color hr, ar;
+  const _Bench(this.home, this.away, this.info, this.hr, this.ar);
+
+  Widget _one(Squad p, Lineup l, Color ring) {
+    final on = _onAt(info, p, l.teamId);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(children: [
+        SizedBox(
+          width: 96,
+          height: 66,
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+            _Face(p, ring, 60),
+            if (on != null)
+              Positioned(
+                left: 0,
+                top: -4,
+                child: Row(children: [
+                  Text("$on ", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  const _Arrow(true),
+                ]),
+              ),
+            if (_goals(info, p) > 0) const Positioned(right: 14, bottom: 0, child: _Ball()),
+            if (_card(info, p).isNotEmpty) Positioned(left: 14, bottom: 2, child: _evIcon(_card(info, p))),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Text('${p.jersey} ${_shirt(p)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(_role(p.position), style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
+      ]),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final xi = l.players.where((p) => p.starter).toList(), bench = l.players.where((p) => !p.starter).toList();
-    final lines = <int, List<Squad>>{};
-    for (final p in xi) {
-      (lines[_line(p.position)] ??= []).add(p);
-    }
-    for (final v in lines.values) {
-      v.sort((a, b) => _side(a.position) - _side(b.position));
-    }
-    // the events by player, matched by name
-    String? cameOn(Squad p) {
-      for (final e in info.events) {
-        if (e.kind == 'sub' && e.teamId == l.teamId && _same(e.second, p)) return '${e.name.split(' ').last} ${e.minute}';
-      }
-      return null;
-    }
-
-    String? onAt(Squad p) {
-      for (final e in info.events) {
-        if (e.kind == 'sub' && e.teamId == l.teamId && _same(e.name, p)) return e.minute;
-      }
-      return null;
-    }
-
-    int goals(Squad p) => info.events.where((e) => (e.kind == 'goal' || e.kind == 'pen') && _same(e.name, p)).length;
-    String card(Squad p) {
-      if (info.events.any((e) => e.kind == 'red' && _same(e.name, p))) return 'red';
-      if (info.events.any((e) => e.kind == 'yellow' && _same(e.name, p))) return 'yellow';
-      return '';
-    }
-
-    Widget dot(Squad p, {double size = 58}) => _PlayerDot(p, ring, goals(p), card(p), cameOn(p), size: size);
+    final a = home.players.where((p) => !p.starter).toList(), b = away?.players.where((p) => !p.starter).toList() ?? <Squad>[];
+    if (a.isEmpty && b.isEmpty) return const SizedBox.shrink();
+    // those who came on first
+    int on(Squad p, Lineup l) => _onAt(info, p, l.teamId) == null ? 1 : 0;
+    a.sort((x, y) => on(x, home) - on(y, home));
+    if (away != null) b.sort((x, y) => on(x, away!) - on(y, away!));
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFF151821), borderRadius: BorderRadius.circular(18)),
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+      decoration: BoxDecoration(color: const Color(0xFF1A1D22), borderRadius: BorderRadius.circular(18)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          if (l.logo.isNotEmpty) Image.network(l.logo, width: 30, height: 30, errorBuilder: (_, __, ___) => const SizedBox(width: 30)),
-          const SizedBox(width: 10),
-          Expanded(child: Text(l.team, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-          if (l.formation.isNotEmpty) Text(l.formation, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700)),
+        const Padding(padding: EdgeInsets.only(left: 8, bottom: 4), child: Text('Bench', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(children: [for (final p in a) _one(p, home, hr)])),
+          Expanded(child: Column(children: [if (away != null) for (final p in b) _one(p, away!, ar)])),
         ]),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.white12),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1F3B2A), Color(0xFF16291E)]),
-          ),
-          child: Column(children: [
-            for (final k in [0, 1, 2, 3, 4])
-              if (lines[k] != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [for (final p in lines[k]!) Flexible(child: dot(p))]),
-                ),
-          ]),
-        ),
-        if (bench.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          const Text('SUBSTITUTES', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          for (final p in bench)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(children: [
-                _Face(p, ring, 38),
-                const SizedBox(width: 10),
-                SizedBox(width: 26, child: Text(p.jersey, style: const TextStyle(color: Colors.white54))),
-                Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600))),
-                if (onAt(p) != null) ...[
-                  const Icon(Icons.arrow_upward_rounded, size: 15, color: Color(0xFF4ADE80)),
-                  Text(' ${onAt(p)}', style: const TextStyle(color: Color(0xFF4ADE80))),
-                ],
-                if (goals(p) > 0) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.sports_soccer_rounded, size: 16)),
-                if (card(p).isNotEmpty) Padding(padding: const EdgeInsets.only(left: 6), child: _evIcon(card(p))),
-              ]),
-            ),
-        ],
       ]),
     );
   }
+}
+
+class _Arrow extends StatelessWidget {
+  final bool on;
+  const _Arrow(this.on);
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 20,
+        height: 20,
+        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: on ? const Color(0xFF22A35A) : const Color(0xFFE5262B), width: 2)),
+        child: Icon(on ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, size: 13, color: on ? const Color(0xFF22A35A) : const Color(0xFFE5262B)),
+      );
+}
+
+class _Ball extends StatelessWidget {
+  const _Ball();
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(1),
+        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+        child: const Icon(Icons.sports_soccer_rounded, size: 17, color: Colors.black87),
+      );
 }
 
 bool _same(String said, Squad p) {
   if (said.isEmpty) return false;
   final a = norm(said), b = norm(p.name);
   if (a == b) return true;
-  final s = norm(p.short);
-  return s.isNotEmpty && (a == s || b.endsWith(' $a') || a.endsWith(' ${b.split(' ').last}') && a.split(' ').first.startsWith(b.substring(0, 1)));
+  final last = b.split(' ').last;
+  return a.endsWith(' $last') && a.isNotEmpty && b.isNotEmpty && a[0] == b[0];
+}
+
+/// "J. Lira" → "Lira": the name a shirt has.
+String _shirt(Squad p) {
+  final s = (p.short.isEmpty ? p.name : p.short).replaceFirst(RegExp(r'^\S{1,3}\.\s*'), '');
+  return s.isEmpty ? p.name : s;
 }
 
 class _Face extends StatelessWidget {
@@ -395,11 +476,9 @@ class _Face extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF2A2F3E), border: Border.all(color: ring, width: 2.5)),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF353A44), border: Border.all(color: ring.withValues(alpha: 0.6), width: 2)),
       child: ClipOval(
-        child: p.photo.isEmpty
-            ? number
-            : Image.network(p.photo, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => number),
+        child: p.photo.isEmpty ? number : Image.network(p.photo, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => number),
       ),
     );
   }
@@ -408,44 +487,33 @@ class _Face extends StatelessWidget {
 class _PlayerDot extends StatelessWidget {
   final Squad p;
   final Color ring;
-  final int goals;
-  final String card;
-  final String? replaced;
-  final double size;
-  const _PlayerDot(this.p, this.ring, this.goals, this.card, this.replaced, {this.size = 58});
+  final MatchInfo info;
+  final String team;
+  const _PlayerDot(this.p, this.ring, this.info, this.team);
   @override
   Widget build(BuildContext context) {
+    final off = _offAt(info, p, team), goals = _goals(info, p), card = _card(info, p);
+    const size = 58.0;
     return Column(mainAxisSize: MainAxisSize.min, children: [
+      Text(off == null ? '' : off, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
       SizedBox(
-        width: size + 14,
-        height: size + 6,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned(left: 7, top: 0, child: _Face(p, ring, size)),
+        width: size + 16,
+        height: size + 4,
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          _Face(p, ring, size),
+          if (off != null) const Positioned(left: 0, top: 0, child: _Arrow(false)),
           if (goals > 0)
-            Positioned(
-              left: 0,
-              top: -2,
-              child: Container(
-                  padding: const EdgeInsets.all(1),
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                  child: Icon(Icons.sports_soccer_rounded, size: 16, color: Colors.black87)),
-            ),
-          if (card.isNotEmpty) Positioned(left: 2, bottom: 0, child: _evIcon(card)),
-          if (replaced != null)
             Positioned(
               right: 0,
               bottom: 0,
-              child: Container(
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                  child: const Icon(Icons.swap_horiz_rounded, size: 17, color: Color(0xFFE5262B))),
+              child: Row(children: [for (var k = 0; k < (goals > 3 ? 3 : goals); k++) const _Ball()]),
             ),
+          if (card.isNotEmpty) Positioned(left: 2, bottom: 4, child: _evIcon(card)),
         ]),
       ),
       const SizedBox(height: 4),
-      Text('${p.jersey} ${p.short.isEmpty ? p.name : p.short}',
+      Text('${p.jersey} ${_shirt(p)}',
           maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-      if (replaced != null)
-        Text('↑ $replaced', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF4ADE80))),
     ]);
   }
 }
