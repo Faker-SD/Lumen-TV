@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'addons.dart';
 import 'downloads.dart';
+import 'looks.dart';
 import 'play_prefs.dart';
 import 'player.dart';
 import 'prefs.dart';
@@ -303,7 +304,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 if (series && m != null) ..._episodes(m!),
               ]),
             ),
-            if (trailers.isNotEmpty) ...[
+            if (trailers.isNotEmpty && Looks.i.showTrailers) ...[
               _heading('Trailers & Videos'),
               SizedBox(
                 height: 200,
@@ -337,7 +338,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 ),
               ),
             ],
-            if (cast.isNotEmpty) ...[
+            if (cast.isNotEmpty && Looks.i.showCast) ...[
               _heading('Cast'),
               SizedBox(
                 height: 170,
@@ -368,7 +369,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 ),
               ),
             ],
-            if (like != null)
+            if (like != null && Looks.i.showLike)
               FutureBuilder<List<Preview>>(
                 future: like,
                 builder: (c, s) {

@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 
 /// The app's colours, as the TV's.
 class Ink2 {
-  static const bg = Color(0xFF0B0B0D);
+  /// Pure black when set (Settings → The app → Appearance).
+  static Color bg = const Color(0xFF0B0B0D);
   static const card = Color(0xFF1C2030);
   static const soft = Color(0xA6FFFFFF);
   static const faint = Color(0x66FFFFFF);

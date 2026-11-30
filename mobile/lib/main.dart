@@ -12,6 +12,7 @@ import 'live_more.dart';
 import 'livetv.dart';
 import 'sports.dart';
 import 'store.dart';
+import 'looks.dart';
 import 'play_prefs.dart';
 import 'sub_look.dart';
 import 'ui.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
   // a phone stands upright outside the player
   await SubLook.i.load();
   await PlayPrefs.i.load();
+  await Looks.i.load();
   await uprightOutsidePlayer();
   runApp(const LumenApp());
 }
@@ -43,13 +45,18 @@ class LumenApp extends StatelessWidget {
   const LumenApp({super.key});
   @override
   Widget build(BuildContext context) {
+    // made again when the look changes (pure black, the glass bar)
+    return ListenableBuilder(listenable: Looks.i, builder: (context, _) => _app());
+  }
+
+  Widget _app() {
     return MaterialApp(
       title: 'Lumen',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: Ink2.bg,
-        colorScheme: const ColorScheme.dark(primary: Colors.white, secondary: Ink2.accent, surface: Ink2.bg),
+        colorScheme: ColorScheme.dark(primary: Colors.white, secondary: Ink2.accent, surface: Ink2.bg),
         useMaterial3: true,
       ),
       home: const Shell(),
@@ -342,10 +349,10 @@ class _Glass extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          filter: Looks.i.glass ? ImageFilter.blur(sigmaX: 18, sigmaY: 18) : ImageFilter.blur(),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xB3202228),
+              color: Looks.i.glass ? const Color(0xB3202228) : const Color(0xFF1A1C22),
               borderRadius: BorderRadius.circular(radius),
               border: Border.all(color: Colors.white12),
             ),

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
 import 'details.dart';
+import 'looks.dart';
 import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
@@ -383,7 +384,7 @@ class PosterCard extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
-            Pic(t.poster, width: 120, height: 180, label: t.name),
+            Pic(t.poster, width: 120, height: 180, label: t.name, radius: Looks.i.corners),
             // the rating on every poster: the catalog's, else asked once of the add-on's details
             ListenableBuilder(
               listenable: Ratings.i,
@@ -425,6 +426,7 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   Future<List<Preview>>? found;
   Timer? wait;
+  final box = TextEditingController();
 
   /// As it's typed: asked once the typing pauses (a third of a second), from two letters.
   void _typed(String q) {
@@ -436,6 +438,10 @@ class _SearchPageState extends State<SearchPage> {
     }
     wait = Timer(const Duration(milliseconds: 320), () {
       if (mounted) setState(() => found = search(Store.i.addons, t));
+    });
+    // kept once the typing has stopped a while
+    Timer(const Duration(seconds: 2), () {
+      if (mounted && box.text.trim() == t) Looks.i.searched(t);
     });
   }
 
@@ -456,13 +462,30 @@ class _SearchPageState extends State<SearchPage> {
               autofocus: true,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(hintText: 'Search movies and series', filled: true, prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(30))),
+              controller: box,
               onChanged: _typed,
-              onSubmitted: (q) => setState(() => found = q.trim().isEmpty ? null : search(Store.i.addons, q.trim())),
+              onSubmitted: (q) {
+                Looks.i.searched(q);
+                setState(() => found = q.trim().isEmpty ? null : search(Store.i.addons, q.trim()));
+              },
             ),
           ),
           Expanded(
             child: found == null
-                ? const SizedBox()
+                // the recent searches, when kept (Settings → The app → Appearance)
+                ? ListView(children: [
+                    if (Looks.i.recent && Looks.i.searches.isNotEmpty) const Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 6), child: Text('Recent', style: TextStyle(color: Ink2.soft, fontWeight: FontWeight.w800))),
+                    if (Looks.i.recent)
+                      for (final q in Looks.i.searches)
+                        ListTile(
+                          leading: const Icon(Icons.history_rounded, color: Ink2.faint),
+                          title: Text(q),
+                          onTap: () {
+                            box.text = q;
+                            setState(() => found = search(Store.i.addons, q));
+                          },
+                        ),
+                  ])
                 : FutureBuilder<List<Preview>>(
                     future: found,
                     builder: (context, s) {

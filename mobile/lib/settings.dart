@@ -13,6 +13,7 @@ import 'live_more.dart';
 import 'livetv.dart';
 import 'prefs.dart';
 import 'ratings.dart';
+import 'looks.dart';
 import 'play_prefs.dart';
 import 'sports.dart';
 import 'subs_settings.dart';
@@ -326,6 +327,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Nav(Icons.qr_code_scanner_rounded, 'Sign in your TV', 'Scan the code on the TV: Settings → Lumen account', () => _go(const ScanTvPage())),
                 _Nav(Icons.cloud_sync_rounded, 'Lumen account', Account.i.signedIn ? '${Account.i.username} · ${Account.i.devices.length + 1} devices' : 'Sign in to have the same everything on the phone and the TV',
                     () => _go(const AccountPage())),
+                _Nav(Icons.palette_rounded, 'Appearance and layout', 'Pure black, the glass bar, poster corners, a film\'s page, recent searches', () => _go(const LooksPage())),
                 _Switch('12-hour clock', '9:00 PM instead of 21:00', p.clock12, (v) => p.set('clock12', v)),
                 _Nav(Icons.system_update_rounded, 'Check for updates', 'Lumen Mobile ${version.replaceFirst('mobile-', '')}', checking ? () {} : _check),
                 _Nav(Icons.add_link_rounded, 'Add Lumen to Feather', 'New versions then show in Feather, to install over this one', () => openInFeather()),
