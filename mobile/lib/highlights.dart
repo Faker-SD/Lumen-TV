@@ -72,7 +72,7 @@ class _HighlightsState extends State<Highlights> {
               itemCount: l.length,
               separatorBuilder: (_, __) => const SizedBox(width: 12),
               itemBuilder: (c, k) => GestureDetector(
-                onTap: () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=${l[k].id}'), mode: LaunchMode.externalApplication),
+                onTap: () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=${l[k].id}'), mode: LaunchMode.inAppBrowserView),
                 child: SizedBox(
                   width: 240,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -128,7 +128,7 @@ class _HighlightBoxState extends State<HighlightBox> {
           if (l.isEmpty) return word('Full time. No highlights on YouTube yet.');
           final c = l.first;
           return GestureDetector(
-            onTap: () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=${c.id}'), mode: LaunchMode.externalApplication),
+            onTap: () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=${c.id}'), mode: LaunchMode.inAppBrowserView),
             child: Stack(fit: StackFit.expand, children: [
               Image.network(c.thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Colors.black)),
               Container(color: Colors.black45),

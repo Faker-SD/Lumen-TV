@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:media_kit/media_kit.dart';
@@ -457,7 +458,9 @@ class _SportsPageState extends State<SportsPage> {
         final rank = {for (final e in s.ordered.asMap().entries) e.value.name: e.key};
         int byOrder(Game a, Game b) => (rank[a.league] ?? 999) - (rank[b.league] ?? 999);
         final top = [...live]..sort(byOrder), soon = [...later]..sort(byOrder);
-        final hero = top.isNotEmpty ? top.first : (soon.isNotEmpty ? soon.first : null);
+        // several to slide through: the live ones, then what comes next (owner, 2026-11-30)
+        final heroes = [...top, ...soon].take(8).toList();
+        final hero = heroes.isEmpty ? null : heroes.first;
         final nLive = s.today.where((g) => g.live).length;
         // each competition its own row, as on the TV: live, then to come, then finished
         List<Widget> byLeague(List<Game> gs) {
@@ -529,7 +532,7 @@ class _SportsPageState extends State<SportsPage> {
                 if (s.error != null) Padding(padding: const EdgeInsets.all(20), child: Text(s.error!, style: const TextStyle(color: Colors.orangeAccent))),
                 if (s.today.isEmpty && s.loading) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
                 if (shownDay != 0 && !days.containsKey(shownDay)) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
-                if (hero != null && shownDay == 0) _Hero(hero, () => _open(hero)),
+                if (hero != null && shownDay == 0) _Heroes(heroes, _open),
                 if (!liveOnly && shownDay == 0 && [...s.today, ...s.tomorrow].any(s.follows))
                   _Row('Your teams', [...s.today.where((g) => g.state != 'post'), ...s.tomorrow].where(s.follows).toList(), _open),
                 ...byLeague(games),
@@ -549,6 +552,77 @@ class _SportsPageState extends State<SportsPage> {
 }
 
 /// The game on now (or next), big, with its best channel.
+/// The spotlight: one game large, the others by sliding; dots under it.
+class _Heroes extends StatefulWidget {
+  final List<Game> games;
+  final void Function(Game) open;
+  const _Heroes(this.games, this.open);
+  @override
+  State<_Heroes> createState() => _HeroesState();
+}
+
+class _HeroesState extends State<_Heroes> {
+  int at = 0;
+  double h = 250;
+
+  @override
+  Widget build(BuildContext context) {
+    final gs = widget.games;
+    if (at >= gs.length) at = 0;
+    if (gs.length == 1) return _Hero(gs.first, () => widget.open(gs.first));
+    return Column(children: [
+      SizedBox(
+        height: h,
+        child: PageView.builder(
+          itemCount: gs.length,
+          onPageChanged: (k) => setState(() => at = k),
+          itemBuilder: (context, k) => SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: _Measured(
+              onHeight: k == at ? (v) {
+                if ((v - h).abs() > 1) setState(() => h = v);
+              } : null,
+              child: _Hero(gs[k], () => widget.open(gs[k])),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        for (var k = 0; k < gs.length; k++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            width: k == at ? 18 : 6,
+            height: 6,
+            decoration: BoxDecoration(color: k == at ? _lime : Colors.white24, borderRadius: BorderRadius.circular(3)),
+          ),
+      ]),
+    ]);
+  }
+}
+
+/// Tells its height once laid out (the spotlight takes the height of the game shown).
+class _Measured extends StatefulWidget {
+  final Widget child;
+  final void Function(double)? onHeight;
+  const _Measured({required this.child, this.onHeight});
+  @override
+  State<_Measured> createState() => _MeasuredState();
+}
+
+class _MeasuredState extends State<_Measured> {
+  final k = GlobalKey();
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final b = k.currentContext?.findRenderObject();
+      if (b is RenderBox && b.hasSize && widget.onHeight != null) widget.onHeight!(b.size.height);
+    });
+    return KeyedSubtree(key: k, child: widget.child);
+  }
+}
+
 class _Hero extends StatefulWidget {
   final Game g;
   final VoidCallback onTap;
@@ -860,9 +934,35 @@ class _GamePageState extends State<GamePage> {
     }
   }
 
+  /// A picture stuck (the time not moving while it should play): the channel started again by itself.
+  Timer? stuck;
+  Duration lastPos = Duration.zero;
+  int still = 0;
+
+  void _watch() {
+    stuck?.cancel();
+    stuck = Timer.periodic(const Duration(seconds: 3), (_) {
+      final pl = player;
+      if (pl == null || feedAt < 0 || failed || !mounted) return;
+      final pos = pl.state.position;
+      final wants = pl.state.playing || pl.state.buffering;
+      if (wants && pos == lastPos) {
+        still += 3;
+      } else {
+        still = 0;
+      }
+      lastPos = pos;
+      if (still >= 12) {
+        still = 0;
+        _reset();
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    _watch();
     _langs();
     _find();
     _info();
@@ -1056,6 +1156,7 @@ class _GamePageState extends State<GamePage> {
   void dispose() {
     // the sound stops with the page
     fresh?.cancel();
+    stuck?.cancel();
     Sports.i.removeListener(_scores);
     err?.cancel();
     shows?.cancel();
@@ -1393,6 +1494,7 @@ class DayStrip extends StatefulWidget {
 class _DayStripState extends State<DayStrip> {
   static const w = 116.0;
   final sc = ScrollController();
+  Timer? back;
 
   /// The chosen day under the middle of the screen (the list has half a screen of room at each end).
   void _center({bool jump = false}) {
@@ -1415,6 +1517,7 @@ class _DayStripState extends State<DayStrip> {
 
   @override
   void dispose() {
+    back?.cancel();
     sc.dispose();
     super.dispose();
   }
@@ -1424,7 +1527,14 @@ class _DayStripState extends State<DayStrip> {
     final screen = MediaQuery.sizeOf(context).width;
     return SizedBox(
       height: 46,
-      child: ListView(
+      // slid by hand: a second after it stops, back to the day chosen (owner, 2026-11-30)
+      child: NotificationListener<UserScrollNotification>(
+        onNotification: (n) {
+          back?.cancel();
+          if (n.direction == ScrollDirection.idle) back = Timer(const Duration(seconds: 1), _center);
+          return false;
+        },
+        child: ListView(
         controller: sc,
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: (screen - w) / 2),
@@ -1441,6 +1551,7 @@ class _DayStripState extends State<DayStrip> {
               ),
             ),
         ],
+      ),
       ),
     );
   }
@@ -1540,6 +1651,35 @@ class _FullScreenState extends State<_FullScreen> {
     _later();
   }
 
+  /// The games on now: this competition's first, then the rest in the owner's order of competitions.
+  Future<void> _others() async {
+    final g = p.g;
+    final rank = {for (final e in Sports.i.ordered.asMap().entries) e.value.name: e.key};
+    final live = Sports.i.today.where((o) => o.live && o.id != g.id).toList()
+      ..sort((a, b) {
+        final sa = a.league == g.league ? -1 : rank[a.league] ?? 999, sb = b.league == g.league ? -1 : rank[b.league] ?? 999;
+        return sa - sb;
+      });
+    final o = await _sheet<Game>(live.isEmpty ? 'No other game on now' : 'On now', (c) => [
+          for (final x in live)
+            ListTile(
+              dense: true,
+              leading: SizedBox(width: 30, child: x.homeLogo.isEmpty ? const Icon(Icons.sports_rounded) : Image.network(x.homeLogo, width: 26, errorBuilder: (_, __, ___) => const Icon(Icons.sports_rounded))),
+              title: Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text([scoreOf(x), whenOf(x), x.league].where((y) => y.isNotEmpty).join(' · '), maxLines: 1),
+              onTap: () => Navigator.pop(c, x),
+            ),
+        ]);
+    if (o == null || !mounted) {
+      _later();
+      return;
+    }
+    // that game's page, its best channel playing
+    final nav = Navigator.of(p.context);
+    Navigator.pop(context);
+    nav.pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)));
+  }
+
   Future<void> _channels() async {
     final f = _feeds;
     final w = p._wanted;
@@ -1613,7 +1753,6 @@ class _FullScreenState extends State<_FullScreen> {
     final now = DateTime.now().millisecondsSinceEpoch;
     final end = g.startMs > 0 ? g.startMs + 2 * 3600000 : 0;
     final part = g.startMs > 0 && end > g.startMs ? ((now - g.startMs) / (end - g.startMs)).clamp(0.0, 1.0) : 0.0;
-    final left = end > now ? ((end - now) / 60000).round() : 0;
     return Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
@@ -1622,9 +1761,9 @@ class _FullScreenState extends State<_FullScreen> {
           setState(() => shown = !shown);
           if (shown) _later();
         },
-        // swiped up: the game's channels
+        // swiped up: the other games on now
         onVerticalDragEnd: (d) {
-          if (!locked && (d.primaryVelocity ?? 0) < -300) _channels();
+          if (!locked && (d.primaryVelocity ?? 0) < -300) _others();
         },
         child: Stack(children: [
           if (p.video != null) Positioned.fill(child: TurnedVideo(Video(controller: p.video!, controls: NoVideoControls))),
@@ -1713,10 +1852,10 @@ class _FullScreenState extends State<_FullScreen> {
                         child: const Text('● LIVE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
                       ),
                     const Spacer(),
-                    const Text('⌃  Swipe up for the channels  ⌃', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                    const Text('⌃  Swipe up for the other games  ⌃', style: TextStyle(color: Colors.white60, fontSize: 12)),
                     const Spacer(),
-                    if (left > 0) Text('about $left min left', style: const TextStyle(color: Colors.white60, fontSize: 13)),
-                    if (end > 0) ...[const SizedBox(width: 10), Text(clockOf(end), style: const TextStyle(fontSize: 13))],
+                    // the time now, small
+                    Text(clockOf(now), style: const TextStyle(color: Colors.white60, fontSize: 12)),
                   ]),
                 ]),
               ),

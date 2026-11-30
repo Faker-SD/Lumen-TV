@@ -172,14 +172,14 @@ class _LeaguePageState extends State<LeaguePage> {
     return logos.isEmpty ? '' : '${_m(logos.first)['href']}';
   }
 
-  /// A side's last five, oldest first: W, D or L.
-  List<String> _form(String id) {
+  /// A side's last four, oldest first: W, D or L, each with its game (tapped, it opens).
+  List<MapEntry<String, Game>> _form(String id) {
     final played = (games ?? []).where((g) => g.state == 'post' && (g.homeId == id || g.awayId == id)).toList()..sort((a, b) => b.startMs - a.startMs);
-    final out = <String>[];
-    for (final g in played.take(5)) {
+    final out = <MapEntry<String, Game>>[];
+    for (final g in played.take(4)) {
       final h = int.tryParse(g.homeScore) ?? 0, a = int.tryParse(g.awayScore) ?? 0;
       final mine = g.homeId == id ? h : a, theirs = g.homeId == id ? a : h;
-      out.add(mine > theirs ? 'W' : mine == theirs ? 'D' : 'L');
+      out.add(MapEntry(mine > theirs ? 'W' : mine == theirs ? 'D' : 'L', g));
     }
     return out.reversed.toList();
   }
@@ -343,15 +343,23 @@ class _LeaguePageState extends State<LeaguePage> {
                 Expanded(child: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5))),
                 if (view == 2)
                   Row(children: [
-                    for (final x in _form(r.id))
-                      Container(
-                        width: 28,
-                        height: 28,
-                        margin: const EdgeInsets.only(left: 5),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                            color: x == 'W' ? const Color(0xFF2E9B4E) : x == 'L' ? const Color(0xFFD33A33) : const Color(0xFF6B6F78), borderRadius: BorderRadius.circular(6)),
-                        child: Text(x, style: const TextStyle(fontWeight: FontWeight.w900)),
+                    for (final e in _form(r.id))
+                      GestureDetector(
+                        // the game it was, and how it ended
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(e.value))),
+                        child: Tooltip(
+                          message: '${e.value.home} ${e.value.homeScore}–${e.value.awayScore} ${e.value.away}',
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            margin: const EdgeInsets.only(left: 5),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                                color: e.key == 'W' ? const Color(0xFF2E9B4E) : e.key == 'L' ? const Color(0xFFD33A33) : const Color(0xFF6B6F78),
+                                borderRadius: BorderRadius.circular(6)),
+                            child: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w900)),
+                          ),
+                        ),
                       ),
                   ])
                 else
