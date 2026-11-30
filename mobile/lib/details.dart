@@ -8,6 +8,7 @@ import 'addons.dart';
 import 'downloads.dart';
 import 'player.dart';
 import 'prefs.dart';
+import 'ratings.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -82,28 +83,10 @@ class _DetailsPageState extends State<DetailsPage> {
   bool more = false;
   Future<List<Preview>>? like;
 
-  /// Rotten Tomatoes, Metacritic, the age rating and the country, with the owner's own OMDb key (Settings).
+  /// TMDB, Rotten Tomatoes, Metacritic and more, the age rating and the country, with the owner's own MDBList key (Settings).
   Future<void> _omdb(String id) async {
-    final key = AppPrefs.i.omdbKey;
-    if (key.isEmpty || !id.startsWith('tt')) return;
-    try {
-      final r = await http.get(Uri.https('www.omdbapi.com', '/', {'i': id, 'apikey': key})).timeout(const Duration(seconds: 12));
-      final j = jsonDecode(utf8.decode(r.bodyBytes));
-      if (j is! Map || j['Response'] == 'False') return;
-      final out = <String, String>{};
-      for (final x in (j['Ratings'] ?? []) as List) {
-        final src = '${x['Source']}', v = '${x['Value']}';
-        if (src.contains('Rotten')) out['RT'] = v;
-        if (src.contains('Metacritic')) out['Metacritic'] = v.split('/').first;
-      }
-      for (final k in ['Rated', 'Country', 'Director']) {
-        final v = '${j[k] ?? ''}';
-        if (v.isNotEmpty && v != 'N/A') out[k] = v;
-      }
-      if (mounted) setState(() => omdb = out);
-    } catch (_) {
-      // no ratings from there this time
-    }
+    final got = await mdblist(AppPrefs.i.mdblistKey, id, widget.p.type);
+    if (mounted && got.isNotEmpty) setState(() => omdb = got);
   }
 
   /// Related: the titles of its genres that share the most of them with it, the best rated first.
@@ -252,9 +235,12 @@ class _DetailsPageState extends State<DetailsPage> {
                 ]),
                 const SizedBox(height: 18),
                 Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-                  if (t.rating.isNotEmpty) _Score('IMDb', t.rating, const Color(0xFFF5C518)),
+                  if (omdb['TMDB'] != null) _Score('TMDB', omdb['TMDB']!, const Color(0xFF4DB6E8)),
+                  if ((omdb['IMDb'] ?? t.rating).isNotEmpty) _Score('IMDb', omdb['IMDb'] ?? t.rating, const Color(0xFFF5C518)),
                   if (omdb['RT'] != null) _Score('RT', omdb['RT']!, const Color(0xFFFA320A)),
+                  if (omdb['Popcorn'] != null) _Score('🍿', omdb['Popcorn']!, const Color(0xFFFA320A)),
                   if (omdb['Metacritic'] != null) _Score('Metacritic', omdb['Metacritic']!, const Color(0xFFFFCC33)),
+                  if (omdb['Letterboxd'] != null) _Score('Letterboxd', omdb['Letterboxd']!, const Color(0xFF40BCF4)),
                 ]),
                 if (t.description.isNotEmpty)
                   GestureDetector(
@@ -274,7 +260,6 @@ class _DetailsPageState extends State<DetailsPage> {
                       if (t.year.isNotEmpty) t.year,
                       if (t.runtime.isNotEmpty) runtime(),
                       if (omdb['Country'] != null) omdb['Country']!.split(',').first,
-                      if (omdb['Director'] != null) 'by ${omdb['Director']!.split(',').first}',
                     ].join('  ·  '),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.white60, fontSize: 15)),

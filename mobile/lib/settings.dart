@@ -6,6 +6,7 @@ import 'downloads.dart';
 import 'livetv.dart';
 import 'main.dart' show SetupPage;
 import 'prefs.dart';
+import 'ratings.dart';
 import 'sports.dart';
 import 'store.dart';
 import 'ui.dart';
@@ -39,18 +40,18 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  /// The owner's own YouTube Data API key (console.cloud.google.com → YouTube Data API v3): kept on this phone only.
-  Future<void> _ytKey() async {
-    final t = TextEditingController(text: AppPrefs.i.youtubeKey);
+  /// A key typed in, tried at once: "Success" or "Failed", and kept either way so it can be fixed.
+  Future<void> _key({required String title, required String help, required String hint, required String now,
+      required Future<bool> Function(String) works, required Future<void> Function(String) save}) async {
+    final t = TextEditingController(text: now);
     final got = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('YouTube key'),
+        title: Text(title),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('A finished game shows its highlights from YouTube with your own key: Google Cloud → YouTube Data API v3 → Credentials → API key. It stays on this phone.',
-              style: TextStyle(color: Ink2.soft)),
+          Text(help, style: const TextStyle(color: Ink2.soft)),
           const SizedBox(height: 12),
-          TextField(controller: t, autocorrect: false, decoration: const InputDecoration(hintText: 'AIza…')),
+          TextField(controller: t, autocorrect: false, enableSuggestions: false, decoration: InputDecoration(hintText: hint)),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Remove')),
@@ -58,29 +59,34 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
     );
-    if (got != null) await AppPrefs.i.setYoutubeKey(got);
+    if (got == null) return;
+    await save(got);
+    if (got.trim().isEmpty || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Checking the key…'), duration: Duration(seconds: 2)));
+    final ok = await works(got.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      backgroundColor: ok ? const Color(0xFF2E9B4E) : const Color(0xFFD33A33),
+      content: Text(ok ? 'Success: $title works.' : 'Failed: $title wasn\'t taken. Check it and save again.', style: const TextStyle(color: Colors.white)),
+    ));
   }
 
-  Future<void> _omdbKey() async {
-    final t = TextEditingController(text: AppPrefs.i.omdbKey);
-    final got = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('OMDb key'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('A film\'s page shows Rotten Tomatoes, Metacritic and its age rating with your own free key from omdbapi.com. It stays on this phone.',
-              style: TextStyle(color: Ink2.soft)),
-          const SizedBox(height: 12),
-          TextField(controller: t, autocorrect: false, decoration: const InputDecoration(hintText: 'Your key')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Remove')),
-          TextButton(onPressed: () => Navigator.pop(c, t.text), child: const Text('Save')),
-        ],
-      ),
-    );
-    if (got != null) await AppPrefs.i.setOmdbKey(got);
-  }
+  Future<void> _ytKey() => _key(
+      title: 'YouTube key',
+      help: 'A finished game shows its highlights from YouTube with your own key: Google Cloud → YouTube Data API v3 → Credentials → API key. It stays on this phone.',
+      hint: 'AIza…',
+      now: AppPrefs.i.youtubeKey,
+      works: youtubeWorks,
+      save: AppPrefs.i.setYoutubeKey);
+
+  Future<void> _omdbKey() => _key(
+      title: 'MDBList key',
+      help: 'A film\'s page shows TMDB, Rotten Tomatoes, Metacritic, Popcorn and Letterboxd, and its age rating, with your own free key: mdblist.com → Preferences → API key. It stays on this phone.',
+      hint: 'Your MDBList key',
+      now: AppPrefs.i.mdblistKey,
+      works: mdblistWorks,
+      save: AppPrefs.i.setMdblistKey);
 
   Future<void> _wipe() async {
     final yes = await showDialog<bool>(
@@ -142,7 +148,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Nav(Icons.tune_rounded, 'Sports and leagues', hidden == 0 ? 'All on, in your order' : '$hidden turned off', () => _go(const ChoosePage())),
                 _Nav(Icons.star_rounded, 'Your teams', Sports.i.teams.isEmpty ? 'Follow a team from one of its games' : Sports.i.teams.values.map((t) => t[0]).join(', '),
                     () => _go(const TeamsPage())),
-                _Nav(Icons.smart_display_rounded, 'Highlights', p.youtubeKey.isEmpty ? 'Your own YouTube key, for finished games' : 'YouTube key added', _ytKey),
+                _Nav(Icons.smart_display_rounded, 'Highlights', p.youtubeKey.isEmpty ? 'Your own YouTube key, for finished games' : 'Key: ${p.youtubeKey}', _ytKey),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -168,7 +174,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _head('Movies and series'),
               _Card([
                 _Switch('Movies tab', 'Show or hide it in the bar', p.showMovies, (v) => p.set('show_movies', v)),
-                _Nav(Icons.star_half_rounded, 'Ratings', p.omdbKey.isEmpty ? 'Your own OMDb key, for Rotten Tomatoes and Metacritic' : 'OMDb key added', _omdbKey),
+                _Nav(Icons.star_half_rounded, 'Ratings · MDBList', p.mdblistKey.isEmpty ? 'Your own MDBList key, for TMDB, Rotten Tomatoes, Metacritic…' : 'Key: ${p.mdblistKey}', _omdbKey),
                 _Nav(Icons.extension_rounded, 'Add-ons', '${Store.i.addons.length} added', () => _setup()),
                 _Nav(Icons.download_rounded, 'Downloads', 'Films and episodes kept on this phone', () => _go(const DownloadsPage())),
               ]),

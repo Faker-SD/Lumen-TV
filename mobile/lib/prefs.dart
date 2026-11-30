@@ -9,8 +9,8 @@ class AppPrefs extends ChangeNotifier {
 
   /// The owner's own YouTube Data API key, for a finished game's highlights; '' for none.
   String youtubeKey = '';
-  /// The owner's own OMDb key, for Rotten Tomatoes and Metacritic on a film's page; '' for none.
-  String omdbKey = '';
+  /// The owner's own MDBList key, for a film's ratings (TMDB, Rotten Tomatoes, Metacritic…); '' for none.
+  String mdblistKey = '';
   bool liveScores = true, clock12 = true, adult = false, showMovies = true, guide = true;
 
   Future<void> load() async {
@@ -21,12 +21,12 @@ class AppPrefs extends ChangeNotifier {
     showMovies = p.getBool('show_movies') ?? true;
     guide = p.getBool('guide') ?? true;
     youtubeKey = p.getString('youtube_key') ?? '';
-    omdbKey = p.getString('omdb_key') ?? '';
+    mdblistKey = p.getString('mdblist_key') ?? '';
   }
 
-  Future<void> setOmdbKey(String k) async {
-    omdbKey = k.trim();
-    await (_p ?? await SharedPreferences.getInstance()).setString('omdb_key', omdbKey);
+  Future<void> setMdblistKey(String k) async {
+    mdblistKey = k.trim();
+    await (_p ?? await SharedPreferences.getInstance()).setString('mdblist_key', mdblistKey);
     notifyListeners();
   }
 
