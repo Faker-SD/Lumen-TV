@@ -61,6 +61,12 @@ class ChannelPrefs extends ChangeNotifier {
     return _save();
   }
 
+  /// A whole country's folders at once.
+  Future<void> hideGroups(Iterable<String> gs, bool on) {
+    on ? hiddenGroups.addAll(gs) : hiddenGroups.removeAll(gs);
+    return _save();
+  }
+
   Future<void> hideGroup(String g, bool on) {
     on ? hiddenGroups.add(g) : hiddenGroups.remove(g);
     return _save();

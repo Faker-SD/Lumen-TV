@@ -6,6 +6,7 @@ import 'account_page.dart';
 import 'downloads.dart';
 import 'pair_page.dart';
 import 'lists_page.dart';
+import 'live_edit.dart';
 import 'live_more.dart';
 import 'livetv.dart';
 import 'main.dart' show SetupPage;
@@ -177,6 +178,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Nav(Icons.playlist_play_rounded, 'Your lists', Live.i.loading ? 'Loading channels…' : '${Store.i.lists.length} list${Store.i.lists.length == 1 ? '' : 's'} · ${Live.i.all.length} channels · add one here', () => _go(const ListsPage())),
                 _Nav(Icons.event_note_rounded, 'Guides', '${Guides.i.fromLists.length + Guides.i.added.length} guide${Guides.i.fromLists.length + Guides.i.added.length == 1 ? '' : 's'} · add up to ${Guides.most}',
                     () => _go(const GuidesPage())),
+                _Nav(Icons.tune_rounded, 'Edit channels', 'Turn off countries and the folders inside them', () => _go(const EditChannelsPage())),
                 _Nav(Icons.visibility_off_rounded, 'Hidden', '${ChannelPrefs.i.hidden.length} channels, ${ChannelPrefs.i.hiddenGroups.length} folders hidden', () => _go(const HiddenPage())),
                 _Switch('What\'s on now', 'The guide under each channel, asked only for the ones on screen', p.guide, (v) => p.set('guide', v)),
                 _Switch('Adult categories', 'Shown in Live TV and search', p.adult, (v) async {

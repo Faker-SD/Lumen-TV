@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
 import 'lists_page.dart';
+import 'live_edit.dart';
 import 'live_more.dart';
 import 'player.dart';
 import 'prefs.dart';
@@ -310,9 +311,17 @@ class Live extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Every folder and how many channels it has, the hidden ones too (Edit channels).
+  Map<String, int> folders = {};
+
   void _sort() {
     final cp = ChannelPrefs.i;
-    final got = (AppPrefs.i.adult ? _raw : _raw.where((c) => !_adultWords.hasMatch(c.group) && !_adultWords.hasMatch(c.name))).where(cp.shown).toList();
+    final allowed = (AppPrefs.i.adult ? _raw : _raw.where((c) => !_adultWords.hasMatch(c.group) && !_adultWords.hasMatch(c.name))).toList();
+    folders = {};
+    for (final c in allowed) {
+      folders[c.group] = (folders[c.group] ?? 0) + 1;
+    }
+    final got = allowed.where(cp.shown).toList();
     final byName = <String, Group>{};
     for (final c in got) {
       byName.putIfAbsent(c.group, () => Group(c.group.isEmpty ? 'Other' : c.group, countryOf(c.group))).channels.add(c);
@@ -580,7 +589,14 @@ class _LivePageState extends State<LivePage> {
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        const Expanded(child: Text('Channels', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+                        const Text('Channels', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+                        const SizedBox(width: 6),
+                        IconButton(
+                          tooltip: 'Edit channels',
+                          icon: const Icon(Icons.tune_rounded, color: Ink2.soft),
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EditChannelsPage())),
+                        ),
+                        const Spacer(),
                         Text(Live.i.loading ? 'Loading…' : '${list.length} channels', style: const TextStyle(color: Ink2.soft)),
                       ]),
                       if (Live.i.loading) ...[
@@ -643,13 +659,75 @@ class _LivePageState extends State<LivePage> {
                       ]),
                     ),
                   ),
-                SliverList.builder(itemCount: list.length, itemBuilder: (c, k) => ChannelRow(list[k], number: q.length >= 2 ? null : k + 1)),
+                if (q.length >= 2 || topic == '★ Favorites')
+                  SliverList.builder(itemCount: list.length, itemBuilder: (c, k) => ChannelRow(list[k], number: q.length >= 2 ? null : k + 1))
+                else
+                  // each folder together, as on the TV: all the sports, then the comedy…
+                  ..._byFolder(list),
                 const SliverToBoxAdapter(child: SizedBox(height: 30)),
               ]),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// The channels under their folder's name, each folder folded open or shut with a tap.
+final Set<String> _shut = {};
+
+List<Widget> _byFolder(List<Channel> list) {
+  final rows = <Object>[];
+  String? at;
+  for (final c in list) {
+    if (c.group != at) {
+      at = c.group;
+      rows.add(c.group);
+    }
+    if (!_shut.contains(c.group)) rows.add(c);
+  }
+  final counts = <String, int>{};
+  for (final c in list) {
+    counts[c.group] = (counts[c.group] ?? 0) + 1;
+  }
+  return [
+    SliverList.builder(
+      itemCount: rows.length,
+      itemBuilder: (context, k) {
+        final r = rows[k];
+        if (r is String) return _FolderHead(r, counts[r] ?? 0);
+        return ChannelRow(r as Channel);
+      },
+    ),
+  ];
+}
+
+class _FolderHead extends StatefulWidget {
+  final String group;
+  final int count;
+  const _FolderHead(this.group, this.count);
+  @override
+  State<_FolderHead> createState() => _FolderHeadState();
+}
+
+class _FolderHeadState extends State<_FolderHead> {
+  @override
+  Widget build(BuildContext context) {
+    final shut = _shut.contains(widget.group);
+    return InkWell(
+      onTap: () {
+        shut ? _shut.remove(widget.group) : _shut.add(widget.group);
+        Live.i.refilter();
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 14, 8),
+        child: Row(children: [
+          Expanded(child: Text(folderLabel(widget.group), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+          Text('${widget.count}', style: const TextStyle(color: Ink2.faint)),
+          Icon(shut ? Icons.expand_more_rounded : Icons.expand_less_rounded, color: Ink2.faint),
+        ]),
+      ),
     );
   }
 }
