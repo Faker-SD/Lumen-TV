@@ -58,7 +58,8 @@ class _PlayerPageState extends State<PlayerPage> {
     super.initState();
     _players++;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    // it stays as the phone is: the turn button at the bottom right turns it (owner, 2026-11-30)
+    // it turns with the phone (owner, 2026-11-30); the button at the bottom right turns it by hand
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     info = widget.meta;
     subs.add(player.stream.position.listen((p) {
       pos = p;

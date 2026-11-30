@@ -1452,7 +1452,7 @@ class _FullScreen extends StatefulWidget {
 }
 
 /// Full screen, as Vesper's bar: icons only. Pause, start again, the channel and LIVE at the left;
-/// the channel before and after, the language, every channel, ★, "…" (sound, quality) and turn at the right.
+/// the language, every channel and ★ at the right; back at the top left, turn at the top right.
 class _FullScreenState extends State<_FullScreen> {
   bool shown = true;
   Timer? hide;
@@ -1464,6 +1464,8 @@ class _FullScreenState extends State<_FullScreen> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    // it turns with the phone (owner, 2026-11-30); the button at the top right turns it by hand
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     playing = p.player?.stream.playing.listen((_) {
       if (mounted) setState(() {});
     });
@@ -1490,35 +1492,25 @@ class _FullScreenState extends State<_FullScreen> {
   List<Feed> get _feeds => p.feeds ?? const <Feed>[];
   Feed? get _now => p.feedAt >= 0 && p.feedAt < _feeds.length ? _feeds[p.feedAt] : null;
 
-  /// One step through the channels shown (in the language chosen, if one is).
-  void _step(int d) {
-    final f = _feeds;
-    if (f.isEmpty) return;
-    final w = p._wanted;
-    var k = p.feedAt;
-    for (var n = 0; n < f.length; n++) {
-      k = (k + d) % f.length;
-      if (k < 0) k += f.length;
-      if (w.isEmpty || p._lang(f[k]) == w) break;
-    }
-    p._play(k, 0);
-    setState(() {});
-  }
-
   Future<T?> _sheet<T>(String title, List<Widget> Function(BuildContext c) rows) {
     hide?.cancel();
+    final upright = MediaQuery.orientationOf(context) == Orientation.portrait;
+    // small, the picture still seen: three or so rows, the rest by scrolling
     return showModalBottomSheet<T>(
       context: context,
-      backgroundColor: const Color(0xFF151821),
+      backgroundColor: const Color(0xF0151821),
       isScrollControlled: true,
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.85),
-          child: ListView(shrinkWrap: true, children: [
-            ListTile(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
-            ...rows(c),
-          ]),
-        ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (c) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: upright ? 0.32 : 0.55,
+        minChildSize: 0.2,
+        maxChildSize: 0.9,
+        builder: (c, sc) => ListView(controller: sc, children: [
+          Center(child: Container(margin: const EdgeInsets.only(top: 8), width: 36, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
+          ListTile(dense: true, title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ...rows(c),
+        ]),
       ),
     );
   }
@@ -1559,30 +1551,6 @@ class _FullScreenState extends State<_FullScreen> {
     _later();
   }
 
-  Future<void> _more() async {
-    final f = _now;
-    final pick = await _sheet<String>('More', (c) => [
-          ListTile(
-            leading: Icon(p.muted ? Icons.volume_up_rounded : Icons.volume_off_rounded),
-            title: Text(p.muted ? 'Sound on' : 'Sound off'),
-            onTap: () => Navigator.pop(c, 'sound'),
-          ),
-          if (f != null && f.quality.length > 1) ...[
-            const ListTile(dense: true, title: Text('QUALITY', style: TextStyle(color: Colors.white54, letterSpacing: 1.4, fontSize: 12, fontWeight: FontWeight.w800))),
-            for (var v = 0; v < f.quality.length; v++)
-              ListTile(
-                title: Text(f.quality[v].replaceAll('·', '').isEmpty ? 'Standard' : f.quality[v].replaceAll('·', '')),
-                trailing: v == p.versionAt ? const Icon(Icons.check_rounded) : null,
-                onTap: () => Navigator.pop(c, 'v$v'),
-              ),
-          ],
-        ]);
-    if (pick == 'sound') p._sound();
-    if (pick != null && pick.startsWith('v')) p._play(p.feedAt, int.parse(pick.substring(1)));
-    if (mounted) setState(() {});
-    _later();
-  }
-
   Widget _i(IconData i, String tip, VoidCallback tap, {Color? color}) => IconButton(
         tooltip: tip,
         icon: Icon(i, color: color ?? Colors.white),
@@ -1594,12 +1562,49 @@ class _FullScreenState extends State<_FullScreen> {
         },
       );
 
+  /// A glass pill holding a few buttons, or one round button.
+  Widget _glass(Widget child, {bool round = false}) => ClipRRect(
+        borderRadius: BorderRadius.circular(40),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: round ? 0 : 6, vertical: round ? 0 : 2),
+            decoration: BoxDecoration(color: const Color(0x66262A36), borderRadius: BorderRadius.circular(40), border: Border.all(color: Colors.white24)),
+            child: child,
+          ),
+        ),
+      );
+
+  bool locked = false;
+
+  Future<void> _quality() async {
+    final f = _now;
+    if (f == null || f.quality.length < 2) return;
+    final v = await _sheet<int>('Quality', (c) => [
+          for (var k = 0; k < f.quality.length; k++)
+            ListTile(
+              title: Text(f.quality[k].replaceAll('·', '').isEmpty ? 'Standard' : f.quality[k].replaceAll('·', '')),
+              trailing: k == p.versionAt ? const Icon(Icons.check_rounded) : null,
+              onTap: () => Navigator.pop(c, k),
+            ),
+        ]);
+    if (v != null) p._play(p.feedAt, v);
+    if (mounted) setState(() {});
+    _later();
+  }
+
   @override
   Widget build(BuildContext context) {
     final on = p.player?.state.playing ?? false;
     final f = _now;
     final star = f != null && (p.starred.contains(f) || f.score >= 1500);
     final g = p.g;
+    final q = f == null || p.versionAt >= f.quality.length ? '' : f.quality[p.versionAt].replaceAll('·', '');
+    // the game's time along the line: from kick-off to about two hours on
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final end = g.startMs > 0 ? g.startMs + 2 * 3600000 : 0;
+    final part = g.startMs > 0 && end > g.startMs ? ((now - g.startMs) / (end - g.startMs)).clamp(0.0, 1.0) : 0.0;
+    final left = end > now ? ((end - now) / 60000).round() : 0;
     return Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
@@ -1608,66 +1613,106 @@ class _FullScreenState extends State<_FullScreen> {
           setState(() => shown = !shown);
           if (shown) _later();
         },
+        // swiped up: the game's channels
+        onVerticalDragEnd: (d) {
+          if (!locked && (d.primaryVelocity ?? 0) < -300) _channels();
+        },
         child: Stack(children: [
           if (p.video != null) Positioned.fill(child: Video(controller: p.video!, controls: NoVideoControls)),
-          if (p.waiting && !p.failed)
-            const IgnorePointer(child: Center(child: CircularProgressIndicator(color: Colors.white))),
-          if (shown)
+          if (p.waiting && !p.failed) const IgnorePointer(child: Center(child: CircularProgressIndicator(color: Colors.white))),
+          if (shown && locked)
             Positioned(
-              left: 12,
+              right: 16,
               top: 12,
-              child: SafeArea(child: RoundIcon(Icons.arrow_back_rounded, () => Navigator.pop(context), tip: 'Back', dark: true, size: 40)),
+              child: SafeArea(child: _glass(_i(Icons.lock_rounded, 'Unlock', () => setState(() => locked = false)), round: true)),
             ),
-          if (shown)
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 10,
-              child: SafeArea(
-                top: false,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                      decoration: BoxDecoration(color: const Color(0x99202330), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white24)),
-                      child: Row(children: [
-                        _i(on ? Icons.pause_rounded : Icons.play_arrow_rounded, on ? 'Pause' : 'Play', () => p.player?.playOrPause()),
-                        _i(Icons.refresh_rounded, 'Start the channel again', p._reset),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                            Row(children: [
-                              Flexible(
-                                  child: Text(f?.name ?? widget.name,
-                                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(color: const Color(0x55E5262B), borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFE5262B))),
-                                child: const Text('● LIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
-                              ),
-                            ]),
-                            Text('${g.home} v ${g.away}${g.state != 'pre' ? ' · ${scoreOf(g)}' : ''}',
-                                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12)),
-                          ]),
-                        ),
-                        if (_feeds.length > 1) ...[
-                          _i(Icons.keyboard_arrow_up_rounded, 'Channel before', () => _step(-1)),
-                          _i(Icons.keyboard_arrow_down_rounded, 'Next channel', () => _step(1)),
-                        ],
-                        if (p._counts.length > 1) _i(Icons.translate_rounded, 'Language', _language),
-                        _i(Icons.format_list_bulleted_rounded, 'Channels', _channels),
-                        if (f != null) _i(star ? Icons.star_rounded : Icons.star_border_rounded, 'Put first in this competition', () => p._star(f), color: star ? _lime : null),
-                        _i(Icons.more_horiz_rounded, 'More', _more),
-                        _i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)),
-                      ]),
-                    ),
-                  ),
-                ),
+          if (shown && !locked) ...[
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                    decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0x99000000), Color(0x00000000), Color(0x00000000), Color(0xCC000000)],
+                            stops: [0, 0.25, 0.55, 1]))),
               ),
             ),
+            // the top: close at the left; quality, lock, sound, turn at the right
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 10,
+              child: SafeArea(
+                bottom: false,
+                child: Row(children: [
+                  _glass(_i(Icons.close_rounded, 'Close', () => Navigator.pop(context)), round: true),
+                  const Spacer(),
+                  if (q.isNotEmpty || (f != null && f.quality.length > 1))
+                    _glass(TextButton(
+                      onPressed: _quality,
+                      child: Text(q.isEmpty ? 'Standard' : q, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                    )),
+                  const SizedBox(width: 8),
+                  _glass(_i(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)), round: true),
+                  const SizedBox(width: 8),
+                  _glass(_i(p.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, p.muted ? 'Sound on' : 'Sound off', p._sound), round: true),
+                  const SizedBox(width: 8),
+                  _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
+                ]),
+              ),
+            ),
+            // the bottom: the channel and the game at the left; pause and our buttons at the right; the line under
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: 6,
+              child: SafeArea(
+                top: false,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        Text((f?.name ?? widget.name).toUpperCase(),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 0.6)),
+                        Text('${g.home} v ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                        Text([if (g.state != 'pre') scoreOf(g), g.league].join(' · '), style: const TextStyle(color: Colors.white60, fontSize: 13)),
+                      ]),
+                    ),
+                    _glass(_i(on ? Icons.pause_rounded : Icons.play_arrow_rounded, on ? 'Pause' : 'Play', () => p.player?.playOrPause()), round: true),
+                    const SizedBox(width: 10),
+                    _glass(Row(mainAxisSize: MainAxisSize.min, children: [
+                      _i(Icons.refresh_rounded, 'Start the channel again', p._reset),
+                      if (p._counts.length > 1) _i(Icons.translate_rounded, 'Language', _language),
+                      _i(Icons.format_list_bulleted_rounded, 'Channels', _channels),
+                      if (f != null) _i(star ? Icons.star_rounded : Icons.star_border_rounded, 'Put first in this competition', () => p._star(f), color: star ? _lime : null),
+                    ])),
+                  ]),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(value: part, minHeight: 4, color: const Color(0xFFE5262B), backgroundColor: Colors.white24),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    if (g.startMs > 0) Text(clockOf(g.startMs), style: const TextStyle(fontSize: 13)),
+                    const SizedBox(width: 10),
+                    if (g.live)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(color: const Color(0xFFE5262B), borderRadius: BorderRadius.circular(20)),
+                        child: const Text('● LIVE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                      ),
+                    const Spacer(),
+                    const Text('⌃  Swipe up for the channels  ⌃', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                    const Spacer(),
+                    if (left > 0) Text('about $left min left', style: const TextStyle(color: Colors.white60, fontSize: 13)),
+                    if (end > 0) ...[const SizedBox(width: 10), Text(clockOf(end), style: const TextStyle(fontSize: 13))],
+                  ]),
+                ]),
+              ),
+            ),
+          ],
         ]),
       ),
     );
