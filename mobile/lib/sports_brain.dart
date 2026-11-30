@@ -951,3 +951,47 @@ List<Feed> findFeeds(FindJob j) {
   }
   return out;
 }
+
+
+/// The languages a feed can be set to by hand, and their names.
+const feedLangs = {'en': 'English', 'es': 'Español', 'pt': 'Português', 'fr': 'Français', 'de': 'Deutsch', 'it': 'Italiano', 'ar': 'العربية', 'nl': 'Nederlands', 'tr': 'Türkçe', 'pl': 'Polski'};
+
+/// A feed's language, as on the TV: the owner's word first ([over], by its keys), then its name
+/// ("TUDN", "Deportes", "ESPN Latino"), then its country (US and UK English, MX and ES Spanish…); "" unknown.
+String feedLanguage(Feed f, ChannelIndex x, Map<String, String> over) {
+  for (final k in f.keys(x)) {
+    final o = over[k];
+    if (o != null) return o;
+  }
+  final n = ' ${norm(f.name)} ';
+  for (final w in const [' deportes ', ' tudn ', ' univision ', ' unimas ', ' telemundo ', ' galavision ', ' vix ', ' espanol ', ' spanish ', ' latino ', ' latam ', ' lat ', ' esp ']) {
+    if (n.contains(w)) return 'es';
+  }
+  if (n.contains(' english ') || n.contains(' eng ')) return 'en';
+  if (n.contains(' portugues ') || n.contains(' brasil ')) return 'pt';
+  if (n.contains(' arabic ') || n.contains(' arab ')) return 'ar';
+  if (n.contains(' french ') || n.contains(' francais ')) return 'fr';
+  switch (f.country.toUpperCase()) {
+    case 'US' || 'GB' || 'UK' || 'CA' || 'AU' || 'IE' || 'NZ' || 'ZA':
+      return 'en';
+    case 'MX' || 'ES' || 'CO' || 'CL' || 'PE' || 'VE' || 'EC' || 'UY' || 'PY' || 'BO' || 'CR' || 'GT' || 'HN' || 'SV' || 'NI' || 'PA' || 'DO' || 'PR' || 'CU' || 'LAT' || 'AR':
+      return 'es';
+    case 'BR' || 'PT':
+      return 'pt';
+    case 'FR' || 'BE':
+      return 'fr';
+    case 'DE' || 'AT' || 'CH':
+      return 'de';
+    case 'IT':
+      return 'it';
+    case 'NL':
+      return 'nl';
+    case 'TR':
+      return 'tr';
+    case 'PL':
+      return 'pl';
+    case 'SA' || 'AE' || 'QA' || 'EG' || 'MA' || 'DZ' || 'TN' || 'KW' || 'JO' || 'LB':
+      return 'ar';
+  }
+  return '';
+}

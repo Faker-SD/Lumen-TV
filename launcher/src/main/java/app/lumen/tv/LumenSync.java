@@ -403,6 +403,37 @@ final class LumenSync {
                 if (tab > 0) for (String u : index.of(x.substring(0, tab))) Pins.remove(c, u, x.substring(tab + 1));
             }
             sports.put("sports_pins", Sync3.array(pins));
+
+            // the channels' languages set by hand (a US channel in Spanish): by name, as the phone keeps them
+            Set<String> langWere = new java.util.LinkedHashSet<>();
+            Map<String, String> over = Sports.langOver(c);
+            for (Map.Entry<String, String> e : over.entrySet()) {
+                String n = index.nameOf.get(e.getKey());
+                if (n == null) continue;
+                langWere.add(n + "\t" + e.getValue());
+                String card = index.cardOf.get(e.getKey());
+                if (card != null) langWere.add(card + "\t" + e.getValue());
+            }
+            Set<String> langs = rsp == null ? langWere : Sync3.set(Sync3.baseSet(c, "langs"), langWere, Sync3.strings(sports.opt("feed_lang_over")));
+            if (!langs.equals(langWere)) {
+                Map<String, String> now = new HashMap<>(over);
+                for (String x : langWere) {
+                    if (langs.contains(x)) continue;
+                    int tab = x.lastIndexOf('\t');
+                    for (String u : index.of(x.substring(0, tab))) if (x.substring(tab + 1).equals(now.get(u))) now.remove(u);
+                }
+                for (String x : langs) {
+                    if (langWere.contains(x)) continue;
+                    int tab = x.lastIndexOf('\t');
+                    if (tab > 0) for (String u : index.of(x.substring(0, tab))) now.put(u, x.substring(tab + 1));
+                }
+                Set<String> keep = new HashSet<>();
+                for (Map.Entry<String, String> e : now.entrySet()) keep.add(e.getKey() + "\t" + e.getValue());
+                Prefs.of(c).edit().putStringSet(Sports.LANG_OVER, keep).commit();
+                Sports.langOver(c);
+            }
+            sports.put("feed_lang_over", Sync3.array(langs));
+            bases.put("langs", Sync3.array(langs).toString());
             bases.put("pins", Sync3.array(pins).toString());
             if (rsp == null || !sports.toString().equals(rsp.toString())) up.put(row("sports", sports));
 

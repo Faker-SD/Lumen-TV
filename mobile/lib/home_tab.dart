@@ -55,7 +55,8 @@ class _HomeTabState extends State<HomeTab> {
         final off = AppPrefs.i.homeOff;
         // your teams' games first (today's and tomorrow's), then what's on now
         final mine = [...Sports.i.today.where((g) => g.state != 'post'), ...Sports.i.tomorrow].where(Sports.i.follows).toList();
-        final games = [...mine, ...Sports.i.today.where((g) => g.live && !mine.contains(g))];
+        final rank = {for (final e in Sports.i.ordered.asMap().entries) e.value.name: e.key};
+        final games = [...mine, ...(Sports.i.today.where((g) => g.live && !mine.contains(g)).toList()..sort((a, b) => (rank[a.league] ?? 999) - (rank[b.league] ?? 999)))];
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: RefreshIndicator(

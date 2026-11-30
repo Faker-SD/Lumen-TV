@@ -443,7 +443,11 @@ class _SportsPageState extends State<SportsPage> {
         final games = (shownDay == 0 ? s.today : days[shownDay] ?? <Game>[]).where(pick).toList();
         final next = liveOnly || shownDay != 0 ? <Game>[] : s.tomorrow.where(pick).toList();
         final live = games.where((g) => g.live).toList(), later = games.where((g) => g.state == 'pre').toList();
-        final hero = live.isNotEmpty ? live.first : (later.isNotEmpty ? later.first : null);
+        // the spotlight: the competition highest in the owner's order first (Serie A over the Süper Lig)
+        final rank = {for (final e in s.ordered.asMap().entries) e.value.name: e.key};
+        int byOrder(Game a, Game b) => (rank[a.league] ?? 999) - (rank[b.league] ?? 999);
+        final top = [...live]..sort(byOrder), soon = [...later]..sort(byOrder);
+        final hero = top.isNotEmpty ? top.first : (soon.isNotEmpty ? soon.first : null);
         final nLive = s.today.where((g) => g.live).length;
         // each competition its own row, as on the TV: live, then to come, then finished
         List<Widget> byLeague(List<Game> gs) {
@@ -776,10 +780,83 @@ class _GamePageState extends State<GamePage> {
   bool infoLoaded = false;
   int tab = 0;
   Timer? fresh;
+  /// The language chosen last ("" every one), and the channels' languages the owner set ("key\tlang").
+  String want = '';
+  Map<String, String> langOver = {};
+
+  Future<void> _langs() async {
+    final p = await SharedPreferences.getInstance();
+    final m = <String, String>{};
+    for (final e in p.getStringList('feed_lang_over') ?? const <String>[]) {
+      final t = e.lastIndexOf('\t');
+      if (t > 0) m[e.substring(0, t)] = e.substring(t + 1);
+    }
+    if (mounted) {
+      setState(() {
+        langOver = m;
+        want = p.getString('feed_lang') ?? '';
+      });
+    }
+  }
+
+  String _lang(Feed f) => x == null ? '' : feedLanguage(f, x!, langOver);
+
+  /// The languages the feeds come in, with how many of each.
+  Map<String, int> get _counts {
+    final m = <String, int>{};
+    for (final f in feeds ?? const <Feed>[]) {
+      final l = _lang(f);
+      if (l.isNotEmpty) m[l] = (m[l] ?? 0) + 1;
+    }
+    return m;
+  }
+
+  /// [want] when some feed is in it, else every language.
+  String get _wanted => want.isNotEmpty && _counts.containsKey(want) ? want : '';
+
+  Future<void> _want(String l) async {
+    setState(() => want = l);
+    (await SharedPreferences.getInstance()).setString('feed_lang', l);
+  }
+
+  /// The owner's word for this channel's language, kept for every game to come ("" back to Lumen's guess).
+  Future<void> _setLang(Feed f) async {
+    final ix = x;
+    if (ix == null) return;
+    final now = _lang(f);
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF151821),
+      builder: (c) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          ListTile(title: Text('${f.name} is in…', style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome_rounded),
+            title: const Text('Let Lumen tell'),
+            onTap: () => Navigator.pop(c, ''),
+          ),
+          for (final e in feedLangs.entries)
+            ListTile(title: Text(e.value), trailing: e.key == now ? const Icon(Icons.check_rounded) : null, onTap: () => Navigator.pop(c, e.key)),
+        ]),
+      ),
+    );
+    if (pick == null) return;
+    final keys = f.keys(ix);
+    final p = await SharedPreferences.getInstance();
+    final l = (p.getStringList('feed_lang_over') ?? <String>[]).where((e) => !keys.any((k) => e.startsWith('$k\t'))).toList();
+    if (pick.isNotEmpty) l.addAll(keys.map((k) => '$k\t$pick'));
+    await p.setStringList('feed_lang_over', l);
+    await _langs();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(pick.isEmpty ? 'Lumen tells ${f.name}\'s language again.' : '${f.name} is in ${feedLangs[pick]} from now on, in every game.')));
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _langs();
     _find();
     _info();
     Sports.i.addListener(_scores);
@@ -828,7 +905,12 @@ class _GamePageState extends State<GamePage> {
         ..addAll(st);
     });
     // the best one previewed by itself, muted, while the game's on (the game hasn't begun: on a tap)
-    if (f.isNotEmpty && g.state != 'post' && feedAt < 0) _play(0, 0);
+    if (f.isNotEmpty && g.state != 'post' && feedAt < 0) {
+      // the first in the language chosen
+      final w = _wanted;
+      final k = w.isEmpty ? 0 : f.indexWhere((e) => _lang(e) == w);
+      _play(k < 0 ? 0 : k, 0);
+    }
   }
 
   Channel _channel(int index) => Finder.i.channels[index];
@@ -886,12 +968,19 @@ class _GamePageState extends State<GamePage> {
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(title: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(
+            leading: const Icon(Icons.translate_rounded),
+            title: const Text('Language'),
+            subtitle: Text(_lang(f).isEmpty ? 'Not known: set it' : '${feedLangs[_lang(f)] ?? _lang(f)}${langOver.keys.any((k) => f.keys(ix).contains(k)) ? ' (set by you)' : ' (as Lumen tells)'}'),
+            onTap: () => Navigator.pop(c, 'lang'),
+          ),
           ListTile(leading: const Icon(Icons.remove_circle_outline), title: Text('Remove from ${g.league} games'), onTap: () => Navigator.pop(c, 'league')),
           ListTile(leading: const Icon(Icons.block), title: const Text('Remove from every game'), onTap: () => Navigator.pop(c, 'all')),
         ]),
       ),
     );
     if (pick == null) return;
+    if (pick == 'lang') return _setLang(f);
     await Finder.i.remove(g, f, ix, everywhere: pick == 'all');
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${f.name} won\'t come up ${pick == 'all' ? 'in any game' : 'in ${g.league} games'}.')));
@@ -1073,7 +1162,7 @@ class _GamePageState extends State<GamePage> {
           if (Store.i.lists.isEmpty)
             const Padding(
               padding: EdgeInsets.all(20),
-              child: Text('No Live TV list here yet. In Settings → Bring from your TV, scan the code your TV shows.', style: TextStyle(color: Ink2.soft)),
+              child: Text('No Live TV list here yet. Add one in Settings → Live TV → Your lists, or sign in to your Lumen account.', style: TextStyle(color: Ink2.soft)),
             ),
           if (f != null && f.isNotEmpty)
             Container(
@@ -1103,8 +1192,26 @@ class _GamePageState extends State<GamePage> {
                   ),
                 ),
                 if (open) const Divider(height: 1, color: Colors.white10),
+                if (open && _counts.length > 1)
+                  // the languages they come in: one tap shows only those (owner, 2026-11-30, as on the TV)
+                  SizedBox(
+                    height: 48,
+                    child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(label: Text('All  ${f.length}'), selected: _wanted.isEmpty, onSelected: (_) => _want('')),
+                      ),
+                      for (final e in _counts.entries)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(label: Text('${feedLangs[e.key] ?? e.key}  ${e.value}'), selected: _wanted == e.key, onSelected: (_) => _want(e.key)),
+                        ),
+                    ]),
+                  ),
                 if (open)
-                  for (var k = 0; k < f.length; k++) _FeedRow(f[k], k == feedAt, k == feedAt ? versionAt : -1, starred.contains(f[k]), (v) {
+                  for (var k = 0; k < f.length; k++)
+                    if (_wanted.isEmpty || _lang(f[k]) == _wanted || k == feedAt)
+                      _FeedRow(f[k], k == feedAt, k == feedAt ? versionAt : -1, starred.contains(f[k]), (v) {
                     // a channel chosen by hand: it plays full screen, sideways
                     _play(k, v);
                     _full();
@@ -1114,7 +1221,7 @@ class _GamePageState extends State<GamePage> {
           if (f != null && f.isNotEmpty)
             const Padding(
               padding: EdgeInsets.fromLTRB(22, 10, 22, 0),
-              child: Text('★ puts a channel first in this competition. Hold one to remove it.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
+              child: Text('★ puts a channel first in this competition. Hold one to set its language or remove it.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
             ),
           ],
           if (tab == 0 && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),

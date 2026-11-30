@@ -542,8 +542,7 @@ final class GamePage {
         if (n.contains(" french ") || n.contains(" francais ")) return "fr";
         switch (f.country) {
             case "US": case "GB": case "UK": case "CA": case "AU": case "IE": case "NZ": case "ZA": return "en";
-            case "AR": return "ar";
-            case "MX": case "ES": case "CO": case "CL": case "PE": case "VE": case "EC": case "UY": case "PY": case "BO":
+            case "MX": case "AR": case "ES": case "CO": case "CL": case "PE": case "VE": case "EC": case "UY": case "PY": case "BO":
             case "CR": case "GT": case "HN": case "SV": case "NI": case "PA": case "DO": case "PR": case "CU": case "LAT": return "es";
             case "BR": case "PT": return "pt";
             case "FR": case "BE": return "fr";

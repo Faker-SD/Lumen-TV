@@ -23,7 +23,7 @@ const _prefKeys = [
   'live_scores', 'clock12', 'adult', 'show_movies', 'guide', 'youtube_key', 'mdblist_key', 'debrid', 'sports_style', 'live_country',
   'movies_layout', 'movies_off', 'guides', 'home_off', 'live_favs', 'live_hidden', 'live_hidden_groups', 'live_country_order',
 ];
-const _sportKeys = ['sports_hidden', 'league_order', 'sports_teams', 'sports_blocked', 'sports_pins'];
+const _sportKeys = ['sports_hidden', 'league_order', 'sports_teams', 'sports_blocked', 'sports_pins', 'feed_lang_over', 'feed_lang'];
 
 /// A username as the server keeps it: Supabase signs in by email, so "faker" is "faker@users.lumentv.app"
 /// inside (never shown, never written to: confirming by email is off for this project).
