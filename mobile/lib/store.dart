@@ -93,6 +93,20 @@ class Store extends ChangeNotifier {
           await _p.setStringList('sports_order:${e.key}', [...tv, ...mine.where((k) => !tv.contains(k))]);
         }
       }
+      // the TV's pinned channels: its list is the one kept, so it replaces the phone's
+      final pins = sp['pins'];
+      if (pins is List) {
+        final out = <String>[];
+        for (final x in pins) {
+          if (x is! Map) continue;
+          for (final t in (x['tags'] ?? []) as List) {
+            for (final k in [x['n'], x['k']]) {
+              if (k != null && '$k'.isNotEmpty) out.add('$k\t$t');
+            }
+          }
+        }
+        await _p.setStringList('sports_pins', out);
+      }
       final off = sp['blocked'];
       if (off is List) {
         final had = (_p.getStringList('sports_blocked') ?? <String>[]).toSet()..addAll(off.map((v) => '$v'));

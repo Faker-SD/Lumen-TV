@@ -51,7 +51,9 @@ class _HomeTabState extends State<HomeTab> {
       builder: (context, _) {
         _lists();
         final going = Store.i.going;
-        final games = [...Sports.i.today.where((g) => g.live), ...Sports.i.today.where((g) => g.state == 'pre')];
+        // your teams' games first (today's and tomorrow's), then what's on now
+        final mine = [...Sports.i.today.where((g) => g.state != 'post'), ...Sports.i.tomorrow].where(Sports.i.follows).toList();
+        final games = [...mine, ...Sports.i.today.where((g) => g.live && !mine.contains(g))];
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: RefreshIndicator(
@@ -84,7 +86,7 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               ],
               if (games.isNotEmpty) ...[
-                _heading('Today', onMore: widget.openSports),
+                _heading(mine.isNotEmpty ? 'Your teams' : 'Live now', onMore: widget.openSports),
                 SizedBox(
                   height: 196,
                   child: ListView.separated(

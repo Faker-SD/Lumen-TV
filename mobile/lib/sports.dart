@@ -9,6 +9,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'livetv.dart';
+import 'highlights.dart';
 import 'match_info.dart';
 import 'sports_brain.dart';
 import 'sports_list.dart';
@@ -19,6 +20,13 @@ import 'ui.dart';
 const _lime = Color(0xFFD4FF3A);
 
 /// Today's and tomorrow's games from ESPN's scoreboards, every league asked at once.
+League? firstLeague(String name) {
+  for (final l in leagues) {
+    if (l.name == name) return l;
+  }
+  return null;
+}
+
 class Sports extends ChangeNotifier {
   Sports._();
   static final Sports i = Sports._();
@@ -66,6 +74,48 @@ class Sports extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     hidden = (p.getStringList('sports_hidden') ?? []).toSet();
     style = p.getString('sports_style') ?? 'cards';
+    leagueOrder = p.getStringList('league_order') ?? [];
+    for (final t in p.getStringList('sports_teams') ?? <String>[]) {
+      final f = t.split('\t');
+      if (f.length >= 3) teams[f[0]] = [f[1], f[2]];
+    }
+  }
+
+  /// The competitions in the owner's order (Sports and leagues, dragged), the rest after as Lumen has them.
+  List<String> leagueOrder = [];
+
+  List<League> get ordered {
+    final out = <League>[];
+    for (final n in leagueOrder) {
+      final l = firstLeague(n);
+      if (l != null) out.add(l);
+    }
+    for (final l in leagues) {
+      if (!out.contains(l)) out.add(l);
+    }
+    return out;
+  }
+
+  Future<void> setOrder(List<String> names) async {
+    leagueOrder = names;
+    await (await SharedPreferences.getInstance()).setStringList('league_order', names);
+    notifyListeners();
+  }
+
+  /// The teams followed: ESPN's id → [name, badge].
+  final Map<String, List<String>> teams = {};
+
+  bool follows(Game g) => teams.containsKey(g.homeId) || teams.containsKey(g.awayId);
+
+  Future<void> follow(String id, String name, String logo, bool on) async {
+    if (id.isEmpty) return;
+    if (on) {
+      teams[id] = [name, logo];
+    } else {
+      teams.remove(id);
+    }
+    await (await SharedPreferences.getInstance()).setStringList('sports_teams', [for (final e in teams.entries) '${e.key}\t${e.value[0]}\t${e.value[1]}']);
+    notifyListeners();
   }
 
   /// How Sports shows the games: "cards" (large, by competition) or "list" (scores in rows, day by day).
@@ -185,7 +235,12 @@ class Finder {
     if (Live.i.all.isEmpty) await Live.i.load();
     final x = await index();
     final moved = await order(g.league), gone = await off();
-    final job = FindJob(g, x, moved, gone);
+    final pins = <String, Set<String>>{};
+    for (final e in (await SharedPreferences.getInstance()).getStringList('sports_pins') ?? <String>[]) {
+      final t = e.indexOf('\t');
+      if (t > 0) (pins[e.substring(0, t)] ??= {}).add(e.substring(t + 1));
+    }
+    final job = FindJob(g, x, moved, gone, pins);
     final got = await compute(findFeeds, job);
     _found[g.id] = got;
     return got;
@@ -336,7 +391,7 @@ class _SportsPageState extends State<SportsPage> {
         final s = Sports.i;
         if (s.style == 'list') return const ScoresPage();
         final sports = <String>[];
-        for (final l in leagues) {
+        for (final l in s.ordered) {
           if (!sports.contains(l.sport) && s.today.any((g) => g.sport == l.sport)) sports.add(l.sport);
         }
         if (sport != 'All' && sport != 'Live' && !sports.contains(sport)) sport = 'All';
@@ -344,7 +399,7 @@ class _SportsPageState extends State<SportsPage> {
         final liveOnly = sport == 'Live';
         bool sportOk(Game g) => sport == 'All' || (liveOnly ? g.live : g.sport == sport);
         final names = <String>[];
-        for (final l in leagues) {
+        for (final l in s.ordered) {
           if (s.today.any((g) => g.league == l.name && sportOk(g))) names.add(l.name);
         }
         if (!names.contains(league)) league = 'All';
@@ -357,7 +412,7 @@ class _SportsPageState extends State<SportsPage> {
         // each competition its own row, as on the TV: live, then to come, then finished
         List<Widget> byLeague(List<Game> gs) {
           final out = <Widget>[];
-          for (final l in leagues) {
+          for (final l in s.ordered) {
             final mine = gs.where((g) => g.league == l.name).toList();
             if (mine.isEmpty) continue;
             int rank(Game g) => g.live ? 0 : (g.state == 'pre' ? 1 : 2);
@@ -437,6 +492,8 @@ class _SportsPageState extends State<SportsPage> {
                 if (s.error != null) Padding(padding: const EdgeInsets.all(20), child: Text(s.error!, style: const TextStyle(color: Colors.orangeAccent))),
                 if (s.today.isEmpty && s.loading) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
                 if (hero != null) _Hero(hero, () => _open(hero)),
+                if (!liveOnly && [...s.today, ...s.tomorrow].any(s.follows))
+                  _Row('Your teams', [...s.today.where((g) => g.state != 'post'), ...s.tomorrow].where(s.follows).toList(), _open),
                 ...byLeague(games),
                 if (next.isNotEmpty) ...[
                   const Padding(padding: EdgeInsets.fromLTRB(20, 34, 20, 0), child: Text('Tomorrow', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800))),
@@ -904,7 +961,27 @@ class _GamePageState extends State<GamePage> {
               ),
             ]),
           ),
-          if (info != null && AppPrefs.i.liveScores) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Scorers(info!, g)),
+          // follow either side: its games first in Sports and on Home
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: ListenableBuilder(
+              listenable: Sports.i,
+              builder: (context, _) => Wrap(spacing: 8, children: [
+                for (final t in [
+                  [g.homeId, g.home, g.homeLogo],
+                  [g.awayId, g.away, g.awayLogo],
+                ])
+                  if (t[0].isNotEmpty)
+                    ActionChip(
+                      avatar: Icon(Sports.i.teams.containsKey(t[0]) ? Icons.star_rounded : Icons.star_border_rounded, size: 18, color: Sports.i.teams.containsKey(t[0]) ? _lime : Colors.white70),
+                      label: Text(t[1]),
+                      shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
+                      backgroundColor: Colors.transparent,
+                      onPressed: () => Sports.i.follow(t[0], t[1], t[2], !Sports.i.teams.containsKey(t[0])),
+                    ),
+              ]),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: Container(
@@ -951,6 +1028,7 @@ class _GamePageState extends State<GamePage> {
                           : TableTab(info!, g),
             ),
           if (tab == 0) ...[
+          if (g.state == 'post') Highlights(g),
           if (Store.i.lists.isEmpty)
             const Padding(
               padding: EdgeInsets.all(20),
@@ -1125,7 +1203,7 @@ class _FullScreenState extends State<_FullScreen> {
 }
 
 
-/// Which sports and competitions Sports shows: each one on or off, a whole sport at once.
+/// Which sports and competitions Sports shows, and in what order: on or off, and dragged into place.
 class ChoosePage extends StatefulWidget {
   const ChoosePage({super.key});
   @override
@@ -1134,54 +1212,99 @@ class ChoosePage extends StatefulWidget {
 
 class _ChoosePageState extends State<ChoosePage> {
   late Set<String> hidden = Set.of(Sports.i.hidden);
+  late List<League> order = Sports.i.ordered;
+  bool moved = false;
 
   @override
   void dispose() {
     Sports.i.setHidden(hidden);
+    if (moved) Sports.i.setOrder([for (final l in order) l.name]);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final bySport = <String, List<League>>{};
-    for (final l in leagues) {
-      (bySport[l.sport] ??= []).add(l);
+    final sports = <String>[];
+    for (final l in order) {
+      if (!sports.contains(l.sport)) sports.add(l.sport);
     }
     return Scaffold(
       backgroundColor: Ink2.bg,
       appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Sports and leagues'), actions: [
         TextButton(onPressed: () => setState(() => hidden.clear()), child: const Text('All on')),
       ]),
-      body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 4, 20, 10),
-          child: Text('Turn off what you don\'t follow: those games don\'t show, and Sports loads quicker.', style: TextStyle(color: Ink2.soft)),
-        ),
-        for (final e in bySport.entries) ...[
-          SwitchListTile(
-            secondary: Icon(sportIcons[e.key] ?? Icons.sports_rounded, color: _lime),
-            title: Text(sportNames[e.key] ?? e.key, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            subtitle: Text('${e.value.where((l) => !hidden.contains(l.name)).length} of ${e.value.length} on', style: const TextStyle(color: Ink2.faint)),
-            value: e.value.any((l) => !hidden.contains(l.name)),
-            activeTrackColor: _lime,
-            onChanged: (on) => setState(() {
-              for (final l in e.value) {
-                on ? hidden.remove(l.name) : hidden.add(l.name);
-              }
-            }),
+      body: ReorderableListView.builder(
+        padding: const EdgeInsets.only(bottom: 40),
+        header: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 4, 20, 6),
+            child: Text('Turn off what you don\'t follow: those games don\'t show, and Sports loads quicker. Hold a league and drag it to put it higher or lower.',
+                style: TextStyle(color: Ink2.soft)),
           ),
-          for (final l in e.value)
+          const Padding(padding: EdgeInsets.fromLTRB(20, 14, 20, 4), child: Text('SPORTS', style: TextStyle(color: Colors.white54, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 12))),
+          for (final sp in sports)
             SwitchListTile(
-              dense: true,
-              contentPadding: const EdgeInsets.only(left: 72, right: 16),
-              title: Text(l.name, style: const TextStyle(fontSize: 15)),
-              value: !hidden.contains(l.name),
+              secondary: Icon(sportIcons[sp] ?? Icons.sports_rounded, color: _lime),
+              title: Text(sportNames[sp] ?? sp, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              value: order.any((l) => l.sport == sp && !hidden.contains(l.name)),
               activeTrackColor: _lime,
-              onChanged: (on) => setState(() => on ? hidden.remove(l.name) : hidden.add(l.name)),
+              onChanged: (on) => setState(() {
+                for (final l in order.where((l) => l.sport == sp)) {
+                  on ? hidden.remove(l.name) : hidden.add(l.name);
+                }
+              }),
             ),
-          const Divider(color: Colors.white10),
-        ],
-      ]),
+          const Padding(padding: EdgeInsets.fromLTRB(20, 18, 20, 4), child: Text('LEAGUES, IN YOUR ORDER', style: TextStyle(color: Colors.white54, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 12))),
+        ]),
+        itemCount: order.length,
+        onReorder: (from, to) => setState(() {
+          if (to > from) to--;
+          order.insert(to, order.removeAt(from));
+          moved = true;
+        }),
+        itemBuilder: (c, k) {
+          final l = order[k];
+          return ListTile(
+            key: ValueKey(l.name),
+            leading: Icon(sportIcons[l.sport] ?? Icons.sports_rounded, size: 20, color: hidden.contains(l.name) ? Colors.white24 : Colors.white70),
+            title: Text(l.name, style: TextStyle(color: hidden.contains(l.name) ? Colors.white38 : Colors.white)),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              Switch(
+                value: !hidden.contains(l.name),
+                activeTrackColor: _lime,
+                onChanged: (on) => setState(() => on ? hidden.remove(l.name) : hidden.add(l.name)),
+              ),
+              ReorderableDragStartListener(index: k, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_handle_rounded, color: Colors.white54))),
+            ]),
+          );
+        },
+      ),
     );
   }
+}
+
+/// The teams followed, to let one go.
+class TeamsPage extends StatelessWidget {
+  const TeamsPage({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Sports.i,
+        builder: (context, _) => Scaffold(
+          backgroundColor: Ink2.bg,
+          appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Your teams')),
+          body: Sports.i.teams.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('None yet. In a game, tap ☆ beside a team to follow it: its games come first in Sports and on Home.', style: TextStyle(color: Ink2.soft)),
+                )
+              : ListView(children: [
+                  for (final e in Sports.i.teams.entries)
+                    ListTile(
+                      leading: TeamBadge(e.value[1], size: 34),
+                      title: Text(e.value[0]),
+                      trailing: IconButton(icon: const Icon(Icons.star_rounded, color: _lime), onPressed: () => Sports.i.follow(e.key, e.value[0], e.value[1], false)),
+                    ),
+                ]),
+        ),
+      );
 }

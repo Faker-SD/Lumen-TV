@@ -719,7 +719,9 @@ class Feed {
 
   String get likely => score >= 5000
       ? 'Your pick'
-      : score >= 1100
+      : score >= 1500
+          ? 'Pinned by you'
+          : score >= 1100
           ? 'Very likely'
           : score >= 900
               ? 'Usually shown here'
@@ -733,7 +735,9 @@ class FindJob {
   final ChannelIndex x;
   final List<String> moved;
   final Set<String> off;
-  FindJob(this.g, this.x, this.moved, this.off);
+  /// The channels given a sport or a competition on the TV (Pins): "n:…"/"k:…" → "league:…", "sport:…".
+  final Map<String, Set<String>> pins;
+  FindJob(this.g, this.x, this.moved, this.off, [this.pins = const {}]);
 }
 
 const versionOrder = ['4K', 'UHD', 'FHD', 'HD', '', 'SD', '8K', 'RAW'];
@@ -766,14 +770,40 @@ List<Feed> findFeeds(FindJob j) {
   final score = <int, int>{};
   final usualRank = <int, int>{};
   var sureCount = 0;
+  // the owner's pinned channels: this competition's, or the whole sport's
+  final wantPin = {'league:${g.league}', 'sport:${g.sport}'};
+  final pinned = <String, Set<String>>{};
+  for (final e in j.pins.entries) {
+    if (e.value.any(wantPin.contains)) pinned[e.key] = e.value;
+  }
+  final pinWords = <String>[];
+  for (final k in pinned.keys) {
+    if (!k.startsWith('k:')) continue;
+    var best = '';
+    for (final w in k.substring(2, k.lastIndexOf('|') > 2 ? k.lastIndexOf('|') : k.length).split(' ')) {
+      if (w.length > best.length) best = w;
+    }
+    if (best.isNotEmpty) pinWords.add(best);
+  }
+  Set<String>? pinOf(int i) {
+    if (pinned.isEmpty) return null;
+    final n = pinned[byName(x.raw[i])];
+    if (n != null) return n;
+    if (!pinWords.any(x.full[i].contains)) return null;
+    final k = byCard(x.raw[i], x.country[i]);
+    return k == null ? null : pinned[k];
+  }
+
   for (var i = 0; i < x.raw.length; i++) {
     final full = x.full[i], cw = x.cw[i];
+    final pin = pinOf(i);
     final listing = _matchup.hasMatch(x.raw[i]);
     final h = listing ? _any(full, home) : _any(full, homeFull), a = listing ? _any(full, away) : _any(full, awayFull);
     // a match named: both of this game's teams, and not another day's
-    if (listing && !(h && a)) continue;
-    if ((listing || (h && a)) && otherDay(x.raw[i], g)) continue;
+    if (listing && !(h && a) && pin == null) continue;
+    if ((listing || (h && a)) && otherDay(x.raw[i], g) && pin == null) continue;
     var s = 0;
+    if (pin != null) s += pin.contains('league:${g.league}') ? 2000 : 1500;
     if (h && a) {
       s += 10;
     } else if ((h || a) && (leagueIn(full, league) || leagueIn(x.grp[i], league) || (g.league == 'Premier League' && ' $full '.contains(' epl ')))) {

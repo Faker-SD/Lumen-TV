@@ -69,7 +69,20 @@ final class Backup {
                 String v = x.substring(x.indexOf('\t') + 1);
                 if (v.startsWith("n:") || v.startsWith("k:")) off.put(x);
             }
-            JSONObject sports = new JSONObject().put("orders", orders).put("blocked", off);
+            // the channels given a sport or a competition (Pins), by name and card, not by address
+            JSONArray pins = new JSONArray();
+            Map<String, Set<String>> pinned = Pins.all(c);
+            if (!pinned.isEmpty()) {
+                for (M3u.Playlist p : M3u.lists(c)) {
+                    for (M3u.Channel ch : M3u.channels(c, p)) {
+                        Set<String> tags = pinned.get(ch.url);
+                        if (tags == null || tags.isEmpty()) continue;
+                        String card = Sports.byCard(ch);
+                        pins.put(new JSONObject().put("n", Sports.byName(ch)).put("k", card == null ? "" : card).put("tags", new JSONArray(tags)));
+                    }
+                }
+            }
+            JSONObject sports = new JSONObject().put("orders", orders).put("blocked", off).put("pins", pins);
             return new JSONObject().put("lumen", 1).put("lists", lists).put("addons", addons).put("progress", going).put("sports", sports).toString();
         } catch (JSONException e) {
             return "{}";

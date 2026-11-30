@@ -39,6 +39,28 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  /// The owner's own YouTube Data API key (console.cloud.google.com → YouTube Data API v3): kept on this phone only.
+  Future<void> _ytKey() async {
+    final t = TextEditingController(text: AppPrefs.i.youtubeKey);
+    final got = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('YouTube key'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('A finished game shows its highlights from YouTube with your own key: Google Cloud → YouTube Data API v3 → Credentials → API key. It stays on this phone.',
+              style: TextStyle(color: Ink2.soft)),
+          const SizedBox(height: 12),
+          TextField(controller: t, autocorrect: false, decoration: const InputDecoration(hintText: 'AIza…')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Remove')),
+          TextButton(onPressed: () => Navigator.pop(c, t.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (got != null) await AppPrefs.i.setYoutubeKey(got);
+  }
+
   Future<void> _wipe() async {
     final yes = await showDialog<bool>(
       context: context,
@@ -96,7 +118,10 @@ class _SettingsPageState extends State<SettingsPage> {
               _head('Sports'),
               _Card([
                 _Switch('Live scores', 'Off hides them everywhere, so nothing spoils a replay', p.liveScores, (v) => p.set('live_scores', v)),
-                _Nav(Icons.tune_rounded, 'Sports and leagues', hidden == 0 ? 'All on' : '$hidden turned off', () => _go(const ChoosePage())),
+                _Nav(Icons.tune_rounded, 'Sports and leagues', hidden == 0 ? 'All on, in your order' : '$hidden turned off', () => _go(const ChoosePage())),
+                _Nav(Icons.star_rounded, 'Your teams', Sports.i.teams.isEmpty ? 'Follow a team from one of its games' : Sports.i.teams.values.map((t) => t[0]).join(', '),
+                    () => _go(const TeamsPage())),
+                _Nav(Icons.smart_display_rounded, 'Highlights', p.youtubeKey.isEmpty ? 'Your own YouTube key, for finished games' : 'YouTube key added', _ytKey),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

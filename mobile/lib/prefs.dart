@@ -7,6 +7,8 @@ class AppPrefs extends ChangeNotifier {
   static final AppPrefs i = AppPrefs._();
   SharedPreferences? _p;
 
+  /// The owner's own YouTube Data API key, for a finished game's highlights; '' for none.
+  String youtubeKey = '';
   bool liveScores = true, clock12 = true, adult = false, showMovies = true, guide = true;
 
   Future<void> load() async {
@@ -16,6 +18,13 @@ class AppPrefs extends ChangeNotifier {
     adult = p.getBool('adult') ?? false;
     showMovies = p.getBool('show_movies') ?? true;
     guide = p.getBool('guide') ?? true;
+    youtubeKey = p.getString('youtube_key') ?? '';
+  }
+
+  Future<void> setYoutubeKey(String k) async {
+    youtubeKey = k.trim();
+    await (_p ?? await SharedPreferences.getInstance()).setString('youtube_key', youtubeKey);
+    notifyListeners();
   }
 
   Future<void> set(String key, bool v) async {

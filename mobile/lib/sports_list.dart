@@ -44,6 +44,7 @@ String _sportOf(String path) {
 class _ScoresPageState extends State<ScoresPage> {
   int day = 0;
   bool liveOnly = false;
+  String sport = 'All';
   final Set<String> closed = {};
   Future<List<Game>>? games;
 
@@ -98,6 +99,36 @@ class _ScoresPageState extends State<ScoresPage> {
                   icon: const Icon(Icons.tune_rounded)),
             ]),
           ),
+          Builder(builder: (context) {
+            final sports = <String>[];
+            for (final l in Sports.i.ordered) {
+              if (!sports.contains(l.sport) && !Sports.i.hidden.contains(l.name)) sports.add(l.sport);
+            }
+            if (sports.length < 2) return const SizedBox.shrink();
+            return SizedBox(
+              height: 44,
+              child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 2, 16, 4), children: [
+                for (final sp in ['All', ...sports])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: GestureDetector(
+                      onTap: () => setState(() => sport = sp),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(color: sport == sp ? Colors.white : const Color(0xFF1C1F29), borderRadius: BorderRadius.circular(20)),
+                        child: Row(children: [
+                          if (sp != 'All') ...[
+                            Icon(sportIcons[sp] ?? Icons.sports_rounded, size: 18, color: sport == sp ? Colors.black : Colors.white70),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(sp == 'All' ? 'All' : sportNames[sp] ?? sp, style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.black : Colors.white70)),
+                        ]),
+                      ),
+                    ),
+                  ),
+              ]),
+            );
+          }),
           SizedBox(
             height: 50,
             child: ListView(
@@ -134,11 +165,18 @@ class _ScoresPageState extends State<ScoresPage> {
                   builder: (context, _) {
                     var all = day == 0 ? Sports.i.today : snap.data!;
                     if (liveOnly) all = all.where((g) => g.live).toList();
+                    if (sport != 'All') all = all.where((g) => g.sport == sport).toList();
                     if (all.isEmpty) {
-                      return Center(child: Text(liveOnly ? 'No game on right now.' : 'No games this day.', style: const TextStyle(color: Ink2.soft)));
+                      return Center(child: Text((liveOnly ? 'No game on right now.' : 'No games this day.'), style: const TextStyle(color: Ink2.soft)));
                     }
                     final boxes = <Widget>[];
-                    for (final l in leagues) {
+                    // your teams' games in a box of their own, first
+                    final mine0 = all.where(Sports.i.follows).toList();
+                    if (mine0.isNotEmpty) {
+                      boxes.add(_Box(const League('', 'Your teams', ''), mine0, closed.contains('Your teams'),
+                          () => setState(() => closed.contains('Your teams') ? closed.remove('Your teams') : closed.add('Your teams'))));
+                    }
+                    for (final l in Sports.i.ordered) {
                       final mine = all.where((g) => g.league == l.name).toList()..sort((a, b) => a.startMs - b.startMs);
                       if (mine.isEmpty) continue;
                       boxes.add(_Box(l, mine, closed.contains(l.name), () => setState(() => closed.contains(l.name) ? closed.remove(l.name) : closed.add(l.name))));
@@ -181,7 +219,7 @@ class _Box extends StatelessWidget {
             child: Row(children: [
               ClipOval(
                 child: f.isEmpty
-                    ? Container(width: 26, height: 26, color: Colors.white12, child: Icon(sportIcons[l.sport] ?? Icons.public_rounded, size: 17))
+                    ? Container(width: 26, height: 26, color: Colors.white12, child: Icon(l.name == 'Your teams' ? Icons.star_rounded : sportIcons[l.sport] ?? Icons.public_rounded, size: 17))
                     : Image.network('https://flagcdn.com/w80/$f.png', width: 26, height: 26, fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(width: 26, height: 26, color: Colors.white12)),
               ),
