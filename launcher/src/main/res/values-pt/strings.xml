@@ -1970,4 +1970,8 @@
 %1$s
 
 Funciona enquanto esta página estiver aberta.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="mob_scan_kicker">LUMEN MOBILE</string>
+    <string name="mob_scan_head">Escaneie no app: Ajustes → Trazer da TV → Escanear</string>
 </resources>

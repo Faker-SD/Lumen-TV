@@ -1970,4 +1970,8 @@
 %1$s
 
 Solange diese Seite offen ist.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="mob_scan_kicker">LUMEN MOBILE</string>
+    <string name="mob_scan_head">In der App scannen: Einstellungen → Vom Fernseher holen → Scannen</string>
 </resources>

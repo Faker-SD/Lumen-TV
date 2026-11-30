@@ -39,6 +39,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" $P || true
           /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" $P || true
           /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'Lumen reaches your TV on this Wi-Fi to bring your lists, add-ons and Continue watching over.'" $P || true
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Lumen reads the code your TV shows, to bring your lists over.'" $P || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $P || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string fetch" $P || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:1 string audio" $P || true

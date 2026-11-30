@@ -1884,6 +1884,7 @@ final class SettingsPanel {
         } else if (page.equals("mobile")) {
             Ui.fit(title, act.getString(R.string.mob_title), Ui.dp(300), 52, 30);
             note.setText(mobileCode != null ? act.getString(R.string.mob_note, mobileCode) : act.getString(R.string.connect_the_tv_to_wi));
+            if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
         } else if (page.equals("backup")) {
             Ui.fit(title, act.getString(R.string.your_setup), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.save_your_profiles_app_order));
@@ -2354,7 +2355,9 @@ final class SettingsPanel {
         String url = drop.start();
         // "http://192.168.50.136:8686/abc123" shown as "192.168.50.136:8686/abc123"
         mobileCode = url == null ? null : url.replaceFirst("^https?://", "");
-        keyCard = null;
+        // a QR code the app scans (owner, 2026-11-29: typing it was hard); not a web link, so a phone's
+        // camera alone shows it as text, never opens the setup in a browser
+        keyCard = mobileCode == null ? null : qrCard("lumen-tv:" + mobileCode, act.getString(R.string.mob_scan_kicker), act.getString(R.string.mob_scan_head), mobileCode);
         go("mobile");
     }
 

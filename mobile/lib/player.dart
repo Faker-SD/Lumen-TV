@@ -18,7 +18,9 @@ class PlayerPage extends StatefulWidget {
   final List<Source> sources;
   final int startMs;
   final Episode? ep;
-  const PlayerPage({super.key, required this.title, required this.videoId, required this.sources, this.what = '', this.startMs = 0, this.ep});
+  /** A Live TV channel: no time line, nothing kept for Continue watching. */
+  final bool live;
+  const PlayerPage({super.key, required this.title, required this.videoId, required this.sources, this.what = '', this.startMs = 0, this.ep, this.live = false});
   @override
   State<PlayerPage> createState() => _PlayerPageState();
 }
@@ -68,7 +70,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   void _save() {
     lastSave = DateTime.now();
-    if (dur.inMilliseconds <= 0) return;
+    if (widget.live || dur.inMilliseconds <= 0) return;
     final t = widget.title;
     Store.i.save(Progress(
         metaId: t.id, type: t.type, videoId: widget.videoId, name: t.name, poster: t.poster, what: widget.what, posMs: pos.inMilliseconds, durMs: dur.inMilliseconds));
@@ -170,7 +172,7 @@ class _PlayerPageState extends State<PlayerPage> {
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _tap,
-        onDoubleTapDown: (d) {
+        onDoubleTapDown: widget.live ? null : (d) {
           final w = MediaQuery.of(context).size.width;
           player.seek(pos + Duration(seconds: d.localPosition.dx < w / 2 ? -10 : 10));
         },
@@ -211,8 +213,8 @@ class _PlayerPageState extends State<PlayerPage> {
                     Text(widget.what.isEmpty ? t.name : '${t.name}  ·  ${widget.what}', maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     Text([s.qualityLabel, s.addon].where((x) => x.isNotEmpty).join(' · '), style: const TextStyle(color: Ink2.soft, fontSize: 12)),
-                    Align(alignment: Alignment.centerRight, child: Text('${_t(pos)} / ${_t(dur)}', style: const TextStyle(fontSize: 12))),
-                    SliderTheme(
+                    if (!widget.live) Align(alignment: Alignment.centerRight, child: Text('${_t(pos)} / ${_t(dur)}', style: const TextStyle(fontSize: 12))),
+                    if (!widget.live) SliderTheme(
                       data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6), overlayShape: SliderComponentShape.noOverlay),
                       child: Slider(
                         activeColor: Ink2.accent,
@@ -240,12 +242,12 @@ class _PlayerPageState extends State<PlayerPage> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      IconButton(icon: const Icon(Icons.replay_10_rounded), onPressed: () => player.seek(pos - const Duration(seconds: 10))),
-                      IconButton(icon: const Icon(Icons.forward_10_rounded), onPressed: () => player.seek(pos + const Duration(seconds: 10))),
+                      if (!widget.live) IconButton(icon: const Icon(Icons.replay_10_rounded), onPressed: () => player.seek(pos - const Duration(seconds: 10))),
+                      if (!widget.live) IconButton(icon: const Icon(Icons.forward_10_rounded), onPressed: () => player.seek(pos + const Duration(seconds: 10))),
                       IconButton(icon: const Icon(Icons.closed_caption_rounded), onPressed: _subtitles),
                       IconButton(icon: const Icon(Icons.graphic_eq_rounded), onPressed: _audio),
-                      if (widget.sources.length > 1) IconButton(icon: const Icon(Icons.cloud_queue_rounded), onPressed: _sources),
-                      IconButton(icon: const Icon(Icons.more_horiz_rounded), onPressed: _more),
+                      if (widget.sources.length > 1 && !widget.live) IconButton(icon: const Icon(Icons.cloud_queue_rounded), onPressed: _sources),
+                      if (!widget.live) IconButton(icon: const Icon(Icons.more_horiz_rounded), onPressed: _more),
                     ]),
                   ]),
                 ),

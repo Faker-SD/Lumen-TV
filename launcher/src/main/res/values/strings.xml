@@ -1965,9 +1965,13 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="mob_title">To your phone or iPad</string>
     <string name="mob_sub">Your lists, add-ons and Continue watching to Lumen Mobile</string>
-    <string name="mob_note">On the phone or iPad, on this same Wi-Fi: Lumen Mobile → Settings → Bring from your TV, and type:
+    <string name="mob_note">On the phone or iPad, on this same Wi-Fi: Lumen Mobile → Settings → Bring from your TV, scan the code, or type:
 
 %1$s
 
 This stays open while this page is up.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="mob_scan_kicker">LUMEN MOBILE</string>
+    <string name="mob_scan_head">Scan it in the app: Settings → Bring from your TV → Scan</string>
 </resources>

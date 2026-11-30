@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'downloads.dart';
 import 'home.dart';
+import 'livetv.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'update.dart';
@@ -66,7 +68,7 @@ class _ShellState extends State<Shell> {
       case 0:
         return const MoviesPage();
       case 1:
-        return const _Soon('Live TV', 'Your channel lists, with flags and the guide, come in the next version.');
+        return const LivePage();
       case 2:
         return const _Soon('Sports', 'Today\'s games and where to watch them come after Live TV.');
       case 3:
@@ -148,6 +150,14 @@ class _SettingsPageState extends State<SettingsPage> {
         content: Text(err ?? 'Here now: ${Store.i.lists.length} Live TV list${Store.i.lists.length == 1 ? '' : 's'}, ${Store.i.addons.length} add-ons and Continue watching.')));
   }
 
+  /// The TV's QR code ("lumen-tv:192.168.1.20:8686/abc123") read with the camera.
+  Future<void> _scan() async {
+    final got = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const _Scanner()));
+    if (got == null || !mounted) return;
+    tv.text = got.replaceFirst('lumen-tv:', '');
+    await _bring();
+  }
+
   Future<void> _check() async {
     setState(() => checking = true);
     final v = await checkForUpdate();
@@ -196,6 +206,8 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(width: 10),
               bringing ? const CircularProgressIndicator() : FilledButton(onPressed: _bring, child: const Text('Bring')),
             ]),
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerLeft, child: PillButton(Icons.qr_code_scanner_rounded, 'Scan the TV\'s code', _scan)),
             if (Store.i.lists.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -227,6 +239,37 @@ class _SettingsPageState extends State<SettingsPage> {
             Align(alignment: Alignment.centerLeft, child: checking ? const CircularProgressIndicator() : FilledButton(onPressed: _check, child: const Text('Check for updates'))),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// The camera, till it sees Lumen's code on the TV.
+class _Scanner extends StatefulWidget {
+  const _Scanner();
+  @override
+  State<_Scanner> createState() => _ScannerState();
+}
+
+class _ScannerState extends State<_Scanner> {
+  bool done = false;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, title: const Text('Scan the code on your TV')),
+      body: MobileScanner(
+        onDetect: (capture) {
+          if (done) return;
+          for (final b in capture.barcodes) {
+            final v = b.rawValue ?? '';
+            if (v.startsWith('lumen-tv:')) {
+              done = true;
+              Navigator.of(context).pop(v);
+              return;
+            }
+          }
+        },
       ),
     );
   }

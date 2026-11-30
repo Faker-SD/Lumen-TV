@@ -18,6 +18,7 @@ dependencies:
   media_kit_libs_video: any
   background_downloader: any
   flutter_secure_storage: any
+  mobile_scanner: any
 
 dev_dependencies:
   flutter_test:
