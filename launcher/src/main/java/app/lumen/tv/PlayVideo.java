@@ -1826,6 +1826,23 @@ public class PlayVideo extends Activity {
         Progress.save(this, watching);
     }
 
+    /**
+     * Leaving: the sound off at once, not when Android gets round to closing the screen (it went on
+     * some five seconds after a game or a film was left: owner, 2026-11-29). A game's channel going
+     * back to its preview keeps playing, silent until the preview takes it.
+     */
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (!isFinishing() || player == null) return;
+        try {
+            player.setVolume(0f);
+            boolean back = options && !queue.isEmpty() && item().live && !failed && shift == null;
+            if (!back) player.setPlayWhenReady(false);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     @Override
     protected void onStop() {
         remember();
@@ -1873,7 +1890,7 @@ public class PlayVideo extends Activity {
                         given.release();
                     } catch (RuntimeException ignored) {
                     }
-                }, 6_000);
+                }, 3_000);
             } else player.release();
             player = null;
         }
