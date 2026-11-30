@@ -152,6 +152,9 @@ class Account extends ChangeNotifier {
     }
   }
 
+  /// The signed-in session's token, for the server's live channel (a watch party); empty when signed out.
+  Future<String> liveToken() async => await _fresh() ? _access : '';
+
   Map<String, String> get _auth => {..._base, 'Authorization': 'Bearer $_access'};
 
   // ---- the sync code, for the lists -------------------------------------------------------

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// The app's navigator, for what opens a page from outside one (a notice tapped, a watch party joined).
+final lumenNav = GlobalKey<NavigatorState>();
+
 /// The app's colours, as the TV's.
 class Ink2 {
   /// Pure black when set (Settings → The app → Appearance).

@@ -27,6 +27,7 @@ class PlayPrefs extends ChangeNotifier {
     'sources': 'Sources',
     'episodes': 'Episodes',
     'download': 'Download',
+    'party': 'Watch party',
   };
 
   Future<void> load() async {

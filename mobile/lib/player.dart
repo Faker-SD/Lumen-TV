@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
 import 'downloads.dart';
+import 'party.dart';
 import 'play_prefs.dart';
 import 'player_panels.dart';
 import 'prefs.dart';
@@ -55,6 +56,8 @@ class _PlayerPageState extends State<PlayerPage> {
   Meta? info;
   final subs = <StreamSubscription>[];
   DateTime lastSave = DateTime.now();
+  /// This player in a watch party (films and episodes, not Live TV).
+  PartyLink? _party;
 
   @override
   void initState() {
@@ -100,6 +103,43 @@ class _PlayerPageState extends State<PlayerPage> {
     _open(widget.startMs);
     _later();
     _extras();
+    if (!widget.live) {
+      final t = widget.title;
+      _party = PartyLink(
+        videoId: widget.videoId,
+        what: {
+          'title': {'id': t.id, 'type': t.type, 'name': t.name, 'poster': t.poster, 'background': t.background, 'logo': t.logo},
+          'line': widget.ep != null ? 'S${widget.ep!.season} E${widget.ep!.episode}' : widget.what,
+        },
+        position: () => player.state.position,
+        playing: () => player.state.playing,
+        apply: (p, on) {
+          if ((player.state.position - p).inMilliseconds.abs() > 2500) player.seek(p);
+          on ? player.play() : player.pause();
+        },
+        moveTo: (v) {
+          final e = firstOr(info?.episodes ?? const <Episode>[], (x) => x.id == v);
+          if (e != null && mounted) _play(e);
+        },
+      );
+      Party.i.attach(_party);
+      Party.i.addListener(_partyChanged);
+    }
+  }
+
+  void _partyChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// The player's own jumps and play/pause, told to a watch party.
+  void _seek(Duration d) {
+    player.seek(d);
+    Party.i.acted();
+  }
+
+  void _toggle() {
+    player.playOrPause();
+    Party.i.acted();
   }
 
   @override
@@ -185,6 +225,10 @@ class _PlayerPageState extends State<PlayerPage> {
   void dispose() {
     _save();
     hide?.cancel();
+    if (_party != null) {
+      Party.i.detach(_party!);
+      Party.i.removeListener(_partyChanged);
+    }
     for (final s in subs) {
       s.cancel();
     }
@@ -361,7 +405,7 @@ class _PlayerPageState extends State<PlayerPage> {
             ? null
             : (d) {
                 final w = MediaQuery.of(context).size.width;
-                player.seek(pos + Duration(seconds: d.localPosition.dx < w / 2 ? -10 : 10));
+                _seek(pos + Duration(seconds: d.localPosition.dx < w / 2 ? -10 : 10));
               },
         child: Stack(children: [
           Positioned.fill(
@@ -446,6 +490,16 @@ class _PlayerPageState extends State<PlayerPage> {
                   padding: const EdgeInsets.all(12),
                   child: Row(children: [
                     _bar([
+                      if (!widget.live && PlayPrefs.i.shows('party'))
+                        IconButton(
+                          tooltip: 'Watch party',
+                          icon: Icon(Icons.groups_rounded, color: Party.i.on ? Ink2.accent : Colors.white),
+                          iconSize: 26,
+                          onPressed: () {
+                            hide?.cancel();
+                            partySheet(context, what: _party?.what).whenComplete(_later);
+                          },
+                        ),
                       _btn(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)),
                     ]),
                     const SizedBox(width: 10),
@@ -481,7 +535,7 @@ class _PlayerPageState extends State<PlayerPage> {
                     if (!widget.live) ...[
                       const SizedBox(height: 6),
                       _Line(pos: pos, dur: dur, buffered: buffered, seek: (d) {
-                        player.seek(d);
+                        _seek(d);
                         _later();
                       }),
                     ],
@@ -491,9 +545,9 @@ class _PlayerPageState extends State<PlayerPage> {
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: _bar([
-                            if (!widget.live && PlayPrefs.i.showSkips) _btn(PlayPrefs.i.back, 'Back ${PlayPrefs.i.seekStep} seconds', () => player.seek(pos - Duration(seconds: PlayPrefs.i.seekStep))),
-                            _btn(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, playing ? 'Pause' : 'Play', player.playOrPause),
-                            if (!widget.live && PlayPrefs.i.showSkips) _btn(PlayPrefs.i.ahead, 'On ${PlayPrefs.i.seekStep} seconds', () => player.seek(pos + Duration(seconds: PlayPrefs.i.seekStep))),
+                            if (!widget.live && PlayPrefs.i.showSkips) _btn(PlayPrefs.i.back, 'Back ${PlayPrefs.i.seekStep} seconds', () => _seek(pos - Duration(seconds: PlayPrefs.i.seekStep))),
+                            _btn(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, playing ? 'Pause' : 'Play', _toggle),
+                            if (!widget.live && PlayPrefs.i.showSkips) _btn(PlayPrefs.i.ahead, 'On ${PlayPrefs.i.seekStep} seconds', () => _seek(pos + Duration(seconds: PlayPrefs.i.seekStep))),
                             if (widget.variants > 1) _btn(Icons.hd_rounded, 'Resolution', () => _show(_Panel.resolution)),
                             if (next != null) _btn(Icons.skip_next_rounded, 'Next episode', () => _play(next)),
                             if (!widget.live && PlayPrefs.i.shows('speed')) _btn(Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),

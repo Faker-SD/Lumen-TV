@@ -17,6 +17,7 @@ import 'play_prefs.dart';
 import 'sub_look.dart';
 import 'ui.dart';
 import 'update.dart';
+import 'notes.dart';
 import 'prefs.dart';
 import 'settings.dart';
 import 'sync.dart';
@@ -37,6 +38,8 @@ Future<void> main() async {
   await SubLook.i.load();
   await PlayPrefs.i.load();
   await Looks.i.load();
+  // the notices this phone sets itself (Settings → The app → Notifications)
+  unawaited(Notes.i.load());
   await uprightOutsidePlayer();
   runApp(const LumenApp());
 }
@@ -52,6 +55,7 @@ class LumenApp extends StatelessWidget {
   Widget _app() {
     return MaterialApp(
       title: 'Lumen',
+      navigatorKey: lumenNav,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,

@@ -71,7 +71,7 @@ class _AddonsPageState extends State<AddonsPage> {
                     controller: field,
                     onSubmitted: (_) => _add(),
                     decoration: InputDecoration(
-                      hintText: 'Add-on address (…/manifest.json)',
+                      hintText: 'Add-on link (…/manifest.json)',
                       filled: true,
                       fillColor: const Color(0xFF14161B),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Colors.white12)),
@@ -88,6 +88,9 @@ class _AddonsPageState extends State<AddonsPage> {
                       child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Install add-on', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  const Text('Trakt, Jellyfin, Emby and the like: make your own link on that add-on\'s page (signed in there), copy it, paste it here. A stremio:// link or the page\'s address works too.',
+                      style: TextStyle(color: Colors.white54, fontSize: 13)),
                 ]),
               ),
               _head('Installed add-ons'),

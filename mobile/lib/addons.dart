@@ -29,7 +29,19 @@ class Addon {
   /// From its manifest: its version, picture, what it says of itself, and whether it has a settings page.
   final String version, logo, description;
   final bool configurable;
-  Addon(this.url, this.name, this.catalogs, this.resources, this.types, {this.version = '', this.logo = '', this.description = '', this.configurable = false});
+  /// The ids each resource answers for ("tt", "jellyfin:", "trakt:"…), as its manifest says; none: every id.
+  final Map<String, List<String>> prefixes;
+  Addon(this.url, this.name, this.catalogs, this.resources, this.types,
+      {this.version = '', this.logo = '', this.description = '', this.configurable = false, this.prefixes = const {}});
+
+  /// Whether it says it knows this id for that resource (a Jellyfin or Trakt add-on's own ids, IMDb's "tt…").
+  bool knows(String resource, String id) {
+    final l = prefixes[resource];
+    return l == null || l.isEmpty || l.any(id.startsWith);
+  }
+
+  /// It named this id's kind itself, so it's asked first.
+  bool claims(String resource, String id) => (prefixes[resource] ?? const []).any((p) => id.startsWith(p));
 
   /// Kept by its address while it doesn't answer: no rows, no sources, till "Read again" or the next start.
   bool get quietNow => resources.isEmpty && catalogs.isEmpty && name == url;
@@ -184,6 +196,10 @@ Future<Map<String, dynamic>?> _get(String url, {int seconds = 20}) async {
 Future<Addon?> readAddon(String url) async {
   var u = url.trim();
   if (u.startsWith('stremio://')) u = 'https://${u.substring(10)}';
+  // a link copied from an add-on's own page (Trakt's, Jellyfin's…): its settings page, or with words around it
+  final found = RegExp(r'(https?://\S+)').firstMatch(u);
+  if (found != null) u = found.group(1)!;
+  u = u.replaceAll(RegExp(r'/configure/?$'), '');
   if (!u.endsWith('manifest.json')) u = '${u.replaceAll(RegExp(r'/+$'), '')}/manifest.json';
   final m = await _get(u);
   if (m == null) return null;
@@ -202,8 +218,13 @@ Future<Addon?> readAddon(String url) async {
     cats.add(Catalog('${c['type']}', '${c['id']}', '${c['name'] ?? c['id']}', genres, need.contains('genre') ? genres.first : ''));
   }
   final res = <String>[];
+  final top = ((m['idPrefixes'] ?? []) as List).map((e) => '$e').toList();
+  final prefixes = <String, List<String>>{};
   for (final r in (m['resources'] ?? []) as List) {
-    res.add(r is String ? r : '${(r as Map)['name']}');
+    final name = r is String ? r : '${(r as Map)['name']}';
+    res.add(name);
+    final own = r is Map && r['idPrefixes'] is List ? (r['idPrefixes'] as List).map((e) => '$e').toList() : top;
+    if (own.isNotEmpty) prefixes[name] = own;
   }
   final types = ((m['types'] ?? []) as List).map((e) => '$e').toList();
   final hints = m['behaviorHints'] is Map ? m['behaviorHints'] as Map : const {};
@@ -211,7 +232,8 @@ Future<Addon?> readAddon(String url) async {
       version: '${m['version'] ?? ''}',
       logo: '${m['logo'] ?? m['icon'] ?? ''}',
       description: '${m['description'] ?? ''}',
-      configurable: hints['configurable'] == true || hints['configurationRequired'] == true);
+      configurable: hints['configurable'] == true || hints['configurationRequired'] == true,
+      prefixes: prefixes);
 }
 
 Future<List<Preview>> catalog(Addon a, Catalog c, {String genre = '', int skip = 0}) async {
@@ -246,8 +268,10 @@ Future<List<Preview>> search(List<Addon> addons, String q) async {
 }
 
 Future<Meta?> meta(List<Addon> addons, String type, String id) async {
-  for (final a in addons) {
-    if (!a.serves('meta', type)) continue;
+  // the add-on whose own ids these are first (a Jellyfin or Trakt title), then the rest that know them
+  final ask = [...addons.where((a) => a.claims('meta', id)), ...addons.where((a) => !a.claims('meta', id))];
+  for (final a in ask) {
+    if (!a.serves('meta', type) || !a.knows('meta', id)) continue;
     final j = await _get('${a.base}/meta/$type/${Uri.encodeComponent(id)}.json');
     final m = j?['meta'];
     if (m is Map) return Meta(Map<String, dynamic>.from(m));
@@ -272,7 +296,7 @@ Future<List<SubFile>> subtitlesFor(List<Addon> addons, String type, String id) a
 }
 
 Future<List<Source>> sources(List<Addon> addons, String type, String id) async {
-  final asks = addons.where((a) => a.serves('stream', type)).map((a) async {
+  final asks = addons.where((a) => a.serves('stream', type) && a.knows('stream', id)).map((a) async {
     final j = await _get('${a.base}/stream/$type/${Uri.encodeComponent(id)}.json');
     return ((j?['streams'] ?? []) as List).map((s) => Source(a.name, Map<String, dynamic>.from(s as Map))).where((s) => s.url.isNotEmpty).toList();
   });
