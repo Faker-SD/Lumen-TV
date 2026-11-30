@@ -35,6 +35,14 @@ bool get isPhone {
   return (v.physicalSize / v.devicePixelRatio).shortestSide < 600;
 }
 
+/// The player's turn button: sideways if it stands, upright if it's sideways (it never turns by itself,
+/// owner 2026-11-30).
+Future<void> turnScreen(BuildContext context) {
+  final sideways = MediaQuery.orientationOf(context) == Orientation.landscape;
+  return SystemChrome.setPreferredOrientations(
+      sideways ? [DeviceOrientation.portraitUp] : [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+}
+
 Future<void> uprightOutsidePlayer() => SystemChrome.setPreferredOrientations(isPhone ? [DeviceOrientation.portraitUp] : DeviceOrientation.values);
 
 class RoundIcon extends StatelessWidget {

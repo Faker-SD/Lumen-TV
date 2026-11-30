@@ -1199,7 +1199,6 @@ class _FullScreenState extends State<_FullScreen> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _later();
   }
@@ -1240,6 +1239,12 @@ class _FullScreenState extends State<_FullScreen> {
                   const SizedBox(width: 12),
                   Text(widget.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, shadows: [Shadow(blurRadius: 6)])),
                 ]),
+              ),
+            if (shown)
+              Positioned(
+                right: 16,
+                bottom: 16,
+                child: SafeArea(child: RoundIcon(Icons.screen_rotation_rounded, () => turnScreen(context), tip: 'Turn the screen', dark: true)),
               ),
           ]),
         ),

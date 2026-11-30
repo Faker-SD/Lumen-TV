@@ -9,7 +9,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'addons.dart';
 import 'downloads.dart';
 import 'player_panels.dart';
-import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -25,13 +24,15 @@ class PlayerPage extends StatefulWidget {
   final Meta? meta;
   /// A Live TV channel: no time line, nothing kept for Continue watching.
   final bool live;
+  /// A Live TV channel's copies (FHD, HD, SD…): the first [variants] sources, one each, to choose in Resolution.
+  final int variants;
   const PlayerPage(
-      {super.key, required this.title, required this.videoId, required this.sources, this.what = '', this.startMs = 0, this.ep, this.meta, this.live = false});
+      {super.key, required this.title, required this.videoId, required this.sources, this.what = '', this.startMs = 0, this.ep, this.meta, this.live = false, this.variants = 0});
   @override
   State<PlayerPage> createState() => _PlayerPageState();
 }
 
-enum _Panel { none, subs, audio, sources, episodes, speed }
+enum _Panel { none, subs, audio, sources, episodes, speed, resolution }
 
 class _PlayerPageState extends State<PlayerPage> {
   /// Players open now: one opening the next episode keeps the screen sideways.
@@ -57,8 +58,7 @@ class _PlayerPageState extends State<PlayerPage> {
     super.initState();
     _players++;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    // films and channels sideways, as a TV
-    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    // it stays as the phone is: the turn button at the bottom right turns it (owner, 2026-11-30)
     info = widget.meta;
     subs.add(player.stream.position.listen((p) {
       pos = p;
@@ -270,8 +270,6 @@ class _PlayerPageState extends State<PlayerPage> {
     final cover = t.backdrop;
     final ep = widget.ep;
     final line = ep != null ? 'S${ep.season} E${ep.episode}${ep.title.isEmpty ? '' : '  •  ${ep.title}'}' : widget.what;
-    final left = dur - pos;
-    final ends = timeOf(DateTime.now().millisecondsSinceEpoch + (left.inMilliseconds / (player.state.rate <= 0 ? 1 : player.state.rate)).round());
     final next = _nextEp;
     return Scaffold(
       backgroundColor: Colors.black,
@@ -344,16 +342,6 @@ class _PlayerPageState extends State<PlayerPage> {
                 ),
               ),
             ),
-            // the middle: back 10, play, on 10
-            Center(
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (!widget.live) _round(Icons.replay_10_rounded, () => player.seek(pos - const Duration(seconds: 10))),
-                const SizedBox(width: 48),
-                _round(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, player.playOrPause, size: 82, icon: 50),
-                const SizedBox(width: 48),
-                if (!widget.live) _round(Icons.forward_10_rounded, () => player.seek(pos + const Duration(seconds: 10))),
-              ]),
-            ),
             // the bottom: the title, the line, the bar
             Positioned(
               left: 0,
@@ -372,7 +360,7 @@ class _PlayerPageState extends State<PlayerPage> {
                           if (line.isNotEmpty) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Colors.white70)),
                         ]),
                       ),
-                      if (!widget.live && dur.inSeconds > 0) Text('Ends at $ends', style: const TextStyle(color: Colors.white70)),
+                      if (!widget.live && dur.inSeconds > 0) Text('${_t(pos)} / ${_t(dur)}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
                     ]),
                     if (!widget.live) ...[
                       const SizedBox(height: 6),
@@ -387,6 +375,10 @@ class _PlayerPageState extends State<PlayerPage> {
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: _bar([
+                            if (!widget.live) _btn(Icons.replay_10_rounded, 'Back 10 seconds', () => player.seek(pos - const Duration(seconds: 10))),
+                            _btn(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, playing ? 'Pause' : 'Play', player.playOrPause),
+                            if (!widget.live) _btn(Icons.forward_10_rounded, 'On 10 seconds', () => player.seek(pos + const Duration(seconds: 10))),
+                            if (widget.variants > 1) _btn(Icons.hd_rounded, 'Resolution', () => _show(_Panel.resolution)),
                             if (next != null) _btn(Icons.skip_next_rounded, 'Next episode', () => _play(next)),
                             if (!widget.live) _btn(Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),
                             _btn(fit == BoxFit.contain ? Icons.fit_screen_rounded : fit == BoxFit.cover ? Icons.crop_free_rounded : Icons.aspect_ratio_rounded, 'Picture size',
@@ -404,14 +396,8 @@ class _PlayerPageState extends State<PlayerPage> {
                           ]),
                         ),
                       ),
-                      if (!widget.live) ...[
-                        const SizedBox(width: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                          decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(40), border: Border.all(color: Colors.white24)),
-                          child: Text('${_t(pos)} / ${_t(dur)}', style: const TextStyle(fontSize: 15)),
-                        ),
-                      ],
+                      const SizedBox(width: 12),
+                      _round(Icons.screen_rotation_rounded, () => turnScreen(context), size: 52, icon: 24),
                     ]),
                   ]),
                 ),
@@ -452,6 +438,24 @@ class _PlayerPageState extends State<PlayerPage> {
               close: _close,
             ),
           if (panel == _Panel.episodes && info != null) EpisodesPanel(meta: info!, videoId: widget.videoId, choose: _play, close: _close),
+          if (panel == _Panel.resolution)
+            panelFrame(
+              title: 'Resolution',
+              close: _close,
+              child: ListView(children: [
+                for (var k = 0; k < widget.variants && k < widget.sources.length; k++)
+                  ListTile(
+                    title: Text(widget.sources[k].name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    trailing: k == at ? const Icon(Icons.check_rounded) : null,
+                    onTap: () {
+                      at = k;
+                      ready = false;
+                      _open(0);
+                      _close();
+                    },
+                  ),
+              ]),
+            ),
           if (panel == _Panel.speed)
             speedPanel(player.state.rate, (r) {
               player.setRate(r);

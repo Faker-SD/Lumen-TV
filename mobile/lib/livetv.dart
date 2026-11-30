@@ -24,6 +24,85 @@ class Channel {
   final int list;
   final String streamId, url;
   Channel(this.name, this.logo, this.group, this.epgId, this.list, this.streamId, this.url);
+
+  String? _base, _qual;
+  /// The name without its quality words at the end: "Bein Sport 01 FHD" → "Bein Sport 01".
+  String get base => _base ??= baseName(name);
+  /// What its name says of its quality ("FHD", "4K"), or "" for none.
+  String get qual => _qual ??= qualityOf(name);
+}
+
+const _qualWords = {
+  'raw', 'sd', 'hd', 'fhd', 'uhd', '4k', '8k', 'hevc', 'h265', 'h.265', '1080', '1080p', '720', '720p', '2160', '2160p', '50fps', '60fps', 'backup', 'ᴴᴰ', 'ᶠᴴᴰ'
+};
+
+bool _sep(String ch) => ch.trim().isEmpty || '|:-_[]()'.contains(ch);
+
+/// As on the TV: the quality words taken off the end, each after a separator ("ESPNHD" stays).
+String baseName(String name) {
+  final n = name.trim();
+  var end = n.length;
+  while (true) {
+    var e = end;
+    while (e > 0 && (n[e - 1] == ']' || n[e - 1] == ')' || n[e - 1].trim().isEmpty)) {
+      e--;
+    }
+    var b = e;
+    while (b > 0 && !_sep(n[b - 1])) {
+      b--;
+    }
+    if (b == e) break;
+    final w = n.substring(b, e).toLowerCase();
+    var cut = b;
+    if (w == 'fps') {
+      var pe = b;
+      while (pe > 0 && n[pe - 1].trim().isEmpty) {
+        pe--;
+      }
+      var pb = pe;
+      while (pb > 0 && !_sep(n[pb - 1])) {
+        pb--;
+      }
+      final p = n.substring(pb, pe);
+      if (p != '50' && p != '60') break;
+      cut = pb;
+    } else if (!_qualWords.contains(w)) {
+      break;
+    }
+    while (cut > 0 && _sep(n[cut - 1])) {
+      cut--;
+    }
+    if (cut == 0) break;
+    end = cut;
+  }
+  final out = n.substring(0, end).trim();
+  return out.isEmpty ? n : out;
+}
+
+String qualityOf(String name) {
+  final n = name.trim();
+  final b = baseName(n);
+  return n.substring(b.length.clamp(0, n.length)).replaceAll(RegExp(r'[\[\]()|:_\-]'), ' ').trim().toUpperCase().replaceAll(RegExp(r'\s+'), ' ');
+}
+
+/// Best first, as on the TV: 4K, FHD, HD, the plain one, SD; 8K and RAW last.
+int qualRank(String q) {
+  const order = ['4K', 'UHD', 'FHD', 'HD', '', 'SD', '8K', 'RAW'];
+  final w = q.split(' ').first;
+  final i = order.indexOf(w == '2160P' ? '4K' : w == '1080P' ? 'FHD' : w == '720P' ? 'HD' : w);
+  return i < 0 ? 4 : i;
+}
+
+/// One channel's copies (Bein Sport 01 FHD, HD, SD) together, in a folder, best first; the order kept.
+List<List<Channel>> copiesOf(List<Channel> list) {
+  final by = <String, List<Channel>>{};
+  for (final c in list) {
+    (by['${c.group}\n${c.base.toLowerCase()}'] ??= []).add(c);
+  }
+  for (final l in by.values) {
+    if (l.length > 1) l.sort((a, b) => qualRank(a.qual) - qualRank(b.qual));
+  }
+  return by.values.toList();
 }
 
 class Group {
@@ -435,18 +514,22 @@ const _agent = {
   }
 };
 
-void playChannel(BuildContext context, Channel c) {
-  final t = Preview({'id': 'live:${c.list}:${c.streamId}${c.url}', 'type': 'tv', 'name': c.name, 'poster': c.logo});
+/// Plays [c]; with its [copies] (FHD, HD, SD…), Resolution in the player changes between them.
+void playChannel(BuildContext context, Channel c, [List<Channel>? copies]) {
+  final all = copies == null || copies.length < 2 ? [c] : [c, ...copies.where((x) => x != c)];
+  final t = Preview({'id': 'live:${c.list}:${c.streamId}${c.url}', 'type': 'tv', 'name': all.length > 1 ? c.base : c.name, 'poster': c.logo});
   Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => PlayerPage(
             title: t,
             videoId: t.id,
             live: true,
             what: c.group,
-            // the server's two endings: TS first, HLS if that one won't play
+            variants: all.length,
+            // each copy; then the server's other ending (HLS) of each, if the first won't play
             sources: [
-              Source(c.group, {'name': 'Live', 'url': Live.i.urlOf(c), 'behaviorHints': _agent}),
-              if (c.url.isEmpty) Source(c.group, {'name': 'Live', 'url': Live.i.urlOf(c, hls: true), 'behaviorHints': _agent}),
+              for (final x in all) Source(x.group, {'name': x.qual.isEmpty ? (all.length > 1 ? 'Standard' : 'Live') : x.qual, 'url': Live.i.urlOf(x), 'behaviorHints': _agent}),
+              for (final x in all)
+                if (x.url.isEmpty) Source(x.group, {'name': '${x.qual.isEmpty ? 'Standard' : x.qual} (HLS)', 'url': Live.i.urlOf(x, hls: true), 'behaviorHints': _agent}),
             ],
           )));
 }
@@ -602,6 +685,7 @@ class _LivePageState extends State<LivePage> {
                 : topic == 'All topics'
                     ? mine
                     : mine.where((c) => topicOf(c) == topic).toList();
+        final flat = q.length >= 2 || topic == '★ Favorites' ? copiesOf(list) : const <List<Channel>>[];
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: SafeArea(
@@ -690,7 +774,7 @@ class _LivePageState extends State<LivePage> {
                     ),
                   ),
                 if (q.length >= 2 || topic == '★ Favorites')
-                  SliverList.builder(itemCount: list.length, itemBuilder: (c, k) => ChannelRow(list[k], number: q.length >= 2 ? null : k + 1))
+                  SliverList.builder(itemCount: flat.length, itemBuilder: (c, k) => ChannelRow(flat[k].first, copies: flat[k], number: q.length >= 2 ? null : k + 1))
                 else
                   // each folder together, as on the TV: all the sports, then the comedy…
                   ..._byFolder(list),
@@ -710,16 +794,16 @@ final Set<String> _shut = {};
 List<Widget> _byFolder(List<Channel> list) {
   final rows = <Object>[];
   String? at;
-  for (final c in list) {
+  final counts = <String, int>{};
+  // one row for a channel's copies (FHD, HD, SD), as on the TV
+  for (final g in copiesOf(list)) {
+    final c = g.first;
+    counts[c.group] = (counts[c.group] ?? 0) + 1;
     if (c.group != at) {
       at = c.group;
       rows.add(c.group);
     }
-    if (!_shut.contains(c.group)) rows.add(c);
-  }
-  final counts = <String, int>{};
-  for (final c in list) {
-    counts[c.group] = (counts[c.group] ?? 0) + 1;
+    if (!_shut.contains(c.group)) rows.add(g);
   }
   return [
     SliverList.builder(
@@ -727,7 +811,8 @@ List<Widget> _byFolder(List<Channel> list) {
       itemBuilder: (context, k) {
         final r = rows[k];
         if (r is String) return _FolderHead(r, counts[r] ?? 0);
-        return ChannelRow(r as Channel);
+        final g = r as List<Channel>;
+        return ChannelRow(g.first, copies: g);
       },
     ),
   ];
@@ -828,12 +913,15 @@ class _GroupPageState extends State<GroupPage> {
 class ChannelRow extends StatelessWidget {
   final Channel c;
   final int? number;
-  const ChannelRow(this.c, {super.key, this.number});
+  /// Its copies in other qualities (itself first), shown as one row.
+  final List<Channel>? copies;
+  const ChannelRow(this.c, {super.key, this.number, this.copies});
   @override
   Widget build(BuildContext context) {
     final f = flagUrl(countryOf(c.group));
+    final many = copies != null && copies!.length > 1;
     return InkWell(
-      onTap: () => playChannel(context, c),
+      onTap: () => playChannel(context, c, copies),
       onLongPress: () => channelMenu(context, c),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
@@ -864,7 +952,13 @@ class ChannelRow extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Flexible(child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                        Flexible(child: Text(many ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                        if (many)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Text(copies!.map((x) => x.qual.isEmpty ? '•' : x.qual).join(' · '),
+                                maxLines: 1, style: const TextStyle(color: Color(0xFFD4FF3A), fontSize: 11, fontWeight: FontWeight.w800)),
+                          ),
                         if (ChannelPrefs.i.fav(c)) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFC83D))),
                       ]),
                       const SizedBox(height: 2),
