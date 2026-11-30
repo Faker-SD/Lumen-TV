@@ -12,6 +12,7 @@ import 'live_more.dart';
 import 'livetv.dart';
 import 'sports.dart';
 import 'store.dart';
+import 'sub_look.dart';
 import 'ui.dart';
 import 'update.dart';
 import 'prefs.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
   await Guides.i.load();
   Live.i.follow();
   // a phone stands upright outside the player
+  await SubLook.i.load();
   await uprightOutsidePlayer();
   runApp(const LumenApp());
 }

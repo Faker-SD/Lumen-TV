@@ -11,6 +11,7 @@ import 'downloads.dart';
 import 'player_panels.dart';
 import 'prefs.dart';
 import 'store.dart';
+import 'sub_look.dart';
 import 'ui.dart';
 
 /// The film player: sideways, the title at the bottom left, the line across, the buttons in a bar under it;
@@ -222,16 +223,27 @@ class _PlayerPageState extends State<PlayerPage> {
   bool _audioSet = false, _subsSet = false;
 
   void _prefer() {
-    final a = AppPrefs.i.audioLang, t = AppPrefs.i.subLang;
-    if (!_audioSet && a.isNotEmpty) {
-      final m = player.state.tracks.audio.where((x) => x.id != 'auto' && x.id != 'no' && langName(x.language) == a).firstOrNull;
+    final a = AppPrefs.i.audioLang, a2 = AppPrefs.i.audioLang2, t = AppPrefs.i.subLang;
+    final audios = player.state.tracks.audio.where((x) => x.id != 'auto' && x.id != 'no').toList();
+    if (!_audioSet && a.isNotEmpty && audios.isNotEmpty) {
+      final m = audios.where((x) => langName(x.language) == a).firstOrNull ?? (a2.isEmpty ? null : audios.where((x) => langName(x.language) == a2).firstOrNull);
       if (m != null) {
         _audioSet = true;
         player.setAudioTrack(m);
       }
     }
     if (!_subsSet && t.isNotEmpty) {
-      final m = player.state.tracks.subtitle.where((x) => x.id != 'auto' && x.id != 'no' && langName(x.language) == t).firstOrNull;
+      final subsIn = player.state.tracks.subtitle.where((x) => x.id != 'auto' && x.id != 'no' && langName(x.language) == t).toList();
+      final soundIn = langName(player.state.track.audio.language) == t;
+      bool isForced(SubtitleTrack x) => '${x.title ?? ''}'.toLowerCase().contains('forced');
+      // the sound already in that language: only the forced ones (signs, other tongues), when set so
+      if (soundIn && SubLook.i.forced) {
+        final f = subsIn.where(isForced).firstOrNull;
+        _subsSet = true;
+        if (f != null) player.setSubtitleTrack(f);
+        return;
+      }
+      final m = subsIn.where((x) => !isForced(x)).firstOrNull ?? subsIn.firstOrNull;
       if (m != null) {
         _subsSet = true;
         player.setSubtitleTrack(m);
@@ -254,6 +266,17 @@ class _PlayerPageState extends State<PlayerPage> {
   Future<void> _size(int s) async {
     setState(() => subSize = s);
     (await SharedPreferences.getInstance()).setInt('sub_size', s);
+    await SubLook.i.put('sub_px', const [30.0, 40.0, 52.0][s.clamp(0, 2)]);
+    if (mounted) setState(() {});
+  }
+
+  /// Night mode: loud and quiet evened out (mpv's compressor and level).
+  bool night = false;
+  Future<void> _night() async {
+    night = !night;
+    final p = player.platform;
+    if (p is NativePlayer) await p.setProperty('af', night ? 'lavfi=[acompressor=threshold=-24dB:ratio=6:makeup=8,dynaudnorm]' : '');
+    if (mounted) setState(() {});
   }
 
   // ---- episodes ------------------------------------------------------------------------------
@@ -340,14 +363,8 @@ class _PlayerPageState extends State<PlayerPage> {
               controller: video,
               controls: NoVideoControls,
               fit: fit,
-              subtitleViewConfiguration: SubtitleViewConfiguration(
-                style: TextStyle(
-                  fontSize: const [30.0, 40.0, 52.0][subSize.clamp(0, 2)],
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  shadows: const [Shadow(blurRadius: 6, color: Colors.black), Shadow(blurRadius: 2, color: Colors.black)],
-                ),
-              ),
+              // as set in Settings → Movies → Subtitles
+              subtitleViewConfiguration: SubtitleViewConfiguration(style: SubLook.i.style(), padding: SubLook.i.padding()),
             )),
           ),
           // the title's picture and Loading till the film comes
@@ -446,6 +463,7 @@ class _PlayerPageState extends State<PlayerPage> {
                                 () => setState(() => fit = fit == BoxFit.contain ? BoxFit.cover : fit == BoxFit.cover ? BoxFit.fill : BoxFit.contain)),
                             if (!widget.live) _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
                             if (!widget.live) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
+                            if (!widget.live && SubLook.i.nightButton) _btn(night ? Icons.nightlight_rounded : Icons.nightlight_outlined, night ? 'Night mode on' : 'Night mode', _night),
                             if (widget.sources.length > 1 && !widget.live) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
                             if (info != null && info!.episodes.isNotEmpty) _btn(Icons.video_library_rounded, 'Episodes', () => _show(_Panel.episodes)),
                             if (!widget.live)
@@ -467,7 +485,7 @@ class _PlayerPageState extends State<PlayerPage> {
           ],
           if (panel == _Panel.subs)
             SubtitlesPanel(
-              picks: _picks,
+              picks: SubLook.i.onlyPreferred && AppPrefs.i.subLang.isNotEmpty ? _picks.where((x) => x.lang == AppPrefs.i.subLang).toList() : _picks,
               currentId: player.state.track.subtitle.id,
               delay: subDelay,
               size: subSize,

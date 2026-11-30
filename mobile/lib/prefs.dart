@@ -23,7 +23,7 @@ class AppPrefs extends ChangeNotifier {
   /// Home's rows in the owner's order (Settings → Home, dragged).
   List<String> homeOrder = const ['continue', 'mylist', 'games', 'top_movies', 'top_series'];
   /// The film's sound and subtitles chosen by themselves when they're there ("Spanish"; '' as the file has it / off).
-  String audioLang = '', subLang = '';
+  String audioLang = '', subLang = '', audioLang2 = '';
 
   Future<void> load() async {
     final p = _p = await SharedPreferences.getInstance();
@@ -36,6 +36,7 @@ class AppPrefs extends ChangeNotifier {
     autoNext = p.getBool('auto_next') ?? true;
     audioLang = p.getString('audio_lang') ?? '';
     subLang = p.getString('sub_lang') ?? '';
+    audioLang2 = p.getString('audio_lang2') ?? '';
     final ho = p.getStringList('home_order');
     if (ho != null) homeOrder = [...ho.where(homeRows.contains), ...homeRows.where((r) => !ho.contains(r))];
     youtubeKey = p.getString('youtube_key') ?? '';
@@ -59,7 +60,13 @@ class AppPrefs extends ChangeNotifier {
   }
 
   Future<void> setLang(String key, String v) async {
-    key == 'audio_lang' ? audioLang = v : subLang = v;
+    if (key == 'audio_lang') {
+      audioLang = v;
+    } else if (key == 'audio_lang2') {
+      audioLang2 = v;
+    } else {
+      subLang = v;
+    }
     await (_p ?? await SharedPreferences.getInstance()).setString(key, v);
     notifyListeners();
   }
