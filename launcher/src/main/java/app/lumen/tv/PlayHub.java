@@ -2755,7 +2755,9 @@ final class PlayHub extends android.content.ContextWrapper {
         actions.addView(button(getString(R.string.play_from_phone), false, this::openPhone));
         col.addView(actions, lp(-1, -2, 0, 0, 0, 18));
         // a Vesper account: its lists and a profile's add-ons, brought in at once
-        if (AccountSync.signedIn(this)) {
+        if (!AccountSync.ENABLED) {
+            // no other app's account here any more
+        } else if (AccountSync.signedIn(this)) {
             col.addView(listRow(getString(R.string.acct_title), getString(R.string.acct_signed_in, AccountSync.email(this)), "", this::accountMenu), lp(-1, -2, 0, 0, 0, 12));
         } else {
             col.addView(listRow(getString(R.string.acct_sign_in), getString(R.string.acct_sign_in_sub), "", this::askVesper), lp(-1, -2, 0, 0, 0, 12));

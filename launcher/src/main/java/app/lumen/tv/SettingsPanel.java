@@ -272,7 +272,7 @@ final class SettingsPanel {
             wide.navItem("sources", R.drawable.mi_dns, act.getString(R.string.ws_sources));
             wide.navItem("channels", R.drawable.mi_list, act.getString(R.string.ws_channels));
             wide.navItem("guide", R.drawable.mi_event_note, act.getString(R.string.ws_guide));
-            wide.navItem("account", R.drawable.mi_dashboard, act.getString(R.string.acct_title));
+            if (AccountSync.ENABLED) wide.navItem("account", R.drawable.mi_dashboard, act.getString(R.string.acct_title));
             wide.navHeading(act.getString(R.string.ws_watching));
             wide.navItem("playback", R.drawable.mi_play_circle, act.getString(R.string.ws_playback));
             wide.navItem("sports", R.drawable.mi_emoji_events, act.getString(R.string.home_tab_sports));
@@ -318,7 +318,7 @@ final class SettingsPanel {
                 w.link("o:sources", R.drawable.mi_dns, act.getString(R.string.ws_sources), act.getString(R.string.ws_sources_sub), () -> wideGo("sources"));
                 w.link("o:channels", R.drawable.mi_list, act.getString(R.string.ws_channels), act.getString(R.string.ws_channels_sub), () -> wideGo("channels"));
                 w.link("o:guide", R.drawable.mi_event_note, act.getString(R.string.ws_guide), act.getString(R.string.ws_guide_sub), () -> wideGo("guide"));
-                w.link("o:account", R.drawable.mi_dashboard, act.getString(R.string.acct_title), act.getString(R.string.ws_account_sub), () -> wideGo("account"));
+                if (AccountSync.ENABLED) w.link("o:account", R.drawable.mi_dashboard, act.getString(R.string.acct_title), act.getString(R.string.ws_account_sub), () -> wideGo("account"));
                 w.section(act.getString(R.string.ws_watching));
                 w.link("o:playback", R.drawable.mi_play_circle, act.getString(R.string.ws_playback), act.getString(R.string.ws_playback_sub), () -> wideGo("playback"));
                 w.link("o:sports", R.drawable.mi_emoji_events, act.getString(R.string.home_tab_sports), act.getString(R.string.ws_sports_sub), () -> wideGo("sports"));
@@ -549,8 +549,9 @@ final class SettingsPanel {
                 }
                 if (!cinemeta) w.button("cinemeta", act.getString(R.string.play_suggested), act.getString(R.string.play_cinemeta), null, act.getString(R.string.play_add),
                         () -> hub.installAddon(Stremio.CINEMETA, w::refresh));
-                w.section(act.getString(R.string.acct_title));
-                if (AccountSync.signedIn(act)) w.button("macct", act.getString(R.string.acct_title), act.getString(R.string.acct_signed_in, AccountSync.email(act)), null, act.getString(R.string.ws_manage), hub::accountMenu);
+                if (AccountSync.ENABLED) w.section(act.getString(R.string.acct_title));
+                if (!AccountSync.ENABLED) {
+                } else if (AccountSync.signedIn(act)) w.button("macct", act.getString(R.string.acct_title), act.getString(R.string.acct_signed_in, AccountSync.email(act)), null, act.getString(R.string.ws_manage), hub::accountMenu);
                 else w.button("macct", act.getString(R.string.acct_sign_in), act.getString(R.string.acct_sign_in_sub), null, act.getString(R.string.acct_sign_in), hub::askVesper);
                 break;
             }
@@ -1590,7 +1591,7 @@ final class SettingsPanel {
                 focusTag(PlayHub.SOON_KEY);
             });
             section(act.getString(R.string.set_media));
-            add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "maccount", () -> openPlay(PlayHub.ADDONS));
+            if (AccountSync.ENABLED) add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "maccount", () -> openPlay(PlayHub.ADDONS));
             add(act.getString(R.string.play_addons), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "addons", () -> openPlay(PlayHub.ADDONS));
             final int[] sizes = {92, 112, 132};
             final int[] names = {R.string.set_small, R.string.set_medium, R.string.set_large};
@@ -1993,7 +1994,7 @@ final class SettingsPanel {
                 add(act.getString(R.string.play_live), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "live", () -> go("live"));
                 add(act.getString(R.string.home_tab_movies), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "movies", () -> go("movies"));
                 add(act.getString(R.string.home_tab_sports), act.getString(R.string.set_sports_sub), "sports", () -> go("sports"));
-                add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "account", () -> {
+                if (AccountSync.ENABLED) add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "account", () -> {
                     go("live");
                     wideGo("account");
                 });

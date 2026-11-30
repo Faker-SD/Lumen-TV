@@ -38,7 +38,17 @@ final class AccountSync {
         return Prefs.device(c);
     }
 
+    /**
+     * Off: Lumen no longer signs in with another app's account (owner, 2026-11-29); its own sign-in
+     * is to come. Anyone signed in before is signed out the first time this is asked.
+     */
+    static final boolean ENABLED = false;
+
     static boolean signedIn(Context c) {
+        if (!ENABLED) {
+            if (!sp(c).getString(REFRESH, "").isEmpty()) signOut(c);
+            return false;
+        }
         return !sp(c).getString(REFRESH, "").isEmpty();
     }
 
