@@ -1,0 +1,46 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The app's own switches (Settings): kept on the phone.
+class AppPrefs extends ChangeNotifier {
+  AppPrefs._();
+  static final AppPrefs i = AppPrefs._();
+  SharedPreferences? _p;
+
+  bool liveScores = true, clock12 = true, adult = false, showMovies = true, guide = true;
+
+  Future<void> load() async {
+    final p = _p = await SharedPreferences.getInstance();
+    liveScores = p.getBool('live_scores') ?? true;
+    clock12 = p.getBool('clock12') ?? true;
+    adult = p.getBool('adult') ?? false;
+    showMovies = p.getBool('show_movies') ?? true;
+    guide = p.getBool('guide') ?? true;
+  }
+
+  Future<void> set(String key, bool v) async {
+    switch (key) {
+      case 'live_scores':
+        liveScores = v;
+      case 'clock12':
+        clock12 = v;
+      case 'adult':
+        adult = v;
+      case 'show_movies':
+        showMovies = v;
+      case 'guide':
+        guide = v;
+    }
+    await (_p ?? await SharedPreferences.getInstance()).setBool(key, v);
+    notifyListeners();
+  }
+}
+
+/// "9:00 PM", or "21:00" with the 24-hour clock.
+String timeOf(int ms) {
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  final m = '${d.minute}'.padLeft(2, '0');
+  if (!AppPrefs.i.clock12) return '${'${d.hour}'.padLeft(2, '0')}:$m';
+  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  return '$h:$m ${d.hour < 12 ? 'AM' : 'PM'}';
+}

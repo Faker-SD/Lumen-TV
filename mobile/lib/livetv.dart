@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
 import 'player.dart';
+import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -117,14 +119,30 @@ class Live extends ChangeNotifier {
         error = 'A list didn\'t answer. Check the phone\'s connection and try again.';
       }
     }
+    _raw = got;
+    _sort();
+    loading = false;
+    notifyListeners();
+  }
+
+  List<Channel> _raw = [];
+
+  static final _adultWords = RegExp(r'(adult|xxx|18\+|\+18|porn|for adults|adultos|erotic)', caseSensitive: false);
+
+  /// The lists as shown: adult groups only with Adult categories on (Settings).
+  void refilter() {
+    _sort();
+    notifyListeners();
+  }
+
+  void _sort() {
+    final got = AppPrefs.i.adult ? _raw : _raw.where((c) => !_adultWords.hasMatch(c.group) && !_adultWords.hasMatch(c.name)).toList();
     final byName = <String, Group>{};
     for (final c in got) {
       byName.putIfAbsent(c.group, () => Group(c.group.isEmpty ? 'Other' : c.group, countryOf(c.group))).channels.add(c);
     }
     all = got;
     groups = byName.values.toList();
-    loading = false;
-    notifyListeners();
   }
 
   /// The address to play, the login in it, made now.
@@ -146,11 +164,7 @@ class Show {
   }
 }
 
-String _hm(int ms) {
-  final d = DateTime.fromMillisecondsSinceEpoch(ms);
-  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  return '$h:${'${d.minute}'.padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
-}
+String _hm(int ms) => timeOf(ms);
 
 /// What's on, for the channels on screen only: asked of the server one at a time (gently), kept 20 minutes.
 class Epg extends ChangeNotifier {
@@ -164,7 +178,7 @@ class Epg extends ChangeNotifier {
   static String _key(Channel c) => '${c.list}:${c.streamId}';
 
   List<Show>? of(Channel c) {
-    if (c.streamId.isEmpty) return const [];
+    if (c.streamId.isEmpty || !AppPrefs.i.guide) return const [];
     final k = _key(c), now = DateTime.now().millisecondsSinceEpoch;
     final at = _asked[k];
     if (at == null || now - at > 20 * 60000) {
@@ -238,13 +252,105 @@ class LivePage extends StatefulWidget {
   State<LivePage> createState() => _LivePageState();
 }
 
+/// What a channel is about, from its group and name: the topics along the top of Live TV.
+const topics = ['All topics', 'General', 'News', 'Sports', 'Kids', 'Documentary & Science', 'Movies & Series', 'Music'];
+
+const _topicWords = <String, List<String>>{
+  'News': ['news', 'noticias', 'noticia', 'info', 'cnn', 'msnbc', 'bloomberg', 'cnbc', 'euronews', 'france 24', 'al jazeera', 'milenio', 'n+', 'foro tv', 'telediario'],
+  'Sports': ['sport', 'deporte', 'espn', 'tudn', 'bein', 'dazn', 'nba', 'nfl', 'nhl', 'mlb', 'ppv', 'futbol', 'football', 'golf', 'f1', 'tsn', 'eventos', 'events', 'fanatiz', 'tyc', 'vix', 'premier', 'laliga', 'liga', 'ufc', 'wwe', 'racing', 'tennis', 'match', 'fubo'],
+  'Kids': ['kids', 'kid', 'infantil', 'enfant', 'cartoon', 'nick', 'disney jr', 'disney junior', 'baby', 'junior', 'ninos', 'niños', 'boomerang', 'discovery kids', 'pbs kids', 'toon'],
+  'Documentary & Science': ['docu', 'discovery', 'nat geo', 'national geographic', 'history', 'historia', 'science', 'ciencia', 'animal planet', 'smithsonian', 'investigation', 'id ', 'travel', 'viajes'],
+  'Movies & Series': ['movie', 'movies', 'cine', 'cinema', 'film', 'hbo', 'cinemax', 'series', 'amc', 'starz', 'showtime', 'paramount', 'fx', 'tnt series', 'universal', 'warner', 'sony', 'golden', 'studio', 'axn', 'syfy', 'max'],
+  'Music': ['music', 'musica', 'música', 'mtv', 'vh1', 'radio', 'hits', 'concert'],
+};
+
+final Expando<String> _topicOf = Expando();
+
+String topicOf(Channel c) {
+  final had = _topicOf[c];
+  if (had != null) return had;
+  final g = ' ${c.group.toLowerCase()} ', n = ' ${c.name.toLowerCase()} ';
+  var t = 'General';
+  // the group says it first ("US| SPORTS"), the name after
+  for (final hay in [g, n]) {
+    for (final e in _topicWords.entries) {
+      if (e.value.any((w) => hay.contains(w))) {
+        t = e.key;
+        break;
+      }
+    }
+    if (t != 'General') break;
+  }
+  _topicOf[c] = t;
+  return t;
+}
+
+const countryNames = {
+  'US': 'United States', 'MX': 'Mexico', 'ES': 'Spain', 'UK': 'United Kingdom', 'GB': 'United Kingdom', 'CA': 'Canada', 'FR': 'France',
+  'DE': 'Germany', 'IT': 'Italy', 'PT': 'Portugal', 'BR': 'Brazil', 'AR': 'Argentina', 'NL': 'Netherlands', 'BE': 'Belgium', 'CH': 'Switzerland',
+  'AT': 'Austria', 'PL': 'Poland', 'GR': 'Greece', 'TR': 'Turkey', 'ARAB': 'Arabic', 'AR|': 'Arabic', 'CO': 'Colombia', 'CL': 'Chile', 'PE': 'Peru',
+  'LAT': 'Latino', 'LATAM': 'Latino', 'LATI': 'Latino', 'IE': 'Ireland', 'SE': 'Sweden', 'NO': 'Norway', 'DK': 'Denmark', 'FI': 'Finland',
+  'RO': 'Romania', 'AL': 'Albania', 'IN': 'India', 'PK': 'Pakistan', 'AU': 'Australia', 'NZ': 'New Zealand', 'RU': 'Russia', 'UA': 'Ukraine',
+  'VE': 'Venezuela', 'EC': 'Ecuador', 'DO': 'Dominican Republic', 'PR': 'Puerto Rico', 'CR': 'Costa Rica', 'HN': 'Honduras', 'GT': 'Guatemala',
+};
+
+String countryName(String code) => code.isEmpty ? 'Other' : countryNames[code] ?? code;
+
 class _LivePageState extends State<LivePage> {
-  String q = '';
+  String q = '', country = '', topic = 'All topics';
+  List<Channel>? _for;
+  Map<String, List<Channel>> byCountry = {};
 
   @override
   void initState() {
     super.initState();
     if (Store.i.lists.isNotEmpty) Live.i.load();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => country = p.getString('live_country') ?? '');
+    });
+  }
+
+  void _index() {
+    if (identical(_for, Live.i.all)) return;
+    _for = Live.i.all;
+    byCountry = {};
+    for (final g in Live.i.groups) {
+      (byCountry[g.code] ??= []).addAll(g.channels);
+    }
+  }
+
+  List<String> get _countries {
+    final k = byCountry.keys.toList()..sort((a, b) => byCountry[b]!.length - byCountry[a]!.length);
+    return k;
+  }
+
+  Future<void> _pickCountry() async {
+    final got = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF16181F),
+      isScrollControlled: true,
+      builder: (c) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.7,
+        builder: (c, sc) => ListView(controller: sc, children: [
+          const Padding(padding: EdgeInsets.all(18), child: Text('Country', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+          for (final k in _countries)
+            ListTile(
+              leading: _Flag(k),
+              title: Text(countryName(k)),
+              trailing: Text('${byCountry[k]!.length}', style: const TextStyle(color: Ink2.faint)),
+              selected: k == country,
+              onTap: () => Navigator.pop(c, k),
+            ),
+        ]),
+      ),
+    );
+    if (got == null) return;
+    setState(() {
+      country = got;
+      topic = 'All topics';
+    });
+    (await SharedPreferences.getInstance()).setString('live_country', got);
   }
 
   @override
@@ -256,51 +362,97 @@ class _LivePageState extends State<LivePage> {
           return const _Empty('No Live TV list here yet. In Settings → Bring from your TV, scan the code your TV shows.');
         }
         if (Live.i.all.isEmpty && !Live.i.loading && Live.i.error == null) Live.i.load();
-        final found = q.length < 2 ? <Channel>[] : Live.i.all.where((c) => c.name.toLowerCase().contains(q)).take(300).toList();
+        _index();
+        final cs = _countries;
+        if (cs.isNotEmpty && !byCountry.containsKey(country)) country = cs.contains('MX') ? 'MX' : cs.first;
+        final mine = byCountry[country] ?? const <Channel>[];
+        final here = topics.where((t) => t == 'All topics' || mine.any((c) => topicOf(c) == t)).toList();
+        if (!here.contains(topic)) topic = 'All topics';
+        final list = q.length >= 2
+            ? Live.i.all.where((c) => c.name.toLowerCase().contains(q)).take(300).toList()
+            : topic == 'All topics'
+                ? mine
+                : mine.where((c) => topicOf(c) == topic).toList();
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: SafeArea(
+            bottom: false,
             child: RefreshIndicator(
               onRefresh: () => Live.i.load(again: true),
               child: CustomScrollView(slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Live TV', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
-                      Text(Live.i.loading ? 'Reading your channels…' : '${Live.i.all.length} channels', style: const TextStyle(color: Ink2.soft)),
+                      Row(children: [
+                        const Expanded(child: Text('Channels', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+                        Text(Live.i.loading ? 'Reading…' : '${list.length} channels', style: const TextStyle(color: Ink2.soft)),
+                      ]),
                       if (Live.i.error != null) Text(Live.i.error!, style: const TextStyle(color: Colors.orangeAccent)),
                       const SizedBox(height: 10),
                       TextField(
-                        decoration: InputDecoration(hintText: 'Search channels', filled: true, prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(30))),
+                        decoration: InputDecoration(
+                            hintText: 'Search every channel', isDense: true, filled: true, prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(30))),
                         onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
                       ),
                     ]),
                   ),
                 ),
-                if (Live.i.loading && Live.i.all.isEmpty) const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
-                if (q.length >= 2)
-                  SliverList.builder(itemCount: found.length, itemBuilder: (c, k) => ChannelRow(found[k]))
-                else
-                  SliverList.builder(
-                    itemCount: Live.i.groups.length,
-                    itemBuilder: (c, k) {
-                      final g = Live.i.groups[k];
-                      final f = flagUrl(g.code);
-                      return ListTile(
-                        leading: f.isEmpty ? const Icon(Icons.folder_outlined) : ClipRRect(borderRadius: BorderRadius.circular(3), child: Image.network(f, width: 30, height: 20, fit: BoxFit.cover)),
-                        title: Text(g.name),
-                        trailing: Text('${g.channels.length}', style: const TextStyle(color: Ink2.faint)),
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GroupPage(g))),
-                      );
-                    },
+                if (q.length < 2 && cs.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 48,
+                      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6), children: [
+                        // the country first, then what the channels are about
+                        GestureDetector(
+                          onTap: _pickCountry,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(color: const Color(0xFF22252F), borderRadius: BorderRadius.circular(20)),
+                            child: Row(children: [
+                              _Flag(country, size: 18),
+                              const SizedBox(width: 8),
+                              Text(countryName(country), style: const TextStyle(fontWeight: FontWeight.w800)),
+                              const Icon(Icons.chevron_right_rounded, size: 20),
+                            ]),
+                          ),
+                        ),
+                        Container(width: 1, margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), color: Colors.white24),
+                        for (final t in here)
+                          GestureDetector(
+                            onTap: () => setState(() => topic = t),
+                            child: Container(
+                              margin: const EdgeInsets.only(right: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: t == topic ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(20)),
+                              child: Text(t, style: TextStyle(fontWeight: FontWeight.w700, color: t == topic ? Colors.black : Colors.white60)),
+                            ),
+                          ),
+                      ]),
+                    ),
                   ),
+                if (Live.i.loading && Live.i.all.isEmpty) const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
+                SliverList.builder(itemCount: list.length, itemBuilder: (c, k) => ChannelRow(list[k], number: q.length >= 2 ? null : k + 1)),
+                const SliverToBoxAdapter(child: SizedBox(height: 30)),
               ]),
             ),
           ),
         );
       },
     );
+  }
+}
+
+class _Flag extends StatelessWidget {
+  final String code;
+  final double size;
+  const _Flag(this.code, {this.size = 22});
+  @override
+  Widget build(BuildContext context) {
+    final f = flagUrl(code);
+    if (f.isEmpty) return Icon(Icons.public_rounded, size: size, color: Colors.white60);
+    return ClipRRect(borderRadius: BorderRadius.circular(3), child: Image.network(f, width: size * 1.4, height: size, fit: BoxFit.cover));
   }
 }
 
@@ -314,7 +466,7 @@ class _Empty extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Live TV', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+              const Text('Channels', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),
               Text(text, style: const TextStyle(color: Ink2.soft)),
             ]),
@@ -337,7 +489,6 @@ class _GroupPageState extends State<GroupPage> {
         backgroundColor: Ink2.bg,
         appBar: AppBar(
           backgroundColor: Ink2.bg,
-          // the other groups from here, as a list at the top
           title: PopupMenuButton<Group>(
             color: const Color(0xFF22252F),
             initialValue: g,
@@ -349,58 +500,74 @@ class _GroupPageState extends State<GroupPage> {
             ]),
           ),
         ),
-        body: ListView.builder(key: ValueKey(g.name), itemCount: g.channels.length, itemBuilder: (c, k) => ChannelRow(g.channels[k])),
+        body: ListView.builder(key: ValueKey(g.name), itemCount: g.channels.length, itemBuilder: (c, k) => ChannelRow(g.channels[k], number: k + 1)),
       );
 }
 
+/// A channel: its number, logo and name, what's on now, and until when with a line that fills.
 class ChannelRow extends StatelessWidget {
   final Channel c;
-  const ChannelRow(this.c, {super.key});
+  final int? number;
+  const ChannelRow(this.c, {super.key, this.number});
   @override
   Widget build(BuildContext context) {
     final f = flagUrl(countryOf(c.group));
-    return ListTile(
-      leading: SizedBox(
-        width: 56,
-        height: 40,
-        child: Stack(children: [
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(color: Ink2.card, borderRadius: BorderRadius.circular(8)),
-              padding: const EdgeInsets.all(4),
-              child: c.logo.isEmpty ? const Icon(Icons.tv_rounded, color: Ink2.faint) : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Ink2.faint)),
-            ),
-          ),
-          if (f.isNotEmpty) Positioned(right: 0, bottom: 0, child: ClipRRect(borderRadius: BorderRadius.circular(2), child: Image.network(f, width: 18, height: 12, fit: BoxFit.cover))),
-        ]),
-      ),
-      title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: ListenableBuilder(
-        listenable: Epg.i,
-        builder: (context, _) {
-          final s = Epg.i.now(c);
-          if (s == null) {
-            final none = Epg.i.of(c)?.isEmpty == true;
-            return Text(none ? 'No programme information' : c.group, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.faint, fontSize: 12));
-          }
-          final n = DateTime.now().millisecondsSinceEpoch;
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-            const SizedBox(height: 3),
-            Row(children: [
-              Text('${_hm(s.start)} – ${_hm(s.end)}', style: const TextStyle(color: Ink2.faint, fontSize: 11)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(value: ((n - s.start) / (s.end - s.start)).clamp(0.0, 1.0), minHeight: 3, color: Ink2.accent, backgroundColor: Colors.white12),
+    return InkWell(
+      onTap: () => playChannel(context, c),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+        child: Row(children: [
+          if (number != null) SizedBox(width: 34, child: Text('$number', style: const TextStyle(color: Colors.white54, fontSize: 15))),
+          SizedBox(
+            width: 70,
+            height: 44,
+            child: Stack(children: [
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(color: const Color(0xFF181B22), borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.all(5),
+                  child: c.logo.isEmpty ? const Icon(Icons.tv_rounded, color: Ink2.faint) : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Ink2.faint)),
                 ),
               ),
+              if (f.isNotEmpty && number == null) Positioned(right: 0, bottom: 0, child: ClipRRect(borderRadius: BorderRadius.circular(2), child: Image.network(f, width: 18, height: 12, fit: BoxFit.cover))),
             ]),
-          ]);
-        },
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: ListenableBuilder(
+              listenable: Epg.i,
+              builder: (context, _) {
+                final s = Epg.i.now(c);
+                final n = DateTime.now().millisecondsSinceEpoch;
+                return Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(s?.title ?? (AppPrefs.i.guide && Epg.i.of(c)?.isEmpty == true ? 'No programme information' : c.group),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+                    ]),
+                  ),
+                  if (s != null) ...[
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 78,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        Text('until ${_hm(s.end).replaceAll(' ', ' ')}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: LinearProgressIndicator(value: ((n - s.start) / (s.end - s.start)).clamp(0.0, 1.0), minHeight: 3, color: Colors.white, backgroundColor: Colors.white12),
+                        ),
+                      ]),
+                    ),
+                  ],
+                ]);
+              },
+            ),
+          ),
+        ]),
       ),
-      onTap: () => playChannel(context, c),
     );
   }
 }

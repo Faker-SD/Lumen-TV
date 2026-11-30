@@ -11,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'livetv.dart';
 import 'match_info.dart';
 import 'sports_brain.dart';
+import 'sports_list.dart';
+import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -43,10 +45,7 @@ class Sports extends ChangeNotifier {
     loading = true;
     error = null;
     notifyListeners();
-    if (!_hiddenRead) {
-      _hiddenRead = true;
-      hidden = ((await SharedPreferences.getInstance()).getStringList('sports_hidden') ?? []).toSet();
-    }
+    await _readHidden();
     final t = await _day(0);
     if (t.isEmpty && today.isEmpty) error = 'The scores didn\'t come. Check the phone\'s connection and pull to try again.';
     if (t.isNotEmpty || force) today = t;
@@ -61,9 +60,49 @@ class Sports extends ChangeNotifier {
     }
   }
 
+  Future<void> _readHidden() async {
+    if (_hiddenRead) return;
+    _hiddenRead = true;
+    final p = await SharedPreferences.getInstance();
+    hidden = (p.getStringList('sports_hidden') ?? []).toSet();
+    style = p.getString('sports_style') ?? 'cards';
+  }
+
+  /// How Sports shows the games: "cards" (large, by competition) or "list" (scores in rows, day by day).
+  String style = 'cards';
+
+  Future<void> setStyle(String s) async {
+    style = s;
+    await (await SharedPreferences.getInstance()).setString('sports_style', s);
+    notifyListeners();
+  }
+
+  /// Read the setting as the app opens, before Sports is first shown.
+  Future<void> start() => _readHidden();
+
+  final Map<int, List<Game>> _days = {};
+  final Map<int, DateTime> _daysAt = {};
+
+  /// Any day's games, [offset] days from today: yesterday's, a week ahead.
+  Future<List<Game>> dayOf(int offset, {bool force = false}) async {
+    await _readHidden();
+    if (offset == 0) {
+      await load(force: force);
+      return today;
+    }
+    final at = _daysAt[offset];
+    if (!force && at != null && DateTime.now().difference(at).inSeconds < 90) return _days[offset]!;
+    final g = await _day(offset);
+    _days[offset] = g;
+    _daysAt[offset] = DateTime.now();
+    return g;
+  }
+
   Future<void> setHidden(Set<String> h) async {
     final back = hidden.difference(h).isNotEmpty;
     hidden = h;
+    _days.clear();
+    _daysAt.clear();
     await (await SharedPreferences.getInstance()).setStringList('sports_hidden', h.toList());
     today = today.where((g) => !h.contains(g.league)).toList();
     tomorrow = tomorrow.where((g) => !h.contains(g.league)).toList();
@@ -202,11 +241,10 @@ Color _team(String hex, Color fallback) {
 
 const _days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
-String clockOf(int ms) {
-  final d = DateTime.fromMillisecondsSinceEpoch(ms);
-  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  return '$h:${'${d.minute}'.padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
-}
+String clockOf(int ms) => timeOf(ms);
+
+/// "2–1", or "–" with Live scores off (nothing spoils a replay).
+String scoreOf(Game g, {String sep = '–'}) => AppPrefs.i.liveScores ? '${g.homeScore}$sep${g.awayScore}' : '–';
 
 String whenOf(Game g) {
   if (g.live) return 'LIVE · ${g.clock}';
@@ -296,6 +334,7 @@ class _SportsPageState extends State<SportsPage> {
       listenable: Sports.i,
       builder: (context, _) {
         final s = Sports.i;
+        if (s.style == 'list') return const ScoresPage();
         final sports = <String>[];
         for (final l in leagues) {
           if (!sports.contains(l.sport) && s.today.any((g) => g.sport == l.sport)) sports.add(l.sport);
@@ -458,7 +497,7 @@ class _HeroState extends State<_Hero> {
               Expanded(child: _Side(g.homeLogo, g.home)),
               Padding(
                 padding: const EdgeInsets.only(top: 18),
-                child: Text(g.state == 'pre' ? 'vs' : '${g.homeScore}–${g.awayScore}',
+                child: Text(g.state == 'pre' ? 'vs' : scoreOf(g),
                     style: TextStyle(fontSize: g.state == 'pre' ? 26 : 46, fontWeight: FontWeight.w900, color: g.state == 'pre' ? Colors.white70 : Colors.white)),
               ),
               Expanded(child: _Side(g.awayLogo, g.away)),
@@ -588,7 +627,7 @@ class GameCard extends StatelessWidget {
                     Center(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 30),
-                        child: Text('${g.homeScore}–${g.awayScore}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                        child: Text(scoreOf(g), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
                       ),
                     ),
                 ]),
@@ -853,7 +892,7 @@ class _GamePageState extends State<GamePage> {
                   Text(g.league, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   Text(
                       [
-                        if (g.state != 'pre') '${g.homeScore}–${g.awayScore}',
+                        if (g.state != 'pre') scoreOf(g),
                         whenOf(g),
                         if (g.startMs > 0) 'Kick-off ${clockOf(g.startMs)}',
                       ].join(' · '),
@@ -862,7 +901,7 @@ class _GamePageState extends State<GamePage> {
               ),
             ]),
           ),
-          if (info != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Scorers(info!, g)),
+          if (info != null && AppPrefs.i.liveScores) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Scorers(info!, g)),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: Container(

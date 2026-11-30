@@ -1,0 +1,250 @@
+import 'package:flutter/material.dart';
+
+import 'sports.dart';
+import 'sports_brain.dart';
+import 'ui.dart';
+
+/// Sports as rows of scores, day by day, each competition a box of its own (Settings → Sports → List).
+class ScoresPage extends StatefulWidget {
+  const ScoresPage({super.key});
+  @override
+  State<ScoresPage> createState() => _ScoresPageState();
+}
+
+const _fifa = {
+  'esp': 'es', 'ger': 'de', 'ita': 'it', 'fra': 'fr', 'usa': 'us', 'mex': 'mx', 'ned': 'nl', 'por': 'pt', 'tur': 'tr', 'ksa': 'sa', 'arg': 'ar',
+  'bra': 'br', 'uru': 'uy', 'swe': 'se', 'sui': 'ch', 'slv': 'sv', 'rus': 'ru', 'per': 'pe', 'par': 'py', 'nor': 'no', 'kor': 'kr', 'jpn': 'jp',
+  'hon': 'hn', 'gua': 'gt', 'gre': 'gr', 'ecu': 'ec', 'den': 'dk', 'crc': 'cr', 'col': 'co', 'chn': 'cn', 'chi': 'cl', 'bel': 'be', 'aut': 'at',
+  'aus': 'au', 'can': 'ca', 'eng': 'gb-eng', 'sco': 'gb-sct',
+};
+
+const _country = {
+  'es': 'Spain', 'de': 'Germany', 'it': 'Italy', 'fr': 'France', 'us': 'USA', 'mx': 'Mexico', 'nl': 'Netherlands', 'pt': 'Portugal', 'tr': 'Turkey',
+  'sa': 'Saudi Arabia', 'ar': 'Argentina', 'br': 'Brazil', 'uy': 'Uruguay', 'se': 'Sweden', 'ch': 'Switzerland', 'sv': 'El Salvador', 'ru': 'Russia',
+  'pe': 'Peru', 'py': 'Paraguay', 'no': 'Norway', 'kr': 'South Korea', 'jp': 'Japan', 'hn': 'Honduras', 'gt': 'Guatemala', 'gr': 'Greece',
+  'ec': 'Ecuador', 'dk': 'Denmark', 'cr': 'Costa Rica', 'co': 'Colombia', 'cn': 'China', 'cl': 'Chile', 'be': 'Belgium', 'at': 'Austria',
+  'au': 'Australia', 'ca': 'Canada', 'gb-eng': 'England', 'gb-sct': 'Scotland',
+};
+
+/// The flag a competition goes by ("gb-eng" for the Premier League), '' for internationals; US leagues the US'.
+String leagueFlag(String path) {
+  if (!path.startsWith('soccer/')) return const {'Football': 'us', 'Basketball': 'us', 'Baseball': 'us', 'Hockey': 'us'}[_sportOf(path)] ?? '';
+  final slug = path.substring(7);
+  final pre = slug.contains('.') ? slug.substring(0, slug.indexOf('.')) : slug;
+  return _fifa[pre] ?? '';
+}
+
+String _sportOf(String path) {
+  for (final l in leagues) {
+    if (l.path == path) return l.sport;
+  }
+  return '';
+}
+
+class _ScoresPageState extends State<ScoresPage> {
+  int day = 0;
+  bool liveOnly = false;
+  final Set<String> closed = {};
+  Future<List<Game>>? games;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    Sports.i.keepFresh();
+  }
+
+  void _load({bool force = false}) => setState(() => games = Sports.i.dayOf(day, force: force));
+
+  String _dayName(int d) {
+    if (d == 0) return liveOnly ? 'Ongoing' : 'Today';
+    if (d == -1) return 'Yesterday';
+    if (d == 1) return 'Tomorrow';
+    final t = DateTime.now().add(Duration(days: d));
+    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${wd[t.weekday - 1]}, ${mo[t.month - 1]} ${t.day}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        bottom: false,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 12, 4),
+            child: Row(children: [
+              const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+              GestureDetector(
+                onTap: () => setState(() {
+                  liveOnly = !liveOnly;
+                  if (liveOnly) day = 0;
+                  _load();
+                }),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(color: liveOnly ? const Color(0xFF1F3A27) : const Color(0xFF1C1F29), borderRadius: BorderRadius.circular(20)),
+                  child: Row(children: [
+                    Icon(Icons.circle, size: 11, color: liveOnly ? const Color(0xFF4ADE80) : Colors.white38),
+                    const SizedBox(width: 6),
+                    const Text('Live', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  ]),
+                ),
+              ),
+              IconButton(
+                  tooltip: 'Choose sports and leagues',
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChoosePage())),
+                  icon: const Icon(Icons.tune_rounded)),
+            ]),
+          ),
+          SizedBox(
+            height: 50,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              controller: ScrollController(initialScrollOffset: 120),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [
+                for (var d = -2; d <= 6; d++)
+                  GestureDetector(
+                    onTap: () => setState(() {
+                      day = d;
+                      if (d != 0) liveOnly = false;
+                      _load();
+                    }),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Center(
+                        child: Text(_dayName(d),
+                            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: d == day ? Colors.white : Colors.white38)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<List<Game>>(
+              future: games,
+              builder: (context, snap) {
+                if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+                // today's list follows the scoreboard as it's read again
+                return ListenableBuilder(
+                  listenable: Sports.i,
+                  builder: (context, _) {
+                    var all = day == 0 ? Sports.i.today : snap.data!;
+                    if (liveOnly) all = all.where((g) => g.live).toList();
+                    if (all.isEmpty) {
+                      return Center(child: Text(liveOnly ? 'No game on right now.' : 'No games this day.', style: const TextStyle(color: Ink2.soft)));
+                    }
+                    final boxes = <Widget>[];
+                    for (final l in leagues) {
+                      final mine = all.where((g) => g.league == l.name).toList()..sort((a, b) => a.startMs - b.startMs);
+                      if (mine.isEmpty) continue;
+                      boxes.add(_Box(l, mine, closed.contains(l.name), () => setState(() => closed.contains(l.name) ? closed.remove(l.name) : closed.add(l.name))));
+                    }
+                    return RefreshIndicator(
+                      onRefresh: () async => _load(force: true),
+                      child: ListView(padding: const EdgeInsets.fromLTRB(12, 6, 12, 40), children: boxes),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Box extends StatelessWidget {
+  final League l;
+  final List<Game> games;
+  final bool closed;
+  final VoidCallback toggle;
+  const _Box(this.l, this.games, this.closed, this.toggle);
+  @override
+  Widget build(BuildContext context) {
+    final f = leagueFlag(l.path);
+    final where = _country[f];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(color: const Color(0xFF1A1C20), borderRadius: BorderRadius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        InkWell(
+          onTap: toggle,
+          child: Container(
+            color: const Color(0xFF222429),
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+            child: Row(children: [
+              ClipOval(
+                child: f.isEmpty
+                    ? Container(width: 26, height: 26, color: Colors.white12, child: Icon(sportIcons[l.sport] ?? Icons.public_rounded, size: 17))
+                    : Image.network('https://flagcdn.com/w80/$f.png', width: 26, height: 26, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(width: 26, height: 26, color: Colors.white12)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Text(where == null ? l.name : '$where - ${l.name}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+              Icon(closed ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_up_rounded, color: Colors.white60),
+            ]),
+          ),
+        ),
+        if (!closed)
+          for (var k = 0; k < games.length; k++) ...[
+            if (k > 0) const Divider(height: 1, color: Colors.white10),
+            _Line(games[k]),
+          ],
+      ]),
+    );
+  }
+}
+
+/// One game in a row: its state at the left, the two sides around the score.
+class _Line extends StatelessWidget {
+  final Game g;
+  const _Line(this.g);
+  @override
+  Widget build(BuildContext context) {
+    final pill = g.live
+        ? Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(color: const Color(0xFF2F7D4A), borderRadius: BorderRadius.circular(14)),
+            child: Text(g.clock.replaceAll(RegExp(r'\s*-\s*'), ' '), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+          )
+        : g.state == 'post'
+            ? Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(color: const Color(0xFF2E3036), borderRadius: BorderRadius.circular(14)),
+                child: Text(g.clock.toUpperCase().startsWith('FT') || g.clock.toLowerCase().startsWith('final') ? 'FT' : g.clock,
+                    maxLines: 1, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w800, fontSize: 12.5)),
+              )
+            : const SizedBox.shrink();
+    final score = g.state == 'pre' ? clockOf(g.startMs) : scoreOf(g, sep: ' - ');
+    return InkWell(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(g))),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        child: Row(children: [
+          SizedBox(width: 56, child: Align(alignment: Alignment.centerLeft, child: pill)),
+          Expanded(
+              child: Text(g.home, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
+          const SizedBox(width: 8),
+          TeamBadge(g.homeLogo, size: 30),
+          SizedBox(
+            width: 78,
+            child: Text(score,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: g.state == 'pre' ? 14 : 18, fontWeight: FontWeight.w800, color: g.state == 'pre' ? Colors.white70 : Colors.white)),
+          ),
+          TeamBadge(g.awayLogo, size: 30),
+          const SizedBox(width: 8),
+          Expanded(child: Text(g.away, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
+        ]),
+      ),
+    );
+  }
+}

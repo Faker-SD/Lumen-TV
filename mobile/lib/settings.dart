@@ -1,0 +1,201 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'downloads.dart';
+import 'livetv.dart';
+import 'main.dart' show SetupPage;
+import 'prefs.dart';
+import 'sports.dart';
+import 'store.dart';
+import 'ui.dart';
+import 'update.dart';
+
+const _lime = Color(0xFFD4FF3A);
+
+/// Settings, by part of the app: the app in general, Live TV, Sports, Movies and series.
+class SettingsPage extends StatefulWidget {
+  final bool pushed;
+  const SettingsPage({super.key, this.pushed = false});
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool checking = false;
+
+  void _go(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  void _setup() => _go(Scaffold(backgroundColor: Ink2.bg, appBar: AppBar(backgroundColor: Ink2.bg), body: const SetupPage()));
+
+  Future<void> _check() async {
+    setState(() => checking = true);
+    final v = await checkForUpdate();
+    if (!mounted) return;
+    setState(() => checking = false);
+    if (v != null) {
+      offerUpdate(context, v);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This is the newest Lumen Mobile.')));
+    }
+  }
+
+  Future<void> _wipe() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Remove everything from this phone?'),
+        content: const Text('Your Live TV lists and logins, add-ons, Continue watching and every setting go, and can\'t be brought back here. '
+            'Downloaded films stay until you delete them in Downloads. Lumen on your TV keeps all of its own.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remove', style: TextStyle(color: Color(0xFFFF6B6B)))),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    await (await SharedPreferences.getInstance()).clear();
+    await const FlutterSecureStorage().delete(key: 'lists');
+    Store.i.progress.clear();
+    Store.i.lists = [];
+    await Store.i.load();
+    await AppPrefs.i.load();
+    await Live.i.load(again: true);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Everything is gone from this phone.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([AppPrefs.i, Store.i, Sports.i]),
+      builder: (context, _) {
+        final p = AppPrefs.i;
+        final hidden = Sports.i.hidden.length;
+        return Scaffold(
+          backgroundColor: Ink2.bg,
+          appBar: widget.pushed ? AppBar(backgroundColor: Ink2.bg, title: const Text('Settings')) : null,
+          body: SafeArea(
+            child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
+              if (!widget.pushed) const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+              _head('The app'),
+              _Card([
+                _Nav(Icons.cast_connected_rounded, 'Bring from your TV', 'Lists, add-ons and Continue watching, by the TV\'s code', () => _setup()),
+                _Switch('12-hour clock', '9:00 PM instead of 21:00', p.clock12, (v) => p.set('clock12', v)),
+                _Nav(Icons.system_update_rounded, 'Check for updates', 'Lumen Mobile ${version.replaceFirst('mobile-', '')}', checking ? () {} : _check),
+                _Nav(Icons.add_link_rounded, 'Add Lumen to Feather', 'New versions then show in Feather, to install over this one', () => openInFeather()),
+              ]),
+              _head('Live TV'),
+              _Card([
+                _Nav(Icons.playlist_play_rounded, 'Your lists', '${Store.i.lists.length} list${Store.i.lists.length == 1 ? '' : 's'} · ${Live.i.all.length} channels', () => _setup()),
+                _Switch('What\'s on now', 'The guide under each channel, asked only for the ones on screen', p.guide, (v) => p.set('guide', v)),
+                _Switch('Adult categories', 'Shown in Live TV and search', p.adult, (v) async {
+                  await p.set('adult', v);
+                  Live.i.refilter();
+                }),
+              ]),
+              _head('Sports'),
+              _Card([
+                _Switch('Live scores', 'Off hides them everywhere, so nothing spoils a replay', p.liveScores, (v) => p.set('live_scores', v)),
+                _Nav(Icons.tune_rounded, 'Sports and leagues', hidden == 0 ? 'All on' : '$hidden turned off', () => _go(const ChoosePage())),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('How games show', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    const Text('Large cards by competition, or scores in rows, day by day', style: TextStyle(color: Ink2.soft)),
+                    const SizedBox(height: 10),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'cards', label: Text('Cards'), icon: Icon(Icons.view_carousel_rounded)),
+                        ButtonSegment(value: 'list', label: Text('Scores list'), icon: Icon(Icons.view_list_rounded)),
+                      ],
+                      selected: {Sports.i.style},
+                      onSelectionChanged: (v) => Sports.i.setStyle(v.first),
+                    ),
+                  ]),
+                ),
+                _Nav(Icons.restart_alt_rounded, 'Removed channels', 'Bring back every channel you removed from games', () async {
+                  final n = await Finder.i.clearRemoved();
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(n == 0 ? 'Nothing was removed.' : 'Every removed channel is back.')));
+                }),
+              ]),
+              _head('Movies and series'),
+              _Card([
+                _Switch('Movies tab', 'Show or hide it in the bar', p.showMovies, (v) => p.set('show_movies', v)),
+                _Nav(Icons.extension_rounded, 'Add-ons', '${Store.i.addons.length} added', () => _setup()),
+                _Nav(Icons.download_rounded, 'Downloads', 'Films and episodes kept on this phone', () => _go(const DownloadsPage())),
+              ]),
+              const SizedBox(height: 24),
+              _Card([
+                ListTile(
+                  title: const Text('Remove everything from this phone', style: TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w700, fontSize: 17)),
+                  onTap: _wipe,
+                ),
+              ]),
+              const SizedBox(height: 14),
+              Text('Lumen Mobile ${version.replaceFirst('mobile-', '')}', style: const TextStyle(color: Ink2.faint)),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+Widget _head(String s) => Padding(
+      padding: const EdgeInsets.fromLTRB(8, 26, 8, 10),
+      child: Text(s.toUpperCase(), style: const TextStyle(color: Colors.white54, letterSpacing: 1.8, fontWeight: FontWeight.w800, fontSize: 13)),
+    );
+
+class _Card extends StatelessWidget {
+  final List<Widget> rows;
+  const _Card(this.rows);
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(color: const Color(0xFF151821), borderRadius: BorderRadius.circular(22)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          for (var k = 0; k < rows.length; k++) ...[
+            if (k > 0) const Divider(height: 1, color: Colors.white10),
+            rows[k],
+          ],
+        ]),
+      );
+}
+
+class _Switch extends StatelessWidget {
+  final String title, sub;
+  final bool on;
+  final ValueChanged<bool> change;
+  const _Switch(this.title, this.sub, this.on, this.change);
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+        title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        subtitle: Text(sub, style: const TextStyle(color: Ink2.soft)),
+        value: on,
+        activeTrackColor: _lime,
+        onChanged: change,
+      );
+}
+
+class _Nav extends StatelessWidget {
+  final IconData icon;
+  final String title, sub;
+  final VoidCallback tap;
+  const _Nav(this.icon, this.title, this.sub, this.tap);
+  @override
+  Widget build(BuildContext context) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(color: const Color(0xFF26301A), borderRadius: BorderRadius.circular(12)),
+          child: Icon(icon, color: _lime, size: 22),
+        ),
+        title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        subtitle: Text(sub, style: const TextStyle(color: Ink2.soft)),
+        trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+        onTap: tap,
+      );
+}

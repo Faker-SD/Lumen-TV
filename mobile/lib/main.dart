@@ -10,12 +10,16 @@ import 'sports.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'update.dart';
+import 'prefs.dart';
+import 'settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   await Store.i.load();
   await Downloads.i.start();
+  await Sports.i.start();
+  await AppPrefs.i.load();
   runApp(const LumenApp());
 }
 
@@ -67,8 +71,7 @@ class _ShellState extends State<Shell> {
     [Icons.settings_outlined, 'Settings'],
   ];
 
-  void _settings() => Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => Scaffold(backgroundColor: Ink2.bg, appBar: AppBar(backgroundColor: Ink2.bg), body: const SettingsPage())));
+  void _settings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage(pushed: true)));
 
   Widget _page(int i) {
     switch (i) {
@@ -91,45 +94,51 @@ class _ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.of(context).size.width > 700;
-    final shown = wide ? tabs.length : tabs.length - 1;
-    if (at >= shown) at = 0;
-    final body = IndexedStack(index: at, children: [for (var i = 0; i < shown; i++) _page(i)]);
-    if (wide) {
-      return Scaffold(
-        body: Row(children: [
-          NavigationRail(
+    return ListenableBuilder(
+      listenable: AppPrefs.i,
+      builder: (context, _) {
+        final wide = MediaQuery.of(context).size.width > 700;
+        // the tabs shown: Movies only when it's on (Settings), Settings in the bar on the iPad only
+        final ids = [0, 1, 2, if (AppPrefs.i.showMovies) 3, 4, 5, if (wide) 6];
+        if (at >= ids.length) at = 0;
+        final body = IndexedStack(index: at, children: [for (final i in ids) _page(i)]);
+        if (wide) {
+          return Scaffold(
+            body: Row(children: [
+              NavigationRail(
+                backgroundColor: Colors.black,
+                selectedIndex: at,
+                labelType: NavigationRailLabelType.all,
+                onDestinationSelected: (i) => setState(() => at = i),
+                destinations: [for (final i in ids) NavigationRailDestination(icon: Icon(tabs[i][0] as IconData), label: Text(tabs[i][1] as String))],
+              ),
+              Expanded(child: body),
+            ]),
+          );
+        }
+        return Scaffold(
+          body: body,
+          bottomNavigationBar: NavigationBar(
             backgroundColor: Colors.black,
             selectedIndex: at,
-            labelType: NavigationRailLabelType.all,
+            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
             onDestinationSelected: (i) => setState(() => at = i),
-            destinations: [for (final t in tabs) NavigationRailDestination(icon: Icon(t[0] as IconData), label: Text(t[1] as String))],
+            destinations: [for (final i in ids) NavigationDestination(icon: Icon(tabs[i][0] as IconData), label: tabs[i][1] as String)],
           ),
-          Expanded(child: body),
-        ]),
-      );
-    }
-    return Scaffold(
-      body: body,
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: Colors.black,
-        selectedIndex: at,
-        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-        onDestinationSelected: (i) => setState(() => at = i),
-        destinations: [for (final t in tabs.take(shown)) NavigationDestination(icon: Icon(t[0] as IconData), label: t[1] as String)],
-      ),
+        );
+      },
     );
   }
 }
 
 /// The add-ons: Cinemeta's catalogs at first; a sources add-on added by its address.
-class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+class SetupPage extends StatefulWidget {
+  const SetupPage({super.key});
   @override
-  State<SettingsPage> createState() => _SettingsPageState();
+  State<SetupPage> createState() => _SetupPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+class _SetupPageState extends State<SetupPage> {
   final field = TextEditingController(), tv = TextEditingController();
   bool busy = false, bringing = false, checking = false;
 
@@ -180,7 +189,7 @@ class _SettingsPageState extends State<SettingsPage> {
         backgroundColor: Ink2.bg,
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(20), children: [
-            const Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+            const Text('Lists, add-ons and updates', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
             const SizedBox(height: 18),
             const Text('Bring from your TV', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
