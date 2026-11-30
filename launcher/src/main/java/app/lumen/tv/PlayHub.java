@@ -350,6 +350,11 @@ final class PlayHub extends android.content.ContextWrapper {
                 JSONObject o = new JSONObject().put("id", id).put("type", i.getStringExtra(FILM_TYPE))
                         .put("name", i.getStringExtra(FILM_NAME)).put("poster", i.getStringExtra(FILM_POSTER));
                 details(new Stremio.Preview(o, i.getStringExtra(FILM_TYPE)));
+                final Progress.Entry go = playOnPage;
+                playOnPage = null;
+                if (go != null && id.equals(go.metaId)) main.postDelayed(() -> {
+                    if (!isDestroyed()) watch(go);
+                }, 250);
             } catch (org.json.JSONException ignored) {
             }
         }
@@ -1484,7 +1489,9 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (Prefs.of(this).getString(CW_KEY, "poster").equals("wide") && e.metaId.startsWith("tt"))
                     o.put("poster", "https://images.metahub.space/background/medium/" + e.metaId + "/img").put("posterShape", "landscape");
                 Stremio.Preview p = new Stremio.Preview(o, e.type);
-                View card = poster(p, () -> watch(e), true);
+                // its page first, then it plays: Back from the player lands on the title's page, with
+                // its cast, not on Movies' top (owner, 2026-11-29)
+                View card = poster(p, () -> watchOverPage(p, e), true);
                 // how far along, under the cover
                 View bar = new View(this);
                 GradientDrawable track = new GradientDrawable();
@@ -1693,7 +1700,7 @@ final class PlayHub extends android.content.ContextWrapper {
         card.setOnFocusChangeListener((v, has) -> {
             // resting on a title in Movies' rows: its card opens over it, as Vesper's (owner, 2026-11-29)
             main.removeCallbacks(peekCard);
-            if (has && !named && section == DISCOVER) {
+            if (has && section == DISCOVER && stack.isEmpty() && !filmOnly) {
                 peekFor = v;
                 peekWhat = p;
                 main.postDelayed(peekCard, 1_100);
@@ -1718,8 +1725,19 @@ final class PlayHub extends android.content.ContextWrapper {
     private Stremio.Preview peekWhat;
     private final Runnable peekCard = this::showPeekCard;
 
+    private android.webkit.WebView peekTrailer;
+
     private void hidePeekCard() {
         main.removeCallbacks(peekCard);
+        android.webkit.WebView wv = peekTrailer;
+        peekTrailer = null;
+        if (wv != null) {
+            try {
+                wv.loadUrl("about:blank");
+                wv.destroy();
+            } catch (RuntimeException ignored) {
+            }
+        }
         View v = peekView;
         peekView = null;
         if (v != null && v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
@@ -1815,6 +1833,67 @@ final class PlayHub extends android.content.ContextWrapper {
         ((FrameLayout) top).addView(card, cl);
         card.animate().alpha(1f).setDuration(160).start();
         peekView = card;
+        // its trailer over the picture, muted, as Vesper's: the catalog's id, else its page's
+        String yt = trailerOf(o);
+        if (yt != null) playPeekTrailer(pic, card, yt);
+        else {
+            final String type = p.type, id = p.id;
+            final Context app = getApplicationContext();
+            net.execute(() -> {
+                String got = null;
+                try {
+                    Stremio.Meta m = Stremio.meta(Stremio.installed(app), type, id);
+                    if (m != null) got = trailerOf(m.raw);
+                } catch (RuntimeException ignored) {
+                }
+                final String tid = got;
+                if (tid != null) main.post(() -> {
+                    if (peekView == card) playPeekTrailer(pic, card, tid);
+                });
+            });
+        }
+    }
+
+    private static String trailerOf(JSONObject raw) {
+        org.json.JSONArray a = raw.optJSONArray("trailerStreams");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject t = a.optJSONObject(i);
+            if (t != null && !t.optString("ytId").isEmpty()) return t.optString("ytId");
+        }
+        org.json.JSONArray b = raw.optJSONArray("trailers");
+        for (int i = 0; b != null && i < b.length(); i++) {
+            JSONObject t = b.optJSONObject(i);
+            if (t != null && !t.optString("source").isEmpty()) return t.optString("source");
+        }
+        return null;
+    }
+
+    /** YouTube's own player in the card, muted, without its controls; it never takes the focus. */
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private void playPeekTrailer(FrameLayout pic, View card, String yt) {
+        if (!yt.matches("[A-Za-z0-9_-]{6,20}")) return;
+        try {
+            android.webkit.WebView wv = new android.webkit.WebView(this);
+            wv.setFocusable(false);
+            wv.setFocusableInTouchMode(false);
+            wv.setBackgroundColor(0xFF000000);
+            wv.getSettings().setJavaScriptEnabled(true);
+            wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
+            String html = "<html><body style='margin:0;background:#000;overflow:hidden'>"
+                    + "<iframe style='position:absolute;top:0;left:0;width:100%;height:100%;border:0' "
+                    + "src='https://www.youtube.com/embed/" + yt + "?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&loop=1&playlist=" + yt + "' "
+                    + "allow='autoplay; encrypted-media'></iframe></body></html>";
+            wv.setAlpha(0f);
+            pic.addView(wv, 1, new FrameLayout.LayoutParams(-1, -1));
+            wv.loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "utf-8", null);
+            // shown once it's had a moment to start, over the picture
+            wv.postDelayed(() -> {
+                if (peekView == card) wv.animate().alpha(1f).setDuration(300).start();
+            }, 1_800);
+            peekTrailer = wv;
+        } catch (RuntimeException | LinkageError e) {
+            Trouble.caught("trailer in card", e);
+        }
     }
 
     // ---- Search ------------------------------------------------------------------------------
@@ -2028,6 +2107,22 @@ final class PlayHub extends android.content.ContextWrapper {
             return;
         }
         details(p);
+    }
+
+    /** The title to play once its page (opened from Continue watching) is up. */
+    private static volatile Progress.Entry playOnPage;
+
+    void watchOverPage(Stremio.Preview p, Progress.Entry e) {
+        hidePeekCard();
+        if (embedded) {
+            playOnPage = e;
+            details(p);
+            return;
+        }
+        details(p);
+        main.postDelayed(() -> {
+            if (!isDestroyed()) watch(e);
+        }, 250);
     }
 
     void details(Stremio.Preview p) {

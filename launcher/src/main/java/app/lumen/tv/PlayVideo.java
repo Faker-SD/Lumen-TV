@@ -1237,16 +1237,27 @@ public class PlayVideo extends Activity {
         });
         playIcon = (ImageView) buttons.getChildAt(0);
         paintPlay();
+        // in Vesper's order (owner, 2026-11-29): subtitles, audio, sources, picture, speed, download, info
         if (nextUp != null) button(R.drawable.mi_skip_next, this::playNext);
+        button(R.drawable.mi_closed_caption, panels::subtitles);
+        button(R.drawable.mi_audiotrack, panels::audio);
+        if (queue.size() > 1) button(R.drawable.mi_cloud_queue, panels::sources);
         button(R.drawable.mi_aspect_ratio, () -> {
             aspect = (aspect + 1) % 3;
             fitPicture();
             Toast.makeText(this, getString(aspect == 0 ? R.string.pc_fit : aspect == 1 ? R.string.pc_fill : R.string.pc_stretch), Toast.LENGTH_SHORT).show();
         });
         button(R.drawable.mi_speed, panels::speed);
-        button(R.drawable.mi_closed_caption, panels::subtitles);
-        button(R.drawable.mi_volume_up, panels::audio);
-        if (queue.size() > 1) button(R.drawable.mi_cloud_queue, panels::sources);
+        // this very source kept on the TV, from where it plays now
+        if (watching != null && !item().url.startsWith("file:")) button(R.drawable.mi_download, () -> {
+            try {
+                Downloads.start(this, watching, item());
+                Toast.makeText(this, getString(R.string.dl_started, Downloads.size(Downloads.free(this))), Toast.LENGTH_LONG).show();
+            } catch (RuntimeException e) {
+                Trouble.caught("download", e);
+                Toast.makeText(this, R.string.dl_refused, Toast.LENGTH_SHORT).show();
+            }
+        });
         if (series != null && !series.isEmpty()) button(R.drawable.mi_filter_none, panels::episodes);
         button(R.drawable.mi_info_outline, panels::info);
     }
