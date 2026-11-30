@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+
+import 'sync.dart';
+import 'ui.dart';
+
+const _lime = Color(0xFFD4FF3A);
+
+/// Lumen account: make one or sign in, the sync code for the lists, and Sync now.
+class AccountPage extends StatefulWidget {
+  const AccountPage({super.key});
+  @override
+  State<AccountPage> createState() => _AccountPageState();
+}
+
+class _AccountPageState extends State<AccountPage> {
+  final mail = TextEditingController(), pass = TextEditingController(), code = TextEditingController();
+  bool working = false, hide = true;
+
+  @override
+  void initState() {
+    super.initState();
+    mail.text = Account.i.email;
+    Account.i.code().then((c) {
+      if (mounted) setState(() => code.text = c);
+    });
+  }
+
+  void _say(String t, {bool ok = false}) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        backgroundColor: ok ? const Color(0xFF2E9B4E) : null,
+        content: Text(t, style: ok ? const TextStyle(color: Colors.white) : null),
+      ));
+
+  Future<void> _go(bool make) async {
+    if (mail.text.trim().isEmpty || pass.text.isEmpty) return _say('Type your email and a password.');
+    setState(() => working = true);
+    final err = make ? await Account.i.signUp(mail.text, pass.text) : await Account.i.signIn(mail.text, pass.text);
+    if (!mounted) return;
+    setState(() => working = false);
+    if (err != null) return _say(err);
+    pass.clear();
+    _say('Signed in. Syncing…', ok: true);
+    _sync();
+  }
+
+  Future<void> _sync() async {
+    if (code.text.trim().isNotEmpty) {
+      if (code.text.trim().length < 6) return _say('The sync code needs at least 6 characters.');
+      await Account.i.setCode(code.text);
+    }
+    final err = await Account.i.sync();
+    if (!mounted) return;
+    _say(err ?? 'Success: everything is the same here and on the server.', ok: err == null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Account.i,
+      builder: (context, _) {
+        final a = Account.i;
+        return Scaffold(
+          backgroundColor: Ink2.bg,
+          appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Lumen account')),
+          body: ListView(padding: const EdgeInsets.all(20), children: [
+            const Text('One account for your phone, iPad and TV: lists, Continue watching, My list, your keys and Sports stay the same on each.',
+                style: TextStyle(color: Ink2.soft)),
+            const SizedBox(height: 20),
+            if (!a.signedIn) ...[
+              TextField(controller: mail, keyboardType: TextInputType.emailAddress, autocorrect: false, decoration: const InputDecoration(labelText: 'Email')),
+              const SizedBox(height: 10),
+              TextField(
+                controller: pass,
+                obscureText: hide,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                    labelText: 'Password',
+                    suffixIcon: IconButton(icon: Icon(hide ? Icons.visibility_rounded : Icons.visibility_off_rounded), onPressed: () => setState(() => hide = !hide))),
+              ),
+              const SizedBox(height: 18),
+              if (working)
+                const Center(child: CircularProgressIndicator())
+              else
+                Row(children: [
+                  Expanded(child: FilledButton(onPressed: () => _go(false), child: const Text('Sign in'))),
+                  const SizedBox(width: 12),
+                  Expanded(child: OutlinedButton(onPressed: () => _go(true), child: const Text('Create account'))),
+                ]),
+            ] else ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: const Color(0xFF151821), borderRadius: BorderRadius.circular(18)),
+                child: Row(children: [
+                  const Icon(Icons.verified_user_rounded, color: _lime),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(a.email, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      Text(a.lastSync == null ? 'Not synced yet on this device' : 'Synced ${TimeOfDay.fromDateTime(a.lastSync!).format(context)}',
+                          style: const TextStyle(color: Ink2.soft)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ],
+            const SizedBox(height: 26),
+            const Text('Sync code', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            const Text('Your Live TV lists hold your provider\'s login, so they go locked with this code. The server can\'t read them. '
+                'Type the same code on each device. If you forget it, the lists come again from your TV\'s QR.', style: TextStyle(color: Ink2.soft)),
+            const SizedBox(height: 10),
+            TextField(controller: code, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'At least 6 characters')),
+            const SizedBox(height: 20),
+            if (a.signedIn) ...[
+              a.busy
+                  ? const Center(child: CircularProgressIndicator())
+                  : FilledButton.icon(onPressed: _sync, icon: const Icon(Icons.sync_rounded), label: const Text('Sync now')),
+              const SizedBox(height: 10),
+              TextButton(onPressed: () => Account.i.signOut(), child: const Text('Sign out')),
+            ],
+          ]),
+        );
+      },
+    );
+  }
+}

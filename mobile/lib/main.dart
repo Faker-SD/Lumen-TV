@@ -14,6 +14,7 @@ import 'ui.dart';
 import 'update.dart';
 import 'prefs.dart';
 import 'settings.dart';
+import 'sync.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +23,7 @@ Future<void> main() async {
   await Downloads.i.start();
   await Sports.i.start();
   await AppPrefs.i.load();
+  await Account.i.load();
   runApp(const LumenApp());
 }
 
@@ -50,12 +52,26 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int at = 0;
+
+  // synced as the app opens, comes back, and goes to the background
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState st) {
+    if (st == AppLifecycleState.resumed || st == AppLifecycleState.paused) Account.i.sync();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    Account.i.sync();
     // a newer Lumen Mobile on GitHub: said once as the app opens
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final v = await checkForUpdate();

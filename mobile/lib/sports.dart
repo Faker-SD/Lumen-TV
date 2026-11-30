@@ -131,6 +131,16 @@ class Sports extends ChangeNotifier {
   /// Read the setting as the app opens, before Sports is first shown.
   Future<void> start() => _readHidden();
 
+  /// Read again after a sync brought another device's choices.
+  Future<void> reread() async {
+    _hiddenRead = false;
+    teams.clear();
+    _days.clear();
+    _daysAt.clear();
+    await _readHidden();
+    notifyListeners();
+  }
+
   final Map<int, List<Game>> _days = {};
   final Map<int, DateTime> _daysAt = {};
 

@@ -19,6 +19,7 @@ dependencies:
   background_downloader: any
   flutter_secure_storage: any
   mobile_scanner: any
+  cryptography: ^2.7.0
 
 dev_dependencies:
   flutter_test:

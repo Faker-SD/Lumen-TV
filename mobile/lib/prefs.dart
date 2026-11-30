@@ -45,6 +45,9 @@ class AppPrefs extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Everything shown again (a sync brought new values).
+  void touch() => notifyListeners();
+
   Future<void> set(String key, bool v) async {
     switch (key) {
       case 'live_scores':

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account_page.dart';
 import 'downloads.dart';
 import 'livetv.dart';
 import 'main.dart' show SetupPage;
@@ -9,6 +10,7 @@ import 'prefs.dart';
 import 'ratings.dart';
 import 'sports.dart';
 import 'store.dart';
+import 'sync.dart';
 import 'ui.dart';
 import 'update.dart';
 
@@ -116,7 +118,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([AppPrefs.i, Store.i, Sports.i]),
+      listenable: Listenable.merge([AppPrefs.i, Store.i, Sports.i, Account.i]),
       builder: (context, _) {
         final p = AppPrefs.i;
         final hidden = Sports.i.hidden.length;
@@ -128,6 +130,8 @@ class _SettingsPageState extends State<SettingsPage> {
               if (!widget.pushed) const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
               _head('The app'),
               _Card([
+                _Nav(Icons.cloud_sync_rounded, 'Lumen account', Account.i.signedIn ? Account.i.email : 'Sign in to have the same everything on the phone and the TV',
+                    () => _go(const AccountPage())),
                 _Nav(Icons.cast_connected_rounded, 'Bring from your TV', 'Lists, add-ons and Continue watching, by the TV\'s code', () => _setup()),
                 _Switch('12-hour clock', '9:00 PM instead of 21:00', p.clock12, (v) => p.set('clock12', v)),
                 _Nav(Icons.system_update_rounded, 'Check for updates', 'Lumen Mobile ${version.replaceFirst('mobile-', '')}', checking ? () {} : _check),
