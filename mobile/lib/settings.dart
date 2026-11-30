@@ -190,11 +190,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Nav(Icons.star_half_rounded, 'Ratings · MDBList', p.mdblistKey.isEmpty ? 'Your own MDBList key, for TMDB, Rotten Tomatoes, Metacritic…' : 'Key: ${p.mdblistKey}', _omdbKey),
                 _Nav(Icons.extension_rounded, 'Add-ons and updates', '${Store.i.addons.length} add-ons', () => _setup()),
               ]),
-                    ),
-                  );
-                  if (got != null) p.setDebrid(got);
-                }),
-              ]),
               _head('Downloads'),
               _Card([
                 _Nav(Icons.download_rounded, 'Downloads', 'Films and episodes kept on this phone', () => _go(const DownloadsPage())),
@@ -208,6 +203,11 @@ class _SettingsPageState extends State<SettingsPage> {
                         for (final e in debridNames.entries)
                           ListTile(title: Text(e.key == 'any' ? 'Any debrid service' : e.value), trailing: p.debrid == e.key ? const Icon(Icons.check_rounded, color: _lime) : null, onTap: () => Navigator.pop(c, e.key)),
                       ]),
+                    ),
+                  );
+                  if (got != null) p.setDebrid(got);
+                }),
+              ]),
               _head('The app'),
               _Card([
                 _Nav(Icons.qr_code_scanner_rounded, 'Sign in your TV', 'Scan the code on the TV: Settings → Lumen account', () => _go(const ScanTvPage())),
