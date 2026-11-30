@@ -12,8 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'addons.dart';
 import 'lists_page.dart';
 import 'live_edit.dart';
+import 'live_player.dart';
 import 'live_more.dart';
-import 'player.dart';
 import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
@@ -467,6 +467,13 @@ class Epg extends ChangeNotifier {
     return _got[k];
   }
 
+  /// A channel's programmes for the Guide: the guides' when they have it, else the list's own.
+  List<Show> shows(Channel c) {
+    final g = Guides.i.shows(c);
+    if (g.isNotEmpty) return g;
+    return of(c) ?? const <Show>[];
+  }
+
   Show? now(Channel c) {
     final fromGuide = Guides.i.now(c);
     if (fromGuide != null) return fromGuide;
@@ -508,30 +515,9 @@ class Epg extends ChangeNotifier {
   }
 }
 
-const _agent = {
-  'proxyHeaders': {
-    'request': {'User-Agent': liveAgent}
-  }
-};
-
-/// Plays [c]; with its [copies] (FHD, HD, SD…), Resolution in the player changes between them.
+/// Plays [c] in Live TV's player; with its [copies] (FHD, HD, SD…), the resolution changes between them.
 void playChannel(BuildContext context, Channel c, [List<Channel>? copies]) {
-  final all = copies == null || copies.length < 2 ? [c] : [c, ...copies.where((x) => x != c)];
-  final t = Preview({'id': 'live:${c.list}:${c.streamId}${c.url}', 'type': 'tv', 'name': all.length > 1 ? c.base : c.name, 'poster': c.logo});
-  Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => PlayerPage(
-            title: t,
-            videoId: t.id,
-            live: true,
-            what: c.group,
-            variants: all.length,
-            // each copy; then the server's other ending (HLS) of each, if the first won't play
-            sources: [
-              for (final x in all) Source(x.group, {'name': x.qual.isEmpty ? (all.length > 1 ? 'Standard' : 'Live') : x.qual, 'url': Live.i.urlOf(x), 'behaviorHints': _agent}),
-              for (final x in all)
-                if (x.url.isEmpty) Source(x.group, {'name': '${x.qual.isEmpty ? 'Standard' : x.qual} (HLS)', 'url': Live.i.urlOf(x, hls: true), 'behaviorHints': _agent}),
-            ],
-          )));
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => LivePlayerPage(c, copies: copies)));
 }
 
 class LivePage extends StatefulWidget {

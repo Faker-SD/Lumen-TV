@@ -292,6 +292,12 @@ class Guides extends ChangeNotifier {
     read();
   }
 
+  /// Everything the guides have for a channel (the hours kept: three back, twelve ahead).
+  List<Show> shows(Channel c) {
+    final id = c.epgId.toLowerCase();
+    return id.isEmpty ? const <Show>[] : _by[id] ?? const <Show>[];
+  }
+
   /// What's on now on a channel, by its guide id; null when the guides don't have it.
   Show? now(Channel c) {
     if (_at == null || DateTime.now().difference(_at!).inHours >= 6) read();

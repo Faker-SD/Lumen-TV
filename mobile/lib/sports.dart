@@ -1495,21 +1495,18 @@ class _FullScreenState extends State<_FullScreen> {
   Future<T?> _sheet<T>(String title, List<Widget> Function(BuildContext c) rows) {
     hide?.cancel();
     final upright = MediaQuery.orientationOf(context) == Orientation.portrait;
-    // small, the picture still seen: three or so rows, the rest by scrolling
+    // a fixed size, the picture still seen: three or so rows; scrolling moves the rows, not the sheet
     return showModalBottomSheet<T>(
       context: context,
       backgroundColor: const Color(0xF0151821),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (c) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: upright ? 0.32 : 0.55,
-        minChildSize: 0.2,
-        maxChildSize: 0.9,
-        builder: (c, sc) => ListView(controller: sc, children: [
+      builder: (c) => SizedBox(
+        height: MediaQuery.sizeOf(c).height * (upright ? 0.3 : 0.5),
+        child: Column(children: [
           Center(child: Container(margin: const EdgeInsets.only(top: 8), width: 36, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
           ListTile(dense: true, title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
-          ...rows(c),
+          Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 16), children: rows(c))),
         ]),
       ),
     );
