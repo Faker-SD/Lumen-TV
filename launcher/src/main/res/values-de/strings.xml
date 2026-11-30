@@ -1944,4 +1944,17 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_removed">Aus „Weiterschauen“ entfernt</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="dl_title">Downloads</string>
+    <string name="dl_button">Herunterladen</string>
+    <string name="dl_finding">Quelle zum Herunterladen wird gesucht…</string>
+    <string name="dl_no_source">Keine Quelle zum Herunterladen</string>
+    <string name="dl_started">Wird heruntergeladen. Freier Platz: %1$s</string>
+    <string name="dl_refused">Der Fernseher hat den Download nicht gestartet</string>
+    <string name="dl_failed">Download fehlgeschlagen</string>
+    <string name="dl_coming">Wird geladen · %1$d%%</string>
+    <string name="dl_ready">Auf dem Fernseher · %1$s</string>
+    <string name="dl_delete">Vom Fernseher löschen</string>
+    <string name="dl_on_tv">Heruntergeladen</string>
 </resources>

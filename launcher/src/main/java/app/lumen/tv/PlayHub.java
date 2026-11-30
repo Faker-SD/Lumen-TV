@@ -692,9 +692,35 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Watch, remembered in Continue watching as {@code e} (and opened at its place, when it has one). */
     void watch(final Progress.Entry w) {
+        // downloaded: from the TV itself, no sources asked
+        Downloads.D got = Downloads.of(this, w.metaId, w.videoId);
+        if (got != null && Downloads.state(this, got).done() && new java.io.File(got.file).isFile()) {
+            playDownload(got);
+            return;
+        }
+        watch(w, false);
+    }
+
+    /** {@code w} downloaded to the TV: its sources found as Watch finds them, the first one kept. */
+    void download(final Progress.Entry w) {
+        watch(w, true);
+    }
+
+    private void playDownload(Downloads.D d) {
+        Progress.Entry e = Progress.of(this, d.metaId);
+        if (e == null || !d.videoId.equals(e.videoId)) e = d.entry();
+        PlayVideo.Item it = new PlayVideo.Item(d.name + (d.what.isEmpty() ? "" : "  ·  " + d.what), android.net.Uri.fromFile(new java.io.File(d.file)).toString(),
+                "", getString(R.string.dl_on_tv), false, new java.util.HashMap<>());
+        List<PlayVideo.Item> one = new ArrayList<>();
+        one.add(it);
+        PlayVideo.startSources(act, one, REQ_SOURCES, e);
+    }
+
+    private void watch(final Progress.Entry w, final boolean save) {
         final String type = w.type, id = w.videoId, title = w.what.isEmpty() ? w.name : w.name + "  ·  " + w.what, poster = w.poster;
         // the film's picture full screen with Loading while its sources are asked (owner, 2026-11-29)
-        showLoading(PlayVideo.coverFor(w));
+        if (!save) showLoading(PlayVideo.coverFor(w));
+        else toast(getString(R.string.dl_finding));
         final Context app = getApplicationContext();
         net.execute(() -> {
             List<Stremio.Addon> give = new ArrayList<>();
@@ -736,6 +762,22 @@ final class PlayHub extends android.content.ContextWrapper {
             }
             main.post(() -> {
                 if (isDestroyed()) return;
+                if (save) {
+                    if (links.isEmpty()) {
+                        toast(getString(R.string.dl_no_source));
+                        return;
+                    }
+                    try {
+                        Downloads.start(app, w, links.get(0));
+                        long free = Downloads.free(app);
+                        toast(getString(R.string.dl_started, Downloads.size(free)));
+                        refreshDownloads();
+                    } catch (RuntimeException e) {
+                        Trouble.caught("download", e);
+                        toast(getString(R.string.dl_refused));
+                    }
+                    return;
+                }
                 pending = new String[]{type, id, title, poster};
                 pendingEntry = w;
                 // gone once the player is up over it (or the sources page in its place)
@@ -853,6 +895,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 col.addView(heroBox, lp(-1, Ui.dp(heroH()), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 14));
                 heroBox.setVisibility(View.GONE);
                 if (!going.isEmpty()) continueRow(col, going);
+                downloadsRow(col);
                 // where the spotlight's picture ends: at the first catalog row (Popular movies)
                 topEnd = going.isEmpty() ? heroBox : col.getChildAt(col.getChildCount() - 1);
                 // the first catalog add-on (Cinemeta) as Vesper's rows: popular films, popular series, then the rest of it
@@ -1900,6 +1943,100 @@ final class PlayHub extends android.content.ContextWrapper {
             View first = firstFocusable(content);
             if (first != null) first.requestFocus();
         });
+    }
+
+    // ---- Downloads: the films kept on the TV, a row under Continue watching ----------------------
+
+    private LinearLayout dlStrip;
+    private View dlTitle, dlScroll;
+    private final Runnable dlTick = new Runnable() {
+        @Override
+        public void run() {
+            if (dlStrip == null || !dlStrip.isAttachedToWindow()) return;
+            boolean coming = paintDownloads();
+            if (coming) main.postDelayed(this, 2_000);
+        }
+    };
+
+    private void downloadsRow(LinearLayout col) {
+        TextView t = rowTitleView();
+        t.setText(R.string.dl_title);
+        col.addView(t, lp(-1, -2, 4, 0, 0, 8));
+        HorizontalScrollView hs = new Smooth.Horizontal(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        LinearLayout strip = new LinearLayout(this);
+        strip.setClipChildren(false);
+        strip.setPadding(Ui.dp(4), Ui.dp(8), Ui.dp(40), Ui.dp(8));
+        hs.addView(strip);
+        col.addView(hs, lp(-1, -2, 0, 0, 0, 22));
+        dlStrip = strip;
+        dlTitle = t;
+        dlScroll = hs;
+        fillDownloads();
+    }
+
+    void refreshDownloads() {
+        if (dlStrip != null && dlStrip.isAttachedToWindow()) fillDownloads();
+    }
+
+    private void fillDownloads() {
+        final LinearLayout strip = dlStrip;
+        strip.removeAllViews();
+        List<Downloads.D> all = Downloads.all(this);
+        for (final Downloads.D d : all) {
+            try {
+                JSONObject o = new JSONObject().put("id", d.metaId).put("type", d.type).put("name", d.name).put("poster", d.poster).put("releaseInfo", "");
+                Stremio.Preview p = new Stremio.Preview(o, d.type);
+                final View card = poster(p, () -> {
+                    Downloads.State st = Downloads.state(this, d);
+                    if (st.done()) playDownload(d);
+                    else toast(st.failed() ? getString(R.string.dl_failed) : getString(R.string.dl_coming, st.percent()));
+                }, true);
+                card.setTag(d);
+                card.setOnLongClickListener(v -> {
+                    new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(d.name)
+                            .setItems(new String[]{getString(R.string.dl_delete)}, (x, w) -> {
+                                Downloads.remove(this, d);
+                                fillDownloads();
+                                View first = strip.getChildCount() > 0 ? strip.getChildAt(0) : firstFocusable(content);
+                                if (first != null) first.requestFocus();
+                            })
+                            .setNegativeButton(R.string.play_cancel, null)
+                            .show();
+                    return true;
+                });
+                strip.addView(card);
+            } catch (org.json.JSONException ignored) {
+            }
+        }
+        boolean any = strip.getChildCount() > 0;
+        dlTitle.setVisibility(any ? View.VISIBLE : View.GONE);
+        dlScroll.setVisibility(any ? View.VISIBLE : View.GONE);
+        main.removeCallbacks(dlTick);
+        if (any && paintDownloads()) main.postDelayed(dlTick, 2_000);
+    }
+
+    /** Each card's line under it: how far it's come, or that it's here. True while one is still coming. */
+    private boolean paintDownloads() {
+        boolean coming = false;
+        for (int i = 0; i < dlStrip.getChildCount(); i++) {
+            View v = dlStrip.getChildAt(i);
+            if (!(v.getTag() instanceof Downloads.D) || !(v instanceof LinearLayout)) continue;
+            Downloads.State st = Downloads.state(this, (Downloads.D) v.getTag());
+            LinearLayout c = (LinearLayout) v;
+            TextView year = c.getChildCount() > 2 && c.getChildAt(2) instanceof TextView ? (TextView) c.getChildAt(2) : null;
+            if (year == null) continue;
+            String line = st.done() ? getString(R.string.dl_ready, Downloads.size(st.total))
+                    : st.failed() ? getString(R.string.dl_failed)
+                    : getString(R.string.dl_coming, st.percent()) + (st.total > 0 ? "  ·  " + Downloads.size(st.total) : "");
+            year.setText(line);
+            year.setVisibility(View.VISIBLE);
+            if (!st.done() && !st.failed()) coming = true;
+        }
+        return coming;
     }
 
     /** Continue watching read again into its row, in place; false when the page has no such row to fill. */
