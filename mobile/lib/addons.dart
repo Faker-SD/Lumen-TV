@@ -17,7 +17,9 @@ class Catalog {
   final String type, id, name;
   /// The genres it can be narrowed to (its "genre" extra), if any.
   final List<String> genres;
-  Catalog(this.type, this.id, this.name, [this.genres = const []]);
+  /// The genre it must be asked with (its first), when it can't be asked without one.
+  final String mustGenre;
+  Catalog(this.type, this.id, this.name, [this.genres = const [], this.mustGenre = '']);
 }
 
 class Addon {
@@ -28,6 +30,10 @@ class Addon {
   final String version, logo, description;
   final bool configurable;
   Addon(this.url, this.name, this.catalogs, this.resources, this.types, {this.version = '', this.logo = '', this.description = '', this.configurable = false});
+
+  /// Kept by its address while it doesn't answer: no rows, no sources, till "Read again" or the next start.
+  bool get quietNow => resources.isEmpty && catalogs.isEmpty && name == url;
+  factory Addon.quiet(String url) => Addon(url, url, const [], const [], const []);
 
   /// Its own settings page ("…/configure"), when it has one.
   String get configure => '$base/configure';
@@ -184,11 +190,16 @@ Future<Addon?> readAddon(String url) async {
   final cats = <Catalog>[];
   for (final c in (m['catalogs'] ?? []) as List) {
     // a catalog that needs something typed (search) isn't a row
-    final extra = (c['extra'] ?? []) as List;
-    if (extra.any((e) => e is Map && e['isRequired'] == true)) continue;
+    final extra = (c is Map && c['extra'] is List ? c['extra'] : const []) as List;
+    final need = [
+      for (final e in extra.whereType<Map>()) if (e['isRequired'] == true) '${e['name']}',
+      for (final e in (c is Map && c['extraRequired'] is List ? c['extraRequired'] as List : const [])) '$e',
+    ];
     final genre = firstOr(extra.whereType<Map>(), (e) => e['name'] == 'genre');
     final genres = ((genre?['options'] ?? c['genres'] ?? []) as List).map((e) => '$e').toList();
-    cats.add(Catalog('${c['type']}', '${c['id']}', '${c['name'] ?? c['id']}', genres));
+    // a catalog that needs something typed (search) isn't a row; one that needs a genre shows its first
+    if (need.any((n) => n != 'genre') || (need.contains('genre') && genres.isEmpty)) continue;
+    cats.add(Catalog('${c['type']}', '${c['id']}', '${c['name'] ?? c['id']}', genres, need.contains('genre') ? genres.first : ''));
   }
   final res = <String>[];
   for (final r in (m['resources'] ?? []) as List) {
@@ -204,6 +215,7 @@ Future<Addon?> readAddon(String url) async {
 }
 
 Future<List<Preview>> catalog(Addon a, Catalog c, {String genre = '', int skip = 0}) async {
+  if (genre.isEmpty) genre = c.mustGenre;
   final extra = [if (genre.isNotEmpty) 'genre=${Uri.encodeComponent(genre)}', if (skip > 0) 'skip=$skip'].join('&');
   final j = await _get('${a.base}/catalog/${c.type}/${c.id}${extra.isEmpty ? '' : '/$extra'}.json');
   return ((j?['metas'] ?? []) as List).map((e) => Preview(Map<String, dynamic>.from(e as Map))).toList();

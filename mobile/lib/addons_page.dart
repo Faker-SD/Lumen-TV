@@ -133,7 +133,9 @@ class _AddonCard extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(a.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(a.quietNow ? 'Not answering' : a.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              if (a.quietNow)
+                Text('${Uri.tryParse(a.url)?.host ?? 'This add-on'} didn\'t answer. Tap ↻ to ask again.', style: const TextStyle(color: Colors.orangeAccent, fontSize: 13)),
               if (a.version.isNotEmpty) Text('Version ${a.version}', style: const TextStyle(color: Ink2.soft)),
             ]),
           ),

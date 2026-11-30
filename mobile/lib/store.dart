@@ -27,8 +27,10 @@ class Store extends ChangeNotifier {
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
     final urls = _p.getStringList('addons') ?? [cinemeta];
-    final got = await Future.wait(urls.map(readAddon));
-    every = got.whereType<Addon>().toList();
+    // one that doesn't answer now stays (it went missing at the next start, and the sync took it off
+    // everywhere); it's asked once more, then kept by its address till it answers
+    final got = await Future.wait(urls.map((u) async => await readAddon(u) ?? await readAddon(u)));
+    every = [for (var k = 0; k < urls.length; k++) got[k] ?? Addon.quiet(urls[k])];
     off = (_p.getStringList('addons_off') ?? []).toSet();
     try {
       final raw = await _keys.read(key: 'lists');
