@@ -267,6 +267,7 @@ final class SettingsPanel {
         boolean live = p.equals("live");
         wide = new WideSettings(act, act.getString(live ? R.string.play_live : R.string.home_tab_movies), this::fillWide);
         if (live) {
+            wide.navItem("lumen", R.drawable.mi_dashboard, act.getString(R.string.ls_title));
             wide.navItem("overview", R.drawable.mi_dashboard, act.getString(R.string.ws_overview));
             wide.navHeading(act.getString(R.string.ws_library));
             wide.navItem("sources", R.drawable.mi_dns, act.getString(R.string.ws_sources));
@@ -279,6 +280,7 @@ final class SettingsPanel {
             wide.navHeading(act.getString(R.string.ws_help));
             wide.navItem("advanced", R.drawable.mi_tune, act.getString(R.string.ws_advanced));
         } else {
+            wide.navItem("lumen", R.drawable.mi_dashboard, act.getString(R.string.ls_title));
             wide.navItem("look", R.drawable.mi_palette, act.getString(R.string.ws_look));
             wide.navItem("addons", R.drawable.mi_extension, act.getString(R.string.play_addons));
             wide.navItem("media", R.drawable.mi_play_arrow, act.getString(R.string.ws_media));
@@ -609,23 +611,8 @@ final class SettingsPanel {
                         Math.max(0, indexOf(afters, (int) Progress.minMs(act))), i -> sp.edit().putInt(Progress.AFTER, afters[i]).apply());
                 break;
             }
-            case "services": {
-                w.heading(act.getString(R.string.ws_services), act.getString(R.string.ws_services_sub));
-                w.section("TMDB");
-                final String key = Tmdb.key(act);
-                w.button("tmdbkey", act.getString(R.string.ws_tmdb_key), act.getString(R.string.ws_tmdb_sub), key == null || key.isEmpty() ? act.getString(R.string.ws_not_set) : act.getString(R.string.ws_set),
-                        act.getString(R.string.ws_change), () -> {
-                            final android.widget.EditText in = new android.widget.EditText(act);
-                            in.setSingleLine(true);
-                            in.setHint(R.string.ws_tmdb_hint);
-                            new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                                    .setTitle(R.string.ws_tmdb_key).setView(in)
-                                    .setPositiveButton(R.string.set_save, (d, x) -> {
-                                        Tmdb.setKey(act, in.getText().toString().trim());
-                                        w.refresh();
-                                    })
-                                    .setNegativeButton(R.string.play_cancel, null).show();
-                        });
+            case "lumen": {
+                w.heading(act.getString(R.string.ls_title), act.getString(R.string.ls_sub));
                 w.section(act.getString(R.string.ls_title));
                 final boolean inNow = LumenSync.signedIn(act);
                 w.button("lumenacct", act.getString(R.string.ls_title), act.getString(R.string.ls_sub),
@@ -677,6 +664,25 @@ final class SettingsPanel {
                     LumenSync.signOut(act);
                     w.refresh();
                 });
+                break;
+            }
+            case "services": {
+                w.heading(act.getString(R.string.ws_services), act.getString(R.string.ws_services_sub));
+                w.section("TMDB");
+                final String key = Tmdb.key(act);
+                w.button("tmdbkey", act.getString(R.string.ws_tmdb_key), act.getString(R.string.ws_tmdb_sub), key == null || key.isEmpty() ? act.getString(R.string.ws_not_set) : act.getString(R.string.ws_set),
+                        act.getString(R.string.ws_change), () -> {
+                            final android.widget.EditText in = new android.widget.EditText(act);
+                            in.setSingleLine(true);
+                            in.setHint(R.string.ws_tmdb_hint);
+                            new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                                    .setTitle(R.string.ws_tmdb_key).setView(in)
+                                    .setPositiveButton(R.string.set_save, (d, x) -> {
+                                        Tmdb.setKey(act, in.getText().toString().trim());
+                                        w.refresh();
+                                    })
+                                    .setNegativeButton(R.string.play_cancel, null).show();
+                        });
                 w.section("MDBList");
                 final String mk = Mdblist.key(act);
                 w.button("mdblistkey", act.getString(R.string.ws_mdblist_key), act.getString(R.string.ws_mdblist_sub), mk.isEmpty() ? act.getString(R.string.ws_not_set) : mk,
