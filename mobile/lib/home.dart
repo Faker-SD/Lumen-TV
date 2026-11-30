@@ -426,12 +426,21 @@ class _SearchPageState extends State<SearchPage> {
                       if (!s.hasData) return const Center(child: CircularProgressIndicator());
                       final l = s.data!;
                       if (l.isEmpty) return const Center(child: Text('Nothing found.'));
-                      return GridView.count(
-                        crossAxisCount: (MediaQuery.of(context).size.width / 130).floor().clamp(2, 10),
-                        childAspectRatio: 120 / 230,
-                        padding: const EdgeInsets.all(12),
-                        children: [for (final t in l) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))))],
-                      );
+                      // movies first, then series, each under its name
+                      final movies = l.where((t) => t.type != 'series').toList(), series = l.where((t) => t.type == 'series').toList();
+                      Widget grid(List<Preview> part) => SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            sliver: SliverGrid.count(
+                              crossAxisCount: (MediaQuery.of(context).size.width / 130).floor().clamp(2, 10),
+                              childAspectRatio: 120 / 230,
+                              children: [for (final t in part) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))))],
+                            ),
+                          );
+                      return CustomScrollView(slivers: [
+                        if (movies.isNotEmpty) ...[SliverToBoxAdapter(child: _heading('Movies · ${movies.length}')), grid(movies)],
+                        if (series.isNotEmpty) ...[SliverToBoxAdapter(child: _heading('Series · ${series.length}')), grid(series)],
+                        const SliverToBoxAdapter(child: SizedBox(height: 110)),
+                      ]);
                     },
                   ),
           ),
