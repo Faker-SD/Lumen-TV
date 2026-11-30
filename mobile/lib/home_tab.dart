@@ -237,9 +237,9 @@ class _Slide extends StatelessWidget {
       onTap: open,
       child: Stack(fit: StackFit.expand, children: [
         Image.network(poster ? t.poster : t.backdrop, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
-        const DecoratedBox(
+        DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, Color(0xCC0B0B0D), Color(0x000B0B0D)], stops: [0, 0.35, 0.75]),
+            gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0xCC0B0B0D), const Color(0x000B0B0D)], stops: const [0, 0.35, 0.75]),
           ),
         ),
         Positioned(

@@ -280,8 +280,8 @@ class _Hero extends StatelessWidget {
             AspectRatio(aspectRatio: wide ? 16 / 7 : 4 / 3.4, child: Image.network(t.backdrop, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))),
             Positioned.fill(
               child: Container(
-                  decoration: const BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, Color(0x000B0B0D)], stops: [0, 0.7]))),
+                  decoration: BoxDecoration(
+                      gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0x000B0B0D)], stops: const [0, 0.7]))),
             ),
             Positioned(
               left: 20,
