@@ -5,6 +5,7 @@ import 'downloads.dart';
 import 'home.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'update.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,6 +42,16 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int at = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // a newer Lumen Mobile on GitHub: said once as the app opens
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final v = await checkForUpdate();
+      if (v != null && mounted) offerUpdate(context, v);
+    });
+  }
   static const tabs = [
     [Icons.movie_outlined, 'Movies'],
     [Icons.live_tv_outlined, 'Live TV'],
@@ -125,8 +136,29 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  final field = TextEditingController();
-  bool busy = false;
+  final field = TextEditingController(), tv = TextEditingController();
+  bool busy = false, bringing = false, checking = false;
+
+  Future<void> _bring() async {
+    setState(() => bringing = true);
+    final err = await Store.i.bringFromTv(tv.text);
+    if (!mounted) return;
+    setState(() => bringing = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(err ?? 'Here now: ${Store.i.lists.length} Live TV list${Store.i.lists.length == 1 ? '' : 's'}, ${Store.i.addons.length} add-ons and Continue watching.')));
+  }
+
+  Future<void> _check() async {
+    setState(() => checking = true);
+    final v = await checkForUpdate();
+    if (!mounted) return;
+    setState(() => checking = false);
+    if (v != null) {
+      offerUpdate(context, v);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This is the newest Lumen Mobile.')));
+    }
+  }
 
   Future<void> _add() async {
     if (field.text.trim().isEmpty) return;
@@ -148,6 +180,28 @@ class _SettingsPageState extends State<SettingsPage> {
           child: ListView(padding: const EdgeInsets.all(20), children: [
             const Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
             const SizedBox(height: 18),
+            const Text('Bring from your TV', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            const Text('Your Live TV lists, add-ons and Continue watching from Lumen on the TV. On the TV: Settings → To your phone or iPad; then, on the same Wi-Fi, type what it shows.',
+                style: TextStyle(color: Ink2.soft)),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                  child: TextField(
+                      controller: tv,
+                      keyboardType: TextInputType.url,
+                      autocorrect: false,
+                      decoration: const InputDecoration(hintText: '192.168.1.20:8686/abc123', filled: true),
+                      onSubmitted: (_) => _bring())),
+              const SizedBox(width: 10),
+              bringing ? const CircularProgressIndicator() : FilledButton(onPressed: _bring, child: const Text('Bring')),
+            ]),
+            if (Store.i.lists.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('Live TV lists here: ${Store.i.lists.map((l) => l['name']).join(', ')}', style: const TextStyle(color: Ink2.soft)),
+              ),
+            const SizedBox(height: 26),
             const Text('Add-ons', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             const Text('Where the rows, the details and the sources come from. Paste an add-on\'s address (…/manifest.json).', style: TextStyle(color: Ink2.soft)),
@@ -165,6 +219,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 subtitle: Text([if (a.catalogs.isNotEmpty) '${a.catalogs.length} rows', ...a.resources].join(' · ')),
                 trailing: IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => Store.i.removeAddon(a)),
               ),
+            const SizedBox(height: 26),
+            const Text('Updates', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('Lumen Mobile ${version.replaceFirst('mobile-', '')}', style: const TextStyle(color: Ink2.soft)),
+            const SizedBox(height: 10),
+            Align(alignment: Alignment.centerLeft, child: checking ? const CircularProgressIndicator() : FilledButton(onPressed: _check, child: const Text('Check for updates'))),
           ]),
         ),
       ),

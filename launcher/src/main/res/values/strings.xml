@@ -1961,4 +1961,13 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_peek">Info card on hover</string>
     <string name="ws_peek_sub">Resting on a title opens its card, with a moment of the film playing</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="mob_title">To your phone or iPad</string>
+    <string name="mob_sub">Your lists, add-ons and Continue watching to Lumen Mobile</string>
+    <string name="mob_note">On the phone or iPad, on this same Wi-Fi: Lumen Mobile → Settings → Bring from your TV, and type:
+
+%1$s
+
+This stays open while this page is up.</string>
 </resources>

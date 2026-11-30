@@ -43,6 +43,24 @@ final class Backup {
         return out;
     }
 
+    /** For Lumen Mobile: the Live TV lists (with their logins), the add-ons, and where each title was left. */
+    static String forPhone(Context c) {
+        try {
+            JSONArray lists = new JSONArray();
+            for (M3u.Playlist p : M3u.lists(c)) {
+                lists.put(new JSONObject().put("name", p.name).put("kind", p.kind).put("url", p.url).put("user", p.user).put("pass", p.pass).put("epg", p.epg));
+            }
+            JSONArray addons = new JSONArray();
+            for (Stremio.Addon a : Stremio.installed(c)) addons.put(a.url);
+            JSONArray going = new JSONArray();
+            for (Progress.Entry e : Progress.all(c)) going.put(e.json());
+            Trouble.note("PHONE", "passed to Lumen Mobile: " + lists.length() + " lists, " + addons.length() + " add-ons");
+            return new JSONObject().put("lumen", 1).put("lists", lists).put("addons", addons).put("progress", going).toString();
+        } catch (JSONException e) {
+            return "{}";
+        }
+    }
+
     static String export(Context c) {
         JSONObject files = new JSONObject();
         try {

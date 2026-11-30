@@ -1961,4 +1961,13 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_peek">Cartão ao parar em cima</string>
     <string name="ws_peek_sub">Parar num título abre o cartão, com um trecho do filme</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="mob_title">Para o telefone ou iPad</string>
+    <string name="mob_sub">Suas listas, add-ons e Continuar assistindo para o Lumen Mobile</string>
+    <string name="mob_note">No telefone ou iPad, nesta mesma Wi-Fi: Lumen Mobile → Ajustes → Trazer da TV, e digite:
+
+%1$s
+
+Funciona enquanto esta página estiver aberta.</string>
 </resources>

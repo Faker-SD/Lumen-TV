@@ -1881,6 +1881,9 @@ final class SettingsPanel {
             note.setText(act.getString(R.string.in_developer_options_switch_on));
             if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
             add(act.getString(R.string.developer_options), "", "pair:dev", () -> host.open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), panel));
+        } else if (page.equals("mobile")) {
+            Ui.fit(title, act.getString(R.string.mob_title), Ui.dp(300), 52, 30);
+            note.setText(mobileCode != null ? act.getString(R.string.mob_note, mobileCode) : act.getString(R.string.connect_the_tv_to_wi));
         } else if (page.equals("backup")) {
             Ui.fit(title, act.getString(R.string.your_setup), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.save_your_profiles_app_order));
@@ -2039,6 +2042,7 @@ final class SettingsPanel {
             add(act.getString(R.string.android_settings), "", "android", () -> host.open(new Intent(Settings.ACTION_SETTINGS), panel));
             section("LUMEN");
             add(act.getString(R.string.your_setup), act.getString(R.string.save_to_your_phone_or), "backup", this::openBackup);
+            add(act.getString(R.string.mob_title), act.getString(R.string.mob_sub), "mobile", this::openMobile);
             int problems = Trouble.count(act);
             add(act.getString(R.string.problem_reports), problems == 0 ? act.getString(R.string.none_lately) : act.getResources().getQuantityString(R.plurals.n_notes_read_on_your_phone, problems, problems),
                     "trouble", this::openTrouble);
@@ -2336,6 +2340,22 @@ final class SettingsPanel {
         keyCard = qrCard(url == null ? null : url + "/pair", url != null ? act.getString(R.string.scan_with_your_phone) : act.getString(R.string.not_connected),
                 url != null ? act.getString(R.string.type_the_pairing_code) : act.getString(R.string.no_network), url != null ? act.getString(R.string.same_wi_fi_no_app) : act.getString(R.string.connect_the_tv_to_wi));
         go("pair");
+    }
+
+    /** What Lumen Mobile types to bring this TV's lists, add-ons and Continue watching over. */
+    private String mobileCode;
+
+    /** To Lumen Mobile on the same Wi-Fi: its address and code, typed in the app (owner, 2026-11-29). */
+    private void openMobile() {
+        keepDrop = false;
+        stopDrop();
+        drop = new Drop(act, new Drop.Quiet());
+        drop.only("/phone.json");
+        String url = drop.start();
+        // "http://192.168.50.136:8686/abc123" shown as "192.168.50.136:8686/abc123"
+        mobileCode = url == null ? null : url.replaceFirst("^https?://", "");
+        keyCard = null;
+        go("mobile");
     }
 
     /** Save or bring back your setup, from the phone, behind a QR code. */

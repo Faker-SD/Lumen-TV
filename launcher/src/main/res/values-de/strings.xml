@@ -1961,4 +1961,13 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_peek">Infokarte beim Verweilen</string>
     <string name="ws_peek_sub">Beim Verweilen öffnet sich die Karte mit einem Ausschnitt</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="mob_title">Aufs Handy oder iPad</string>
+    <string name="mob_sub">Listen, Add-ons und Weiterschauen in Lumen Mobile</string>
+    <string name="mob_note">Auf dem Handy oder iPad im selben WLAN: Lumen Mobile → Einstellungen → Vom Fernseher holen, und eingeben:
+
+%1$s
+
+Solange diese Seite offen ist.</string>
 </resources>

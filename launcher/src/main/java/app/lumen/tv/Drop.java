@@ -375,6 +375,9 @@ final class Drop {
                                 + "<label class=\"b ghost\">Bring one back<input id=\"f\" type=\"file\" accept=\".json,application/json\" hidden></label>",
                         "f.onchange=async()=>{const x=f.files[0];if(!x)return;s.textContent='Sending…';try{const r=await fetch('restore',{method:'POST',headers:{'X-Aura':'1'},body:await x.text()});"
                                 + "const j=await r.json();s.textContent=j.ok?'Back on the TV: '+j.count+' settings. Lumen is starting again.':'That file is not an Lumen setup.'}catch(e){s.textContent='Could not reach the TV.'}}"));
+            } else if (rest.equals("/phone.json")) {
+                // Lumen Mobile, asked with this code on the same Wi-Fi: the lists, add-ons and Continue watching
+                send(s, 200, "application/json", Backup.forPhone(app).getBytes(StandardCharsets.UTF_8));
             } else if (rest.equals("/backup.json")) {
                 send(s, 200, "application/json", Backup.export(app).getBytes(StandardCharsets.UTF_8),
                         "Content-Disposition: attachment; filename=\"aura-setup.json\"\r\n");

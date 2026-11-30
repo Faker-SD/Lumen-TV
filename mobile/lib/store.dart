@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
@@ -12,6 +14,9 @@ class Store extends ChangeNotifier {
 
   late SharedPreferences _p;
   List<Addon> addons = [];
+  /** The Live TV lists, logins and all: in the Keychain, never in the plain settings. */
+  List<Map<String, dynamic>> lists = [];
+  static const _keys = FlutterSecureStorage();
   final Map<String, Progress> progress = {};
 
   Future<void> load() async {
@@ -19,6 +24,10 @@ class Store extends ChangeNotifier {
     final urls = _p.getStringList('addons') ?? [cinemeta];
     final got = await Future.wait(urls.map(readAddon));
     addons = got.whereType<Addon>().toList();
+    try {
+      final raw = await _keys.read(key: 'lists');
+      if (raw != null) lists = (jsonDecode(raw) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {}
     for (final s in _p.getStringList('progress') ?? <String>[]) {
       try {
         final pr = Progress.fromJson(jsonDecode(s) as Map<String, dynamic>);
@@ -34,6 +43,45 @@ class Store extends ChangeNotifier {
     if (addons.any((x) => x.url == a.url)) return 'It\'s here already.';
     addons.add(a);
     await _p.setStringList('addons', addons.map((x) => x.url).toList());
+    notifyListeners();
+    return null;
+  }
+
+  /**
+   * Everything from Lumen on the TV, on the same Wi-Fi: "192.168.50.136:8686/abc123" as the TV shows
+   * it (Settings → To your phone or iPad). Null when it came, else why not.
+   */
+  Future<String?> bringFromTv(String typed) async {
+    var t = typed.trim().replaceFirst(RegExp(r'^https?://'), '').replaceAll(RegExp(r'/+$'), '');
+    if (!RegExp(r'^[0-9.]+:\d+/[a-z0-9]{6}$').hasMatch(t)) return 'Type it as the TV shows it, like 192.168.1.20:8686/abc123.';
+    Map<String, dynamic> j;
+    try {
+      final r = await http.get(Uri.parse('http://$t/phone.json')).timeout(const Duration(seconds: 15));
+      if (r.statusCode == 404) return 'The TV didn\'t know that code. Open the page on the TV again and type the new one.';
+      if (r.statusCode != 200) return 'The TV answered, but not with your setup.';
+      j = Map<String, dynamic>.from(jsonDecode(utf8.decode(r.bodyBytes)) as Map);
+    } catch (_) {
+      return 'Couldn\'t reach the TV. Is the phone on the same Wi-Fi, and the page open on the TV?';
+    }
+    if (j['lumen'] != 1) return 'The TV answered, but not with your setup.';
+    // the lists: replaced by the TV's (it's the one they're kept on)
+    lists = ((j['lists'] ?? []) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    await _keys.write(key: 'lists', value: jsonEncode(lists));
+    // the add-ons: the TV's added to these
+    for (final u in ((j['addons'] ?? []) as List).map((e) => '$e')) {
+      if (addons.any((a) => a.url == u)) continue;
+      final a = await readAddon(u);
+      if (a != null) addons.add(a);
+    }
+    await _p.setStringList('addons', addons.map((x) => x.url).toList());
+    // Continue watching: the later of the two for each title
+    for (final e in (j['progress'] ?? []) as List) {
+      final m = Map<String, dynamic>.from(e as Map);
+      final pr = Progress.fromJson(m);
+      final had = progress[pr.metaId];
+      if (had == null || had.at < pr.at) progress[pr.metaId] = pr;
+    }
+    await _p.setStringList('progress', progress.values.map((x) => jsonEncode(x.toJson())).toList());
     notifyListeners();
     return null;
   }

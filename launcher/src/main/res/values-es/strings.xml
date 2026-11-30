@@ -1961,4 +1961,13 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_peek">Tarjeta al quedarte encima</string>
     <string name="ws_peek_sub">Quedarte en un título abre su tarjeta, con un momento de la película</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="mob_title">A tu teléfono o iPad</string>
+    <string name="mob_sub">Tus listas, add-ons y Seguir viendo a Lumen Mobile</string>
+    <string name="mob_note">En el teléfono o iPad, en este mismo Wi-Fi: Lumen Mobile → Ajustes → Traer de tu tele, y escribe:
+
+%1$s
+
+Funciona mientras esta página esté abierta.</string>
 </resources>
