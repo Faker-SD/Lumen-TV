@@ -28,6 +28,7 @@ Future<void> main() async {
   await Account.i.load();
   await ChannelPrefs.i.load();
   await Guides.i.load();
+  Live.i.follow();
   runApp(const LumenApp());
 }
 

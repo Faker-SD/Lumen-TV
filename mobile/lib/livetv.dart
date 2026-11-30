@@ -96,6 +96,17 @@ class Live extends ChangeNotifier {
   String? error;
   String _for = '';
 
+  /// The lists changed (added, taken off, a sync brought them): their channels read at once, not when Live TV opens.
+  void follow() {
+    Store.i.addListener(() {
+      final key = Store.i.lists.map((l) => '${l['url']}${l['user']}').join('|');
+      if (key != _for && !loading) load();
+    });
+  }
+
+  /// What's happening, for the screens: "Reading your channels…" and from which list.
+  String step = '';
+
   Future<void> load({bool again = false}) async {
     final key = Store.i.lists.map((l) => '${l['url']}${l['user']}').join('|');
     if (!again && key == _for && all.isNotEmpty) return;
@@ -106,6 +117,8 @@ class Live extends ChangeNotifier {
     final got = <Channel>[];
     for (var n = 0; n < Store.i.lists.length; n++) {
       final l = Store.i.lists[n];
+      step = 'Loading channels from ${l['name'] ?? 'your list'}${Store.i.lists.length > 1 ? ' (${n + 1} of ${Store.i.lists.length})' : ''}…';
+      notifyListeners();
       try {
         if ('${l['kind']}' == 'xtream') {
           final api = '${l['url']}/player_api.php?username=${Uri.encodeComponent('${l['user']}')}&password=${Uri.encodeComponent('${l['pass']}')}';
@@ -401,8 +414,14 @@ class _LivePageState extends State<LivePage> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         const Expanded(child: Text('Channels', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
-                        Text(Live.i.loading ? 'Reading…' : '${list.length} channels', style: const TextStyle(color: Ink2.soft)),
+                        Text(Live.i.loading ? 'Loading…' : '${list.length} channels', style: const TextStyle(color: Ink2.soft)),
                       ]),
+                      if (Live.i.loading) ...[
+                        const SizedBox(height: 8),
+                        const LinearProgressIndicator(minHeight: 3, color: Color(0xFFD4FF3A), backgroundColor: Colors.white12),
+                        const SizedBox(height: 6),
+                        Text('${Live.i.step} A big list can take a minute the first time.', style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+                      ],
                       if (Live.i.error != null) Text(Live.i.error!, style: const TextStyle(color: Colors.orangeAccent)),
                       const SizedBox(height: 10),
                       TextField(
@@ -447,7 +466,16 @@ class _LivePageState extends State<LivePage> {
                       ]),
                     ),
                   ),
-                if (Live.i.loading && Live.i.all.isEmpty) const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
+                if (Live.i.loading && Live.i.all.isEmpty)
+                  SliverFillRemaining(
+                    child: Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 14),
+                        Text(Live.i.step.isEmpty ? 'Loading channels…' : Live.i.step, textAlign: TextAlign.center, style: const TextStyle(color: Ink2.soft)),
+                      ]),
+                    ),
+                  ),
                 SliverList.builder(itemCount: list.length, itemBuilder: (c, k) => ChannelRow(list[k], number: q.length >= 2 ? null : k + 1)),
                 const SliverToBoxAdapter(child: SizedBox(height: 30)),
               ]),

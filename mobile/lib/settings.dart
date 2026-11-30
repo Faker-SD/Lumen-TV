@@ -121,7 +121,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([AppPrefs.i, Store.i, Sports.i, Account.i]),
+      listenable: Listenable.merge([AppPrefs.i, Store.i, Sports.i, Account.i, Live.i]),
       builder: (context, _) {
         final p = AppPrefs.i;
         final hidden = Sports.i.hidden.length;
@@ -174,7 +174,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ]),
               _head('Live TV'),
               _Card([
-                _Nav(Icons.playlist_play_rounded, 'Your lists', '${Store.i.lists.length} list${Store.i.lists.length == 1 ? '' : 's'} · ${Live.i.all.length} channels · add one here', () => _go(const ListsPage())),
+                _Nav(Icons.playlist_play_rounded, 'Your lists', Live.i.loading ? 'Loading channels…' : '${Store.i.lists.length} list${Store.i.lists.length == 1 ? '' : 's'} · ${Live.i.all.length} channels · add one here', () => _go(const ListsPage())),
                 _Nav(Icons.event_note_rounded, 'Guides', '${Guides.i.fromLists.length + Guides.i.added.length} guide${Guides.i.fromLists.length + Guides.i.added.length == 1 ? '' : 's'} · add up to ${Guides.most}',
                     () => _go(const GuidesPage())),
                 _Nav(Icons.visibility_off_rounded, 'Hidden', '${ChannelPrefs.i.hidden.length} channels, ${ChannelPrefs.i.hiddenGroups.length} folders hidden', () => _go(const HiddenPage())),
