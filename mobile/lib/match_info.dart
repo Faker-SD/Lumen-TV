@@ -14,15 +14,15 @@ class Ev {
   Ev(this.kind, this.minute, this.teamId, this.name, this.second, this.order);
 }
 
-class Player {
+class Squad {
   final String id, name, short, jersey, position, photo;
   final bool starter;
-  Player(this.id, this.name, this.short, this.jersey, this.position, this.photo, this.starter);
+  Squad(this.id, this.name, this.short, this.jersey, this.position, this.photo, this.starter);
 }
 
 class Lineup {
   final String teamId, team, logo, formation;
-  final List<Player> players;
+  final List<Squad> players;
   Lineup(this.teamId, this.team, this.logo, this.formation, this.players);
 }
 
@@ -112,7 +112,7 @@ MatchInfo? parseSummary(String body, Game g) {
   for (final x in _l(root['rosters'])) {
     final r = _m(x);
     final t = _m(r['team']);
-    final players = <Player>[];
+    final players = <Squad>[];
     for (final y in _l(r['roster'])) {
       final p = _m(y);
       final a = _m(p['athlete']);
@@ -120,7 +120,7 @@ MatchInfo? parseSummary(String body, Game g) {
       var photo = _s(_m(a['headshot'])['href']);
       if (photo.isEmpty && id.isNotEmpty && g.sport == 'Soccer') photo = 'https://a.espncdn.com/i/headshots/soccer/players/full/$id.png';
       final pos = _m(p['position']);
-      players.add(Player(id, _s(a['displayName']), _s(a['shortName'] ?? a['lastName'] ?? a['displayName']), _s(p['jersey']),
+      players.add(Squad(id, _s(a['displayName']), _s(a['shortName'] ?? a['lastName'] ?? a['displayName']), _s(p['jersey']),
           _s(pos['abbreviation']).toUpperCase(), photo, p['starter'] == true));
     }
     if (players.isEmpty) continue;
@@ -292,7 +292,7 @@ class _Team extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final xi = l.players.where((p) => p.starter).toList(), bench = l.players.where((p) => !p.starter).toList();
-    final lines = <int, List<Player>>{};
+    final lines = <int, List<Squad>>{};
     for (final p in xi) {
       (lines[_line(p.position)] ??= []).add(p);
     }
@@ -300,28 +300,28 @@ class _Team extends StatelessWidget {
       v.sort((a, b) => _side(a.position) - _side(b.position));
     }
     // the events by player, matched by name
-    String? cameOn(Player p) {
+    String? cameOn(Squad p) {
       for (final e in info.events) {
         if (e.kind == 'sub' && e.teamId == l.teamId && _same(e.second, p)) return '${e.name.split(' ').last} ${e.minute}';
       }
       return null;
     }
 
-    String? onAt(Player p) {
+    String? onAt(Squad p) {
       for (final e in info.events) {
         if (e.kind == 'sub' && e.teamId == l.teamId && _same(e.name, p)) return e.minute;
       }
       return null;
     }
 
-    int goals(Player p) => info.events.where((e) => (e.kind == 'goal' || e.kind == 'pen') && _same(e.name, p)).length;
-    String card(Player p) {
+    int goals(Squad p) => info.events.where((e) => (e.kind == 'goal' || e.kind == 'pen') && _same(e.name, p)).length;
+    String card(Squad p) {
       if (info.events.any((e) => e.kind == 'red' && _same(e.name, p))) return 'red';
       if (info.events.any((e) => e.kind == 'yellow' && _same(e.name, p))) return 'yellow';
       return '';
     }
 
-    Widget dot(Player p, {double size = 58}) => _PlayerDot(p, ring, goals(p), card(p), cameOn(p), size: size);
+    Widget dot(Squad p, {double size = 58}) => _PlayerDot(p, ring, goals(p), card(p), cameOn(p), size: size);
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(14),
@@ -376,7 +376,7 @@ class _Team extends StatelessWidget {
   }
 }
 
-bool _same(String said, Player p) {
+bool _same(String said, Squad p) {
   if (said.isEmpty) return false;
   final a = norm(said), b = norm(p.name);
   if (a == b) return true;
@@ -385,7 +385,7 @@ bool _same(String said, Player p) {
 }
 
 class _Face extends StatelessWidget {
-  final Player p;
+  final Squad p;
   final Color ring;
   final double size;
   const _Face(this.p, this.ring, this.size);
@@ -406,7 +406,7 @@ class _Face extends StatelessWidget {
 }
 
 class _PlayerDot extends StatelessWidget {
-  final Player p;
+  final Squad p;
   final Color ring;
   final int goals;
   final String card;
