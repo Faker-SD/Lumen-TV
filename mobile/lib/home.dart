@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'addons.dart';
@@ -198,7 +200,23 @@ class PosterCard extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
             Pic(t.poster, width: 120, height: 180),
-            if (t.rating.isNotEmpty) Positioned(left: 6, bottom: 6, child: Container(padding: const EdgeInsets.all(3), color: Colors.black54, child: Rating(t.rating))),
+            // the rating on every poster: the catalog's, else asked once of the add-on's details
+            ListenableBuilder(
+              listenable: Ratings.i,
+              builder: (context, _) {
+                final r = t.rating.isNotEmpty ? t.rating : Ratings.i.of(t);
+                if (r.isEmpty) return const SizedBox.shrink();
+                return Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(8)),
+                    child: Text('★ $r', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                  ),
+                );
+              },
+            ),
           ]),
           if (done != null) ...[
             const SizedBox(height: 5),
@@ -222,6 +240,26 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   Future<List<Preview>>? found;
+  Timer? wait;
+
+  /// As it's typed: asked once the typing pauses (a third of a second), from two letters.
+  void _typed(String q) {
+    wait?.cancel();
+    final t = q.trim();
+    if (t.length < 2) {
+      setState(() => found = null);
+      return;
+    }
+    wait = Timer(const Duration(milliseconds: 320), () {
+      if (mounted) setState(() => found = search(Store.i.addons, t));
+    });
+  }
+
+  @override
+  void dispose() {
+    wait?.cancel();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -234,6 +272,7 @@ class _SearchPageState extends State<SearchPage> {
               autofocus: true,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(hintText: 'Search movies and series', filled: true, prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(30))),
+              onChanged: _typed,
               onSubmitted: (q) => setState(() => found = q.trim().isEmpty ? null : search(Store.i.addons, q.trim())),
             ),
           ),
@@ -388,5 +427,41 @@ class _GenrePageState extends State<GenrePage> {
         ),
       ]),
     );
+  }
+}
+
+
+/// IMDb ratings the catalogs left out, asked of the add-on's details one title at a time, kept for the session.
+class Ratings extends ChangeNotifier {
+  Ratings._();
+  static final Ratings i = Ratings._();
+  final Map<String, String> _got = {};
+  final List<Preview> _queue = [];
+  bool _busy = false;
+
+  String of(Preview t) {
+    final had = _got[t.id];
+    if (had != null) return had;
+    if (!t.id.startsWith('tt')) return '';
+    _got[t.id] = '';
+    _queue.add(t);
+    if (_queue.length > 40) _queue.removeAt(0);
+    _run();
+    return '';
+  }
+
+  Future<void> _run() async {
+    if (_busy) return;
+    _busy = true;
+    while (_queue.isNotEmpty) {
+      final t = _queue.removeLast();
+      final m = await meta(Store.i.addons, t.type, t.id);
+      final r = m?.rating ?? '';
+      if (r.isNotEmpty) {
+        _got[t.id] = r;
+        notifyListeners();
+      }
+    }
+    _busy = false;
   }
 }

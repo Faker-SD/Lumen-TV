@@ -177,6 +177,20 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Nav(Icons.star_half_rounded, 'Ratings · MDBList', p.mdblistKey.isEmpty ? 'Your own MDBList key, for TMDB, Rotten Tomatoes, Metacritic…' : 'Key: ${p.mdblistKey}', _omdbKey),
                 _Nav(Icons.extension_rounded, 'Add-ons', '${Store.i.addons.length} added', () => _setup()),
                 _Nav(Icons.download_rounded, 'Downloads', 'Films and episodes kept on this phone', () => _go(const DownloadsPage())),
+                _Nav(Icons.bolt_rounded, 'Downloads from', 'Only what\'s ready on ${debridNames[p.debrid]}', () async {
+                  final got = await showModalBottomSheet<String>(
+                    context: context,
+                    backgroundColor: const Color(0xFF16181F),
+                    builder: (c) => SafeArea(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const Padding(padding: EdgeInsets.all(16), child: Text('Download only what\'s ready on', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                        for (final e in debridNames.entries)
+                          ListTile(title: Text(e.key == 'any' ? 'Any debrid service' : e.value), trailing: p.debrid == e.key ? const Icon(Icons.check_rounded, color: _lime) : null, onTap: () => Navigator.pop(c, e.key)),
+                      ]),
+                    ),
+                  );
+                  if (got != null) p.setDebrid(got);
+                }),
               ]),
               const SizedBox(height: 24),
               _Card([

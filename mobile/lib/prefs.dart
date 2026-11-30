@@ -11,6 +11,8 @@ class AppPrefs extends ChangeNotifier {
   String youtubeKey = '';
   /// The owner's own MDBList key, for a film's ratings (TMDB, Rotten Tomatoes, Metacritic…); '' for none.
   String mdblistKey = '';
+  /// Where downloads come from: 'any' debrid service's cache, or one ('rd', 'tb', 'ad', 'pm', 'dl').
+  String debrid = 'any';
   bool liveScores = true, clock12 = true, adult = false, showMovies = true, guide = true;
 
   Future<void> load() async {
@@ -22,6 +24,13 @@ class AppPrefs extends ChangeNotifier {
     guide = p.getBool('guide') ?? true;
     youtubeKey = p.getString('youtube_key') ?? '';
     mdblistKey = p.getString('mdblist_key') ?? '';
+    debrid = p.getString('debrid') ?? 'any';
+  }
+
+  Future<void> setDebrid(String d) async {
+    debrid = d;
+    await (_p ?? await SharedPreferences.getInstance()).setString('debrid', d);
+    notifyListeners();
   }
 
   Future<void> setMdblistKey(String k) async {
@@ -62,3 +71,5 @@ String timeOf(int ms) {
   final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
   return '$h:$m ${d.hour < 12 ? 'AM' : 'PM'}';
 }
+
+const debridNames = {'any': 'any debrid service', 'rd': 'Real-Debrid', 'tb': 'TorBox', 'ad': 'AllDebrid', 'pm': 'Premiumize', 'dl': 'Debrid-Link'};

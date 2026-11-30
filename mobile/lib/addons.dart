@@ -124,6 +124,23 @@ class Source {
     return 0;
   }
 
+  /// Ready at once on a debrid service ("[RD+]", "[TB+]", "⚡ TorBox"), not one it would still have to fetch.
+  /// [service]: '' any, else 'rd', 'tb', 'ad', 'pm', 'dl'.
+  bool cachedOn(String service) {
+    final t = text.toUpperCase();
+    if (RegExp(r'DOWNLOAD|UNCACHED|⏳|NOT CACHED').hasMatch(t)) return false;
+    const tags = {
+      'rd': r'\bRD\b|REAL-?DEBRID',
+      'tb': r'\bTB\b|TORBOX',
+      'ad': r'\bAD\b|ALL-?DEBRID',
+      'pm': r'\bPM\b|PREMIUMIZE',
+      'dl': r'\bDL\b|DEBRID-?LINK',
+    };
+    final which = service.isEmpty ? tags.values.join('|') : tags[service] ?? tags.values.join('|');
+    if (!RegExp(which).hasMatch(t)) return false;
+    return RegExp(r'\+\]|\+ |⚡|CACHED|INSTANT').hasMatch(t);
+  }
+
   String get qualityLabel => quality == 2160 ? '4K' : quality == 0 ? '' : '${quality}p';
 
   /// "18.2 GB" when the add-on says it.

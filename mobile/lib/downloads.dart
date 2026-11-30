@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'addons.dart';
 import 'details.dart';
 import 'player.dart';
+import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -91,8 +92,12 @@ class Downloads extends ChangeNotifier {
   /// A film or an episode downloaded from its sources: a 1080p one first (light, sharp), else the first.
   Future<String?> get({required Preview title, required String videoId, Episode? ep}) async {
     if (of(title.id, videoId) != null) return 'It\'s in Downloads already.';
-    final list = await sources(Store.i.addons, title.type, videoId);
-    if (list.isEmpty) return 'No source to download.';
+    // only what's ready on your debrid service (Settings → Movies → Downloads from): no torrent to wait for
+    final svc = AppPrefs.i.debrid;
+    final list = (await sources(Store.i.addons, title.type, videoId)).where((x) => x.cachedOn(svc == 'any' ? '' : svc)).toList();
+    if (list.isEmpty) {
+      return 'Nothing ready on ${debridNames[svc] ?? 'your debrid service'} for this. Your sources add-on needs your debrid account set in it.';
+    }
     final s = list.firstWhere((x) => x.quality == 1080, orElse: () => list.firstWhere((x) => x.quality > 0 && x.quality < 2160, orElse: () => list.first));
     final ext = RegExp(r'\.(mkv|mp4|avi|webm|m4v)$', caseSensitive: false).firstMatch(Uri.parse(s.url).path)?.group(0) ?? '.mkv';
     final base = '${title.name}${ep == null ? '' : ' S${ep.season}E${ep.episode}'}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
