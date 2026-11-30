@@ -40,10 +40,16 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" $P || true
           /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'Lumen reaches your TV on this Wi-Fi to bring your lists, add-ons and Continue watching over.'" $P || true
           /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Lumen reads the code your TV shows, to bring your lists over.'" $P || true
+          /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes array" $P || true
+          /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes:0 string feather" $P || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $P || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string fetch" $P || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:1 string audio" $P || true
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/g' ios/Runner.xcodeproj/project.pbxproj
+          # Lumen's own icon, one picture for every size
+          I=ios/Runner/Assets.xcassets/AppIcon.appiconset
+          rm -rf $I && mkdir -p $I && cp assets/icon-1024.png $I/icon-1024.png
+          printf '{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > $I/Contents.json
       - run: flutter pub get
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -51,7 +57,11 @@ jobs:
         env:
           TAG: ${{ github.event.inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'dev' }}
         # the tag inside the app, so it can tell a newer one on GitHub
-        run: flutter build ios --release --no-codesign --dart-define=LUMEN_VERSION=$TAG
+        run: |
+          # "mobile-v0.4" → version 0.4 (what Feather compares), build 4
+          V=$(echo "$TAG" | sed -E 's/^mobile-v//'); echo "$V" | grep -Eq '^[0-9]+(\.[0-9]+)*$' || V=0.0
+          N=$(echo "$V" | tr -d . | sed 's/^0*//'); [ -z "$N" ] && N=1
+          flutter build ios --release --no-codesign --dart-define=LUMEN_VERSION=$TAG --build-name=$V --build-number=$N
       - name: Package
         run: |
           rm -rf Payload && mkdir Payload
@@ -70,3 +80,18 @@ jobs:
           [ -z "$TAG" ] && exit 0
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "Lumen Mobile $TAG" --notes "iPhone and iPad. Unsigned: sign it with your certificate on the device."
           gh release upload "$TAG" Lumen-Mobile.ipa --clobber
+          # the source Feather reads (an AltStore-style list): this version, its .ipa and the icon
+          V=$(echo "$TAG" | sed -E 's/^mobile-v//')
+          SIZE=$(stat -f%z Lumen-Mobile.ipa)
+          REPO=https://github.com/${{ github.repository }}/releases/download
+          cat > apps.json <<JSON
+          {"name":"Lumen","identifier":"app.lumen.source","subtitle":"Lumen Mobile","iconURL":"$REPO/mobile-source/icon.png",
+           "apps":[{"name":"Lumen","bundleIdentifier":"app.lumen.lumenMobile","developerName":"Lumen","subtitle":"Movies, Live TV and Sports",
+             "localizedDescription":"Lumen for iPhone and iPad.","iconURL":"$REPO/mobile-source/icon.png",
+             "version":"$V","versionDate":"$(date -u +%Y-%m-%d)","downloadURL":"$REPO/$TAG/Lumen-Mobile.ipa","size":$SIZE,
+             "versions":[{"version":"$V","date":"$(date -u +%Y-%m-%d)","downloadURL":"$REPO/$TAG/Lumen-Mobile.ipa","size":$SIZE,"localizedDescription":"Lumen Mobile $V"}]}],
+           "news":[]}
+          JSON
+          cp assets/icon-1024.png icon.png
+          gh release view mobile-source >/dev/null 2>&1 || gh release create mobile-source --prerelease --title "Lumen Mobile source" --notes "For Feather: Sources → add this release's apps.json."
+          gh release upload mobile-source apps.json icon.png --clobber

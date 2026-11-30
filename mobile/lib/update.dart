@@ -55,13 +55,19 @@ Future<NewVersion?> checkForUpdate() async {
   }
 }
 
-/// "A new version is here": its download, to open in the app that signs it.
+/// The list Feather reads for Lumen (its Sources): each new version shows there, to install over this one.
+const String featherSource = 'https://github.com/Faker-SD/lumen-tv/releases/download/mobile-source/apps.json';
+
+/// Lumen added to Feather's Sources, by Feather's own link; true when Feather opened.
+Future<bool> openInFeather() => launchUrl(Uri.parse('feather://source/$featherSource'), mode: LaunchMode.externalApplication).catchError((_) => false);
+
+/// "A new version is here": installed over this one from Feather, or its .ipa downloaded.
 Future<void> offerUpdate(BuildContext context, NewVersion v) async {
   await showDialog(
     context: context,
     builder: (c) => AlertDialog(
       title: Text('Lumen Mobile ${v.tag.replaceFirst('mobile-', '')} is here'),
-      content: Text('You have ${version.replaceFirst('mobile-', '')}. Download the new .ipa and open it in the app you sign with.'),
+      content: Text('You have ${version.replaceFirst('mobile-', '')}. In Feather, Lumen\'s source has it: tap Update there and it goes over this one, your things kept.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c), child: const Text('Later')),
         TextButton(
@@ -69,7 +75,14 @@ Future<void> offerUpdate(BuildContext context, NewVersion v) async {
             Navigator.pop(c);
             launchUrl(Uri.parse(v.ipa), mode: LaunchMode.externalApplication);
           },
-          child: const Text('Download'),
+          child: const Text('Download .ipa'),
+        ),
+        FilledButton(
+          onPressed: () async {
+            Navigator.pop(c);
+            if (!await openInFeather()) launchUrl(Uri.parse(v.ipa), mode: LaunchMode.externalApplication);
+          },
+          child: const Text('Update in Feather'),
         ),
       ],
     ),
