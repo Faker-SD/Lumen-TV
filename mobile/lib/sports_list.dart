@@ -143,43 +143,30 @@ class _ScoresPageState extends State<ScoresPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(color: sport == sp ? Colors.white : const Color(0xFF1C1F29), borderRadius: BorderRadius.circular(20)),
-                        child: Row(children: [
-                          if (sp != 'All') ...[
-                            Icon(sportIcons[sp] ?? Icons.sports_rounded, size: 18, color: sport == sp ? Colors.black : Colors.white70),
-                            const SizedBox(width: 6),
-                          ],
-                          Text(sp == 'All' ? 'All' : sportNames[sp] ?? sp, style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.black : Colors.white70)),
-                        ]),
+                        child: Tooltip(
+                          message: sp == 'All' ? 'All' : sportNames[sp] ?? sp,
+                          child: Center(
+                            child: sp == 'All'
+                                ? Text('All', style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.black : Colors.white70))
+                                : Icon(sportIcons[sp] ?? Icons.sports_rounded, size: 22, color: sport == sp ? Colors.black : Colors.white70),
+                          ),
+                        ),
                       ),
                     ),
                   ),
               ]),
             );
           }),
-          SizedBox(
-            height: 50,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              controller: ScrollController(initialScrollOffset: 120),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (var d = -2; d <= 6; d++)
-                  GestureDetector(
-                    onTap: () => setState(() {
-                      day = d;
-                      if (d != 0) liveOnly = false;
-                      _load();
-                    }),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Center(
-                        child: Text(_dayName(d),
-                            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: d == day ? Colors.white : Colors.white38)),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          DayStrip(
+            from: -2,
+            to: 6,
+            day: day,
+            name: _dayName,
+            pick: (d) => setState(() {
+              day = d;
+              if (d != 0) liveOnly = false;
+              _load();
+            }),
           ),
           Expanded(
             child: FutureBuilder<List<Game>>(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -503,37 +504,27 @@ class _SportsPageState extends State<SportsPage> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14),
                             decoration: BoxDecoration(color: sport == sp ? const Color(0xFF2A2F3E) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
-                            child: Row(children: [
-                              if (sp == 'Live')
-                                const Icon(Icons.circle, size: 10, color: Color(0xFFE5262B))
-                              else if (sp != 'All')
-                                Icon(sportIcons[sp] ?? Icons.sports_rounded, size: 19, color: sport == sp ? _lime : Colors.white60),
-                              if (sp != 'All') const SizedBox(width: 6),
-                              Text(sp == 'Live' ? 'Live $nLive' : sp == 'All' ? 'All' : sportNames[sp] ?? sp,
-                                  style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white60)),
-                            ]),
+                            // the sports by their picture only, so more fit (owner, 2026-11-30)
+                            child: Tooltip(
+                              message: sp == 'Live' ? 'Live' : sp == 'All' ? 'All' : sportNames[sp] ?? sp,
+                              child: Row(children: [
+                                if (sp == 'Live') ...[
+                                  const Icon(Icons.circle, size: 10, color: Color(0xFFE5262B)),
+                                  const SizedBox(width: 6),
+                                  Text('Live $nLive', style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white60)),
+                                ] else if (sp == 'All')
+                                  Text('All', style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white60))
+                                else
+                                  Icon(sportIcons[sp] ?? Icons.sports_rounded, size: 22, color: sport == sp ? _lime : Colors.white60),
+                              ]),
+                            ),
                           ),
                         ),
                       ),
                   ]),
                 ),
-                // the days, where the competitions were: yesterday, today, tomorrow and the week ahead
-                if (!liveOnly)
-                  SizedBox(
-                    height: 46,
-                    child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-                      for (var d = -1; d <= 6; d++)
-                        GestureDetector(
-                          onTap: () => _day(d),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Center(
-                              child: Text(dayName(d), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: d == day ? Colors.white : Colors.white38)),
-                            ),
-                          ),
-                        ),
-                    ]),
-                  ),
+                // the days, where the competitions were: yesterday, today, tomorrow and the week ahead; the one chosen in the middle
+                if (!liveOnly) DayStrip(from: -1, to: 6, day: day, name: dayName, pick: _day),
                 const SizedBox(height: 10),
                 if (s.error != null) Padding(padding: const EdgeInsets.all(20), child: Text(s.error!, style: const TextStyle(color: Colors.orangeAccent))),
                 if (s.today.isEmpty && s.loading) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
@@ -1003,14 +994,7 @@ class _GamePageState extends State<GamePage> {
     muted = false;
     player!.setVolume(100);
     final f = feeds![feedAt];
-    await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => _FullScreen(video!, f.name,
-            player: player!,
-            reset: _reset,
-            langs: () => _counts,
-            want: () => _wanted,
-            toLang: _toLang,
-            now: () => feedAt >= 0 && feeds != null ? feeds![feedAt].name : f.name)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FullScreen(this, f.name)));
     // back: the same channel, still playing, with its sound
     if (mounted) setState(() {});
   }
@@ -1392,32 +1376,95 @@ class _FeedRow extends StatelessWidget {
   }
 }
 
+/// The days across, the one chosen kept in the middle of the screen (owner, 2026-11-30).
+class DayStrip extends StatefulWidget {
+  final int from, to, day;
+  final String Function(int) name;
+  final void Function(int) pick;
+  const DayStrip({super.key, required this.from, required this.to, required this.day, required this.name, required this.pick});
+  @override
+  State<DayStrip> createState() => _DayStripState();
+}
+
+class _DayStripState extends State<DayStrip> {
+  static const w = 116.0;
+  final sc = ScrollController();
+
+  /// The chosen day under the middle of the screen (the list has half a screen of room at each end).
+  void _center({bool jump = false}) {
+    if (!sc.hasClients) return;
+    final to = ((widget.day - widget.from) * w).clamp(0.0, sc.position.maxScrollExtent);
+    jump ? sc.jumpTo(to) : sc.animateTo(to, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _center(jump: true));
+  }
+
+  @override
+  void didUpdateWidget(DayStrip old) {
+    super.didUpdateWidget(old);
+    if (old.day != widget.day) WidgetsBinding.instance.addPostFrameCallback((_) => _center());
+  }
+
+  @override
+  void dispose() {
+    sc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context).width;
+    return SizedBox(
+      height: 46,
+      child: ListView(
+        controller: sc,
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: (screen - w) / 2),
+        children: [
+          for (var d = widget.from; d <= widget.to; d++)
+            GestureDetector(
+              onTap: () => widget.pick(d),
+              child: SizedBox(
+                width: w,
+                child: Center(
+                  child: Text(widget.name(d),
+                      maxLines: 1, style: TextStyle(fontSize: d == widget.day ? 19 : 16, fontWeight: FontWeight.w800, color: d == widget.day ? Colors.white : Colors.white38)),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The same picture, sideways and full screen: nothing reloads, and back keeps it playing on the page.
 class _FullScreen extends StatefulWidget {
-  final VideoController video;
+  final _GamePageState page;
   final String name;
-  final Player player;
-  final VoidCallback reset;
-  final Map<String, int> Function() langs;
-  final String Function() want, now;
-  final void Function(String) toLang;
-  const _FullScreen(this.video, this.name,
-      {required this.player, required this.reset, required this.langs, required this.want, required this.toLang, required this.now});
+  const _FullScreen(this.page, this.name);
   @override
   State<_FullScreen> createState() => _FullScreenState();
 }
 
-/// Full screen: the channel's name; below, Pause, Start again, the language, Turn.
+/// Full screen, as Vesper's bar: icons only. Pause, start again, the channel and LIVE at the left;
+/// the channel before and after, the language, every channel, ★, "…" (sound, quality) and turn at the right.
 class _FullScreenState extends State<_FullScreen> {
   bool shown = true;
   Timer? hide;
   StreamSubscription? playing;
 
+  _GamePageState get p => widget.page;
+
   @override
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    playing = widget.player.stream.playing.listen((_) {
+    playing = p.player?.stream.playing.listen((_) {
       if (mounted) setState(() {});
     });
     _later();
@@ -1440,50 +1487,119 @@ class _FullScreenState extends State<_FullScreen> {
     super.dispose();
   }
 
-  Future<void> _language() async {
+  List<Feed> get _feeds => p.feeds ?? const <Feed>[];
+  Feed? get _now => p.feedAt >= 0 && p.feedAt < _feeds.length ? _feeds[p.feedAt] : null;
+
+  /// One step through the channels shown (in the language chosen, if one is).
+  void _step(int d) {
+    final f = _feeds;
+    if (f.isEmpty) return;
+    final w = p._wanted;
+    var k = p.feedAt;
+    for (var n = 0; n < f.length; n++) {
+      k = (k + d) % f.length;
+      if (k < 0) k += f.length;
+      if (w.isEmpty || p._lang(f[k]) == w) break;
+    }
+    p._play(k, 0);
+    setState(() {});
+  }
+
+  Future<T?> _sheet<T>(String title, List<Widget> Function(BuildContext c) rows) {
     hide?.cancel();
-    final l = widget.langs();
-    final pick = await showModalBottomSheet<String>(
+    return showModalBottomSheet<T>(
       context: context,
       backgroundColor: const Color(0xFF151821),
+      isScrollControlled: true,
       builder: (c) => SafeArea(
-        child: ListView(shrinkWrap: true, children: [
-          const ListTile(title: Text('Language of the broadcast', style: TextStyle(fontWeight: FontWeight.w800))),
-          ListTile(title: const Text('Any'), trailing: widget.want().isEmpty ? const Icon(Icons.check_rounded) : null, onTap: () => Navigator.pop(c, '')),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.85),
+          child: ListView(shrinkWrap: true, children: [
+            ListTile(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
+            ...rows(c),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _language() async {
+    final l = p._counts;
+    final w = p._wanted;
+    final pick = await _sheet<String>('Language of the broadcast', (c) => [
+          ListTile(title: const Text('Any'), trailing: w.isEmpty ? const Icon(Icons.check_rounded) : null, onTap: () => Navigator.pop(c, '')),
           for (final e in l.entries)
             ListTile(
               title: Text(feedLangs[e.key] ?? e.key),
               subtitle: Text('${e.value} channel${e.value == 1 ? '' : 's'}'),
-              trailing: widget.want() == e.key ? const Icon(Icons.check_rounded) : null,
+              trailing: w == e.key ? const Icon(Icons.check_rounded) : null,
               onTap: () => Navigator.pop(c, e.key),
             ),
-        ]),
-      ),
-    );
-    if (pick != null) widget.toLang(pick);
+        ]);
+    if (pick != null) p._toLang(pick);
     if (mounted) setState(() {});
     _later();
   }
 
-  Widget _b(IconData i, String label, VoidCallback tap) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: TextButton.icon(
-          style: TextButton.styleFrom(foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
-          onPressed: () {
-            tap();
-            if (mounted) setState(() {});
-            _later();
-          },
-          icon: Icon(i),
-          label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-        ),
+  Future<void> _channels() async {
+    final f = _feeds;
+    final k = await _sheet<int>('Channels for this game', (c) => [
+          for (var i = 0; i < f.length; i++)
+            ListTile(
+              dense: true,
+              leading: Icon(i == p.feedAt ? Icons.equalizer_rounded : Icons.play_arrow_rounded, color: i == p.feedAt ? _lime : Colors.white54),
+              title: Text(f[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text([f[i].country, feedLangs[p._lang(f[i])] ?? '', f[i].likely].where((x) => x.isNotEmpty).join(' · ')),
+              trailing: (p.starred.contains(f[i]) || f[i].score >= 1500) ? const Icon(Icons.star_rounded, color: _lime, size: 18) : null,
+              onTap: () => Navigator.pop(c, i),
+            ),
+        ]);
+    if (k != null) p._play(k, 0);
+    if (mounted) setState(() {});
+    _later();
+  }
+
+  Future<void> _more() async {
+    final f = _now;
+    final pick = await _sheet<String>('More', (c) => [
+          ListTile(
+            leading: Icon(p.muted ? Icons.volume_up_rounded : Icons.volume_off_rounded),
+            title: Text(p.muted ? 'Sound on' : 'Sound off'),
+            onTap: () => Navigator.pop(c, 'sound'),
+          ),
+          if (f != null && f.quality.length > 1) ...[
+            const ListTile(dense: true, title: Text('QUALITY', style: TextStyle(color: Colors.white54, letterSpacing: 1.4, fontSize: 12, fontWeight: FontWeight.w800))),
+            for (var v = 0; v < f.quality.length; v++)
+              ListTile(
+                title: Text(f.quality[v].replaceAll('·', '').isEmpty ? 'Standard' : f.quality[v].replaceAll('·', '')),
+                trailing: v == p.versionAt ? const Icon(Icons.check_rounded) : null,
+                onTap: () => Navigator.pop(c, 'v$v'),
+              ),
+          ],
+        ]);
+    if (pick == 'sound') p._sound();
+    if (pick != null && pick.startsWith('v')) p._play(p.feedAt, int.parse(pick.substring(1)));
+    if (mounted) setState(() {});
+    _later();
+  }
+
+  Widget _i(IconData i, String tip, VoidCallback tap, {Color? color}) => IconButton(
+        tooltip: tip,
+        icon: Icon(i, color: color ?? Colors.white),
+        iconSize: 24,
+        onPressed: () {
+          tap();
+          if (mounted) setState(() {});
+          _later();
+        },
       );
 
   @override
   Widget build(BuildContext context) {
-    final on = widget.player.state.playing;
-    final langs = widget.langs();
-    final w = widget.want();
+    final on = p.player?.state.playing ?? false;
+    final f = _now;
+    final star = f != null && (p.starred.contains(f) || f.score >= 1500);
+    final g = p.g;
     return Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
@@ -1493,43 +1609,63 @@ class _FullScreenState extends State<_FullScreen> {
           if (shown) _later();
         },
         child: Stack(children: [
-          Positioned.fill(child: Video(controller: widget.video, controls: NoVideoControls)),
+          if (p.video != null) Positioned.fill(child: Video(controller: p.video!, controls: NoVideoControls)),
+          if (p.waiting && !p.failed)
+            const IgnorePointer(child: Center(child: CircularProgressIndicator(color: Colors.white))),
           if (shown)
             Positioned(
-              left: 16,
-              top: 16,
-              child: SafeArea(
-                child: Row(children: [
-                  RoundIcon(Icons.close_rounded, () => Navigator.pop(context), dark: true),
-                  const SizedBox(width: 12),
-                  Text(widget.now(), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, shadows: [Shadow(blurRadius: 6)])),
-                ]),
-              ),
+              left: 12,
+              top: 12,
+              child: SafeArea(child: RoundIcon(Icons.arrow_back_rounded, () => Navigator.pop(context), tip: 'Back', dark: true, size: 40)),
             ),
           if (shown)
             Positioned(
-              left: 16,
-              right: 16,
-              bottom: 12,
+              left: 12,
+              right: 12,
+              bottom: 10,
               child: SafeArea(
                 top: false,
-                child: Row(children: [
-                  Flexible(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Container(
-                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(40), border: Border.all(color: Colors.white24)),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          _b(on ? Icons.pause_rounded : Icons.play_arrow_rounded, on ? 'Pause' : 'Play', widget.player.playOrPause),
-                          _b(Icons.refresh_rounded, 'Start again', widget.reset),
-                          if (langs.length > 1) _b(Icons.translate_rounded, w.isEmpty ? 'Language' : (feedLangs[w] ?? w), _language),
-                        ]),
-                      ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      decoration: BoxDecoration(color: const Color(0x99202330), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white24)),
+                      child: Row(children: [
+                        _i(on ? Icons.pause_rounded : Icons.play_arrow_rounded, on ? 'Pause' : 'Play', () => p.player?.playOrPause()),
+                        _i(Icons.refresh_rounded, 'Start the channel again', p._reset),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                            Row(children: [
+                              Flexible(
+                                  child: Text(f?.name ?? widget.name,
+                                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(color: const Color(0x55E5262B), borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFE5262B))),
+                                child: const Text('● LIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+                              ),
+                            ]),
+                            Text('${g.home} v ${g.away}${g.state != 'pre' ? ' · ${scoreOf(g)}' : ''}',
+                                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                          ]),
+                        ),
+                        if (_feeds.length > 1) ...[
+                          _i(Icons.keyboard_arrow_up_rounded, 'Channel before', () => _step(-1)),
+                          _i(Icons.keyboard_arrow_down_rounded, 'Next channel', () => _step(1)),
+                        ],
+                        if (p._counts.length > 1) _i(Icons.translate_rounded, 'Language', _language),
+                        _i(Icons.format_list_bulleted_rounded, 'Channels', _channels),
+                        if (f != null) _i(star ? Icons.star_rounded : Icons.star_border_rounded, 'Put first in this competition', () => p._star(f), color: star ? _lime : null),
+                        _i(Icons.more_horiz_rounded, 'More', _more),
+                        _i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)),
+                      ]),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  RoundIcon(Icons.screen_rotation_rounded, () => turnScreen(context), tip: 'Turn the screen', dark: true),
-                ]),
+                ),
               ),
             ),
         ]),
