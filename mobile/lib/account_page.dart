@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
 
@@ -49,7 +50,7 @@ class _AccountPageState extends State<AccountPage> {
     }
     final err = await Account.i.sync();
     if (!mounted) return;
-    _say(err ?? 'Success: everything is the same here and on the server.', ok: err == null);
+    _say(err ?? 'Success: everything is the same here and on the server${Store.i.lists.isEmpty ? '' : ' · ${Store.i.lists.length} list${Store.i.lists.length == 1 ? '' : 's'}'}.', ok: err == null);
   }
 
   @override

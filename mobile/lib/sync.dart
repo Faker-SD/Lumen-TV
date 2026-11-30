@@ -291,11 +291,14 @@ class Account extends ChangeNotifier {
       }
       // the Live TV lists, locked with the sync code
       final c = await code();
+      if (c.length < 6 && remote['lists'] != null && Store.i.lists.isEmpty) {
+        said = 'Your lists are on the server, locked: type your sync code in Lumen account, then Sync now.';
+      }
       if (c.length >= 6) {
         final theirs = remote['lists'];
         final mine = jsonEncode(Store.i.lists);
         final last = p.getString('sync_sent:lists');
-        if (theirs != null && jsonEncode(theirs['value']) != p.getString('sync_got:lists') && (last == mine || Store.i.lists.isEmpty)) {
+        if (theirs != null && ((jsonEncode(theirs['value']) != p.getString('sync_got:lists') && last == mine) || Store.i.lists.isEmpty)) {
           final plain = await _unlock(theirs['value'] as Map, c);
           final none = plain != null && (jsonDecode(plain) as List).isEmpty;
           if (none) {
@@ -334,7 +337,7 @@ class Account extends ChangeNotifier {
         Live.i.refilter();
       }
       lastSync = DateTime.now();
-      return null;
+      return said;
     } catch (_) {
       return said = 'Couldn\'t reach the Lumen server. Check the connection.';
     } finally {
