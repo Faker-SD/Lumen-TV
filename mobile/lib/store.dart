@@ -131,8 +131,15 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Continue watching here: what this device took off stays off here only (the other devices keep theirs),
+  /// till it's watched again.
   List<Progress> get going {
-    final l = progress.values.where((p) => !p.finished).toList()..sort((a, b) => b.at.compareTo(a.at));
+    final off = <String, int>{};
+    for (final x in _p.getStringList('cw_hidden') ?? <String>[]) {
+      final i = x.lastIndexOf('|');
+      if (i > 0) off[x.substring(0, i)] = int.tryParse(x.substring(i + 1)) ?? 0;
+    }
+    final l = progress.values.where((p) => !p.finished && !(off.containsKey(p.metaId) && p.at <= off[p.metaId]!)).toList()..sort((a, b) => b.at.compareTo(a.at));
     return l;
   }
 
@@ -175,9 +182,19 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> forget(String metaId) async {
-    progress.remove(metaId);
-    await _p.setStringList('progress', progress.values.map((x) => jsonEncode(x.toJson())).toList());
+    // off here, not off the account: the TV and other devices keep it
+    final off = (_p.getStringList('cw_hidden') ?? <String>[]).where((x) => !x.startsWith('$metaId|')).toList()
+      ..add('$metaId|${DateTime.now().millisecondsSinceEpoch}');
+    await _p.setStringList('cw_hidden', off);
     notifyListeners();
+  }
+
+  /// A list changed in place (edited): the same place, the new details.
+  Future<void> editList(int k, Map<String, dynamic> l) async {
+    final all = [...lists];
+    if (k < 0 || k >= all.length) return;
+    all[k] = l;
+    await setLists(all);
   }
 }
 

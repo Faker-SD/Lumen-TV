@@ -313,7 +313,26 @@ class Account extends ChangeNotifier {
             changed = true;
           }
         } else if (last != mine && Store.i.lists.isNotEmpty) {
-          final locked = await _lock(mine, c);
+          // what's taken off here stays on the account for the other devices: theirs and these together,
+          // these winning where they're the same list (an edit goes up)
+          var both = Store.i.lists;
+          if (theirs != null) {
+            final plain = await _unlock(theirs['value'] as Map, c);
+            if (plain != null) {
+              String id(Map l) => '${l['url']}|${l['user']}';
+              final mineIds = both.map(id).toSet();
+              final removed = ((jsonDecode(last ?? '[]') as List).cast<Map>()).map(id).toSet().difference(mineIds);
+              both = [
+                ...both,
+                for (final l in (jsonDecode(plain) as List).cast<Map>())
+                  if (!mineIds.contains(id(l)) && !removed.contains(id(l)) || removed.contains(id(l))) Map<String, dynamic>.from(l),
+              ];
+              // (a list taken off here is kept for the others too)
+              final seen = <String>{};
+              both = [for (final l in both) if (seen.add(id(l))) l];
+            }
+          }
+          final locked = await _lock(jsonEncode(both), c);
           up.add({'key': 'lists', 'value': locked});
           await p.setString('sync_sent:lists', mine);
           await p.setString('sync_got:lists', jsonEncode(locked));

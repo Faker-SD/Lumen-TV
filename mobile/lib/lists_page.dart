@@ -17,7 +17,7 @@ class ListsPage extends StatelessWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Take off "${l['name'] ?? 'this list'}"?'),
-        content: const Text('Its channels leave Live TV on this phone. You can bring it back with "Undo the last change".'),
+        content: const Text('Its channels leave Live TV on this phone only: your TV and other devices keep it. "Undo the last change" brings it back here.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Take off')),
@@ -47,7 +47,11 @@ class ListsPage extends StatelessWidget {
                     leading: Icon('${ls[k]['kind']}' == 'xtream' ? Icons.dns_rounded : Icons.playlist_play_rounded),
                     title: Text('${ls[k]['name'] ?? 'List'}'),
                     subtitle: Text('${ls[k]['kind']}' == 'xtream' ? 'Xtream · ${ls[k]['user'] ?? ''}' : 'M3U playlist', style: const TextStyle(color: Ink2.faint)),
-                    trailing: IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => _remove(context, k)),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddListPage(editing: k))),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton(icon: const Icon(Icons.edit_rounded), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddListPage(editing: k)))),
+                      IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => _remove(context, k)),
+                    ]),
                   ),
                 ),
               if (ls.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('No list on this phone yet.')),
@@ -73,7 +77,9 @@ class ListsPage extends StatelessWidget {
 }
 
 class AddListPage extends StatefulWidget {
-  const AddListPage({super.key});
+  /// The list being changed (its place), or null for a new one.
+  final int? editing;
+  const AddListPage({super.key, this.editing});
   @override
   State<AddListPage> createState() => _AddListPageState();
 }
@@ -82,6 +88,25 @@ class _AddListPageState extends State<AddListPage> {
   String kind = 'xtream';
   final name = TextEditingController(), server = TextEditingController(), user = TextEditingController(), pass = TextEditingController(), url = TextEditingController(), epg = TextEditingController();
   bool busy = false, hide = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final k = widget.editing;
+    if (k != null && k < Store.i.lists.length) {
+      final l = Store.i.lists[k];
+      kind = '${l['kind']}' == 'xtream' ? 'xtream' : 'm3u';
+      name.text = '${l['name'] ?? ''}';
+      epg.text = '${l['epg'] ?? ''}';
+      if (kind == 'xtream') {
+        server.text = '${l['url'] ?? ''}';
+        user.text = '${l['user'] ?? ''}';
+        pass.text = '${l['pass'] ?? ''}';
+      } else {
+        url.text = '${l['url'] ?? ''}';
+      }
+    }
+  }
 
   /// Tried before it's kept: the server has to answer with the login (Xtream), or the address with a playlist (M3U).
   Future<void> _add() async {
@@ -123,17 +148,21 @@ class _AddListPageState extends State<AddListPage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'That didn\'t work.')));
       return;
     }
-    await Store.i.setLists([...Store.i.lists, l]);
+    if (widget.editing != null) {
+      await Store.i.editList(widget.editing!, l);
+    } else {
+      await Store.i.setLists([...Store.i.lists, l]);
+    }
     Live.i.load(again: true);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added. Live TV is reading its channels.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.editing != null ? 'Saved. Live TV is reading its channels again.' : 'Added. Live TV is reading its channels.')));
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Ink2.bg,
-        appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Add a list')),
+        appBar: AppBar(backgroundColor: Ink2.bg, title: Text(widget.editing != null ? 'Edit the list' : 'Add a list')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           SegmentedButton<String>(
             segments: const [ButtonSegment(value: 'xtream', label: Text('Xtream login')), ButtonSegment(value: 'm3u', label: Text('M3U link'))],
@@ -157,7 +186,7 @@ class _AddListPageState extends State<AddListPage> {
             TextField(controller: url, autocorrect: false, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Playlist address (http…m3u)')),
           TextField(controller: epg, autocorrect: false, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Guide address (optional)')),
           const SizedBox(height: 18),
-          busy ? const Center(child: CircularProgressIndicator()) : FilledButton(onPressed: _add, child: const Text('Try it and add')),
+          busy ? const Center(child: CircularProgressIndicator()) : FilledButton(onPressed: _add, child: Text(widget.editing != null ? 'Try it and save' : 'Try it and add')),
         ]),
       );
 }
