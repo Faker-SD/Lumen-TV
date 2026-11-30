@@ -317,7 +317,9 @@ class _Hero extends StatelessWidget {
 /// A row whose add-on didn't answer in time (an AI one can take long): said, with a way to ask again.
 class _Retry extends StatefulWidget {
   final _Row r;
-  const _Retry(this.r);
+  /// What went wrong, in plain words.
+  final String why;
+  const _Retry(this.r, [this.why = 'Its add-on didn\'t answer in time. Tap to ask again.']);
   @override
   State<_Retry> createState() => _RetryState();
 }
@@ -326,11 +328,11 @@ class _RetryState extends State<_Retry> {
   Future<List<Preview>>? again;
   @override
   Widget build(BuildContext context) {
-    if (again != null) return _CatalogRow(_Row(widget.r.name, again!, widget.r.ask));
+    if (again != null) return _CatalogRow(_Row(widget.r.name, again!, widget.r.ask), asked: true);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
       title: Text(widget.r.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-      subtitle: const Text('Its add-on didn\'t answer in time. Tap to ask again.', style: TextStyle(color: Ink2.faint)),
+      subtitle: Text(widget.why, style: const TextStyle(color: Ink2.faint)),
       trailing: const Icon(Icons.refresh_rounded),
       onTap: () => setState(() => again = widget.r.ask()),
     );
@@ -339,7 +341,9 @@ class _RetryState extends State<_Retry> {
 
 class _CatalogRow extends StatelessWidget {
   final _Row r;
-  const _CatalogRow(this.r);
+  /// Asked again by hand: an empty answer is said, not hidden.
+  final bool asked;
+  const _CatalogRow(this.r, {this.asked = false});
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<Preview>>(
@@ -347,9 +351,12 @@ class _CatalogRow extends StatelessWidget {
       builder: (context, s) {
         final list = s.data ?? [];
         if (s.connectionState == ConnectionState.done && s.hasError) {
-          return _Retry(r);
+          final e = s.error;
+          return _Retry(r, e is AddonTrouble ? e.why : 'Its add-on didn\'t answer in time. Tap to ask again.');
         }
-        if (s.connectionState == ConnectionState.done && list.isEmpty) return const SizedBox.shrink();
+        if (s.connectionState == ConnectionState.done && list.isEmpty) {
+          return asked ? _Retry(r, 'Its add-on answered, but the row is empty right now. Tap to ask again.') : const SizedBox.shrink();
+        }
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _heading(r.name),
           SizedBox(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -182,12 +183,78 @@ class Source {
 
 final _client = http.Client();
 
+/// Said to the add-ons: some (behind Cloudflare and the like) turn away an app that names no one.
+const _agent = {'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) LumenMobile', 'Accept': 'application/json'};
+
+/// Four asks at a time to one add-on, the rest wait their turn: a personal add-on (Bingecat) asked for
+/// 21 rows at once says "too many".
+final Map<String, int> _busy = {};
+final Map<String, List<Completer<void>>> _queue = {};
+
+Future<T> _turn<T>(String host, Future<T> Function() f) async {
+  if ((_busy[host] ?? 0) >= 4) {
+    final c = Completer<void>();
+    (_queue[host] ??= []).add(c);
+    await c.future;
+  }
+  _busy[host] = (_busy[host] ?? 0) + 1;
+  try {
+    return await f();
+  } finally {
+    _busy[host] = (_busy[host] ?? 1) - 1;
+    final q = _queue[host];
+    if (q != null && q.isNotEmpty) q.removeAt(0).complete();
+  }
+}
+
+/// Why an add-on's answer didn't come, in plain words.
+class AddonTrouble implements Exception {
+  final String why;
+  AddonTrouble(this.why);
+  @override
+  String toString() => why;
+}
+
+String _said(int code) => switch (code) {
+      401 || 403 => 'Its add-on turned the phone away (it answered $code). Open its settings page and save it again.',
+      404 => 'Its add-on doesn\'t have this row any more (404). Read the add-on again in Settings → Add-ons.',
+      429 => 'Its add-on said too many asks at once. Tap to ask again in a moment.',
+      >= 500 => 'Its add-on had a problem of its own ($code). Tap to ask again later.',
+      _ => 'Its add-on answered $code instead of the row.',
+    };
+
+/// The answer, or why not (thrown as [AddonTrouble]).
+Future<Map<String, dynamic>> _getOrWhy(String url, {int seconds = 20}) async {
+  final u = Uri.parse(url);
+  return _turn(u.host, () async {
+    for (var round = 0;; round++) {
+      http.Response r;
+      try {
+        r = await _client.get(u, headers: _agent).timeout(Duration(seconds: seconds));
+      } on TimeoutException {
+        throw AddonTrouble('Its add-on didn\'t answer in $seconds seconds. Tap to ask again.');
+      } catch (_) {
+        throw AddonTrouble('Couldn\'t reach its add-on. Check the connection and tap to ask again.');
+      }
+      // too many: waited as it asks (a few seconds), three times
+      if (r.statusCode == 429 && round < 3) {
+        final wait = int.tryParse(r.headers['retry-after'] ?? '') ?? (2 + round * 3);
+        await Future.delayed(Duration(seconds: wait.clamp(1, 15)));
+        continue;
+      }
+      if (r.statusCode != 200) throw AddonTrouble(_said(r.statusCode));
+      try {
+        final j = jsonDecode(utf8.decode(r.bodyBytes));
+        if (j is Map<String, dynamic>) return j;
+      } catch (_) {}
+      throw AddonTrouble('Its add-on answered with a page, not the row. Open its settings page and save it again.');
+    }
+  });
+}
+
 Future<Map<String, dynamic>?> _get(String url, {int seconds = 20}) async {
   try {
-    final r = await _client.get(Uri.parse(url)).timeout(Duration(seconds: seconds));
-    if (r.statusCode != 200) return null;
-    final j = jsonDecode(utf8.decode(r.bodyBytes));
-    return j is Map<String, dynamic> ? j : null;
+    return await _getOrWhy(url, seconds: seconds);
   } catch (_) {
     return null;
   }
@@ -249,8 +316,14 @@ Future<List<Preview>> catalogOrFail(Addon a, Catalog c, {String genre = '', int 
   if (genre.isEmpty) genre = c.mustGenre;
   final extra = [if (genre.isNotEmpty) 'genre=${Uri.encodeComponent(genre)}', if (skip > 0) 'skip=$skip'].join('&');
   final u = '${a.base}/catalog/${c.type}/${Uri.encodeComponent(c.id)}${extra.isEmpty ? '' : '/$extra'}.json';
-  final j = await _get(u, seconds: 30) ?? await _get(u, seconds: 30);
-  if (j == null) throw StateError('no answer');
+  Map<String, dynamic> j;
+  try {
+    j = await _getOrWhy(u, seconds: 30);
+  } on AddonTrouble catch (e) {
+    // asked once more when it only took too long or the line dropped
+    if (!e.why.contains('seconds') && !e.why.contains('reach')) rethrow;
+    j = await _getOrWhy(u, seconds: 30);
+  }
   return ((j['metas'] ?? []) as List).whereType<Map>().map((e) => Preview(Map<String, dynamic>.from(e))).toList();
 }
 
