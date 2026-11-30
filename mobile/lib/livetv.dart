@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
+import 'live_more.dart';
 import 'player.dart';
 import 'prefs.dart';
 import 'store.dart';
@@ -136,13 +137,21 @@ class Live extends ChangeNotifier {
   }
 
   void _sort() {
-    final got = AppPrefs.i.adult ? _raw : _raw.where((c) => !_adultWords.hasMatch(c.group) && !_adultWords.hasMatch(c.name)).toList();
+    final cp = ChannelPrefs.i;
+    final got = (AppPrefs.i.adult ? _raw : _raw.where((c) => !_adultWords.hasMatch(c.group) && !_adultWords.hasMatch(c.name))).where(cp.shown).toList();
     final byName = <String, Group>{};
     for (final c in got) {
       byName.putIfAbsent(c.group, () => Group(c.group.isEmpty ? 'Other' : c.group, countryOf(c.group))).channels.add(c);
     }
-    all = got;
+    // each folder in the order the owner moved its channels to
+    for (final e in byName.entries) {
+      final o = cp.ordered(e.key, e.value.channels);
+      e.value.channels
+        ..clear()
+        ..addAll(o);
+    }
     groups = byName.values.toList();
+    all = [for (final g in groups) ...g.channels];
   }
 
   /// The address to play, the login in it, made now.
@@ -192,6 +201,8 @@ class Epg extends ChangeNotifier {
   }
 
   Show? now(Channel c) {
+    final fromGuide = Guides.i.now(c);
+    if (fromGuide != null) return fromGuide;
     for (final s in of(c) ?? const <Show>[]) {
       if (s.on) return s;
     }
@@ -366,13 +377,16 @@ class _LivePageState extends State<LivePage> {
         final cs = _countries;
         if (cs.isNotEmpty && !byCountry.containsKey(country)) country = cs.contains('MX') ? 'MX' : cs.first;
         final mine = byCountry[country] ?? const <Channel>[];
-        final here = topics.where((t) => t == 'All topics' || mine.any((c) => topicOf(c) == t)).toList();
+        final favs = Live.i.all.where(ChannelPrefs.i.fav).toList();
+        final here = [if (favs.isNotEmpty) '★ Favorites', ...topics.where((t) => t == 'All topics' || mine.any((c) => topicOf(c) == t))];
         if (!here.contains(topic)) topic = 'All topics';
         final list = q.length >= 2
             ? Live.i.all.where((c) => c.name.toLowerCase().contains(q)).take(300).toList()
-            : topic == 'All topics'
-                ? mine
-                : mine.where((c) => topicOf(c) == topic).toList();
+            : topic == '★ Favorites'
+                ? favs
+                : topic == 'All topics'
+                    ? mine
+                    : mine.where((c) => topicOf(c) == topic).toList();
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: SafeArea(
@@ -514,6 +528,7 @@ class ChannelRow extends StatelessWidget {
     final f = flagUrl(countryOf(c.group));
     return InkWell(
       onTap: () => playChannel(context, c),
+      onLongPress: () => channelMenu(context, c),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
         child: Row(children: [
@@ -535,14 +550,17 @@ class ChannelRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: ListenableBuilder(
-              listenable: Epg.i,
+              listenable: Listenable.merge([Epg.i, Guides.i, ChannelPrefs.i]),
               builder: (context, _) {
                 final s = Epg.i.now(c);
                 final n = DateTime.now().millisecondsSinceEpoch;
                 return Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      Row(children: [
+                        Flexible(child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                        if (ChannelPrefs.i.fav(c)) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFC83D))),
+                      ]),
                       const SizedBox(height: 2),
                       Text(s?.title ?? (AppPrefs.i.guide && Epg.i.of(c)?.isEmpty == true ? 'No programme information' : c.group),
                           maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 13)),

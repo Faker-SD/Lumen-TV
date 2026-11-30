@@ -7,6 +7,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'live_more.dart';
+import 'livetv.dart';
 import 'prefs.dart';
 import 'sports.dart';
 import 'store.dart';
@@ -19,7 +21,7 @@ const lumenKey = 'sb_publishable_gACX6Pq2vMChACXQleOkkg_6F54ty5u';
 /// The settings each part carries (the rest of the phone's settings stay its own).
 const _prefKeys = [
   'live_scores', 'clock12', 'adult', 'show_movies', 'guide', 'youtube_key', 'mdblist_key', 'debrid', 'sports_style', 'live_country',
-  'movies_layout', 'movies_off',
+  'movies_layout', 'movies_off', 'guides', 'live_favs', 'live_hidden', 'live_hidden_groups',
 ];
 const _sportKeys = ['sports_hidden', 'league_order', 'sports_teams', 'sports_blocked', 'sports_pins'];
 
@@ -173,7 +175,10 @@ class Account extends ChangeNotifier {
   Future<Map<String, dynamic>> _parts() async {
     final p = await SharedPreferences.getInstance();
     Object? v(String k) => p.get(k);
-    final prefs = {for (final k in _prefKeys) if (v(k) != null) k: v(k)};
+    final prefs = {
+      for (final k in _prefKeys) if (v(k) != null) k: v(k),
+      for (final k in p.getKeys()) if (k.startsWith('live_order:')) k: v(k),
+    };
     final sports = {
       for (final k in _sportKeys) if (v(k) != null) k: v(k),
       for (final k in p.getKeys()) if (k.startsWith('sports_order:')) k: v(k),
@@ -297,6 +302,9 @@ class Account extends ChangeNotifier {
         await AppPrefs.i.load();
         AppPrefs.i.touch();
         await Sports.i.reread();
+        await ChannelPrefs.i.load();
+        await Guides.i.load();
+        Live.i.refilter();
       }
       lastSync = DateTime.now();
       return null;

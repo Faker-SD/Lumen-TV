@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'downloads.dart';
 import 'home.dart';
 import 'home_tab.dart';
+import 'live_more.dart';
 import 'livetv.dart';
 import 'sports.dart';
 import 'store.dart';
@@ -24,6 +25,8 @@ Future<void> main() async {
   await Sports.i.start();
   await AppPrefs.i.load();
   await Account.i.load();
+  await ChannelPrefs.i.load();
+  await Guides.i.load();
   runApp(const LumenApp());
 }
 
