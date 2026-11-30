@@ -626,6 +626,21 @@ final class SettingsPanel {
                                     })
                                     .setNegativeButton(R.string.play_cancel, null).show();
                         });
+                w.section("MDBList");
+                final String mk = Mdblist.key(act);
+                w.button("mdblistkey", act.getString(R.string.ws_mdblist_key), act.getString(R.string.ws_mdblist_sub), mk.isEmpty() ? act.getString(R.string.ws_not_set) : mk,
+                        act.getString(R.string.ws_change), () -> {
+                            final android.widget.EditText in = new android.widget.EditText(act);
+                            in.setSingleLine(true);
+                            in.setText(mk);
+                            new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                                    .setTitle(R.string.ws_mdblist_key).setView(in)
+                                    .setPositiveButton(R.string.set_save, (d, x) -> {
+                                        Mdblist.setKey(act, in.getText().toString().trim());
+                                        w.refresh();
+                                    })
+                                    .setNegativeButton(R.string.play_cancel, null).show();
+                        });
                 break;
             }
             case "player": {

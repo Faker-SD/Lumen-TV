@@ -152,6 +152,23 @@ final class DetailsPage {
             String tmdb = m.raw.optString("tmdbRating", "");
             if (!tmdb.isEmpty()) badge("TMDB", tmdb, 0xFF01B4E4, 0xFF001A26);
             ratings.setVisibility(ratings.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+            // the rest from MDBList with the owner's key, as on the phone: TMDB, RT, Popcorn, Metacritic, Letterboxd
+            final String rid = m.raw.optString("imdb_id", m.id), rtype = m.type, had = tmdb;
+            final android.content.Context rapp = hub.getApplicationContext();
+            if (!Mdblist.key(rapp).isEmpty()) new SafeThread(() -> {
+                final java.util.Map<String, String> got = Mdblist.ratings(rapp, rid, rtype);
+                if (got.isEmpty()) return;
+                hub.main.post(() -> {
+                    if (hub.isDestroyed()) return;
+                    if (had.isEmpty() && got.containsKey("TMDB")) badge("TMDB", got.get("TMDB"), 0xFF01B4E4, 0xFF001A26);
+                    if (got.containsKey("RT")) badge("RT", got.get("RT"), 0xFFFA320A, 0xFFFFFFFF);
+                    if (got.containsKey("Popcorn")) badge("Popcorn", got.get("Popcorn"), 0xFFFA320A, 0xFFFFFFFF);
+                    if (got.containsKey("Metacritic")) badge("Metacritic", got.get("Metacritic"), 0xFFFFCC33, 0xFF000000);
+                    if (got.containsKey("Letterboxd")) badge("Letterboxd", got.get("Letterboxd"), 0xFF40BCF4, 0xFF000000);
+                    if (got.containsKey("Rated")) badge(got.get("Rated"), "", 0x33FFFFFF, 0xFFFFFFFF);
+                    ratings.setVisibility(ratings.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+                });
+            }, "ratings").start();
             line.setText(TextUtils.join("   ·   ", bits));
             String director = names(m.raw.optJSONArray("director"), 2);
             genres.setText(m.genres + (director.isEmpty() ? "" : (m.genres.isEmpty() ? "" : "   ·   ") + hub.getString(R.string.play_director, director)));
@@ -313,6 +330,30 @@ final class DetailsPage {
                 // TMDB with the account's key; else Cinemeta's own cast with faces (app_extras)
                 JSONArray tm = Tmdb.cast(app, id, type);
                 if (tm == null || tm.length() == 0) tm = cinemetaCast(raw, type, id);
+                // names alone: the faces from Wikipedia, as on the phone (a dozen at most)
+                if (tm == null || tm.length() == 0) {
+                    JSONArray names = raw.optJSONArray("cast");
+                    if (names != null && names.length() > 0) {
+                        tm = new JSONArray();
+                        for (int i = 0; i < names.length(); i++) {
+                            try {
+                                tm.put(new JSONObject().put("name", names.optString(i)).put("character", "").put("profile_path", ""));
+                            } catch (org.json.JSONException ignored) {
+                            }
+                        }
+                    }
+                }
+                for (int i = 0; tm != null && i < tm.length() && i < 12; i++) {
+                    JSONObject x = tm.optJSONObject(i);
+                    if (x == null || !x.optString("profile_path", "").isEmpty()) continue;
+                    String f = Mdblist.face(x.optString("name", ""));
+                    if (!f.isEmpty()) {
+                        try {
+                            x.put("profile_path", f);
+                        } catch (org.json.JSONException ignored) {
+                        }
+                    }
+                }
                 final JSONArray got = tm;
                 hub.main.post(() -> {
                     if (hub.isDestroyed()) return;

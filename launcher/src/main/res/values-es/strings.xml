@@ -1974,4 +1974,8 @@ Funciona mientras esta página esté abierta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="mob_scan_kicker">LUMEN MOBILE</string>
     <string name="mob_scan_head">Escanéalo en la app: Ajustes → Traer de tu tele → Escanear</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_mdblist_key">Clave de MDBList</string>
+    <string name="ws_mdblist_sub">Calificaciones en la página de una película: TMDB, Rotten Tomatoes, Metacritic, Popcorn, Letterboxd. Gratis en mdblist.com</string>
 </resources>
