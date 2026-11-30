@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'downloads.dart';
 import 'home.dart';
+import 'home_tab.dart';
 import 'livetv.dart';
 import 'sports.dart';
 import 'store.dart';
@@ -55,26 +56,33 @@ class _ShellState extends State<Shell> {
       if (v != null && mounted) offerUpdate(context, v);
     });
   }
+  // Home first; Settings on the phone from Home's gear (six tabs fit the bar), on the iPad in the rail too
   static const tabs = [
-    [Icons.movie_outlined, 'Movies'],
-    [Icons.live_tv_outlined, 'Live TV'],
+    [Icons.home_rounded, 'Home'],
     [Icons.sports_soccer_outlined, 'Sports'],
+    [Icons.live_tv_outlined, 'Live TV'],
+    [Icons.movie_outlined, 'Movies'],
     [Icons.search_rounded, 'Search'],
     [Icons.download_outlined, 'Downloads'],
     [Icons.settings_outlined, 'Settings'],
   ];
 
+  void _settings() => Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Scaffold(backgroundColor: Ink2.bg, appBar: AppBar(backgroundColor: Ink2.bg), body: const SettingsPage())));
+
   Widget _page(int i) {
     switch (i) {
       case 0:
-        return const MoviesPage();
+        return HomeTab(openSettings: _settings, openSports: () => setState(() => at = 1));
       case 1:
-        return const LivePage();
-      case 2:
         return const SportsPage();
+      case 2:
+        return const LivePage();
       case 3:
-        return const SearchPage();
+        return const MoviesPage();
       case 4:
+        return const SearchPage();
+      case 5:
         return const DownloadsPage();
       default:
         return const SettingsPage();
@@ -84,7 +92,9 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.of(context).size.width > 700;
-    final body = IndexedStack(index: at, children: [for (var i = 0; i < tabs.length; i++) _page(i)]);
+    final shown = wide ? tabs.length : tabs.length - 1;
+    if (at >= shown) at = 0;
+    final body = IndexedStack(index: at, children: [for (var i = 0; i < shown; i++) _page(i)]);
     if (wide) {
       return Scaffold(
         body: Row(children: [
@@ -106,29 +116,10 @@ class _ShellState extends State<Shell> {
         selectedIndex: at,
         labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
         onDestinationSelected: (i) => setState(() => at = i),
-        destinations: [for (final t in tabs) NavigationDestination(icon: Icon(t[0] as IconData), label: t[1] as String)],
+        destinations: [for (final t in tabs.take(shown)) NavigationDestination(icon: Icon(t[0] as IconData), label: t[1] as String)],
       ),
     );
   }
-}
-
-class _Soon extends StatelessWidget {
-  final String title, text;
-  const _Soon(this.title, this.text);
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Ink2.bg,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 12),
-              Text(text, style: const TextStyle(color: Ink2.soft)),
-            ]),
-          ),
-        ),
-      );
 }
 
 /// The add-ons: Cinemeta's catalogs at first; a sources add-on added by its address.

@@ -9,6 +9,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'livetv.dart';
+import 'match_info.dart';
 import 'sports_brain.dart';
 import 'store.dart';
 import 'ui.dart';
@@ -21,6 +22,9 @@ class Sports extends ChangeNotifier {
   static final Sports i = Sports._();
 
   List<Game> today = [], tomorrow = [];
+  /// The competitions the owner took out of Sports (Edit): not asked for, not shown.
+  Set<String> hidden = {};
+  bool _hiddenRead = false;
   bool loading = false;
   String? error;
   DateTime? at;
@@ -39,17 +43,33 @@ class Sports extends ChangeNotifier {
     loading = true;
     error = null;
     notifyListeners();
+    if (!_hiddenRead) {
+      _hiddenRead = true;
+      hidden = ((await SharedPreferences.getInstance()).getStringList('sports_hidden') ?? []).toSet();
+    }
     final t = await _day(0);
     if (t.isEmpty && today.isEmpty) error = 'The scores didn\'t come. Check the phone\'s connection and pull to try again.';
-    if (t.isNotEmpty) today = t;
+    if (t.isNotEmpty || force) today = t;
     at = DateTime.now();
     loading = false;
     notifyListeners();
     if (tomorrow.isEmpty || force) {
+      tomorrow = [];
       final n = await _day(1);
       if (n.isNotEmpty) tomorrow = n.where((g) => g.state == 'pre').toList();
       notifyListeners();
     }
+  }
+
+  Future<void> setHidden(Set<String> h) async {
+    final back = hidden.difference(h).isNotEmpty;
+    hidden = h;
+    await (await SharedPreferences.getInstance()).setStringList('sports_hidden', h.toList());
+    today = today.where((g) => !h.contains(g.league)).toList();
+    tomorrow = tomorrow.where((g) => !h.contains(g.league)).toList();
+    notifyListeners();
+    // one brought back: its games asked for
+    if (back) load(force: true);
   }
 
   static String _date(DateTime d) => '${d.year}${'${d.month}'.padLeft(2, '0')}${'${d.day}'.padLeft(2, '0')}';
@@ -58,10 +78,11 @@ class Sports extends ChangeNotifier {
     final day = DateTime.now().add(Duration(days: offset));
     final date = _date(day);
     final all = <Game>[];
+    final wanted = [for (var k = 0; k < leagues.length; k++) if (!hidden.contains(leagues[k].name)) k];
     var next = 0;
     Future<void> worker() async {
-      while (next < leagues.length) {
-        final k = next++;
+      while (next < wanted.length) {
+        final k = wanted[next++];
         try {
           final r = await http
               .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/scoreboard?limit=300&dates=$date'))
@@ -241,8 +262,24 @@ class SportsPage extends StatefulWidget {
   State<SportsPage> createState() => _SportsPageState();
 }
 
+const sportIcons = <String, IconData>{
+  'Soccer': Icons.sports_soccer_rounded,
+  'Basketball': Icons.sports_basketball_rounded,
+  'Football': Icons.sports_football_rounded,
+  'Baseball': Icons.sports_baseball_rounded,
+  'Hockey': Icons.sports_hockey_rounded,
+  'Fighting': Icons.sports_mma_rounded,
+  'Rugby': Icons.sports_rugby_rounded,
+  'Aussie rules': Icons.sports_rugby_outlined,
+  'Racing': Icons.sports_motorsports_rounded,
+  'Golf': Icons.sports_golf_rounded,
+  'Tennis': Icons.sports_tennis_rounded,
+};
+
+const sportNames = <String, String>{'Soccer': 'Football', 'Football': 'American football', 'Fighting': 'Boxing & MMA'};
+
 class _SportsPageState extends State<SportsPage> {
-  String league = 'All';
+  String league = 'All', sport = 'All';
 
   @override
   void initState() {
@@ -259,11 +296,17 @@ class _SportsPageState extends State<SportsPage> {
       listenable: Sports.i,
       builder: (context, _) {
         final s = Sports.i;
+        final sports = <String>[];
+        for (final l in leagues) {
+          if (!sports.contains(l.sport) && s.today.any((g) => g.sport == l.sport)) sports.add(l.sport);
+        }
+        if (!sports.contains(sport)) sport = 'All';
         final names = <String>[];
         for (final l in leagues) {
-          if (s.today.any((g) => g.league == l.name)) names.add(l.name);
+          if ((sport == 'All' || l.sport == sport) && s.today.any((g) => g.league == l.name)) names.add(l.name);
         }
-        bool pick(Game g) => league == 'All' || g.league == league;
+        if (!names.contains(league)) league = 'All';
+        bool pick(Game g) => (sport == 'All' || g.sport == sport) && (league == 'All' || g.league == league);
         final games = s.today.where(pick).toList();
         final live = games.where((g) => g.live).toList();
         final later = games.where((g) => g.state == 'pre').toList();
@@ -283,8 +326,43 @@ class _SportsPageState extends State<SportsPage> {
                     const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
                     if (s.loading) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                     IconButton(onPressed: () => s.load(force: true), icon: const Icon(Icons.refresh_rounded)),
+                    IconButton(
+                        tooltip: 'Choose sports and leagues',
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChoosePage())),
+                        icon: const Icon(Icons.tune_rounded)),
                   ]),
                 ),
+                if (sports.length > 1)
+                  SizedBox(
+                    height: 46,
+                    child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 0, 16, 6), children: [
+                      for (final sp in ['All', ...sports])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: GestureDetector(
+                            onTap: () => setState(() {
+                              sport = sp;
+                              league = 'All';
+                            }),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              decoration: BoxDecoration(color: sport == sp ? const Color(0xFF2A2F3E) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
+                              child: Row(children: [
+                                Icon(sp == 'All' ? Icons.bolt_rounded : sportIcons[sp] ?? Icons.sports_rounded, size: 19, color: sport == sp ? _lime : Colors.white60),
+                                const SizedBox(width: 6),
+                                Text(sp == 'All' ? 'What\'s on' : sportNames[sp] ?? sp,
+                                    style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white60)),
+                                if (sp == 'All' && s.today.any((g) => g.live)) ...[
+                                  const SizedBox(width: 6),
+                                  const Icon(Icons.circle, size: 7, color: Color(0xFFE5262B)),
+                                  Text(' ${s.today.where((g) => g.live).length} live', style: const TextStyle(color: Colors.white60)),
+                                ],
+                              ]),
+                            ),
+                          ),
+                        ),
+                    ]),
+                  ),
                 SizedBox(
                   height: 44,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
@@ -533,11 +611,40 @@ class _GamePageState extends State<GamePage> {
   int feedAt = -1, versionAt = 0;
   bool hls = false, muted = true, open = true, failed = false;
   StreamSubscription? err;
+  MatchInfo? info;
+  bool infoLoaded = false;
+  int tab = 0;
+  Timer? fresh;
 
   @override
   void initState() {
     super.initState();
     _find();
+    _info();
+    Sports.i.addListener(_scores);
+    // what happens in a game on: read again every minute
+    fresh = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (g.live) _info();
+    });
+  }
+
+  Future<void> _info() async {
+    final i = await matchInfo(g);
+    if (!mounted) return;
+    setState(() {
+      if (i != null) info = i;
+      infoLoaded = true;
+    });
+  }
+
+  /// The scoreboard read again: this game's score and clock with it.
+  void _scores() {
+    for (final o in [...Sports.i.today, ...Sports.i.tomorrow]) {
+      if (o.id == g.id) {
+        if (mounted) setState(() => g = o);
+        return;
+      }
+    }
   }
 
   Future<void> _find({bool again = false}) async {
@@ -654,6 +761,8 @@ class _GamePageState extends State<GamePage> {
   @override
   void dispose() {
     // the sound stops with the page
+    fresh?.cancel();
+    Sports.i.removeListener(_scores);
     err?.cancel();
     player?.setVolume(0);
     player?.dispose();
@@ -703,30 +812,53 @@ class _GamePageState extends State<GamePage> {
                     ]),
             ),
           ),
+          _Header(g, info),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
-            child: Text('${g.home} v ${g.away}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: const Color(0xFF1C1F29), borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                for (final t in [
+                  [0, 'Watch'],
+                  [1, 'Actions'],
+                  [2, 'Line-ups'],
+                  [3, 'Table'],
+                ])
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => tab = t[0] as int),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(color: tab == t[0] ? const Color(0xFF353A4A) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                        child: Text(t[1] as String,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: tab == t[0] ? Colors.white : Colors.white54)),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-            child: Row(children: [
-              TeamBadge(g.homeLogo, size: 40),
-              TeamBadge(g.awayLogo, size: 40),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(g.league, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                  Text(
-                      [
-                        if (g.state != 'pre') '${g.homeScore}–${g.awayScore}',
-                        whenOf(g),
-                        if (g.startMs > 0) 'Kick-off ${clockOf(g.startMs)}',
-                      ].join(' · '),
-                      style: TextStyle(color: g.live ? const Color(0xFFFF5A5F) : Ink2.soft)),
-                ]),
-              ),
-            ]),
-          ),
+          if (tab != 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: info == null
+                  ? Padding(
+                      padding: const EdgeInsets.all(30),
+                      child: Center(
+                          child: infoLoaded
+                              ? const Text('ESPN has nothing more for this game yet.', style: TextStyle(color: Ink2.soft))
+                              : const CircularProgressIndicator()),
+                    )
+                  : tab == 1
+                      ? ActionsTab(info!, g)
+                      : tab == 2
+                          ? LineupsTab(info!, g)
+                          : TableTab(info!, g),
+            ),
+          if (tab == 0) ...[
           if (Store.i.lists.isEmpty)
             const Padding(
               padding: EdgeInsets.all(20),
@@ -769,9 +901,62 @@ class _GamePageState extends State<GamePage> {
               padding: EdgeInsets.fromLTRB(22, 10, 22, 0),
               child: Text('★ puts a channel first in this competition. Hold one to remove it.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
             ),
-          if (others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
+          ],
+          if (tab == 0 && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
         ]),
       ),
+    );
+  }
+}
+
+/// The score large over both sides' colours, each side's scorers under it.
+class _Header extends StatelessWidget {
+  final Game g;
+  final MatchInfo? info;
+  const _Header(this.g, this.info);
+  @override
+  Widget build(BuildContext context) {
+    final a = _team(g.homeColor, const Color(0xFF1B3A8A)), b = _team(g.awayColor, const Color(0xFF5A1010));
+    final score = TextStyle(fontSize: 56, fontWeight: FontWeight.w900, height: 1, color: g.state == 'pre' ? Colors.white38 : Colors.white);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [a.withValues(alpha: 0.55), Ink2.bg, b.withValues(alpha: 0.6)]),
+      ),
+      child: Column(children: [
+        Text(g.league, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 15)),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(children: [
+              Text(g.state == 'pre' ? '–' : g.homeScore, style: score),
+              const SizedBox(height: 10),
+              TeamBadge(g.homeLogo, size: 62),
+              const SizedBox(height: 8),
+              Text(g.home, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Column(children: [
+              Text(g.state == 'pre' ? clockOf(g.startMs) : g.clock, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: g.live ? const Color(0xFFFF5A5F) : Colors.white)),
+              if (g.live) const Padding(padding: EdgeInsets.only(top: 4), child: Text('LIVE', style: TextStyle(color: Color(0xFFFF5A5F), fontWeight: FontWeight.w900, letterSpacing: 1.4, fontSize: 12))),
+              if (info != null && info!.venue.isNotEmpty)
+                SizedBox(width: 100, child: Padding(padding: const EdgeInsets.only(top: 6), child: Text(info!.venue, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(color: Colors.white54, fontSize: 12)))),
+            ]),
+          ),
+          Expanded(
+            child: Column(children: [
+              Text(g.state == 'pre' ? '–' : g.awayScore, style: score),
+              const SizedBox(height: 10),
+              TeamBadge(g.awayLogo, size: 62),
+              const SizedBox(height: 8),
+              Text(g.away, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        ]),
+        if (info != null) Scorers(info!, g),
+      ]),
     );
   }
 }
@@ -895,4 +1080,66 @@ class _FullScreenState extends State<_FullScreen> {
           ]),
         ),
       );
+}
+
+
+/// Which sports and competitions Sports shows: each one on or off, a whole sport at once.
+class ChoosePage extends StatefulWidget {
+  const ChoosePage({super.key});
+  @override
+  State<ChoosePage> createState() => _ChoosePageState();
+}
+
+class _ChoosePageState extends State<ChoosePage> {
+  late Set<String> hidden = Set.of(Sports.i.hidden);
+
+  @override
+  void dispose() {
+    Sports.i.setHidden(hidden);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bySport = <String, List<League>>{};
+    for (final l in leagues) {
+      (bySport[l.sport] ??= []).add(l);
+    }
+    return Scaffold(
+      backgroundColor: Ink2.bg,
+      appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Sports and leagues'), actions: [
+        TextButton(onPressed: () => setState(() => hidden.clear()), child: const Text('All on')),
+      ]),
+      body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 4, 20, 10),
+          child: Text('Turn off what you don\'t follow: those games don\'t show, and Sports loads quicker.', style: TextStyle(color: Ink2.soft)),
+        ),
+        for (final e in bySport.entries) ...[
+          SwitchListTile(
+            secondary: Icon(sportIcons[e.key] ?? Icons.sports_rounded, color: _lime),
+            title: Text(sportNames[e.key] ?? e.key, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            subtitle: Text('${e.value.where((l) => !hidden.contains(l.name)).length} of ${e.value.length} on', style: const TextStyle(color: Ink2.faint)),
+            value: e.value.any((l) => !hidden.contains(l.name)),
+            activeTrackColor: _lime,
+            onChanged: (on) => setState(() {
+              for (final l in e.value) {
+                on ? hidden.remove(l.name) : hidden.add(l.name);
+              }
+            }),
+          ),
+          for (final l in e.value)
+            SwitchListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.only(left: 72, right: 16),
+              title: Text(l.name, style: const TextStyle(fontSize: 15)),
+              value: !hidden.contains(l.name),
+              activeTrackColor: _lime,
+              onChanged: (on) => setState(() => on ? hidden.remove(l.name) : hidden.add(l.name)),
+            ),
+          const Divider(color: Colors.white10),
+        ],
+      ]),
+    );
+  }
 }

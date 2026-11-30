@@ -60,7 +60,7 @@ class _MoviesPageState extends State<MoviesPage> {
                   height: 230,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
                     for (final p in going)
-                      _Poster(
+                      PosterCard(
                         Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster}),
                         sub: '${p.what.isEmpty ? '' : '${p.what.split(' ·').first} · '}${p.left}',
                         done: p.done,
@@ -78,14 +78,16 @@ class _MoviesPageState extends State<MoviesPage> {
     );
   }
 
-  /// Continue watching: its page first, then it plays, so Back lands on the page (as on the TV).
-  void _resume(Progress p) {
-    final t = Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster});
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
-    Future.delayed(const Duration(milliseconds: 350), () {
-      if (mounted) watch(context, t, p.videoId, what: p.what, startMs: p.posMs);
-    });
-  }
+  void _resume(Progress p) => resumeTitle(context, p);
+}
+
+/// Continue watching: its page first, then it plays, so Back lands on the page (as on the TV).
+void resumeTitle(BuildContext context, Progress p) {
+  final t = Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster});
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
+  Future.delayed(const Duration(milliseconds: 350), () {
+    if (context.mounted) watch(context, t, p.videoId, what: p.what, startMs: p.posMs);
+  });
 }
 
 Widget _heading(String s) => Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(s, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)));
@@ -160,7 +162,7 @@ class _CatalogRow extends StatelessWidget {
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
                     for (final t in list.take(30))
-                      _Poster(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                      PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
                   ]),
           ),
         ]);
@@ -169,12 +171,12 @@ class _CatalogRow extends StatelessWidget {
   }
 }
 
-class _Poster extends StatelessWidget {
+class PosterCard extends StatelessWidget {
   final Preview t;
   final String sub;
   final double? done;
   final VoidCallback onTap;
-  const _Poster(this.t, {required this.sub, required this.onTap, this.done});
+  const PosterCard(this.t, {required this.sub, required this.onTap, this.done});
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -237,7 +239,7 @@ class _SearchPageState extends State<SearchPage> {
                         crossAxisCount: (MediaQuery.of(context).size.width / 130).floor().clamp(2, 10),
                         childAspectRatio: 120 / 230,
                         padding: const EdgeInsets.all(12),
-                        children: [for (final t in l) _Poster(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))))],
+                        children: [for (final t in l) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))))],
                       );
                     },
                   ),

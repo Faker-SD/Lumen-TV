@@ -135,6 +135,87 @@ class Live extends ChangeNotifier {
   }
 }
 
+/// One programme of a channel's guide.
+class Show {
+  final String title;
+  final int start, end;
+  Show(this.title, this.start, this.end);
+  bool get on {
+    final n = DateTime.now().millisecondsSinceEpoch;
+    return start <= n && n < end;
+  }
+}
+
+String _hm(int ms) {
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  return '$h:${'${d.minute}'.padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
+}
+
+/// What's on, for the channels on screen only: asked of the server one at a time (gently), kept 20 minutes.
+class Epg extends ChangeNotifier {
+  Epg._();
+  static final Epg i = Epg._();
+  final Map<String, List<Show>> _got = {};
+  final Map<String, int> _asked = {};
+  final List<Channel> _queue = [];
+  bool _busy = false;
+
+  static String _key(Channel c) => '${c.list}:${c.streamId}';
+
+  List<Show>? of(Channel c) {
+    if (c.streamId.isEmpty) return const [];
+    final k = _key(c), now = DateTime.now().millisecondsSinceEpoch;
+    final at = _asked[k];
+    if (at == null || now - at > 20 * 60000) {
+      _asked[k] = now;
+      _queue.add(c);
+      // scrolled past: the ones no longer on screen let go
+      if (_queue.length > 30) _queue.removeAt(0);
+      _run();
+    }
+    return _got[k];
+  }
+
+  Show? now(Channel c) {
+    for (final s in of(c) ?? const <Show>[]) {
+      if (s.on) return s;
+    }
+    return null;
+  }
+
+  Future<void> _run() async {
+    if (_busy) return;
+    _busy = true;
+    while (_queue.isNotEmpty) {
+      final c = _queue.removeLast();
+      final l = c.list < Store.i.lists.length ? Store.i.lists[c.list] : null;
+      if (l == null || '${l['kind']}' != 'xtream') continue;
+      final shows = <Show>[];
+      try {
+        final api = '${l['url']}/player_api.php?username=${Uri.encodeComponent('${l['user']}')}&password=${Uri.encodeComponent('${l['pass']}')}';
+        final r = await http.get(Uri.parse('$api&action=get_short_epg&stream_id=${c.streamId}&limit=4')).timeout(const Duration(seconds: 12));
+        final j = jsonDecode(utf8.decode(r.bodyBytes, allowMalformed: true));
+        for (final e in (j is Map ? (j['epg_listings'] ?? []) : []) as List) {
+          String t = '${e['title'] ?? ''}';
+          try {
+            t = utf8.decode(base64.decode(t), allowMalformed: true);
+          } catch (_) {}
+          final st = int.tryParse('${e['start_timestamp'] ?? ''}'), en = int.tryParse('${e['stop_timestamp'] ?? ''}');
+          if (t.trim().isEmpty || st == null || en == null) continue;
+          shows.add(Show(t.trim(), st * 1000, en * 1000));
+        }
+      } catch (_) {
+        // no guide for it this time; asked again in 20 minutes
+      }
+      _got[_key(c)] = shows;
+      notifyListeners();
+      await Future.delayed(const Duration(milliseconds: 120));
+    }
+    _busy = false;
+  }
+}
+
 void playChannel(BuildContext context, Channel c) {
   final t = Preview({'id': 'live:${c.list}:${c.streamId}${c.url}', 'type': 'tv', 'name': c.name, 'poster': c.logo});
   Navigator.of(context).push(MaterialPageRoute(
@@ -242,14 +323,33 @@ class _Empty extends StatelessWidget {
       );
 }
 
-class GroupPage extends StatelessWidget {
+class GroupPage extends StatefulWidget {
   final Group g;
   const GroupPage(this.g, {super.key});
   @override
+  State<GroupPage> createState() => _GroupPageState();
+}
+
+class _GroupPageState extends State<GroupPage> {
+  late Group g = widget.g;
+  @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Ink2.bg,
-        appBar: AppBar(backgroundColor: Ink2.bg, title: Text(g.name)),
-        body: ListView.builder(itemCount: g.channels.length, itemBuilder: (c, k) => ChannelRow(g.channels[k])),
+        appBar: AppBar(
+          backgroundColor: Ink2.bg,
+          // the other groups from here, as a list at the top
+          title: PopupMenuButton<Group>(
+            color: const Color(0xFF22252F),
+            initialValue: g,
+            onSelected: (x) => setState(() => g = x),
+            itemBuilder: (c) => [for (final x in Live.i.groups) CheckedPopupMenuItem(value: x, checked: x == g, child: Text(x.name, maxLines: 1, overflow: TextOverflow.ellipsis))],
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              const Icon(Icons.keyboard_arrow_down_rounded),
+            ]),
+          ),
+        ),
+        body: ListView.builder(key: ValueKey(g.name), itemCount: g.channels.length, itemBuilder: (c, k) => ChannelRow(g.channels[k])),
       );
 }
 
@@ -275,7 +375,31 @@ class ChannelRow extends StatelessWidget {
         ]),
       ),
       title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(c.group, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.faint, fontSize: 12)),
+      subtitle: ListenableBuilder(
+        listenable: Epg.i,
+        builder: (context, _) {
+          final s = Epg.i.now(c);
+          if (s == null) {
+            final none = Epg.i.of(c)?.isEmpty == true;
+            return Text(none ? 'No programme information' : c.group, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.faint, fontSize: 12));
+          }
+          final n = DateTime.now().millisecondsSinceEpoch;
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            const SizedBox(height: 3),
+            Row(children: [
+              Text('${_hm(s.start)} – ${_hm(s.end)}', style: const TextStyle(color: Ink2.faint, fontSize: 11)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(value: ((n - s.start) / (s.end - s.start)).clamp(0.0, 1.0), minHeight: 3, color: Ink2.accent, backgroundColor: Colors.white12),
+                ),
+              ),
+            ]),
+          ]);
+        },
+      ),
       onTap: () => playChannel(context, c),
     );
   }

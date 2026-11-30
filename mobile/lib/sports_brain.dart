@@ -105,7 +105,8 @@ const leagues = <League>[
 ];
 
 class Game {
-  String id = '', league = '', sport = '', home = '', away = '', homeShort = '', awayShort = '';
+  String id = '', eventId = '', path = '', homeId = '', awayId = '';
+  String league = '', sport = '', home = '', away = '', homeShort = '', awayShort = '';
   String homeScore = '', awayScore = '', clock = '', homeColor = '', awayColor = '', homeLogo = '', awayLogo = '';
   /// pre, in or post.
   String state = 'pre';
@@ -178,6 +179,10 @@ List<Game> parseBoard(List<String> a) {
 
       final g = Game()
         ..id = '${l.name}:${s(c['id'] ?? e['id'])}'
+        ..eventId = s(e['id'] ?? c['id'])
+        ..path = l.path
+        ..homeId = s(m(h['team'])['id'])
+        ..awayId = s(m(aw['team'])['id'])
         ..league = l.name
         ..sport = l.sport
         ..home = field ? l.name : name(h)
@@ -211,13 +216,15 @@ List<Game> parseBoard(List<String> a) {
       // golf weeks and races: one card, the event's name and the league; ESPN lists the away side first
       if (!field && l.sport != 'Soccer') {
         // US sports read "away at home": kept as the TV has them, home side named first for soccer only
-        final t = [g.home, g.homeShort, g.homeScore, g.homeColor, g.homeLogo];
+        final t = [g.home, g.homeShort, g.homeScore, g.homeColor, g.homeLogo, g.homeId];
         g
           ..home = g.away
           ..homeShort = g.awayShort
           ..homeScore = g.awayScore
           ..homeColor = g.awayColor
           ..homeLogo = g.awayLogo
+          ..homeId = g.awayId
+          ..awayId = t[5]
           ..away = t[0]
           ..awayShort = t[1]
           ..awayScore = t[2]
