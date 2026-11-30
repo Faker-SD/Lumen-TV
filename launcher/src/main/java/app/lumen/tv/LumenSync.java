@@ -1,0 +1,346 @@
+package app.lumen.tv;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Lumen's own account (Supabase), as Lumen Mobile has it: the same username and password, the same
+ * Continue watching, add-ons, MDBList key and Sports choices on the TV and the phone. The lists go up
+ * locked with the owner's sync code (AES-GCM, the key by PBKDF2-SHA256), so the server never reads them.
+ * Kept on this TV only (device prefs); the server's words never reach the screen.
+ */
+final class LumenSync {
+    private LumenSync() {
+    }
+
+    static final String SERVER = "https://npykamabzkusungzcsbr.supabase.co";
+    static final String KEY = "sb_publishable_gACX6Pq2vMChACXQleOkkg_6F54ty5u";
+    private static final String DOMAIN = "users.lumentv.app";
+
+    private static SharedPreferences p(Context c) {
+        return Prefs.device(c);
+    }
+
+    static boolean signedIn(Context c) {
+        return !p(c).getString("lumen_refresh", "").isEmpty();
+    }
+
+    static String user(Context c) {
+        String e = p(c).getString("lumen_email", "");
+        return e.endsWith("@" + DOMAIN) ? e.substring(0, e.length() - DOMAIN.length() - 1) : e;
+    }
+
+    static String code(Context c) {
+        return p(c).getString("lumen_code", "");
+    }
+
+    static void signOut(Context c) {
+        p(c).edit().remove("lumen_refresh").remove("lumen_access").remove("lumen_email").remove("lumen_expires").apply();
+    }
+
+    // ---- the web -------------------------------------------------------------------------------
+
+    private static final class Reply {
+        int code;
+        String body = "";
+    }
+
+    private static Reply call(String method, String path, String token, String body, Map<String, String> more) {
+        Reply r = new Reply();
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(SERVER + path).openConnection();
+            h.setRequestMethod(method);
+            h.setConnectTimeout(15_000);
+            h.setReadTimeout(20_000);
+            h.setRequestProperty("apikey", KEY);
+            h.setRequestProperty("Content-Type", "application/json");
+            if (token != null) h.setRequestProperty("Authorization", "Bearer " + token);
+            if (more != null) for (Map.Entry<String, String> e : more.entrySet()) h.setRequestProperty(e.getKey(), e.getValue());
+            if (body != null) {
+                h.setDoOutput(true);
+                try (OutputStream o = h.getOutputStream()) {
+                    o.write(body.getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            r.code = h.getResponseCode();
+            InputStream in = r.code >= 400 ? h.getErrorStream() : h.getInputStream();
+            if (in != null) {
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
+                in.close();
+                r.body = b.toString("UTF-8");
+            }
+        } catch (Exception e) {
+            r.code = -1;
+        } finally {
+            if (h != null) h.disconnect();
+        }
+        return r;
+    }
+
+    private static void keep(Context c, JSONObject j) {
+        SharedPreferences.Editor e = p(c).edit();
+        e.putString("lumen_access", j.optString("access_token", ""));
+        if (!j.optString("refresh_token", "").isEmpty()) e.putString("lumen_refresh", j.optString("refresh_token"));
+        e.putLong("lumen_expires", System.currentTimeMillis() + j.optLong("expires_in", 3600) * 1000 - 60_000);
+        JSONObject u = j.optJSONObject("user");
+        if (u != null && !u.optString("email", "").isEmpty()) e.putString("lumen_email", u.optString("email"));
+        e.commit();
+    }
+
+    /** Null when signed in, else why not, in plain words. Off the main thread. */
+    static String signIn(Context c, String user, String pass, boolean make) {
+        String u = user == null ? "" : user.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!u.matches("[a-z0-9._-]{3,30}")) return "A username is 3 to 30 letters, numbers, dots, dashes or underscores.";
+        String body;
+        try {
+            body = new JSONObject().put("email", u + "@" + DOMAIN).put("password", pass).toString();
+        } catch (org.json.JSONException e) {
+            return "That didn't work.";
+        }
+        Reply r = call("POST", make ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password", null, body, null);
+        if (r.code < 0) return "Couldn't reach the Lumen server. Check the TV's connection.";
+        String b = r.body.toLowerCase(java.util.Locale.ROOT);
+        if (r.code >= 300) {
+            if (b.contains("invalid")) return "That username and password don't match an account.";
+            if (b.contains("already")) return "That username is taken. Sign in instead.";
+            if (b.contains("not confirmed")) return "The Lumen server still asks to confirm by email (Supabase: turn off Confirm email).";
+            return "The Lumen server didn't take that (" + r.code + ").";
+        }
+        try {
+            JSONObject j = new JSONObject(r.body);
+            if (j.optString("access_token", "").isEmpty()) return "The Lumen server still asks to confirm by email (Supabase: turn off Confirm email).";
+            keep(c, j);
+            p(c).edit().putString("lumen_email", u + "@" + DOMAIN).commit();
+            return null;
+        } catch (org.json.JSONException e) {
+            return "The Lumen server answered oddly.";
+        }
+    }
+
+    static void setCode(Context c, String code) {
+        p(c).edit().putString("lumen_code", code == null ? "" : code.trim()).commit();
+    }
+
+    private static String token(Context c) {
+        SharedPreferences s = p(c);
+        if (System.currentTimeMillis() < s.getLong("lumen_expires", 0) && !s.getString("lumen_access", "").isEmpty()) return s.getString("lumen_access", "");
+        String refresh = s.getString("lumen_refresh", "");
+        if (refresh.isEmpty()) return null;
+        try {
+            Reply r = call("POST", "/auth/v1/token?grant_type=refresh_token", null, new JSONObject().put("refresh_token", refresh).toString(), null);
+            if (r.code >= 300 || r.code < 0) return null;
+            keep(c, new JSONObject(r.body));
+            return p(c).getString("lumen_access", null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // ---- the lock ------------------------------------------------------------------------------
+
+    /** PBKDF2-HMAC-SHA256, one 32-byte block (the phone's cryptography package gives the same). */
+    private static byte[] derive(String code, byte[] salt) throws Exception {
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(code.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        byte[] first = new byte[salt.length + 4];
+        System.arraycopy(salt, 0, first, 0, salt.length);
+        first[first.length - 1] = 1;
+        byte[] u = mac.doFinal(first), t = u.clone();
+        for (int i = 1; i < 120_000; i++) {
+            u = mac.doFinal(u);
+            for (int k = 0; k < t.length; k++) t[k] ^= u[k];
+        }
+        return t;
+    }
+
+    static JSONObject lock(String plain, String code) throws Exception {
+        java.security.SecureRandom rnd = new java.security.SecureRandom();
+        byte[] salt = new byte[16], iv = new byte[12];
+        rnd.nextBytes(salt);
+        rnd.nextBytes(iv);
+        javax.crypto.Cipher ci = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        ci.init(javax.crypto.Cipher.ENCRYPT_MODE, new javax.crypto.spec.SecretKeySpec(derive(code, salt), "AES"), new javax.crypto.spec.GCMParameterSpec(128, iv));
+        byte[] out = ci.doFinal(plain.getBytes(StandardCharsets.UTF_8));
+        return new JSONObject().put("v", "1").put("salt", b64(salt)).put("iv", b64(iv)).put("data", b64(out));
+    }
+
+    private static String b64(byte[] b) {
+        return android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP);
+    }
+
+    // ---- the parts -----------------------------------------------------------------------------
+
+    /** The lists as the phone takes them (as To your phone gives them). */
+    private static JSONArray lists(Context c) throws org.json.JSONException {
+        JSONArray lists = new JSONArray();
+        for (M3u.Playlist pl : M3u.lists(c)) {
+            lists.put(new JSONObject().put("name", pl.name).put("kind", pl.kind).put("url", pl.url).put("user", pl.user).put("pass", pl.pass).put("epg", pl.epg));
+        }
+        return lists;
+    }
+
+    /** Both ways, as on the phone; null when done, else why not. Off the main thread. */
+    static synchronized String sync(Context c) {
+        String t = token(c);
+        if (t == null) return signedIn(c) ? "Sign in again on the TV: the session ended." : null;
+        Reply r = call("GET", "/rest/v1/lumen_state?select=key,value,updated_at", t, null, null);
+        if (r.code < 0) return "Couldn't reach the Lumen server.";
+        if (r.code >= 300) return "The Lumen server didn't answer (" + r.code + ").";
+        try {
+            Map<String, Object> remote = new HashMap<>();
+            JSONArray rows = new JSONArray(r.body);
+            for (int i = 0; i < rows.length(); i++) remote.put(rows.getJSONObject(i).getString("key"), rows.getJSONObject(i).opt("value"));
+            JSONArray up = new JSONArray();
+            SharedPreferences s = p(c);
+
+            // Continue watching: from both, the later of the two for each title
+            Map<String, JSONObject> by = new HashMap<>();
+            for (Progress.Entry e : Progress.all(c)) by.put(e.metaId, e.json());
+            Object rp = remote.get("progress");
+            if (rp instanceof JSONArray) {
+                JSONArray a = (JSONArray) rp;
+                for (int i = 0; i < a.length(); i++) {
+                    Object x = a.opt(i);
+                    JSONObject o = x instanceof JSONObject ? (JSONObject) x : new JSONObject(String.valueOf(x));
+                    JSONObject had = by.get(o.optString("meta"));
+                    if (had == null || had.optLong("at") < o.optLong("at")) by.put(o.optString("meta"), o);
+                }
+            }
+            List<JSONObject> merged = new ArrayList<>(by.values());
+            java.util.Collections.sort(merged, (a, b) -> Long.compare(b.optLong("at"), a.optLong("at")));
+            Progress.replace(c, merged);
+            JSONArray asText = new JSONArray();
+            for (JSONObject o : merged) asText.put(o.toString());
+            if (rp == null || !asText.toString().equals(String.valueOf(rp))) up.put(row("progress", asText));
+
+            // add-ons: the phone's put on here too, and these up
+            Set<String> mine = new java.util.LinkedHashSet<>();
+            for (Stremio.Addon a : Stremio.installed(c)) mine.add(a.url);
+            Object ra = remote.get("addons");
+            boolean addMore = false;
+            if (ra instanceof JSONArray) {
+                for (int i = 0; i < ((JSONArray) ra).length(); i++) {
+                    String u = ((JSONArray) ra).optString(i);
+                    if (!u.isEmpty() && !mine.contains(u)) {
+                        try {
+                            Stremio.install(c, u);
+                            mine.add(u);
+                        } catch (Exception ignored) {
+                            addMore = true;
+                        }
+                    }
+                }
+            }
+            JSONArray addons = new JSONArray(mine);
+            if (ra == null || !addons.toString().equals(String.valueOf(ra))) up.put(row("addons", addons));
+
+            // the settings: the MDBList key comes here (the TV's goes up when the phone has none)
+            Object rs = remote.get("prefs");
+            JSONObject prefs = rs instanceof JSONObject ? new JSONObject(rs.toString()) : new JSONObject();
+            String theirs = prefs.optString("mdblist_key", "");
+            if (!theirs.isEmpty()) Mdblist.setKey(c, theirs);
+            else if (!Mdblist.key(c).isEmpty()) {
+                prefs.put("mdblist_key", Mdblist.key(c));
+                up.put(row("prefs", prefs));
+            }
+
+            // Sports: removals from both; each competition's order the phone has and the TV hasn't; the TV's pins up
+            Object rsp = remote.get("sports");
+            JSONObject sports = rsp instanceof JSONObject ? new JSONObject(rsp.toString()) : new JSONObject();
+            Set<String> off = new HashSet<>(Sports.blocked(c));
+            JSONArray rOff = sports.optJSONArray("sports_blocked");
+            for (int i = 0; rOff != null && i < rOff.length(); i++) off.add(rOff.optString(i));
+            Prefs.of(c).edit().putStringSet(Sports.BLOCKED, off).commit();
+            Sports.blocked = off;
+            JSONArray offUp = new JSONArray();
+            for (String x : off) {
+                String v = x.substring(x.indexOf('\t') + 1);
+                if (v.startsWith("n:") || v.startsWith("k:")) offUp.put(x);
+            }
+            sports.put("sports_blocked", offUp);
+            java.util.Iterator<String> it = sports.keys();
+            List<String> keys = new ArrayList<>();
+            while (it.hasNext()) keys.add(it.next());
+            for (String k : keys) {
+                if (!k.startsWith("sports_order:")) continue;
+                String league = k.substring("sports_order:".length());
+                if (!Sports.order(c, league).isEmpty()) continue;
+                JSONArray o = sports.optJSONArray(k);
+                List<String> l = new ArrayList<>();
+                for (int i = 0; o != null && i < o.length(); i++) l.add(o.optString(i));
+                if (!l.isEmpty()) Sports.setOrder(c, league, l);
+            }
+            for (Map.Entry<String, ?> e : Prefs.of(c).getAll().entrySet()) {
+                if (!e.getKey().startsWith(Sports.ORDER) || !(e.getValue() instanceof String)) continue;
+                JSONArray ks = new JSONArray();
+                for (String k : ((String) e.getValue()).split("\n")) if (k.startsWith("n:") || k.startsWith("k:")) ks.put(k);
+                if (ks.length() > 0) sports.put("sports_order:" + e.getKey().substring(Sports.ORDER.length()), ks);
+            }
+            JSONArray pins = new JSONArray();
+            Map<String, Set<String>> pinned = Pins.all(c);
+            if (!pinned.isEmpty()) {
+                for (M3u.Playlist pl : M3u.lists(c)) {
+                    for (M3u.Channel ch : M3u.channels(c, pl)) {
+                        Set<String> tags = pinned.get(ch.url);
+                        if (tags == null) continue;
+                        String card = Sports.byCard(ch);
+                        for (String tg : tags) {
+                            pins.put(Sports.byName(ch) + "\t" + tg);
+                            if (card != null) pins.put(card + "\t" + tg);
+                        }
+                    }
+                }
+                sports.put("sports_pins", pins);
+            }
+            if (rsp == null || !sports.toString().equals(rsp.toString())) up.put(row("sports", sports));
+
+            // the lists, locked with the sync code, when they changed here
+            String code = code(c);
+            if (code.length() >= 6 && !M3u.lists(c).isEmpty()) {
+                String plain = lists(c).toString();
+                if (!plain.equals(s.getString("lumen_sent_lists", ""))) {
+                    up.put(row("lists", lock(plain, code)));
+                    s.edit().putString("lumen_sent_lists", plain).apply();
+                }
+            }
+
+            if (up.length() > 0) {
+                Map<String, String> more = new HashMap<>();
+                more.put("Prefer", "resolution=merge-duplicates,return=minimal");
+                Reply w = call("POST", "/rest/v1/lumen_state?on_conflict=user_id,key", t, up.toString(), more);
+                if (w.code < 0 || w.code >= 300) return "The Lumen server didn't keep the changes (" + w.code + ").";
+            }
+            s.edit().putLong("lumen_synced", System.currentTimeMillis()).apply();
+            Trouble.note("SYNC", "synced: " + up.length() + " parts up" + (addMore ? ", an add-on didn't install" : ""));
+            return null;
+        } catch (Exception e) {
+            Trouble.caught("sync", e);
+            return "The sync didn't finish. Try again.";
+        }
+    }
+
+    private static JSONObject row(String key, Object value) throws org.json.JSONException {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US);
+        f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return new JSONObject().put("key", key).put("value", value).put("updated_at", f.format(new java.util.Date()));
+    }
+}

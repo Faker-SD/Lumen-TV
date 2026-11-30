@@ -626,6 +626,57 @@ final class SettingsPanel {
                                     })
                                     .setNegativeButton(R.string.play_cancel, null).show();
                         });
+                w.section(act.getString(R.string.ls_title));
+                final boolean inNow = LumenSync.signedIn(act);
+                w.button("lumenacct", act.getString(R.string.ls_title), act.getString(R.string.ls_sub),
+                        inNow ? LumenSync.user(act) : act.getString(R.string.ws_not_set), act.getString(inNow ? R.string.ls_sync_now : R.string.ls_sign_in), () -> {
+                            if (LumenSync.signedIn(act)) {
+                                final android.content.Context app = act.getApplicationContext();
+                                new SafeThread(() -> {
+                                    final String err = LumenSync.sync(app);
+                                    act.runOnUiThread(() -> android.widget.Toast.makeText(act, err == null ? act.getString(R.string.ls_synced) : err, android.widget.Toast.LENGTH_LONG).show());
+                                }, "sync").start();
+                                return;
+                            }
+                            final android.widget.LinearLayout box = new android.widget.LinearLayout(act);
+                            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+                            box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
+                            final android.widget.EditText user = new android.widget.EditText(act), pass = new android.widget.EditText(act), code = new android.widget.EditText(act);
+                            user.setSingleLine(true);
+                            user.setHint(R.string.ls_user);
+                            pass.setSingleLine(true);
+                            pass.setHint(R.string.ls_pass);
+                            pass.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                            code.setSingleLine(true);
+                            code.setHint(R.string.ls_code);
+                            code.setText(LumenSync.code(act));
+                            box.addView(user);
+                            box.addView(pass);
+                            box.addView(code);
+                            new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                                    .setTitle(R.string.ls_title).setView(box)
+                                    .setPositiveButton(R.string.ls_sign_in, (d, x) -> {
+                                        final String u = user.getText().toString(), pw = pass.getText().toString(), cd = code.getText().toString();
+                                        final android.content.Context app = act.getApplicationContext();
+                                        new SafeThread(() -> {
+                                            String err = LumenSync.signIn(app, u, pw, false);
+                                            if (err == null) {
+                                                if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
+                                                err = LumenSync.sync(app);
+                                            }
+                                            final String said = err;
+                                            act.runOnUiThread(() -> {
+                                                android.widget.Toast.makeText(act, said == null ? act.getString(R.string.ls_synced) : said, android.widget.Toast.LENGTH_LONG).show();
+                                                w.refresh();
+                                            });
+                                        }, "sign-in").start();
+                                    })
+                                    .setNegativeButton(R.string.play_cancel, null).show();
+                        });
+                if (inNow) w.button("lumenout", act.getString(R.string.ls_sign_out), "", "", act.getString(R.string.ls_sign_out), () -> {
+                    LumenSync.signOut(act);
+                    w.refresh();
+                });
                 w.section("MDBList");
                 final String mk = Mdblist.key(act);
                 w.button("mdblistkey", act.getString(R.string.ws_mdblist_key), act.getString(R.string.ws_mdblist_sub), mk.isEmpty() ? act.getString(R.string.ws_not_set) : mk,

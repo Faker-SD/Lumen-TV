@@ -391,6 +391,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         });
         // the lists and guides read again each hour, and each channel's match names worked out ahead
         handler.postDelayed(hourly, 90_000);
+        final Context syncApp = getApplicationContext();
+        if (LumenSync.signedIn(syncApp)) new SafeThread(() -> LumenSync.sync(syncApp), "sync").start();
         // today's games asked early, so Sports opens with them ready
         worker.execute(() -> {
             try {
@@ -836,6 +838,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                     for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
                     Sports.warm(all);
                     Guide.ready(app);
+                    // the Lumen account: the same as the phone
+                    if (LumenSync.signedIn(app)) LumenSync.sync(app);
                 } catch (RuntimeException e) {
                     Trouble.caught("hourly lists", e);
                 }

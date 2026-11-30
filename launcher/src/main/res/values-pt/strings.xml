@@ -1978,4 +1978,15 @@ Funciona enquanto esta página estiver aberta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_mdblist_key">Chave do MDBList</string>
     <string name="ws_mdblist_sub">Notas na página do filme: TMDB, Rotten Tomatoes, Metacritic, Popcorn, Letterboxd. Grátis em mdblist.com</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ls_title">Conta Lumen</string>
+    <string name="ls_sub">O mesmo usuário do telefone: Continuar assistindo, add-ons, chaves e Sports iguais</string>
+    <string name="ls_sign_in">Entrar</string>
+    <string name="ls_sign_out">Sair da conta Lumen</string>
+    <string name="ls_sync_now">Sincronizar</string>
+    <string name="ls_synced">Pronto: a TV e o telefone têm o mesmo</string>
+    <string name="ls_user">Usuário</string>
+    <string name="ls_pass">Senha</string>
+    <string name="ls_code">Código de sync (o mesmo do telefone)</string>
 </resources>

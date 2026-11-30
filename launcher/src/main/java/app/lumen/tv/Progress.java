@@ -97,6 +97,16 @@ final class Progress {
         Prefs.of(c).edit().putString(KEY, a.toString()).apply();
     }
 
+    /** Continue watching as a sync put it together, latest first, as they are (their times kept). */
+    static synchronized void replace(Context c, List<JSONObject> entries) {
+        JSONArray a = new JSONArray();
+        for (JSONObject o : entries) {
+            boolean finished = o.optLong("dur") > 0 && o.optLong("pos") > o.optLong("dur") * 0.92f;
+            if (!finished && a.length() < MAX) a.put(o);
+        }
+        Prefs.of(c).edit().putString(KEY, a.toString()).apply();
+    }
+
     static synchronized void clear(Context c) {
         Prefs.of(c).edit().remove(KEY).apply();
     }
