@@ -397,15 +397,6 @@ class _PlayerPageState extends State<PlayerPage> {
   /// The bar opened out (the arrow): every button along it.
   bool wide = false;
 
-  /// When it ends at this speed of the clock ("17:45", or "5:45 PM").
-  String _ends() {
-    final e = DateTime.now().add(dur - pos);
-    final m = e.minute.toString().padLeft(2, '0');
-    if (!AppPrefs.i.clock12) return '${e.hour.toString().padLeft(2, '0')}:$m';
-    final h = e.hour % 12 == 0 ? 12 : e.hour % 12;
-    return '$h:$m ${e.hour < 12 ? 'AM' : 'PM'}';
-  }
-
   IconData get _fitIcon => fit == BoxFit.contain ? Icons.fit_screen_rounded : fit == BoxFit.cover ? Icons.crop_free_rounded : Icons.aspect_ratio_rounded;
   void _nextFit() => setState(() => fit = fit == BoxFit.contain ? BoxFit.cover : fit == BoxFit.cover ? BoxFit.fill : BoxFit.contain);
 
@@ -413,8 +404,6 @@ class _PlayerPageState extends State<PlayerPage> {
   List<(IconData, String, VoidCallback)> get _more {
     final p = PlayPrefs.i, next = _nextEp;
     return [
-      if (p.showSkips) (p.back, 'Back ${p.seekStep} seconds', () => _seek(pos - Duration(seconds: p.seekStep))),
-      if (p.showSkips) (p.ahead, 'On ${p.seekStep} seconds', () => _seek(pos + Duration(seconds: p.seekStep))),
       if (next != null) (Icons.skip_next_rounded, 'Next episode · S${next.season} E${next.episode}', () => _play(next)),
       if (info != null && info!.episodes.isNotEmpty && p.shows('episodes')) (Icons.video_library_rounded, 'Episodes', () => _show(_Panel.episodes)),
       if (p.shows('speed')) (Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),
@@ -446,7 +435,7 @@ class _PlayerPageState extends State<PlayerPage> {
             ? null
             : (d) {
                 final w = MediaQuery.of(context).size.width;
-                _seek(pos + Duration(seconds: d.localPosition.dx < w / 2 ? -10 : 10));
+                _seek(pos + Duration(seconds: d.localPosition.dx < w / 2 ? -PlayPrefs.i.seekStep : PlayPrefs.i.seekStep));
               },
         child: Stack(children: [
           Positioned.fill(
@@ -573,7 +562,7 @@ class _PlayerPageState extends State<PlayerPage> {
                           if (line.isNotEmpty) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Colors.white70)),
                         ]),
                       ),
-                      if (!widget.live && dur.inSeconds > 0) Text('Ends at ${_ends()}', style: const TextStyle(color: Colors.white, fontSize: 14)),
+                      if (!widget.live && dur.inSeconds > 0) Text('${_t(pos)} / ${_t(dur)}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
                     ]),
                     if (!widget.live) ...[
                       const SizedBox(height: 6),
@@ -609,14 +598,6 @@ class _PlayerPageState extends State<PlayerPage> {
                           ),
                         ),
                       ),
-                      if (!widget.live && dur.inSeconds > 0) ...[
-                        const SizedBox(width: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                          decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(40), border: Border.all(color: Colors.white24)),
-                          child: Text('${_t(pos)} / ${_t(dur)}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
-                        ),
-                      ],
                     ]),
                   ]),
                 ),

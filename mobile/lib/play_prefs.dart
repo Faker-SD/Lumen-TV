@@ -165,8 +165,7 @@ class PlayerSettingsPage extends StatelessWidget {
               ]),
               _head('Skip'),
               _card([
-                _sw('Skip buttons', 'Back and on in the bar; a double tap on either side works either way', s.showSkips, (v) => s.put('pp_skips', v)),
-                _chips<int>('Skip step', 'How far a skip goes', const [5, 10, 15, 30], s.seekStep, (v) => '${v}s', (v) => s.put('pp_seek', v)),
+                _chips<int>('Double tap', 'A double tap on the left goes back this far, on the right this far on', const [5, 10, 15, 30], s.seekStep, (v) => '${v}s', (v) => s.put('pp_seek', v)),
               ]),
               _head('Player interface'),
               _card([
