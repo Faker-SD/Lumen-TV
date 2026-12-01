@@ -29,7 +29,8 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
   // Resume: the same source as last time first, when it's still there
   final resumed = startMs > 0 || Store.i.progress[title.id]?.videoId == videoId;
   if (resumed && list.isNotEmpty) {
-    final again = await PlayPrefs.sameAsLast(videoId, list);
+    // a copy first: when it isn't found the same list comes back, and clearing it emptied both
+    final again = List.of(await PlayPrefs.sameAsLast(videoId, list));
     list
       ..clear()
       ..addAll(again);
