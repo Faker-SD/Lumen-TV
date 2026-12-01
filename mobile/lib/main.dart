@@ -23,6 +23,7 @@ import 'prefs.dart';
 import 'settings.dart';
 import 'sync.dart';
 import 'pair_page.dart';
+import 'welcome.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -143,6 +144,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     _every();
     // a newer Lumen Mobile on GitHub: said once as the app opens
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // the first start: account or guest, the list, the channels, movies (owner, 2026-12-01)
+      if (await Welcome.due() && mounted) {
+        await Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const WelcomePage()));
+      }
       final v = await checkForUpdate();
       if (v != null && mounted) offerUpdate(context, v);
     });
