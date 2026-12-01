@@ -222,6 +222,19 @@ class AudioSettingsPage extends StatelessWidget {
                     if (l != null) p.setLang('audio_lang2', l);
                   },
                 ),
+                ListTile(
+                  title: const Text('Third choice'),
+                  subtitle: Text(p.audioLang3.isEmpty ? 'None' : p.audioLang3, style: const TextStyle(color: Ink2.faint)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () async {
+                    final l = await pickLang(context, p.audioLang3, 'None');
+                    if (l != null) p.setLang('audio_lang3', l);
+                  },
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: Text('A film plays in the first of these it has.', style: TextStyle(color: Ink2.faint, fontSize: 13)),
+                ),
               ]),
               _head('Player'),
               _card([

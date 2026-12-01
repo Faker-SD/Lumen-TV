@@ -21,7 +21,7 @@ const lumenKey = 'sb_publishable_gACX6Pq2vMChACXQleOkkg_6F54ty5u';
 /// The settings each part carries (the rest of the phone's settings stay its own).
 const _prefKeys = [
   'live_scores', 'clock12', 'adult', 'show_movies', 'guide', 'resume_at_once', 'youtube_key', 'mdblist_key', 'debrid', 'sports_style', 'live_country',
-  'movies_layout', 'movies_off', 'movies_row_names', 'collections', 'live_country_names', 'guides', 'home_off', 'live_favs', 'live_hidden', 'live_hidden_groups', 'live_country_order', 'addons_off', 'home_order', 'auto_next', 'audio_lang', 'sub_lang', 'audio_lang2', 'sub_forced', 'sub_only_pref', 'sub_hidden_langs', 'sub_per_lang', 'night_button', 'pp_stream', 'pp_next', 'pp_seek', 'pp_skips', 'pp_logo', 'pp_cover', 'pp_hidden', 'pp_maxgb', 'pp_res', 'pp_first', 'pp_per_res', 'look_black', 'look_glass', 'look_corners', 'look_trailers', 'look_cast', 'look_like', 'look_recent',
+  'movies_layout', 'movies_off', 'movies_row_names', 'collections', 'live_country_names', 'guides', 'home_off', 'live_favs', 'live_hidden', 'live_hidden_groups', 'live_country_order', 'addons_off', 'home_order', 'auto_next', 'audio_lang', 'sub_lang', 'audio_lang2', 'audio_lang3', 'sub_forced', 'sub_only_pref', 'sub_hidden_langs', 'sub_per_lang', 'night_button', 'pp_stream', 'pp_next', 'pp_seek', 'pp_skips', 'pp_logo', 'pp_cover', 'pp_hidden', 'pp_maxgb', 'pp_res', 'pp_first', 'pp_per_res', 'pp_small_first', 'look_black', 'look_glass', 'look_corners', 'look_trailers', 'look_cast', 'look_like', 'look_recent',
 ];
 const _sportKeys = ['sports_hidden', 'league_order', 'sports_teams', 'sports_blocked', 'sports_pins', 'feed_lang_over', 'feed_lang'];
 

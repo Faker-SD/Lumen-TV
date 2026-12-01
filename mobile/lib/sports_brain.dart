@@ -121,9 +121,14 @@ class Game {
 String _small(String url) =>
     url.startsWith('https://a.espncdn.com/i/') ? 'https://a.espncdn.com/combiner/i?img=${url.substring('https://a.espncdn.com'.length)}&w=200&h=200' : url;
 
+/// A side's score: a scoreboard gives "2", a team's schedule {value, displayValue: "2"}.
+String _score(Object? x) => x is Map ? '${x['displayValue'] ?? x['value'] ?? ''}' : (x == null ? '' : '$x');
+
 /// One scoreboard reply as games: [league's index, the reply].
 List<Game> parseBoard(List<String> a) {
-  final l = leagues[int.parse(a[0])];
+  // a league's index, or (for a team's schedule from search) its path, name and sport
+  final at = int.tryParse(a[0]);
+  final l = at != null ? leagues[at] : League(a[0], a.length > 2 ? a[2] : a[0], a.length > 3 ? a[3] : '');
   final out = <Game>[];
   Object? root0;
   try {
@@ -189,8 +194,8 @@ List<Game> parseBoard(List<String> a) {
         ..away = field ? s(e['name'] ?? e['shortName']) : name(aw)
         ..homeShort = s(m(h['team'])['abbreviation'])
         ..awayShort = s(m(aw['team'])['abbreviation'])
-        ..homeScore = s(h['score'])
-        ..awayScore = s(aw['score'])
+        ..homeScore = _score(h['score'])
+        ..awayScore = _score(aw['score'])
         ..homeColor = color(h)
         ..awayColor = color(aw)
         ..homeLogo = logo(h)

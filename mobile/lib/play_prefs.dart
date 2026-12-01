@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
+import 'subs_settings.dart';
+import 'prefs.dart';
 import 'ui.dart';
 
 /// The film player's own settings (Settings → Movies → Player), as Nuvio offers them: how a source is chosen,
@@ -25,6 +27,8 @@ class PlayPrefs extends ChangeNotifier {
   String firstRes = 'best';
   /// How many sources of each resolution at most (0 all), the add-ons' first ones kept.
   int perRes = 0;
+  /// Of the best resolution, the smallest file first: it starts sooner (owner, 2026-11-30).
+  bool smallFirst = true;
 
   static const buttons = {
     'speed': 'Speed',
@@ -50,6 +54,7 @@ class PlayPrefs extends ChangeNotifier {
     resolutions = (p.getStringList('pp_res') ?? []).toSet();
     firstRes = p.getString('pp_first') ?? 'best';
     perRes = p.getInt('pp_per_res') ?? 0;
+    smallFirst = p.getBool('pp_small_first') ?? true;
     notifyListeners();
   }
 
@@ -80,6 +85,21 @@ class PlayPrefs extends ChangeNotifier {
     if (perRes > 0) {
       final n = <String, int>{};
       out = [for (final s in out) if ((n[resOf(s)] = (n[resOf(s)] ?? 0) + 1) <= perRes) s];
+    }
+    if (smallFirst) {
+      // ready ones first, then the highest resolution there is, and in it the smallest file (it starts sooner)
+      int rank(Source s) => switch (resOf(s)) { '4k' => 4, '1080p' => 3, '720p' => 2, 'sd' => 1, _ => 0 };
+      double size(Source s) => s.gb > 0 ? s.gb : 9999;
+      final k = [for (var i = 0; i < out.length; i++) i];
+      k.sort((x, y) {
+        final a = out[x], b = out[y];
+        if (a.markedReady != b.markedReady) return a.markedReady ? -1 : 1;
+        final r = rank(b).compareTo(rank(a));
+        if (r != 0) return r;
+        final z = size(a).compareTo(size(b));
+        return z != 0 ? z : x.compareTo(y);
+      });
+      out = [for (final i in k) out[i]];
     }
     if (firstRes != 'best') {
       // a stable sort: the add-ons' own order kept inside each group
@@ -126,7 +146,7 @@ class PlayerSettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: PlayPrefs.i,
+        listenable: Listenable.merge([PlayPrefs.i, AppPrefs.i]),
         builder: (context, _) {
           final s = PlayPrefs.i;
           return Scaffold(
@@ -137,6 +157,19 @@ class PlayerSettingsPage extends StatelessWidget {
               _card([
                 _chips<String>('Which source plays', 'The best one, the add-on you used last time, or the list each time', const ['auto', 'last', 'ask'], s.streamMode,
                     (v) => const {'auto': 'The best', 'last': 'As last time', 'ask': 'Ask me'}[v]!, (v) => s.put('pp_stream', v)),
+              ]),
+              _head('Language'),
+              _card([
+                ListTile(
+                  title: const Text('Preferred audio languages'),
+                  subtitle: Text(
+                      [AppPrefs.i.audioLang, AppPrefs.i.audioLang2, AppPrefs.i.audioLang3].where((x) => x.isNotEmpty).join(', then ').isEmpty
+                          ? 'Up to three; a film plays in the first it has'
+                          : [AppPrefs.i.audioLang, AppPrefs.i.audioLang2, AppPrefs.i.audioLang3].where((x) => x.isNotEmpty).join(', then '),
+                      style: const TextStyle(color: Ink2.faint)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AudioSettingsPage())),
+                ),
               ]),
               _head('Sources'),
               _card([
@@ -158,6 +191,7 @@ class PlayerSettingsPage extends StatelessWidget {
                     ]),
                   ]),
                 ),
+                _sw('Smallest file first', 'Of the best resolution there is, the smallest file plays first: it starts sooner', s.smallFirst, (v) => s.put('pp_small_first', v)),
                 _chips<int>('Most per resolution', 'Each resolution (4K, 1080p…) shows this many sources at most', const [0, 1, 2, 3, 5, 10], s.perRes,
                     (v) => v == 0 ? 'All' : '$v', (v) => s.put('pp_per_res', v)),
                 _chips<String>('First', 'The resolution that plays first when there is one', const ['best', '4k', '1080p', '720p'], s.firstRes,

@@ -19,6 +19,7 @@ import 'sports_brain.dart';
 import 'sports_list.dart';
 import 'prefs.dart';
 import 'store.dart';
+import 'team_page.dart';
 import 'ui.dart';
 
 const _lime = Color(0xFFE6B450);
@@ -118,10 +119,11 @@ class Sports extends ChangeNotifier {
   Map<String, List<int>> _teamLeagues = {};
   DateTime? _nextAt;
 
-  Future<String?> _schedule(int k, String team) async {
+  Future<String?> _schedule(int k, String team, {bool coming = false}) async {
     try {
+      // fixture=true: the games still to come (without it a soccer team's schedule is its results only)
       final r = await http
-          .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/teams/$team/schedule'))
+          .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/teams/$team/schedule${coming ? '?fixture=true' : ''}'))
           .timeout(const Duration(seconds: 12));
       if (r.statusCode != 200 || !r.body.contains('"events"')) return null;
       return r.body;
@@ -157,11 +159,12 @@ class Sports extends ChangeNotifier {
         await Future.wait([for (var w = 0; w < 6; w++) worker()]);
         ks = found.keys.toList()..sort();
         _teamLeagues[id] = ks;
-      } else {
-        for (final k in ks) {
-          final b = await _schedule(k, id);
-          if (b != null) found[k] = b;
-        }
+      }
+      // the games to come, from each of its competitions
+      found.clear();
+      for (final k in ks) {
+        final b = await _schedule(k, id, coming: true);
+        if (b != null) found[k] = b;
       }
       Game? best;
       for (final e in found.entries) {
@@ -562,6 +565,10 @@ class _SportsPageState extends State<SportsPage> {
                   child: Row(children: [
                     const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
                     if (s.loading) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    IconButton(
+                        tooltip: 'Find a team or a competition',
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsSearchPage())),
+                        icon: const Icon(Icons.search_rounded)),
                     IconButton(onPressed: () => s.load(force: true), icon: const Icon(Icons.refresh_rounded)),
                     IconButton(
                         tooltip: 'Choose sports and leagues',

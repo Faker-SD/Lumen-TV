@@ -80,12 +80,14 @@ Widget popFrame({required String title, required VoidCallback close, required Wi
 Widget panelFrame({required String title, required VoidCallback close, required Widget child, bool right = false, String? sub, double rightWidth = 0}) {
   final body = Container(
     color: right ? _panel : const Color(0xE0101218),
-    padding: const EdgeInsets.fromLTRB(28, 18, 24, 0),
+    // the narrow one at the right: close to its edges (owner, 2026-11-30)
+    padding: rightWidth > 0 ? const EdgeInsets.fromLTRB(14, 10, 10, 0) : const EdgeInsets.fromLTRB(28, 18, 24, 0),
     child: SafeArea(
       bottom: false,
+      left: rightWidth == 0,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(title, style: TextStyle(fontSize: rightWidth > 0 ? 20 : 26, fontWeight: FontWeight.w800))),
           TextButton(
             style: TextButton.styleFrom(backgroundColor: Colors.white10, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10)),
             onPressed: close,
@@ -278,6 +280,7 @@ class _SubtitlesPanelState extends State<SubtitlesPanel> {
 Widget audioPanel(List<AudioTrack> tracks, String currentId, void Function(AudioTrack) choose, VoidCallback close) => popFrame(
       title: 'Audio',
       close: close,
+      at: Alignment.bottomLeft,
       child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(right: 8), children: [
         if (tracks.isEmpty) const Text('This film has one sound track.', style: TextStyle(color: Ink2.faint)),
         for (var k = 0; k < tracks.length; k++)
@@ -311,7 +314,7 @@ class _SourcesPanelState extends State<SourcesPanel> {
       title: 'Sources',
       sub: widget.sub,
       right: true,
-      rightWidth: 380,
+      rightWidth: 400,
       close: widget.close,
       child: Column(children: [
         SizedBox(
@@ -459,7 +462,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
 Widget speedPanel(double rate, void Function(double) choose, VoidCallback close) => popFrame(
       title: 'Speed',
       close: close,
-      at: Alignment.bottomCenter,
+      at: Alignment.bottomLeft,
       width: 460,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,

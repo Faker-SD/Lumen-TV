@@ -288,10 +288,16 @@ class _PlayerPageState extends State<PlayerPage> {
   bool _audioSet = false, _subsSet = false;
 
   void _prefer() {
-    final a = AppPrefs.i.audioLang, a2 = AppPrefs.i.audioLang2, t = AppPrefs.i.subLang;
+    final a = AppPrefs.i.audioLang, t = AppPrefs.i.subLang;
     final audios = player.state.tracks.audio.where((x) => x.id != 'auto' && x.id != 'no').toList();
     if (!_audioSet && a.isNotEmpty && audios.isNotEmpty) {
-      final m = audios.where((x) => langName(x.language) == a).firstOrNull ?? (a2.isEmpty ? null : audios.where((x) => langName(x.language) == a2).firstOrNull);
+      // the first of the three chosen languages the film has ("Spanish" takes Spanish (Latin America) too)
+      String base(String s) => s.split(' (').first.toLowerCase();
+      AudioTrack? m;
+      for (final want in [AppPrefs.i.audioLang, AppPrefs.i.audioLang2, AppPrefs.i.audioLang3].where((x) => x.isNotEmpty)) {
+        m = audios.where((x) => langName(x.language) == want).firstOrNull ?? audios.where((x) => base(langName(x.language)) == base(want)).firstOrNull;
+        if (m != null) break;
+      }
       if (m != null) {
         _audioSet = true;
         player.setAudioTrack(m);

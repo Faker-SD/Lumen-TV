@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'sports.dart';
+import 'team_page.dart';
 import 'sports_brain.dart';
 import 'sports_list.dart';
 import 'ui.dart';
@@ -230,12 +231,12 @@ class _LeaguePageState extends State<LeaguePage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(children: [
-            for (final t in ['Table', 'Fixtures'])
+            for (final t in [table != null && table!.isEmpty ? 'Knockout' : 'Table', 'Fixtures'])
               GestureDetector(
-                onTap: () => setState(() => tab = t == 'Table' ? 0 : 1),
+                onTap: () => setState(() => tab = t == 'Fixtures' ? 1 : 0),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(4, 6, 26, 10),
-                  child: Text(t, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: (tab == 0) == (t == 'Table') ? Colors.white : Colors.white38)),
+                  child: Text(t, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: (tab == 0) == (t != 'Fixtures') ? Colors.white : Colors.white38)),
                 ),
               ),
           ]),
@@ -245,10 +246,49 @@ class _LeaguePageState extends State<LeaguePage> {
     );
   }
 
+  /// A cup with no table: its ties as small boxes (both badges, short names, the day), soonest round first.
+  List<Widget> _knockout() {
+    final g = games;
+    if (g == null) return [const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))];
+    if (g.isEmpty) return [const Padding(padding: EdgeInsets.all(24), child: Text('No ties for this competition yet.', style: TextStyle(color: Colors.white60)))];
+    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final l = [...g]..sort((a, b) => a.startMs - b.startMs);
+    final next = l.where((x) => x.startMs > now - 3 * 86400000).toList();
+    Widget box(Game x) {
+      final d = DateTime.fromMillisecondsSinceEpoch(x.startMs);
+      String short(String s, String full) => s.isNotEmpty ? s : (full.length > 3 ? full.substring(0, 3).toUpperCase() : full);
+      return GestureDetector(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(x))),
+        child: Container(
+          width: 150,
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          decoration: BoxDecoration(color: const Color(0xFF1C1D21), borderRadius: BorderRadius.circular(16)),
+          child: Column(children: [
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [TeamBadge(x.homeLogo, size: 34), TeamBadge(x.awayLogo, size: 34)]),
+            const SizedBox(height: 6),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              Text(short(x.homeShort, x.home), style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(short(x.awayShort, x.away), style: const TextStyle(fontWeight: FontWeight.w800)),
+            ]),
+            Text(x.state == 'pre' ? '${m[d.month - 1]} ${d.day}' : scoreOf(x, sep: ' - '), style: const TextStyle(color: Colors.white60)),
+          ]),
+        ),
+      );
+    }
+
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Wrap(spacing: 10, runSpacing: 10, children: [for (final x in (next.isEmpty ? l.reversed.take(16).toList().reversed : next.take(24))) box(x)]),
+      ),
+    ];
+  }
+
   List<Widget> _tableView() {
     final t = table;
     if (t == null) return [const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))];
-    if (t.isEmpty) return [const Padding(padding: EdgeInsets.all(24), child: Text('No table for this competition.', style: TextStyle(color: Colors.white60)))];
+    if (t.isEmpty) return _knockout();
     final soccer = t.any((r) => (r.st['points'] ?? '').isNotEmpty);
     const head = TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, fontSize: 14);
     Widget c(String s, {double w = 40, bool bold = false, TextStyle? style}) =>
@@ -328,7 +368,12 @@ class _LeaguePageState extends State<LeaguePage> {
             ]),
           ),
           for (final r in t)
-            Container(
+            // a team tapped: its own page, to follow or not
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => TeamPage(id: r.id, name: r.name, logo: r.logo, path: widget.l.path, league: widget.l.name))),
+              child: Container(
               decoration: BoxDecoration(
                 border: Border(
                   top: const BorderSide(color: Colors.white10),
@@ -365,6 +410,7 @@ class _LeaguePageState extends State<LeaguePage> {
                 else
                   for (final k in cols) c(val(r, k), w: w(k), bold: k == 'PTS' || k == 'PCT'),
               ]),
+            ),
             ),
         ]),
       ),
