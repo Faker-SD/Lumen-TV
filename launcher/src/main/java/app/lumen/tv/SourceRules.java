@@ -37,7 +37,7 @@ final class SourceRules {
         if (s.contains("1440p")) return 1440;
         if (s.contains("1080p") || s.contains("fhd")) return 1080;
         if (s.contains("720p")) return 720;
-        if (s.contains("480p") || s.contains("576p") || s.contains("sd ")) return 480;
+        if (s.contains("480p") || s.contains("576p") || s.contains("360p") || s.contains("240p") || s.contains("sd ")) return 480;
         return 0;
     }
 

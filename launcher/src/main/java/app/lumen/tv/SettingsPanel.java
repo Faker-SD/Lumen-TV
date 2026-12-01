@@ -586,6 +586,29 @@ final class SettingsPanel {
                         i -> sp.edit().putString(SourceRules.AUDIO, i == 0 ? "" : SourceRules.LANGS[i - 1]).apply());
                 w.toggle(SourceRules.SMALLER, act.getString(R.string.ws_smaller), act.getString(R.string.ws_smaller_sub), sp.getBoolean(SourceRules.SMALLER, false),
                         on -> sp.edit().putBoolean(SourceRules.SMALLER, on).apply());
+                // the resolutions shown, as on the phone (owner, 2026-12-01: it was only there)
+                w.section(act.getString(R.string.ws_res_shown));
+                final String[] resKeys = {"4k", "1080p", "720p", "sd"};
+                final String[] resNames = {"4K", "1080p", "720p", "SD (480p, 360p…)"};
+                for (int ri = 0; ri < resKeys.length; ri++) {
+                    final String rk = resKeys[ri];
+                    java.util.Set<String> okNow = new java.util.HashSet<>(java.util.Arrays.asList(sp.getString(SourceRules.RES_OK, "").split(",")));
+                    okNow.remove("");
+                    w.toggle("res:" + rk, resNames[ri], null, okNow.isEmpty() || okNow.contains(rk), on -> {
+                        java.util.Set<String> ok = new java.util.LinkedHashSet<>();
+                        for (String x : sp.getString(SourceRules.RES_OK, "").split(",")) if (!x.isEmpty()) ok.add(x);
+                        if (ok.isEmpty()) ok.addAll(java.util.Arrays.asList(resKeys));
+                        if (on) ok.add(rk);
+                        else ok.remove(rk);
+                        // all of them, or none: every resolution
+                        StringBuilder b = new StringBuilder();
+                        if (ok.size() < resKeys.length && !ok.isEmpty()) for (String x : resKeys) if (ok.contains(x)) b.append(b.length() > 0 ? "," : "").append(x);
+                        sp.edit().putString(SourceRules.RES_OK, b.toString()).apply();
+                    });
+                }
+                final int[] firsts = {0, 2160, 1080, 720};
+                w.choices(SourceRules.FIRST_Q, act.getString(R.string.ws_first_q), act.getString(R.string.ws_first_q_sub), new String[]{act.getString(R.string.ws_auto_best), "4K", "1080p", "720p"},
+                        Math.max(0, indexOf(firsts, sp.getInt(SourceRules.FIRST_Q, 0))), i -> sp.edit().putInt(SourceRules.FIRST_Q, firsts[i]).apply());
                 w.section(act.getString(R.string.ws_how_many));
                 final int[] per = {0, 1, 2, 3, 5, 10};
                 w.choices(SourceRules.PER_Q, act.getString(R.string.ws_per_q), act.getString(R.string.ws_per_q_sub), new String[]{act.getString(R.string.set_sub_most_all), "1", "2", "3", "5", "10"},
@@ -594,8 +617,8 @@ final class SettingsPanel {
                 final int[] mins = {0, 5, 10, 20};
                 w.choices(SourceRules.MIN_GB, act.getString(R.string.ws_min_gb), act.getString(R.string.ws_min_gb_sub), new String[]{act.getString(R.string.ws_no_limit), "0.5 GB", "1 GB", "2 GB"},
                         Math.max(0, indexOf(mins, sp.getInt(SourceRules.MIN_GB, 0))), i -> sp.edit().putInt(SourceRules.MIN_GB, mins[i]).apply());
-                final int[] maxs = {0, 5, 10, 20, 40};
-                w.choices(SourceRules.MAX_GB, act.getString(R.string.ws_max_gb), act.getString(R.string.ws_max_gb_sub), new String[]{act.getString(R.string.ws_no_limit), "5 GB", "10 GB", "20 GB", "40 GB"},
+                final int[] maxs = {0, 5, 10, 20, 30, 40, 50, 100};
+                w.choices(SourceRules.MAX_GB, act.getString(R.string.ws_max_gb), act.getString(R.string.ws_max_gb_sub), new String[]{act.getString(R.string.ws_no_limit), "5 GB", "10 GB", "20 GB", "30 GB", "40 GB", "50 GB", "100 GB"},
                         Math.max(0, indexOf(maxs, sp.getInt(SourceRules.MAX_GB, 0))), i -> sp.edit().putInt(SourceRules.MAX_GB, maxs[i]).apply());
                 w.section(act.getString(R.string.ws_leave_out));
                 w.toggle(SourceRules.NO_CAM, act.getString(R.string.ws_no_cam), act.getString(R.string.ws_no_cam_sub), sp.getBoolean(SourceRules.NO_CAM, true), on -> sp.edit().putBoolean(SourceRules.NO_CAM, on).apply());

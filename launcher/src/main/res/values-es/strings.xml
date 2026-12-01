@@ -2060,4 +2060,9 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_up_next">Sigue</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_res_shown">Resoluciones que se muestran</string>
+    <string name="ws_first_q">Resolución primero</string>
+    <string name="ws_first_q_sub">Las fuentes de esta resolución salen primero</string>
 </resources>
