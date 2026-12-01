@@ -990,6 +990,8 @@ class _GamePageState extends State<GamePage> {
         ..clear()
         ..addAll(st);
     });
+    // opened from another game's full screen, sideways, and nothing to play: the phone stands up again
+    if (widget.full && !wentFull && (f.isEmpty || g.state == 'post')) uprightOutsidePlayer();
     // the best one previewed by itself, muted, while the game's on (the game hasn't begun: on a tap)
     if (f.isNotEmpty && g.state != 'post' && feedAt < 0) {
       // the first in the language chosen
@@ -1145,6 +1147,11 @@ class _GamePageState extends State<GamePage> {
     shows?.cancel();
     player?.setVolume(0);
     player?.dispose();
+    // opened sideways from another game: upright again on the way out (its full screen does it when it opened)
+    if (widget.full && !wentFull) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      uprightOutsidePlayer();
+    }
     super.dispose();
   }
 
