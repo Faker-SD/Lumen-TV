@@ -26,6 +26,8 @@ class SubLook extends ChangeNotifier {
   bool nightButton = false;
   /// Languages never listed in the Subtitles panel ("Greek"), and how many of each language at most (0 all).
   Set<String> hiddenLangs = {};
+  /// The languages the Subtitles panel lists (empty: every one). The others, and any it can't name, left out.
+  Set<String> shownLangs = {};
   int perLang = 0;
 
   Future<void> load() async {
@@ -44,6 +46,7 @@ class SubLook extends ChangeNotifier {
     onlyPreferred = p.getBool('sub_only_pref') ?? false;
     nightButton = p.getBool('night_button') ?? false;
     hiddenLangs = (p.getStringList('sub_hidden_langs') ?? []).toSet();
+    shownLangs = (p.getStringList('sub_shown_langs') ?? []).toSet();
     perLang = p.getInt('sub_per_lang') ?? 0;
     notifyListeners();
   }

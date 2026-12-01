@@ -48,20 +48,47 @@ Future<void> _hideLangs(BuildContext context) => showModalBottomSheet(
       backgroundColor: const Color(0xFF16181F),
       builder: (c) => SafeArea(
         child: SizedBox(
-          height: MediaQuery.sizeOf(c).height * 0.75,
+          height: MediaQuery.sizeOf(c).height * 0.8,
           child: ListenableBuilder(
             listenable: SubLook.i,
             builder: (c, _) {
-              final h = SubLook.i.hiddenLangs;
-              return ListView(children: [
-                const Padding(padding: EdgeInsets.all(16), child: Text('Take off these languages', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-                for (final l in allLangNames)
-                  CheckboxListTile(
-                    value: h.contains(l),
-                    activeColor: _gold,
-                    title: Text(l),
-                    onChanged: (v) => SubLook.i.put('sub_hidden_langs', v == true ? (Set.of(h)..add(l)) : (Set.of(h)..remove(l))),
-                  ),
+              final s = SubLook.i;
+              final all = allLangNames;
+              // what's shown now: the ones kept, or every one but those taken off (the older setting)
+              final on = s.shownLangs.isNotEmpty ? s.shownLangs : all.where((l) => !s.hiddenLangs.contains(l)).toSet();
+              Future<void> put(Set<String> v) async {
+                await s.put('sub_shown_langs', v);
+                await s.put('sub_hidden_langs', <String>{});
+              }
+
+              return Column(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
+                  child: Row(children: [
+                    const Expanded(child: Text('Languages shown', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                    TextButton(onPressed: () => put({'\u0000'}), child: const Text('Clear')),
+                    TextButton(onPressed: () => put(<String>{}), child: const Text('Select all')),
+                  ]),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text('Tick the ones you want: the panel lists only those (Clear, then tick yours).', style: TextStyle(color: Ink2.faint, fontSize: 13)),
+                ),
+                Expanded(
+                  child: ListView(children: [
+                    for (final l in all)
+                      CheckboxListTile(
+                        value: on.contains(l),
+                        activeColor: _gold,
+                        title: Text(l),
+                        onChanged: (v) {
+                          final next = Set.of(on)..remove('\u0000');
+                          v == true ? next.add(l) : next.remove(l);
+                          put(next.isEmpty ? {'\u0000'} : (next.length == all.length ? <String>{} : next));
+                        },
+                      ),
+                  ]),
+                ),
               ]);
             },
           ),
@@ -111,8 +138,12 @@ class SubtitlesSettingsPage extends StatelessWidget {
               _head('Which the panel lists'),
               _card([
                 ListTile(
-                  title: const Text('Languages taken off'),
-                  subtitle: Text(s.hiddenLangs.isEmpty ? 'None: every language shows' : (s.hiddenLangs.toList()..sort()).join(', '), style: const TextStyle(color: Ink2.faint)),
+                  title: const Text('Languages shown'),
+                  subtitle: Text(
+                      s.shownLangs.isEmpty
+                          ? (s.hiddenLangs.isEmpty ? 'Every language' : 'Every language but ${s.hiddenLangs.length}')
+                          : (s.shownLangs.where((x) => x != '\u0000').toList()..sort()).join(', ').ifEmpty('None'),
+                      style: const TextStyle(color: Ink2.faint)),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _hideLangs(context),
                 ),
@@ -244,4 +275,8 @@ class AudioSettingsPage extends StatelessWidget {
           );
         },
       );
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
 }

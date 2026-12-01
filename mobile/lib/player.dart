@@ -105,7 +105,7 @@ class _PlayerPageState extends State<PlayerPage> {
     subs.add(player.stream.width.listen((w) {
       if ((w ?? 0) > 0 && !ready && mounted) {
         setState(() => ready = true);
-        if (!widget.live) PlayPrefs.played(widget.title.id, widget.sources[at].addon);
+        if (!widget.live) PlayPrefs.played(widget.title.id, widget.sources[at].addon, video: widget.videoId, source: widget.sources[at]);
       }
     }));
     subs.add(player.stream.position.listen((p) {
@@ -279,11 +279,13 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// Every subtitle there is, less the languages taken off and past the most per language (Settings → Subtitles).
   List<SubPick> get _picks {
-    final hide = SubLook.i.hiddenLangs, most = SubLook.i.perLang;
+    final hide = SubLook.i.hiddenLangs, keep = SubLook.i.shownLangs, most = SubLook.i.perLang;
     final per = <String, int>{};
+    // "Spanish" keeps Spanish (Latin America) too
+    bool kept(String l) => keep.isEmpty ? !hide.contains(l) : keep.contains(l) || keep.contains(l.split(' (').first);
     return [
       for (final p in _allPicks)
-        if (!hide.contains(p.lang) && (most <= 0 || (per[p.lang] = (per[p.lang] ?? 0) + 1) <= most)) p,
+        if (kept(p.lang) && (most <= 0 || (per[p.lang] = (per[p.lang] ?? 0) + 1) <= most)) p,
     ];
   }
 

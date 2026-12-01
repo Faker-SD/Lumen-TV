@@ -117,10 +117,22 @@ class PlayPrefs extends ChangeNotifier {
     return p.getString('last_src:$metaId') ?? p.getString('last_src') ?? '';
   }
 
-  static Future<void> played(String metaId, String addon) async {
+  static Future<void> played(String metaId, String addon, {String video = '', Source? source}) async {
     final p = await SharedPreferences.getInstance();
     await p.setString('last_src:$metaId', addon);
     await p.setString('last_src', addon);
+    // the very source, by its add-on and its name (never its link, which holds a key), for Resume
+    if (video.isNotEmpty && source != null) await p.setString('last_file:$video', '${source.addon}\n${source.title}');
+  }
+
+  /// The source this film or episode played from last, put first, when it's still among them.
+  static Future<List<Source>> sameAsLast(String video, List<Source> l) async {
+    final p = await SharedPreferences.getInstance();
+    final was = p.getString('last_file:$video');
+    if (was == null) return l;
+    final k = l.indexWhere((s) => '${s.addon}\n${s.title}' == was);
+    if (k <= 0) return l;
+    return [l[k], ...l.take(k), ...l.skip(k + 1)];
   }
 
   IconData get back => switch (seekStep) { 5 => Icons.replay_5_rounded, 10 => Icons.replay_10_rounded, 30 => Icons.replay_30_rounded, _ => Icons.replay_rounded };

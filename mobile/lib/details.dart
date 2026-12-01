@@ -26,13 +26,22 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
   final list = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true));
   if (!context.mounted) return;
   Navigator.of(context).pop();
+  // Resume: the same source as last time first, when it's still there
+  final resumed = startMs > 0 || Store.i.progress[title.id]?.videoId == videoId;
+  if (resumed && list.isNotEmpty) {
+    final again = await PlayPrefs.sameAsLast(videoId, list);
+    list
+      ..clear()
+      ..addAll(again);
+    if (!context.mounted) return;
+  }
   if (list.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No source plays this. Add a sources add-on in Settings.')));
     return;
   }
   // as set in Settings → Movies → Player: the best, as last time, or the list
   final mode = PlayPrefs.i.streamMode;
-  if (mode == 'last') {
+  if (mode == 'last' && !resumed) {
     final last = await PlayPrefs.lastAddon(title.id);
     if (last.isNotEmpty) list.sort((a, b) => (a.addon == last ? 0 : 1) - (b.addon == last ? 0 : 1));
   }

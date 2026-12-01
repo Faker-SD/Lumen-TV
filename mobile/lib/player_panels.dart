@@ -13,6 +13,10 @@ const _panel = Color(0xF0151821);
 const _langs = {
   'en': 'English', 'eng': 'English', 'es': 'Spanish', 'spa': 'Spanish', 'es-419': 'Spanish (Latin America)', 'spl': 'Spanish (Latin America)', 'ea': 'Spanish (Latin America)',
   'pt': 'Portuguese', 'por': 'Portuguese', 'pob': 'Portuguese (Brazil)', 'pt-br': 'Portuguese (Brazil)', 'pb': 'Portuguese (Brazil)',
+  'est': 'Estonian', 'et': 'Estonian', 'ice': 'Icelandic', 'isl': 'Icelandic', 'is': 'Icelandic', 'lav': 'Latvian', 'lv': 'Latvian',
+  'lit': 'Lithuanian', 'lt': 'Lithuanian', 'nob': 'Norwegian', 'nno': 'Norwegian', 'nb': 'Norwegian', 'nn': 'Norwegian', 'gle': 'Irish', 'ga': 'Irish',
+  'mac': 'Macedonian', 'mkd': 'Macedonian', 'mk': 'Macedonian', 'alb': 'Albanian', 'sqi': 'Albanian', 'sq': 'Albanian', 'bos': 'Bosnian', 'bs': 'Bosnian',
+  'fil': 'Filipino', 'tl': 'Filipino', 'tgl': 'Filipino', 'kur': 'Kurdish', 'ku': 'Kurdish', 'urd': 'Urdu', 'ur': 'Urdu', 'swa': 'Swahili', 'sw': 'Swahili',
   'fr': 'French', 'fre': 'French', 'fra': 'French', 'de': 'German', 'ger': 'German', 'deu': 'German', 'it': 'Italian', 'ita': 'Italian',
   'ja': 'Japanese', 'jpn': 'Japanese', 'ko': 'Korean', 'kor': 'Korean', 'zh': 'Chinese', 'chi': 'Chinese', 'zho': 'Chinese', 'ze': 'Chinese',
   'ar': 'Arabic', 'ara': 'Arabic', 'ru': 'Russian', 'rus': 'Russian', 'nl': 'Dutch', 'dut': 'Dutch', 'nld': 'Dutch', 'pl': 'Polish', 'pol': 'Polish',
