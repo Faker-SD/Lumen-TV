@@ -36,7 +36,7 @@ class PlayerPage extends StatefulWidget {
   State<PlayerPage> createState() => _PlayerPageState();
 }
 
-enum _Panel { none, subs, audio, sources, episodes, speed, resolution }
+enum _Panel { none, subs, audio, sources, episodes, speed, resolution, more }
 
 class _PlayerPageState extends State<PlayerPage> {
   /// Players open now: one opening the next episode keeps the screen sideways.
@@ -343,7 +343,7 @@ class _PlayerPageState extends State<PlayerPage> {
     setState(() => panel = _Panel.none);
     final m = ScaffoldMessenger.of(context);
     m.showSnackBar(SnackBar(content: Text('Opening S${e.season} E${e.episode}…'), duration: const Duration(seconds: 2)));
-    final list = await sources(Store.i.addons, 'series', e.id);
+    final list = PlayPrefs.i.pick(await sources(Store.i.addons, 'series', e.id));
     if (!mounted) return;
     if (list.isEmpty) {
       m.showSnackBar(const SnackBar(content: Text('No source plays that episode.')));
@@ -387,6 +387,29 @@ class _PlayerPageState extends State<PlayerPage> {
           _later();
         },
       );
+
+  IconData get _fitIcon => fit == BoxFit.contain ? Icons.fit_screen_rounded : fit == BoxFit.cover ? Icons.crop_free_rounded : Icons.aspect_ratio_rounded;
+  void _nextFit() => setState(() => fit = fit == BoxFit.contain ? BoxFit.cover : fit == BoxFit.cover ? BoxFit.fill : BoxFit.contain);
+
+  /// What's under More (…): the bar keeps play, subtitles, audio and sources, so all of it fits.
+  List<(IconData, String, VoidCallback)> get _more {
+    final p = PlayPrefs.i, next = _nextEp;
+    return [
+      if (p.showSkips) (p.back, 'Back ${p.seekStep} seconds', () => _seek(pos - Duration(seconds: p.seekStep))),
+      if (p.showSkips) (p.ahead, 'On ${p.seekStep} seconds', () => _seek(pos + Duration(seconds: p.seekStep))),
+      if (next != null) (Icons.skip_next_rounded, 'Next episode · S${next.season} E${next.episode}', () => _play(next)),
+      if (info != null && info!.episodes.isNotEmpty && p.shows('episodes')) (Icons.video_library_rounded, 'Episodes', () => _show(_Panel.episodes)),
+      if (p.shows('speed')) (Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),
+      if (p.shows('fit')) (_fitIcon, 'Picture size', _nextFit),
+      if (SubLook.i.nightButton) (night ? Icons.nightlight_rounded : Icons.nightlight_outlined, night ? 'Night mode: on' : 'Night mode', _night),
+      if (p.shows('download'))
+        (Icons.download_rounded, 'Download', () {
+          Downloads.i.get(title: widget.title, videoId: widget.videoId, ep: widget.ep).then((err) {
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Downloading ${widget.title.name}')));
+          });
+        }),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -545,25 +568,16 @@ class _PlayerPageState extends State<PlayerPage> {
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: _bar([
-                            if (!widget.live && PlayPrefs.i.showSkips) _btn(PlayPrefs.i.back, 'Back ${PlayPrefs.i.seekStep} seconds', () => _seek(pos - Duration(seconds: PlayPrefs.i.seekStep))),
                             _btn(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, playing ? 'Pause' : 'Play', _toggle),
-                            if (!widget.live && PlayPrefs.i.showSkips) _btn(PlayPrefs.i.ahead, 'On ${PlayPrefs.i.seekStep} seconds', () => _seek(pos + Duration(seconds: PlayPrefs.i.seekStep))),
-                            if (widget.variants > 1) _btn(Icons.hd_rounded, 'Resolution', () => _show(_Panel.resolution)),
-                            if (next != null) _btn(Icons.skip_next_rounded, 'Next episode', () => _play(next)),
-                            if (!widget.live && PlayPrefs.i.shows('speed')) _btn(Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),
-                            if (PlayPrefs.i.shows('fit')) _btn(fit == BoxFit.contain ? Icons.fit_screen_rounded : fit == BoxFit.cover ? Icons.crop_free_rounded : Icons.aspect_ratio_rounded, 'Picture size',
-                                () => setState(() => fit = fit == BoxFit.contain ? BoxFit.cover : fit == BoxFit.cover ? BoxFit.fill : BoxFit.contain)),
-                            if (!widget.live && PlayPrefs.i.shows('subs')) _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
-                            if (!widget.live && PlayPrefs.i.shows('audio')) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
-                            if (!widget.live && SubLook.i.nightButton) _btn(night ? Icons.nightlight_rounded : Icons.nightlight_outlined, night ? 'Night mode on' : 'Night mode', _night),
-                            if (widget.sources.length > 1 && !widget.live && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
-                            if (info != null && info!.episodes.isNotEmpty && PlayPrefs.i.shows('episodes')) _btn(Icons.video_library_rounded, 'Episodes', () => _show(_Panel.episodes)),
-                            if (!widget.live && PlayPrefs.i.shows('download'))
-                              _btn(Icons.download_rounded, 'Download', () {
-                                Downloads.i.get(title: widget.title, videoId: widget.videoId, ep: widget.ep).then((err) {
-                                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Downloading ${widget.title.name}')));
-                                });
-                              }),
+                            if (widget.live) ...[
+                              if (widget.variants > 1) _btn(Icons.hd_rounded, 'Resolution', () => _show(_Panel.resolution)),
+                              if (PlayPrefs.i.shows('fit')) _btn(_fitIcon, 'Picture size', _nextFit),
+                            ] else ...[
+                              if (PlayPrefs.i.shows('subs')) _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
+                              if (PlayPrefs.i.shows('audio')) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
+                              if (widget.sources.length > 1 && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
+                              if (_more.isNotEmpty) _btn(Icons.more_horiz_rounded, 'More', () => _show(_Panel.more)),
+                            ],
                           ]),
                         ),
                       ),
@@ -609,6 +623,25 @@ class _PlayerPageState extends State<PlayerPage> {
               close: _close,
             ),
           if (panel == _Panel.episodes && info != null) EpisodesPanel(meta: info!, videoId: widget.videoId, choose: _play, close: _close),
+          if (panel == _Panel.more)
+            panelFrame(
+              title: 'More',
+              close: _close,
+              right: true,
+              child: ListView(children: [
+                for (final m in _more)
+                  ListTile(
+                    leading: Icon(m.$1, color: Colors.white),
+                    title: Text(m.$2, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                    onTap: () {
+                      // a panel of its own opens in its place; the rest close More and act
+                      final opens = m.$2 == 'Episodes' || m.$2 == 'Speed';
+                      if (!opens) _close();
+                      m.$3();
+                    },
+                  ),
+              ]),
+            ),
           if (panel == _Panel.resolution)
             panelFrame(
               title: 'Resolution',

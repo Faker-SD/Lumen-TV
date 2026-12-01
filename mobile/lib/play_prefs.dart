@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'addons.dart';
 import 'ui.dart';
 
 /// The film player's own settings (Settings → Movies → Player), as Nuvio offers them: how a source is chosen,
@@ -18,6 +19,10 @@ class PlayPrefs extends ChangeNotifier {
   bool showSkips = true, showLogo = true, loadingCover = true;
   /// Buttons taken off the bar.
   Set<String> hidden = {};
+  /// Sources: none bigger than this (GB, 0 no limit), only these resolutions (empty: all), this one first.
+  int maxGb = 0;
+  Set<String> resolutions = {};
+  String firstRes = 'best';
 
   static const buttons = {
     'speed': 'Speed',
@@ -39,6 +44,9 @@ class PlayPrefs extends ChangeNotifier {
     showLogo = p.getBool('pp_logo') ?? true;
     loadingCover = p.getBool('pp_cover') ?? true;
     hidden = (p.getStringList('pp_hidden') ?? []).toSet();
+    maxGb = p.getInt('pp_maxgb') ?? 0;
+    resolutions = (p.getStringList('pp_res') ?? []).toSet();
+    firstRes = p.getString('pp_first') ?? 'best';
     notifyListeners();
   }
 
@@ -52,6 +60,27 @@ class PlayPrefs extends ChangeNotifier {
   }
 
   bool shows(String b) => !hidden.contains(b);
+
+  static String resOf(Source s) => switch (s.quality) { 2160 => '4k', 1080 => '1080p', 720 => '720p', 0 => '', _ => 'sd' };
+
+  /// The sources as set in Settings → Movies → Player → Sources: too big and other resolutions left out
+  /// (one that doesn't say its size or resolution stays), the resolution wanted first, then the best.
+  /// When nothing is left, all of them, so something still plays.
+  List<Source> pick(List<Source> all) {
+    final l = all.where((s) {
+      if (maxGb > 0 && s.gb > maxGb) return false;
+      final r = resOf(s);
+      if (resolutions.isNotEmpty && r.isNotEmpty && !resolutions.contains(r)) return false;
+      return true;
+    }).toList();
+    final out = l.isEmpty ? List.of(all) : l;
+    if (firstRes != 'best') {
+      // a stable sort: the add-ons' own order kept inside each group
+      final first = [for (final s in out) if (resOf(s) == firstRes) s];
+      return [...first, ...out.where((s) => resOf(s) != firstRes)];
+    }
+    return out;
+  }
 
   /// The add-on that played this title last (and any title, after).
   static Future<String> lastAddon(String metaId) async {
@@ -102,6 +131,33 @@ class PlayerSettingsPage extends StatelessWidget {
                 _chips<String>('Which source plays', 'The best one, the add-on you used last time, or the list each time', const ['auto', 'last', 'ask'], s.streamMode,
                     (v) => const {'auto': 'The best', 'last': 'As last time', 'ask': 'Ask me'}[v]!, (v) => s.put('pp_stream', v)),
               ]),
+              _head('Sources'),
+              _card([
+                _chips<int>('Largest file', 'Sources bigger than this aren\'t shown or played', const [0, 5, 10, 20, 30, 50, 80], s.maxGb, (v) => v == 0 ? 'No limit' : '$v GB',
+                    (v) => s.put('pp_maxgb', v)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Resolutions', style: TextStyle(fontSize: 16)),
+                    const Text('Only these are shown (none picked: all). One that doesn\'t say its resolution stays.', style: TextStyle(color: Ink2.faint, fontSize: 13)),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, runSpacing: 6, children: [
+                      for (final e in const {'4k': '4K', '1080p': '1080p', '720p': '720p', 'sd': 'SD'}.entries)
+                        FilterChip(
+                          label: Text(e.value),
+                          selected: s.resolutions.contains(e.key),
+                          onSelected: (on) => s.put('pp_res', on ? (Set.of(s.resolutions)..add(e.key)) : (Set.of(s.resolutions)..remove(e.key))),
+                        ),
+                    ]),
+                  ]),
+                ),
+                _chips<String>('First', 'The resolution that plays first when there is one', const ['best', '4k', '1080p', '720p'], s.firstRes,
+                    (v) => const {'best': 'The best', '4k': '4K', '1080p': '1080p', '720p': '720p'}[v]!, (v) => s.put('pp_first', v)),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  child: Text('If nothing is left after these, every source shows, so something still plays.', style: TextStyle(color: Ink2.faint, fontSize: 13)),
+                ),
+              ]),
               _head('Up next'),
               _card([
                 _chips<int>('Next episode card', 'Shown this long before an episode ends, with Play now', const [0, 10, 20, 30, 60], s.nextPrompt, (v) => v == 0 ? 'Off' : '${v}s',
@@ -120,7 +176,7 @@ class PlayerSettingsPage extends StatelessWidget {
               _head('Player buttons'),
               _card([
                 for (final e in PlayPrefs.buttons.entries)
-                  _sw(e.value, 'In the bar', s.shows(e.key), (v) => s.put('pp_hidden', v ? (Set.of(s.hidden)..remove(e.key)) : (Set.of(s.hidden)..add(e.key)))),
+                  _sw(e.value, 'Shown in the player (the bar or More)', s.shows(e.key), (v) => s.put('pp_hidden', v ? (Set.of(s.hidden)..remove(e.key)) : (Set.of(s.hidden)..add(e.key)))),
               ]),
             ]),
           );

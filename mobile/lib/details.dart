@@ -22,7 +22,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     return;
   }
   showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator()));
-  final list = await sources(Store.i.addons, title.type, videoId);
+  final list = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId));
   if (!context.mounted) return;
   Navigator.of(context).pop();
   if (list.isEmpty) {
@@ -439,7 +439,7 @@ class _DetailsPageState extends State<DetailsPage> {
   }
 
   Future<void> _chooseSource(Preview t, String videoId, {Episode? ep}) async {
-    final list = await sources(Store.i.addons, t.type, videoId);
+    final list = PlayPrefs.i.pick(await sources(Store.i.addons, t.type, videoId));
     if (!mounted) return;
     final i = await showModalBottomSheet<int>(
       context: context,

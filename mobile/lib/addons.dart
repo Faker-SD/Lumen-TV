@@ -183,6 +183,15 @@ class Source {
 
   String get qualityLabel => quality == 2160 ? '4K' : quality == 0 ? '' : '${quality}p';
 
+  /// Its size in GB when the add-on says it, else 0.
+  double get gb {
+    final m = RegExp(r'(\d+(?:[.,]\d+)?)\s*(GB|MB|TB)\b', caseSensitive: false).firstMatch(text);
+    if (m == null) return 0;
+    final v = double.tryParse(m.group(1)!.replaceAll(',', '.')) ?? 0;
+    final unit = m.group(2)!.toUpperCase();
+    return unit == 'MB' ? v / 1024 : unit == 'TB' ? v * 1024 : v;
+  }
+
   /// "18.2 GB" when the add-on says it.
   String get size {
     final m = RegExp(r'(\d+(?:[.,]\d+)?)\s*(GB|MB)', caseSensitive: false).firstMatch(text);
