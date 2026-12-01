@@ -2018,4 +2018,8 @@ Funciona mientras esta página esté abierta.</string>
     <string name="actor_none">No se encontraron películas.</string>
     <string name="library_saved">Guardadas</string>
     <string name="library_watching">Viendo</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_resume_now">Continue watching reproduce de una vez</string>
+    <string name="set_resume_now_sub">OK en un título ahí lo pone donde lo dejaste, sin abrir su página</string>
 </resources>

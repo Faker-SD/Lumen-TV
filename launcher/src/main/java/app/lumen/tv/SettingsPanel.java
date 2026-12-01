@@ -536,6 +536,8 @@ final class SettingsPanel {
                         Math.max(0, Math.min(2, sp.getInt(PlayHub.CORNERS_KEY, 1))), i -> sp.edit().putInt(PlayHub.CORNERS_KEY, i).apply());
                 w.toggle(PlayHub.SOON_KEY, act.getString(R.string.set_hide_soon), act.getString(R.string.ws_soon_sub), sp.getBoolean(PlayHub.SOON_KEY, true),
                         on -> sp.edit().putBoolean(PlayHub.SOON_KEY, on).apply());
+                w.toggle(PlayHub.RESUME_NOW, act.getString(R.string.set_resume_now), act.getString(R.string.set_resume_now_sub), sp.getBoolean(PlayHub.RESUME_NOW, false),
+                        on -> sp.edit().putBoolean(PlayHub.RESUME_NOW, on).apply());
                 break;
             }
             case "addons": {

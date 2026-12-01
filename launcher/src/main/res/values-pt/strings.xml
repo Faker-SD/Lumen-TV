@@ -2018,4 +2018,8 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="actor_none">Nenhum filme encontrado.</string>
     <string name="library_saved">Salvos</string>
     <string name="library_watching">Assistindo</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_resume_now">Continuar assistindo toca na hora</string>
+    <string name="set_resume_now_sub">OK num título começa de onde parou, sem abrir a página</string>
 </resources>

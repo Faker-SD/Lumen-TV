@@ -42,6 +42,7 @@ final class SportsPage {
     private String sport;
     private int day;
     private boolean liveOnly;
+    static final String TEAMS_ROW = "sports_teams_row";
     private List<Sports.Game> games = new ArrayList<>();
     private int gen;
 
@@ -133,6 +134,14 @@ final class SportsPage {
         sportsRow.addView(side("🔍", -1, false, PlayHub.INK, () -> hub.push(hub.findSports()), null, "find"));
         int live = 0;
         for (Sports.Game g : games) if (g.live()) live++;
+        // All: every sport and every game again, after Live or a sport was chosen (owner, 2026-12-01)
+        sportsRow.addView(side("All", -1, !liveOnly && sport == null, PlayHub.INK, () -> {
+            liveOnly = false;
+            sport = null;
+            buildSports();
+            render();
+            toFirstGame();
+        }, null, "all"));
         if (day == 0) sportsRow.addView(side("🔴", live, liveOnly && sport == null, 0xFFE5304A, () -> {
             // chosen again: back to every game
             liveOnly = !(liveOnly && sport == null);
@@ -191,6 +200,16 @@ final class SportsPage {
             }
             col.addView(line, PlayHub.lp(-1, -2, 0, 0, Ui.dp(0), 8));
         }
+        // Your teams on Sports: off unless wanted (owner, 2026-12-01)
+        final TextView teams = hub.button("", false, null);
+        final Runnable said = () -> teams.setText(hub.getString(R.string.sports_your_teams) + ":  " + hub.getString(Prefs.of(hub).getBoolean(TEAMS_ROW, false) ? R.string.on : R.string.off));
+        teams.setOnClickListener(v -> {
+            Prefs.of(hub).edit().putBoolean(TEAMS_ROW, !Prefs.of(hub).getBoolean(TEAMS_ROW, false)).apply();
+            said.run();
+            render();
+        });
+        said.run();
+        col.addView(teams, PlayHub.lp(-2, -2, 0, 16, 0, 0));
         TextView more = hub.button(hub.getString(R.string.sp_more_settings), false, () -> hub.settings("sports"));
         col.addView(more, PlayHub.lp(-2, -2, 0, 16, 0, 0));
         return sv;
@@ -653,11 +672,15 @@ final class SportsPage {
             return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
         });
         // the teams followed on the phone first: each one's game today, or its next one (only that sport's under a sport)
-        if (day == 0) {
+        if (day == 0 && Prefs.of(hub).getBoolean(TEAMS_ROW, false)) {
             List<Sports.Game> mine = Teams.games(hub, games);
             List<Sports.Game> shown = new ArrayList<>();
             for (Sports.Game g : mine) if ((sport == null || g.sport.equals(sport)) && !away.contains(g.sport)) shown.add(g);
-            bigRow(shown, hub.getString(R.string.sports_your_teams));
+            if (!shown.isEmpty()) {
+                // small: the scores strip's cells, not the big cards (they took too much room)
+                head(hub.getString(R.string.sports_your_teams), shown.size(), "", false);
+                ticker(shown);
+            }
             if (Teams.any(hub)) Teams.loadNext(hub, () -> {
                 if (!hub.isDestroyed()) render();
             });

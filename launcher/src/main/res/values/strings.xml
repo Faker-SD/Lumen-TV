@@ -2018,4 +2018,8 @@ This stays open while this page is up.</string>
     <string name="actor_none">No films found for them.</string>
     <string name="library_saved">Saved</string>
     <string name="library_watching">Watching</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_resume_now">Continue watching plays at once</string>
+    <string name="set_resume_now_sub">OK on a title there plays it where you left it, without its page first</string>
 </resources>

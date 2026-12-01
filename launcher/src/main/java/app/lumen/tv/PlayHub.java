@@ -276,7 +276,7 @@ final class PlayHub extends android.content.ContextWrapper {
     static final String POSTER_KEY = "movies_poster_w", NAMES_KEY = "movies_poster_names";
     /** Settings → Movies → Look, as Vesper's: accent, pure black, the banner, Continue watching's shape, corners, films not out yet. */
     static final String ACCENT_KEY = "movies_accent", PURE_KEY = "movies_pure_black", BANNER_KEY = "movies_banner",
-            CW_KEY = "movies_cw", CORNERS_KEY = "movies_corners", SOON_KEY = "movies_hide_soon";
+            CW_KEY = "movies_cw", RESUME_NOW = "resume_at_once", CORNERS_KEY = "movies_corners", SOON_KEY = "movies_hide_soon";
     static final int[] ACCENTS = {0xFFFFFFFF, 0xFFE53935, 0xFF1E88E5, 0xFF8E24AA, 0xFF43A047, 0xFFFB8C00, 0xFFD81B60};
 
     static int accent(Context c) {
@@ -2330,6 +2330,11 @@ final class PlayHub extends android.content.ContextWrapper {
 
     void watchOverPage(Stremio.Preview p, Progress.Entry e) {
         hidePeekCard();
+        // Settings → Movies → Continue watching plays at once: straight on, no film page first
+        if (Prefs.of(this).getBoolean(RESUME_NOW, false)) {
+            watch(e);
+            return;
+        }
         if (embedded) {
             playOnPage = e;
             details(p);

@@ -2018,4 +2018,8 @@ Solange diese Seite offen ist.</string>
     <string name="actor_none">Keine Filme gefunden.</string>
     <string name="library_saved">Gespeichert</string>
     <string name="library_watching">Am Schauen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_resume_now">Weiterschauen spielt sofort</string>
+    <string name="set_resume_now_sub">OK auf einem Titel spielt ab der Stelle, ohne Seite</string>
 </resources>

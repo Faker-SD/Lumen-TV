@@ -185,6 +185,11 @@ final class Shelves {
 
     /** What the phone set for films (sources, sound and subtitle languages), taken when it changes there. */
     static void takePlayer(Context c, JSONObject prefs) {
+        // Continue watching plays at once: taken when the phone changes it (the TV's own switch kept otherwise)
+        if (prefs.has("resume_at_once")) {
+            String r = String.valueOf(prefs.optBoolean("resume_at_once"));
+            if (!r.equals(Prefs.of(c).getString("ph_resume_seen", ""))) Prefs.of(c).edit().putString("ph_resume_seen", r).putBoolean(PlayHub.RESUME_NOW, prefs.optBoolean("resume_at_once")).apply();
+        }
         String[] keys = {"pp_maxgb", "pp_per_res", "pp_small_first", "pp_res", "pp_first", "audio_lang", "audio_lang2", "audio_lang3", "sub_shown_langs", "sub_per_lang"};
         JSONObject now = new JSONObject();
         try {
