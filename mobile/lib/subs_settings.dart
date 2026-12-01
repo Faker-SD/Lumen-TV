@@ -12,7 +12,7 @@ Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8
 
 Widget _card(List<Widget> rows) => Container(
       decoration: BoxDecoration(color: const Color(0xFF17191F), borderRadius: BorderRadius.circular(18)),
-      child: Column(children: rows),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
     );
 
 Widget _switch(String t, String sub, bool on, void Function(bool) change) =>

@@ -78,6 +78,13 @@ class _DetailsPageState extends State<DetailsPage> {
   @override
   void initState() {
     super.initState();
+    // the film's sources asked as its page opens, so Play has them (a series: the episode it's at)
+    if (widget.p.type == 'movie') {
+      sources(Store.i.addons, 'movie', widget.p.id);
+    } else {
+      final was = Store.i.progress[widget.p.id];
+      if (was != null && was.videoId.isNotEmpty) sources(Store.i.addons, 'series', was.videoId);
+    }
     meta(Store.i.addons, widget.p.type, widget.p.id).then((got) {
       if (!mounted) return;
       setState(() {

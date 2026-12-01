@@ -436,37 +436,55 @@ Future<List<SubFile>> subtitlesFor(List<Addon> addons, String type, String id) a
 /// Sources found in the last ten minutes, so opening the same film again doesn't ask again.
 final Map<String, (int, List<Source>)> _found = {};
 
+/// A film's sources being asked: each add-on's answer kept in its slot as it comes.
+class _Asking {
+  final List<List<Source>?> got;
+  final done = Completer<void>(), ready = Completer<void>();
+  _Asking(int n) : got = List.filled(n, null);
+  List<Source> get now => [for (final l in got) ...?l];
+}
+
+final Map<String, _Asking> _asking = {};
+
 /// Every add-on's sources for a film or an episode, each asked at once. [quick]: once some have come, the
-/// slower add-ons get 2.5 seconds more, not their full 20 (Play and Resume waited for the slowest).
+/// slower add-ons get 1.5 seconds more, not their full 20. A film's page asks ahead as it opens, so Play
+/// finds them already there (or joins the asking under way instead of asking again).
 Future<List<Source>> sources(List<Addon> addons, String type, String id, {bool quick = false}) async {
   final key = '$type|$id';
   final had = _found[key];
-  final now = DateTime.now().millisecondsSinceEpoch;
-  if (had != null && now - had.$1 < 10 * 60000 && had.$2.isNotEmpty) return had.$2;
+  if (had != null && DateTime.now().millisecondsSinceEpoch - had.$1 < 10 * 60000 && had.$2.isNotEmpty) return had.$2;
+  final a = _asking[key] ??= _start(addons, type, id, key);
+  await (quick ? Future.any([a.done.future, a.ready.future]) : a.done.future);
+  return a.now;
+}
+
+_Asking _start(List<Addon> addons, String type, String id, String key) {
   final ask = addons.where((a) => a.serves('stream', type) && a.knows('stream', id)).toList();
-  final got = List<List<Source>?>.filled(ask.length, null);
-  final done = Completer<void>();
+  final a = _Asking(ask.length);
   var left = ask.length;
-  Timer? grace;
-  if (left == 0) return [];
+  if (left == 0) {
+    a.done.complete();
+    _asking.remove(key);
+    return a;
+  }
   for (var k = 0; k < ask.length; k++) {
-    final a = ask[k];
+    final ad = ask[k];
     () async {
-      final j = await _get(a.at('/stream/$type/${Uri.encodeComponent(id)}.json'));
-      got[k] = ((j?['streams'] ?? []) as List).map((s) => Source(a.name, Map<String, dynamic>.from(s as Map))).where((s) => s.url.isNotEmpty).toList();
+      final j = await _get(ad.at('/stream/$type/${Uri.encodeComponent(id)}.json'));
+      a.got[k] = ((j?['streams'] ?? []) as List).map((s) => Source(ad.name, Map<String, dynamic>.from(s as Map))).where((s) => s.url.isNotEmpty).toList();
       left--;
-      if (left == 0 && !done.isCompleted) done.complete();
-      if (quick && got[k]!.isNotEmpty && grace == null) {
-        grace = Timer(const Duration(milliseconds: 2500), () {
-          if (!done.isCompleted) done.complete();
+      if (a.got[k]!.isNotEmpty && !a.ready.isCompleted) {
+        Timer(const Duration(milliseconds: 1500), () {
+          if (!a.ready.isCompleted) a.ready.complete();
         });
+      }
+      if (left == 0) {
+        if (!a.ready.isCompleted) a.ready.complete();
+        a.done.complete();
+        _asking.remove(key);
+        _found[key] = (DateTime.now().millisecondsSinceEpoch, a.now);
       }
     }();
   }
-  await done.future;
-  grace?.cancel();
-  // in the add-ons' order, as before
-  final out = [for (final l in got) ...?l];
-  if (left == 0) _found[key] = (now, out);
-  return out;
+  return a;
 }

@@ -154,7 +154,17 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// A Home row's name: its own, a collection's, or a catalog's as Movies calls it.
   String _homeLabel(String k) {
-    const own = {'continue': 'Continue watching', 'mylist': 'My list', 'games': 'Your teams and live games', 'top_movies': 'Top 10 movies', 'top_series': 'Top 10 series'};
+    const own = {
+      'continue': 'Continue watching',
+      'mylist': 'My list',
+      'games': 'Your teams and live games',
+      'teams': 'Your teams',
+      'live': 'Live now',
+      'top_movies': 'Top 10 movies',
+      'top_series': 'Top 10 series'
+    };
+    final named = AppPrefs.i.homeNames[k];
+    if (named != null) return named.isEmpty ? '(no name) · ${own[k] ?? k}' : named;
     if (own[k] != null) return own[k]!;
     if (k.startsWith('col:')) {
       final c = firstOr(Collections.i.all, (c) => 'col:${c['id']}' == k);
@@ -165,6 +175,28 @@ class _SettingsPageState extends State<SettingsPage> {
     final a = firstOr(Store.i.addons, (x) => x.url == parts.first);
     final c = a == null || parts.length < 3 ? null : firstOr(a.catalogs, (x) => x.type == parts[1] && x.id == parts.sublist(2).join('|'));
     return c == null ? 'A catalog no longer installed' : '${catalogLabel(c)} · ${a!.name}';
+  }
+
+  /// A Home row's own name, typed; empty: no name over it; "Its own name" gives the first back.
+  Future<void> _renameHome(String k) async {
+    final box = TextEditingController(text: AppPrefs.i.homeNames[k] ?? _homeLabel(k));
+    final v = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Row name'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: box, autofocus: true),
+          const SizedBox(height: 8),
+          const Text('Leave it empty for no name over the row.', style: TextStyle(color: Ink2.faint, fontSize: 13)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, '\u0000'), child: const Text('Its own name')),
+          TextButton(onPressed: () => Navigator.pop(c, box.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (v == null) return;
+    await AppPrefs.i.setHomeName(k, v == '\u0000' ? null : v);
   }
 
   /// A collection or a catalog from Movies, put on Home too (at the end; drag it into place).
@@ -285,9 +317,13 @@ class _SettingsPageState extends State<SettingsPage> {
                         leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded, color: Ink2.faint)),
                         title: Text(_homeLabel(p.homeOrder[k])),
                         subtitle: Text(AppPrefs.isAddedRow(p.homeOrder[k]) ? 'From Movies · drag ☰ to move it' : 'Drag ☰ to move it', style: const TextStyle(color: Ink2.faint)),
-                        trailing: AppPrefs.isAddedRow(p.homeOrder[k])
-                            ? IconButton(icon: const Icon(Icons.delete_outline_rounded), tooltip: 'Take it off Home', onPressed: () => p.removeHomeRow(p.homeOrder[k]))
-                            : Switch(value: !p.homeOff.contains(p.homeOrder[k]), activeColor: _lime, onChanged: (v) => p.setHome(p.homeOrder[k], v)),
+                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (!AppPrefs.isAddedRow(p.homeOrder[k]))
+                            IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Rename', onPressed: () => _renameHome(p.homeOrder[k])),
+                          AppPrefs.isAddedRow(p.homeOrder[k])
+                              ? IconButton(icon: const Icon(Icons.delete_outline_rounded), tooltip: 'Take it off Home', onPressed: () => p.removeHomeRow(p.homeOrder[k]))
+                              : Switch(value: !p.homeOff.contains(p.homeOrder[k]), activeColor: _lime, onChanged: (v) => p.setHome(p.homeOrder[k], v)),
+                        ]),
                       ),
                   ],
                 ),
@@ -432,7 +468,7 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(color: const Color(0xFF151821), borderRadius: BorderRadius.circular(22)),
         clipBehavior: Clip.antiAlias,
-        child: Column(children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (var k = 0; k < rows.length; k++) ...[
             if (k > 0) const Divider(height: 1, color: Colors.white10),
             rows[k],

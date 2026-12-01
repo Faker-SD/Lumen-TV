@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -45,6 +46,15 @@ class AppPrefs extends ChangeNotifier {
     tmdbKey = p.getString('tmdb_key') ?? '';
     debrid = p.getString('debrid') ?? 'any';
     homeOff = (p.getStringList('home_off') ?? []).toSet();
+    // "Your teams" and "Live now" on their own (2026-12-01): off at first, the mixed row stays as it was
+    if (p.getBool('home_rows_split') != true) {
+      homeOff.addAll(['teams', 'live']);
+      await p.setStringList('home_off', homeOff.toList());
+      await p.setBool('home_rows_split', true);
+    }
+    try {
+      homeNames = Map<String, String>.from(jsonDecode(p.getString('home_row_names') ?? '{}') as Map);
+    } catch (_) {}
   }
 
   Future<void> setHome(String row, bool on) async {
@@ -53,7 +63,16 @@ class AppPrefs extends ChangeNotifier {
     notifyListeners();
   }
 
-  static const homeRows = ['continue', 'mylist', 'games', 'top_movies', 'top_series'];
+  static const homeRows = ['continue', 'mylist', 'games', 'teams', 'live', 'top_movies', 'top_series'];
+
+  /// Home rows given another name by the owner (Settings → Home → the pencil).
+  Map<String, String> homeNames = {};
+
+  Future<void> setHomeName(String k, String? v) async {
+    v == null ? homeNames.remove(k) : homeNames[k] = v;
+    await (_p ?? await SharedPreferences.getInstance()).setString('home_row_names', jsonEncode(homeNames));
+    notifyListeners();
+  }
 
   /// A row brought over from Movies: a collection ("col:…") or an add-on's catalog ("cat:url|type|id").
   static bool isAddedRow(String r) => r.startsWith('col:') || r.startsWith('cat:');

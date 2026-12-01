@@ -59,7 +59,22 @@ class _HomeTabState extends State<HomeTab> {
         // your teams' games first (today's and tomorrow's), then what's on now
         final mine = Sports.i.mine;
         final rank = {for (final e in Sports.i.ordered.asMap().entries) e.value.name: e.key};
-        final games = [...mine, ...(Sports.i.today.where((g) => g.live && !mine.contains(g)).toList()..sort((a, b) => (rank[a.league] ?? 999) - (rank[b.league] ?? 999)))];
+        final liveNow = Sports.i.today.where((g) => g.live && !mine.contains(g)).toList()..sort((a, b) => (rank[a.league] ?? 999) - (rank[b.league] ?? 999));
+        final games = [...mine, ...liveNow];
+        final names = AppPrefs.i.homeNames;
+        Widget gameRow(String title, List<Game> l) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _heading(title, onMore: widget.openSports),
+              SizedBox(
+                height: 196,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: l.length > 20 ? 20 : l.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (c, k) => GameCard(l[k], () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(l[k])))),
+                ),
+              ),
+            ]);
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: RefreshIndicator(
@@ -80,7 +95,7 @@ class _HomeTabState extends State<HomeTab> {
               for (final row in AppPrefs.i.homeOrder) ...switch (row) {
                 'continue' => [
                   if (going.isNotEmpty && !off.contains('continue')) ...[
-                _heading('Continue watching'),
+                _heading(names['continue'] ?? 'Continue watching'),
                 SizedBox(
                   height: 230,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
@@ -98,7 +113,7 @@ class _HomeTabState extends State<HomeTab> {
                 ],
                 'mylist' => [
                   if (Store.i.library.isNotEmpty && !off.contains('mylist')) ...[
-                _heading('My list'),
+                _heading(names['mylist'] ?? 'My list'),
                 SizedBox(
                   height: 230,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
@@ -108,9 +123,12 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               ],
                 ],
+                // your teams alone, live games alone, or both in one row (Settings → Home)
+                'teams' => [if (mine.isNotEmpty && !off.contains('teams')) gameRow(names['teams'] ?? 'Your teams', mine)],
+                'live' => [if (liveNow.isNotEmpty && !off.contains('live')) gameRow(names['live'] ?? 'Live now', liveNow)],
                 'games' => [
                   if (games.isNotEmpty && !off.contains('games')) ...[
-                _heading(mine.isNotEmpty ? 'Your teams' : 'Live now', onMore: widget.openSports),
+                _heading(names['games'] ?? (mine.isNotEmpty ? 'Your teams' : 'Live now'), onMore: widget.openSports),
                 SizedBox(
                   height: 196,
                   child: ListView.separated(
@@ -124,10 +142,10 @@ class _HomeTabState extends State<HomeTab> {
               ],
                 ],
                 'top_movies' => [
-                  if (movies != null && !off.contains('top_movies')) _TopTen('Top 10 movies', movies!),
+                  if (movies != null && !off.contains('top_movies')) _TopTen(names['top_movies'] ?? 'Top 10 movies', movies!),
                 ],
                 'top_series' => [
-                  if (series != null && !off.contains('top_series')) _TopTen('Top 10 series', series!),
+                  if (series != null && !off.contains('top_series')) _TopTen(names['top_series'] ?? 'Top 10 series', series!),
                 ],
                 // brought over from Movies (Settings → Home → Add a row from Movies)
                 _ when row.startsWith('col:') && !off.contains(row) => [
@@ -145,7 +163,7 @@ class _HomeTabState extends State<HomeTab> {
   }
 }
 
-Widget _heading(String s, {VoidCallback? onMore}) => Padding(
+Widget _heading(String s, {VoidCallback? onMore}) => s.isEmpty ? const SizedBox(height: 16) : Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 12, 10),
       child: GestureDetector(
         onTap: onMore,

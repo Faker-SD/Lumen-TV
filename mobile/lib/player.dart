@@ -79,6 +79,12 @@ class _PlayerPageState extends State<PlayerPage> {
       pos = p;
       if (mounted && shown && panel == _Panel.none) setState(() {});
       if (DateTime.now().difference(lastSave).inSeconds >= 10) _save();
+      // two seconds in, once: still not in the preferred language (the file's own first one won)? set again
+      if (!_audioChecked && p.inSeconds >= 2) {
+        _audioChecked = true;
+        _audioSet = false;
+        _prefer();
+      }
     }));
     subs.add(player.stream.duration.listen((d) => setState(() => dur = d)));
     subs.add(player.stream.buffer.listen((b) => buffered = b));
@@ -297,7 +303,7 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   /// The sound and subtitles in the languages chosen in Settings, once each, when the film has them.
-  bool _audioSet = false, _subsSet = false;
+  bool _audioSet = false, _subsSet = false, _audioChecked = false;
 
   void _prefer() {
     final a = AppPrefs.i.audioLang, t = AppPrefs.i.subLang;
@@ -314,7 +320,7 @@ class _PlayerPageState extends State<PlayerPage> {
       }
       if (m != null) {
         _audioSet = true;
-        player.setAudioTrack(m);
+        if (player.state.track.audio.id != m.id) player.setAudioTrack(m);
       }
     }
     if (!_subsSet && t.isNotEmpty) {

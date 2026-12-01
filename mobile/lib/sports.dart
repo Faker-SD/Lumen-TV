@@ -722,11 +722,19 @@ class _MeasuredState extends State<_Measured> {
   final k = GlobalKey();
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final b = k.currentContext?.findRenderObject();
-      if (b is RenderBox && b.hasSize && widget.onHeight != null) widget.onHeight!(b.size.height);
-    });
-    return KeyedSubtree(key: k, child: widget.child);
+    void measure() => WidgetsBinding.instance.addPostFrameCallback((_) {
+          final b = k.currentContext?.findRenderObject();
+          if (b is RenderBox && b.hasSize && widget.onHeight != null) widget.onHeight!(b.size.height);
+        });
+    measure();
+    // measured again when the card grows (its best stream line comes a moment later: it was cut off)
+    return NotificationListener<SizeChangedLayoutNotification>(
+      onNotification: (_) {
+        measure();
+        return true;
+      },
+      child: SizeChangedLayoutNotifier(child: KeyedSubtree(key: k, child: widget.child)),
+    );
   }
 }
 
