@@ -158,6 +158,58 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     [Icons.settings_outlined, 'Settings'],
   ];
 
+  /// The round Search button: Search and Settings rise above it, so Settings is a tap away from any tab
+  /// (owner, 2026-12-01: the bar has enough buttons already).
+  void _searchOrSettings(int searchAt) {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Close',
+      barrierColor: Colors.black38,
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (ctx, _, __) {
+        Widget pick(IconData icon, String label, VoidCallback go) => Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: GestureDetector(
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  go();
+                },
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600, decoration: TextDecoration.none)),
+                  const SizedBox(width: 12),
+                  _Glass(radius: 30, child: SizedBox(width: 60, height: 60, child: Icon(icon, size: 28, color: Colors.white))),
+                ]),
+              ),
+            );
+        final pad = MediaQuery.of(ctx).padding.bottom;
+        return SafeArea(
+          child: Align(
+            alignment: Alignment.bottomRight,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(0, 0, 17, 84 + (pad > 0 ? 0 : 6)),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                pick(Icons.settings_rounded, 'Settings', () {
+                  final s = _ids.indexOf(6);
+                  if (s >= 0) {
+                    _go(s);
+                  } else {
+                    _settings();
+                  }
+                }),
+                pick(Icons.search_rounded, 'Search', () => _go(searchAt)),
+              ]),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (ctx, a, _, child) => FadeTransition(
+        opacity: a,
+        child: SlideTransition(position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a), child: child),
+      ),
+    );
+  }
+
   void _settings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage(pushed: true)));
 
   Widget _page(int i) {
@@ -221,7 +273,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 ),
                 const SizedBox(width: 10),
                 GestureDetector(
-                  onTap: () => _go(searchAt),
+                  onTap: () => _searchOrSettings(searchAt),
                   child: _Glass(
                     radius: 34,
                     child: SizedBox(width: 66, height: 66, child: Icon(Icons.search_rounded, size: 32, color: at == searchAt ? _Tab.on : Colors.white)),
