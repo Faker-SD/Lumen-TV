@@ -19,10 +19,35 @@ class MoviesPage extends StatefulWidget {
 
 class _Row {
   final String name;
-  final Future<List<Preview>> items;
+  Future<List<Preview>> items;
   /// Asked again (Tap to ask again).
   final Future<List<Preview>> Function() ask;
-  _Row(this.name, this.items, this.ask);
+  /// Its answer, kept once it came: a row scrolled out of sight and back is drawn at once, the same height
+  /// (made again from its future it showed a spinner a moment, then shrank, and the page jumped).
+  List<Preview>? list;
+  Object? error;
+  /// Asked again by hand: an empty answer is said, not hidden.
+  bool asked = false;
+  _Row(this.name, this.items, this.ask) {
+    _keep();
+  }
+
+  void _keep() {
+    final f = items;
+    f.then((l) {
+      if (identical(f, items)) list = l;
+    }, onError: (Object e) {
+      if (identical(f, items)) error = e;
+    });
+  }
+
+  void again() {
+    list = null;
+    error = null;
+    asked = true;
+    items = ask();
+    _keep();
+  }
 }
 
 /// Settings → Movies → Movie rows: the same Customize the Movies tab has (set while that tab is there).
@@ -314,63 +339,59 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// A row whose add-on didn't answer in time (an AI one can take long): said, with a way to ask again.
-class _Retry extends StatefulWidget {
+/// A row whose add-on didn't answer (an AI one can take long): said why, with a way to ask again.
+class _CatalogRow extends StatefulWidget {
   final _Row r;
-  /// What went wrong, in plain words.
-  final String why;
-  const _Retry(this.r, [this.why = 'Its add-on didn\'t answer in time. Tap to ask again.']);
+  const _CatalogRow(this.r);
   @override
-  State<_Retry> createState() => _RetryState();
+  State<_CatalogRow> createState() => _CatalogRowState();
 }
 
-class _RetryState extends State<_Retry> {
-  Future<List<Preview>>? again;
+class _CatalogRowState extends State<_CatalogRow> {
   @override
   Widget build(BuildContext context) {
-    if (again != null) return _CatalogRow(_Row(widget.r.name, again!, widget.r.ask), asked: true);
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-      title: Text(widget.r.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-      subtitle: Text(widget.why, style: const TextStyle(color: Ink2.faint)),
-      trailing: const Icon(Icons.refresh_rounded),
-      onTap: () => setState(() => again = widget.r.ask()),
-    );
-  }
-}
-
-class _CatalogRow extends StatelessWidget {
-  final _Row r;
-  /// Asked again by hand: an empty answer is said, not hidden.
-  final bool asked;
-  const _CatalogRow(this.r, {this.asked = false});
-  @override
-  Widget build(BuildContext context) {
+    final r = widget.r;
+    if (r.error != null) return _trouble(r.error is AddonTrouble ? (r.error as AddonTrouble).why : 'Its add-on didn\'t answer in time. Tap to ask again.');
+    final l = r.list;
+    if (l != null) return _shown(l);
     return FutureBuilder<List<Preview>>(
       future: r.items,
       builder: (context, s) {
-        final list = s.data ?? [];
-        if (s.connectionState == ConnectionState.done && s.hasError) {
+        if (s.connectionState != ConnectionState.done) return _shown(const []);
+        if (s.hasError) {
           final e = s.error;
-          return _Retry(r, e is AddonTrouble ? e.why : 'Its add-on didn\'t answer in time. Tap to ask again.');
+          return _trouble(e is AddonTrouble ? e.why : 'Its add-on didn\'t answer in time. Tap to ask again.');
         }
-        if (s.connectionState == ConnectionState.done && list.isEmpty) {
-          return asked ? _Retry(r, 'Its add-on answered, but the row is empty right now. Tap to ask again.') : const SizedBox.shrink();
-        }
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _heading(r.name),
-          SizedBox(
-            height: 230,
-            child: list.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-                    for (final t in list.take(30))
-                      PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
-                  ]),
-          ),
-        ]);
+        return _shown(s.data ?? const [], done: true);
       },
     );
+  }
+
+  Widget _trouble(String why) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+        title: Text(widget.r.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text(why, style: const TextStyle(color: Ink2.faint)),
+        trailing: const Icon(Icons.refresh_rounded),
+        onTap: () => setState(widget.r.again),
+      );
+
+  Widget _shown(List<Preview> list, {bool done = false}) {
+    final r = widget.r;
+    if (list.isEmpty && (done || r.list != null)) {
+      return r.asked ? _trouble('Its add-on answered, but the row is empty right now. Tap to ask again.') : const SizedBox.shrink();
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _heading(r.name),
+      SizedBox(
+        height: 230,
+        child: list.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+                for (final t in list.take(30))
+                  PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+              ]),
+      ),
+    ]);
   }
 }
 
