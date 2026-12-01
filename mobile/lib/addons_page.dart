@@ -185,7 +185,11 @@ class _AddonCard extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 8, children: [
           _tag(on ? 'Active' : 'Off'),
           _tag('${a.resources.length} resource${a.resources.length == 1 ? '' : 's'}'),
-          if (a.catalogs.isNotEmpty) _tag('${a.catalogs.length} catalog${a.catalogs.length == 1 ? '' : 's'}'),
+          if (a.catalogs.isNotEmpty)
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _RowsCheck(a))),
+              child: _tag('${a.catalogs.length} catalog${a.catalogs.length == 1 ? '' : 's'} · check'),
+            ),
           if (a.configurable) _tag('Configurable'),
         ]),
         if (a.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(a.description, style: const TextStyle(color: Colors.white70, height: 1.35))),
@@ -193,6 +197,61 @@ class _AddonCard extends StatelessWidget {
           padding: const EdgeInsets.only(top: 10),
           child: Text([if (types.isNotEmpty) types, a.resources.join(', ')].where((x) => x.isNotEmpty).join(' • '), style: const TextStyle(color: Ink2.faint)),
         ),
+      ]),
+    );
+  }
+}
+
+/// An add-on's catalogs asked one by one: how many titles each gave, or why not, in plain words.
+class _RowsCheck extends StatefulWidget {
+  final Addon a;
+  const _RowsCheck(this.a);
+  @override
+  State<_RowsCheck> createState() => _RowsCheckState();
+}
+
+class _RowsCheckState extends State<_RowsCheck> {
+  final said = <int, String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _run();
+  }
+
+  Future<void> _run() async {
+    for (var k = 0; k < widget.a.catalogs.length; k++) {
+      if (!mounted) return;
+      final c = widget.a.catalogs[k];
+      String r;
+      try {
+        final l = await catalogOrFail(widget.a, c);
+        r = l.isEmpty ? 'Answered, but empty' : '${l.length} titles';
+      } on AddonTrouble catch (e) {
+        r = e.why;
+      } catch (_) {
+        r = 'Didn\'t answer';
+      }
+      if (mounted) setState(() => said[k] = r);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cats = widget.a.catalogs;
+    final off = Store.i.off.contains(widget.a.url);
+    return Scaffold(
+      backgroundColor: Ink2.bg,
+      appBar: AppBar(backgroundColor: Ink2.bg, title: Text('${widget.a.name} · rows')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        if (off) const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('This add-on is off, so Movies doesn\'t show its rows.', style: TextStyle(color: Colors.orangeAccent))),
+        for (var k = 0; k < cats.length; k++)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('${cats[k].name} · ${cats[k].type}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(said[k] ?? 'Asking…', style: TextStyle(color: (said[k] ?? '').endsWith('titles') ? const Color(0xFF7BD88F) : Ink2.soft)),
+            trailing: said[k] == null ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : null,
+          ),
       ]),
     );
   }
