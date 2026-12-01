@@ -783,6 +783,17 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                     return;
                 }
+                // Resume: the source it played from last, first, when it's still there
+                String was = Prefs.of(app).getString("last_file:" + id, null);
+                if (was != null && w.pos > 0) {
+                    for (int i = 1; i < links.size(); i++) {
+                        PlayVideo.Item it = links.get(i);
+                        if ((it.addon + "\n" + it.desc).equals(was)) {
+                            links.add(0, links.remove(i));
+                            break;
+                        }
+                    }
+                }
                 pending = new String[]{type, id, title, poster};
                 pendingEntry = w;
                 // gone once the player is up over it (or the sources page in its place)

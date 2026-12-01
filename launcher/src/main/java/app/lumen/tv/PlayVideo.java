@@ -601,8 +601,12 @@ public class PlayVideo extends Activity {
         if (!took) {
             try {
                 String dev = Locale.getDefault().getLanguage(), al = Prefs.of(this).getString(AUDIO_LANG, ""), sl = Prefs.of(this).getString(SUB_LANG, "");
+                // up to three, in order (as set on the phone): the first the film has plays
+                String a2 = Prefs.of(this).getString(AUDIO_LANG + "2", ""), a3 = Prefs.of(this).getString(AUDIO_LANG + "3", "");
+                audioWant.clear();
+                for (String x : new String[]{al.isEmpty() ? dev : al, a2, a3}) if (!x.isEmpty() && !audioWant.contains(x)) audioWant.add(x);
                 androidx.media3.common.TrackSelectionParameters.Builder tb = player.getTrackSelectionParameters().buildUpon()
-                        .setPreferredAudioLanguage(al.isEmpty() ? dev : al);
+                        .setPreferredAudioLanguage(audioAsked = audioWant.get(0));
                 if (Prefs.of(this).getBoolean(SUB_AUTO, false)) tb.setPreferredTextLanguage(sl.isEmpty() ? dev : sl).setSelectUndeterminedTextLanguage(true);
                 player.setTrackSelectionParameters(tb.build());
             } catch (RuntimeException ignored) {
@@ -689,12 +693,20 @@ public class PlayVideo extends Activity {
             @Override
             public void onTracksChanged(androidx.media3.common.Tracks t) {
                 subTrackBack();
+                audioFirstWanted(t);
             }
 
             @Override
             public void onRenderedFirstFrame() {
                 // the picture's here: the film's cover goes (not on its sound alone)
                 hideCover();
+                // the very source it plays from, for Resume next time (its add-on and name, never its link)
+                try {
+                    Item it = item();
+                    if (watching != null && it != null && !it.live && watching.videoId != null && !watching.videoId.isEmpty())
+                        Prefs.of(PlayVideo.this).edit().putString("last_file:" + watching.videoId, it.addon + "\n" + it.desc).apply();
+                } catch (RuntimeException ignored) {
+                }
             }
 
             @Override
@@ -1316,6 +1328,33 @@ public class PlayVideo extends Activity {
 
     Item current() {
         return item();
+    }
+
+    /** The sound languages wanted, in order (the phone sets up to three). */
+    private final java.util.List<String> audioWant = new java.util.ArrayList<>();
+    private String audioAsked = "";
+
+    /** The tracks known: the first wanted language the film has is the one asked for (one at a time is all
+     * this player takes), so the second choice plays when the first isn't there. */
+    private void audioFirstWanted(androidx.media3.common.Tracks t) {
+        if (audioWant.size() < 2 || player == null) return;
+        java.util.Set<String> has = new java.util.HashSet<>();
+        for (androidx.media3.common.Tracks.Group g : t.getGroups()) {
+            if (g.getType() != C.TRACK_TYPE_AUDIO) continue;
+            for (int i = 0; i < g.length; i++) {
+                String l = g.getTrackFormat(i).language;
+                if (l != null) has.add(l.toLowerCase(Locale.ROOT).split("-")[0]);
+            }
+        }
+        for (String w : audioWant) {
+            String base = w.toLowerCase(Locale.ROOT).split("-")[0];
+            if (!has.contains(base)) continue;
+            if (!w.equals(audioAsked)) {
+                audioAsked = w;
+                player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setPreferredAudioLanguage(w).build());
+            }
+            return;
+        }
     }
 
     /** "S2 E1 • Seven Thirty-Seven" for an episode; "" for a film. */

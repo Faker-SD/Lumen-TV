@@ -22,6 +22,7 @@ final class SourceRules {
     private SourceRules() { }
 
     static final String AUTOPLAY = "src_autoplay", CLICK = "film_click", MAX_Q = "src_max_q", AUDIO = "src_audio", SMALLER = "src_smaller",
+            RES_OK = "src_res_ok", FIRST_Q = "src_first_q",
             PER_Q = "src_per_quality", MIN_GB = "src_min_gb10", MAX_GB = "src_max_gb", NO_CAM = "src_no_cam", NO_HEVC = "src_no_hevc", NO_DV = "src_no_dv";
 
     private static final Pattern CAM = Pattern.compile("(?i)\\b(cam|camrip|hdcam|ts|telesync|hdts|tc|telecine|scr|screener|dvdscr|hdtc)\\b");
@@ -62,6 +63,13 @@ final class SourceRules {
         double minGb = p.getInt(MIN_GB, 0) / 10.0, maxGb = p.getInt(MAX_GB, 0);
         boolean noCam = p.getBoolean(NO_CAM, true), noHevc = p.getBoolean(NO_HEVC, false), noDv = p.getBoolean(NO_DV, false), smaller = p.getBoolean(SMALLER, false);
         final String lang = p.getString(AUDIO, "");
+        // only these resolutions (as set on the phone: "4k,1080p,720p"; empty: all), and this one first (0: the best)
+        java.util.Set<Integer> ok = new java.util.HashSet<>();
+        for (String r : p.getString(RES_OK, "").split(",")) {
+            int v = r.equals("4k") ? 2160 : r.equals("1080p") ? 1080 : r.equals("720p") ? 720 : r.equals("sd") ? 480 : 0;
+            if (v > 0) ok.add(v);
+        }
+        final int firstQ = p.getInt(FIRST_Q, 0);
         List<Stremio.Stream> out = new ArrayList<>();
         for (List<Stremio.Stream> l : perAddon) {
             Map<Integer, Integer> n = new HashMap<>();
@@ -70,6 +78,7 @@ final class SourceRules {
                 int q = quality(t);
                 double g = gb(t);
                 if (q > maxQ) continue;
+                if (!ok.isEmpty() && q > 0 && !ok.contains(q >= 2160 ? 2160 : q >= 1080 ? 1080 : q >= 720 ? 720 : 480)) continue;
                 if (noCam && CAM.matcher(t).find()) continue;
                 if (noHevc && HEVC.matcher(t).find()) continue;
                 if (noDv && DV.matcher(t).find()) continue;
@@ -95,6 +104,10 @@ final class SourceRules {
             if (!lang.isEmpty()) {
                 boolean la = speaks(text(a), lang), lb = speaks(text(b), lang);
                 if (la != lb) return la ? -1 : 1;
+            }
+            if (firstQ > 0) {
+                boolean fa = quality(text(a)) == firstQ, fb = quality(text(b)) == firstQ;
+                if (fa != fb) return fa ? -1 : 1;
             }
             if (best) {
                 int qa = quality(text(a)), qb = quality(text(b));

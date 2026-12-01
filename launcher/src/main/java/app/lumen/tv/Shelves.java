@@ -168,4 +168,59 @@ final class Shelves {
         String v = f.optString(from, "");
         if (!v.isEmpty()) q.put(to, v);
     }
+
+    // ---- the phone's player settings, as the TV's own --------------------------------------------
+
+    /** A language as the phone names it ("English", "Spanish (Latin America)") → the TV's code ("en", "es-419"). */
+    static String code(String name) {
+        if (name == null || name.isEmpty()) return "";
+        if (name.equals("Spanish (Latin America)")) return "es-419";
+        if (name.equals("Portuguese (Brazil)")) return "pt-BR";
+        String base = name.split(" \\(")[0];
+        for (String two : java.util.Locale.getISOLanguages()) {
+            if (new java.util.Locale(two).getDisplayLanguage(java.util.Locale.ENGLISH).equalsIgnoreCase(base)) return two;
+        }
+        return "";
+    }
+
+    /** What the phone set for films (sources, sound and subtitle languages), taken when it changes there. */
+    static void takePlayer(Context c, JSONObject prefs) {
+        String[] keys = {"pp_maxgb", "pp_per_res", "pp_small_first", "pp_res", "pp_first", "audio_lang", "audio_lang2", "audio_lang3", "sub_shown_langs", "sub_per_lang"};
+        JSONObject now = new JSONObject();
+        try {
+            for (String k : keys) if (prefs.has(k)) now.put(k, prefs.get(k));
+        } catch (JSONException e) {
+            return;
+        }
+        android.content.SharedPreferences p = Prefs.of(c);
+        if (now.length() == 0 || now.toString().equals(p.getString("ph_player_seen", ""))) return;
+        android.content.SharedPreferences.Editor e = p.edit().putString("ph_player_seen", now.toString());
+        if (now.has("pp_maxgb")) e.putInt(SourceRules.MAX_GB, now.optInt("pp_maxgb"));
+        if (now.has("pp_per_res")) e.putInt(SourceRules.PER_Q, now.optInt("pp_per_res"));
+        if (now.has("pp_small_first")) e.putBoolean(SourceRules.SMALLER, now.optBoolean("pp_small_first"));
+        if (now.has("pp_res")) {
+            JSONArray a = now.optJSONArray("pp_res");
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; a != null && i < a.length(); i++) b.append(b.length() > 0 ? "," : "").append(a.optString(i));
+            e.putString(SourceRules.RES_OK, b.toString());
+        }
+        if (now.has("pp_first")) {
+            String f = now.optString("pp_first");
+            e.putInt(SourceRules.FIRST_Q, f.equals("4k") ? 2160 : f.equals("1080p") ? 1080 : f.equals("720p") ? 720 : 0);
+        }
+        if (now.has("audio_lang")) e.putString(PlayVideo.AUDIO_LANG, code(now.optString("audio_lang")));
+        if (now.has("audio_lang2")) e.putString(PlayVideo.AUDIO_LANG + "2", code(now.optString("audio_lang2")));
+        if (now.has("audio_lang3")) e.putString(PlayVideo.AUDIO_LANG + "3", code(now.optString("audio_lang3")));
+        if (now.has("sub_shown_langs")) {
+            JSONArray a = now.optJSONArray("sub_shown_langs");
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; a != null && i < a.length(); i++) {
+                String k = code(a.optString(i));
+                if (!k.isEmpty()) b.append(b.length() > 0 ? "," : "").append(k);
+            }
+            e.putString(PlayerSubs.LANGS, b.toString());
+        }
+        if (now.has("sub_per_lang")) e.putInt(PlayerSubs.MOST, now.optInt("sub_per_lang"));
+        e.apply();
+    }
 }
