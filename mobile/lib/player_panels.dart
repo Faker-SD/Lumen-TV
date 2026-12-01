@@ -21,7 +21,7 @@ const _langs = {
   'ja': 'Japanese', 'jpn': 'Japanese', 'ko': 'Korean', 'kor': 'Korean', 'zh': 'Chinese', 'chi': 'Chinese', 'zho': 'Chinese', 'ze': 'Chinese',
   'ar': 'Arabic', 'ara': 'Arabic', 'ru': 'Russian', 'rus': 'Russian', 'nl': 'Dutch', 'dut': 'Dutch', 'nld': 'Dutch', 'pl': 'Polish', 'pol': 'Polish',
   'tr': 'Turkish', 'tur': 'Turkish', 'el': 'Greek', 'gre': 'Greek', 'ell': 'Greek', 'bn': 'Bengali', 'ben': 'Bengali', 'hi': 'Hindi', 'hin': 'Hindi',
-  'sv': 'Swedish', 'swe': 'Swedish', 'no': 'Norwegian', 'nor': 'Norwegian', 'nb': 'Norwegian', 'da': 'Danish', 'dan': 'Danish', 'fi': 'Finnish', 'fin': 'Finnish',
+  'sv': 'Swedish', 'swe': 'Swedish', 'no': 'Norwegian', 'nor': 'Norwegian', 'da': 'Danish', 'dan': 'Danish', 'fi': 'Finnish', 'fin': 'Finnish',
   'he': 'Hebrew', 'heb': 'Hebrew', 'id': 'Indonesian', 'ind': 'Indonesian', 'ms': 'Malay', 'may': 'Malay', 'msa': 'Malay', 'th': 'Thai', 'tha': 'Thai',
   'vi': 'Vietnamese', 'vie': 'Vietnamese', 'ro': 'Romanian', 'rum': 'Romanian', 'ron': 'Romanian', 'hu': 'Hungarian', 'hun': 'Hungarian',
   'cs': 'Czech', 'cze': 'Czech', 'ces': 'Czech', 'uk': 'Ukrainian', 'ukr': 'Ukrainian', 'hr': 'Croatian', 'hrv': 'Croatian', 'sr': 'Serbian', 'srp': 'Serbian',
