@@ -2075,6 +2075,8 @@ public class PlayVideo extends Activity {
         watching.dur = dur;
         Progress.save(this, watching);
         Seen.note(this, watching.metaId, watching.videoId, pos, dur);
+        // done with it: the next episode waits in Continue watching
+        if (pos > dur * 0.92f && nextUp != null && nextUp.metaId.equals(watching.metaId)) Progress.upNext(this, nextUp);
     }
 
     /**

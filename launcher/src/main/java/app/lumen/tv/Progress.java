@@ -126,8 +126,39 @@ final class Progress {
         save(c, gone);
     }
 
-    /** "1h 35m left", "19m left". */
+    /**
+     * An episode just finished: the next one goes first in Continue watching, from its start (owner, 2026-12-01:
+     * the finished one stayed, and the next one, left after two seconds, wasn't there).
+     */
+    static synchronized void upNext(Context c, Entry next) {
+        if (next == null || next.metaId.isEmpty()) return;
+        List<Entry> list = all(c);
+        for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).metaId.equals(next.metaId)) list.remove(i);
+        Entry e = new Entry();
+        e.type = next.type;
+        e.metaId = next.metaId;
+        e.videoId = next.videoId;
+        e.name = next.name;
+        e.what = next.what;
+        e.poster = next.poster;
+        e.pos = 0;
+        e.dur = 0;
+        e.at = System.currentTimeMillis();
+        list.add(0, e);
+        while (list.size() > MAX) list.remove(list.size() - 1);
+        JSONArray a = new JSONArray();
+        for (Entry x : list) {
+            try {
+                a.put(x.json());
+            } catch (JSONException ignored) {
+            }
+        }
+        Prefs.of(c).edit().putString(KEY, a.toString()).apply();
+    }
+
+    /** "1h 35m left", "19m left"; "Up next" for an episode not begun. */
     static String left(Context c, Entry e) {
+        if (e.dur <= 0) return c.getString(R.string.cw_up_next);
         long m = Math.max(1, e.left() / 60_000);
         String t = m >= 60 ? (m / 60) + "h " + (m % 60) + "m" : m + "m";
         return c.getString(R.string.cw_left, t);

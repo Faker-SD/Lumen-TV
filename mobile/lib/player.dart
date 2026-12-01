@@ -218,8 +218,13 @@ class _PlayerPageState extends State<PlayerPage> {
     lastSave = DateTime.now();
     if (widget.live || dur.inMilliseconds <= 0) return;
     final t = widget.title;
-    Store.i.save(Progress(
-        metaId: t.id, type: t.type, videoId: widget.videoId, name: t.name, poster: t.poster, what: widget.what, posMs: pos.inMilliseconds, durMs: dur.inMilliseconds));
+    final done = pos.inMilliseconds > dur.inMilliseconds * 0.92;
+    final n = done && t.type == 'series' ? _nextEp : null;
+    // done with an episode: the next one waits in Continue watching, from its start (owner, 2026-12-01)
+    Store.i.save(n != null
+        ? Progress(metaId: t.id, type: t.type, videoId: n.id, name: t.name, poster: t.poster, what: 'S${n.season} E${n.episode}', posMs: 0, durMs: 0)
+        : Progress(
+            metaId: t.id, type: t.type, videoId: widget.videoId, name: t.name, poster: t.poster, what: widget.what, posMs: pos.inMilliseconds, durMs: dur.inMilliseconds));
   }
 
   void _later() {

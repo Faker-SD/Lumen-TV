@@ -81,7 +81,7 @@ final class ContinueCards {
         card.setFocusable(true);
         card.setClickable(true);
         card.setOnClickListener(v -> click.run());
-        View out = SportsPage.ringed(card, 14, 0.02f);
+        View out = SportsPage.ringed(card, 14, 1.0f);
         out.setLayoutParams(PlayHub.lp(Ui.dp(W), Ui.dp(H), 0, 0, 16, 0));
 
         // an episode: its own picture and name, from the series' details

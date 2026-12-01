@@ -243,6 +243,7 @@ class Progress {
   double get done => durMs > 0 ? (posMs / durMs).clamp(0, 1).toDouble() : 0;
 
   String get left {
+    if (durMs <= 0) return 'Up next';
     final m = ((durMs - posMs) / 60000).round();
     return m >= 60 ? '${m ~/ 60}h ${m % 60}m left' : '${m}m left';
   }

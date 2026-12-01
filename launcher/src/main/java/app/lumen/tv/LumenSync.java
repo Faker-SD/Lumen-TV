@@ -312,6 +312,8 @@ final class LumenSync {
             }
             for (String k : metas) {
                 JSONObject mi = mineP.get(k), ti = theirsP.get(k);
+                // an episode or film already finished here isn't brought back from the account
+                if (mi == null && ti != null && !all && Seen.done(Seen.of(c, ti.optString("video")))) continue;
                 if (baseP != null && baseP.has(k)) {
                     long at = baseP.optLong(k);
                     if (mi == null && (ti == null || ti.optLong("at") <= at)) continue;

@@ -2057,4 +2057,7 @@ This stays open while this page is up.</string>
     <string name="ls_take_warn">Continue watching, add-ons, lists, favourites and settings become that device\'s, as it had them at its last sync. What\'s only on this TV goes. Your other devices take it at their next sync.</string>
     <string name="ls_take_go">Bring it</string>
     <string name="ls_took">Done: this TV has %1$s\'s things now</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_up_next">Up next</string>
 </resources>

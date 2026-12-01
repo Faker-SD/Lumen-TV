@@ -2057,4 +2057,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="ls_take_warn">Continue watching, add-ons, listas, favoritos y ajustes quedan como los tenía ese aparato en su última sincronización. Lo que solo está en esta tele se quita. Tus otros aparatos lo toman en su próxima sincronización.</string>
     <string name="ls_take_go">Traer</string>
     <string name="ls_took">Listo: esta tele ya tiene lo de %1$s</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_up_next">Sigue</string>
 </resources>

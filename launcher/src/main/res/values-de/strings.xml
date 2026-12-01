@@ -2057,4 +2057,7 @@ Solange diese Seite offen ist.</string>
     <string name="ls_take_warn">Weiterschauen, Add-ons, Listen, Favoriten und Einstellungen werden wie auf diesem Gerät beim letzten Abgleich. Was nur hier ist, geht. Die anderen Geräte übernehmen es beim nächsten Abgleich.</string>
     <string name="ls_take_go">Holen</string>
     <string name="ls_took">Fertig: dieser Fernseher hat jetzt das von %1$s</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_up_next">Als Nächstes</string>
 </resources>
