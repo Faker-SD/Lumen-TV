@@ -250,4 +250,12 @@ final class Shelves {
             return null;
         }
     }
+
+    static final String LIBRARY = "ph_library";
+
+    /** The phone's My list (its library part: each title as the phone keeps it). */
+    static void takeLibrary(Context c, Object remote) {
+        String now = remote instanceof JSONArray ? remote.toString() : "";
+        if (!now.isEmpty() && !now.equals(Prefs.of(c).getString(LIBRARY, ""))) Prefs.of(c).edit().putString(LIBRARY, now).apply();
+    }
 }

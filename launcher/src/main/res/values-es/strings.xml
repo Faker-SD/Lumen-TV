@@ -2012,4 +2012,10 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="sports_your_teams">Tus equipos</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_you_might_like">Te puede gustar</string>
+    <string name="actor_none">No se encontraron películas.</string>
+    <string name="library_saved">Guardadas</string>
+    <string name="library_watching">Viendo</string>
 </resources>

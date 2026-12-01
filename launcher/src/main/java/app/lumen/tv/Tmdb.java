@@ -131,6 +131,27 @@ final class Tmdb {
         return new Stremio.Preview(o, type);
     }
 
+    /** TMDB's "recommendations" for a title known by its IMDb id (with the account's key), or empty. Off the main thread. */
+    static List<Stremio.Preview> like(Context c, String imdb, String type) {
+        List<Stremio.Preview> out = new ArrayList<>();
+        if (!on(c) || imdb == null || !imdb.startsWith("tt")) return out;
+        boolean tv = "series".equals(type);
+        try {
+            Map<String, String> q = new HashMap<>();
+            q.put("external_source", "imdb_id");
+            JSONArray found = get(c, "/find/" + imdb, q).optJSONArray(tv ? "tv_results" : "movie_results");
+            JSONObject first = found == null ? null : found.optJSONObject(0);
+            if (first == null) return out;
+            JSONArray res = get(c, "/" + (tv ? "tv" : "movie") + "/" + first.optLong("id") + "/recommendations", null).optJSONArray("results");
+            for (int i = 0; res != null && i < res.length() && out.size() < 20; i++) {
+                JSONObject x = res.optJSONObject(i);
+                if (x != null && !x.optString("poster_path", "").isEmpty()) out.add(preview(x, type));
+            }
+        } catch (IOException | RuntimeException ignored) {
+        }
+        return out;
+    }
+
     /** The IMDb id a TMDB title has (what add-ons and Cinemeta know it by), or null. Off the main thread. */
     static String imdb(Context c, String tmdbId) throws IOException {
         String hit = IMDB.get(tmdbId);

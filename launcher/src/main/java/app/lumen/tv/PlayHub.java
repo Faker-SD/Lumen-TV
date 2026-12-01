@@ -156,11 +156,67 @@ final class PlayHub extends android.content.ContextWrapper {
         if (!focusContent() && f != null) f.requestFocus();
     }
 
-    /** The library: what you're watching, its posters in rows. */
+    /** An actor's films and series (Wikidata), newest first, in rows of posters. */
+    View actorPage(final String name, String photo) {
+        final ScrollView sv = scroller();
+        final LinearLayout col = column(sv);
+        heading(col, name, null);
+        final TextView wait = Ui.text(this, 13, Ui.regular, FAINT);
+        wait.setText(R.string.play_loading);
+        col.addView(wait);
+        net.execute(() -> {
+            final List<Stremio.Preview> got = Wiki.actor(name);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                if (got.isEmpty()) {
+                    wait.setText(R.string.actor_none);
+                    return;
+                }
+                col.removeView(wait);
+                grid(col, got);
+            });
+        });
+        return sv;
+    }
+
+    /** Posters in rows, as many across as fit. */
+    private void grid(LinearLayout col, List<Stremio.Preview> l) {
+        int per = Math.max(3, (getResources().getDisplayMetrics().widthPixels - Ui.dp(100)) / Ui.dp(posterW(this) + 8));
+        LinearLayout line = null;
+        for (int i = 0; i < l.size(); i++) {
+            if (i % per == 0) {
+                line = new LinearLayout(this);
+                line.setClipChildren(false);
+                col.addView(line, lp(-1, -2, 0, 0, 0, 10));
+            }
+            final Stremio.Preview p = l.get(i);
+            line.addView(poster(p, () -> picked(p), true));
+        }
+    }
+
+    /** The library: what you saved on the phone (My list), then what you're watching, its posters in rows. */
     private View library() {
         ScrollView sv = scroller();
         LinearLayout col = column(sv);
         heading(col, getString(R.string.menu_library), null);
+        List<Stremio.Preview> saved = new ArrayList<>();
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(Prefs.of(this).getString(Shelves.LIBRARY, "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject o = a.optJSONObject(i) != null ? a.optJSONObject(i) : new org.json.JSONObject(a.optString(i));
+                saved.add(new Stremio.Preview(o, o.optString("type", "movie")));
+            }
+        } catch (org.json.JSONException ignored) {
+        }
+        if (!saved.isEmpty()) {
+            TextView t = rowTitleView();
+            t.setText(R.string.library_saved);
+            col.addView(t, lp(-1, -2, 0, 0, 0, 10));
+            grid(col, saved);
+            TextView w = rowTitleView();
+            w.setText(R.string.library_watching);
+            col.addView(w, lp(-1, -2, 0, 14, 0, 10));
+        }
         List<Progress.Entry> all = Progress.all(this);
         if (all.isEmpty()) {
             TextView t = Ui.text(this, 13, Ui.regular, SOFT);
@@ -2183,10 +2239,38 @@ final class PlayHub extends android.content.ContextWrapper {
         final LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         col.addView(results, lp(-1, -2, 0, 0, 0, 0));
+        // before anything is typed: popular movies and series to browse (as the phone's)
+        final Runnable popular = () -> {
+            results.removeAllViews();
+            final Context app = getApplicationContext();
+            net.execute(() -> {
+                final List<Stremio.Addon> list = Stremio.installed(app);
+                main.post(() -> {
+                    if (isDestroyed() || !box.getText().toString().trim().isEmpty()) return;
+                    boolean film = false, show = false;
+                    for (Stremio.Addon a : list) {
+                        for (Stremio.Catalog k : a.catalogs) {
+                            if (!k.browsable()) continue;
+                            if (k.type.equals("movie") && !film) {
+                                film = true;
+                                row(results, a, k, null, getString(R.string.row_popular_movies));
+                            } else if (k.type.equals("series") && !show) {
+                                show = true;
+                                row(results, a, k, null, getString(R.string.row_popular_series));
+                            }
+                        }
+                    }
+                });
+            });
+        };
+        popular.run();
         Runnable go = () -> {
             String q = box.getText().toString().trim();
             results.removeAllViews();
-            if (q.isEmpty()) return;
+            if (q.isEmpty()) {
+                popular.run();
+                return;
+            }
             final Context app = getApplicationContext();
             net.execute(() -> {
                 List<Stremio.Addon> list = Stremio.installed(app);

@@ -317,6 +317,7 @@ final class LumenSync {
             Shelves.take(c, prefs);
             Shelves.takePlayer(c, prefs);
             Shelves.takeLive(c, prefs);
+            Shelves.takeLibrary(c, remote.get("library"));
             index = Sync3.Index.of(c);
             Set<String> favUrls = M3u.favourites(c), hidUrls = LivePage.set(c, LivePage.HID_CH);
             Set<String> favWere = index.names(favUrls), hidWere = index.names(hidUrls);

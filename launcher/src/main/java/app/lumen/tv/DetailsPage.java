@@ -201,6 +201,7 @@ final class DetailsPage {
         if (m != null) {
             // the trailers after the cast, also when the faces come a moment later
             if (!cast(m.raw)) trailers(m.raw);
+            like(m);
         }
         if (first != null && !first.hasFocus()) first.requestFocus();
     }
@@ -456,11 +457,32 @@ final class DetailsPage {
             r.setText(role);
             v.addView(r, new LinearLayout.LayoutParams(Ui.dp(96), -2));
         }
-        hub.focusable(v, () -> { });
+        // OK on someone: their films and series (as the phone's)
+        hub.focusable(v, () -> hub.push(hub.actorPage(who, photo)));
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
         l.rightMargin = Ui.dp(6);
         v.setLayoutParams(l);
         return v;
+    }
+
+    // ---- you might like ----------------------------------------------------------------------
+
+    /** You might like: the film's own series first (Rocky: II, III…, Creed), then TMDB's picks (with a key). */
+    private void like(final Stremio.Meta m) {
+        final String id = m.id, type = m.type;
+        final android.content.Context app = hub.getApplicationContext();
+        hub.net.execute(() -> {
+            final List<Stremio.Preview> l = new ArrayList<>("movie".equals(type) ? Wiki.sequels(id) : new ArrayList<Stremio.Preview>());
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            for (Stremio.Preview x : l) ids.add(x.id);
+            for (Stremio.Preview x : Tmdb.like(app, id, type)) if (ids.add(x.id)) l.add(x);
+            hub.main.post(() -> {
+                if (hub.isDestroyed() || l.isEmpty()) return;
+                heading(hub.getString(R.string.play_you_might_like));
+                LinearLayout row = strip();
+                for (final Stremio.Preview x : l) row.addView(hub.poster(x, () -> hub.picked(x), true));
+            });
+        });
     }
 
     // ---- trailers -----------------------------------------------------------------------------
