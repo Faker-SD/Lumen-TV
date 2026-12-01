@@ -7,8 +7,9 @@ import 'downloads.dart';
 import 'pair_page.dart';
 import 'lists_page.dart';
 import 'addons_page.dart';
+import 'addons.dart';
 import 'collections.dart';
-import 'home.dart' show customizeMovies;
+import 'home.dart' show customizeMovies, catalogLabel;
 import 'live_edit.dart';
 import 'live_more.dart';
 import 'livetv.dart';
@@ -151,6 +152,61 @@ class _SettingsPageState extends State<SettingsPage> {
     ));
   }
 
+  /// A Home row's name: its own, a collection's, or a catalog's as Movies calls it.
+  String _homeLabel(String k) {
+    const own = {'continue': 'Continue watching', 'mylist': 'My list', 'games': 'Your teams and live games', 'top_movies': 'Top 10 movies', 'top_series': 'Top 10 series'};
+    if (own[k] != null) return own[k]!;
+    if (k.startsWith('col:')) {
+      final c = firstOr(Collections.i.all, (c) => 'col:${c['id']}' == k);
+      final t = '${c?['title'] ?? ''}'.replaceAll('\u200e', '').trim();
+      return 'Collection · ${t.isEmpty ? '(no name)' : t}';
+    }
+    final parts = k.substring(4).split('|');
+    final a = firstOr(Store.i.addons, (x) => x.url == parts.first);
+    final c = a == null || parts.length < 3 ? null : firstOr(a.catalogs, (x) => x.type == parts[1] && x.id == parts.sublist(2).join('|'));
+    return c == null ? 'A catalog no longer installed' : '${catalogLabel(c)} · ${a!.name}';
+  }
+
+  /// A collection or a catalog from Movies, put on Home too (at the end; drag it into place).
+  Future<void> _addHomeRow() async {
+    final have = AppPrefs.i.homeOrder.toSet();
+    final k = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF16181F),
+      builder: (s) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(s).height * 0.75,
+          child: ListView(children: [
+            const Padding(padding: EdgeInsets.all(16), child: Text('Add to Home', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            if (Collections.i.all.isNotEmpty) const Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 4), child: Text('COLLECTIONS', style: TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800))),
+            for (final c in Collections.i.all)
+              if (!have.contains('col:${c['id']}'))
+                ListTile(
+                  leading: const Icon(Icons.collections_bookmark_rounded),
+                  title: Text('${c['title'] ?? ''}'.replaceAll('\u200e', '').trim().isEmpty ? '(no name)' : '${c['title']}'),
+                  subtitle: Text('${Collections.folders(c).length} folders', style: const TextStyle(color: Ink2.faint)),
+                  onTap: () => Navigator.pop(s, 'col:${c['id']}'),
+                ),
+            const Padding(padding: EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text('CATALOGS', style: TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800))),
+            for (final a in Store.i.addons)
+              for (final c in a.catalogs)
+                if (!have.contains('cat:${a.url}|${c.type}|${c.id}'))
+                  ListTile(
+                    leading: const Icon(Icons.view_carousel_rounded),
+                    title: Text(catalogLabel(c)),
+                    subtitle: Text(a.name, style: const TextStyle(color: Ink2.faint)),
+                    onTap: () => Navigator.pop(s, 'cat:${a.url}|${c.type}|${c.id}'),
+                  ),
+          ]),
+        ),
+      ),
+    );
+    if (k == null) return;
+    await AppPrefs.i.addHomeRow(k);
+    if (mounted) toast(context, 'Added to Home');
+  }
+
   Future<void> _ytKey() => _key(
       title: 'YouTube key',
       help: 'A finished game shows its highlights from YouTube with your own key: Google Cloud → YouTube Data API v3 → Credentials → API key. It stays on this phone.',
@@ -227,13 +283,21 @@ class _SettingsPageState extends State<SettingsPage> {
                       ListTile(
                         key: ValueKey(p.homeOrder[k]),
                         leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded, color: Ink2.faint)),
-                        title: Text(const {'continue': 'Continue watching', 'mylist': 'My list', 'games': 'Your teams and live games', 'top_movies': 'Top 10 movies', 'top_series': 'Top 10 series'}[p.homeOrder[k]] ?? p.homeOrder[k]),
-                        subtitle: const Text('Drag ☰ to move it', style: TextStyle(color: Ink2.faint)),
-                        trailing: Switch(value: !p.homeOff.contains(p.homeOrder[k]), activeColor: _lime, onChanged: (v) => p.setHome(p.homeOrder[k], v)),
+                        title: Text(_homeLabel(p.homeOrder[k])),
+                        subtitle: Text(AppPrefs.isAddedRow(p.homeOrder[k]) ? 'From Movies · drag ☰ to move it' : 'Drag ☰ to move it', style: const TextStyle(color: Ink2.faint)),
+                        trailing: AppPrefs.isAddedRow(p.homeOrder[k])
+                            ? IconButton(icon: const Icon(Icons.delete_outline_rounded), tooltip: 'Take it off Home', onPressed: () => p.removeHomeRow(p.homeOrder[k]))
+                            : Switch(value: !p.homeOff.contains(p.homeOrder[k]), activeColor: _lime, onChanged: (v) => p.setHome(p.homeOrder[k], v)),
                       ),
                   ],
                 ),
               ]),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _addHomeRow,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add a row from Movies'),
+              ),
               _head('Continue watching'),
               _Card([
                 _Switch('Resume at once', 'Straight back into the film. Off: its page opens first, with Resume', p.resumeAtOnce, (v) => p.set('resume_at_once', v)),

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'collections.dart';
+
 import 'addons.dart';
 import 'details.dart';
 import 'home.dart';
@@ -48,7 +50,7 @@ class _HomeTabState extends State<HomeTab> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Store.i, Sports.i, AppPrefs.i]),
+      listenable: Listenable.merge([Store.i, Sports.i, AppPrefs.i, Collections.i]),
       builder: (context, _) {
         _lists();
         final going = Store.i.going;
@@ -126,6 +128,11 @@ class _HomeTabState extends State<HomeTab> {
                 'top_series' => [
                   if (series != null && !off.contains('top_series')) _TopTen('Top 10 series', series!),
                 ],
+                // brought over from Movies (Settings → Home → Add a row from Movies)
+                _ when row.startsWith('col:') && !off.contains(row) => [
+                    if (firstOr(Collections.i.all, (c) => 'col:${c['id']}' == row) case final c?) CollectionRow(c),
+                  ],
+                _ when row.startsWith('cat:') && !off.contains(row) => [CatalogRowFor(row, key: ValueKey(row))],
                 _ => const <Widget>[],
               },
               const SizedBox(height: 40),

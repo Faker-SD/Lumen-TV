@@ -38,7 +38,7 @@ class AppPrefs extends ChangeNotifier {
     subLang = p.getString('sub_lang') ?? '';
     audioLang2 = p.getString('audio_lang2') ?? '';
     final ho = p.getStringList('home_order');
-    if (ho != null) homeOrder = [...ho.where(homeRows.contains), ...homeRows.where((r) => !ho.contains(r))];
+    if (ho != null) homeOrder = [...ho.where((r) => homeRows.contains(r) || isAddedRow(r)), ...homeRows.where((r) => !ho.contains(r))];
     youtubeKey = p.getString('youtube_key') ?? '';
     mdblistKey = p.getString('mdblist_key') ?? '';
     tmdbKey = p.getString('tmdb_key') ?? '';
@@ -53,6 +53,16 @@ class AppPrefs extends ChangeNotifier {
   }
 
   static const homeRows = ['continue', 'mylist', 'games', 'top_movies', 'top_series'];
+
+  /// A row brought over from Movies: a collection ("col:…") or an add-on's catalog ("cat:url|type|id").
+  static bool isAddedRow(String r) => r.startsWith('col:') || r.startsWith('cat:');
+
+  Future<void> addHomeRow(String k) async {
+    if (homeOrder.contains(k)) return;
+    await setHomeOrder([...homeOrder, k]);
+  }
+
+  Future<void> removeHomeRow(String k) => setHomeOrder(homeOrder.where((r) => r != k).toList());
 
   Future<void> setHomeOrder(List<String> o) async {
     homeOrder = o;

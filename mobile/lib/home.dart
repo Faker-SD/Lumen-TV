@@ -145,15 +145,20 @@ class _MoviesPageState extends State<MoviesPage> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Row name'),
-        content: TextField(controller: box, autofocus: true, decoration: InputDecoration(hintText: _plain(k))),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: box, autofocus: true, decoration: InputDecoration(hintText: _plain(k))),
+          const SizedBox(height: 8),
+          const Text('Leave it empty for no name over the row.', style: TextStyle(color: Ink2.faint, fontSize: 13)),
+        ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Its own name')),
+          TextButton(onPressed: () => Navigator.pop(c, '\u0000'), child: const Text('Its own name')),
           TextButton(onPressed: () => Navigator.pop(c, box.text.trim()), child: const Text('Save')),
         ],
       ),
     );
     if (v == null) return;
-    set(() => v.isEmpty || v == _plain(k) ? names.remove(k) : names[k] = v);
+    // empty: the row shows with no name over it
+    set(() => v == '\u0000' || v == _plain(k) ? names.remove(k) : names[k] = v);
     _named();
     final p = await SharedPreferences.getInstance();
     await p.setString('movies_row_names', jsonEncode(names));
@@ -204,7 +209,7 @@ class _MoviesPageState extends State<MoviesPage> {
                     ListTile(
                       key: ValueKey(o[k]),
                       leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded)),
-                      title: Text(_label(o[k]), style: TextStyle(color: gone.contains(o[k]) ? Colors.white38 : Colors.white, fontSize: 17)),
+                      title: Text(_label(o[k]).isEmpty ? '(no name) · ${_plain(o[k])}' : _label(o[k]), style: TextStyle(color: gone.contains(o[k]) ? Colors.white38 : Colors.white, fontSize: 17)),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Rename', onPressed: () => _rename(o[k], set)),
                         IconButton(
@@ -273,14 +278,8 @@ class _MoviesPageState extends State<MoviesPage> {
     }
   }
 
-  String _rowName(Catalog c) {
-    final kind = c.type == 'movie' ? 'movies' : c.type == 'series' ? 'series' : c.type;
-    final n = c.name.toLowerCase();
-    if (n.contains('popular') || n == 'top') return 'Popular $kind';
-    if (n.contains('new')) return 'New $kind';
-    if (n.contains('featured')) return 'Featured $kind';
-    return '${c.name} · $kind';
-  }
+  String _rowName(Catalog c) => catalogLabel(c);
+
 
   @override
   Widget build(BuildContext context) {
@@ -315,6 +314,41 @@ class _MoviesPageState extends State<MoviesPage> {
   void _resume(Progress p) => resumeTitle(context, p);
 }
 
+/// A catalog's row name, as the Movies page shows it.
+String catalogLabel(Catalog c) {
+  final kind = c.type == 'movie' ? 'movies' : c.type == 'series' ? 'series' : c.type;
+  final n = c.name.toLowerCase();
+  if (n.contains('popular') || n == 'top') return 'Popular $kind';
+  if (n.contains('new')) return 'New $kind';
+  if (n.contains('featured')) return 'Featured $kind';
+  return '${c.name} · $kind';
+}
+
+/// An add-on's catalog as a row anywhere (Home: one brought over from Movies), its key "cat:url|type|id".
+class CatalogRowFor extends StatefulWidget {
+  final String k;
+  const CatalogRowFor(this.k, {super.key});
+  @override
+  State<CatalogRowFor> createState() => _CatalogRowForState();
+}
+
+class _CatalogRowForState extends State<CatalogRowFor> {
+  _Row? r;
+  @override
+  Widget build(BuildContext context) {
+    if (r == null) {
+      final parts = widget.k.substring(4).split('|');
+      if (parts.length < 3) return const SizedBox.shrink();
+      final a = firstOr(Store.i.addons, (x) => x.url == parts[0]);
+      final c = a == null ? null : firstOr(a.catalogs, (x) => x.type == parts[1] && x.id == parts.sublist(2).join('|'));
+      if (a == null || c == null) return const SizedBox.shrink();
+      Future<List<Preview>> ask() => catalogOrFail(a, c);
+      r = _Row(catalogLabel(c), ask(), ask);
+    }
+    return _CatalogRow(r!);
+  }
+}
+
 /// Held in Continue watching: take it off.
 Future<void> forgetTitle(BuildContext context, Progress p) async {
   final yes = await showModalBottomSheet<bool>(
@@ -341,7 +375,7 @@ void resumeTitle(BuildContext context, Progress p) {
   watch(context, t, p.videoId, what: p.what, startMs: p.posMs);
 }
 
-Widget _heading(String s) => Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(s, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)));
+Widget _heading(String s) => s.isEmpty ? const SizedBox(height: 14) : Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(s, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)));
 
 /// The spotlight: the first row's titles, one after another (swiped, or by itself every 7 seconds, as on Home).
 class _Hero extends StatefulWidget {
@@ -531,7 +565,7 @@ class _CatalogRowState extends State<_CatalogRow> {
       return r.asked ? _trouble('Its add-on answered, but the row is empty right now. Tap to ask again.') : const SizedBox.shrink();
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _heading(r.title),
+      if (r.title.isNotEmpty) _heading(r.title) else const SizedBox(height: 14),
       SizedBox(
         height: 230,
         child: list.isEmpty
