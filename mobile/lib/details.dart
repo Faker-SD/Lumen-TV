@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'actor_page.dart';
 import 'addons.dart';
 import 'downloads.dart';
 import 'looks.dart';
@@ -347,7 +348,10 @@ class _DetailsPageState extends State<DetailsPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   itemCount: cast.length > 25 ? 25 : cast.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 14),
-                  itemBuilder: (c, k) => SizedBox(
+                  itemBuilder: (c, k) => GestureDetector(
+                    // their films and series
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActorPage(cast[k][0], cast[k][2]))),
+                    child: SizedBox(
                     width: 96,
                     child: Column(children: [
                       ClipOval(
@@ -365,6 +369,7 @@ class _DetailsPageState extends State<DetailsPage> {
                       if (cast[k][1].isNotEmpty)
                         Text(cast[k][1], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
                     ]),
+                  ),
                   ),
                 ),
               ),

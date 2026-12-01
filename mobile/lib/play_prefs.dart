@@ -23,6 +23,8 @@ class PlayPrefs extends ChangeNotifier {
   int maxGb = 0;
   Set<String> resolutions = {};
   String firstRes = 'best';
+  /// How many sources of each resolution at most (0 all), the add-ons' first ones kept.
+  int perRes = 0;
 
   static const buttons = {
     'speed': 'Speed',
@@ -47,6 +49,7 @@ class PlayPrefs extends ChangeNotifier {
     maxGb = p.getInt('pp_maxgb') ?? 0;
     resolutions = (p.getStringList('pp_res') ?? []).toSet();
     firstRes = p.getString('pp_first') ?? 'best';
+    perRes = p.getInt('pp_per_res') ?? 0;
     notifyListeners();
   }
 
@@ -73,7 +76,11 @@ class PlayPrefs extends ChangeNotifier {
       if (resolutions.isNotEmpty && r.isNotEmpty && !resolutions.contains(r)) return false;
       return true;
     }).toList();
-    final out = l.isEmpty ? List.of(all) : l;
+    var out = l.isEmpty ? List.of(all) : l;
+    if (perRes > 0) {
+      final n = <String, int>{};
+      out = [for (final s in out) if ((n[resOf(s)] = (n[resOf(s)] ?? 0) + 1) <= perRes) s];
+    }
     if (firstRes != 'best') {
       // a stable sort: the add-ons' own order kept inside each group
       final first = [for (final s in out) if (resOf(s) == firstRes) s];
@@ -151,6 +158,8 @@ class PlayerSettingsPage extends StatelessWidget {
                     ]),
                   ]),
                 ),
+                _chips<int>('Most per resolution', 'Each resolution (4K, 1080p…) shows this many sources at most', const [0, 1, 2, 3, 5, 10], s.perRes,
+                    (v) => v == 0 ? 'All' : '$v', (v) => s.put('pp_per_res', v)),
                 _chips<String>('First', 'The resolution that plays first when there is one', const ['best', '4k', '1080p', '720p'], s.firstRes,
                     (v) => const {'best': 'The best', '4k': '4K', '1080p': '1080p', '720p': '720p'}[v]!, (v) => s.put('pp_first', v)),
                 const Padding(

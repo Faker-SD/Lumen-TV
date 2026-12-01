@@ -114,8 +114,39 @@ Widget _choice(String text, {String? sub, String? tag, bool on = false, int? cou
 
 Widget _head(String s) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w700)));
 
-/// Subtitles, on the right with the film beside it: the languages across the top, that language's subtitles
-/// under them (one tapped plays and the panel closes), then Delay (set over the film) and Size.
+/// A smaller choice, for the Subtitles panel.
+Widget _small(String text, {String? sub, String? tag, bool on = false, int? count, required VoidCallback tap}) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: on ? _blue : Colors.white.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: tap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (tag != null && tag.isNotEmpty) Text(tag, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: on ? Colors.white70 : Ink2.soft)),
+                  Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  if (sub != null && sub.isNotEmpty) Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white70 : Ink2.soft, fontSize: 12)),
+                ]),
+              ),
+              if (count != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(color: on ? Colors.white24 : _blue, borderRadius: BorderRadius.circular(20)),
+                  child: Text('$count', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                ),
+              if (on && count == null) const Icon(Icons.check_rounded, size: 18),
+            ]),
+          ),
+        ),
+      ),
+    );
+
+/// Subtitles: the languages, that language's subtitles, and how they show (delay, size).
 class SubtitlesPanel extends StatefulWidget {
   final List<SubPick> picks;
   final String currentId;
@@ -149,24 +180,8 @@ class _SubtitlesPanelState extends State<SubtitlesPanel> {
   void initState() {
     super.initState();
     final now = widget.picks.where((p) => p.track.id == widget.currentId).firstOrNull;
-    lang = now?.lang ?? (widget.picks.isEmpty ? null : widget.picks.first.lang);
+    lang = now?.lang;
   }
-
-  Widget _chip(String text, bool on, VoidCallback tap, {int? count}) => Padding(
-        padding: const EdgeInsets.only(right: 6),
-        child: Material(
-          color: on ? _blue : Colors.white10,
-          borderRadius: BorderRadius.circular(18),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: tap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              child: Text(count == null ? text : '$text  $count', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-            ),
-          ),
-        ),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -176,62 +191,54 @@ class _SubtitlesPanelState extends State<SubtitlesPanel> {
     }
     final langs = byLang.keys.toList()..sort();
     final shown = lang == null ? const <SubPick>[] : byLang[lang] ?? const <SubPick>[];
-    final none = widget.currentId == 'no' || widget.currentId.isEmpty;
     return panelFrame(
       title: 'Subtitles',
       close: widget.close,
-      right: true,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(
-          height: 36,
-          child: ListView(scrollDirection: Axis.horizontal, children: [
-            _chip('Off', none, () {
+          width: 190,
+          child: ListView(children: [
+            _head('Languages'),
+            _small('None', on: widget.currentId == 'no' || widget.currentId.isEmpty, tap: () {
               widget.choose(null);
+              setState(() => lang = null);
             }),
-            for (final l in langs) _chip(l, l == lang, () => setState(() => lang = l), count: byLang[l]!.length),
+            for (final l in langs) _small(l, count: byLang[l]!.length, on: l == lang, tap: () => setState(() => lang = l)),
+            if (widget.searching) const Padding(padding: EdgeInsets.all(8), child: Text('Asking your add-ons…', style: TextStyle(color: Ink2.faint))),
           ]),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(width: 18),
         Expanded(
-          child: ListView(padding: EdgeInsets.zero, children: [
-            if (widget.searching) const Padding(padding: EdgeInsets.all(6), child: Text('Asking your add-ons…', style: TextStyle(color: Ink2.faint, fontSize: 13))),
-            if (langs.isEmpty && !widget.searching) const Text('No subtitles for this one.', style: TextStyle(color: Ink2.faint)),
-            for (final p in shown)
-              Material(
-                color: p.track.id == widget.currentId ? _blue : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => widget.choose(p),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    child: Row(children: [
-                      Expanded(child: Text(p.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-                      const SizedBox(width: 8),
-                      Text(p.from, style: const TextStyle(fontSize: 12, color: Ink2.soft)),
-                    ]),
-                  ),
-                ),
-              ),
+          child: ListView(children: [
+            _head('Subtitles'),
+            if (lang == null) const Text('Choose a language.', style: TextStyle(color: Ink2.faint)),
+            for (final p in shown) _small(p.label, tag: p.from, on: p.track.id == widget.currentId, tap: () => widget.choose(p)),
           ]),
         ),
-        const Divider(color: Colors.white12, height: 12),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(children: [
-            TextButton.icon(
-              style: TextButton.styleFrom(backgroundColor: Colors.white10, foregroundColor: Colors.white),
-              onPressed: widget.delayOverFilm,
-              icon: const Icon(Icons.timer_outlined, size: 18),
-              label: Text('Delay ${widget.delay >= 0 ? '+' : ''}${widget.delay.toStringAsFixed(2)}s', style: const TextStyle(fontSize: 13)),
-            ),
-            const Spacer(),
-            for (final e in const ['S', 'M', 'L'].asMap().entries) _chip(e.value, widget.size == e.key, () => widget.setSize(e.key)),
+        const SizedBox(width: 18),
+        SizedBox(
+          width: 190,
+          child: ListView(children: [
+            _head('Style'),
+            _small('Subtitle delay', sub: '${widget.delay >= 0 ? '+' : ''}${widget.delay.toStringAsFixed(2)}s · set it over the film', tap: widget.delayOverFilm),
+            const SizedBox(height: 10),
+            const Text('Size', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, children: [
+              for (final e in const ['Small', 'Medium', 'Large'].asMap().entries)
+                ChoiceChip(label: Text(e.value, style: const TextStyle(fontSize: 12)), visualDensity: VisualDensity.compact, selected: widget.size == e.key, onSelected: (_) => widget.setSize(e.key)),
+            ]),
           ]),
         ),
       ]),
     );
   }
+
+  Widget _square(IconData i, VoidCallback tap) => Material(
+        color: Colors.white10,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(borderRadius: BorderRadius.circular(14), onTap: tap, child: SizedBox(width: 48, height: 44, child: Icon(i))),
+      );
 }
 
 /// The film's sound tracks: each with its language.
