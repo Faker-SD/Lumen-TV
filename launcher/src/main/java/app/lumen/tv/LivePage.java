@@ -546,6 +546,8 @@ final class LivePage {
 
     private String countryName(String code) {
         if (code.startsWith(PROMO)) return Countries.label(code.substring(PROMO.length()));
+        String mine = Shelves.countryName(hub, code);
+        if (mine != null) return mine;
         Countries.Country co = countryOf.get(code);
         if (co == null) co = Countries.byCode(code);
         return co != null ? co.name : code.equals(OTHER) ? hub.getString(R.string.live_other) : code;

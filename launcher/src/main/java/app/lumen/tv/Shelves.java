@@ -223,4 +223,31 @@ final class Shelves {
         if (now.has("sub_per_lang")) e.putInt(PlayerSubs.MOST, now.optInt("sub_per_lang"));
         e.apply();
     }
+
+    // ---- Live TV: the phone's country order and the names it gave countries ----------------------
+
+    static final String COUNTRY_NAMES = "ph_country_names";
+
+    /** Taken when the phone changed them: its order of countries (as Live TV's own), and their names. */
+    static void takeLive(Context c, JSONObject prefs) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        String names = prefs.optString("live_country_names", "");
+        if (!names.equals(p.getString(COUNTRY_NAMES, ""))) p.edit().putString(COUNTRY_NAMES, names).apply();
+        JSONArray order = prefs.optJSONArray("live_country_order");
+        String seen = order == null ? "" : order.toString();
+        if (order == null || seen.equals(p.getString("ph_country_order_seen", ""))) return;
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < order.length(); i++) b.append(i > 0 ? "\u0001" : "").append(order.optString(i));
+        p.edit().putString("ph_country_order_seen", seen).putString(LivePage.ORDER, b.toString()).apply();
+    }
+
+    /** A country's name as the phone gave it ("NA" → "North America"), or null. */
+    static String countryName(Context c, String code) {
+        try {
+            String n = new JSONObject(Prefs.of(c).getString(COUNTRY_NAMES, "{}")).optString(code, "");
+            return n.isEmpty() ? null : n;
+        } catch (JSONException e) {
+            return null;
+        }
+    }
 }

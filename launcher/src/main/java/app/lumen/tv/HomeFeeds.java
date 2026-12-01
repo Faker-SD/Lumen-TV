@@ -136,7 +136,9 @@ final class HomeFeeds {
             Item every = new Item("action", "allsports", c.getString(R.string.home_all_sports), c.getString(R.string.home_all_sports_sub));
             every.section = PlayHub.SPORTS;
             f.items.add(every);
-            List<Sports.Game> games = Sports.today();
+            // the teams followed on the phone first (today's game or the next one), then today's
+            List<Sports.Game> games = new ArrayList<>(Teams.games(c, Sports.today()));
+            for (Sports.Game g : Sports.today()) if (!games.contains(g)) games.add(g);
             for (int i = 0; i < games.size() && i < SPORT_GAMES; i++) {
                 Sports.Game g = games.get(i);
                 Item it = new Item("game", g.id, g.title(), g.league);
@@ -169,6 +171,19 @@ final class HomeFeeds {
             List<Object[]> rows = new ArrayList<>();
             for (Stremio.Addon a : addons) for (Stremio.Catalog k : a.catalogs) if (k.browsable()) rows.add(new Object[]{a, k});
             Collections.sort(rows, (x, y) -> Integer.compare(kindRank(((Stremio.Catalog) x[1]).type), kindRank(((Stremio.Catalog) y[1]).type)));
+            // as the phone ordered Movies' rows (its first ones here), without the ones it took off
+            final List<String> phone = Shelves.layout(c);
+            final java.util.Set<String> off = Shelves.off(c);
+            if (!phone.isEmpty()) {
+                List<Object[]> kept = new ArrayList<>();
+                for (Object[] r : rows) if (!off.contains(((Stremio.Addon) r[0]).url + "|" + ((Stremio.Catalog) r[1]).type + "|" + ((Stremio.Catalog) r[1]).id)) kept.add(r);
+                Collections.sort(kept, (x, y) -> {
+                    int a = phone.indexOf(((Stremio.Addon) x[0]).url + "|" + ((Stremio.Catalog) x[1]).type + "|" + ((Stremio.Catalog) x[1]).id);
+                    int b = phone.indexOf(((Stremio.Addon) y[0]).url + "|" + ((Stremio.Catalog) y[1]).type + "|" + ((Stremio.Catalog) y[1]).id);
+                    return (a < 0 ? 9999 : a) - (b < 0 ? 9999 : b);
+                });
+                rows = kept;
+            }
             int per = rows.size() <= 1 ? FILM_MAX : FILM_MAX / Math.min(rows.size(), 3);
             for (int r = 0; r < rows.size() && r < 3 && seen.size() < FILM_MAX; r++) {
                 try {
