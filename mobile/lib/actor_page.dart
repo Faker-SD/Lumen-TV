@@ -14,7 +14,7 @@ Future<List<Preview>> actorTitles(String name) async {
   final n = name.replaceAll('"', '').replaceAll('\\', '').trim();
   if (n.isEmpty) return [];
   final q = 'SELECT ?imdb (SAMPLE(?l) AS ?name) (MIN(?d) AS ?date) (MAX(?s) AS ?series) WHERE { '
-      '?p rdfs:label "$n"@en; wdt:P31 wd:Q5. ?film wdt:P161 ?p; wdt:P345 ?imdb; rdfs:label ?l. FILTER(lang(?l)="en") '
+      'VALUES ?pl { "$n"@en "$n"@mul } ?p rdfs:label ?pl; wdt:P31 wd:Q5. ?film wdt:P161 ?p; wdt:P345 ?imdb; rdfs:label ?l. FILTER(lang(?l)="en" || lang(?l)="mul") '
       'FILTER NOT EXISTS{?film wdt:P31 wd:Q21191270} FILTER NOT EXISTS{?film wdt:P31 wd:Q3464665} '
       'OPTIONAL{?film wdt:P577 ?d} BIND(IF(EXISTS{?film wdt:P31/wdt:P279* wd:Q5398426},1,0) AS ?s) } '
       'GROUP BY ?imdb ORDER BY DESC(?date) LIMIT 120';
@@ -101,7 +101,7 @@ class _ActorPageState extends State<ActorPage> {
 Future<List<String>> castOf(String imdb) async {
   if (!RegExp(r'^tt\d+$').hasMatch(imdb)) return [];
   final q = 'SELECT ?name (MIN(?o) AS ?ord) WHERE { ?film wdt:P345 "$imdb". ?film p:P161 ?st. ?st ps:P161 ?p. '
-      'OPTIONAL{?st pq:P1545 ?o} ?p rdfs:label ?name. FILTER(lang(?name)="en") } GROUP BY ?name ORDER BY ?ord LIMIT 40';
+      'OPTIONAL{?st pq:P1545 ?o} ?p rdfs:label ?name. FILTER(lang(?name)="en" || lang(?name)="mul") } GROUP BY ?name ORDER BY ?ord LIMIT 40';
   try {
     final r = await http.get(Uri.https('query.wikidata.org', '/sparql', {'format': 'json', 'query': q}),
         headers: {'User-Agent': 'LumenMobile/1.0 (personal media app)', 'Accept': 'application/sparql-results+json'}).timeout(const Duration(seconds: 15));
@@ -113,17 +113,24 @@ Future<List<String>> castOf(String imdb) async {
   }
 }
 
-/// The other films of the same series ("Rocky" → Rocky II, III… and Creed), oldest first, from Wikidata.
+/// The other films of the same series ("Rocky" → Rocky II, III… and Creed), oldest first, from Wikidata:
+/// the film's item asked by its IMDb id, then its film series' members (one query for both is slow).
 Future<List<Preview>> sequelsOf(String imdb) async {
   if (!RegExp(r'^tt\d+$').hasMatch(imdb)) return [];
-  final q = 'SELECT ?imdb (SAMPLE(?l) AS ?name) (MIN(?d) AS ?date) WHERE { ?film wdt:P345 "$imdb"; wdt:P179 ?s. '
-      '?other wdt:P179 ?s; wdt:P345 ?imdb; rdfs:label ?l. FILTER(lang(?l)="en") OPTIONAL{?other wdt:P577 ?d} '
-      'FILTER NOT EXISTS{?other wdt:P31 wd:Q21191270} } GROUP BY ?imdb ORDER BY ?date LIMIT 40';
-  try {
-    final r = await http.get(Uri.https('query.wikidata.org', '/sparql', {'format': 'json', 'query': q}),
-        headers: {'User-Agent': 'LumenMobile/1.0 (personal media app)', 'Accept': 'application/sparql-results+json'}).timeout(const Duration(seconds: 15));
+  const head = {'User-Agent': 'LumenMobile/1.0 (personal media app)', 'Accept': 'application/sparql-results+json'};
+  Future<List<Map>> ask(String q) async {
+    final r = await http.get(Uri.https('query.wikidata.org', '/sparql', {'format': 'json', 'query': q}), headers: head).timeout(const Duration(seconds: 15));
     if (r.statusCode != 200) return [];
-    final rows = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['results']['bindings'] as List).whereType<Map>();
+    return ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['results']['bindings'] as List).whereType<Map>().toList();
+  }
+
+  try {
+    final f = await ask('SELECT ?f WHERE { ?f wdt:P345 "$imdb" } LIMIT 1');
+    final item = '${(f.isEmpty ? null : f.first['f'] as Map?)?['value'] ?? ''}'.split('/').last;
+    if (!RegExp(r'^Q\d+$').hasMatch(item)) return [];
+    final rows = await ask('SELECT ?imdb (SAMPLE(?l) AS ?name) (MIN(?d) AS ?date) WHERE { wd:$item wdt:P179 ?s. ?s wdt:P31/wdt:P279* wd:Q24856. '
+        '?other wdt:P179 ?s; wdt:P345 ?imdb; rdfs:label ?l. FILTER(lang(?l)="en" || lang(?l)="mul") OPTIONAL{?other wdt:P577 ?d} } '
+        'GROUP BY ?imdb ORDER BY ?date LIMIT 40');
     return [
       for (final b in rows)
         if ('${(b['imdb'] as Map?)?['value'] ?? ''}' case final id when id.startsWith('tt') && id != imdb)
