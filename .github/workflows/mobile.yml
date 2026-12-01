@@ -51,6 +51,8 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $P || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string fetch" $P || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:1 string audio" $P || true
+          # iPad: full screen only, else iPadOS ignores the turn button (an app open to Split View can't turn itself)
+          /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" $P || /usr/libexec/PlistBuddy -c "Set :UIRequiresFullScreen true" $P
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/g' ios/Runner.xcodeproj/project.pbxproj
           # Lumen's own icon, one picture for every size
           I=ios/Runner/Assets.xcassets/AppIcon.appiconset

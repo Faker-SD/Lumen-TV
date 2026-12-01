@@ -1867,11 +1867,6 @@ public class PlayVideo extends Activity {
             }
             return super.onKeyDown(code, e);
         }
-        // in a game: Down brings the other games on now (owner, 2026-11-30, as on the phone)
-        if (code == KeyEvent.KEYCODE_DPAD_DOWN && options && game != null && !panels.isOpen() && !controlsFocused()) {
-            showGames();
-            return true;
-        }
         boolean live = item().live;
         // a panel open (Subtitles, Audio, Sources…): Back closes it, the arrows move in it
         if (panels.isOpen()) {
@@ -1886,6 +1881,12 @@ public class PlayVideo extends Activity {
         if (controlsFocused()) {
             if (code == KeyEvent.KEYCODE_BACK) {
                 hideControls();
+                return true;
+            }
+            // in a game: Down once more brings the other games on now (owner, 2026-12-01: the first Down is the controls)
+            if (code == KeyEvent.KEYCODE_DPAD_DOWN && options && game != null) {
+                hideControls();
+                showGames();
                 return true;
             }
             showBar(true);
