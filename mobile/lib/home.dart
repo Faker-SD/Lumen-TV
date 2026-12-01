@@ -195,7 +195,26 @@ class _MoviesPageState extends State<MoviesPage> {
                 footer: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(children: [
-                    const Text('Hold ☰ and drag to move a row. The pencil renames it, the bin takes it off the page; + puts it back.', style: TextStyle(color: Ink2.soft)),
+                    // the rows taken off, together at the end, each put back with +
+                    if (gone.isNotEmpty)
+                      Card(
+                        color: const Color(0xFF1E2129),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        child: ExpansionTile(
+                          leading: const Icon(Icons.folder_off_outlined),
+                          title: Text('Removed (${gone.length})', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          shape: const Border(),
+                          children: [
+                            for (final k in o.where(gone.contains))
+                              ListTile(
+                                title: Text(_label(k).isEmpty ? _plain(k) : _label(k), style: const TextStyle(color: Colors.white60)),
+                                trailing: IconButton(icon: const Icon(Icons.add_circle_outline_rounded), tooltip: 'Put it back', onPressed: () => set(() => gone.remove(k))),
+                              ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+                    const Text('Hold ☰ and drag to move a row. The pencil renames it, the bin removes it to Removed, at the end.', style: TextStyle(color: Ink2.soft)),
                     TextButton(
                         onPressed: () => set(() {
                               o = ['hero', 'continue', 'mylist', 'genres', for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
@@ -206,18 +225,18 @@ class _MoviesPageState extends State<MoviesPage> {
                 ),
                 children: [
                   for (var k = 0; k < o.length; k++)
-                    ListTile(
-                      key: ValueKey(o[k]),
-                      leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded)),
-                      title: Text(_label(o[k]).isEmpty ? '(no name) · ${_plain(o[k])}' : _label(o[k]), style: TextStyle(color: gone.contains(o[k]) ? Colors.white38 : Colors.white, fontSize: 17)),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Rename', onPressed: () => _rename(o[k], set)),
-                        IconButton(
-                          icon: Icon(gone.contains(o[k]) ? Icons.add_circle_outline_rounded : Icons.delete_outline_rounded),
-                          onPressed: () => set(() => gone.contains(o[k]) ? gone.remove(o[k]) : gone.add(o[k])),
-                        ),
-                      ]),
-                    ),
+                    if (!gone.contains(o[k]))
+                      ListTile(
+                        key: ValueKey(o[k]),
+                        leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded)),
+                        title: Text(_label(o[k]).isEmpty ? '(no name) · ${_plain(o[k])}' : _label(o[k]), style: const TextStyle(fontSize: 17)),
+                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Rename', onPressed: () => _rename(o[k], set)),
+                          IconButton(icon: const Icon(Icons.delete_outline_rounded), tooltip: 'Remove', onPressed: () => set(() => gone.add(o[k]))),
+                        ]),
+                      )
+                    else
+                      SizedBox.shrink(key: ValueKey(o[k])),
                 ],
               ),
             ),

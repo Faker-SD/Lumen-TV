@@ -676,6 +676,8 @@ class _PlayerPageState extends State<PlayerPage> {
               choose: (p) {
                 player.setSubtitleTrack(p?.track ?? SubtitleTrack.no());
                 _close();
+                // the delay at the top at once: ✓ if it's in time, or set it now
+                if (p != null) _delayBar();
               },
               delayOverFilm: () {
                 _close();
