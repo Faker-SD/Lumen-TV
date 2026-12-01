@@ -899,7 +899,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 // as Nuvio's: the spotlight takes the screen's top three fifths, edge to edge
                 col.addView(heroBox, lp(-1, Ui.dp(heroH()), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 14));
                 heroBox.setVisibility(View.GONE);
-                if (!going.isEmpty()) continueRow(col, going);
+                if (!going.isEmpty() && !Shelves.off(app).contains("continue")) continueRow(col, going);
                 // downloads are for the phone and tablet app, not the TV (owner, 2026-11-29)
                 if (Downloads.ON_THIS_DEVICE) downloadsRow(col);
                 // where the spotlight's picture ends: at the first catalog row (Popular movies)
@@ -925,7 +925,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 final List<String> keys = new ArrayList<>();
                 final java.util.Map<String, Runnable> build = new java.util.HashMap<>();
                 if (tmdb) {
-                    if (!banner(app).equals("off")) tmdbHero(heroBox);
+                    if (!banner(app).equals("off") && !Shelves.off(app).contains("hero")) tmdbHero(heroBox);
                     for (final Tmdb.List_ r : Tmdb.ROWS) {
                         final String key = "tmdb:" + getResources().getResourceEntryName(r.title);
                         keys.add(key);
@@ -933,19 +933,26 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                     more.addAll(0, leadRows);
                     leadRows.clear();
-                } else if (!leadRows.isEmpty() && !banner(app).equals("off")) movieHero(heroBox, (Stremio.Addon) leadRows.get(0)[0], (Stremio.Catalog) leadRows.get(0)[1]);
+                } else if (!leadRows.isEmpty() && !banner(app).equals("off") && !Shelves.off(app).contains("hero")) movieHero(heroBox, (Stremio.Addon) leadRows.get(0)[0], (Stremio.Catalog) leadRows.get(0)[1]);
                 for (final Object[] r : leadRows) {
                     final Stremio.Catalog k = (Stremio.Catalog) r[1];
                     final String key = ((Stremio.Addon) r[0]).url + "|" + k.type + "|" + k.id;
                     keys.add(key);
-                    build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, rowTitle(k), key));
+                    build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, named(key, rowTitle(k)), key));
                 }
                 for (final Object[] r : more) {
                     final Stremio.Catalog k = (Stremio.Catalog) r[1];
                     final String key = ((Stremio.Addon) r[0]).url + "|" + k.type + "|" + k.id;
                     if (keys.contains(key)) continue;
                     keys.add(key);
-                    build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name, key));
+                    build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, named(key, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name), key));
+                }
+                // the phone's collections, each a row of folders, where its order puts them
+                for (final JSONObject cl : Shelves.collections(app)) {
+                    final String key = "col:" + cl.optString("id");
+                    if (keys.contains(key)) continue;
+                    keys.add(key);
+                    build.put(key, () -> collectionRow(col, cl, key));
                 }
                 rowKeys = orderRows(keys);
                 for (String key : rowKeys) {
@@ -1092,8 +1099,14 @@ final class PlayHub extends android.content.ContextWrapper {
     private List<String> rowKeys = new ArrayList<>();
 
     private List<String> orderRows(List<String> keys) {
-        java.util.Set<String> hidden = Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet());
+        java.util.Set<String> hidden = new java.util.HashSet<>(Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet()));
         List<String> out = new ArrayList<>();
+        // the phone's order and the rows it took off, when it has set them (Lumen sync)
+        List<String> phone = Shelves.layout(this);
+        if (!phone.isEmpty()) {
+            hidden.addAll(Shelves.off(this));
+            for (String k : phone) if (keys.contains(k) && !out.contains(k)) out.add(k);
+        }
         for (String k : Prefs.of(this).getString(ROW_ORDER, "").split("\n")) if (keys.contains(k) && !out.contains(k)) out.add(k);
         for (String k : keys) if (!out.contains(k)) out.add(k);
         out.removeAll(hidden);
@@ -1125,6 +1138,85 @@ final class PlayHub extends android.content.ContextWrapper {
                 })
                 .setNegativeButton(R.string.play_cancel, null)
                 .show();
+    }
+
+    /** A row's name as the phone gave it (Customize there), else its own. */
+    private String named(String key, String own) {
+        String n = Shelves.name(this, key);
+        return n == null ? own : n;
+    }
+
+    /** A collection from the phone: its name, then its folders' covers; OK opens a folder's titles. */
+    private void collectionRow(LinearLayout col, final JSONObject cl, String key) {
+        List<JSONObject> fs = Shelves.folders(cl);
+        if (fs.isEmpty()) return;
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        String title = named(key, cl.optString("title", "").replace("\u200e", "").trim());
+        if (!title.isEmpty()) {
+            TextView t = rowTitleView();
+            t.setText(title);
+            block.addView(t, lp(-1, -2, 4, 0, 0, 8));
+        }
+        HorizontalScrollView hs = new Smooth.Horizontal(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        LinearLayout strip = new LinearLayout(this);
+        strip.setClipChildren(false);
+        strip.setPadding(Ui.dp(4), Ui.dp(8), Ui.dp(40), Ui.dp(8));
+        for (final JSONObject f : fs) {
+            JSONObject o = new JSONObject();
+            try {
+                boolean poster = "POSTER".equalsIgnoreCase(f.optString("tileShape"));
+                o.put("id", "folder:" + f.optString("id")).put("name", f.optString("title")).put("poster", f.optString("coverImageUrl", ""))
+                        .put("posterShape", poster ? "poster" : "landscape");
+            } catch (org.json.JSONException ignored) {
+            }
+            strip.addView(poster(new Stremio.Preview(o, "movie"), () -> push(folderPage(f)), f.optBoolean("hideTitle", false) && !f.optString("coverImageUrl", "").isEmpty() ? false : true));
+        }
+        hs.addView(strip);
+        block.addView(hs);
+        col.addView(block, lp(-1, -2, 0, 0, 0, 22));
+    }
+
+    /** A collection's folder opened: its titles in rows of posters, more as you go down. */
+    private View folderPage(final JSONObject f) {
+        final ScrollView sv = new ScrollView(this);
+        final LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Ui.dp(40), Ui.dp(30), Ui.dp(40), Ui.dp(40));
+        TextView t = Ui.text(this, 26, Ui.heavy, INK);
+        t.setText(f.optString("title"));
+        col.addView(t, lp(-1, -2, 0, 0, 0, 16));
+        final TextView wait = Ui.text(this, 13, Ui.regular, FAINT);
+        wait.setText(Tmdb.on(this) ? getString(R.string.play_loading) : getString(R.string.shelf_needs_tmdb));
+        col.addView(wait);
+        sv.addView(col);
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            final List<Stremio.Preview> got = Shelves.titles(app, f, 1);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                if (got.isEmpty()) {
+                    wait.setText(R.string.shelf_empty);
+                    return;
+                }
+                col.removeView(wait);
+                int per = Math.max(3, (getResources().getDisplayMetrics().widthPixels - Ui.dp(80)) / Ui.dp(posterW(this) + 8));
+                LinearLayout line = null;
+                for (int i = 0; i < got.size(); i++) {
+                    if (i % per == 0) {
+                        line = new LinearLayout(this);
+                        line.setClipChildren(false);
+                        col.addView(line, lp(-1, -2, 0, 0, 0, 10));
+                    }
+                    final Stremio.Preview p = got.get(i);
+                    line.addView(poster(p, () -> picked(p), Prefs.of(this).getBoolean(NAMES_KEY, true)));
+                }
+            });
+        });
+        return sv;
     }
 
     private static final int HERO_H = 340;
@@ -1863,7 +1955,8 @@ final class PlayHub extends android.content.ContextWrapper {
                     if (st.url.isEmpty()) continue;
                     int q = SourceRules.quality(st.name + " " + st.title);
                     // 1080p first, then 720p, then whatever there is; never a 4K one (too heavy for a corner)
-                    int rank = q == 1080 ? 3 : q == 720 ? 2 : q > 0 && q < 2160 ? 1 : q == 0 ? 1 : 0;
+                    // 720p first now: a 1080p one stuttered in the corner (owner, 2026-12-01)
+                    int rank = q == 720 ? 3 : q == 1080 ? 2 : q > 0 && q < 2160 ? 1 : q == 0 ? 1 : 0;
                     if (rank > best) {
                         best = rank;
                         pick = new PlayVideo.Item(p.name, st.url, "", "", false, st.headers);
@@ -1885,7 +1978,7 @@ final class PlayHub extends android.content.ContextWrapper {
             tv.setAlpha(0f);
             pic.addView(tv, 1, new FrameLayout.LayoutParams(-1, -1));
             final androidx.media3.exoplayer.ExoPlayer pp = new androidx.media3.exoplayer.ExoPlayer.Builder(this, PlayVideo.renderers(this))
-                    .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(2_000, 8_000, 800, 1_500).setTargetBufferBytes(8 << 20).setPrioritizeTimeOverSizeThresholds(false).build())
+                    .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(6_000, 20_000, 2_500, 4_000).setTargetBufferBytes(24 << 20).setPrioritizeTimeOverSizeThresholds(false).build())
                     .build();
             peekPlayer = pp;
             pp.setVideoTextureView(tv);

@@ -445,7 +445,7 @@ class CollectionsPage extends StatelessWidget {
               subtitle: Text(
                   AppPrefs.i.tmdbKey.isEmpty
                       ? (Collections.i.needsTmdb ? 'Needed: some of your folders come from TMDB. Free at themoviedb.org → Settings → API.' : 'For folders built on TMDB. Free at themoviedb.org → Settings → API.')
-                      : 'Set · stays on this phone',
+                      : 'Set · goes to your TV with sync, for its collections',
                   style: const TextStyle(color: Ink2.faint)),
               onTap: () => _tmdbKey(context),
             ),

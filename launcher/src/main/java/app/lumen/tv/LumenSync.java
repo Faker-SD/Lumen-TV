@@ -310,6 +310,11 @@ final class LumenSync {
             String theirs = prefs.optString("mdblist_key", "");
             if (!theirs.isEmpty() && !theirs.equals(Mdblist.key(c))) Mdblist.setKey(c, theirs);
             else if (!Mdblist.key(c).isEmpty()) prefs.put("mdblist_key", Mdblist.key(c));
+            // the TMDB key (for collections built on TMDB) and what the phone set for Movies: its rows and collections
+            String tmdbTheirs = prefs.optString("tmdb_key", "");
+            if (!tmdbTheirs.isEmpty() && !tmdbTheirs.equals(Tmdb.key(c))) Tmdb.setKey(c, tmdbTheirs);
+            else if (!Tmdb.key(c).isEmpty() && tmdbTheirs.isEmpty()) prefs.put("tmdb_key", Tmdb.key(c));
+            Shelves.take(c, prefs);
             index = Sync3.Index.of(c);
             Set<String> favUrls = M3u.favourites(c), hidUrls = LivePage.set(c, LivePage.HID_CH);
             Set<String> favWere = index.names(favUrls), hidWere = index.names(hidUrls);
