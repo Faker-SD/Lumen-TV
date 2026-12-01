@@ -138,6 +138,11 @@ class Account extends ChangeNotifier {
     await _vault.delete(key: 'lumen_session');
     await _vault.delete(key: 'lumen_pass');
     await _vault.delete(key: 'lists_plain');
+    // the account's copy kept here goes too (another account may sign in next)
+    final p = await SharedPreferences.getInstance();
+    for (final k in p.getKeys().toList()) {
+      if (k.startsWith('rc:') || k.startsWith('rcat:')) await p.remove(k);
+    }
     notifyListeners();
   }
 
@@ -325,6 +330,52 @@ class Account extends ChangeNotifier {
   /// The other devices' copies of their things (for "Bring everything from…"): [id, name, kind, at].
   List<List<String>> copies = [];
 
+  /// The account's parts: first only each one's time (a few bytes), then only those changed since the last sync
+  /// are downloaded; the rest from the copy kept here (owner, 2026-12-01: the free plan's 5 GB of downloads a month).
+  Future<Map<String, Map>?> _remote(SharedPreferences p) async {
+    final r = await http
+        .get(Uri.parse('$lumenServer/rest/v1/lumen_state?select=key,updated_at&key=not.like.snap:*'), headers: _auth)
+        .timeout(const Duration(seconds: 20));
+    if (r.statusCode >= 300) return null;
+    final times = {for (final x in jsonDecode(r.body) as List) '${x['key']}': '${x['updated_at']}'};
+    final fresh = [for (final e in times.entries) if (p.getString('rcat:${e.key}') != e.value || p.getString('rc:${e.key}') == null) e.key];
+    final got = <String, Object?>{};
+    for (var i = 0; i < fresh.length; i += 40) {
+      final part = fresh.sublist(i, i + 40 > fresh.length ? fresh.length : i + 40);
+      final list = part.map((k) => '"${k.replaceAll('"', '')}"').join(',');
+      final g = await http
+          .get(Uri.parse('$lumenServer/rest/v1/lumen_state?select=key,value,updated_at&key=in.(${Uri.encodeComponent(list)})'), headers: _auth)
+          .timeout(const Duration(seconds: 20));
+      if (g.statusCode >= 300) return null;
+      for (final x in jsonDecode(g.body) as List) {
+        final k = '${x['key']}';
+        got[k] = x['value'];
+        await p.setString('rc:$k', jsonEncode(x['value']));
+        await p.setString('rcat:$k', '${x['updated_at']}');
+      }
+    }
+    // gone from the account: gone from the copy here too
+    for (final k in p.getKeys().toList()) {
+      if (k.startsWith('rc:') && !times.containsKey(k.substring(3))) await p.remove(k);
+      if (k.startsWith('rcat:') && !times.containsKey(k.substring(5))) await p.remove(k);
+    }
+    final out = <String, Map>{};
+    for (final e in times.entries) {
+      Object? v;
+      if (got.containsKey(e.key)) {
+        v = got[e.key];
+      } else {
+        try {
+          v = jsonDecode(p.getString('rc:${e.key}') ?? 'null');
+        } catch (_) {
+          v = null;
+        }
+      }
+      out[e.key] = {'key': e.key, 'value': v, 'updated_at': e.value};
+    }
+    return out;
+  }
+
   /// "Bring everything from…": another device's things (its copy from its last sync) put on the account as they
   /// are, then taken here whole: what's only on this device goes; the others take it at their next sync.
   Future<String?> takeFrom(String id) async {
@@ -363,9 +414,8 @@ class Account extends ChangeNotifier {
     notifyListeners();
     try {
       final p = await SharedPreferences.getInstance();
-      final r = await http.get(Uri.parse('$lumenServer/rest/v1/lumen_state?select=key,value,updated_at&key=not.like.snap:*'), headers: _auth).timeout(const Duration(seconds: 20));
-      if (r.statusCode >= 300) return said = 'The Lumen server didn\'t answer (${r.statusCode}).';
-      final remote = <String, Map>{for (final x in jsonDecode(r.body) as List) '${x['key']}': x as Map};
+      final remote = await _remote(p);
+      if (remote == null) return said = 'The Lumen server didn\'t answer.';
       // this device on the account, and the others as they were last seen
       var id = p.getString('device_id') ?? '';
       if (id.isEmpty) {
@@ -507,11 +557,25 @@ class Account extends ChangeNotifier {
       });
       if (up.isNotEmpty) {
         final w = await http
-            .post(Uri.parse('$lumenServer/rest/v1/lumen_state?on_conflict=user_id,key'),
-                headers: {..._auth, 'Prefer': 'resolution=merge-duplicates,return=minimal'},
+            .post(Uri.parse('$lumenServer/rest/v1/lumen_state?on_conflict=user_id,key&select=key,updated_at'),
+                headers: {..._auth, 'Prefer': 'resolution=merge-duplicates,return=representation'},
                 body: jsonEncode([for (final x in up) {...x, 'updated_at': DateTime.now().toUtc().toIso8601String()}]))
             .timeout(const Duration(seconds: 20));
         if (w.statusCode >= 300) return said = 'The Lumen server didn\'t keep the changes (${w.statusCode}).';
+        // what was just put there, kept here with the server's time, so the next sync doesn't download it again
+        try {
+          final at = {for (final x in jsonDecode(w.body) as List) '${x['key']}': '${x['updated_at']}'};
+          for (final x in up) {
+            final k = '${x['key']}';
+            if (k.startsWith('snap:')) continue;
+            await p.setString('rc:$k', jsonEncode(x['value']));
+            if (at[k] != null) {
+              await p.setString('rcat:$k', at[k]!);
+            } else {
+              await p.remove('rcat:$k');
+            }
+          }
+        } catch (_) {}
       }
       // only once the account has them
       for (final e in bases.entries) {

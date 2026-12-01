@@ -51,8 +51,11 @@ final class LumenSync {
     }
 
     static void signOut(Context c) {
-        p(c).edit().remove("lumen_refresh").remove("lumen_access").remove("lumen_email").remove("lumen_expires")
-                .remove("lumen_lists_seen").remove("lumen_lists_plain").apply();
+        SharedPreferences.Editor e = p(c).edit().remove("lumen_refresh").remove("lumen_access").remove("lumen_email").remove("lumen_expires")
+                .remove("lumen_lists_seen").remove("lumen_lists_plain");
+        // the account's copy kept here goes too (another account may sign in next)
+        for (String k : p(c).getAll().keySet()) if (k.startsWith("rc:") || k.startsWith("rcat:")) e.remove(k);
+        e.apply();
     }
 
     // ---- the web -------------------------------------------------------------------------------
@@ -251,16 +254,77 @@ final class LumenSync {
         }
     }
 
+    /**
+     * The account's parts from their times: only those changed since the last sync are downloaded, the rest come
+     * from the copy kept here (owner, 2026-12-01: the free plan's 5 GB of downloads a month). Null when the
+     * server didn't answer.
+     */
+    private static JSONArray rows(Context c, String t, JSONArray times) throws org.json.JSONException {
+        SharedPreferences sp = p(c);
+        Map<String, String> at = new HashMap<>();
+        List<String> fresh = new ArrayList<>();
+        for (int i = 0; i < times.length(); i++) {
+            String k = times.getJSONObject(i).getString("key"), u = times.getJSONObject(i).optString("updated_at");
+            at.put(k, u);
+            if (!u.equals(sp.getString("rcat:" + k, null)) || sp.getString("rc:" + k, null) == null) fresh.add(k);
+        }
+        SharedPreferences.Editor e = sp.edit();
+        Map<String, Object> got = new HashMap<>();
+        for (int i = 0; i < fresh.size(); i += 40) {
+            StringBuilder in = new StringBuilder();
+            for (String k : fresh.subList(i, Math.min(fresh.size(), i + 40))) in.append(in.length() > 0 ? "," : "").append('"').append(k.replace("\"", "")).append('"');
+            String q;
+            try {
+                q = java.net.URLEncoder.encode(in.toString(), "UTF-8").replace("+", "%20");
+            } catch (java.io.UnsupportedEncodingException x) {
+                return null;
+            }
+            Reply g = call("GET", "/rest/v1/lumen_state?select=key,value,updated_at&key=in.(" + q + ")", t, null, null);
+            if (g.code < 0 || g.code >= 300) return null;
+            JSONArray a = new JSONArray(g.body);
+            for (int j = 0; j < a.length(); j++) {
+                JSONObject o = a.getJSONObject(j);
+                String k = o.getString("key");
+                Object v = o.opt("value");
+                got.put(k, v);
+                e.putString("rc:" + k, String.valueOf(v instanceof JSONObject || v instanceof JSONArray ? v.toString() : JSONObject.wrap(v)));
+                e.putString("rcat:" + k, o.optString("updated_at"));
+            }
+        }
+        // gone from the account: gone from the copy here too
+        for (String k : sp.getAll().keySet()) {
+            if (k.startsWith("rc:") && !at.containsKey(k.substring(3))) e.remove(k);
+            if (k.startsWith("rcat:") && !at.containsKey(k.substring(5))) e.remove(k);
+        }
+        e.apply();
+        JSONArray out = new JSONArray();
+        for (Map.Entry<String, String> x : at.entrySet()) {
+            Object v = got.containsKey(x.getKey()) ? got.get(x.getKey()) : parse(sp.getString("rc:" + x.getKey(), null));
+            out.put(new JSONObject().put("key", x.getKey()).put("value", v == null ? JSONObject.NULL : v));
+        }
+        return out;
+    }
+
+    private static Object parse(String s) {
+        if (s == null) return null;
+        try {
+            return new org.json.JSONTokener(s).nextValue();
+        } catch (org.json.JSONException e) {
+            return null;
+        }
+    }
+
     /** Both ways, as on the phone; null when done, else why not. Off the main thread. */
     static synchronized String sync(Context c) {
         String t = token(c);
         if (t == null) return signedIn(c) ? "Sign in again on the TV: the session ended." : null;
-        Reply r = call("GET", "/rest/v1/lumen_state?select=key,value,updated_at&key=not.like.snap:*", t, null, null);
+        Reply r = call("GET", "/rest/v1/lumen_state?select=key,updated_at&key=not.like.snap:*", t, null, null);
         if (r.code < 0) return "Couldn't reach the Lumen server.";
         if (r.code >= 300) return "The Lumen server didn't answer (" + r.code + ").";
         try {
             Map<String, Object> remote = new HashMap<>();
-            JSONArray rows = new JSONArray(r.body);
+            JSONArray rows = rows(c, t, new JSONArray(r.body));
+            if (rows == null) return "Couldn't reach the Lumen server.";
             List<String[]> seen = new ArrayList<>(), snaps = new ArrayList<>();
             for (int i = 0; i < rows.length(); i++) {
                 String k = rows.getJSONObject(i).getString("key");
@@ -592,9 +656,26 @@ final class LumenSync {
             up.put(row("snap:" + deviceId(c), snap));
             if (up.length() > 0) {
                 Map<String, String> more = new HashMap<>();
-                more.put("Prefer", "resolution=merge-duplicates,return=minimal");
-                Reply w = call("POST", "/rest/v1/lumen_state?on_conflict=user_id,key", t, up.toString(), more);
+                more.put("Prefer", "resolution=merge-duplicates,return=representation");
+                Reply w = call("POST", "/rest/v1/lumen_state?on_conflict=user_id,key&select=key,updated_at", t, up.toString(), more);
                 if (w.code < 0 || w.code >= 300) return "The Lumen server didn't keep the changes (" + w.code + ").";
+                // what was just put there, kept here with the server's time, so the next sync doesn't download it
+                try {
+                    Map<String, String> when = new HashMap<>();
+                    JSONArray back = new JSONArray(w.body);
+                    for (int i = 0; i < back.length(); i++) when.put(back.getJSONObject(i).optString("key"), back.getJSONObject(i).optString("updated_at"));
+                    SharedPreferences.Editor ce = p(c).edit();
+                    for (int i = 0; i < up.length(); i++) {
+                        String k = up.getJSONObject(i).optString("key");
+                        if (k.startsWith("snap:")) continue;
+                        Object v = up.getJSONObject(i).opt("value");
+                        ce.putString("rc:" + k, v instanceof JSONObject || v instanceof JSONArray ? v.toString() : String.valueOf(JSONObject.wrap(v)));
+                        if (when.containsKey(k)) ce.putString("rcat:" + k, when.get(k));
+                        else ce.remove("rcat:" + k);
+                    }
+                    ce.apply();
+                } catch (org.json.JSONException ignored) {
+                }
             }
             Sync3.keep(c, bases); // only once the account has them
             s.edit().putLong("lumen_synced", System.currentTimeMillis()).apply();

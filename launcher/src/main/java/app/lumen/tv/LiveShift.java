@@ -182,7 +182,14 @@ final class LiveShift {
 
     /** What the player reads: the files from {@code start} on, waiting at the live edge for more. */
     DataSource.Factory from(final long start) {
-        return () -> new Reader(start);
+        // only the first reader starts at {@code start}: one made again for the same source (the player
+        // prepared again after an error) reads on from the live edge
+        final java.util.concurrent.atomic.AtomicBoolean made = new java.util.concurrent.atomic.AtomicBoolean();
+        return () -> {
+            Reader r = new Reader(start);
+            r.opened = made.getAndSet(true);
+            return r;
+        };
     }
 
     private final class Reader implements DataSource {
@@ -200,10 +207,16 @@ final class LiveShift {
         public void addTransferListener(TransferListener l) {
         }
 
+        private boolean opened;
+
         @Override
         public long open(DataSpec d) throws IOException {
             uri = d.uri;
-            pos = Math.max(start + d.position, oldest);
+            // opened again from the beginning (the player's retry after a hiccup reads a live stream from its
+            // start): on at the live edge, not from the oldest kept (owner, 2026-12-01: games went ~10 min back)
+            if (opened && d.position == 0) pos = liveOffset();
+            else pos = Math.max(start + d.position, oldest);
+            opened = true;
             return C.LENGTH_UNSET;
         }
 
