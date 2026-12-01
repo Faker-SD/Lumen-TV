@@ -1233,7 +1233,7 @@ final class PlayHub extends android.content.ContextWrapper {
         hs.setClipChildren(false);
         LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
-        strip.setPadding(Ui.dp(4), Ui.dp(8), Ui.dp(40), Ui.dp(8));
+        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
         for (final JSONObject f : fs) {
             JSONObject o = new JSONObject();
             try {
@@ -1243,14 +1243,13 @@ final class PlayHub extends android.content.ContextWrapper {
             } catch (org.json.JSONException ignored) {
             }
             final View card = poster(new Stremio.Preview(o, "movie"), () -> push(folderPage(f)), f.optBoolean("hideTitle", false) && !f.optString("coverImageUrl", "").isEmpty() ? false : true);
-            // a folder is a door, not a title: it doesn't grow, and no title's card opens over it (owner, 2026-12-01)
+            // a folder is a door, not a title: it grows in focus (to see where one is), but no title's card
+            // opens over it after a while (owner, 2026-12-01)
             final View.OnFocusChangeListener grows = card.getOnFocusChangeListener();
             card.setOnFocusChangeListener((v, has) -> {
                 if (grows != null) grows.onFocusChange(v, has);
                 main.removeCallbacks(peekCard);
-                v.animate().cancel();
-                v.setScaleX(1f);
-                v.setScaleY(1f);
+                dropPre();
             });
             // its animation in focus, as Nuvio's (Netflix's, HBO Max's…)
             if (f.optBoolean("focusGifEnabled", false) && card instanceof LinearLayout && ((LinearLayout) card).getChildAt(0) instanceof FrameLayout)
@@ -1438,7 +1437,7 @@ final class PlayHub extends android.content.ContextWrapper {
         hs.setClipChildren(false);
         final LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
-        strip.setPadding(Ui.dp(4), Ui.dp(8), Ui.dp(40), Ui.dp(8));
+        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
         TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
         wait.setText(R.string.play_loading);
         strip.addView(wait);
@@ -1683,7 +1682,7 @@ final class PlayHub extends android.content.ContextWrapper {
         hs.setClipChildren(false);
         LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
-        strip.setPadding(Ui.dp(4), Ui.dp(8), Ui.dp(40), Ui.dp(8));
+        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
         hs.addView(strip);
         col.addView(hs, lp(-1, -2, 0, 0, 0, 22));
         cwStrip = strip;
@@ -1804,7 +1803,7 @@ final class PlayHub extends android.content.ContextWrapper {
         hs.setClipChildren(false);
         final LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
-        strip.setPadding(Ui.dp(4), Ui.dp(8), Ui.dp(40), Ui.dp(8));
+        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
         TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
         wait.setText(R.string.play_loading);
         strip.addView(wait);
@@ -1926,6 +1925,7 @@ final class PlayHub extends android.content.ContextWrapper {
         card.setClickable(true);
         card.setOnClickListener(v -> {
             hidePeekCard();
+            dropPre();
             click.run();
         });
         GradientDrawable ring = new GradientDrawable();
@@ -1939,8 +1939,15 @@ final class PlayHub extends android.content.ContextWrapper {
                 peekFor = v;
                 peekWhat = p;
                 long wait = Prefs.of(this).getInt(PEEK_MS, PEEK_DEFAULT);
-                if (wait > 0) main.postDelayed(peekCard, wait);
-            } else if (!has) hidePeekCard();
+                if (wait > 0) {
+                    main.postDelayed(peekCard, wait);
+                    // its moment of film asked for now, ready when the card comes (owner, 2026-12-01)
+                    prePeek(p);
+                }
+            } else if (!has) {
+                hidePeekCard();
+                dropPre();
+            }
             // no frame (owner, 2026-11-28): the poster in focus grows and comes forward
             name.setTextColor(INK);
             // no shadow (a TV's graphics chip drew one per move, and the rows lagged): only the scale
@@ -2096,51 +2103,110 @@ final class PlayHub extends android.content.ContextWrapper {
         // light one), as Vesper plays its trailer there (owner, 2026-11-29: "something of the film")
         if (!p.type.equals("movie")) return;
         final int ticket = ++peekTicket;
-        final String type = p.type, id = p.id;
+        // made while resting on it: on at once
+        if (prePlayer != null && p.id.equals(preId)) {
+            androidx.media3.exoplayer.ExoPlayer pp = prePlayer;
+            prePlayer = null;
+            preId = null;
+            playPeek(pic, null, pp);
+            return;
+        }
+        final String type = p.type, id = p.id, name = p.name;
         final Context app = getApplicationContext();
         net.execute(() -> {
-            PlayVideo.Item pick = null;
-            try {
-                List<List<Stremio.Stream>> per = new ArrayList<>();
-                for (Stremio.Addon a : Stremio.installed(app)) {
-                    if (ticket != peekTicket) return;
-                    if (!a.serves("stream", type, id)) continue;
-                    try {
-                        per.add(Stremio.streams(a, type, id));
-                    } catch (Exception ignored) {
-                    }
-                    if (!per.isEmpty() && !per.get(per.size() - 1).isEmpty()) break;
-                }
-                int best = -1;
-                for (List<Stremio.Stream> l : per) for (Stremio.Stream st : l) {
-                    if (st.url.isEmpty()) continue;
-                    int q = SourceRules.quality(st.name + " " + st.title);
-                    // 1080p first, then 720p, then whatever there is; never a 4K one (too heavy for a corner)
-                    // 720p first now: a 1080p one stuttered in the corner (owner, 2026-12-01)
-                    int rank = q == 720 ? 3 : q == 1080 ? 2 : q > 0 && q < 2160 ? 1 : q == 0 ? 1 : 0;
-                    if (rank > best) {
-                        best = rank;
-                        pick = new PlayVideo.Item(p.name, st.url, "", "", false, st.headers);
-                    }
-                }
-            } catch (RuntimeException e) {
-                Trouble.caught("card preview", e);
-            }
-            final PlayVideo.Item it = pick;
+            final PlayVideo.Item it = peekPick(app, type, id, name, () -> ticket != peekTicket);
             if (it != null) main.post(() -> {
-                if (ticket == peekTicket && peekView == card) playPeek(pic, it);
+                if (ticket == peekTicket && peekView == card) playPeek(pic, it, null);
             });
         });
     }
 
-    private void playPeek(FrameLayout pic, PlayVideo.Item it) {
+    /** A source for the card's moment of film: the sharpest up to 1080p (owner, 2026-12-01: the biggest), never 4K. */
+    private static PlayVideo.Item peekPick(Context app, String type, String id, String name, java.util.function.BooleanSupplier gone) {
+        PlayVideo.Item pick = null;
+        try {
+            List<List<Stremio.Stream>> per = new ArrayList<>();
+            for (Stremio.Addon a : Stremio.installed(app)) {
+                if (gone.getAsBoolean()) return null;
+                if (!a.serves("stream", type, id)) continue;
+                try {
+                    per.add(Stremio.streams(a, type, id));
+                } catch (Exception ignored) {
+                }
+                if (!per.isEmpty() && !per.get(per.size() - 1).isEmpty()) break;
+            }
+            int best = -1;
+            for (List<Stremio.Stream> l : per) for (Stremio.Stream st : l) {
+                if (st.url.isEmpty()) continue;
+                int q = SourceRules.quality(st.name + " " + st.title);
+                int rank = q == 1080 ? 4 : q == 720 ? 3 : q == 1440 ? 2 : q > 0 && q < 2160 ? 1 : q == 0 ? 1 : 0;
+                if (rank > best) {
+                    best = rank;
+                    pick = new PlayVideo.Item(name, st.url, "", "", false, st.headers);
+                }
+            }
+        } catch (RuntimeException e) {
+            Trouble.caught("card preview", e);
+        }
+        return pick;
+    }
+
+    /** Resting on a film: its source found and its player filling, hidden, before its card comes. */
+    private androidx.media3.exoplayer.ExoPlayer prePlayer;
+    private String preId;
+    private int preTicket;
+
+    private void prePeek(final Stremio.Preview p) {
+        dropPre();
+        if (p == null || !p.type.equals("movie") || p.id.startsWith("folder:")) return;
+        final int ticket = ++preTicket;
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            final PlayVideo.Item it = peekPick(app, p.type, p.id, p.name, () -> ticket != preTicket);
+            if (it == null) return;
+            main.post(() -> {
+                if (ticket != preTicket || isDestroyed()) return;
+                try {
+                    androidx.media3.exoplayer.ExoPlayer pp = peekPlayer(this);
+                    pp.setVolume(0f);
+                    // some minutes in: past the studio logos
+                    pp.setMediaSource(PlayVideo.source(this, it), 8 * 60_000L);
+                    pp.prepare();
+                    pp.setPlayWhenReady(false);
+                    prePlayer = pp;
+                    preId = p.id;
+                } catch (RuntimeException | LinkageError e) {
+                    Trouble.caught("card preview", e);
+                }
+            });
+        });
+    }
+
+    private void dropPre() {
+        preTicket++;
+        androidx.media3.exoplayer.ExoPlayer pp = prePlayer;
+        prePlayer = null;
+        preId = null;
+        if (pp != null) {
+            try {
+                pp.release();
+            } catch (RuntimeException ignored) {
+            }
+        }
+    }
+
+    private static androidx.media3.exoplayer.ExoPlayer peekPlayer(Context c) {
+        return new androidx.media3.exoplayer.ExoPlayer.Builder(c, PlayVideo.renderers(c))
+                .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(6_000, 20_000, 2_500, 4_000).setTargetBufferBytes(24 << 20).setPrioritizeTimeOverSizeThresholds(false).build())
+                .build();
+    }
+
+    private void playPeek(FrameLayout pic, PlayVideo.Item it, androidx.media3.exoplayer.ExoPlayer ready) {
         try {
             android.view.TextureView tv = new android.view.TextureView(this);
             tv.setAlpha(0f);
             pic.addView(tv, 1, new FrameLayout.LayoutParams(-1, -1));
-            final androidx.media3.exoplayer.ExoPlayer pp = new androidx.media3.exoplayer.ExoPlayer.Builder(this, PlayVideo.renderers(this))
-                    .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(6_000, 20_000, 2_500, 4_000).setTargetBufferBytes(24 << 20).setPrioritizeTimeOverSizeThresholds(false).build())
-                    .build();
+            final androidx.media3.exoplayer.ExoPlayer pp = ready != null ? ready : peekPlayer(this);
             peekPlayer = pp;
             pp.setVideoTextureView(tv);
             pp.setVolume(0f);
@@ -2155,9 +2221,11 @@ final class PlayHub extends android.content.ContextWrapper {
                     if (peekPlayer == pp) tv.setVisibility(View.GONE);
                 }
             });
-            // some minutes in: past the studio logos
-            pp.setMediaSource(PlayVideo.source(this, it), 8 * 60_000L);
-            pp.prepare();
+            if (ready == null) {
+                // some minutes in: past the studio logos
+                pp.setMediaSource(PlayVideo.source(this, it), 8 * 60_000L);
+                pp.prepare();
+            }
             pp.setPlayWhenReady(true);
         } catch (RuntimeException | LinkageError e) {
             Trouble.caught("card preview", e);
@@ -2438,6 +2506,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     void watchOverPage(Stremio.Preview p, Progress.Entry e) {
         hidePeekCard();
+        dropPre();
         // Settings → Movies → Continue watching plays at once: straight on, no film page first
         if (Prefs.of(this).getBoolean(RESUME_NOW, false)) {
             watch(e);
@@ -2507,7 +2576,7 @@ final class PlayHub extends android.content.ContextWrapper {
         hs.setClipChildren(false);
         LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
-        strip.setPadding(Ui.dp(4), Ui.dp(8), Ui.dp(40), Ui.dp(8));
+        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
         hs.addView(strip);
         col.addView(hs, lp(-1, -2, 0, 0, 0, 22));
         dlStrip = strip;
