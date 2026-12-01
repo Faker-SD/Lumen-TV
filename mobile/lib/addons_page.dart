@@ -225,8 +225,7 @@ class _RowsCheckState extends State<_RowsCheck> {
       final c = widget.a.catalogs[k];
       String r;
       try {
-        final l = await catalogOrFail(widget.a, c);
-        r = l.isEmpty ? 'Answered, but empty' : '${l.length} titles';
+        r = await checkCatalog(widget.a, c);
       } on AddonTrouble catch (e) {
         r = e.why;
       } catch (_) {
@@ -249,7 +248,7 @@ class _RowsCheckState extends State<_RowsCheck> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text('${cats[k].name} · ${cats[k].type}', style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(said[k] ?? 'Asking…', style: TextStyle(color: (said[k] ?? '').endsWith('titles') ? const Color(0xFF7BD88F) : Ink2.soft)),
+            subtitle: Text(said[k] ?? 'Asking…', style: TextStyle(color: (said[k] ?? '').contains(' titles') ? const Color(0xFF7BD88F) : Ink2.soft)),
             trailing: said[k] == null ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : null,
           ),
       ]),

@@ -53,6 +53,15 @@ class Addon {
 
   String get base => url.replaceAll(RegExp(r'/manifest\.json$'), '');
 
+  /// One of its addresses ("/catalog/movie/top.json"), the link's own ?… kept (some personal add-ons carry
+  /// their key there, after manifest.json).
+  String at(String rest) {
+    final u = Uri.tryParse(url);
+    if (u == null || u.query.isEmpty) return '$base$rest';
+    final path = u.path.replaceAll(RegExp(r'/manifest\.json$'), '');
+    return '${u.scheme}://${u.authority}$path$rest?${u.query}';
+  }
+
   bool serves(String resource, String type) => resources.contains(resource) && (types.isEmpty || types.contains(type));
 
   Map<String, dynamic> toJson() => {'url': url, 'name': name};
@@ -267,7 +276,11 @@ Future<Addon?> readAddon(String url) async {
   final found = RegExp(r'(https?://\S+)').firstMatch(u);
   if (found != null) u = found.group(1)!;
   u = u.replaceAll(RegExp(r'/configure/?$'), '');
-  if (!u.endsWith('manifest.json')) u = '${u.replaceAll(RegExp(r'/+$'), '')}/manifest.json';
+  final parsed = Uri.tryParse(u);
+  if (parsed != null && !parsed.path.endsWith('manifest.json')) {
+    final path = '${parsed.path.replaceAll(RegExp(r'/+$'), '')}/manifest.json';
+    u = '${parsed.scheme}://${parsed.authority}$path${parsed.query.isEmpty ? '' : '?${parsed.query}'}';
+  }
   final m = await _get(u);
   if (m == null) return null;
   final cats = <Catalog>[];
@@ -313,18 +326,58 @@ Future<List<Preview>> catalog(Addon a, Catalog c, {String genre = '', int skip =
 
 /// A catalog's titles; throws when the add-on didn't answer (twice, a minute in all), so a row can say so.
 Future<List<Preview>> catalogOrFail(Addon a, Catalog c, {String genre = '', int skip = 0}) async {
+  final got = await _catalogTries(a, c, genre: genre, skip: skip);
+  return got.$1;
+}
+
+/// How a catalog was asked, the ways tried when the first came back empty: its id as written (not
+/// encoded), with skip=0, and under another name for the list ("items", "results").
+Future<(List<Preview>, String)> _catalogTries(Addon a, Catalog c, {String genre = '', int skip = 0}) async {
   if (genre.isEmpty) genre = c.mustGenre;
-  final extra = [if (genre.isNotEmpty) 'genre=${Uri.encodeComponent(genre)}', if (skip > 0) 'skip=$skip'].join('&');
-  final u = '${a.base}/catalog/${c.type}/${Uri.encodeComponent(c.id)}${extra.isEmpty ? '' : '/$extra'}.json';
-  Map<String, dynamic> j;
-  try {
-    j = await _getOrWhy(u, seconds: 30);
-  } on AddonTrouble catch (e) {
-    // asked once more when it only took too long or the line dropped
-    if (!e.why.contains('seconds') && !e.why.contains('reach')) rethrow;
-    j = await _getOrWhy(u, seconds: 30);
+  String address({bool encode = true, bool zero = false}) {
+    final extra = [if (genre.isNotEmpty) 'genre=${Uri.encodeComponent(genre)}', if (skip > 0 || zero) 'skip=$skip'].join('&');
+    return a.at('/catalog/${c.type}/${encode ? Uri.encodeComponent(c.id) : c.id}${extra.isEmpty ? '' : '/$extra'}.json');
   }
-  return ((j['metas'] ?? []) as List).whereType<Map>().map((e) => Preview(Map<String, dynamic>.from(e))).toList();
+
+  Future<Map<String, dynamic>> ask(String u) async {
+    try {
+      return await _getOrWhy(u, seconds: 30);
+    } on AddonTrouble catch (e) {
+      // asked once more when it only took too long or the line dropped
+      if (!e.why.contains('seconds') && !e.why.contains('reach')) rethrow;
+      return await _getOrWhy(u, seconds: 30);
+    }
+  }
+
+  List<Preview> read(Map<String, dynamic> j) {
+    for (final k in ['metas', 'items', 'results', 'metasDetailed']) {
+      final l = j[k];
+      if (l is List && l.isNotEmpty) return l.whereType<Map>().map((e) => Preview(Map<String, dynamic>.from(e))).toList();
+    }
+    return [];
+  }
+
+  final first = await ask(address());
+  var l = read(first);
+  if (l.isNotEmpty) return (l, 'asked as usual');
+  final keys = first.keys.map((k) => first[k] is List ? '$k (${(first[k] as List).length})' : k).join(', ');
+  final tries = <(String, String)>[
+    if (Uri.encodeComponent(c.id) != c.id) (address(encode: false), 'its id as written'),
+    if (skip == 0) (address(zero: true), 'with skip=0'),
+  ];
+  for (final t in tries) {
+    try {
+      l = read(await ask(t.$1));
+      if (l.isNotEmpty) return (l, t.$2);
+    } catch (_) {}
+  }
+  return (<Preview>[], keys.isEmpty ? 'it sent nothing' : 'it sent: $keys');
+}
+
+/// For Settings → Add-ons → check: how many came, and how, or what it sent instead.
+Future<String> checkCatalog(Addon a, Catalog c) async {
+  final r = await _catalogTries(a, c);
+  return r.$1.isEmpty ? 'Answered, but empty · ${r.$2}' : '${r.$1.length} titles · ${r.$2}';
 }
 
 Future<List<Preview>> search(List<Addon> addons, String q) async {
@@ -332,7 +385,7 @@ Future<List<Preview>> search(List<Addon> addons, String q) async {
   for (final a in addons) {
     for (final type in ['movie', 'series']) {
       if (!a.types.contains(type) && a.types.isNotEmpty) continue;
-      final j = await _get('${a.base}/catalog/$type/top/search=${Uri.encodeComponent(q)}.json');
+      final j = await _get(a.at('/catalog/$type/top/search=${Uri.encodeComponent(q)}.json'));
       out.addAll(((j?['metas'] ?? []) as List).map((e) => Preview(Map<String, dynamic>.from(e as Map))));
     }
     if (out.isNotEmpty) break;
@@ -345,7 +398,7 @@ Future<Meta?> meta(List<Addon> addons, String type, String id) async {
   final ask = [...addons.where((a) => a.claims('meta', id)), ...addons.where((a) => !a.claims('meta', id))];
   for (final a in ask) {
     if (!a.serves('meta', type) || !a.knows('meta', id)) continue;
-    final j = await _get('${a.base}/meta/$type/${Uri.encodeComponent(id)}.json');
+    final j = await _get(a.at('/meta/$type/${Uri.encodeComponent(id)}.json'));
     final m = j?['meta'];
     if (m is Map) return Meta(Map<String, dynamic>.from(m));
   }
@@ -362,7 +415,7 @@ class SubFile {
 /// Every subtitles add-on's files for this film or episode, asked at once.
 Future<List<SubFile>> subtitlesFor(List<Addon> addons, String type, String id) async {
   final asks = addons.where((a) => a.serves('subtitles', type)).map((a) async {
-    final j = await _get('${a.base}/subtitles/$type/${Uri.encodeComponent(id)}.json');
+    final j = await _get(a.at('/subtitles/$type/${Uri.encodeComponent(id)}.json'));
     return ((j?['subtitles'] ?? []) as List).whereType<Map>().map((x) => SubFile(a.name, '${x['url'] ?? ''}', '${x['lang'] ?? ''}')).where((x) => x.url.startsWith('http')).toList();
   });
   return (await Future.wait(asks)).expand((l) => l).toList();
@@ -370,7 +423,7 @@ Future<List<SubFile>> subtitlesFor(List<Addon> addons, String type, String id) a
 
 Future<List<Source>> sources(List<Addon> addons, String type, String id) async {
   final asks = addons.where((a) => a.serves('stream', type) && a.knows('stream', id)).map((a) async {
-    final j = await _get('${a.base}/stream/$type/${Uri.encodeComponent(id)}.json');
+    final j = await _get(a.at('/stream/$type/${Uri.encodeComponent(id)}.json'));
     return ((j?['streams'] ?? []) as List).map((s) => Source(a.name, Map<String, dynamic>.from(s as Map))).where((s) => s.url.isNotEmpty).toList();
   });
   final all = await Future.wait(asks);
