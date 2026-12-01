@@ -66,7 +66,13 @@ class _PlayerPageState extends State<PlayerPage> {
     playersOpen++;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) keepTurnThenFollow(context);
+      if (!mounted) return;
+      // a film or an episode turns sideways as it opens (owner, 2026-11-30); a channel stays as the screen is
+      if (!widget.live && phone && !turnedByHand) {
+        SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+      } else {
+        keepTurnThenFollow(context);
+      }
     });
     info = widget.meta;
     subs.add(player.stream.position.listen((p) {
@@ -388,6 +394,18 @@ class _PlayerPageState extends State<PlayerPage> {
         },
       );
 
+  /// The bar opened out (the arrow): every button along it.
+  bool wide = false;
+
+  /// When it ends at this speed of the clock ("17:45", or "5:45 PM").
+  String _ends() {
+    final e = DateTime.now().add(dur - pos);
+    final m = e.minute.toString().padLeft(2, '0');
+    if (!AppPrefs.i.clock12) return '${e.hour.toString().padLeft(2, '0')}:$m';
+    final h = e.hour % 12 == 0 ? 12 : e.hour % 12;
+    return '$h:$m ${e.hour < 12 ? 'AM' : 'PM'}';
+  }
+
   IconData get _fitIcon => fit == BoxFit.contain ? Icons.fit_screen_rounded : fit == BoxFit.cover ? Icons.crop_free_rounded : Icons.aspect_ratio_rounded;
   void _nextFit() => setState(() => fit = fit == BoxFit.contain ? BoxFit.cover : fit == BoxFit.cover ? BoxFit.fill : BoxFit.contain);
 
@@ -523,6 +541,8 @@ class _PlayerPageState extends State<PlayerPage> {
                             partySheet(context, what: _party?.what).whenComplete(_later);
                           },
                         ),
+                      _btn(MediaQuery.orientationOf(context) == Orientation.landscape ? Icons.stay_current_portrait_rounded : Icons.stay_current_landscape_rounded, 'Turn the screen',
+                          () => turnScreen(context)),
                       _btn(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)),
                     ]),
                     const SizedBox(width: 10),
@@ -553,7 +573,7 @@ class _PlayerPageState extends State<PlayerPage> {
                           if (line.isNotEmpty) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Colors.white70)),
                         ]),
                       ),
-                      if (!widget.live && dur.inSeconds > 0) Text('${_t(pos)} / ${_t(dur)}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                      if (!widget.live && dur.inSeconds > 0) Text('Ends at ${_ends()}', style: const TextStyle(color: Colors.white, fontSize: 14)),
                     ]),
                     if (!widget.live) ...[
                       const SizedBox(height: 6),
@@ -567,22 +587,36 @@ class _PlayerPageState extends State<PlayerPage> {
                       Flexible(
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
-                          child: _bar([
-                            _btn(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, playing ? 'Pause' : 'Play', _toggle),
-                            if (widget.live) ...[
-                              if (widget.variants > 1) _btn(Icons.hd_rounded, 'Resolution', () => _show(_Panel.resolution)),
-                              if (PlayPrefs.i.shows('fit')) _btn(_fitIcon, 'Picture size', _nextFit),
-                            ] else ...[
-                              if (PlayPrefs.i.shows('subs')) _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
-                              if (PlayPrefs.i.shows('audio')) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
-                              if (widget.sources.length > 1 && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
-                              if (_more.isNotEmpty) _btn(Icons.more_horiz_rounded, 'More', () => _show(_Panel.more)),
-                            ],
-                          ]),
+                          child: AnimatedSize(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOut,
+                            alignment: Alignment.centerLeft,
+                            child: _bar([
+                              _btn(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, playing ? 'Pause' : 'Play', _toggle),
+                              if (widget.live) ...[
+                                if (widget.variants > 1) _btn(Icons.hd_rounded, 'Resolution', () => _show(_Panel.resolution)),
+                                if (PlayPrefs.i.shows('fit')) _btn(_fitIcon, 'Picture size', _nextFit),
+                              ] else ...[
+                                if (PlayPrefs.i.shows('subs')) _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
+                                if (PlayPrefs.i.shows('audio')) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
+                                if (widget.sources.length > 1 && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
+                                // the arrow: the rest of the buttons open out along the bar, and fold back
+                                if (wide) for (final m in _more) _btn(m.$1, m.$2, m.$3),
+                                if (_more.isNotEmpty)
+                                  _btn(wide ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, wide ? 'Fewer' : 'More', () => setState(() => wide = !wide)),
+                              ],
+                            ]),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      _round(Icons.screen_rotation_rounded, () => turnScreen(context), size: 52, icon: 24),
+                      if (!widget.live && dur.inSeconds > 0) ...[
+                        const SizedBox(width: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                          decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(40), border: Border.all(color: Colors.white24)),
+                          child: Text('${_t(pos)} / ${_t(dur)}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                        ),
+                      ],
                     ]),
                   ]),
                 ),

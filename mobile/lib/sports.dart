@@ -873,7 +873,7 @@ class _GamePageState extends State<GamePage> {
     if (mounted) {
       setState(() {
         langOver = m;
-        want = p.getString('feed_lang') ?? '';
+        // every game opens on All channels (owner, 2026-11-30); a language is picked on the page
       });
     }
   }
