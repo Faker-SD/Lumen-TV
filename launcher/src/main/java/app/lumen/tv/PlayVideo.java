@@ -1096,12 +1096,23 @@ public class PlayVideo extends Activity {
     private String lastWhy;
 
     /** Once a second: a picture that stopped moving while it should play is a stall; a good run resets the tries. */
+    private long sentAt = SystemClock.uptimeMillis();
+
     private void check() {
         if (player == null || failed) return;
         long now = SystemClock.uptimeMillis();
         if (now - savedAt > 10_000) {
             savedAt = now;
             remember();
+        }
+        // a film or an episode: where it is goes to the account every 5 minutes, so another TV's Continue
+        // watching has it while it's still on here (owner, 2026-12-01); never during a channel or a game
+        if (!item().live && started && player.getPlayWhenReady() && now - sentAt > 5 * 60_000L && LumenSync.signedIn(this)) {
+            sentAt = now;
+            final android.content.Context app = getApplicationContext();
+            Thread t = new SafeThread(() -> LumenSync.sync(app), "sync-play");
+            t.setPriority(Thread.MIN_PRIORITY);
+            t.start();
         }
         boolean wants = player.getPlayWhenReady();
         long pos = player.getCurrentPosition();

@@ -135,6 +135,8 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Left at Movies' edge: the menu slides in, focus on Home. */
     boolean openMenu() {
+        // gone (owner, 2026-12-01): Movies has Settings in its tabs, and Search and Library on the spotlight
+        if (true) return false;
         if (!whole || section != DISCOVER || menu == null) return false;
         menu.setVisibility(View.VISIBLE);
         menu.setTranslationX(-Ui.dpf(60));
@@ -1302,6 +1304,28 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Vesper's spotlight buttons: Play white with dark words, More info glass; the ring when in focus. */
+    /** A round button on the spotlight: an icon only, its name said under focus. */
+    private View heroIcon(int icon, final String name, Runnable click) {
+        final ImageView b = new ImageView(this);
+        b.setImageResource(icon);
+        b.setColorFilter(INK);
+        b.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(12));
+        b.setContentDescription(name);
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnClickListener(v -> click.run());
+        b.setBackground(pill(0x40FFFFFF, 23));
+        b.setOnFocusChangeListener((v, has) -> {
+            b.setBackground(pill(has ? 0xF2FFFFFF : 0x40FFFFFF, 23));
+            b.setColorFilter(has ? 0xFF111111 : INK);
+            v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(140).start();
+        });
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(44), Ui.dp(44));
+        l.rightMargin = Ui.dp(14);
+        b.setLayoutParams(l);
+        return b;
+    }
+
     private TextView heroButton(String text, final boolean main, Runnable click) {
         final int acc = accent(this);
         final boolean light = acc == 0xFFFFFFFF;
@@ -1362,7 +1386,9 @@ final class PlayHub extends android.content.ContextWrapper {
                     @Override
                     public void run() {
                         if (isDestroyed() || !box.isAttachedToWindow()) return;
-                        if (!box.hasFocus() && banner(PlayHub.this).equals("changes")) {
+                        // it turns also with a button on it in focus (owner, 2026-12-01: it never moved, as
+                        // Play has focus when Movies opens); the same button stays in focus
+                        if (banner(PlayHub.this).equals("changes")) {
                             at[0] = (at[0] + 1) % picks.size();
                             fillHero(box, picks, at[0]);
                         }
@@ -1514,7 +1540,9 @@ final class PlayHub extends android.content.ContextWrapper {
                     @Override
                     public void run() {
                         if (isDestroyed() || !box.isAttachedToWindow()) return;
-                        if (!box.hasFocus() && banner(PlayHub.this).equals("changes")) {
+                        // it turns also with a button on it in focus (owner, 2026-12-01: it never moved, as
+                        // Play has focus when Movies opens); the same button stays in focus
+                        if (banner(PlayHub.this).equals("changes")) {
                             at[0] = (at[0] + 1) % picks.size();
                             fillHero(box, picks, at[0]);
                         }
@@ -1529,6 +1557,9 @@ final class PlayHub extends android.content.ContextWrapper {
     private void fillHero(FrameLayout box, final List<Stremio.Preview> picks, final int at) {
         final Stremio.Preview p = picks.get(at);
         boolean keep = box.hasFocus();
+        // the button in focus (Search, Play, More info, Library) stays in focus as it turns
+        View had = keep ? getCurrentFocus() : null;
+        final int keepAt = had != null && had.getParent() instanceof ViewGroup ? ((ViewGroup) had.getParent()).indexOfChild(had) : 1;
         box.removeAllViews();
         if (whole && screenBack != null) {
             art.into(screenBack, p.raw.optString("background"), Math.min(1280, getResources().getDisplayMetrics().widthPixels));
@@ -1589,9 +1620,14 @@ final class PlayHub extends android.content.ContextWrapper {
             col.addView(d, lp(Ui.dp(560), -2, 0, 10, 0, 0));
         }
         LinearLayout buttons = new LinearLayout(this);
+        buttons.setGravity(Gravity.CENTER_VERTICAL);
+        // Search before Play, Library after More info (owner, 2026-12-01: the left menu went)
+        buttons.addView(heroIcon(R.drawable.ic_search, getString(R.string.menu_search), () -> push(search())));
         TextView play = heroButton("▶   " + getString(R.string.hero_play), true, () -> asImdb(p, q -> watch(q.type, q.id, q.name, q.poster)));
         buttons.addView(play);
-        TextView info = heroButton("ⓘ   " + getString(R.string.hero_info), false, () -> details(p));
+        TextView info0 = heroButton("ⓘ   " + getString(R.string.hero_info), false, () -> details(p));
+        buttons.addView(info0);
+        TextView info = heroButton("★   " + getString(R.string.menu_library), false, () -> push(library()));
         buttons.addView(info);
         col.addView(buttons, lp(-2, -2, 0, 14, 0, 0));
         box.addView(col, match());
@@ -1612,7 +1648,10 @@ final class PlayHub extends android.content.ContextWrapper {
             }
             return false;
         });
-        if (keep) play.requestFocus();
+        if (keep) {
+            View to = keepAt >= 0 && keepAt < buttons.getChildCount() ? buttons.getChildAt(keepAt) : play;
+            to.requestFocus();
+        }
     }
 
     /** Continue watching: what was left part way, newest first, each where it was. */
