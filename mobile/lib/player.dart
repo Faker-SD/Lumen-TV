@@ -231,6 +231,7 @@ class _PlayerPageState extends State<PlayerPage> {
   void dispose() {
     _save();
     hide?.cancel();
+    _delayHide?.cancel();
     if (_party != null) {
       Party.i.detach(_party!);
       Party.i.removeListener(_partyChanged);
@@ -258,7 +259,17 @@ class _PlayerPageState extends State<PlayerPage> {
 
   // ---- subtitles, audio ----------------------------------------------------------------------
 
+  /// Every subtitle there is, less the languages taken off and past the most per language (Settings → Subtitles).
   List<SubPick> get _picks {
+    final hide = SubLook.i.hiddenLangs, most = SubLook.i.perLang;
+    final per = <String, int>{};
+    return [
+      for (final p in _allPicks)
+        if (!hide.contains(p.lang) && (most <= 0 || (per[p.lang] = (per[p.lang] ?? 0) + 1) <= most)) p,
+    ];
+  }
+
+  List<SubPick> get _allPicks {
     final l = <SubPick>[];
     var n = 0;
     for (final t in player.state.tracks.subtitle) {
@@ -393,6 +404,56 @@ class _PlayerPageState extends State<PlayerPage> {
           _later();
         },
       );
+
+  /// Subtitle delay set at the top, the film playing under it (as on the TV); gone after a few quiet seconds.
+  bool delaying = false;
+  Timer? _delayHide;
+
+  void _delayBar() {
+    _delayHide?.cancel();
+    setState(() {
+      delaying = true;
+      shown = false;
+    });
+    _delayHide = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => delaying = false);
+    });
+  }
+
+  Widget _delayStrip() {
+    Widget b(IconData i, VoidCallback f) => IconButton(icon: Icon(i, color: Colors.white), onPressed: () {
+          f();
+          _delayBar();
+        });
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: SafeArea(
+        child: Center(
+          child: Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(color: const Color(0xE0101218), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white24)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Padding(padding: EdgeInsets.only(left: 8, right: 4), child: Text('Subtitle delay', style: TextStyle(color: Ink2.soft, fontSize: 13))),
+              b(Icons.remove_rounded, () => _delay(subDelay - 0.25)),
+              SizedBox(width: 70, child: Center(child: Text('${subDelay >= 0 ? '+' : ''}${subDelay.toStringAsFixed(2)}s', style: const TextStyle(fontWeight: FontWeight.w800)))),
+              b(Icons.add_rounded, () => _delay(subDelay + 0.25)),
+              TextButton(onPressed: () => _delay(0).then((_) => _delayBar()), child: const Text('Reset', style: TextStyle(color: Colors.white70))),
+              IconButton(
+                icon: const Icon(Icons.check_rounded, color: Ink2.accent),
+                onPressed: () {
+                  _delayHide?.cancel();
+                  setState(() => delaying = false);
+                },
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 
   /// The bar opened out (the arrow): every button along it.
   bool wide = false;
@@ -604,6 +665,7 @@ class _PlayerPageState extends State<PlayerPage> {
               ),
             ),
           ],
+          if (delaying) _delayStrip(),
           if (panel == _Panel.subs)
             SubtitlesPanel(
               picks: SubLook.i.onlyPreferred && AppPrefs.i.subLang.isNotEmpty ? _picks.where((x) => x.lang == AppPrefs.i.subLang).toList() : _picks,
@@ -613,9 +675,12 @@ class _PlayerPageState extends State<PlayerPage> {
               searching: askingSubs,
               choose: (p) {
                 player.setSubtitleTrack(p?.track ?? SubtitleTrack.no());
-                setState(() {});
+                _close();
               },
-              setDelay: _delay,
+              delayOverFilm: () {
+                _close();
+                _delayBar();
+              },
               setSize: _size,
               close: _close,
             ),

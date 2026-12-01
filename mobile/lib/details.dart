@@ -22,7 +22,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     return;
   }
   showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator()));
-  final list = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId));
+  final list = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true));
   if (!context.mounted) return;
   Navigator.of(context).pop();
   if (list.isEmpty) {

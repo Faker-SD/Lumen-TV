@@ -24,6 +24,9 @@ class SubLook extends ChangeNotifier {
   bool forced = true, onlyPreferred = false;
   /// The player's night mode: loud and quiet evened out (a button in the player when on).
   bool nightButton = false;
+  /// Languages never listed in the Subtitles panel ("Greek"), and how many of each language at most (0 all).
+  Set<String> hiddenLangs = {};
+  int perLang = 0;
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
@@ -40,6 +43,8 @@ class SubLook extends ChangeNotifier {
     forced = p.getBool('sub_forced') ?? true;
     onlyPreferred = p.getBool('sub_only_pref') ?? false;
     nightButton = p.getBool('night_button') ?? false;
+    hiddenLangs = (p.getStringList('sub_hidden_langs') ?? []).toSet();
+    perLang = p.getInt('sub_per_lang') ?? 0;
     notifyListeners();
   }
 
@@ -49,6 +54,7 @@ class SubLook extends ChangeNotifier {
     if (v is int) await p.setInt(key, v);
     if (v is double) await p.setDouble(key, v);
     if (v is String) await p.setString(key, v);
+    if (v is Set<String>) await p.setStringList(key, v.toList());
     await load();
   }
 

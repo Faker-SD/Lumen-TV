@@ -430,11 +430,40 @@ Future<List<SubFile>> subtitlesFor(List<Addon> addons, String type, String id) a
   return (await Future.wait(asks)).expand((l) => l).toList();
 }
 
-Future<List<Source>> sources(List<Addon> addons, String type, String id) async {
-  final asks = addons.where((a) => a.serves('stream', type) && a.knows('stream', id)).map((a) async {
-    final j = await _get(a.at('/stream/$type/${Uri.encodeComponent(id)}.json'));
-    return ((j?['streams'] ?? []) as List).map((s) => Source(a.name, Map<String, dynamic>.from(s as Map))).where((s) => s.url.isNotEmpty).toList();
-  });
-  final all = await Future.wait(asks);
-  return all.expand((l) => l).toList();
+/// Sources found in the last ten minutes, so opening the same film again doesn't ask again.
+final Map<String, (int, List<Source>)> _found = {};
+
+/// Every add-on's sources for a film or an episode, each asked at once. [quick]: once some have come, the
+/// slower add-ons get 2.5 seconds more, not their full 20 (Play and Resume waited for the slowest).
+Future<List<Source>> sources(List<Addon> addons, String type, String id, {bool quick = false}) async {
+  final key = '$type|$id';
+  final had = _found[key];
+  final now = DateTime.now().millisecondsSinceEpoch;
+  if (had != null && now - had.$1 < 10 * 60000 && had.$2.isNotEmpty) return had.$2;
+  final ask = addons.where((a) => a.serves('stream', type) && a.knows('stream', id)).toList();
+  final got = List<List<Source>?>.filled(ask.length, null);
+  final done = Completer<void>();
+  var left = ask.length;
+  Timer? grace;
+  if (left == 0) return [];
+  for (var k = 0; k < ask.length; k++) {
+    final a = ask[k];
+    () async {
+      final j = await _get(a.at('/stream/$type/${Uri.encodeComponent(id)}.json'));
+      got[k] = ((j?['streams'] ?? []) as List).map((s) => Source(a.name, Map<String, dynamic>.from(s as Map))).where((s) => s.url.isNotEmpty).toList();
+      left--;
+      if (left == 0 && !done.isCompleted) done.complete();
+      if (quick && got[k]!.isNotEmpty && grace == null) {
+        grace = Timer(const Duration(milliseconds: 2500), () {
+          if (!done.isCompleted) done.complete();
+        });
+      }
+    }();
+  }
+  await done.future;
+  grace?.cancel();
+  // in the add-ons' order, as before
+  final out = [for (final l in got) ...?l];
+  if (left == 0) _found[key] = (now, out);
+  return out;
 }

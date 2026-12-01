@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'player_panels.dart';
 import 'prefs.dart';
 import 'sub_look.dart';
 import 'ui.dart';
@@ -36,6 +37,34 @@ Future<String?> pickLang(BuildContext context, String now, String none) => showM
             ListTile(title: Text(none), trailing: now.isEmpty ? const Icon(Icons.check_rounded, color: _gold) : null, onTap: () => Navigator.pop(c, '')),
             for (final l in langChoices) ListTile(title: Text(l), trailing: now == l ? const Icon(Icons.check_rounded, color: _gold) : null, onTap: () => Navigator.pop(c, l)),
           ]),
+        ),
+      ),
+    );
+
+/// The languages to take off the Subtitles panel, ticked in a list.
+Future<void> _hideLangs(BuildContext context) => showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF16181F),
+      builder: (c) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(c).height * 0.75,
+          child: ListenableBuilder(
+            listenable: SubLook.i,
+            builder: (c, _) {
+              final h = SubLook.i.hiddenLangs;
+              return ListView(children: [
+                const Padding(padding: EdgeInsets.all(16), child: Text('Take off these languages', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                for (final l in allLangNames)
+                  CheckboxListTile(
+                    value: h.contains(l),
+                    activeColor: _gold,
+                    title: Text(l),
+                    onChanged: (v) => SubLook.i.put('sub_hidden_langs', v == true ? (Set.of(h)..add(l)) : (Set.of(h)..remove(l))),
+                  ),
+              ]);
+            },
+          ),
         ),
       ),
     );
@@ -78,6 +107,27 @@ class SubtitlesSettingsPage extends StatelessWidget {
                 ),
                 _switch('Use forced subtitles', 'When the sound is in your language, only the forced ones (signs, other languages spoken)', s.forced, (v) => s.put('sub_forced', v)),
                 _switch('Only preferred languages', 'The Subtitles panel shows your language only', s.onlyPreferred, (v) => s.put('sub_only_pref', v)),
+              ]),
+              _head('Which the panel lists'),
+              _card([
+                ListTile(
+                  title: const Text('Languages taken off'),
+                  subtitle: Text(s.hiddenLangs.isEmpty ? 'None: every language shows' : (s.hiddenLangs.toList()..sort()).join(', '), style: const TextStyle(color: Ink2.faint)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _hideLangs(context),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Most per language'),
+                    const Text('Each language lists this many subtitles at most, the film\'s own first', style: TextStyle(color: Ink2.faint, fontSize: 13)),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, runSpacing: 6, children: [
+                      for (final n in const [0, 1, 2, 3, 5, 10])
+                        ChoiceChip(label: Text(n == 0 ? 'All' : '$n'), selected: s.perLang == n, onSelected: (_) => s.put('sub_per_lang', n)),
+                    ]),
+                  ]),
+                ),
               ]),
               _head('Look'),
               _card([
