@@ -87,19 +87,21 @@ class PlayPrefs extends ChangeNotifier {
       out = [for (final s in out) if ((n[resOf(s)] = (n[resOf(s)] ?? 0) + 1) <= perRes) s];
     }
     if (smallFirst) {
-      // ready ones first, then the highest resolution there is, and in it the smallest file (it starts sooner)
-      int rank(Source s) => switch (resOf(s)) { '4k' => 4, '1080p' => 3, '720p' => 2, 'sd' => 1, _ => 0 };
+      // in each add-on's run of one resolution, the smallest file first; the add-ons' own order otherwise
+      // kept (it puts the ready ones first: sorted across them, a slower one came first)
       double size(Source s) => s.gb > 0 ? s.gb : 9999;
-      final k = [for (var i = 0; i < out.length; i++) i];
-      k.sort((x, y) {
-        final a = out[x], b = out[y];
-        if (a.markedReady != b.markedReady) return a.markedReady ? -1 : 1;
-        final r = rank(b).compareTo(rank(a));
-        if (r != 0) return r;
-        final z = size(a).compareTo(size(b));
-        return z != 0 ? z : x.compareTo(y);
-      });
-      out = [for (final i in k) out[i]];
+      final groups = <String, List<int>>{};
+      for (var i = 0; i < out.length; i++) {
+        (groups['${out[i].addon}|${resOf(out[i])}|${out[i].markedReady}'] ??= []).add(i);
+      }
+      final next = List.of(out);
+      for (final g in groups.values) {
+        final sorted = [for (final i in g) out[i]]..sort((a, b) => size(a).compareTo(size(b)));
+        for (var k = 0; k < g.length; k++) {
+          next[g[k]] = sorted[k];
+        }
+      }
+      out = next;
     }
     if (firstRes != 'best') {
       // a stable sort: the add-ons' own order kept inside each group

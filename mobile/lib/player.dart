@@ -186,7 +186,19 @@ class _PlayerPageState extends State<PlayerPage> {
       });
     }
     final s = widget.sources[at];
-    player.open(Media(s.url, httpHeaders: s.headers, start: Duration(milliseconds: startMs)));
+    _langsFirst().whenComplete(() => player.open(Media(s.url, httpHeaders: s.headers, start: Duration(milliseconds: startMs))));
+  }
+
+  /// The three preferred sound languages told to mpv before the file opens, so it starts in the first the
+  /// film has (set afterwards, the film's own first track could win: English chosen, French played).
+  Future<void> _langsFirst() async {
+    final want = [AppPrefs.i.audioLang, AppPrefs.i.audioLang2, AppPrefs.i.audioLang3].where((x) => x.isNotEmpty).toList();
+    if (want.isEmpty || widget.live) return;
+    final p = player.platform;
+    if (p is! NativePlayer) return;
+    try {
+      await p.setProperty('alang', {for (final w in want) ...langCodes(w)}.join(','));
+    } catch (_) {}
   }
 
   /// This source failed: the next one, from where it was.
@@ -295,7 +307,9 @@ class _PlayerPageState extends State<PlayerPage> {
       String base(String s) => s.split(' (').first.toLowerCase();
       AudioTrack? m;
       for (final want in [AppPrefs.i.audioLang, AppPrefs.i.audioLang2, AppPrefs.i.audioLang3].where((x) => x.isNotEmpty)) {
-        m = audios.where((x) => langName(x.language) == want).firstOrNull ?? audios.where((x) => base(langName(x.language)) == base(want)).firstOrNull;
+        m = audios.where((x) => langName(x.language) == want).firstOrNull ??
+            audios.where((x) => base(langName(x.language)) == base(want)).firstOrNull ??
+            audios.where((x) => (x.title ?? '').toLowerCase().contains(base(want))).firstOrNull;
         if (m != null) break;
       }
       if (m != null) {
@@ -578,14 +592,17 @@ class _PlayerPageState extends State<PlayerPage> {
             ),
           if (shown && !locked && panel == _Panel.none) ...[
             Positioned.fill(child: IgnorePointer(child: Container(color: Colors.black26))),
-            // the top right: lock, back
+            // the top: back on the left (owner, 2026-12-01); party, turn and lock on the right
             Positioned(
               top: 0,
+              left: 0,
               right: 0,
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Row(children: [
+                    _round(Icons.arrow_back_rounded, () => Navigator.pop(context), size: 56, icon: 26),
+                    const Spacer(),
                     _bar([
                       if (!widget.live && PlayPrefs.i.shows('party'))
                         IconButton(
@@ -601,8 +618,6 @@ class _PlayerPageState extends State<PlayerPage> {
                           () => turnScreen(context)),
                       _btn(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)),
                     ]),
-                    const SizedBox(width: 10),
-                    _round(Icons.arrow_back_rounded, () => Navigator.pop(context), size: 56, icon: 26),
                   ]),
                 ),
               ),

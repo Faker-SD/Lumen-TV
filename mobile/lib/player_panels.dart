@@ -25,6 +25,12 @@ const _langs = {
   'ta': 'Tamil', 'tam': 'Tamil', 'te': 'Telugu', 'tel': 'Telugu', 'ml': 'Malayalam', 'mal': 'Malayalam', 'ca': 'Catalan', 'cat': 'Catalan', 'eu': 'Basque', 'baq': 'Basque',
 };
 
+/// A language's codes as files name it ("English" → en, eng), its regional kinds too, for mpv's alang.
+List<String> langCodes(String name) {
+  final base = name.split(' (').first;
+  return [for (final e in _langs.entries) if (e.value == name || e.value.split(' (').first == base) e.key, base.toLowerCase()];
+}
+
 /// Every language name there is, A to Z (to take some off the Subtitles panel).
 List<String> get allLangNames => (_langs.values.toSet().toList()..sort());
 

@@ -115,21 +115,31 @@ class Sports extends ChangeNotifier {
 
   /// Each followed team's next game, from its own schedule (Home shows one per team, even a week away).
   final Map<String, Game> nextOf = {};
-  /// The competitions each followed team plays in (league indexes), found once and kept.
-  Map<String, List<int>> _teamLeagues = {};
+  /// The competitions each followed team plays in (ESPN paths, "soccer/esp.1"), found once and kept.
+  Map<String, List<String>> _teamPaths = {};
+  bool _pathsRead = false;
   DateTime? _nextAt;
 
-  Future<String?> _schedule(int k, String team, {bool coming = false}) async {
+  Future<String?> _schedule(String path, String team, {bool coming = false}) async {
     try {
       // fixture=true: the games still to come (without it a soccer team's schedule is its results only)
       final r = await http
-          .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/teams/$team/schedule${coming ? '?fixture=true' : ''}'))
+          .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/$path/teams/$team/schedule${coming ? '?fixture=true' : ''}'))
           .timeout(const Duration(seconds: 12));
       if (r.statusCode != 200 || !r.body.contains('"events"')) return null;
       return r.body;
     } catch (_) {
       return null;
     }
+  }
+
+  List<Game> _read(String path, String body) {
+    final k = leagues.indexWhere((l) => l.path == path);
+    if (k >= 0) return parseBoard(['$k', body]);
+    // a competition Lumen doesn't list: its sport named as the listed ones of the same kind are
+    final kind = path.split('/').first;
+    final like = leagues.where((l) => l.path.startsWith('$kind/')).firstOrNull;
+    return parseBoard([path, body, path.split('/').last.toUpperCase(), like?.sport ?? kind]);
   }
 
   /// The followed teams' next games: their competitions found the first time (each league asked, six at a
@@ -139,36 +149,38 @@ class Sports extends ChangeNotifier {
     if (!force && _nextAt != null && DateTime.now().difference(_nextAt!).inHours < 3) return;
     _nextAt = DateTime.now();
     final p = await SharedPreferences.getInstance();
-    try {
-      _teamLeagues = (jsonDecode(p.getString('team_leagues') ?? '{}') as Map).map((k, v) => MapEntry('$k', (v as List).map((e) => e as int).toList()));
-    } catch (_) {}
+    if (!_pathsRead) {
+      _pathsRead = true;
+      try {
+        final kept = (jsonDecode(p.getString('team_paths') ?? '{}') as Map).map((k, v) => MapEntry('$k', (v as List).map((e) => '$e').toList()));
+        for (final e in kept.entries) {
+          _teamPaths.putIfAbsent(e.key, () => e.value);
+        }
+      } catch (_) {}
+    }
     final now = DateTime.now().millisecondsSinceEpoch;
     for (final id in teams.keys.toList()) {
-      var ks = _teamLeagues[id];
-      final found = <int, String>{};
-      if (ks == null || ks.isEmpty) {
+      var ps = _teamPaths[id];
+      if (ps == null || ps.isEmpty) {
+        final found = <String>{};
         var next = 0;
         Future<void> worker() async {
           while (next < leagues.length) {
-            final k = next++;
-            final b = await _schedule(k, id);
-            if (b != null && parseBoard(['$k', b]).any((g) => g.homeId == id || g.awayId == id)) found[k] = b;
+            final l = leagues[next++];
+            final b = await _schedule(l.path, id);
+            if (b != null && _read(l.path, b).any((g) => g.homeId == id || g.awayId == id)) found.add(l.path);
           }
         }
 
         await Future.wait([for (var w = 0; w < 6; w++) worker()]);
-        ks = found.keys.toList()..sort();
-        _teamLeagues[id] = ks;
-      }
-      // the games to come, from each of its competitions
-      found.clear();
-      for (final k in ks) {
-        final b = await _schedule(k, id, coming: true);
-        if (b != null) found[k] = b;
+        ps = found.toList();
+        _teamPaths[id] = ps;
       }
       Game? best;
-      for (final e in found.entries) {
-        for (final g in parseBoard(['${e.key}', e.value])) {
+      for (final path in ps) {
+        final b = await _schedule(path, id, coming: true);
+        if (b == null) continue;
+        for (final g in _read(path, b)) {
           if (g.homeId != id && g.awayId != id) continue;
           if (g.state == 'post' || g.startMs < now - 4 * 3600000) continue;
           if (best == null || g.startMs < best.startMs) best = g;
@@ -182,15 +194,27 @@ class Sports extends ChangeNotifier {
       }
       notifyListeners();
     }
-    await p.setString('team_leagues', jsonEncode(_teamLeagues));
+    await p.setString('team_paths', jsonEncode(_teamPaths));
+  }
+
+  /// Each followed team's game: today's or tomorrow's, else its next one from its schedule; live first, then soonest.
+  List<Game> get mine {
+    final soon = [...today.where((g) => g.state != 'post'), ...tomorrow].where(follows).toList();
+    final out = <Game>[...soon];
+    for (final id in teams.keys) {
+      if (soon.any((g) => g.homeId == id || g.awayId == id)) continue;
+      final n = nextOf[id];
+      if (n != null && !out.any((g) => g.eventId == n.eventId)) out.add(n);
+    }
+    out.sort((a, b) => a.live != b.live ? (a.live ? -1 : 1) : a.startMs.compareTo(b.startMs));
+    return out;
   }
 
   Future<void> follow(String id, String name, String logo, bool on, {String path = ''}) async {
     if (id.isEmpty) return;
     if (on) {
       teams[id] = [name, logo];
-      final k = leagues.indexWhere((l) => l.path == path);
-      if (k >= 0) _teamLeagues[id] = [k];
+      if (path.isNotEmpty) _teamPaths[id] = {...?_teamPaths[id], path}.toList();
       _nextAt = null;
       Future.delayed(const Duration(seconds: 1), loadNext);
     } else {
@@ -616,8 +640,8 @@ class _SportsPageState extends State<SportsPage> {
                 if (s.today.isEmpty && s.loading) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
                 if (shownDay != 0 && !days.containsKey(shownDay)) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
                 if (hero != null && shownDay == 0) _Heroes(heroes, _open),
-                if (!liveOnly && shownDay == 0 && [...s.today, ...s.tomorrow].any(s.follows))
-                  _Row('Your teams', [...s.today.where((g) => g.state != 'post'), ...s.tomorrow].where(s.follows).toList(), _open),
+                // your teams' next games: all of them under All, only that sport's under a sport
+                if (!liveOnly && shownDay == 0 && s.mine.where(sportOk).isNotEmpty) _Row('Your teams', s.mine.where(sportOk).toList(), _open),
                 ...byLeague(games),
                 if (next.isNotEmpty) ...[
                   const Padding(padding: EdgeInsets.fromLTRB(20, 34, 20, 0), child: Text('Tomorrow', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800))),

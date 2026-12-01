@@ -285,7 +285,8 @@ class ScoreLine extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         child: Row(children: [
-          SizedBox(width: 56, child: Align(alignment: Alignment.centerLeft, child: pill)),
+          // the same width each side, so the time sits in the middle of the screen
+          SizedBox(width: 48, child: Align(alignment: Alignment.centerLeft, child: pill)),
           Expanded(
               child: Text(g.home, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
           const SizedBox(width: 8),
@@ -299,6 +300,7 @@ class ScoreLine extends StatelessWidget {
           TeamBadge(g.awayLogo, size: 30),
           const SizedBox(width: 8),
           Expanded(child: Text(g.away, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
+          const SizedBox(width: 48),
         ]),
       ),
     );
