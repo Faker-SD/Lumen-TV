@@ -5,6 +5,7 @@ import 'account_page.dart';
 import 'addons_page.dart';
 import 'live_edit.dart';
 import 'lists_page.dart';
+import 'prefs.dart';
 import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
@@ -59,7 +60,7 @@ class _WelcomePageState extends State<WelcomePage> {
     return PopScope(
       canPop: false,
       child: ListenableBuilder(
-        listenable: Listenable.merge([Store.i, Account.i]),
+        listenable: Listenable.merge([Store.i, Account.i, AppPrefs.i]),
         builder: (context, _) => Scaffold(
           backgroundColor: Colors.black,
           body: SafeArea(
@@ -131,7 +132,8 @@ class _WelcomePageState extends State<WelcomePage> {
       default:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _head(Icons.movie_creation_rounded, 'Movies and series',
-              'Movies come from add-ons: paste the link of one you use (the same as in Nuvio or Stremio) to bring its rows and its sources here. You can add more later in Settings.'),
+              'Two ways, or both: the movies and series your IPTV service already gives you, or an add-on (the same link as in Nuvio or Stremio) for its rows and sources. You can change it later in Settings.'),
+          if (AppPrefs.i.iptvMovies) _done('Your IPTV\'s movies and series are on'),
           if (Store.i.addons.isNotEmpty) _done('${Store.i.addons.length} add-on${Store.i.addons.length == 1 ? '' : 's'} here'),
         ]);
     }
@@ -179,7 +181,9 @@ class _WelcomePageState extends State<WelcomePage> {
           _big('Next', _next, main: Store.i.lists.isEmpty),
         ];
       default:
+        final xtream = Store.i.lists.any((l) => '${l['kind']}' == 'xtream');
         return [
+          if (xtream && !AppPrefs.i.iptvMovies) _big('Use my IPTV\'s movies', () => AppPrefs.i.set('iptv_movies', true), main: false),
           _big('Add an add-on', () => _push(const AddonsPage()), main: false),
           _big('Start watching', _next),
         ];

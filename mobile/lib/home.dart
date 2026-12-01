@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'addons.dart';
 import 'collections.dart';
 import 'details.dart';
+import 'iptv_vod.dart';
 import 'looks.dart';
 import 'prefs.dart';
 import 'store.dart';
@@ -117,7 +118,7 @@ class _MoviesPageState extends State<MoviesPage> {
 
   /// Every row there can be, in the owner's order, new ones after.
   List<String> get order {
-    final all = ['hero', 'continue', 'mylist', 'genres', for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
+    final all = ['hero', 'continue', 'mylist', 'genres', if (AppPrefs.i.iptvMovies) ...['iptv:movies', 'iptv:series'], for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
     return [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
   }
 
@@ -128,6 +129,8 @@ class _MoviesPageState extends State<MoviesPage> {
         'continue' => 'Continue watching',
         'mylist' => 'My list',
         'genres' => 'Genres',
+        'iptv:movies' => 'Your IPTV · movies',
+        'iptv:series' => 'Your IPTV · series',
         _ when k.startsWith('col:') => 'Collection · ${_colName(k)}',
         _ => byId[k]?.name ?? k,
       };
@@ -287,6 +290,10 @@ class _MoviesPageState extends State<MoviesPage> {
             ]),
           ),
         ]);
+      case 'iptv:movies':
+      case 'iptv:series':
+        Future.microtask(IptvVod.i.load);
+        return IptvRow(k == 'iptv:series' ? 'series' : 'movie', names[k] ?? _plain(k));
       default:
         if (k.startsWith('col:')) {
           final c = firstOr(Collections.i.all, (c) => 'col:${c['id']}' == k);
@@ -303,7 +310,7 @@ class _MoviesPageState extends State<MoviesPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Store.i, Collections.i]),
+      listenable: Listenable.merge([Store.i, Collections.i, AppPrefs.i]),
       builder: (context, _) {
         _rows();
         final going = Store.i.going;
@@ -385,6 +392,17 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
 
 /// Continue watching: its page first, then it plays, so Back lands on the page (as on the TV).
 void resumeTitle(BuildContext context, Progress p) {
+  // the IPTV's own movies and series: their own page (and straight in when Resume at once is on)
+  if (IptvVod.isIptv(p.metaId)) {
+    final t = IptvVod.i.find(p.metaId);
+    if (t == null) {
+      IptvVod.i.load();
+      toast(context, 'Your IPTV\'s movies are still loading. Try again in a moment.');
+      return;
+    }
+    openIptv(context, t);
+    return;
+  }
   final t = Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster});
   // its page first, Resume on it (owner, 2026-11-30); straight into the film when set so in Settings → Home
   if (!AppPrefs.i.resumeAtOnce) {

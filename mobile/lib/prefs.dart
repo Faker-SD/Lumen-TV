@@ -19,6 +19,8 @@ class AppPrefs extends ChangeNotifier {
   bool liveScores = true, clock12 = true, adult = false, showMovies = true, guide = true;
   /// Continue watching: straight back into the film (true), or its page with Resume first (false, the default).
   bool resumeAtOnce = false;
+  /// Movies and series from the IPTV list itself, as rows in Movies (owner, 2026-12-01).
+  bool iptvMovies = false;
   /// The next episode plays by itself when one ends.
   bool autoNext = true;
   /// Home's rows in the owner's order (Settings → Home, dragged).
@@ -34,6 +36,7 @@ class AppPrefs extends ChangeNotifier {
     showMovies = p.getBool('show_movies') ?? true;
     guide = p.getBool('guide') ?? true;
     resumeAtOnce = p.getBool('resume_at_once') ?? false;
+    iptvMovies = p.getBool('iptv_movies') ?? false;
     autoNext = p.getBool('auto_next') ?? true;
     audioLang = p.getString('audio_lang') ?? '';
     subLang = p.getString('sub_lang') ?? '';
@@ -147,6 +150,8 @@ class AppPrefs extends ChangeNotifier {
         guide = v;
       case 'resume_at_once':
         resumeAtOnce = v;
+      case 'iptv_movies':
+        iptvMovies = v;
       case 'auto_next':
         autoNext = v;
     }

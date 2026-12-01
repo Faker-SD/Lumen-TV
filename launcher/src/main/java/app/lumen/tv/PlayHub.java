@@ -217,7 +217,7 @@ final class PlayHub extends android.content.ContextWrapper {
             w.setText(R.string.library_watching);
             col.addView(w, lp(-1, -2, 0, 14, 0, 10));
         }
-        List<Progress.Entry> all = Progress.all(this);
+        List<Progress.Entry> all = Progress.shown(this);
         if (all.isEmpty()) {
             TextView t = Ui.text(this, 13, Ui.regular, SOFT);
             t.setText(R.string.library_empty);
@@ -957,7 +957,7 @@ final class PlayHub extends android.content.ContextWrapper {
         final Context app = getApplicationContext();
         net.execute(() -> {
             List<Stremio.Addon> list = Stremio.installed(app);
-            final List<Progress.Entry> going = Progress.all(app);
+            final List<Progress.Entry> going = Progress.shown(app);
             main.post(() -> {
                 if (isDestroyed()) return;
                 int rows = 0;
@@ -2509,7 +2509,7 @@ final class PlayHub extends android.content.ContextWrapper {
         if (strip == null || !strip.isAttachedToWindow()) return false;
         final Context app = getApplicationContext();
         net.execute(() -> {
-            final List<Progress.Entry> going = Progress.all(app);
+            final List<Progress.Entry> going = Progress.shown(app);
             main.post(() -> {
                 if (isDestroyed() || !strip.isAttachedToWindow()) return;
                 View f = getCurrentFocus();

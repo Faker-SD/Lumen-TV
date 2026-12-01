@@ -173,7 +173,7 @@ class _PlayerPageState extends State<PlayerPage> {
         });
         _prefer();
       });
-      if (info == null && widget.title.type == 'series') {
+      if (info == null && widget.title.type == 'series' && !widget.title.id.startsWith('iptv:')) {
         meta(Store.i.addons, 'series', widget.title.id).then((m) {
           if (mounted) setState(() => info = m);
         });

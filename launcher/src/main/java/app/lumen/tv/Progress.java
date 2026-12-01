@@ -70,6 +70,13 @@ final class Progress {
         return out;
     }
 
+    /** What Continue watching shows here: not the phone's IPTV movies and series ("iptv:…"), which the TV can't open yet. */
+    static List<Entry> shown(Context c) {
+        List<Entry> out = all(c);
+        for (int i = out.size() - 1; i >= 0; i--) if (out.get(i).metaId.startsWith("iptv:")) out.remove(i);
+        return out;
+    }
+
     /** The title's place, if it has one (any of its episodes, the latest). */
     static Entry of(Context c, String metaId) {
         for (Entry e : all(c)) if (e.metaId.equals(metaId)) return e;

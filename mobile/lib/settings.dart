@@ -386,6 +386,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _head('Content & discovery'),
               _Card([
                 _Switch('Movies tab', 'Show or hide it in the bar', p.showMovies, (v) => p.set('show_movies', v)),
+                _Switch('Movies from your IPTV', 'Your list\'s own movies and series as rows in Movies', p.iptvMovies, (v) => p.set('iptv_movies', v)),
                 _Nav(Icons.extension_rounded, 'Add-ons', '${Store.i.every.length} add-ons · ${Store.i.addons.length} on · where the rows and the sources come from', () => _go(const AddonsPage())),
                 _Nav(Icons.collections_bookmark_rounded, 'Collections', 'Paste your Nuvio collections, make your own, copy them out', () => _go(const CollectionsPage())),
                 _Nav(Icons.view_agenda_rounded, 'Movie rows', 'Drag the rows into place, take some off', () {
