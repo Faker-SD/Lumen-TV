@@ -190,21 +190,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         final ids = _ids = [0, 1, 2, if (AppPrefs.i.showMovies) 3, 4, 5, if (wide) 6];
         if (at >= ids.length) at = 0;
         final body = IndexedStack(index: at, children: [for (final i in ids) _page(i)]);
-        if (wide) {
-          return Scaffold(
-            body: Row(children: [
-              NavigationRail(
-                backgroundColor: Colors.black,
-                selectedIndex: at,
-                labelType: NavigationRailLabelType.all,
-                onDestinationSelected: (i) => _go(i),
-                destinations: [for (final i in ids) NavigationRailDestination(icon: Icon(tabs[i][0] as IconData), label: Text(tabs[i][1] as String))],
-              ),
-              Expanded(child: body),
-            ]),
-          );
-        }
-        // the phone: a floating glass bar (Home, Sports, Live TV, Movies, Downloads) and Search round beside it
+        // a floating glass bar (Home, Sports, Live TV, Movies, Downloads; Settings too on the iPad) and Search round
+        // beside it; the iPad has it at the bottom as the phone does (owner, 2026-12-01: not down the left side)
         final bar = [for (final i in ids) if (i != 4) i];
         final searchAt = ids.indexOf(4);
         return Scaffold(
@@ -213,7 +200,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           body: body,
           bottomNavigationBar: SafeArea(
             minimum: const EdgeInsets.only(bottom: 6),
-            child: Padding(
+            child: Center(
+             heightFactor: 1,
+             child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
               child: Row(children: [
                 Expanded(
@@ -237,6 +228,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   ),
                 ),
               ]),
+            ),
+            ),
             ),
           ),
         );

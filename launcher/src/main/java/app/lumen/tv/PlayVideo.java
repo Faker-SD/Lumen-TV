@@ -60,7 +60,9 @@ public class PlayVideo extends Activity {
     static final String HIDE_MS = "ctl_hide_ms", BUFFER_MS = "play_buffer_ms", AUDIO_LANG = "audio_lang", SUB_LANG = "sub_lang", SUB_AUTO = "sub_auto";
 
     private long barMs() {
-        return Prefs.of(this).getInt(HIDE_MS, 4000);
+        int ms = Prefs.of(this).getInt(HIDE_MS, 4000);
+        // a live channel or a game: its name and buttons go after 2 s (owner, 2026-12-01), sooner if so set
+        return queue != null && !queue.isEmpty() && item().live ? Math.min(ms, 2000) : ms;
     }
     /** Vesper's numbers: a still picture this long is a stall; this long without one, and the tries start over. */
     private static final long STALL_MS = 12_000, STABLE_MS = 20_000;
@@ -567,18 +569,24 @@ public class PlayVideo extends Activity {
     static String handOffUrl;
     private boolean took;
 
+    /** The full player's buffer, also a game's and a channel's preview's: full screen carries that very player
+     *  on (one connection), and the preview's smaller one (20 s, 16 MB) made games stall more (owner, 2026-12-01). */
+    static DefaultLoadControl loadControl(Context c) {
+        long heap = Runtime.getRuntime().maxMemory() >> 20;
+        int cap = (int) Math.min(48L << 20, Math.max(16L << 20, (heap << 20) / 6));
+        return new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(15_000, 50_000, Math.max(1_000, Prefs.of(c).getInt(BUFFER_MS, 1_500)), 3_000)
+                .setTargetBufferBytes(cap)
+                .setPrioritizeTimeOverSizeThresholds(false)
+                .build();
+    }
+
     private void makePlayer() {
         DefaultRenderersFactory renderers = renderers(this);
         // a few seconds to start, up to a minute ahead: room for an IPTV server's slow moments
         // never more than about 48 MB held, whatever the minute holds: a 4K film's minute was hundreds
         // of MB, and Android closed Lumen for it (out of memory, 900 MB)
-        long heap = Runtime.getRuntime().maxMemory() >> 20;
-        int cap = (int) Math.min(48L << 20, Math.max(16L << 20, (heap << 20) / 6));
-        DefaultLoadControl load = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(15_000, 50_000, Math.max(1_000, Prefs.of(this).getInt(BUFFER_MS, 1_500)), 3_000)
-                .setTargetBufferBytes(cap)
-                .setPrioritizeTimeOverSizeThresholds(false)
-                .build();
+        DefaultLoadControl load = loadControl(this);
         // the game page's preview of this very channel: taken over, not opened again (a provider that
         // allows one connection turned the second away, while the preview's was still counted)
         ExoPlayer given = handOff;
