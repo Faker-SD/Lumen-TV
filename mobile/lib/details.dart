@@ -126,7 +126,7 @@ class _DetailsPageState extends State<DetailsPage> {
 
   /// Related: the titles of its genres that share the most of them with it, the best rated first.
   Future<List<Preview>> _like(Preview t) async {
-    if (t.genres.isEmpty) return [];
+    if (t.genres.isEmpty) return t.type == 'movie' ? await sequelsOf(t.id) : [];
     final seen = <String, Preview>{};
     for (final a in Store.i.addons) {
       for (final c in a.catalogs) {
@@ -150,7 +150,10 @@ class _DetailsPageState extends State<DetailsPage> {
     }
 
     final out = seen.values.toList()..sort((a, b) => score(b).compareTo(score(a)));
-    return out.take(20).toList();
+    // the same series' other films first (Rocky: II, III…, Creed), then the rest as before
+    final saga = t.type == 'movie' ? await sequelsOf(t.id) : const <Preview>[];
+    final ids = saga.map((x) => x.id).toSet();
+    return [...saga, ...out.where((x) => !ids.contains(x.id)).take(20)];
   }
 
   @override

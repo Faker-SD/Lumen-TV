@@ -45,7 +45,39 @@ class SubPick {
 }
 
 /// A panel's frame: its title, Close, and what's in it; across the screen or on the right.
-Widget panelFrame({required String title, required VoidCallback close, required Widget child, bool right = false, String? sub}) {
+/// A small panel over the film, the rest of the screen still showing (a tap outside closes it): Audio at the
+/// bottom right, Speed along the bottom.
+Widget popFrame({required String title, required VoidCallback close, required Widget child, Alignment at = Alignment.bottomRight, double width = 320, double maxHeight = 0.6}) =>
+    Positioned.fill(
+      child: Stack(children: [
+        Positioned.fill(child: GestureDetector(onTap: close, child: Container(color: Colors.black26))),
+        SafeArea(
+          child: Align(
+            alignment: at,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
+              child: LayoutBuilder(
+                builder: (c, box) => Container(
+                  width: width,
+                  constraints: BoxConstraints(maxHeight: box.maxHeight * maxHeight),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                  decoration: BoxDecoration(color: const Color(0xF2151821), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white12)),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+                      IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.close_rounded, size: 20), onPressed: close),
+                    ]),
+                    Flexible(child: child),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+
+Widget panelFrame({required String title, required VoidCallback close, required Widget child, bool right = false, String? sub, double rightWidth = 0}) {
   final body = Container(
     color: right ? _panel : const Color(0xE0101218),
     padding: const EdgeInsets.fromLTRB(28, 18, 24, 0),
@@ -67,10 +99,11 @@ Widget panelFrame({required String title, required VoidCallback close, required 
     ),
   );
   if (!right) return Positioned.fill(child: body);
+  final side = ClipRRect(borderRadius: const BorderRadius.horizontal(left: Radius.circular(24)), child: body);
   return Positioned.fill(
     child: Row(children: [
       Expanded(flex: 9, child: GestureDetector(onTap: close, child: Container(color: Colors.black45))),
-      Expanded(flex: 11, child: ClipRRect(borderRadius: const BorderRadius.horizontal(left: Radius.circular(24)), child: body)),
+      if (rightWidth > 0) SizedBox(width: rightWidth, child: side) else Expanded(flex: 11, child: side),
     ]),
   );
 }
@@ -242,13 +275,13 @@ class _SubtitlesPanelState extends State<SubtitlesPanel> {
 }
 
 /// The film's sound tracks: each with its language.
-Widget audioPanel(List<AudioTrack> tracks, String currentId, void Function(AudioTrack) choose, VoidCallback close) => panelFrame(
+Widget audioPanel(List<AudioTrack> tracks, String currentId, void Function(AudioTrack) choose, VoidCallback close) => popFrame(
       title: 'Audio',
       close: close,
-      child: ListView(children: [
+      child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(right: 8), children: [
         if (tracks.isEmpty) const Text('This film has one sound track.', style: TextStyle(color: Ink2.faint)),
         for (var k = 0; k < tracks.length; k++)
-          _choice((tracks[k].title ?? '').isNotEmpty ? tracks[k].title! : '${langName(tracks[k].language)} · track ${k + 1}',
+          _small((tracks[k].title ?? '').isNotEmpty ? tracks[k].title! : '${langName(tracks[k].language)} · track ${k + 1}',
               sub: langName(tracks[k].language), on: tracks[k].id == currentId, tap: () => choose(tracks[k])),
       ]),
     );
@@ -278,6 +311,7 @@ class _SourcesPanelState extends State<SourcesPanel> {
       title: 'Sources',
       sub: widget.sub,
       right: true,
+      rightWidth: 380,
       close: widget.close,
       child: Column(children: [
         SizedBox(
@@ -422,11 +456,19 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
 }
 
 /// Speed: a few steps.
-Widget speedPanel(double rate, void Function(double) choose, VoidCallback close) => panelFrame(
+Widget speedPanel(double rate, void Function(double) choose, VoidCallback close) => popFrame(
       title: 'Speed',
       close: close,
-      child: Wrap(spacing: 10, runSpacing: 10, children: [
-        for (final r in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
-          ChoiceChip(label: Text(r == 1.0 ? 'Normal' : '${r}x'), selected: (rate - r).abs() < 0.01, onSelected: (_) => choose(r)),
-      ]),
+      at: Alignment.bottomCenter,
+      width: 460,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (final r in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+            Padding(
+              padding: const EdgeInsets.only(right: 6, bottom: 4),
+              child: ChoiceChip(visualDensity: VisualDensity.compact, label: Text(r == 1.0 ? 'Normal' : '${r}x'), selected: (rate - r).abs() < 0.01, onSelected: (_) => choose(r)),
+            ),
+        ]),
+      ),
     );

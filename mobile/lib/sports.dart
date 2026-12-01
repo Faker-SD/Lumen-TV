@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
@@ -63,6 +64,7 @@ class Sports extends ChangeNotifier {
     at = DateTime.now();
     loading = false;
     notifyListeners();
+    loadNext(force: force);
     if (tomorrow.isEmpty || force) {
       tomorrow = [];
       final n = await _day(1);
@@ -110,10 +112,84 @@ class Sports extends ChangeNotifier {
 
   bool follows(Game g) => teams.containsKey(g.homeId) || teams.containsKey(g.awayId);
 
-  Future<void> follow(String id, String name, String logo, bool on) async {
+  /// Each followed team's next game, from its own schedule (Home shows one per team, even a week away).
+  final Map<String, Game> nextOf = {};
+  /// The competitions each followed team plays in (league indexes), found once and kept.
+  Map<String, List<int>> _teamLeagues = {};
+  DateTime? _nextAt;
+
+  Future<String?> _schedule(int k, String team) async {
+    try {
+      final r = await http
+          .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/teams/$team/schedule'))
+          .timeout(const Duration(seconds: 12));
+      if (r.statusCode != 200 || !r.body.contains('"events"')) return null;
+      return r.body;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The followed teams' next games: their competitions found the first time (each league asked, six at a
+  /// time), then only those, at most every three hours.
+  Future<void> loadNext({bool force = false}) async {
+    if (teams.isEmpty) return;
+    if (!force && _nextAt != null && DateTime.now().difference(_nextAt!).inHours < 3) return;
+    _nextAt = DateTime.now();
+    final p = await SharedPreferences.getInstance();
+    try {
+      _teamLeagues = (jsonDecode(p.getString('team_leagues') ?? '{}') as Map).map((k, v) => MapEntry('$k', (v as List).map((e) => e as int).toList()));
+    } catch (_) {}
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final id in teams.keys.toList()) {
+      var ks = _teamLeagues[id];
+      final found = <int, String>{};
+      if (ks == null || ks.isEmpty) {
+        var next = 0;
+        Future<void> worker() async {
+          while (next < leagues.length) {
+            final k = next++;
+            final b = await _schedule(k, id);
+            if (b != null && parseBoard(['$k', b]).any((g) => g.homeId == id || g.awayId == id)) found[k] = b;
+          }
+        }
+
+        await Future.wait([for (var w = 0; w < 6; w++) worker()]);
+        ks = found.keys.toList()..sort();
+        _teamLeagues[id] = ks;
+      } else {
+        for (final k in ks) {
+          final b = await _schedule(k, id);
+          if (b != null) found[k] = b;
+        }
+      }
+      Game? best;
+      for (final e in found.entries) {
+        for (final g in parseBoard(['${e.key}', e.value])) {
+          if (g.homeId != id && g.awayId != id) continue;
+          if (g.state == 'post' || g.startMs < now - 4 * 3600000) continue;
+          if (best == null || g.startMs < best.startMs) best = g;
+        }
+      }
+      if (best != null) {
+        if (best.state == 'pre') best.homeScore = best.awayScore = '';
+        nextOf[id] = best;
+      } else {
+        nextOf.remove(id);
+      }
+      notifyListeners();
+    }
+    await p.setString('team_leagues', jsonEncode(_teamLeagues));
+  }
+
+  Future<void> follow(String id, String name, String logo, bool on, {String path = ''}) async {
     if (id.isEmpty) return;
     if (on) {
       teams[id] = [name, logo];
+      final k = leagues.indexWhere((l) => l.path == path);
+      if (k >= 0) _teamLeagues[id] = [k];
+      _nextAt = null;
+      Future.delayed(const Duration(seconds: 1), loadNext);
     } else {
       teams.remove(id);
     }
@@ -1262,7 +1338,7 @@ class _GamePageState extends State<GamePage> {
                       label: Text(t[1]),
                       shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
                       backgroundColor: Colors.transparent,
-                      onPressed: () => Sports.i.follow(t[0], t[1], t[2], !Sports.i.teams.containsKey(t[0])),
+                      onPressed: () => Sports.i.follow(t[0], t[1], t[2], !Sports.i.teams.containsKey(t[0]), path: g.path),
                     ),
               ]),
             ),

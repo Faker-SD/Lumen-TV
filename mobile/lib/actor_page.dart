@@ -112,3 +112,30 @@ Future<List<String>> castOf(String imdb) async {
     return [];
   }
 }
+
+/// The other films of the same series ("Rocky" → Rocky II, III… and Creed), oldest first, from Wikidata.
+Future<List<Preview>> sequelsOf(String imdb) async {
+  if (!RegExp(r'^tt\d+$').hasMatch(imdb)) return [];
+  final q = 'SELECT ?imdb (SAMPLE(?l) AS ?name) (MIN(?d) AS ?date) WHERE { ?film wdt:P345 "$imdb"; wdt:P179 ?s. '
+      '?other wdt:P179 ?s; wdt:P345 ?imdb; rdfs:label ?l. FILTER(lang(?l)="en") OPTIONAL{?other wdt:P577 ?d} '
+      'FILTER NOT EXISTS{?other wdt:P31 wd:Q21191270} } GROUP BY ?imdb ORDER BY ?date LIMIT 40';
+  try {
+    final r = await http.get(Uri.https('query.wikidata.org', '/sparql', {'format': 'json', 'query': q}),
+        headers: {'User-Agent': 'LumenMobile/1.0 (personal media app)', 'Accept': 'application/sparql-results+json'}).timeout(const Duration(seconds: 15));
+    if (r.statusCode != 200) return [];
+    final rows = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['results']['bindings'] as List).whereType<Map>();
+    return [
+      for (final b in rows)
+        if ('${(b['imdb'] as Map?)?['value'] ?? ''}' case final id when id.startsWith('tt') && id != imdb)
+          Preview({
+            'id': id,
+            'type': 'movie',
+            'name': '${(b['name'] as Map?)?['value'] ?? ''}',
+            'poster': 'https://images.metahub.space/poster/medium/$id/img',
+            'releaseInfo': '${(b['date'] as Map?)?['value'] ?? ''}'.split('-').first,
+          }),
+    ];
+  } catch (_) {
+    return [];
+  }
+}

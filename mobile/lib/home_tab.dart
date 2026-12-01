@@ -9,6 +9,7 @@ import 'details.dart';
 import 'home.dart';
 import 'prefs.dart';
 import 'sports.dart';
+import 'sports_brain.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -56,7 +57,15 @@ class _HomeTabState extends State<HomeTab> {
         final going = Store.i.going;
         final off = AppPrefs.i.homeOff;
         // your teams' games first (today's and tomorrow's), then what's on now
-        final mine = [...Sports.i.today.where((g) => g.state != 'post'), ...Sports.i.tomorrow].where(Sports.i.follows).toList();
+        final soon = [...Sports.i.today.where((g) => g.state != 'post'), ...Sports.i.tomorrow].where(Sports.i.follows).toList();
+        // each followed team's next game, even days away (from its schedule), one per team, soonest first
+        final mine = <Game>[...soon];
+        for (final id in Sports.i.teams.keys) {
+          if (soon.any((g) => g.homeId == id || g.awayId == id)) continue;
+          final n = Sports.i.nextOf[id];
+          if (n != null && !mine.any((g) => g.eventId == n.eventId)) mine.add(n);
+        }
+        mine.sort((a, b) => a.live != b.live ? (a.live ? -1 : 1) : a.startMs.compareTo(b.startMs));
         final rank = {for (final e in Sports.i.ordered.asMap().entries) e.value.name: e.key};
         final games = [...mine, ...(Sports.i.today.where((g) => g.live && !mine.contains(g)).toList()..sort((a, b) => (rank[a.league] ?? 999) - (rank[b.league] ?? 999)))];
         return Scaffold(

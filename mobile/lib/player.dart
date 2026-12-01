@@ -781,11 +781,21 @@ class _Line extends StatelessWidget {
             thumbColor: Colors.white,
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
             overlayShape: SliderComponentShape.noOverlay,
-            trackShape: const RectangularSliderTrackShape(),
+            trackShape: const _FullTrack(),
           ),
-          child: Slider(value: pos.inMilliseconds.clamp(0, max.toInt()).toDouble(), max: max, onChanged: (v) => seek(Duration(milliseconds: v.round()))),
+          child: Slider(padding: EdgeInsets.zero, value: pos.inMilliseconds.clamp(0, max.toInt()).toDouble(), max: max, onChanged: (v) => seek(Duration(milliseconds: v.round()))),
         ),
       ]),
     );
+  }
+}
+
+/// The line from edge to edge, so the blue starts where the grey does (the usual one leaves room for the dot).
+class _FullTrack extends RectangularSliderTrackShape {
+  const _FullTrack();
+  @override
+  Rect getPreferredRect({required RenderBox parentBox, Offset offset = Offset.zero, required SliderThemeData sliderTheme, bool isEnabled = false, bool isDiscrete = false}) {
+    final h = sliderTheme.trackHeight ?? 4;
+    return Rect.fromLTWH(offset.dx, offset.dy + (parentBox.size.height - h) / 2, parentBox.size.width, h);
   }
 }
