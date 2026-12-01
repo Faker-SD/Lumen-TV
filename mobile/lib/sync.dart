@@ -363,7 +363,7 @@ class Account extends ChangeNotifier {
     notifyListeners();
     try {
       final p = await SharedPreferences.getInstance();
-      final r = await http.get(Uri.parse('$lumenServer/rest/v1/lumen_state?select=key,value,updated_at'), headers: _auth).timeout(const Duration(seconds: 20));
+      final r = await http.get(Uri.parse('$lumenServer/rest/v1/lumen_state?select=key,value,updated_at&key=not.like.snap:*'), headers: _auth).timeout(const Duration(seconds: 20));
       if (r.statusCode >= 300) return said = 'The Lumen server didn\'t answer (${r.statusCode}).';
       final remote = <String, Map>{for (final x in jsonDecode(r.body) as List) '${x['key']}': x as Map};
       // this device on the account, and the others as they were last seen
@@ -376,10 +376,11 @@ class Account extends ChangeNotifier {
         for (final e in remote.entries)
           if (e.key.startsWith('device:') && e.key != 'device:$id' && e.value['value'] is Map) ['${e.value['value']['name']}', '${e.value['value']['kind']}'],
       ];
+      // each device's copy isn't read with the rest (it would be downloaded at every sync): only when chosen
       copies = [
         for (final e in remote.entries)
-          if (e.key.startsWith('snap:') && e.key != 'snap:$id' && e.value['value'] is Map)
-            [e.key.substring(5), '${e.value['value']['name']}', '${e.value['value']['kind']}', '${e.value['value']['at']}'],
+          if (e.key.startsWith('device:') && e.key != 'device:$id' && e.value['value'] is Map)
+            [e.key.substring(7), '${e.value['value']['name']}', '${e.value['value']['kind']}', '${e.value['value']['at']}'],
       ];
       final local = await _parts();
       final up = <Map<String, dynamic>>[

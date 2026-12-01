@@ -255,7 +255,7 @@ final class LumenSync {
     static synchronized String sync(Context c) {
         String t = token(c);
         if (t == null) return signedIn(c) ? "Sign in again on the TV: the session ended." : null;
-        Reply r = call("GET", "/rest/v1/lumen_state?select=key,value,updated_at", t, null, null);
+        Reply r = call("GET", "/rest/v1/lumen_state?select=key,value,updated_at&key=not.like.snap:*", t, null, null);
         if (r.code < 0) return "Couldn't reach the Lumen server.";
         if (r.code >= 300) return "The Lumen server didn't answer (" + r.code + ").";
         try {
@@ -266,8 +266,9 @@ final class LumenSync {
                 String k = rows.getJSONObject(i).getString("key");
                 Object v = rows.getJSONObject(i).opt("value");
                 remote.put(k, v);
-                if (k.startsWith("snap:") && v instanceof JSONObject && !k.equals("snap:" + deviceId(c)))
-                    snaps.add(new String[]{k.substring(5), ((JSONObject) v).optString("name"), ((JSONObject) v).optString("kind"), String.valueOf(((JSONObject) v).optLong("at"))});
+                // each device's copy isn't read with the rest (it would be downloaded at every sync): only when chosen
+                if (k.startsWith("device:") && v instanceof JSONObject && !k.equals("device:" + deviceId(c)))
+                    snaps.add(new String[]{k.substring(7), ((JSONObject) v).optString("name"), ((JSONObject) v).optString("kind"), String.valueOf(((JSONObject) v).optLong("at"))});
                 if (k.startsWith("device:") && v instanceof JSONObject && !k.equals("device:" + deviceId(c)))
                     seen.add(new String[]{((JSONObject) v).optString("name"), ((JSONObject) v).optString("kind"), String.valueOf(((JSONObject) v).optLong("at"))});
             }
