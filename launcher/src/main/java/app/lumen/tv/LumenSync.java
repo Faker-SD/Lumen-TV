@@ -237,6 +237,7 @@ final class LumenSync {
             up.put(row("device:" + deviceId(c), new JSONObject().put("name", me).put("kind", "tv").put("at", System.currentTimeMillis())));
             SharedPreferences s = p(c);
 
+            Sync3.forgetBasesOnce(c);
             Map<String, String> bases = new HashMap<>();
             Sync3.Index index = null;
 
@@ -255,8 +256,9 @@ final class LumenSync {
             String bp = Sync3.base(c, "progress");
             JSONObject baseP = bp == null ? null : new JSONObject(bp);
             List<JSONObject> merged = new ArrayList<>();
+            // the first time too: what the account has comes here (nothing taken away)
             Set<String> metas = new java.util.LinkedHashSet<>(mineP.keySet());
-            if (baseP != null) metas.addAll(theirsP.keySet());
+            metas.addAll(theirsP.keySet());
             for (String k : metas) {
                 JSONObject mi = mineP.get(k), ti = theirsP.get(k);
                 if (baseP != null && baseP.has(k)) {

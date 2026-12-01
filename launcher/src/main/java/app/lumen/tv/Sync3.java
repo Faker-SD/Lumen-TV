@@ -28,7 +28,13 @@ final class Sync3 {
     }
 
     static Set<String> set(Set<String> base, Set<String> mine, Set<String> theirs) {
-        if (base == null) return new LinkedHashSet<>(mine);
+        // the first sync on this device: nothing taken away anywhere, both put together (owner, 2026-12-01: a new
+        // TV's empty first sync emptied the phone)
+        if (base == null) {
+            Set<String> out = new LinkedHashSet<>(mine);
+            out.addAll(theirs);
+            return out;
+        }
         Set<String> out = new LinkedHashSet<>();
         for (String x : mine) if (theirs.contains(x) || !base.contains(x)) out.add(x);
         for (String x : theirs) if (!mine.contains(x) && !base.contains(x)) out.add(x);
@@ -58,6 +64,19 @@ final class Sync3 {
         } catch (org.json.JSONException e) {
             return null;
         }
+    }
+
+    /**
+     * Once after this update: every base forgotten, so the next sync puts this device's and the account's together
+     * and takes nothing away. What the empty first sync took off the account comes back from any device that
+     * still has it.
+     */
+    static void forgetBasesOnce(Context c) {
+        SharedPreferences sp = p(c);
+        if (sp.getBoolean("lumen_bases_v2", false)) return;
+        SharedPreferences.Editor e = sp.edit();
+        for (String k : sp.getAll().keySet()) if (k.startsWith("lumen_b:")) e.remove(k);
+        e.putBoolean("lumen_bases_v2", true).commit();
     }
 
     static void keep(Context c, Map<String, String> bases) {

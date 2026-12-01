@@ -33,8 +33,6 @@ final class Teams {
         java.util.Set<String> mine = entries(c);
         java.util.Set<String> theirs = Sync3.strings(sports.opt("sports_teams"));
         java.util.Set<String> base = Sync3.baseSet(c, "teams");
-        // before the first sync that keeps a base, the TV's copy is the phone's own: the account's wins
-        if (base == null) base = mine;
         java.util.Set<String> out = there ? Sync3.set(base, mine, theirs) : mine;
         JSONObject pm = obj(p.getString(PATHS, "{}")), pt = obj(sports.optString("team_paths", "{}")), paths = new JSONObject();
         for (String e : out) {

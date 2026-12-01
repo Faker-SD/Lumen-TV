@@ -349,6 +349,15 @@ class Account extends ChangeNotifier {
       // What the account held at this device's last sync ("base2:"): from it, what was added and what was
       // taken off here or on the other devices. Without one yet, the account's comes here as it is
       // (the TV started it, owner 2026-11-29).
+      // once after this update: every base forgotten, so this sync puts this device's and the account's together
+      // and what the empty first sync took off comes back from here
+      if (!(p.getBool('bases_v2') ?? false)) {
+        for (final k in p.getKeys().toList()) {
+          if (k.startsWith('base2:')) await p.remove(k);
+        }
+        await _vault.delete(key: 'base2_lists');
+        await p.setBool('bases_v2', true);
+      }
       final bases = <String, String>{};
       String? listsBase;
       for (final e in local.entries) {
@@ -361,7 +370,22 @@ class Account extends ChangeNotifier {
         if (theirs == null) {
           result = mine;
         } else if (base == null) {
-          result = theirs is Map && mine is Map ? {...mine, ...theirs} : theirs;
+          // the first sync here: both put together, nothing taken away (owner, 2026-12-01: a new TV's empty first
+          // sync emptied the phone); a setting set on both, the account's
+          if (theirs is Map && mine is Map) {
+            result = {
+              ...mine,
+              ...theirs,
+              for (final e in mine.entries)
+                if (e.value is List && theirs[e.key] is List) '${e.key}': _set3(null, e.value as List, theirs[e.key] as List),
+            };
+          } else if (k == 'progress' && mine is List && theirs is List) {
+            result = _progress3(null, mine, theirs);
+          } else if (mine is List && theirs is List) {
+            result = _set3(null, mine, theirs);
+          } else {
+            result = theirs;
+          }
         } else if (k == 'progress' && mine is List && theirs is List) {
           result = _progress3(base is List ? base : null, mine, theirs);
         } else if (mine is Map && theirs is Map) {
