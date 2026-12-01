@@ -114,6 +114,8 @@ class _DetailsPageState extends State<DetailsPage> {
     }
   }
   bool more = false;
+  /// More of the cast, from Wikidata, when the add-on gave a few.
+  List<String>? moreCast;
   Future<List<Preview>>? like;
 
   /// TMDB, Rotten Tomatoes, Metacritic and more, the age rating and the country, with the owner's own MDBList key (Settings).
@@ -177,10 +179,21 @@ class _DetailsPageState extends State<DetailsPage> {
         cast.add(['$n', '', '']);
       }
     }
+    // the add-on named only a few: the rest from Wikidata, once
+    if (cast.length < 8 && moreCast == null && t.id.startsWith('tt')) {
+      moreCast = [];
+      castOf(t.id).then((l) {
+        if (mounted && l.isNotEmpty) setState(() => moreCast = l);
+      });
+    }
+    final named = cast.map((c) => c[0].toLowerCase()).toSet();
+    for (final n in moreCast ?? const <String>[]) {
+      if (named.add(n.toLowerCase())) cast.add([n, '', '']);
+    }
     for (final c in cast) {
       if (c[2].isEmpty && (faces[c[0]] ?? '').isNotEmpty) c[2] = faces[c[0]]!;
     }
-    if (m != null && cast.isNotEmpty && faces.isEmpty) Future.microtask(() => _faces(cast));
+    if (m != null && cast.isNotEmpty && faces.length < cast.length.clamp(0, 14)) Future.microtask(() => _faces(cast));
     String runtime() {
       final m = RegExp(r'(\d+)').firstMatch(t.runtime);
       if (m == null) return t.runtime;

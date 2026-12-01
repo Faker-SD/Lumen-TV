@@ -99,10 +99,28 @@ class _CountryRow extends StatelessWidget {
           ListTile(leading: const Icon(Icons.arrow_upward_rounded), title: const Text('Move up'), onTap: () => Navigator.pop(s, 'up')),
           ListTile(leading: const Icon(Icons.arrow_downward_rounded), title: const Text('Move down'), onTap: () => Navigator.pop(s, 'down')),
           ListTile(leading: const Icon(Icons.vertical_align_bottom_rounded), title: const Text('Move to the bottom'), onTap: () => Navigator.pop(s, 'bottom')),
+          ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Rename'), onTap: () => Navigator.pop(s, 'rename')),
         ]),
       ),
     );
     if (to == null) return;
+    if (to == 'rename') {
+      if (!context.mounted) return;
+      final box = TextEditingController(text: countryName(c.code));
+      final v = await showDialog<String>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: Text('Name for ${c.code}'),
+          content: TextField(controller: box, autofocus: true),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, ''), child: const Text('Its own name')),
+            TextButton(onPressed: () => Navigator.pop(d, box.text), child: const Text('Save')),
+          ],
+        ),
+      );
+      if (v != null) await cp.renameCountry(c.code, v);
+      return;
+    }
     final l = List.of(codes)..remove(c.code);
     final i = switch (to) { 'top' => 0, 'up' => (at - 1).clamp(0, l.length), 'down' => (at + 1).clamp(0, l.length), _ => l.length };
     l.insert(i, c.code);

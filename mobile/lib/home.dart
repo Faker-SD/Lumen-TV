@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -28,6 +29,9 @@ class _Row {
   Object? error;
   /// Asked again by hand: an empty answer is said, not hidden.
   bool asked = false;
+  /// The owner's name for it.
+  String? rename;
+  String get title => rename ?? name;
   _Row(this.name, this.items, this.ask) {
     _keep();
   }
@@ -60,6 +64,8 @@ class _MoviesPageState extends State<MoviesPage> {
   /// The page's rows in the owner's order ("hero", "continue", "mylist", "genres", "cat:…"), and those taken off.
   List<String> layout = [];
   Set<String> off = {};
+  /// Rows given another name by the owner (Customize → the pencil).
+  Map<String, String> names = {};
 
   @override
   void dispose() {
@@ -76,6 +82,10 @@ class _MoviesPageState extends State<MoviesPage> {
       setState(() {
         layout = p.getStringList('movies_layout') ?? [];
         off = (p.getStringList('movies_off') ?? []).toSet();
+        try {
+          names = Map<String, String>.from(jsonDecode(p.getString('movies_row_names') ?? '{}') as Map);
+        } catch (_) {}
+        _named();
       });
     });
   }
@@ -95,6 +105,13 @@ class _MoviesPageState extends State<MoviesPage> {
         byId['cat:${a.url}|${c.type}|${c.id}'] = r;
       }
     }
+    _named();
+  }
+
+  void _named() {
+    for (final e in byId.entries) {
+      e.value.rename = names[e.key];
+    }
   }
 
   /// Every row there can be, in the owner's order, new ones after.
@@ -103,13 +120,37 @@ class _MoviesPageState extends State<MoviesPage> {
     return [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
   }
 
-  String _label(String k) => switch (k) {
+  String _label(String k) => names[k] ?? _plain(k);
+
+  String _plain(String k) => switch (k) {
         'hero' => 'Featured',
         'continue' => 'Continue watching',
         'mylist' => 'My list',
         'genres' => 'Genres',
         _ => byId[k]?.name ?? k,
       };
+
+  /// A row's own name, typed; empty gives its first name back.
+  Future<void> _rename(String k, void Function(void Function()) set) async {
+    final box = TextEditingController(text: _label(k));
+    final v = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Row name'),
+        content: TextField(controller: box, autofocus: true, decoration: InputDecoration(hintText: _plain(k))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Its own name')),
+          TextButton(onPressed: () => Navigator.pop(c, box.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (v == null) return;
+    set(() => v.isEmpty || v == _plain(k) ? names.remove(k) : names[k] = v);
+    _named();
+    final p = await SharedPreferences.getInstance();
+    await p.setString('movies_row_names', jsonEncode(names));
+    if (mounted) setState(() {});
+  }
 
   Future<void> _save() async {
     final p = await SharedPreferences.getInstance();
@@ -141,7 +182,7 @@ class _MoviesPageState extends State<MoviesPage> {
                 footer: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(children: [
-                    const Text('Hold ☰ and drag to move a row. The bin takes it off the page; + puts it back.', style: TextStyle(color: Ink2.soft)),
+                    const Text('Hold ☰ and drag to move a row. The pencil renames it, the bin takes it off the page; + puts it back.', style: TextStyle(color: Ink2.soft)),
                     TextButton(
                         onPressed: () => set(() {
                               o = ['hero', 'continue', 'mylist', 'genres', ...byId.keys];
@@ -156,10 +197,13 @@ class _MoviesPageState extends State<MoviesPage> {
                       key: ValueKey(o[k]),
                       leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded)),
                       title: Text(_label(o[k]), style: TextStyle(color: gone.contains(o[k]) ? Colors.white38 : Colors.white, fontSize: 17)),
-                      trailing: IconButton(
-                        icon: Icon(gone.contains(o[k]) ? Icons.add_circle_outline_rounded : Icons.delete_outline_rounded),
-                        onPressed: () => set(() => gone.contains(o[k]) ? gone.remove(o[k]) : gone.add(o[k])),
-                      ),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Rename', onPressed: () => _rename(o[k], set)),
+                        IconButton(
+                          icon: Icon(gone.contains(o[k]) ? Icons.add_circle_outline_rounded : Icons.delete_outline_rounded),
+                          onPressed: () => set(() => gone.contains(o[k]) ? gone.remove(o[k]) : gone.add(o[k])),
+                        ),
+                      ]),
                     ),
                 ],
               ),
@@ -180,11 +224,11 @@ class _MoviesPageState extends State<MoviesPage> {
       case 'hero':
         return rows.isEmpty ? const SizedBox.shrink() : _Hero(rows.first.items);
       case 'genres':
-        return const _Genres();
+        return _Genres(names['genres'] ?? 'Genres');
       case 'mylist':
         if (Store.i.library.isEmpty) return const SizedBox.shrink();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _heading('My list'),
+          _heading(names['mylist'] ?? 'My list'),
           SizedBox(
             height: 230,
             child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
@@ -196,7 +240,7 @@ class _MoviesPageState extends State<MoviesPage> {
       case 'continue':
         if (going.isEmpty) return const SizedBox.shrink();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _heading('Continue watching'),
+          _heading(names['continue'] ?? 'Continue watching'),
           SizedBox(
             height: 230,
             child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
@@ -238,7 +282,7 @@ class _MoviesPageState extends State<MoviesPage> {
           body: Stack(children: [
             RefreshIndicator(
               onRefresh: () async => setState(() => forAddons = ''),
-              child: ListView(padding: EdgeInsets.zero, children: [
+              child: ListView(controller: tabScrolls[3], padding: EdgeInsets.zero, children: [
                 if (off.contains('hero') || !order.contains('hero') || order.first != 'hero') SizedBox(height: MediaQuery.of(context).padding.top + 56),
                 for (final k in order)
                   if (!off.contains(k)) _part(k, going),
@@ -247,8 +291,8 @@ class _MoviesPageState extends State<MoviesPage> {
             ),
             Positioned(
               top: MediaQuery.of(context).padding.top + 8,
-              left: 14,
-              child: RoundIcon(Icons.tune_rounded, _customize, tip: 'Customize'),
+              right: 14,
+              child: RoundIcon(Icons.tune_rounded, _customize, tip: 'Customize', dark: true),
             ),
           ]),
         );
@@ -287,54 +331,148 @@ void resumeTitle(BuildContext context, Progress p) {
 
 Widget _heading(String s) => Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(s, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)));
 
-class _Hero extends StatelessWidget {
+/// The spotlight: the first row's titles, one after another (swiped, or by itself every 7 seconds, as on Home).
+class _Hero extends StatefulWidget {
   final Future<List<Preview>> items;
   const _Hero(this.items);
   @override
+  State<_Hero> createState() => _HeroState();
+}
+
+class _HeroState extends State<_Hero> {
+  final page = PageController();
+  int at = 0;
+  Timer? turn;
+  List<Preview> list = [];
+
+  @override
+  void initState() {
+    super.initState();
+    widget.items.then((l) {
+      if (mounted) setState(() => list = l.where((t) => t.backdrop.isNotEmpty).take(8).toList());
+    }, onError: (_) {});
+    turn = Timer.periodic(const Duration(seconds: 7), (_) {
+      if (list.length > 1 && page.hasClients) page.animateToPage((at + 1) % list.length, duration: const Duration(milliseconds: 600), curve: Curves.easeInOut);
+    });
+  }
+
+  @override
+  void dispose() {
+    turn?.cancel();
+    page.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.of(context).size.width > 700;
-    return FutureBuilder<List<Preview>>(
-      future: items,
-      builder: (context, s) {
-        final list = s.data ?? [];
-        if (list.isEmpty) return SizedBox(height: wide ? 380 : 300);
-        final t = list.first;
-        return GestureDetector(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))),
-          child: Stack(children: [
-            AspectRatio(aspectRatio: wide ? 16 / 7 : 4 / 3.4, child: Image.network(t.backdrop, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))),
-            Positioned.fill(
-              child: Container(
-                  decoration: BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0x000B0B0D)], stops: const [0, 0.7]))),
-            ),
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 12,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (t.logo.isNotEmpty)
-                  Image.network(t.logo, height: wide ? 100 : 64, errorBuilder: (_, __, ___) => Text(t.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)))
-                else
-                  Text(t.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
-                Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  Text([t.type == 'series' ? 'Series' : 'Movie', ...t.genres.take(1), t.year].where((x) => x.isNotEmpty).join(' · '), style: const TextStyle(color: Ink2.soft)),
-                  Rating(t.rating),
-                ]),
-                const SizedBox(height: 6),
-                Text(t.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF))),
-                const SizedBox(height: 12),
-                Row(children: [
+    final size = MediaQuery.of(context).size;
+    final wide = size.width > 700;
+    final h = size.width / (wide ? 16 / 7 : 4 / 3.4);
+    if (list.isEmpty) return SizedBox(height: h);
+    return SizedBox(
+      height: h,
+      child: Stack(children: [
+        PageView.builder(
+          controller: page,
+          itemCount: list.length,
+          onPageChanged: (i) => setState(() => at = i),
+          itemBuilder: (c, i) => _slide(list[i], wide),
+        ),
+        Positioned(
+          right: 20,
+          bottom: 22,
+          child: Row(children: [
+            for (var i = 0; i < list.length; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                width: i == at ? 16 : 6,
+                height: 6,
+                decoration: BoxDecoration(color: i == at ? Colors.white : Colors.white38, borderRadius: BorderRadius.circular(3)),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _slide(Preview t, bool wide) => GestureDetector(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))),
+        child: Stack(fit: StackFit.expand, children: [
+          Image.network(t.backdrop, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+          DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0x000B0B0D)], stops: const [0, 0.7]))),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 12,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (t.logo.isNotEmpty)
+                Image.network(t.logo, height: wide ? 100 : 64, errorBuilder: (_, __, ___) => Text(t.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)))
+              else
+                Text(t.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text([t.type == 'series' ? 'Series' : 'Movie', ...t.genres.take(1), t.year].where((x) => x.isNotEmpty).join(' · '), style: const TextStyle(color: Ink2.soft)),
+                Rating(t.rating),
+              ]),
+              const SizedBox(height: 6),
+              Text(t.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF))),
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
                   PillButton(Icons.play_arrow_rounded, 'Play', () => watch(context, t, t.id), primary: true),
                   const SizedBox(width: 10),
                   PillButton(Icons.info_outline_rounded, 'More info', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                  const SizedBox(width: 10),
+                  PillButton(Icons.video_library_rounded, 'Library', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryPage()))),
                 ]),
-              ]),
-            ),
-          ]),
-        );
-      },
+              ),
+              const SizedBox(height: 14),
+            ]),
+          ),
+        ]),
+      );
+}
+
+/// Library: the films and series saved (My list), as Nuvio has it: films, then series; newest saved first.
+class LibraryPage extends StatelessWidget {
+  const LibraryPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Ink2.bg,
+      appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Library', style: TextStyle(fontWeight: FontWeight.w800))),
+      body: ListenableBuilder(
+        listenable: Store.i,
+        builder: (context, _) {
+          final all = Store.i.library.map(Preview.new).toList();
+          final films = all.where((t) => t.type != 'series').toList(), shows = all.where((t) => t.type == 'series').toList();
+          if (all.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(30),
+                child: Text('Nothing saved yet. On a film\'s page, + My list puts it here.', textAlign: TextAlign.center, style: TextStyle(color: Ink2.soft)),
+              ),
+            );
+          }
+          Widget part(String name, List<Preview> l) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _heading(name),
+                SizedBox(
+                  height: 230,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+                    for (final t in l) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                  ]),
+                ),
+              ]);
+          return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+            if (films.isNotEmpty) part('Movies', films),
+            if (shows.isNotEmpty) part('Series', shows),
+          ]);
+        },
+      ),
     );
   }
 }
@@ -369,7 +507,7 @@ class _CatalogRowState extends State<_CatalogRow> {
 
   Widget _trouble(String why) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-        title: Text(widget.r.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(widget.r.title, style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text(why, style: const TextStyle(color: Ink2.faint)),
         trailing: const Icon(Icons.refresh_rounded),
         onTap: () => setState(widget.r.again),
@@ -381,7 +519,7 @@ class _CatalogRowState extends State<_CatalogRow> {
       return r.asked ? _trouble('Its add-on answered, but the row is empty right now. Tap to ask again.') : const SizedBox.shrink();
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _heading(r.name),
+      _heading(r.title),
       SizedBox(
         height: 230,
         child: list.isEmpty
@@ -453,6 +591,21 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   Future<List<Preview>>? found;
+  /// Before anything is typed: the first add-on's popular movies or series to browse (as Nuvio's Discover).
+  String kind = 'movie';
+  final Map<String, Future<List<Preview>>> _discover = {};
+  Future<List<Preview>> _browse(String k) => _discover[k] ??= () async {
+        for (final a in Store.i.addons) {
+          for (final c in a.catalogs) {
+            if (c.type != k) continue;
+            try {
+              final l = await catalogOrFail(a, c);
+              if (l.isNotEmpty) return l;
+            } catch (_) {}
+          }
+        }
+        return <Preview>[];
+      }();
   Timer? wait;
   final box = TextEditingController();
 
@@ -501,18 +654,51 @@ class _SearchPageState extends State<SearchPage> {
           Expanded(
             child: found == null
                 // the recent searches, when kept (Settings → The app → Appearance)
-                ? ListView(children: [
-                    if (Looks.i.recent && Looks.i.searches.isNotEmpty) const Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 6), child: Text('Recent', style: TextStyle(color: Ink2.soft, fontWeight: FontWeight.w800))),
+                ? CustomScrollView(slivers: [
+                    if (Looks.i.recent && Looks.i.searches.isNotEmpty)
+                      const SliverToBoxAdapter(
+                          child: Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 6), child: Text('Recent', style: TextStyle(color: Ink2.soft, fontWeight: FontWeight.w800)))),
                     if (Looks.i.recent)
-                      for (final q in Looks.i.searches)
-                        ListTile(
-                          leading: const Icon(Icons.history_rounded, color: Ink2.faint),
-                          title: Text(q),
-                          onTap: () {
-                            box.text = q;
-                            setState(() => found = search(Store.i.addons, q));
-                          },
-                        ),
+                      SliverList.list(children: [
+                        for (final q in Looks.i.searches.take(5))
+                          ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.history_rounded, color: Ink2.faint),
+                            title: Text(q),
+                            onTap: () {
+                              box.text = q;
+                              setState(() => found = search(Store.i.addons, q));
+                            },
+                          ),
+                      ]),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                        child: Row(children: [
+                          for (final k in const [('movie', 'Movies'), ('series', 'Series')])
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(label: Text(k.$2), selected: kind == k.$1, onSelected: (_) => setState(() => kind = k.$1)),
+                            ),
+                        ]),
+                      ),
+                    ),
+                    FutureBuilder<List<Preview>>(
+                      future: _browse(kind),
+                      builder: (context, s) {
+                        if (!s.hasData) return const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator())));
+                        return SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 120),
+                          sliver: SliverGrid.count(
+                            crossAxisCount: (MediaQuery.of(context).size.width / 130).floor().clamp(2, 10),
+                            childAspectRatio: 120 / 230,
+                            children: [
+                              for (final t in s.data!) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ])
                 : FutureBuilder<List<Preview>>(
                     future: found,
@@ -547,7 +733,8 @@ class _SearchPageState extends State<SearchPage> {
 
 /// The genres to browse by, as chips under the large title.
 class _Genres extends StatelessWidget {
-  const _Genres();
+  final String title;
+  const _Genres([this.title = 'Genres']);
   @override
   Widget build(BuildContext context) {
     final names = <String>[];
@@ -560,7 +747,7 @@ class _Genres extends StatelessWidget {
     }
     if (names.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _heading('Genres'),
+      _heading(title),
       SizedBox(
         height: 44,
         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [

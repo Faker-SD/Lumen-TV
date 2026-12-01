@@ -64,7 +64,7 @@ class _HomeTabState extends State<HomeTab> {
               setState(() => forAddons = '');
               await Sports.i.load(force: true);
             },
-            child: ListView(padding: EdgeInsets.zero, children: [
+            child: ListView(controller: tabScrolls[0], padding: EdgeInsets.zero, children: [
               Stack(children: [
                 if (off.contains('featured')) SizedBox(height: MediaQuery.of(context).padding.top + 64) else _Carousel(movies, series),
                 Positioned(

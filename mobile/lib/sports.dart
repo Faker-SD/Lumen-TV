@@ -480,7 +480,7 @@ class _SportsPageState extends State<SportsPage> {
             bottom: false,
             child: RefreshIndicator(
               onRefresh: () => s.load(force: true),
-              child: ListView(padding: const EdgeInsets.only(bottom: 30), children: [
+              child: ListView(controller: tabScrolls[1], padding: const EdgeInsets.only(bottom: 30), children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
                   child: Row(children: [

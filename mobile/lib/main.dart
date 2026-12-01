@@ -90,6 +90,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   /// Another tab: Live TV's preview stops when it's left (it would play on unseen).
   void _go(int a) {
+    // the tab it's on, tapped again: back to the top of its page
+    if (a == at && a < _ids.length) {
+      final c = tabScrolls[_ids[a]];
+      if (c != null && c.hasClients) c.animateTo(0, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+      return;
+    }
     setState(() => at = a);
     if (a >= _ids.length || _ids[a] != 2) Live.leftTab();
   }

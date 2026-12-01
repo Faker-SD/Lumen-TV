@@ -31,6 +31,9 @@ class ChannelPrefs extends ChangeNotifier {
     hidden = (p.getStringList('live_hidden') ?? []).toSet();
     hiddenGroups = (p.getStringList('live_hidden_groups') ?? []).toSet();
     countryOrder = p.getStringList('live_country_order') ?? [];
+    try {
+      countryRenames = Map<String, String>.from(jsonDecode(p.getString('live_country_names') ?? '{}') as Map);
+    } catch (_) {}
     orders.clear();
     for (final k in p.getKeys()) {
       if (k.startsWith('live_order:')) orders[k.substring(11)] = p.getStringList(k) ?? [];
@@ -78,6 +81,18 @@ class ChannelPrefs extends ChangeNotifier {
   }
 
   /// The whole order, as it now stands on screen.
+  /// A country's own name for it ("NA" → "North America"); empty gives the first name back.
+  Future<void> renameCountry(String code, String name) async {
+    final p = await SharedPreferences.getInstance();
+    if (name.trim().isEmpty) {
+      countryRenames.remove(code);
+    } else {
+      countryRenames[code] = name.trim();
+    }
+    await p.setString('live_country_names', jsonEncode(countryRenames));
+    notifyListeners();
+  }
+
   Future<void> setCountryOrder(List<String> codes) {
     countryOrder = List.of(codes);
     return _save();

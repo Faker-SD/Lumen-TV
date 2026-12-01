@@ -575,9 +575,22 @@ const countryNames = {
   'LAT': 'Latino', 'LATAM': 'Latino', 'LATI': 'Latino', 'IE': 'Ireland', 'SE': 'Sweden', 'NO': 'Norway', 'DK': 'Denmark', 'FI': 'Finland',
   'RO': 'Romania', 'AL': 'Albania', 'IN': 'India', 'PK': 'Pakistan', 'AU': 'Australia', 'NZ': 'New Zealand', 'RU': 'Russia', 'UA': 'Ukraine',
   'VE': 'Venezuela', 'EC': 'Ecuador', 'DO': 'Dominican Republic', 'PR': 'Puerto Rico', 'CR': 'Costa Rica', 'HN': 'Honduras', 'GT': 'Guatemala',
+  'CRB': 'Caribbean', 'CARIB': 'Caribbean', 'ID': 'Indonesia', 'CG': 'Congo', 'CD': 'Congo (DR)', 'HU': 'Hungary', 'HR': 'Croatia', 'KU': 'Kurdistan', 'KUR': 'Kurdistan',
+  'NA': 'North America', 'KO': 'Korea', 'KR': 'South Korea', 'PH': 'Philippines', 'MK': 'North Macedonia', 'EU': 'Europe', 'EX': 'Ex-Yugoslavia', 'EXYU': 'Ex-Yugoslavia',
+  'RS': 'Serbia', 'BA': 'Bosnia', 'SI': 'Slovenia', 'SK': 'Slovakia', 'CZ': 'Czechia', 'BG': 'Bulgaria', 'LT': 'Lithuania', 'LV': 'Latvia', 'EE': 'Estonia',
+  'IL': 'Israel', 'IR': 'Iran', 'IQ': 'Iraq', 'SA': 'Saudi Arabia', 'AE': 'Emirates', 'EG': 'Egypt', 'MA': 'Morocco', 'DZ': 'Algeria', 'TN': 'Tunisia',
+  'NG': 'Nigeria', 'GH': 'Ghana', 'KE': 'Kenya', 'ZA': 'South Africa', 'AF': 'Africa', 'AFR': 'Africa', 'CN': 'China', 'JP': 'Japan', 'TH': 'Thailand',
+  'VN': 'Vietnam', 'MY': 'Malaysia', 'SG': 'Singapore', 'BD': 'Bangladesh', 'LK': 'Sri Lanka', 'NP': 'Nepal', 'AM': 'Armenia', 'GE': 'Georgia', 'AZ': 'Azerbaijan',
+  'KZ': 'Kazakhstan', 'CY': 'Cyprus', 'MT': 'Malta', 'IS': 'Iceland', 'LU': 'Luxembourg', 'ME': 'Montenegro', 'MD': 'Moldova', 'BY': 'Belarus',
+  'SV': 'El Salvador', 'NI': 'Nicaragua', 'PA': 'Panama', 'BO': 'Bolivia', 'PY': 'Paraguay', 'UY': 'Uruguay', 'CU': 'Cuba', 'JM': 'Jamaica', 'HT': 'Haiti',
+  'TT': 'Trinidad and Tobago', 'SO': 'Somalia', 'ET': 'Ethiopia', 'SN': 'Senegal', 'CM': 'Cameroon', 'CI': 'Ivory Coast', 'TW': 'Taiwan', 'HK': 'Hong Kong',
+  'ASIA': 'Asia', 'INT': 'International', 'WW': 'Worldwide',
 };
 
-String countryName(String code) => code.isEmpty ? 'Other' : countryNames[code] ?? code;
+/// Countries given another name by the owner (Edit channels → hold a country → Rename); synced.
+Map<String, String> countryRenames = {};
+
+String countryName(String code) => code.isEmpty ? 'Other' : countryRenames[code] ?? countryNames[code] ?? code;
 
 class _LivePageState extends State<LivePage> {
   String q = '', country = '', topic = 'All topics';

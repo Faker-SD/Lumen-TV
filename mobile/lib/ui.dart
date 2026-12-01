@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 /// The app's navigator, for what opens a page from outside one (a notice tapped, a watch party joined).
 final lumenNav = GlobalKey<NavigatorState>();
 
+/// Each tab's page list, so its tab tapped again goes back to the top (0 Home, 1 Sports, 3 Movies).
+final tabScrolls = <int, ScrollController>{for (final k in const [0, 1, 3]) k: ScrollController()};
+
 /// The app's colours, as the TV's.
 class Ink2 {
   /// Pure black when set (Settings → The app → Appearance).

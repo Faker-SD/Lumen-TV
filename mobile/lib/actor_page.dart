@@ -96,3 +96,19 @@ class _ActorPageState extends State<ActorPage> {
     );
   }
 }
+
+/// The cast of a film or series by its IMDb id, from Wikidata, when the add-on named only a few.
+Future<List<String>> castOf(String imdb) async {
+  if (!RegExp(r'^tt\d+$').hasMatch(imdb)) return [];
+  final q = 'SELECT ?name (MIN(?o) AS ?ord) WHERE { ?film wdt:P345 "$imdb". ?film p:P161 ?st. ?st ps:P161 ?p. '
+      'OPTIONAL{?st pq:P1545 ?o} ?p rdfs:label ?name. FILTER(lang(?name)="en") } GROUP BY ?name ORDER BY ?ord LIMIT 40';
+  try {
+    final r = await http.get(Uri.https('query.wikidata.org', '/sparql', {'format': 'json', 'query': q}),
+        headers: {'User-Agent': 'LumenMobile/1.0 (personal media app)', 'Accept': 'application/sparql-results+json'}).timeout(const Duration(seconds: 15));
+    if (r.statusCode != 200) return [];
+    final rows = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['results']['bindings'] as List).whereType<Map>();
+    return [for (final b in rows) '${(b['name'] as Map?)?['value'] ?? ''}'].where((n) => n.isNotEmpty).toList();
+  } catch (_) {
+    return [];
+  }
+}
