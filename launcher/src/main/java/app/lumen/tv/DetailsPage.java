@@ -189,9 +189,25 @@ final class DetailsPage {
         }
         // the sources to choose from by hand, and the same title in Stremio or Nuvio
         // round buttons after Play, as Vesper's: the sources, the trailer, done with it
-        if (!series) round(R.drawable.mi_cloud_queue, hub.getString(R.string.play_sources), () -> hub.sources(p.type, p.id, title, poster));
-        final String yt = m != null ? firstTrailer(m.raw) : null;
-        if (yt != null) round(R.drawable.mi_play_circle, hub.getString(R.string.play_trailers), () -> hub.openUri("https://www.youtube.com/watch?v=" + yt));
+        // Watch and Save only (owner, 2026-12-01): the trailers are below, and Watch finds the source itself
+        final ImageView[] saveB = new ImageView[1];
+        saveB[0] = round(Shelves.saved(hub, p.id) ? R.drawable.ic_star : R.drawable.ic_add,
+                hub.getString(R.string.lib_save), () -> {
+                    boolean on = !Shelves.saved(hub, p.id);
+                    try {
+                        JSONObject item = new JSONObject().put("id", p.id).put("type", p.type).put("name", title).put("poster", poster);
+                        if (m != null) {
+                            if (!m.raw.optString("background").isEmpty()) item.put("background", m.raw.optString("background"));
+                            if (!m.raw.optString("releaseInfo").isEmpty()) item.put("releaseInfo", m.raw.optString("releaseInfo"));
+                            if (!m.raw.optString("imdbRating").isEmpty()) item.put("imdbRating", m.raw.optString("imdbRating"));
+                        }
+                        Shelves.save(hub, item, on);
+                    } catch (org.json.JSONException ignored) {
+                        return;
+                    }
+                    saveB[0].setImageResource(on ? R.drawable.ic_star : R.drawable.ic_add);
+                    android.widget.Toast.makeText(hub, on ? R.string.lib_saved : R.string.lib_unsaved, android.widget.Toast.LENGTH_SHORT).show();
+                });
         // kept on the TV to watch later, as Vesper's Download
         if (!series && Downloads.ON_THIS_DEVICE) round(R.drawable.mi_download, hub.getString(R.string.dl_button), () -> hub.download(entry(p.type, p.id, title, "", poster)));
         if (Progress.of(hub, p.id) != null) round(R.drawable.mi_check, hub.getString(R.string.cw_remove), () -> {
@@ -230,7 +246,7 @@ final class DetailsPage {
     }
 
     /** A round icon button in the row after Play; its name said under focus, as a hint. */
-    private void round(int icon, String name, Runnable go) {
+    private ImageView round(int icon, String name, Runnable go) {
         final ImageView b = new ImageView(hub);
         b.setImageResource(icon);
         b.setColorFilter(0xFFFFFFFF);
@@ -247,6 +263,7 @@ final class DetailsPage {
             if (has) android.widget.Toast.makeText(hub, name, android.widget.Toast.LENGTH_SHORT).show();
         });
         buttons.addView(b, PlayHub.lp(Ui.dp(46), Ui.dp(46), 12, 0, 0, 0));
+        return b;
     }
 
     private static String firstTrailer(JSONObject raw) {
@@ -368,6 +385,28 @@ final class DetailsPage {
                 // TMDB with the account's key; else Cinemeta's own cast with faces (app_extras)
                 JSONArray tm = Tmdb.cast(app, id, type);
                 if (tm == null || tm.length() == 0) tm = cinemetaCast(raw, type, id);
+                // fewer than a handful (a new film's Cinemeta has two or three): Wikidata's whole cast, as the phone
+                if ((tm == null || tm.length() < 6) && id.startsWith("tt")) {
+                    List<String> more = Wiki.cast(id);
+                    if (more.size() > (tm == null ? 0 : tm.length())) {
+                        JSONArray merged = new JSONArray();
+                        java.util.Set<String> had = new java.util.HashSet<>();
+                        for (int i = 0; tm != null && i < tm.length(); i++) {
+                            JSONObject x = tm.optJSONObject(i);
+                            if (x == null) continue;
+                            merged.put(x);
+                            had.add(x.optString("name").toLowerCase(java.util.Locale.ROOT));
+                        }
+                        for (String n : more) {
+                            if (had.contains(n.toLowerCase(java.util.Locale.ROOT))) continue;
+                            try {
+                                merged.put(new JSONObject().put("name", n).put("character", "").put("profile_path", ""));
+                            } catch (org.json.JSONException ignored) {
+                            }
+                        }
+                        tm = merged;
+                    }
+                }
                 // names alone: the faces from Wikipedia, as on the phone (a dozen at most)
                 if (tm == null || tm.length() == 0) {
                     JSONArray names = raw.optJSONArray("cast");
@@ -381,7 +420,7 @@ final class DetailsPage {
                         }
                     }
                 }
-                for (int i = 0; tm != null && i < tm.length() && i < 12; i++) {
+                for (int i = 0; tm != null && i < tm.length() && i < 16; i++) {
                     JSONObject x = tm.optJSONObject(i);
                     if (x == null || !x.optString("profile_path", "").isEmpty()) continue;
                     String f = Mdblist.face(x.optString("name", ""));
@@ -413,7 +452,7 @@ final class DetailsPage {
         if (n == 0) return false;
         heading(hub.getString(R.string.play_cast));
         LinearLayout row = strip();
-        for (int i = 0; i < n && i < 12; i++) {
+        for (int i = 0; i < n && i < 16; i++) {
             String who, role = "", photo = "";
             if (credits != null) {
                 JSONObject c = credits.optJSONObject(i);

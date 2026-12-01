@@ -293,8 +293,58 @@ final class Shelves {
     static final String LIBRARY = "ph_library";
 
     /** The phone's My list (its library part: each title as the phone keeps it). */
-    static void takeLibrary(Context c, Object remote) {
-        String now = remote instanceof JSONArray ? remote.toString() : "";
-        if (!now.isEmpty() && !now.equals(Prefs.of(c).getString(LIBRARY, ""))) Prefs.of(c).edit().putString(LIBRARY, now).apply();
+    /**
+     * My list, put together with the account's by title: one saved or taken off on the TV (owner, 2026-12-01:
+     * Save on a title's page) or on the phone since the last sync wins. Returns what the account should have
+     * when it differs from what it has, else null; its base goes into {@code bases}.
+     */
+    static JSONArray takeLibrary(Context c, Object remote, java.util.Map<String, String> bases) {
+        JSONArray mine = library(c), theirs = remote instanceof JSONArray ? (JSONArray) remote : null;
+        java.util.Map<String, JSONObject> byId = new java.util.LinkedHashMap<>();
+        java.util.Set<String> mineIds = new java.util.LinkedHashSet<>(), theirIds = new java.util.LinkedHashSet<>();
+        for (int i = 0; theirs != null && i < theirs.length(); i++) {
+            JSONObject o = theirs.optJSONObject(i);
+            if (o == null || o.optString("id").isEmpty()) continue;
+            theirIds.add(o.optString("id"));
+            byId.put(o.optString("id"), o);
+        }
+        for (int i = 0; i < mine.length(); i++) {
+            JSONObject o = mine.optJSONObject(i);
+            if (o == null || o.optString("id").isEmpty()) continue;
+            mineIds.add(o.optString("id"));
+            if (!byId.containsKey(o.optString("id"))) byId.put(o.optString("id"), o);
+        }
+        java.util.Set<String> ids = theirs == null ? mineIds : Sync3.set(Sync3.baseSet(c, "library"), mineIds, theirIds);
+        JSONArray out = new JSONArray();
+        for (String id : ids) if (byId.containsKey(id)) out.put(byId.get(id));
+        Prefs.of(c).edit().putString(LIBRARY, out.toString()).apply();
+        bases.put("library", Sync3.array(ids).toString());
+        return theirs == null ? (ids.isEmpty() ? null : out) : ids.equals(theirIds) ? null : out;
+    }
+
+    static JSONArray library(Context c) {
+        try {
+            return new JSONArray(Prefs.of(c).getString(LIBRARY, "[]"));
+        } catch (JSONException e) {
+            return new JSONArray();
+        }
+    }
+
+    static boolean saved(Context c, String id) {
+        JSONArray a = library(c);
+        for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i) != null && id.equals(a.optJSONObject(i).optString("id"))) return true;
+        return false;
+    }
+
+    /** Saved to My list on the TV, or taken off; the next sync takes it to the phone. */
+    static void save(Context c, JSONObject item, boolean on) {
+        JSONArray a = library(c), out = new JSONArray();
+        String id = item.optString("id");
+        if (on) out.put(item);
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && !id.equals(o.optString("id"))) out.put(o);
+        }
+        Prefs.of(c).edit().putString(LIBRARY, out.toString()).apply();
     }
 }

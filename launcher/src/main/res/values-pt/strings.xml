@@ -2065,4 +2065,9 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="ws_res_shown">Resoluções mostradas</string>
     <string name="ws_first_q">Resolução primeiro</string>
     <string name="ws_first_q_sub">As fontes nesta resolução vêm primeiro</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="lib_save">Salvar na Library</string>
+    <string name="lib_saved">Salvo na Library</string>
+    <string name="lib_unsaved">Tirado da Library</string>
 </resources>

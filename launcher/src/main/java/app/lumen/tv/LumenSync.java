@@ -437,7 +437,8 @@ final class LumenSync {
             Shelves.takePlayer(c, prefs);
             Shelves.giveLangs(c, prefs);
             Shelves.takeLive(c, prefs);
-            Shelves.takeLibrary(c, remote.get("library"));
+            JSONArray libUp = Shelves.takeLibrary(c, remote.get("library"), bases);
+            if (libUp != null) up.put(row("library", libUp));
             index = Sync3.Index.of(c);
             Set<String> favUrls = M3u.favourites(c), hidUrls = LivePage.set(c, LivePage.HID_CH);
             Set<String> favWere = index.names(favUrls), hidWere = index.names(hidUrls);
@@ -650,7 +651,7 @@ final class LumenSync {
 
             // this TV's things as they are now, for "Bring everything from…" on another device (owner, 2026-12-01)
             JSONObject parts = new JSONObject().put("progress", asText).put("addons", addonsUp).put("prefs", prefs).put("sports", sports);
-            if (remote.get("library") != null) parts.put("library", remote.get("library"));
+            parts.put("library", Shelves.library(c));
             JSONObject snap = new JSONObject().put("name", me).put("kind", "tv").put("at", System.currentTimeMillis()).put("parts", parts);
             if (listsBox != null) snap.put("lists", listsBox);
             up.put(row("snap:" + deviceId(c), snap));

@@ -45,6 +45,19 @@ final class Wiki {
     }
 
     /** The other films of the same film series, oldest first (the film's item first, then its series: one query for both is slow). */
+    /** The cast in billing order, as the phone has it (owner, 2026-12-01: the TV showed three, without faces). */
+    static List<String> cast(String imdb) {
+        List<String> out = new ArrayList<>();
+        if (imdb == null || !imdb.matches("tt\\d+")) return out;
+        JSONArray rows = ask("SELECT ?name (MIN(?o) AS ?ord) WHERE { ?film wdt:P345 \"" + imdb + "\". ?film p:P161 ?st. ?st ps:P161 ?p. "
+                + "OPTIONAL{?st pq:P1545 ?o} ?p rdfs:label ?name. FILTER(lang(?name)=\"en\" || lang(?name)=\"mul\") } GROUP BY ?name ORDER BY ?ord LIMIT 40");
+        for (int i = 0; rows != null && i < rows.length(); i++) {
+            String n = v(rows.optJSONObject(i), "name");
+            if (!n.isEmpty() && !out.contains(n)) out.add(n);
+        }
+        return out;
+    }
+
     static List<Stremio.Preview> sequels(String imdb) {
         List<Stremio.Preview> out = new ArrayList<>();
         if (imdb == null || !imdb.matches("tt\\d+")) return out;
