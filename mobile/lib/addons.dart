@@ -25,6 +25,8 @@ class Catalog {
 
 class Addon {
   final String url, name;
+  /// Its manifest's own id ("aio-metadata"), which Nuvio's collections name it by.
+  final String ident;
   final List<Catalog> catalogs;
   final List<String> resources, types;
   /// From its manifest: its version, picture, what it says of itself, and whether it has a settings page.
@@ -33,7 +35,7 @@ class Addon {
   /// The ids each resource answers for ("tt", "jellyfin:", "trakt:"…), as its manifest says; none: every id.
   final Map<String, List<String>> prefixes;
   Addon(this.url, this.name, this.catalogs, this.resources, this.types,
-      {this.version = '', this.logo = '', this.description = '', this.configurable = false, this.prefixes = const {}});
+      {this.version = '', this.logo = '', this.description = '', this.configurable = false, this.prefixes = const {}, this.ident = ''});
 
   /// Whether it says it knows this id for that resource (a Jellyfin or Trakt add-on's own ids, IMDb's "tt…").
   bool knows(String resource, String id) {
@@ -318,6 +320,7 @@ Future<Addon?> readAddon(String url) async {
   final types = ((m['types'] ?? []) as List).map((e) => '$e').toList();
   final hints = m['behaviorHints'] is Map ? m['behaviorHints'] as Map : const {};
   return Addon(u, '${m['name'] ?? u}', cats, res, types,
+      ident: '${m['id'] ?? ''}',
       version: '${m['version'] ?? ''}',
       logo: '${m['logo'] ?? m['icon'] ?? ''}',
       description: '${m['description'] ?? ''}',

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
+import 'collections.dart';
 import 'details.dart';
 import 'looks.dart';
 import 'prefs.dart';
@@ -116,7 +117,7 @@ class _MoviesPageState extends State<MoviesPage> {
 
   /// Every row there can be, in the owner's order, new ones after.
   List<String> get order {
-    final all = ['hero', 'continue', 'mylist', 'genres', ...byId.keys];
+    final all = ['hero', 'continue', 'mylist', 'genres', for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
     return [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
   }
 
@@ -127,8 +128,15 @@ class _MoviesPageState extends State<MoviesPage> {
         'continue' => 'Continue watching',
         'mylist' => 'My list',
         'genres' => 'Genres',
+        _ when k.startsWith('col:') => 'Collection · ${_colName(k)}',
         _ => byId[k]?.name ?? k,
       };
+
+  String _colName(String k) {
+    final c = firstOr(Collections.i.all, (c) => 'col:${c['id']}' == k);
+    final t = '${c?['title'] ?? ''}'.replaceAll('\u200e', '').trim();
+    return t.isEmpty ? '(no name)' : t;
+  }
 
   /// A row's own name, typed; empty gives its first name back.
   Future<void> _rename(String k, void Function(void Function()) set) async {
@@ -185,7 +193,7 @@ class _MoviesPageState extends State<MoviesPage> {
                     const Text('Hold ☰ and drag to move a row. The pencil renames it, the bin takes it off the page; + puts it back.', style: TextStyle(color: Ink2.soft)),
                     TextButton(
                         onPressed: () => set(() {
-                              o = ['hero', 'continue', 'mylist', 'genres', ...byId.keys];
+                              o = ['hero', 'continue', 'mylist', 'genres', for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
                               gone.clear();
                             }),
                         child: const Text('Restore default layout')),
@@ -256,6 +264,10 @@ class _MoviesPageState extends State<MoviesPage> {
           ),
         ]);
       default:
+        if (k.startsWith('col:')) {
+          final c = firstOr(Collections.i.all, (c) => 'col:${c['id']}' == k);
+          return c == null ? const SizedBox.shrink() : CollectionRow(c);
+        }
         final r = byId[k];
         return r == null ? const SizedBox.shrink() : _CatalogRow(r);
     }
@@ -273,7 +285,7 @@ class _MoviesPageState extends State<MoviesPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Store.i,
+      listenable: Listenable.merge([Store.i, Collections.i]),
       builder: (context, _) {
         _rows();
         final going = Store.i.going;

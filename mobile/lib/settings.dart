@@ -7,6 +7,7 @@ import 'downloads.dart';
 import 'pair_page.dart';
 import 'lists_page.dart';
 import 'addons_page.dart';
+import 'collections.dart';
 import 'home.dart' show customizeMovies;
 import 'live_edit.dart';
 import 'live_more.dart';
@@ -286,6 +287,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _Card([
                 _Switch('Movies tab', 'Show or hide it in the bar', p.showMovies, (v) => p.set('show_movies', v)),
                 _Nav(Icons.extension_rounded, 'Add-ons', '${Store.i.every.length} add-ons · ${Store.i.addons.length} on · where the rows and the sources come from', () => _go(const AddonsPage())),
+                _Nav(Icons.collections_bookmark_rounded, 'Collections', 'Paste your Nuvio collections, make your own, copy them out', () => _go(const CollectionsPage())),
                 _Nav(Icons.view_agenda_rounded, 'Movie rows', 'Drag the rows into place, take some off', () {
                   final c = customizeMovies;
                   if (c == null) {

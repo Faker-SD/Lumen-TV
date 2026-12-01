@@ -17,6 +17,7 @@ import 'play_prefs.dart';
 import 'sub_look.dart';
 import 'ui.dart';
 import 'update.dart';
+import 'collections.dart';
 import 'notes.dart';
 import 'prefs.dart';
 import 'settings.dart';
@@ -38,6 +39,7 @@ Future<void> main() async {
   await SubLook.i.load();
   await PlayPrefs.i.load();
   await Looks.i.load();
+  await Collections.i.load();
   // the notices this phone sets itself (Settings → The app → Notifications)
   unawaited(Notes.i.load());
   await uprightOutsidePlayer();

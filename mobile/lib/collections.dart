@@ -1,0 +1,567 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'addons.dart';
+import 'details.dart';
+import 'home.dart';
+import 'prefs.dart';
+import 'store.dart';
+import 'ui.dart';
+
+/// Collections, as Nuvio makes them: each a row of folders (a cover, maybe a title picture), each folder
+/// a mix of sources: an add-on's catalog, or a TMDB "discover" (genres, years, languages, ratings…).
+/// Kept in Nuvio's own form, so the text Nuvio copies (Collections → copy) pastes in here as it is, and
+/// what Lumen copies pastes back into Nuvio. Synced with the other settings.
+class Collections extends ChangeNotifier {
+  Collections._();
+  static final Collections i = Collections._();
+  List<Map<String, dynamic>> all = [];
+
+  Future<void> load() async {
+    final p = await SharedPreferences.getInstance();
+    try {
+      all = (jsonDecode(p.getString('collections') ?? '[]') as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {
+      all = [];
+    }
+    notifyListeners();
+  }
+
+  Future<void> save() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('collections', jsonEncode(all));
+    notifyListeners();
+  }
+
+  static List<Map<String, dynamic>> folders(Map c) => ((c['folders'] ?? []) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+
+  /// Nuvio's copied text: added (one with the same id replaced). Null when it went in, else why not.
+  Future<String?> paste(String text) async {
+    dynamic j;
+    try {
+      j = jsonDecode(text.trim());
+    } catch (_) {
+      return 'That isn\'t a collections text. In Nuvio: Profile → Collections → the copy button, then paste here.';
+    }
+    if (j is Map && j['collections'] is List) j = j['collections'];
+    if (j is Map && j['folders'] is List) j = [j];
+    if (j is! List || j.isEmpty || j.any((c) => c is! Map || c['folders'] is! List)) {
+      return 'That text has no collections in it.';
+    }
+    for (final c in j.cast<Map>()) {
+      final m = Map<String, dynamic>.from(c);
+      m['id'] ??= 'c-${DateTime.now().microsecondsSinceEpoch}';
+      final at = all.indexWhere((x) => x['id'] == m['id']);
+      at >= 0 ? all[at] = m : all.add(m);
+    }
+    await save();
+    return null;
+  }
+
+  String copy() => jsonEncode(all);
+
+  Future<void> add(String title) async {
+    all.add({'id': 'c-${DateTime.now().microsecondsSinceEpoch}', 'title': title, 'folders': <Map>[], 'viewMode': 'FOLLOW_LAYOUT', 'showAllTab': true});
+    await save();
+  }
+
+  Future<void> rename(Map c, String title) async {
+    c['title'] = title;
+    await save();
+  }
+
+  Future<void> remove(Map c) async {
+    all.remove(c);
+    await save();
+  }
+
+  Future<void> move(int from, int to) async {
+    if (to > from) to--;
+    all.insert(to, all.removeAt(from));
+    await save();
+  }
+
+  /// A folder from one of your add-ons' catalogs.
+  Future<void> addFolder(Map c, String title, Addon a, Catalog cat) async {
+    final f = ((c['folders'] ??= <dynamic>[]) as List);
+    f.add({
+      'id': 'f-${DateTime.now().microsecondsSinceEpoch}',
+      'title': title,
+      'hideTitle': false,
+      'tileShape': 'LANDSCAPE',
+      'coverImageUrl': '',
+      'titleLogoUrl': '',
+      'sources': [
+        {'type': cat.type, 'addonId': a.ident, 'addonName': a.name, 'provider': 'addon', 'catalogId': cat.id, 'catalogName': cat.name, 'genre': null}
+      ],
+      'catalogSources': [
+        {'type': cat.type, 'addonId': a.ident, 'catalogId': cat.id, 'genre': null}
+      ],
+    });
+    await save();
+  }
+
+  Future<void> removeFolder(Map c, int k) async {
+    (c['folders'] as List).removeAt(k);
+    await save();
+  }
+
+  bool get needsTmdb => all.any((c) => folders(c).any((f) => ((f['sources'] ?? []) as List).any((s) => s is Map && s['provider'] == 'tmdb')));
+}
+
+/// A folder's titles, its sources mixed one by one (one source's first, the next's first…), page by page.
+Future<(List<Preview>, String)> folderTitles(Map f, int page) async {
+  final asks = <Future<List<Preview>>>[];
+  var why = '';
+  for (final s in ((f['sources'] ?? []) as List).whereType<Map>()) {
+    if (s['provider'] == 'tmdb') {
+      if (AppPrefs.i.tmdbKey.isEmpty) {
+        why = 'Part of this folder comes from TMDB: put your TMDB key in Settings → Movies → Collections.';
+        continue;
+      }
+      asks.add(_tmdb(s, page).catchError((_) => <Preview>[]));
+    } else {
+      final id = '${s['addonId'] ?? ''}', name = '${s['addonName'] ?? ''}';
+      final a = firstOr(Store.i.addons, (x) => x.ident == id) ?? firstOr(Store.i.addons, (x) => name.isNotEmpty && x.name.trim() == name.trim());
+      if (a == null) {
+        why = 'Part of this folder comes from ${name.isEmpty ? id : name.trim()}, which isn\'t installed in Lumen.';
+        continue;
+      }
+      final cat = Catalog('${s['type'] ?? 'movie'}', '${s['catalogId'] ?? ''}', '${s['catalogName'] ?? ''}');
+      asks.add(catalogOrFail(a, cat, genre: '${s['genre'] ?? ''}', skip: (page - 1) * 100).catchError((_) => <Preview>[]));
+    }
+  }
+  final got = await Future.wait(asks);
+  final out = <Preview>[], seen = <String>{};
+  for (var k = 0; got.any((l) => k < l.length); k++) {
+    for (final l in got) {
+      if (k < l.length && seen.add(l[k].id)) out.add(l[k]);
+    }
+  }
+  return (out, why);
+}
+
+Future<http.Response> _tmdbGet(String path, Map<String, String> q) {
+  final key = AppPrefs.i.tmdbKey;
+  final bearer = key.startsWith('eyJ');
+  return http
+      .get(Uri.https('api.themoviedb.org', '/3$path', {...q, if (!bearer) 'api_key': key}), headers: {if (bearer) 'Authorization': 'Bearer $key', 'Accept': 'application/json'})
+      .timeout(const Duration(seconds: 20));
+}
+
+/// A TMDB "discover" folder source, as Nuvio stores it, asked of TMDB with your key.
+Future<List<Preview>> _tmdb(Map s, int page) async {
+  final tv = '${s['mediaType']}'.toUpperCase() == 'TV';
+  final f = s['filters'] is Map ? s['filters'] as Map : const {};
+  String? v(String k) => f[k] == null ? null : '${f[k]}';
+  var sort = '${s['sortBy'] ?? 'popularity.desc'}';
+  if (tv) sort = sort.replaceAll('primary_release_date', 'first_air_date');
+  final q = <String, String>{
+    'sort_by': sort,
+    'page': '$page',
+    'include_adult': 'false',
+    if (v('withGenres') != null) 'with_genres': v('withGenres')!,
+    if (v('withoutGenres') != null) 'without_genres': v('withoutGenres')!,
+    if (v('releaseDateGte') != null) (tv ? 'first_air_date.gte' : 'primary_release_date.gte'): v('releaseDateGte')!,
+    if (v('releaseDateLte') != null) (tv ? 'first_air_date.lte' : 'primary_release_date.lte'): v('releaseDateLte')!,
+    if (v('voteAverageGte') != null) 'vote_average.gte': v('voteAverageGte')!,
+    if (v('voteAverageLte') != null) 'vote_average.lte': v('voteAverageLte')!,
+    if (v('voteCountGte') != null) 'vote_count.gte': v('voteCountGte')!,
+    if (v('withOriginalLanguage') != null) 'with_original_language': v('withOriginalLanguage')!,
+    if (v('withOriginCountry') != null) 'with_origin_country': v('withOriginCountry')!,
+    if (v('withKeywords') != null) 'with_keywords': v('withKeywords')!,
+    if (v('withoutKeywords') != null) 'without_keywords': v('withoutKeywords')!,
+    if (v('withCompanies') != null) 'with_companies': v('withCompanies')!,
+    if (v('withoutCompanies') != null) 'without_companies': v('withoutCompanies')!,
+    if (v('withNetworks') != null) 'with_networks': v('withNetworks')!,
+    if (v('year') != null) (tv ? 'first_air_date_year' : 'primary_release_year'): v('year')!,
+    if (v('watchRegion') != null) 'watch_region': v('watchRegion')!,
+    if (v('withWatchProviders') != null) 'with_watch_providers': v('withWatchProviders')!,
+    if (v('withoutWatchProviders') != null) 'without_watch_providers': v('withoutWatchProviders')!,
+  };
+  final r = await _tmdbGet(tv ? '/discover/tv' : '/discover/movie', q);
+  if (r.statusCode != 200) return [];
+  final res = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['results'] ?? []) as List;
+  return [
+    for (final m in res.whereType<Map>())
+      if (m['poster_path'] != null)
+        Preview({
+          'id': 'tmdb:${m['id']}',
+          'type': tv ? 'series' : 'movie',
+          'name': '${m[tv ? 'name' : 'title'] ?? ''}',
+          'poster': 'https://image.tmdb.org/t/p/w342${m['poster_path']}',
+          if (m['backdrop_path'] != null) 'background': 'https://image.tmdb.org/t/p/w1280${m['backdrop_path']}',
+          'releaseInfo': '${m[tv ? 'first_air_date' : 'release_date'] ?? ''}'.split('-').first,
+          if (m['vote_average'] is num && (m['vote_average'] as num) > 0) 'imdbRating': (m['vote_average'] as num).toStringAsFixed(1),
+          'description': '${m['overview'] ?? ''}',
+        }),
+  ];
+}
+
+/// Whether TMDB takes this key.
+Future<bool> tmdbWorks(String key) async {
+  final old = AppPrefs.i.tmdbKey;
+  AppPrefs.i.tmdbKey = key.trim();
+  try {
+    final r = await _tmdbGet('/configuration', {});
+    return r.statusCode == 200;
+  } catch (_) {
+    return false;
+  } finally {
+    AppPrefs.i.tmdbKey = old;
+  }
+}
+
+/// A title tapped in a folder: one from TMDB gets its IMDb id first, so your add-ons find its sources.
+Future<void> openTitle(BuildContext context, Preview t) async {
+  var go = t;
+  if (t.id.startsWith('tmdb:')) {
+    try {
+      final r = await _tmdbGet('/${t.type == 'series' ? 'tv' : 'movie'}/${t.id.substring(5)}/external_ids', {});
+      final imdb = '${(jsonDecode(utf8.decode(r.bodyBytes)) as Map)['imdb_id'] ?? ''}';
+      if (imdb.startsWith('tt')) go = Preview({...t.raw, 'id': imdb});
+    } catch (_) {}
+  }
+  if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(go)));
+}
+
+/// A collection on the Movies page: its title, then its folders as covers to tap.
+class CollectionRow extends StatelessWidget {
+  final Map<String, dynamic> c;
+  const CollectionRow(this.c, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final fs = Collections.folders(c);
+    if (fs.isEmpty) return const SizedBox.shrink();
+    final title = '${c['title'] ?? ''}'.replaceAll('‎', '').trim();
+    final poster = fs.any((f) => '${f['tileShape']}'.toUpperCase() == 'POSTER');
+    final w = poster ? 120.0 : 220.0, h = poster ? 180.0 : 124.0;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (title.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+      if (title.isEmpty) const SizedBox(height: 18),
+      SizedBox(
+        height: h,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: fs.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (context, k) => _FolderTile(fs[k], w, h),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _FolderTile extends StatelessWidget {
+  final Map<String, dynamic> f;
+  final double w, h;
+  const _FolderTile(this.f, this.w, this.h);
+  @override
+  Widget build(BuildContext context) {
+    final cover = '${f['coverImageUrl'] ?? ''}', logo = '${f['titleLogoUrl'] ?? ''}', name = '${f['title'] ?? ''}';
+    final emoji = '${f['coverEmoji'] ?? ''}';
+    final showName = f['hideTitle'] != true || cover.isEmpty;
+    return GestureDetector(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderPage(f))),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          width: w,
+          height: h,
+          child: Stack(fit: StackFit.expand, children: [
+            if (cover.isNotEmpty)
+              Image.network(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))
+            else
+              Container(
+                decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2A2E3A), Color(0xFF15171E)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+                alignment: Alignment.center,
+                child: emoji.isNotEmpty ? Text(emoji, style: const TextStyle(fontSize: 40)) : null,
+              ),
+            if (logo.isNotEmpty && cover.isEmpty)
+              Padding(padding: const EdgeInsets.all(16), child: Image.network(logo.replaceFirst('/blob/', '/raw/'), fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
+            if (showName && logo.isEmpty)
+              Container(
+                alignment: Alignment.bottomLeft,
+                padding: const EdgeInsets.all(12),
+                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xCC000000), Color(0x00000000)])),
+                child: Text(name, maxLines: 2, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A folder opened: its titles in a grid, more as it's scrolled to the end.
+class FolderPage extends StatefulWidget {
+  final Map<String, dynamic> f;
+  const FolderPage(this.f, {super.key});
+  @override
+  State<FolderPage> createState() => _FolderPageState();
+}
+
+class _FolderPageState extends State<FolderPage> {
+  final items = <Preview>[];
+  final seen = <String>{};
+  int page = 0;
+  bool busy = false, end = false;
+  String why = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _more();
+  }
+
+  Future<void> _more() async {
+    if (busy || end) return;
+    setState(() => busy = true);
+    page++;
+    final (l, w) = await folderTitles(widget.f, page);
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      why = w;
+      final fresh = l.where((t) => seen.add(t.id)).toList();
+      if (fresh.isEmpty || page >= 10) end = true;
+      items.addAll(fresh);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Ink2.bg,
+      appBar: AppBar(backgroundColor: Ink2.bg, title: Text('${widget.f['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800))),
+      body: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.metrics.pixels > n.metrics.maxScrollExtent - 600) _more();
+          return false;
+        },
+        child: CustomScrollView(slivers: [
+          if (why.isNotEmpty)
+            SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 10), child: Text(why, style: const TextStyle(color: Ink2.soft)))),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            sliver: SliverGrid.count(
+              crossAxisCount: (MediaQuery.of(context).size.width / 130).floor().clamp(2, 10),
+              childAspectRatio: 120 / 230,
+              children: [for (final t in items) PosterCard(t, sub: t.year, onTap: () => openTitle(context, t))],
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(30),
+              child: Center(
+                child: busy
+                    ? const CircularProgressIndicator()
+                    : items.isEmpty
+                        ? const Text('Nothing in this folder right now.', style: TextStyle(color: Ink2.soft))
+                        : const SizedBox(),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Settings → Movies → Collections: paste Nuvio's, copy them back out, make, rename, order, take off.
+class CollectionsPage extends StatelessWidget {
+  const CollectionsPage({super.key});
+
+  Future<String?> _ask(BuildContext context, String title, [String now = '']) {
+    final box = TextEditingController(text: now);
+    return showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: TextField(controller: box, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, box.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _tmdbKey(BuildContext context) async {
+    final k = await _ask(context, 'TMDB key (API key or read token)', AppPrefs.i.tmdbKey);
+    if (k == null || !context.mounted) return;
+    if (k.isNotEmpty && !await tmdbWorks(k)) {
+      if (context.mounted) toast(context, 'TMDB didn\'t take that key', icon: Icons.error_outline_rounded);
+      return;
+    }
+    await AppPrefs.i.setTmdbKey(k);
+    if (context.mounted) toast(context, k.isEmpty ? 'TMDB key taken off' : 'TMDB key works');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([Collections.i, AppPrefs.i]),
+      builder: (context, _) {
+        final cs = Collections.i.all;
+        final n = cs.fold<int>(0, (s, c) => s + Collections.folders(c).length);
+        return Scaffold(
+          backgroundColor: Ink2.bg,
+          appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Collections'), actions: [
+            IconButton(
+              tooltip: 'Copy (for Nuvio or another phone)',
+              icon: const Icon(Icons.copy_rounded),
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: Collections.i.copy()));
+                toast(context, 'Collections copied');
+              },
+            ),
+            IconButton(
+              tooltip: 'Paste from Nuvio',
+              icon: const Icon(Icons.content_paste_rounded),
+              onPressed: () async {
+                final t = (await Clipboard.getData('text/plain'))?.text ?? '';
+                final why = await Collections.i.paste(t);
+                if (context.mounted) toast(context, why ?? 'Collections added', icon: why == null ? Icons.check_circle_rounded : Icons.error_outline_rounded);
+              },
+            ),
+          ]),
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 60), children: [
+            Text('${cs.length} collection${cs.length == 1 ? '' : 's'}, $n folder${n == 1 ? '' : 's'}', style: const TextStyle(color: Ink2.soft)),
+            const SizedBox(height: 6),
+            const Text('From Nuvio: Profile → Collections → the copy button, then the paste button up here. They show on the Movies page; move them with Customize.',
+                style: TextStyle(color: Ink2.faint, fontSize: 13)),
+            const SizedBox(height: 12),
+            ListTile(
+              tileColor: Ink2.card,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              leading: const Icon(Icons.key_rounded),
+              title: const Text('TMDB key'),
+              subtitle: Text(
+                  AppPrefs.i.tmdbKey.isEmpty
+                      ? (Collections.i.needsTmdb ? 'Needed: some of your folders come from TMDB. Free at themoviedb.org → Settings → API.' : 'For folders built on TMDB. Free at themoviedb.org → Settings → API.')
+                      : 'Set · stays on this phone',
+                  style: const TextStyle(color: Ink2.faint)),
+              onTap: () => _tmdbKey(context),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Ink2.accent, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 14)),
+              onPressed: () async {
+                final t = await _ask(context, 'New collection');
+                if (t != null && t.isNotEmpty) await Collections.i.add(t);
+              },
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('New collection'),
+            ),
+            const SizedBox(height: 16),
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              onReorder: Collections.i.move,
+              children: [
+                for (var k = 0; k < cs.length; k++)
+                  Card(
+                    key: ValueKey(cs[k]['id']),
+                    color: Ink2.card,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    child: ListTile(
+                      leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded)),
+                      title: Text('${cs[k]['title'] ?? ''}'.trim().replaceAll('‎', '').isEmpty ? '(no name)' : '${cs[k]['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text('${Collections.folders(cs[k]).length} folders', style: const TextStyle(color: Ink2.faint)),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _CollectionEdit(cs[k]))),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined),
+                          onPressed: () async {
+                            final t = await _ask(context, 'Collection name', '${cs[k]['title'] ?? ''}');
+                            if (t != null) await Collections.i.rename(cs[k], t);
+                          },
+                        ),
+                        IconButton(icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF8A80)), onPressed: () => Collections.i.remove(cs[k])),
+                      ]),
+                    ),
+                  ),
+              ],
+            ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+/// One collection's folders: open, take off, or add one from an add-on's catalog.
+class _CollectionEdit extends StatelessWidget {
+  final Map<String, dynamic> c;
+  const _CollectionEdit(this.c);
+
+  Future<void> _add(BuildContext context) async {
+    final picked = await showModalBottomSheet<(Addon, Catalog)>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF16181F),
+      builder: (s) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(s).height * 0.75,
+          child: ListView(children: [
+            const Padding(padding: EdgeInsets.all(16), child: Text('Add a folder from a catalog', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            for (final a in Store.i.addons)
+              for (final cat in a.catalogs)
+                ListTile(title: Text(cat.name.isEmpty ? cat.id : cat.name), subtitle: Text('${a.name} · ${cat.type}', style: const TextStyle(color: Ink2.faint)), onTap: () => Navigator.pop(s, (a, cat))),
+          ]),
+        ),
+      ),
+    );
+    if (picked == null) return;
+    await Collections.i.addFolder(c, picked.$2.name.isEmpty ? picked.$2.id : picked.$2.name, picked.$1, picked.$2);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Collections.i,
+      builder: (context, _) {
+        final fs = Collections.folders(c);
+        return Scaffold(
+          backgroundColor: Ink2.bg,
+          appBar: AppBar(backgroundColor: Ink2.bg, title: Text('${c['title'] ?? ''}'.trim().isEmpty ? 'Collection' : '${c['title']}')),
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: Ink2.accent,
+            foregroundColor: Colors.black,
+            onPressed: () => _add(context),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add folder'),
+          ),
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
+            for (var k = 0; k < fs.length; k++)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 80,
+                    height: 46,
+                    child: '${fs[k]['coverImageUrl'] ?? ''}'.isEmpty
+                        ? Container(color: Ink2.card)
+                        : Image.network('${fs[k]['coverImageUrl']}', fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                  ),
+                ),
+                title: Text('${fs[k]['title'] ?? ''}'),
+                subtitle: Text('${((fs[k]['sources'] ?? []) as List).length} sources', style: const TextStyle(color: Ink2.faint)),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderPage(fs[k]))),
+                trailing: IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => Collections.i.removeFolder(c, k)),
+              ),
+          ]),
+        );
+      },
+    );
+  }
+}

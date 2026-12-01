@@ -41,6 +41,7 @@ class AppPrefs extends ChangeNotifier {
     if (ho != null) homeOrder = [...ho.where(homeRows.contains), ...homeRows.where((r) => !ho.contains(r))];
     youtubeKey = p.getString('youtube_key') ?? '';
     mdblistKey = p.getString('mdblist_key') ?? '';
+    tmdbKey = p.getString('tmdb_key') ?? '';
     debrid = p.getString('debrid') ?? 'any';
     homeOff = (p.getStringList('home_off') ?? []).toSet();
   }
@@ -74,6 +75,14 @@ class AppPrefs extends ChangeNotifier {
   Future<void> setDebrid(String d) async {
     debrid = d;
     await (_p ?? await SharedPreferences.getInstance()).setString('debrid', d);
+    notifyListeners();
+  }
+
+  /// The owner's own TMDB key, for collections built on TMDB (Nuvio's "TMDB Discover" folders).
+  String tmdbKey = '';
+  Future<void> setTmdbKey(String k) async {
+    tmdbKey = k.trim();
+    await (_p ?? await SharedPreferences.getInstance()).setString('tmdb_key', tmdbKey);
     notifyListeners();
   }
 
