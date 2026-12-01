@@ -177,7 +177,9 @@ final class DetailsPage {
         boolean series = m != null && !m.videos.isEmpty() && !p.type.equals("movie");
         View first = buttons.getChildCount() > 0 ? buttons.getChildAt(0) : null;
         if (series) {
-            final Stremio.Video next = firstEpisode(m);
+            // the one after the last watched (Friends at S6 E8 offered S1 E1), else the first
+            final Stremio.Video after = Seen.next(hub, m);
+            final Stremio.Video next = after != null ? after : firstEpisode(m);
             final Progress.Entry left = Progress.of(hub, p.id);
             View w = left != null && left.type.equals(m.type)
                     ? primary(hub.getString(R.string.cw_resume) + "  " + left.what + "  ·  " + Progress.left(hub, left), () -> hub.watch(left))
@@ -197,7 +199,13 @@ final class DetailsPage {
             android.widget.Toast.makeText(hub, R.string.cw_removed, android.widget.Toast.LENGTH_SHORT).show();
         });
         // no Stremio or Nuvio buttons here (owner, 2026-11-28): Lumen plays it itself
-        if (series) seasons(m, title, poster);
+        if (series) {
+            Progress.Entry lp = Progress.of(hub, p.id);
+            Stremio.Video at = Seen.next(hub, m);
+            int season = at != null ? at.season : -1;
+            if (lp != null) for (Stremio.Video v : m.videos) if (v.id.equals(lp.videoId)) season = v.season;
+            seasons(m, title, poster, season);
+        }
         if (m != null) {
             // the trailers after the cast, also when the faces come a moment later
             if (!cast(m.raw)) trailers(m.raw);
@@ -292,7 +300,7 @@ final class DetailsPage {
 
     // ---- seasons and episodes -------------------------------------------------------------
 
-    private void seasons(Stremio.Meta m, String title, String poster) {
+    private void seasons(Stremio.Meta m, String title, String poster, int openSeason) {
         heading(hub.getString(R.string.play_episodes));
         LinearLayout row = strip();
         final LinearLayout list = new LinearLayout(hub);
@@ -308,11 +316,40 @@ final class DetailsPage {
                     String when = v.released.length() >= 10 ? v.released.substring(0, 10) : v.released;
                     String sub = v.overview.isEmpty() ? when : when + (when.isEmpty() ? "" : "  ·  ") + v.overview;
                     final String what = season > 0 && v.episode > 0 ? "S" + season + " E" + v.episode : ep.trim();
-                    list.addView(hub.listRow(ep.trim().isEmpty() ? v.id : ep.trim(), sub, v.thumbnail, () -> hub.watch(entry(m.type, v.id, title, what, poster))));
+                    // watched: ✓; begun: how much is left, and a line under its picture as far as it went
+                    long[] w = Seen.of(hub, v.id);
+                    boolean done = Seen.done(w);
+                    if (done) sub = hub.getString(R.string.ep_watched) + (sub.isEmpty() ? "" : "  ·  " + sub);
+                    else if (w != null && w[0] > 0) sub = hub.getString(R.string.cw_left_min, Math.max(1, (w[1] - w[0]) / 60_000)) + (sub.isEmpty() ? "" : "  ·  " + sub);
+                    View r = hub.listRow(ep.trim().isEmpty() ? v.id : ep.trim(), sub, v.thumbnail, () -> hub.watch(entry(m.type, v.id, title, what, poster)));
+                    if (w != null && w[1] > 0) bar(r, done ? 1f : (float) w[0] / w[1]);
+                    list.addView(r);
                 }
             }));
         }
-        if (row.getChildCount() > 0) row.getChildAt(0).performClick();
+        int open = 0;
+        java.util.List<Integer> ss = m.seasons();
+        if (openSeason >= 0 && ss.indexOf(openSeason) >= 0) open = ss.indexOf(openSeason);
+        if (row.getChildCount() > open) row.getChildAt(open).performClick();
+    }
+
+    /** A line along the bottom of an episode's picture: how far it went (all of it when watched). */
+    private void bar(View row, float part) {
+        if (!(row instanceof LinearLayout)) return;
+        LinearLayout r = (LinearLayout) row;
+        View img = r.getChildAt(0);
+        if (!(img instanceof ImageView) || img.getLayoutParams().width <= 0) return;
+        android.view.ViewGroup.LayoutParams il = img.getLayoutParams();
+        r.removeViewAt(0);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(hub);
+        box.addView(img, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        View track = new View(hub);
+        track.setBackgroundColor(0x66000000);
+        box.addView(track, new android.widget.FrameLayout.LayoutParams(-1, Ui.dp(4), Gravity.BOTTOM));
+        View fill = new View(hub);
+        fill.setBackgroundColor(0xFF2F8CFF);
+        box.addView(fill, new android.widget.FrameLayout.LayoutParams((int) (il.width * Math.max(0.04f, Math.min(1f, part))), Ui.dp(4), Gravity.BOTTOM | Gravity.START));
+        r.addView(box, 0, il);
     }
 
     // ---- cast ---------------------------------------------------------------------------------

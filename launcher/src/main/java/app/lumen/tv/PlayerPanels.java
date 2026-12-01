@@ -877,8 +877,16 @@ final class PlayerPanels {
         }
         Matcher m = SIZE.matcher(text);
         String size = null;
-        while (m.find()) size = m.group(1) + " " + m.group(2).toUpperCase(Locale.ROOT);
-        // the last size named is the file's (the first is often the whole pack's)
+        double least = -1;
+        // the smallest size named is the file's ("183 MB / 29 GB": the episode, then its season's pack)
+        while (m.find()) {
+            double v = Double.parseDouble(m.group(1).replace(',', '.'));
+            double g = m.group(2).toUpperCase(Locale.ROOT).startsWith("M") ? v / 1024 : v;
+            if (g > 0 && (least < 0 || g < least)) {
+                least = g;
+                size = m.group(1) + " " + m.group(2).toUpperCase(Locale.ROOT);
+            }
+        }
         if (size != null) out.add(size);
         return out;
     }

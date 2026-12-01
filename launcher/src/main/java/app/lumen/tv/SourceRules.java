@@ -41,13 +41,17 @@ final class SourceRules {
         return 0;
     }
 
-    /** The file's size in GB (the last size named: the first is often a whole pack's), or -1. */
+    /**
+     * The file's size in GB, or -1: the smallest size named, as "183 MB / 29 GB" is the episode then its whole
+     * season's pack (owner, 2026-12-01: the cap counted the pack and left the episode out).
+     */
     static double gb(String t) {
         Matcher m = SIZE.matcher(t);
         double gb = -1;
         while (m.find()) {
             double v = Double.parseDouble(m.group(1).replace(',', '.'));
-            gb = m.group(2).toUpperCase(Locale.ROOT).startsWith("M") ? v / 1024 : v;
+            double g = m.group(2).toUpperCase(Locale.ROOT).startsWith("M") ? v / 1024 : v;
+            if (g > 0 && (gb < 0 || g < gb)) gb = g;
         }
         return gb;
     }

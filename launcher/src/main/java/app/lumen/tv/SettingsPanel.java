@@ -518,7 +518,7 @@ final class SettingsPanel {
                         new String[]{act.getString(R.string.banner_changes), act.getString(R.string.banner_still), act.getString(R.string.off)},
                         Math.max(0, java.util.Arrays.asList(banners).indexOf(PlayHub.banner(act))), i -> sp.edit().putString(PlayHub.BANNER_KEY, banners[i]).apply());
                 w.choices(PlayHub.CW_KEY, act.getString(R.string.cw_title), act.getString(R.string.ws_cw_sub), new String[]{act.getString(R.string.cw_wide), act.getString(R.string.cw_poster)},
-                        sp.getString(PlayHub.CW_KEY, "poster").equals("wide") ? 0 : 1, i -> sp.edit().putString(PlayHub.CW_KEY, i == 0 ? "wide" : "poster").apply());
+                        sp.getString(PlayHub.CW_KEY, "wide").equals("wide") ? 0 : 1, i -> sp.edit().putString(PlayHub.CW_KEY, i == 0 ? "wide" : "poster").apply());
                 {
                     // the card over a title rested on, as Vesper's "Info card on hover"
                     final int[] ms = {0, 1_000, 1_500, 2_000, 3_000, 5_000, 8_000, 10_000};
@@ -538,6 +538,9 @@ final class SettingsPanel {
                         on -> sp.edit().putBoolean(PlayHub.SOON_KEY, on).apply());
                 w.toggle(PlayHub.RESUME_NOW, act.getString(R.string.set_resume_now), act.getString(R.string.set_resume_now_sub), sp.getBoolean(PlayHub.RESUME_NOW, false),
                         on -> sp.edit().putBoolean(PlayHub.RESUME_NOW, on).apply());
+                w.choices(PlayVideo.NEXT_MODE, act.getString(R.string.set_next_mode), null,
+                        new String[]{act.getString(R.string.set_next_auto), act.getString(R.string.set_next_ask_c), act.getString(R.string.set_next_off)},
+                        Math.max(0, Math.min(2, sp.getInt(PlayVideo.NEXT_MODE, 0))), i -> sp.edit().putInt(PlayVideo.NEXT_MODE, i).apply());
                 break;
             }
             case "addons": {
@@ -1645,7 +1648,7 @@ final class SettingsPanel {
                 build();
                 focusTag(PlayHub.BANNER_KEY);
             });
-            final boolean wide = mp.getString(PlayHub.CW_KEY, "poster").equals("wide");
+            final boolean wide = mp.getString(PlayHub.CW_KEY, "wide").equals("wide");
             add(act.getString(R.string.cw_title), act.getString(wide ? R.string.cw_wide : R.string.cw_poster), PlayHub.CW_KEY, () -> {
                 mp.edit().putString(PlayHub.CW_KEY, wide ? "poster" : "wide").apply();
                 build();

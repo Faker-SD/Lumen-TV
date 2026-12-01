@@ -2036,4 +2036,16 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="league_no_ties">Ainda não há confrontos nesta competição.</string>
     <string name="find_teams">Times</string>
     <string name="find_comps">Competições</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_left_min">faltam %1$d min</string>
+    <string name="ep_watched">✓ Assistido</string>
+    <string name="next_in">Próximo episódio em %1$d</string>
+    <string name="next_ask">Continuar assistindo?</string>
+    <string name="next_play">Ver o próximo</string>
+    <string name="next_stop">Voltar</string>
+    <string name="set_next_mode">Quando um episódio termina</string>
+    <string name="set_next_auto">O próximo sozinho (10 s)</string>
+    <string name="set_next_ask_c">Perguntar</string>
+    <string name="set_next_off">Nada</string>
 </resources>

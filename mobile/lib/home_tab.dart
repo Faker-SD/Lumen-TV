@@ -97,16 +97,9 @@ class _HomeTabState extends State<HomeTab> {
                   if (going.isNotEmpty && !off.contains('continue')) ...[
                 _heading(names['continue'] ?? 'Continue watching'),
                 SizedBox(
-                  height: 230,
-                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-                    for (final p in going)
-                      PosterCard(
-                        Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster}),
-                        sub: p.left,
-                        done: p.done,
-                        onTap: () => resumeTitle(context, p),
-                        onHold: () => forgetTitle(context, p),
-                      ),
+                  height: 152,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 15), children: [
+                    for (final p in going) ContinueCard(p, onTap: () => resumeTitle(context, p), onHold: () => forgetTitle(context, p)),
                   ]),
                 ),
               ],

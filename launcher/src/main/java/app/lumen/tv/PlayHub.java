@@ -1645,10 +1645,33 @@ final class PlayHub extends android.content.ContextWrapper {
             try {
                 JSONObject o = new JSONObject().put("id", e.metaId).put("type", e.type).put("name", e.name).put("poster", e.poster)
                         .put("releaseInfo", (e.what.isEmpty() ? "" : e.what + " · ") + Progress.left(this, e));
-                // Settings → Movies → Continue watching: Wide (the title's picture) or Poster
-                if (Prefs.of(this).getString(CW_KEY, "poster").equals("wide") && e.metaId.startsWith("tt"))
-                    o.put("poster", "https://images.metahub.space/background/medium/" + e.metaId + "/img").put("posterShape", "landscape");
                 Stremio.Preview p = new Stremio.Preview(o, e.type);
+                // Settings → Movies → Continue watching: Wide (the episode's picture, time left, a blue line:
+                // the default now, owner 2026-12-01) or Poster
+                if (Prefs.of(this).getString(CW_KEY, "wide").equals("wide")) {
+                    final View wide = ContinueCards.card(this, e, () -> watchOverPage(p, e));
+                    wide.setTag("cw:" + e.metaId);
+                    ((FrameLayout) wide).getChildAt(0).setOnLongClickListener(v -> {
+                        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                                .setTitle(e.name)
+                                .setItems(new String[]{getString(R.string.cw_remove)}, (d, w) -> {
+                                    Progress.forget(this, e.metaId);
+                                    int at = strip.indexOfChild(wide);
+                                    strip.removeView(wide);
+                                    if (strip.getChildCount() == 0) {
+                                        if (cwTitle != null) cwTitle.setVisibility(View.GONE);
+                                        if (cwScroll != null) cwScroll.setVisibility(View.GONE);
+                                        View first = firstFocusable(content);
+                                        if (first != null) first.requestFocus();
+                                    } else strip.getChildAt(Math.min(at, strip.getChildCount() - 1)).requestFocus();
+                                })
+                                .setNegativeButton(R.string.play_cancel, null)
+                                .show();
+                        return true;
+                    });
+                    strip.addView(wide);
+                    continue;
+                }
                 // its page first, then it plays: Back from the player lands on the title's page, with
                 // its cast, not on Movies' top (owner, 2026-11-29)
                 View card = poster(p, () -> watchOverPage(p, e), true);

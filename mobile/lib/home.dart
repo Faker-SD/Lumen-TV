@@ -277,16 +277,9 @@ class _MoviesPageState extends State<MoviesPage> {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _heading(names['continue'] ?? 'Continue watching'),
           SizedBox(
-            height: 230,
-            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-              for (final p in going)
-                PosterCard(
-                  Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster}),
-                  sub: '${p.what.isEmpty ? '' : '${p.what.split(' ·').first} · '}${p.left}',
-                  done: p.done,
-                  onTap: () => _resume(p),
-                  onHold: () => forgetTitle(context, p),
-                ),
+            height: 152,
+            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 15), children: [
+              for (final p in going) ContinueCard(p, onTap: () => _resume(p), onHold: () => forgetTitle(context, p)),
             ]),
           ),
         ]);
@@ -977,5 +970,82 @@ class Ratings extends ChangeNotifier {
       }
     }
     _busy = false;
+  }
+}
+
+/// Continue watching as wide cards (owner, 2026-12-01, as Nuvio's): the episode's own picture, how long is left
+/// at the top right, the episode, the series and the episode's name, and a blue line as far as it went.
+class ContinueCard extends StatelessWidget {
+  final Progress p;
+  final VoidCallback onTap;
+  final VoidCallback? onHold;
+  const ContinueCard(this.p, {super.key, required this.onTap, this.onHold});
+
+  static final Map<String, Future<Meta?>> _metas = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final ep = p.type == 'series' && p.videoId.contains(':') && !p.metaId.startsWith('iptv:');
+    final m = ep ? _metas.putIfAbsent(p.metaId, () => meta(Store.i.addons, p.type, p.metaId)) : null;
+    final back = p.metaId.startsWith('tt') ? 'https://images.metahub.space/background/medium/${p.metaId}/img' : p.poster;
+    final what = p.what.split(' ·').first.trim();
+    return GestureDetector(
+      onTap: onTap,
+      onLongPress: onHold,
+      child: Container(
+        width: 270,
+        margin: const EdgeInsets.symmetric(horizontal: 5),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Looks.i.corners),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: FutureBuilder<Meta?>(
+              future: m,
+              builder: (context, snap) {
+                Episode? e;
+                for (final x in snap.data?.episodes ?? const <Episode>[]) {
+                  if (x.id == p.videoId) e = x;
+                }
+                final pic = (e?.thumbnail ?? '').isNotEmpty ? e!.thumbnail : back;
+                return Stack(fit: StackFit.expand, children: [
+                  Container(color: const Color(0xFF1C1F26)),
+                  if (pic.isNotEmpty) Image.network(sharp(pic), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0x33000000), Color(0xE6000000)])),
+                  ),
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(8)),
+                      child: Text(p.left, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                    ),
+                  ),
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 12,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      if (what.isNotEmpty) Text(what, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white70)),
+                      Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                      if ((e?.title ?? '').isNotEmpty)
+                        Text(e!.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white70)),
+                    ]),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: LinearProgressIndicator(value: p.done.clamp(0.03, 1.0).toDouble(), minHeight: 4, color: const Color(0xFF2F8CFF), backgroundColor: Colors.white24),
+                  ),
+                ]);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

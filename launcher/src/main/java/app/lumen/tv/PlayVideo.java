@@ -658,9 +658,13 @@ public class PlayVideo extends Activity {
                     main.removeCallbacks(hideBar);
                     main.postDelayed(hideBar, barMs());
                 } else if (s == Player.STATE_ENDED) {
-                    // a channel that "ends" dropped: back on it; a film is over
+                    // a channel that "ends" dropped: back on it; a film is over; an episode: the next one,
+                    // by itself in 10 s or asked first, as set in Settings → Movies (owner, 2026-12-01)
                     if (item().live) retry("ended");
-                    else finish();
+                    else if (nextUp != null && Prefs.of(PlayVideo.this).getInt(NEXT_MODE, 0) != 2) {
+                        remember();
+                        endCard(Prefs.of(PlayVideo.this).getInt(NEXT_MODE, 0) == 1 || autoInRow >= 3);
+                    } else finish();
                 }
             }
 
@@ -1685,6 +1689,92 @@ public class PlayVideo extends Activity {
         }
     }
 
+    /** Settings → Movies: when an episode ends, 0 the next by itself (10 s), 1 asked first, 2 nothing. */
+    static final String NEXT_MODE = "next_mode";
+    /** Episodes started by themselves in a row, no key pressed: after three, asked whether still watching. */
+    private static int autoInRow;
+    private FrameLayout endCard;
+    private int endLeft;
+
+    private final Runnable endTick = new Runnable() {
+        @Override
+        public void run() {
+            if (endCard == null || isFinishing()) return;
+            if (--endLeft <= 0) {
+                autoInRow++;
+                playNext();
+                return;
+            }
+            if (endCount != null) endCount.setText(getString(R.string.next_in, endLeft));
+            main.postDelayed(this, 1000);
+        }
+    };
+    private TextView endCount;
+
+    /** At an episode's end: the next one named, Play next and Back; counting down unless {@code ask}. */
+    private void endCard(boolean ask) {
+        if (endCard != null) return;
+        showBar(false);
+        endCard = new FrameLayout(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(24), Ui.dp(20), Ui.dp(24), Ui.dp(20));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xE6141820);
+        bg.setCornerRadius(Ui.dpf(20));
+        box.setBackground(bg);
+        endCount = Ui.text(this, 13, Ui.bold, 0xB3FFFFFF);
+        endCount.setText(ask ? getString(R.string.next_ask) : getString(R.string.next_in, 10));
+        box.addView(endCount);
+        TextView what = Ui.text(this, 18, Ui.heavy, 0xFFFFFFFF);
+        what.setText(nextUp.what + (nextUp.name.isEmpty() ? "" : "  ·  " + nextUp.name));
+        box.addView(what, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(0, Ui.dp(14), 0, 0);
+        TextView play = endButton(getString(R.string.next_play), () -> {
+            autoInRow = 0;
+            playNext();
+        });
+        TextView stop = endButton(getString(R.string.next_stop), () -> {
+            autoInRow = 0;
+            finish();
+        });
+        row.addView(play);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
+        sl.leftMargin = Ui.dp(12);
+        row.addView(stop, sl);
+        box.addView(row);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM | android.view.Gravity.END);
+        lp.setMargins(0, 0, Ui.dp(48), Ui.dp(48));
+        endCard.addView(box, lp);
+        root.addView(endCard, new FrameLayout.LayoutParams(-1, -1));
+        play.requestFocus();
+        if (!ask) {
+            endLeft = 10;
+            main.postDelayed(endTick, 1000);
+        }
+    }
+
+    private TextView endButton(String text, Runnable go) {
+        final TextView b = Ui.text(this, 14, Ui.bold, 0xFFFFFFFF);
+        b.setText(text);
+        b.setPadding(Ui.dp(20), Ui.dp(10), Ui.dp(20), Ui.dp(10));
+        b.setFocusable(true);
+        b.setClickable(true);
+        final GradientDrawable rest = new GradientDrawable(), on = new GradientDrawable();
+        rest.setColor(0x33FFFFFF);
+        rest.setCornerRadius(Ui.dpf(20));
+        on.setColor(0xFFFFFFFF);
+        on.setCornerRadius(Ui.dpf(20));
+        b.setBackground(rest);
+        b.setOnFocusChangeListener((v, has) -> {
+            b.setBackground(has ? on : rest);
+            b.setTextColor(has ? 0xFF111111 : 0xFFFFFFFF);
+        });
+        b.setOnClickListener(v -> go.run());
+        return b;
+    }
+
     /** Next episode: the screen closes and Play finds its sources, as Watch does. */
     private void playNext() {
         remember();
@@ -1867,6 +1957,20 @@ public class PlayVideo extends Activity {
 
     @Override
     public boolean onKeyDown(int code, KeyEvent e) {
+        // the end card up: the arrows move between Play next and Back, OK picks, Back leaves
+        if (endCard != null) {
+            main.removeCallbacks(endTick);
+            if (endCount != null && endLeft > 0) endCount.setText(R.string.next_ask);
+            endLeft = 0;
+            if (code == KeyEvent.KEYCODE_BACK) {
+                autoInRow = 0;
+                finish();
+                return true;
+            }
+            return super.onKeyDown(code, e);
+        }
+        // someone's there: the "still watching?" count starts again
+        autoInRow = 0;
         // the other games open: Back or Up puts them away, the arrows move along them, OK opens one
         if (gamesStrip != null) {
             if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_DPAD_UP) {
@@ -1970,6 +2074,7 @@ public class PlayVideo extends Activity {
         watching.pos = pos;
         watching.dur = dur;
         Progress.save(this, watching);
+        Seen.note(this, watching.metaId, watching.videoId, pos, dur);
     }
 
     /**

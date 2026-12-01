@@ -2036,4 +2036,16 @@ Solange diese Seite offen ist.</string>
     <string name="league_no_ties">Noch keine Paarungen in diesem Wettbewerb.</string>
     <string name="find_teams">Teams</string>
     <string name="find_comps">Wettbewerbe</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_left_min">noch %1$d Min.</string>
+    <string name="ep_watched">✓ Gesehen</string>
+    <string name="next_in">Nächste Folge in %1$d</string>
+    <string name="next_ask">Weiterschauen?</string>
+    <string name="next_play">Nächste abspielen</string>
+    <string name="next_stop">Zurück</string>
+    <string name="set_next_mode">Wenn eine Folge endet</string>
+    <string name="set_next_auto">Nächste von selbst (10 s)</string>
+    <string name="set_next_ask_c">Erst fragen</string>
+    <string name="set_next_off">Nichts</string>
 </resources>

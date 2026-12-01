@@ -186,8 +186,24 @@ class Source {
   String get qualityLabel => quality == 2160 ? '4K' : quality == 0 ? '' : '${quality}p';
 
   /// Its size in GB when the add-on says it, else 0.
+  /// The smallest size named: "183 MB / 29 GB" is the episode, then its whole season's pack (owner, 2026-12-01).
+  RegExpMatch? get _least {
+    RegExpMatch? best;
+    var least = -1.0;
+    for (final m in RegExp(r'(\d+(?:[.,]\d+)?)\s*(GB|MB|TB)\b', caseSensitive: false).allMatches(text)) {
+      final v = double.tryParse(m.group(1)!.replaceAll(',', '.')) ?? 0;
+      final unit = m.group(2)!.toUpperCase();
+      final g = unit == 'MB' ? v / 1024 : unit == 'TB' ? v * 1024 : v;
+      if (g > 0 && (least < 0 || g < least)) {
+        least = g;
+        best = m;
+      }
+    }
+    return best;
+  }
+
   double get gb {
-    final m = RegExp(r'(\d+(?:[.,]\d+)?)\s*(GB|MB|TB)\b', caseSensitive: false).firstMatch(text);
+    final m = _least;
     if (m == null) return 0;
     final v = double.tryParse(m.group(1)!.replaceAll(',', '.')) ?? 0;
     final unit = m.group(2)!.toUpperCase();
@@ -196,7 +212,7 @@ class Source {
 
   /// "18.2 GB" when the add-on says it.
   String get size {
-    final m = RegExp(r'(\d+(?:[.,]\d+)?)\s*(GB|MB)', caseSensitive: false).firstMatch(text);
+    final m = _least;
     return m == null ? '' : '${m.group(1)} ${m.group(2)!.toUpperCase()}';
   }
 }
