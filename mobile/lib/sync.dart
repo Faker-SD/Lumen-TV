@@ -322,7 +322,40 @@ class Account extends ChangeNotifier {
   }
 
   /// Both ways: what's added or taken off on any device reaches the others at their next sync. Null when done, else why not.
-  Future<String?> sync() async {
+  /// The other devices' copies of their things (for "Bring everything from…"): [id, name, kind, at].
+  List<List<String>> copies = [];
+
+  /// "Bring everything from…": another device's things (its copy from its last sync) put on the account as they
+  /// are, then taken here whole: what's only on this device goes; the others take it at their next sync.
+  Future<String?> takeFrom(String id) async {
+    if (busy) return null;
+    if (!await _fresh()) return 'Sign in again: the session ended.';
+    try {
+      final r = await http
+          .get(Uri.parse('$lumenServer/rest/v1/lumen_state?select=value&key=eq.snap:${Uri.encodeComponent(id)}'), headers: _auth)
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode >= 300) return 'The Lumen server didn\'t answer (${r.statusCode}).';
+      final rows = jsonDecode(r.body) as List;
+      final snap = rows.isEmpty ? null : rows.first['value'];
+      final parts = snap is Map ? snap['parts'] : null;
+      if (parts is! Map) return 'That device hasn\'t kept a copy yet: sync it once, then try again.';
+      final now = DateTime.now().toUtc().toIso8601String();
+      final up = [
+        for (final e in parts.entries) {'key': '${e.key}', 'value': e.value, 'updated_at': now},
+        if (snap['lists'] is Map) {'key': 'lists', 'value': snap['lists'], 'updated_at': now},
+      ];
+      final w = await http
+          .post(Uri.parse('$lumenServer/rest/v1/lumen_state?on_conflict=user_id,key'),
+              headers: {..._auth, 'Prefer': 'resolution=merge-duplicates,return=minimal'}, body: jsonEncode(up))
+          .timeout(const Duration(seconds: 20));
+      if (w.statusCode >= 300) return 'The Lumen server didn\'t keep the changes (${w.statusCode}).';
+    } catch (_) {
+      return 'Couldn\'t reach the Lumen server. Check the connection.';
+    }
+    return sync(takeAll: true);
+  }
+
+  Future<String?> sync({bool takeAll = false}) async {
     if (busy) return null;
     if (!await _fresh()) return signedIn ? 'Sign in again: the session ended.' : null;
     busy = true;
@@ -343,6 +376,11 @@ class Account extends ChangeNotifier {
         for (final e in remote.entries)
           if (e.key.startsWith('device:') && e.key != 'device:$id' && e.value['value'] is Map) ['${e.value['value']['name']}', '${e.value['value']['kind']}'],
       ];
+      copies = [
+        for (final e in remote.entries)
+          if (e.key.startsWith('snap:') && e.key != 'snap:$id' && e.value['value'] is Map)
+            [e.key.substring(5), '${e.value['value']['name']}', '${e.value['value']['kind']}', '${e.value['value']['at']}'],
+      ];
       final local = await _parts();
       final up = <Map<String, dynamic>>[
         {'key': 'device:$id', 'value': {'name': deviceName, 'kind': 'phone', 'at': DateTime.now().millisecondsSinceEpoch}},
@@ -362,6 +400,7 @@ class Account extends ChangeNotifier {
       }
       final bases = <String, String>{};
       String? listsBase;
+      Object? listsBox = remote['lists']?['value'];
       for (final e in local.entries) {
         final k = e.key;
         final mine = e.value;
@@ -371,6 +410,8 @@ class Account extends ChangeNotifier {
         Object? result;
         if (theirs == null) {
           result = mine;
+        } else if (takeAll) {
+          result = theirs;
         } else if (base == null) {
           // the first sync here: both put together, nothing taken away (owner, 2026-12-01: a new TV's empty first
           // sync emptied the phone); a setting set on both, the account's
@@ -437,13 +478,14 @@ class Account extends ChangeNotifier {
           await p.remove('base2:lists');
           await p.remove('sync_sent:lists');
           final bs = await _vault.read(key: 'base2_lists');
-          final result = theirs == null ? mine : _lists3(bs == null ? null : jsonDecode(bs) as List, mine, theirs);
+          final result = theirs == null ? mine : takeAll ? theirs.map((e) => Map<String, dynamic>.from(e as Map)).toList() : _lists3(bs == null ? null : jsonDecode(bs) as List, mine, theirs);
           if (!_same(result, mine)) {
             await Store.i.setLists(result);
             changed = true;
           }
           if (theirs == null ? mine.isNotEmpty : !_same(result, theirs)) {
             final box = await _lock(jsonEncode(result), c);
+            listsBox = box;
             up.add({'key': 'lists', 'value': box});
             await p.setString('lists_seen', '${box['iv']}${box['data']}');
             await _vault.write(key: 'lists_plain', value: jsonEncode(result));
@@ -451,6 +493,17 @@ class Account extends ChangeNotifier {
           if (theirs != null || mine.isNotEmpty) listsBase = jsonEncode(result);
         }
       }
+      // this device's things as they are now, for "Bring everything from…" on another device (owner, 2026-12-01)
+      up.add({
+        'key': 'snap:$id',
+        'value': {
+          'name': deviceName,
+          'kind': 'phone',
+          'at': DateTime.now().millisecondsSinceEpoch,
+          'parts': {for (final e in bases.entries) e.key: jsonDecode(e.value)},
+          if (listsBox != null) 'lists': listsBox,
+        },
+      });
       if (up.isNotEmpty) {
         final w = await http
             .post(Uri.parse('$lumenServer/rest/v1/lumen_state?on_conflict=user_id,key'),

@@ -201,6 +201,8 @@ final class LumenSync {
 
     /** The devices on the account, as the last sync saw them: "Lumen TV · Chromecast", "iPhone"… with when last seen. */
     static volatile List<String[]> devices = new ArrayList<>();
+    /** The other devices' copies of their things, as the last sync saw them: {id, name, kind, at}. */
+    static volatile List<String[]> copies = new ArrayList<>();
 
     static String deviceId(Context c) {
         String id = p(c).getString("lumen_device", "");
@@ -209,6 +211,44 @@ final class LumenSync {
             p(c).edit().putString("lumen_device", id).apply();
         }
         return id;
+    }
+
+    /**
+     * "Bring everything from…": another device's things (its copy from its last sync) put on the account as they
+     * are, then taken here whole: what's only on this TV goes. The other devices take it at their next sync.
+     */
+    static synchronized String takeFrom(Context c, String id) {
+        String t = token(c);
+        if (t == null) return "Sign in again on the TV: the session ended.";
+        Reply r = call("GET", "/rest/v1/lumen_state?select=value&key=eq.snap:" + id, t, null, null);
+        if (r.code < 0) return "Couldn't reach the Lumen server.";
+        if (r.code >= 300) return "The Lumen server didn't answer (" + r.code + ").";
+        try {
+            JSONArray rows = new JSONArray(r.body);
+            JSONObject snap = rows.length() > 0 ? rows.getJSONObject(0).optJSONObject("value") : null;
+            JSONObject parts = snap == null ? null : snap.optJSONObject("parts");
+            if (parts == null) return "That device hasn't kept a copy yet: sync it once, then try again.";
+            JSONArray up = new JSONArray();
+            java.util.Iterator<String> it = parts.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                up.put(row(k, parts.get(k)));
+            }
+            if (snap.optJSONObject("lists") != null) up.put(row("lists", snap.getJSONObject("lists")));
+            Map<String, String> more = new HashMap<>();
+            more.put("Prefer", "resolution=merge-duplicates,return=minimal");
+            Reply w = call("POST", "/rest/v1/lumen_state?on_conflict=user_id,key", t, up.toString(), more);
+            if (w.code < 0 || w.code >= 300) return "The Lumen server didn't keep the changes (" + w.code + ").";
+        } catch (Exception e) {
+            Trouble.caught("take from", e);
+            return "That device's copy couldn't be read. Try again.";
+        }
+        Sync3.takeAll = true;
+        try {
+            return sync(c);
+        } finally {
+            Sync3.takeAll = false;
+        }
     }
 
     /** Both ways, as on the phone; null when done, else why not. Off the main thread. */
@@ -221,11 +261,13 @@ final class LumenSync {
         try {
             Map<String, Object> remote = new HashMap<>();
             JSONArray rows = new JSONArray(r.body);
-            List<String[]> seen = new ArrayList<>();
+            List<String[]> seen = new ArrayList<>(), snaps = new ArrayList<>();
             for (int i = 0; i < rows.length(); i++) {
                 String k = rows.getJSONObject(i).getString("key");
                 Object v = rows.getJSONObject(i).opt("value");
                 remote.put(k, v);
+                if (k.startsWith("snap:") && v instanceof JSONObject && !k.equals("snap:" + deviceId(c)))
+                    snaps.add(new String[]{k.substring(5), ((JSONObject) v).optString("name"), ((JSONObject) v).optString("kind"), String.valueOf(((JSONObject) v).optLong("at"))});
                 if (k.startsWith("device:") && v instanceof JSONObject && !k.equals("device:" + deviceId(c)))
                     seen.add(new String[]{((JSONObject) v).optString("name"), ((JSONObject) v).optString("kind"), String.valueOf(((JSONObject) v).optLong("at"))});
             }
@@ -234,6 +276,10 @@ final class LumenSync {
             String me = "Lumen TV · " + android.os.Build.MODEL;
             seen.add(0, new String[]{me, "tv", String.valueOf(System.currentTimeMillis())});
             devices = seen;
+            copies = snaps;
+            boolean all = Sync3.takeAll;
+            // taking another device's: the phone's choices taken again even if seen before
+            if (all) Prefs.of(c).edit().remove("ph_player_seen").remove("ph_resume_seen").remove("ph_country_order_seen").apply();
             up.put(row("device:" + deviceId(c), new JSONObject().put("name", me).put("kind", "tv").put("at", System.currentTimeMillis())));
             SharedPreferences s = p(c);
 
@@ -257,8 +303,12 @@ final class LumenSync {
             JSONObject baseP = bp == null ? null : new JSONObject(bp);
             List<JSONObject> merged = new ArrayList<>();
             // the first time too: what the account has comes here (nothing taken away)
-            Set<String> metas = new java.util.LinkedHashSet<>(mineP.keySet());
+            Set<String> metas = new java.util.LinkedHashSet<>(all && rp instanceof JSONArray ? new java.util.HashSet<String>() : mineP.keySet());
             metas.addAll(theirsP.keySet());
+            if (all && rp instanceof JSONArray) {
+                mineP.keySet().retainAll(new java.util.HashSet<String>());
+                baseP = null;
+            }
             for (String k : metas) {
                 JSONObject mi = mineP.get(k), ti = theirsP.get(k);
                 if (baseP != null && baseP.has(k)) {
@@ -383,7 +433,8 @@ final class LumenSync {
             leagues.addAll(ordTheirs.keySet());
             for (String lg : leagues) {
                 String m = ordWere.get(lg), t2 = ordTheirs.get(lg), b = Sync3.text(baseO, lg), res;
-                if (baseO == null) res = m != null ? m : t2;
+                if (all && rsp != null) res = t2;
+                else if (baseO == null) res = m != null ? m : t2;
                 else if (Sync3.same(m, b)) res = t2;
                 else if (Sync3.same(t2, b)) res = m;
                 else res = m;
@@ -458,6 +509,7 @@ final class LumenSync {
             if (rsp == null || !sports.toString().equals(rsp.toString())) up.put(row("sports", sports));
 
             // the lists, locked with the sync code: added, edited and taken off as on the other devices
+            JSONObject listsBox = remote.get("lists") instanceof JSONObject ? (JSONObject) remote.get("lists") : null;
             String code = code(c);
             if (code.length() >= 6) {
                 Object rl = remote.get("lists");
@@ -480,6 +532,7 @@ final class LumenSync {
                     Map<String, JSONObject> baseL = bl == null ? null : byList(new JSONArray(bl));
                     Map<String, JSONObject> res = new java.util.LinkedHashMap<>();
                     if (tl == null) res.putAll(mineL);
+                    else if (all) res.putAll(tl);
                     else {
                         Set<String> ids = new java.util.LinkedHashSet<>(mineL.keySet());
                         ids.addAll(tl.keySet());
@@ -520,6 +573,7 @@ final class LumenSync {
                     boolean push = tl == null ? !res.isEmpty() : !sameLists(res, tl);
                     if (push) {
                         JSONObject locked = lock(resArr.toString(), code);
+                        listsBox = locked;
                         up.put(row("lists", locked));
                         s.edit().putString("lumen_lists_seen", locked.optString("iv") + locked.optString("data")).putString("lumen_lists_plain", resArr.toString()).apply();
                     }
@@ -527,6 +581,12 @@ final class LumenSync {
                 }
             }
 
+            // this TV's things as they are now, for "Bring everything from…" on another device (owner, 2026-12-01)
+            JSONObject parts = new JSONObject().put("progress", asText).put("addons", addonsUp).put("prefs", prefs).put("sports", sports);
+            if (remote.get("library") != null) parts.put("library", remote.get("library"));
+            JSONObject snap = new JSONObject().put("name", me).put("kind", "tv").put("at", System.currentTimeMillis()).put("parts", parts);
+            if (listsBox != null) snap.put("lists", listsBox);
+            up.put(row("snap:" + deviceId(c), snap));
             if (up.length() > 0) {
                 Map<String, String> more = new HashMap<>();
                 more.put("Prefer", "resolution=merge-duplicates,return=minimal");

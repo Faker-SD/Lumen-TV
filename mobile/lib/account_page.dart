@@ -43,6 +43,59 @@ class _AccountPageState extends State<AccountPage> {
     _sync();
   }
 
+  /// "Bring everything from…": the devices that kept a copy, a word on what it does, then done.
+  Future<void> _takePick() async {
+    final cs = Account.i.copies;
+    if (cs.isEmpty) return _say('No other device has synced yet with this version. Sync it once, then try again.');
+    final pick = await showModalBottomSheet<List<String>>(
+      context: context,
+      backgroundColor: const Color(0xFF16181F),
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 18, 20, 6),
+            child: Text('Bring everything from…', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          ),
+          for (final d in cs)
+            ListTile(
+              leading: Icon(d[2] == 'tv' ? Icons.tv_rounded : Icons.phone_iphone_rounded),
+              title: Text(d[1]),
+              subtitle: Text('Last sync ${_when(int.tryParse(d[3]) ?? 0)}', style: const TextStyle(color: Ink2.soft)),
+              onTap: () => Navigator.pop(c, d),
+            ),
+          const SizedBox(height: 10),
+        ]),
+      ),
+    );
+    if (pick == null || !mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Bring everything from ${pick[1]}?'),
+        content: const Text('Continue watching, add-ons, lists, My list, favourites and settings become that device\'s, as it had them at its last sync. '
+            'What\'s only on this device goes. Your other devices take it at their next sync.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Bring it')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final err = await Account.i.takeFrom(pick[0]);
+    if (!mounted) return;
+    _say(err ?? 'Done: this device has ${pick[1]}\'s things now.', ok: err == null);
+  }
+
+  static String _when(int ms) {
+    if (ms <= 0) return '—';
+    final d = DateTime.fromMillisecondsSinceEpoch(ms);
+    final m = DateTime.now().difference(d).inMinutes;
+    if (m < 1) return 'just now';
+    if (m < 60) return '$m min ago';
+    if (m < 60 * 24) return '${m ~/ 60} h ago';
+    return '${d.day}/${d.month}/${d.year}';
+  }
+
   Future<void> _sync() async {
     if (code.text.trim().isNotEmpty) {
       if (code.text.trim().length < 6) return _say('The sync code needs at least 6 characters.');
@@ -124,6 +177,13 @@ class _AccountPageState extends State<AccountPage> {
               a.busy
                   ? const Center(child: CircularProgressIndicator())
                   : FilledButton.icon(onPressed: _sync, icon: const Icon(Icons.sync_rounded), label: const Text('Sync now')),
+              const SizedBox(height: 10),
+              // another device's things, whole, here (owner, 2026-12-01: choose which one to sync from)
+              OutlinedButton.icon(
+                onPressed: a.busy ? null : _takePick,
+                icon: const Icon(Icons.download_for_offline_outlined),
+                label: const Text('Bring everything from…'),
+              ),
               const SizedBox(height: 10),
               TextButton(onPressed: () => Account.i.signOut(), child: const Text('Sign out')),
             ],

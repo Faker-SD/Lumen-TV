@@ -1978,6 +1978,8 @@ final class SettingsPanel {
                         });
                     }, "sync").start();
                 });
+                // another device's things, whole, on this TV (owner, 2026-12-01: choose which one to sync from)
+                add(act.getString(R.string.ls_take), act.getString(R.string.ls_take_sub), "lumen:take", this::takeFromPick);
                 add(act.getString(R.string.ls_sign_out), "", "lumen:out", () -> {
                     LumenSync.signOut(act);
                     openLumen();
@@ -2503,6 +2505,44 @@ final class SettingsPanel {
     }
 
     /** Signed in with the remote: username, password and the sync code typed on the TV. */
+    /** "Bring everything from…": the devices that kept a copy, then a word on what it does, then done. */
+    private void takeFromPick() {
+        final java.util.List<String[]> cs = new java.util.ArrayList<>(LumenSync.copies);
+        if (cs.isEmpty()) {
+            host.hud(R.drawable.ic_info, act.getString(R.string.ls_take_none));
+            return;
+        }
+        String[] names = new String[cs.size()];
+        java.text.DateFormat df = android.text.format.DateFormat.getMediumDateFormat(act), tf = android.text.format.DateFormat.getTimeFormat(act);
+        for (int i = 0; i < cs.size(); i++) {
+            java.util.Date d = new java.util.Date(Long.parseLong(cs.get(i)[3].isEmpty() ? "0" : cs.get(i)[3]));
+            names[i] = cs.get(i)[1] + "   ·   " + act.getString(R.string.ls_last, df.format(d) + " " + tf.format(d));
+        }
+        new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.ls_take)
+                .setItems(names, (d, w) -> {
+                    final String[] pick = cs.get(w);
+                    new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(act.getString(R.string.ls_take_confirm, pick[1]))
+                            .setMessage(R.string.ls_take_warn)
+                            .setPositiveButton(R.string.ls_take_go, (d2, w2) -> {
+                                final android.content.Context app = act.getApplicationContext();
+                                host.hud(R.drawable.ic_info, act.getString(R.string.ls_syncing));
+                                new SafeThread(() -> {
+                                    final String err = LumenSync.takeFrom(app, pick[0]);
+                                    act.runOnUiThread(() -> {
+                                        host.hud(err == null ? R.drawable.ic_check : R.drawable.ic_info, err == null ? act.getString(R.string.ls_took, pick[1]) : err);
+                                        if (isOpen() && "lumen".equals(page)) build();
+                                    });
+                                }, "take").start();
+                            })
+                            .setNegativeButton(R.string.play_cancel, null)
+                            .show();
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
     private void lumenByHand() {
         final android.widget.LinearLayout box = new android.widget.LinearLayout(act);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);

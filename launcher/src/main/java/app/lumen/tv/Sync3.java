@@ -27,7 +27,11 @@ final class Sync3 {
         return Prefs.device(c);
     }
 
+    /** "Bring everything from…": this sync takes the account's as it is (another device's, just put there). */
+    static volatile boolean takeAll;
+
     static Set<String> set(Set<String> base, Set<String> mine, Set<String> theirs) {
+        if (takeAll) return new LinkedHashSet<>(theirs);
         // the first sync on this device: nothing taken away anywhere, both put together (owner, 2026-12-01: a new
         // TV's empty first sync emptied the phone)
         if (base == null) {
