@@ -318,6 +318,7 @@ final class LumenSync {
             else if (!Tmdb.key(c).isEmpty() && tmdbTheirs.isEmpty()) prefs.put("tmdb_key", Tmdb.key(c));
             Shelves.take(c, prefs);
             Shelves.takePlayer(c, prefs);
+            Shelves.giveLangs(c, prefs);
             Shelves.takeLive(c, prefs);
             Shelves.takeLibrary(c, remote.get("library"));
             index = Sync3.Index.of(c);

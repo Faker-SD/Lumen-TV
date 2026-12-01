@@ -140,7 +140,11 @@ final class PlayerSubs {
         List<String> want = chosen(c);
         List<String> out = new ArrayList<>();
         if (!want.isEmpty()) {
-            for (String k : want) if (present.contains(k)) out.add(k);
+            // "es" takes "es-419" and "es-ES" too: Spanish chosen, Latin American Spanish shows (owner, 2026-12-01)
+            for (String k : want) {
+                if (present.contains(k) && !out.contains(k)) out.add(k);
+                for (String x : present) if (x.startsWith(k + "-") && !out.contains(x) && !want.contains(x)) out.add(x);
+            }
             return out;
         }
         final String mine = Locale.getDefault().getLanguage();

@@ -9,9 +9,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'live_more.dart';
 import 'livetv.dart';
+import 'play_prefs.dart';
 import 'prefs.dart';
 import 'sports.dart';
 import 'store.dart';
+import 'sub_look.dart';
 
 /// Lumen's own account (Supabase): the same lists, Continue watching, My list, keys and Sports on the phone and the TV.
 /// The provider logins go locked with the owner's sync code, so the server never reads them.
@@ -469,6 +471,9 @@ class Account extends ChangeNotifier {
         await Sports.i.reread();
         await ChannelPrefs.i.load();
         await Guides.i.load();
+        // what the TV chose for subtitles and films, here at once (not only after the app opens again)
+        await SubLook.i.load();
+        await PlayPrefs.i.load();
         Live.i.refilter();
       }
       lastSync = DateTime.now();

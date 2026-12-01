@@ -183,6 +183,39 @@ final class Shelves {
         return "";
     }
 
+    /** The subtitle languages as last sent from here or taken from the phone. */
+    private static final String LANGS_SENT = "tv_langs_sent";
+
+    /**
+     * The subtitle languages chosen on the TV go to the account too (owner, 2026-12-01: chosen on one TV, a new
+     * TV listed every language), as the phone names them ("English", "Spanish (Latin America)").
+     */
+    static void giveLangs(Context c, JSONObject prefs) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        String now = p.getString(PlayerSubs.LANGS, "");
+        String sent = p.getString(LANGS_SENT, null);
+        if (sent == null && now.isEmpty()) {
+            p.edit().putString(LANGS_SENT, "").apply();
+            return;
+        }
+        if (now.equals(sent)) return;
+        JSONArray names = new JSONArray();
+        for (String k : now.split(",")) {
+            k = k.trim();
+            if (k.isEmpty()) continue;
+            String n = k.equals("es-419") ? "Spanish (Latin America)" : k.equals("pt-BR") ? "Portuguese (Brazil)"
+                    : new java.util.Locale(k.split("-")[0]).getDisplayLanguage(java.util.Locale.ENGLISH);
+            if (!n.isEmpty()) names.put(n);
+        }
+        try {
+            prefs.put("sub_shown_langs", names);
+            prefs.put("sub_hidden_langs", new JSONArray());
+        } catch (JSONException ignored) {
+            return;
+        }
+        p.edit().putString(LANGS_SENT, now).apply();
+    }
+
     /** What the phone set for films (sources, sound and subtitle languages), taken when it changes there. */
     static void takePlayer(Context c, JSONObject prefs) {
         // Continue watching plays at once: taken when the phone changes it (the TV's own switch kept otherwise)
@@ -224,6 +257,7 @@ final class Shelves {
                 if (!k.isEmpty()) b.append(b.length() > 0 ? "," : "").append(k);
             }
             e.putString(PlayerSubs.LANGS, b.toString());
+            e.putString(LANGS_SENT, b.toString());
         }
         if (now.has("sub_per_lang")) e.putInt(PlayerSubs.MOST, now.optInt("sub_per_lang"));
         e.apply();
