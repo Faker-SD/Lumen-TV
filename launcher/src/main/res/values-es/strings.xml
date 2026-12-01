@@ -2009,4 +2009,7 @@ Funciona mientras esta página esté abierta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="shelf_needs_tmdb">Esta carpeta viene de TMDB: pon una clave de TMDB en el teléfono (Settings → Movies → Collections) y sincroniza.</string>
     <string name="shelf_empty">No hay nada en esta carpeta ahora.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sports_your_teams">Tus equipos</string>
 </resources>

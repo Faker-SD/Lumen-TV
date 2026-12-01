@@ -2009,4 +2009,7 @@ Solange diese Seite offen ist.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="shelf_needs_tmdb">Dieser Ordner kommt von TMDB: TMDB-Schlüssel am Handy eintragen (Settings → Movies → Collections) und abgleichen.</string>
     <string name="shelf_empty">Gerade nichts in diesem Ordner.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sports_your_teams">Deine Teams</string>
 </resources>

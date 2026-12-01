@@ -652,6 +652,16 @@ final class SportsPage {
             int la = lumen.indexOf(a.league), lb = lumen.indexOf(b.league);
             return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
         });
+        // the teams followed on the phone first: each one's game today, or its next one (only that sport's under a sport)
+        if (day == 0) {
+            List<Sports.Game> mine = Teams.games(hub, games);
+            List<Sports.Game> shown = new ArrayList<>();
+            for (Sports.Game g : mine) if ((sport == null || g.sport.equals(sport)) && !away.contains(g.sport)) shown.add(g);
+            bigRow(shown, hub.getString(R.string.sports_your_teams));
+            if (Teams.any(hub)) Teams.loadNext(hub, () -> {
+                if (!hub.isDestroyed()) render();
+            });
+        }
         bigRow(live);
         // then each competition on its own row with all of its games of the day: live ones (with their
         // score) first, then those still to come, then those over, so nothing's far down (owner, 2026-11-28)
@@ -717,8 +727,12 @@ final class SportsPage {
 
     /** Live now: large cards, the teams' colours, crests, the score and Watch now. */
     private void bigRow(List<Sports.Game> list) {
+        bigRow(list, hub.getString(R.string.sports_live_now));
+    }
+
+    private void bigRow(List<Sports.Game> list, String title) {
         if (list.isEmpty()) return;
-        head(hub.getString(R.string.sports_live_now), list.size(), "", true);
+        head(title, list.size(), "", true);
         Smooth.Horizontal hs = new Smooth.Horizontal(hub);
         hs.setClipToPadding(false);
         hs.setClipChildren(false);
@@ -752,8 +766,8 @@ final class SportsPage {
         f.addView(crests, cl);
         TextView pill = Ui.text(hub, 9.5f, Ui.bold, 0xFFFFFFFF);
         pill.setPadding(Ui.dp(8), Ui.dp(3), Ui.dp(8), Ui.dp(3));
-        pill.setText("● " + status(g));
-        pill.setBackground(PlayHub.pill(0xFFE5304A, 10));
+        pill.setText((g.live() ? "● " : "") + status(g));
+        pill.setBackground(PlayHub.pill(g.live() ? 0xFFE5304A : 0xCC0E1118, 10));
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
         pl.setMargins(Ui.dp(10), Ui.dp(10), 0, 0);
         f.addView(pill, pl);

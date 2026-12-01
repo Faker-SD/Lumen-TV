@@ -198,6 +198,8 @@ final class Sports {
 
     static final class Game {
         String id = "", league = "", sport = "", home = "", away = "", homeShort = "", awayShort = "";
+        /** ESPN's own ids for the two sides (a team followed on the phone is found by its id). */
+        String homeId = "", awayId = "";
         String homeScore = "", awayScore = "", clock = "", homeColor = "", awayColor = "", homeLogo = "", awayLogo = "";
         /** pre, in or post. */
         String state = "pre";
@@ -225,6 +227,7 @@ final class Sports {
         t = g.homeScore; g.homeScore = g.awayScore; g.awayScore = t;
         t = g.homeColor; g.homeColor = g.awayColor; g.awayColor = t;
         t = g.homeLogo; g.homeLogo = g.awayLogo; g.awayLogo = t;
+        t = g.homeId; g.homeId = g.awayId; g.awayId = t;
         List<String> x = new ArrayList<>(g.homeGoals);
         g.homeGoals.clear();
         g.homeGoals.addAll(g.awayGoals);
@@ -362,8 +365,10 @@ final class Sports {
                 g.away = field ? e.optString("name", e.optString("shortName", "")) : name(a);
                 g.homeShort = shortName(h);
                 g.awayShort = shortName(a);
-                g.homeScore = h.optString("score", "");
-                g.awayScore = a.optString("score", "");
+                g.homeScore = score(h);
+                g.awayScore = score(a);
+                g.homeId = h.optJSONObject("team") != null ? h.optJSONObject("team").optString("id", "") : "";
+                g.awayId = a.optJSONObject("team") != null ? a.optJSONObject("team").optString("id", "") : "";
                 g.homeColor = color(h);
                 g.awayColor = color(a);
                 g.homeLogo = logo(h);
@@ -413,6 +418,13 @@ final class Sports {
             }
         }
         return out;
+    }
+
+    /** A side's score: a scoreboard gives "2", a team's schedule {value, displayValue: "2"}. */
+    private static String score(JSONObject side) {
+        JSONObject o = side.optJSONObject("score");
+        if (o != null) return o.optString("displayValue", o.optString("value", ""));
+        return side.optString("score", "");
     }
 
     private static JSONObject side(JSONArray sides, String where, int fallback) {
