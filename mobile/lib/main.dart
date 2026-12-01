@@ -62,6 +62,15 @@ class LumenApp extends StatelessWidget {
         scaffoldBackgroundColor: Ink2.bg,
         colorScheme: ColorScheme.dark(primary: Colors.white, secondary: Ink2.accent, surface: Ink2.bg),
         useMaterial3: true,
+        // every other notice the same way: a dark rounded pop above the bar, not a white strip
+        snackBarTheme: SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xF21A1C24),
+          contentTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          actionTextColor: Ink2.accent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: Ink2.accent.withValues(alpha: 0.5))),
+          insetPadding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
+        ),
       ),
       home: const Shell(),
       // lumen://lumen/pair?tv=…: the TV's account code, opened by the phone's camera

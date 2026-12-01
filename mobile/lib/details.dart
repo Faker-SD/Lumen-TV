@@ -276,7 +276,7 @@ class _DetailsPageState extends State<DetailsPage> {
                   RoundIcon(Store.i.kept(t.id) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, () {
                     final on = !Store.i.kept(t.id);
                     Store.i.keep(t.raw, on);
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(on ? 'In My list' : 'Taken off My list')));
+                    toast(context, on ? 'Saved to My list' : 'Taken off My list', icon: on ? Icons.bookmark_added_rounded : Icons.bookmark_remove_rounded);
                   }, tip: 'My list', size: 54),
                 ]),
                 const SizedBox(height: 18),

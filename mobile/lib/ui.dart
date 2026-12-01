@@ -4,6 +4,87 @@ import 'package:flutter/services.dart';
 /// The app's navigator, for what opens a page from outside one (a notice tapped, a watch party joined).
 final lumenNav = GlobalKey<NavigatorState>();
 
+/// A picture's larger copy where its host keeps one (Metahub small/medium → large, TMDB w342/w500 → w1280),
+/// for the spotlights, which fill the screen.
+String sharp(String u) => u
+    .replaceFirstMapped(RegExp(r'/(poster|background|logo)/(small|medium)/'), (m) => '/${m[1]}/large/')
+    .replaceFirst(RegExp(r'image\.tmdb\.org/t/p/w\d+/'), 'image.tmdb.org/t/p/w1280/');
+
+/// A short notice that pops up at the bottom middle, in the app's colours, and goes by itself.
+void toast(BuildContext context, String text, {IconData icon = Icons.check_circle_rounded}) {
+  final o = Overlay.maybeOf(context, rootOverlay: true);
+  if (o == null) return;
+  late OverlayEntry e;
+  e = OverlayEntry(builder: (c) => _Toast(text, icon, () => e.remove()));
+  o.insert(e);
+}
+
+class _Toast extends StatefulWidget {
+  final String text;
+  final IconData icon;
+  final VoidCallback done;
+  const _Toast(this.text, this.icon, this.done);
+  @override
+  State<_Toast> createState() => _ToastState();
+}
+
+class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
+  late final a = AnimationController(vsync: this, duration: const Duration(milliseconds: 260))..forward();
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 1900), () async {
+      if (!mounted) return;
+      await a.reverse();
+      widget.done();
+    });
+  }
+
+  @override
+  void dispose() {
+    a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final curve = CurvedAnimation(parent: a, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn);
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: MediaQuery.of(context).padding.bottom + 110,
+      child: IgnorePointer(
+        child: Center(
+          child: FadeTransition(
+            opacity: a,
+            child: ScaleTransition(
+              scale: Tween(begin: 0.8, end: 1.0).animate(curve),
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+                  decoration: BoxDecoration(
+                    color: const Color(0xF21A1C24),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: Ink2.accent.withValues(alpha: 0.6)),
+                    boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 6))],
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(widget.icon, color: Ink2.accent, size: 22),
+                    const SizedBox(width: 10),
+                    Text(widget.text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Each tab's page list, so its tab tapped again goes back to the top (0 Home, 1 Sports, 3 Movies).
 final tabScrolls = <int, ScrollController>{for (final k in const [0, 1, 3]) k: ScrollController()};
 

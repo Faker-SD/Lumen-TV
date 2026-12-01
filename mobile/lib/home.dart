@@ -399,7 +399,7 @@ class _HeroState extends State<_Hero> {
   Widget _slide(Preview t, bool wide) => GestureDetector(
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))),
         child: Stack(fit: StackFit.expand, children: [
-          Image.network(t.backdrop, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+          Image.network(sharp(t.backdrop), fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
           DecoratedBox(
               decoration: BoxDecoration(
                   gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0x000B0B0D)], stops: const [0, 0.7]))),
