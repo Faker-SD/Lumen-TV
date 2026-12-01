@@ -1242,7 +1242,20 @@ final class PlayHub extends android.content.ContextWrapper {
                         .put("posterShape", poster ? "poster" : "landscape");
             } catch (org.json.JSONException ignored) {
             }
-            strip.addView(poster(new Stremio.Preview(o, "movie"), () -> push(folderPage(f)), f.optBoolean("hideTitle", false) && !f.optString("coverImageUrl", "").isEmpty() ? false : true));
+            final View card = poster(new Stremio.Preview(o, "movie"), () -> push(folderPage(f)), f.optBoolean("hideTitle", false) && !f.optString("coverImageUrl", "").isEmpty() ? false : true);
+            // a folder is a door, not a title: it doesn't grow, and no title's card opens over it (owner, 2026-12-01)
+            final View.OnFocusChangeListener grows = card.getOnFocusChangeListener();
+            card.setOnFocusChangeListener((v, has) -> {
+                if (grows != null) grows.onFocusChange(v, has);
+                main.removeCallbacks(peekCard);
+                v.animate().cancel();
+                v.setScaleX(1f);
+                v.setScaleY(1f);
+            });
+            // its animation in focus, as Nuvio's (Netflix's, HBO Max's…)
+            if (f.optBoolean("focusGifEnabled", false) && card instanceof LinearLayout && ((LinearLayout) card).getChildAt(0) instanceof FrameLayout)
+                FocusGif.attach(this, card, (FrameLayout) ((LinearLayout) card).getChildAt(0), f.optString("focusGifUrl", ""));
+            strip.addView(card);
         }
         hs.addView(strip);
         block.addView(hs);
