@@ -239,6 +239,8 @@ class Sports extends ChangeNotifier {
   /// Read again after a sync brought another device's choices.
   Future<void> reread() async {
     _hiddenRead = false;
+    // a team followed on the TV comes with its competitions too
+    _pathsRead = false;
     teams.clear();
     _days.clear();
     _daysAt.clear();

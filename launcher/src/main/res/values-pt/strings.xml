@@ -2022,4 +2022,18 @@ Funciona enquanto esta página estiver aberta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="set_resume_now">Continuar assistindo toca na hora</string>
     <string name="set_resume_now_sub">OK num título começa de onde parou, sem abrir a página</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="team_follow">Seguir</string>
+    <string name="team_following">Seguindo ✓</string>
+    <string name="team_followed">Seguindo %1$s</string>
+    <string name="team_unfollowed">Não segue mais %1$s</string>
+    <string name="team_table">Tabela</string>
+    <string name="team_next">Próximos jogos</string>
+    <string name="team_last">Últimos resultados</string>
+    <string name="team_no_games">Nenhum jogo encontrado para este time.</string>
+    <string name="league_knockout">Mata-mata</string>
+    <string name="league_no_ties">Ainda não há confrontos nesta competição.</string>
+    <string name="find_teams">Times</string>
+    <string name="find_comps">Competições</string>
 </resources>

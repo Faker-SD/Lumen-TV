@@ -23,14 +23,88 @@ final class Teams {
 
     private Teams() { }
 
-    /** From the account's sports part: the phone's followed teams ("id\tname\tlogo") and their paths. */
-    static void take(Context c, JSONObject sports) {
-        JSONArray t = sports.optJSONArray("sports_teams");
-        String paths = sports.optString("team_paths", "");
-        String now = t == null ? "" : t.toString();
+    /**
+     * The account's sports part and the TV's followed teams, put together: a team followed or let go on
+     * either side since the last sync wins (Follow is on the TV too now, owner 2026-12-01). The result goes
+     * back into {@code sports} for the account, and its base into {@code bases}.
+     */
+    static void merge(Context c, JSONObject sports, boolean there, Map<String, String> bases) {
         android.content.SharedPreferences p = Prefs.of(c);
-        if (now.equals(p.getString(TEAMS, "")) && paths.equals(p.getString(PATHS, ""))) return;
-        p.edit().putString(TEAMS, now).putString(PATHS, paths).apply();
+        java.util.Set<String> mine = entries(c);
+        java.util.Set<String> theirs = Sync3.strings(sports.opt("sports_teams"));
+        java.util.Set<String> base = Sync3.baseSet(c, "teams");
+        // before the first sync that keeps a base, the TV's copy is the phone's own: the account's wins
+        if (base == null) base = mine;
+        java.util.Set<String> out = there ? Sync3.set(base, mine, theirs) : mine;
+        JSONObject pm = obj(p.getString(PATHS, "{}")), pt = obj(sports.optString("team_paths", "{}")), paths = new JSONObject();
+        for (String e : out) {
+            String id = e.split("\t")[0];
+            Object v = mine.contains(e) && !theirs.contains(e) ? pm.opt(id) : pt.opt(id);
+            if (v == null) v = pm.opt(id) != null ? pm.opt(id) : pt.opt(id);
+            try {
+                if (v != null) paths.put(id, v);
+            } catch (JSONException ignored) {
+            }
+        }
+        String now = Sync3.array(out).toString();
+        if (!now.equals(p.getString(TEAMS, "")) || !paths.toString().equals(p.getString(PATHS, ""))) {
+            p.edit().putString(TEAMS, now).putString(PATHS, paths.toString()).apply();
+            readAt = 0;
+        }
+        try {
+            sports.put("sports_teams", Sync3.array(out));
+            sports.put("team_paths", paths.toString());
+        } catch (JSONException ignored) {
+        }
+        bases.put("teams", now);
+    }
+
+    private static JSONObject obj(String s) {
+        try {
+            return new JSONObject(s == null || s.isEmpty() ? "{}" : s);
+        } catch (JSONException e) {
+            return new JSONObject();
+        }
+    }
+
+    /** The followed teams as the phone keeps them: "id\tname\tlogo". */
+    private static java.util.Set<String> entries(Context c) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        try {
+            JSONArray a = new JSONArray(Prefs.of(c).getString(TEAMS, "[]"));
+            for (int i = 0; i < a.length(); i++) if (!a.optString(i).isEmpty()) out.add(a.optString(i));
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
+    static boolean follows(Context c, String id) {
+        return ids(c).contains(id);
+    }
+
+    /** Follow or let go of a team on the TV; the next sync takes it to the phone. */
+    static void follow(Context c, String id, String name, String logo, String path, boolean on) {
+        java.util.Set<String> now = entries(c);
+        java.util.Iterator<String> it = now.iterator();
+        while (it.hasNext()) if (it.next().split("\t")[0].equals(id)) it.remove();
+        if (on) now.add(id + "\t" + name + "\t" + (logo == null ? "" : logo));
+        android.content.SharedPreferences p = Prefs.of(c);
+        JSONObject paths = obj(p.getString(PATHS, "{}"));
+        if (on && path != null && !path.isEmpty()) {
+            JSONArray a = paths.optJSONArray(id);
+            if (a == null) a = new JSONArray();
+            boolean has = false;
+            for (int i = 0; i < a.length(); i++) if (a.optString(i).equals(path)) has = true;
+            if (!has) a.put(path);
+            try {
+                paths.put(id, a);
+            } catch (JSONException ignored) {
+            }
+        } else if (!on) {
+            paths.remove(id);
+        }
+        p.edit().putString(TEAMS, Sync3.array(now).toString()).putString(PATHS, paths.toString()).apply();
+        if (!on) NEXT.remove(id);
         readAt = 0;
     }
 

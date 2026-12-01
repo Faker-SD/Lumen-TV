@@ -2184,6 +2184,9 @@ final class PlayHub extends android.content.ContextWrapper {
                 chans.addAll(byGuide);
                 for (M3u.Channel c : byName) if (!listed.containsKey(c)) chans.add(c);
                 Trouble.note("FIND", byGuide.size() + " by the guide, " + byName.size() + " by name");
+                // in Sports: teams (ESPN's search) and competitions by name too, first (owner, 2026-12-01)
+                final List<SportsTeams.Team> teams = what == SPORTS ? SportsTeams.findTeams(box.getText().toString()) : new ArrayList<>();
+                final List<Sports.League> comps = what == SPORTS ? SportsTeams.findLeagues(q) : new ArrayList<>();
                 if (what == SPORTS) {
                     for (int d = 0; d < 3; d++) {
                         for (Sports.Game g : Sports.day(d)) {
@@ -2195,12 +2198,23 @@ final class PlayHub extends android.content.ContextWrapper {
                 main.post(() -> {
                     if (isDestroyed()) return;
                     done();
-                    if (games.isEmpty() && chans.isEmpty()) {
+                    if (games.isEmpty() && chans.isEmpty() && teams.isEmpty() && comps.isEmpty()) {
                         TextView t = Ui.text(this, 13, Ui.regular, SOFT);
                         t.setText(R.string.find_nothing);
                         results.addView(t);
                         return;
                     }
+                    if (!teams.isEmpty()) section(results, getString(R.string.find_teams));
+                    for (final SportsTeams.Team tm : teams) {
+                        results.addView(SportsTeams.row(this, tm.name + (Teams.follows(this, tm.id) ? "  ★" : ""), tm.league, tm.logo,
+                                () -> push(SportsTeams.teamPage(this, tm))));
+                    }
+                    if (!comps.isEmpty()) section(results, getString(R.string.find_comps));
+                    for (final Sports.League l : comps) {
+                        results.addView(SportsTeams.row(this, l.name, SportsPage.nameOf(this, l.sport), Sports.LEAGUE_LOGOS.get(l.name),
+                                () -> push(SportsTeams.leaguePage(this, l))));
+                    }
+                    if ((!teams.isEmpty() || !comps.isEmpty()) && !chans.isEmpty()) section(results, getString(R.string.find_channels));
                     for (int i = 0; i < chans.size(); i++) {
                         final int at = i;
                         final M3u.Channel c = chans.get(i);

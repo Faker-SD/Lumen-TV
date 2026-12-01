@@ -340,7 +340,7 @@ final class LumenSync {
             Object rsp = remote.get("sports");
             JSONObject sports = rsp instanceof JSONObject ? new JSONObject(rsp.toString()) : new JSONObject();
             // the teams followed on the phone, and the competitions each plays in, for Your teams here
-            Teams.take(c, sports);
+            Teams.merge(c, sports, rsp != null, bases);
             Set<String> allOff = new HashSet<>(Sports.blocked(c)), offWere = new java.util.LinkedHashSet<>();
             for (String x : allOff) {
                 String v = x.substring(x.indexOf('\t') + 1);
