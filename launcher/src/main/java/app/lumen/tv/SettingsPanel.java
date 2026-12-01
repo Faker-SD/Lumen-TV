@@ -521,11 +521,11 @@ final class SettingsPanel {
                         sp.getString(PlayHub.CW_KEY, "poster").equals("wide") ? 0 : 1, i -> sp.edit().putString(PlayHub.CW_KEY, i == 0 ? "wide" : "poster").apply());
                 {
                     // the card over a title rested on, as Vesper's "Info card on hover"
-                    final int[] ms = {0, 1_000, 1_500, 2_000, 3_000, 5_000};
-                    int had = sp.getInt(PlayHub.PEEK_MS, 1_500), at = 2;
+                    final int[] ms = {0, 1_000, 1_500, 2_000, 3_000, 5_000, 8_000, 10_000};
+                    int had = sp.getInt(PlayHub.PEEK_MS, PlayHub.PEEK_DEFAULT), at = 5;
                     for (int k = 0; k < ms.length; k++) if (ms[k] == had) at = k;
                     w.choices(PlayHub.PEEK_MS, act.getString(R.string.ws_peek), act.getString(R.string.ws_peek_sub),
-                            new String[]{act.getString(R.string.off), "1 s", "1.5 s", "2 s", "3 s", "5 s"}, at, i -> sp.edit().putInt(PlayHub.PEEK_MS, ms[i]).apply());
+                            new String[]{act.getString(R.string.off), "1 s", "1.5 s", "2 s", "3 s", "5 s", "8 s", "10 s"}, at, i -> sp.edit().putInt(PlayHub.PEEK_MS, ms[i]).apply());
                 }
                 final int[] sizes = {92, 112, 132};
                 w.choices(PlayHub.POSTER_KEY, act.getString(R.string.set_poster_size), null, new String[]{act.getString(R.string.set_small), act.getString(R.string.set_medium), act.getString(R.string.set_large)},

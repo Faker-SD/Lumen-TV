@@ -1863,7 +1863,7 @@ final class PlayHub extends android.content.ContextWrapper {
             if (has && section == DISCOVER && stack.isEmpty() && !filmOnly) {
                 peekFor = v;
                 peekWhat = p;
-                long wait = Prefs.of(this).getInt(PEEK_MS, 1_500);
+                long wait = Prefs.of(this).getInt(PEEK_MS, PEEK_DEFAULT);
                 if (wait > 0) main.postDelayed(peekCard, wait);
             } else if (!has) hidePeekCard();
             // no frame (owner, 2026-11-28): the poster in focus grows and comes forward
@@ -1888,6 +1888,8 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Settings → Movies → Look: how long on a title before its card opens (0: never). */
     static final String PEEK_MS = "movies_peek_ms";
+    /** The card over a title comes after 5 seconds resting on it, unless set (owner, 2026-12-01: it came too soon). */
+    static final int PEEK_DEFAULT = 5_000;
     private androidx.media3.exoplayer.ExoPlayer peekPlayer;
     private int peekTicket;
 
@@ -1973,13 +1975,30 @@ final class PlayHub extends android.content.ContextWrapper {
             info.addView(gt, lp(-1, -2, 0, 4, 0, 0));
         }
         String about = o.optString("description", "");
-        if (!about.isEmpty()) {
-            TextView ab = Ui.text(this, 12, Ui.regular, SOFT);
-            ab.setSingleLine(false);
-            ab.setMaxLines(3);
-            ab.setEllipsize(TextUtils.TruncateAt.END);
-            ab.setText(about);
-            info.addView(ab, lp(-1, -2, 0, 6, 0, 0));
+        final TextView ab = Ui.text(this, 12, Ui.regular, SOFT);
+        ab.setSingleLine(false);
+        ab.setMaxLines(3);
+        ab.setEllipsize(TextUtils.TruncateAt.END);
+        ab.setText(about);
+        info.addView(ab, lp(-1, -2, 0, 6, 0, 0));
+        // a row that gives no description (some catalogs don't): asked of the title's page, and put in when it comes
+        if (about.isEmpty()) {
+            ab.setVisibility(View.GONE);
+            final String mt = p.type, mid = p.id;
+            final Context ctx = getApplicationContext();
+            net.execute(() -> {
+                String d = "";
+                try {
+                    Stremio.Meta m = Stremio.meta(Stremio.installed(ctx), mt, mid);
+                    if (m != null) d = m.description;
+                } catch (RuntimeException ignored) {
+                }
+                final String said = d;
+                if (!said.isEmpty()) main.post(() -> {
+                    ab.setText(said);
+                    ab.setVisibility(View.VISIBLE);
+                });
+            });
         }
         card.addView(info, new LinearLayout.LayoutParams(w, -2));
         // over the poster, kept on the screen: to its right when there's room, else its left
