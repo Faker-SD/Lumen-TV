@@ -380,8 +380,11 @@ final class PlayerPanels {
                 else pv.useTrack(o.g, o.k);
                 for (Opt x : byLang.get(shownLang)) x.chosen = x == o;
                 if (byLang != null) for (List<Opt> ls : byLang.values()) for (Opt x : ls) if (x != o) x.chosen = false;
-                // closed at once, so it shows on the picture whether it's the right one (owner, 2026-11-29)
+                // closed at once, so it shows on the picture whether it's the right one (owner, 2026-11-29);
+                // the delay at the top to set it right away, gone by itself after 3 s (owner, 2026-12-01)
+                pv.keepSubLang(o.lang);
                 close();
+                pv.delayBar();
             });
             card.setOnFocusChangeListener((v, has) -> paintRow(card, o.chosen, has));
             subCol.addView(card, gap(fill(), 0, subCol.getChildCount() == 0 ? 0 : 6));

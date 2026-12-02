@@ -2070,4 +2070,7 @@ This stays open while this page is up.</string>
     <string name="lib_save">Save to Library</string>
     <string name="lib_saved">Saved to Library</string>
     <string name="lib_unsaved">Taken off Library</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_delay_ok">OK: it\'s right</string>
 </resources>

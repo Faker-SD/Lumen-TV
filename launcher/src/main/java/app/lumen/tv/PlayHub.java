@@ -1234,6 +1234,8 @@ final class PlayHub extends android.content.ContextWrapper {
         LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
         strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
+        // a poster growing in focus draws into the padding (its name and time under it were cut)
+        strip.setClipToPadding(false);
         for (final JSONObject f : fs) {
             JSONObject o = new JSONObject();
             try {
@@ -1438,6 +1440,8 @@ final class PlayHub extends android.content.ContextWrapper {
         final LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
         strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
+        // a poster growing in focus draws into the padding (its name and time under it were cut)
+        strip.setClipToPadding(false);
         TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
         wait.setText(R.string.play_loading);
         strip.addView(wait);
@@ -1683,6 +1687,8 @@ final class PlayHub extends android.content.ContextWrapper {
         LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
         strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
+        // a poster growing in focus draws into the padding (its name and time under it were cut)
+        strip.setClipToPadding(false);
         hs.addView(strip);
         col.addView(hs, lp(-1, -2, 0, 0, 0, 22));
         cwStrip = strip;
@@ -1804,6 +1810,8 @@ final class PlayHub extends android.content.ContextWrapper {
         final LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
         strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
+        // a poster growing in focus draws into the padding (its name and time under it were cut)
+        strip.setClipToPadding(false);
         TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
         wait.setText(R.string.play_loading);
         strip.addView(wait);
@@ -2577,6 +2585,8 @@ final class PlayHub extends android.content.ContextWrapper {
         LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
         strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
+        // a poster growing in focus draws into the padding (its name and time under it were cut)
+        strip.setClipToPadding(false);
         hs.addView(strip);
         col.addView(hs, lp(-1, -2, 0, 0, 0, 22));
         dlStrip = strip;

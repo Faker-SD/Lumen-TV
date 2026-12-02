@@ -206,8 +206,12 @@ final class DetailsPage {
                         return;
                     }
                     saveB[0].setImageResource(on ? R.drawable.ic_star : R.drawable.ic_add);
+                    saveB[0].setTag(on);
+                    if (!saveB[0].hasFocus()) saveB[0].setColorFilter(on ? 0xFFF5C518 : 0xFFFFFFFF);
                     android.widget.Toast.makeText(hub, on ? R.string.lib_saved : R.string.lib_unsaved, android.widget.Toast.LENGTH_SHORT).show();
                 });
+        saveB[0].setTag(Shelves.saved(hub, p.id));
+        if (Shelves.saved(hub, p.id)) saveB[0].setColorFilter(0xFFF5C518);
         // kept on the TV to watch later, as Vesper's Download
         if (!series && Downloads.ON_THIS_DEVICE) round(R.drawable.mi_download, hub.getString(R.string.dl_button), () -> hub.download(entry(p.type, p.id, title, "", poster)));
         if (Progress.of(hub, p.id) != null) round(R.drawable.mi_check, hub.getString(R.string.cw_remove), () -> {
@@ -258,7 +262,8 @@ final class DetailsPage {
         b.setOnClickListener(v -> go.run());
         b.setOnFocusChangeListener((v, has) -> {
             b.setBackground(PlayHub.pill(has ? 0xF2FFFFFF : 0x33FFFFFF, 23));
-            b.setColorFilter(has ? 0xFF111111 : 0xFFFFFFFF);
+            // saved to Library: the star in gold (owner, 2026-12-01)
+            b.setColorFilter(has ? 0xFF111111 : Boolean.TRUE.equals(b.getTag()) ? 0xFFF5C518 : 0xFFFFFFFF);
             v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(140).start();
             if (has) android.widget.Toast.makeText(hub, name, android.widget.Toast.LENGTH_SHORT).show();
         });
