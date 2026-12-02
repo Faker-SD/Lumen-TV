@@ -383,6 +383,7 @@ final class PlayerPanels {
                 // closed at once, so it shows on the picture whether it's the right one (owner, 2026-11-29);
                 // the delay at the top to set it right away, gone by itself after 3 s (owner, 2026-12-01)
                 pv.keepSubLang(o.lang);
+                pv.delayToZero();
                 close();
                 pv.delayBar();
             });

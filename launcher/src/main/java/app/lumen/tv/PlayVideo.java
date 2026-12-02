@@ -400,6 +400,12 @@ public class PlayVideo extends Activity {
         root.addView(cueBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         subs = new PlayerSubs.Outlined(this);
         subs.setGravity(Gravity.CENTER);
+        // each title starts with its subtitles in time: one film's delay isn't another's (owner, 2026-12-01)
+        PlayerSubs.Style fresh = PlayerSubs.style(this);
+        if (fresh.delay != 0) {
+            fresh.delay = 0;
+            PlayerSubs.save(this, fresh);
+        }
         subStyle = PlayerSubs.style(this);
         PlayerSubs.apply(subStyle, subs);
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -1319,7 +1325,8 @@ public class PlayVideo extends Activity {
         int pad = play ? Ui.dp(6) : Ui.dp(5);
         t.setPadding(pad, pad, pad, pad);
         t.setColorFilter(play ? 0xFFFFFFFF : 0xD9FFFFFF);
-        t.setBackground(play ? circle(PlayerPanels.BLUE, 0) : null);
+        // Play / Pause blue only in focus, as the others (owner, 2026-12-01: blue at rest looked chosen)
+        t.setBackground(null);
         t.setFocusable(ctlOpen);
         t.setClickable(true);
         t.setOnClickListener(v -> {
@@ -1327,11 +1334,8 @@ public class PlayVideo extends Activity {
             click.run();
         });
         t.setOnFocusChangeListener((v, has) -> {
-            if (play) t.setBackground(circle(PlayerPanels.BLUE, has ? 0xFFFFFFFF : 0));
-            else {
-                t.setBackground(has ? circle(PlayerPanels.BLUE, 0) : null);
-                t.setColorFilter(has ? 0xFFFFFFFF : 0xD9FFFFFF);
-            }
+            t.setBackground(has ? circle(PlayerPanels.BLUE, 0) : null);
+            t.setColorFilter(has || play ? 0xFFFFFFFF : 0xD9FFFFFF);
         });
         int size = play ? Ui.dp(30) : Ui.dp(26);
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(size, size);
@@ -1846,61 +1850,87 @@ public class PlayVideo extends Activity {
         Prefs.of(this).edit().putString(SUB_LANG, key).putBoolean(SUB_AUTO, true).apply();
     }
 
-    /** The delay bar goes by itself 3 s after the last press. */
+    /** Another subtitle, another title: its delay starts at 0 (owner, 2026-12-01: one film's isn't another's). */
+    void delayToZero() {
+        PlayerSubs.Style st = PlayerSubs.style(this);
+        if (st.delay == 0) return;
+        st.delay = 0;
+        PlayerSubs.save(this, st);
+        styleChanged();
+    }
+
+    private boolean delayMoved;
+    private TextView delayMinus, delayPlus;
+
+    /** The delay bar goes by itself after 5 s untouched; once moved, only OK or Back put it away (owner, 2026-12-01). */
     private final Runnable delayAway = () -> {
-        if (delayBox != null) {
+        if (delayBox != null && !delayMoved) {
             root.removeView(delayBox);
             delayBox = null;
         }
     };
 
+    /** As the phone's: one bar across the top, "Subtitle delay  −  +0.25 s  +  Reset  ✓". */
     void delayBar() {
         main.removeCallbacks(delayAway);
-        main.postDelayed(delayAway, 3_000);
+        main.postDelayed(delayAway, 5_000);
         if (delayBox != null) return;
+        delayMoved = false;
         hideControls();
         delayBox = new LinearLayout(this);
         delayBox.setOrientation(LinearLayout.VERTICAL);
         delayBox.setGravity(Gravity.CENTER_HORIZONTAL);
-        delayBox.setPadding(Ui.dp(22), Ui.dp(10), Ui.dp(22), Ui.dp(10));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xCC101218);
-        bg.setCornerRadius(Ui.dpf(16));
-        delayBox.setBackground(bg);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView minus = Ui.text(this, 18, Ui.bold, 0xFFFFFFFF);
-        minus.setText("◀");
-        TextView plus = Ui.text(this, 18, Ui.bold, 0xFFFFFFFF);
-        plus.setText("▶");
-        delayValue = Ui.text(this, 20, Ui.bold, 0xFFFFFFFF);
+        row.setPadding(Ui.dp(18), Ui.dp(6), Ui.dp(10), Ui.dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xE0101218);
+        bg.setCornerRadius(Ui.dpf(30));
+        bg.setStroke(Ui.dp(1), 0x3DFFFFFF);
+        row.setBackground(bg);
+        TextView label = Ui.text(this, 13, Ui.medium, 0xA6FFFFFF);
+        label.setText(R.string.ps_delay);
+        row.addView(label);
+        delayMinus = Ui.text(this, 22, Ui.bold, 0xFFFFFFFF);
+        delayMinus.setText("−");
+        delayMinus.setPadding(Ui.dp(16), 0, Ui.dp(8), 0);
+        row.addView(delayMinus);
+        delayValue = Ui.text(this, 16, Ui.heavy, 0xFFFFFFFF);
         delayValue.setGravity(Gravity.CENTER);
-        row.addView(minus);
-        row.addView(delayValue, new LinearLayout.LayoutParams(Ui.dp(110), -2));
-        row.addView(plus);
-        // OK, as the phone's: it's right as it is
-        TextView ok = Ui.text(this, 14, Ui.bold, 0xFF111111);
-        ok.setText("✓  OK");
-        ok.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
+        row.addView(delayValue, new LinearLayout.LayoutParams(Ui.dp(86), -2));
+        delayPlus = Ui.text(this, 22, Ui.bold, 0xFFFFFFFF);
+        delayPlus.setText("+");
+        delayPlus.setPadding(Ui.dp(8), 0, Ui.dp(14), 0);
+        row.addView(delayPlus);
+        TextView reset = Ui.text(this, 13, Ui.semibold, 0xB3FFFFFF);
+        reset.setText("↓ " + getString(R.string.ps_reset));
+        reset.setPadding(Ui.dp(6), 0, Ui.dp(10), 0);
+        row.addView(reset);
+        TextView ok = Ui.text(this, 13, Ui.bold, 0xFF111111);
+        ok.setText("✓ OK");
+        ok.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
         GradientDrawable okBg = new GradientDrawable();
-        okBg.setColor(0xFFFFFFFF);
+        okBg.setColor(0xFFF2B33D);
         okBg.setCornerRadius(Ui.dpf(14));
         ok.setBackground(okBg);
-        LinearLayout.LayoutParams okl = new LinearLayout.LayoutParams(-2, -2);
-        okl.leftMargin = Ui.dp(18);
-        row.addView(ok, okl);
+        row.addView(ok);
         delayBox.addView(row);
-        delayWords = Ui.text(this, 12, Ui.medium, 0xCCFFFFFF);
-        delayBox.addView(delayWords);
-        TextView hint = Ui.text(this, 10.5f, Ui.regular, 0x99FFFFFF);
-        hint.setText(R.string.ps_delay_live);
-        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-2, -2);
-        hl.topMargin = Ui.dp(4);
-        delayBox.addView(hint, hl);
+        delayWords = Ui.text(this, 11.5f, Ui.medium, 0xCCFFFFFF);
+        delayWords.setShadowLayer(Ui.dpf(3), 0, 0, 0xFF000000);
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2);
+        wl.topMargin = Ui.dp(6);
+        delayBox.addView(delayWords, wl);
         FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        l.topMargin = Ui.dp(28);
+        l.topMargin = Ui.dp(24);
         root.addView(delayBox, l);
         paintDelay();
+    }
+
+    /** − or + lit a moment as it's pressed. */
+    private void flash(final TextView t) {
+        if (t == null) return;
+        t.setTextColor(0xFFF2B33D);
+        main.postDelayed(() -> t.setTextColor(0xFFFFFFFF), 180);
     }
 
     private void paintDelay() {
@@ -1917,13 +1947,14 @@ public class PlayVideo extends Activity {
         if (delayBox == null) return super.dispatchKeyEvent(e);
         int code = e.getKeyCode();
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
-        // a press: 3 s more before it goes by itself
-        main.removeCallbacks(delayAway);
-        main.postDelayed(delayAway, 3_000);
         PlayerSubs.Style st = PlayerSubs.style(this);
-        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            // a quarter second a press: a tenth wasn't seen to move (owner, 2026-11-29)
-            st.delay += code == KeyEvent.KEYCODE_DPAD_RIGHT ? 250 : -250;
+        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_DOWN) {
+            // moved: it stays till OK (owner, 2026-12-01); a quarter second a press, Down back to 0
+            delayMoved = true;
+            main.removeCallbacks(delayAway);
+            if (code == KeyEvent.KEYCODE_DPAD_DOWN) st.delay = 0;
+            else st.delay += code == KeyEvent.KEYCODE_DPAD_RIGHT ? 250 : -250;
+            flash(code == KeyEvent.KEYCODE_DPAD_RIGHT ? delayPlus : code == KeyEvent.KEYCODE_DPAD_LEFT ? delayMinus : null);
             PlayerSubs.save(this, st);
             styleChanged();
             paintDelay();
