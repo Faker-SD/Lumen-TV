@@ -1149,11 +1149,13 @@ final class Sports {
         List<Feed> out = new ArrayList<>(by.values());
         // US sports (NFL, NBA, MLB, NHL, college, MLS…): the US channels first, the ones sure to carry the game
         // (owner, 2026-12-01); the order found kept among each
+        // and before them, the teams' own channels ("NBA Team / Atlanta Hawks"): sure to carry their games
+        // (owner, 2026-12-01), both teams' at the very top
         if (usFirst(g)) {
             final List<Feed> was0 = new ArrayList<>(out);
             Collections.sort(out, (a, b) -> {
-                boolean ua = "US".equals(a.country), ub = "US".equals(b.country);
-                if (ua != ub) return ua ? -1 : 1;
+                int ra = usRank(g, a), rb = usRank(g, b);
+                if (ra != rb) return ra - rb;
                 return was0.indexOf(a) - was0.indexOf(b);
             });
         }
@@ -1168,6 +1170,27 @@ final class Sports {
             });
         }
         return out;
+    }
+
+    /** 0 a team's own channel, 1 a US one, 2 the rest. */
+    private static int usRank(Game g, Feed f) {
+        if (teamChannel(g, f.name)) return 0;
+        return "US".equals(f.country) ? 1 : 2;
+    }
+
+    /** A channel of one of the game's teams: its full name in the channel's ("NBA Team / Miami Heat", "Lakers TV"). */
+    static boolean teamChannel(Game g, String channel) {
+        String c = norm(channel);
+        if (c.isEmpty()) return false;
+        for (String t : new String[]{g.home, g.away}) {
+            String n = norm(t);
+            if (n.length() >= 4 && c.contains(n)) return true;
+            // "Team" channels named by the nickname alone (Hawks, Lakers)
+            String[] w = n.split(" ");
+            String nick = w.length > 1 ? w[w.length - 1] : "";
+            if (nick.length() >= 4 && c.contains("team") && c.contains(nick)) return true;
+        }
+        return false;
     }
 
     /** A game whose channels are the US's above all: every sport but soccer, and the US's own soccer leagues. */
