@@ -239,7 +239,8 @@ class Account extends ChangeNotifier {
         }
       }
     } else if (value is List && (key == 'library' || key == 'addons' || key == 'progress')) {
-      await p.setStringList(key, value.map((y) => '$y').toList());
+      // the TV keeps Library's titles as objects, the phone as JSON text: either way, JSON text here
+      await p.setStringList(key, value.map((y) => y is String ? y : jsonEncode(y)).toList());
     }
   }
 

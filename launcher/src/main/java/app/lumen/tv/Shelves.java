@@ -352,6 +352,14 @@ final class Shelves {
         java.util.Set<String> mineIds = new java.util.LinkedHashSet<>(), theirIds = new java.util.LinkedHashSet<>();
         for (int i = 0; theirs != null && i < theirs.length(); i++) {
             JSONObject o = theirs.optJSONObject(i);
+            // the phone keeps each title as JSON text: read it too (its titles were left out)
+            if (o == null) {
+                try {
+                    o = new JSONObject(theirs.optString(i, ""));
+                } catch (org.json.JSONException e) {
+                    o = null;
+                }
+            }
             if (o == null || o.optString("id").isEmpty()) continue;
             theirIds.add(o.optString("id"));
             byId.put(o.optString("id"), o);
