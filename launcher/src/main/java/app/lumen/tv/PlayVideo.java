@@ -2062,77 +2062,43 @@ public class PlayVideo extends Activity {
         delayBox.setGravity(Gravity.CENTER_HORIZONTAL);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(18), Ui.dp(6), Ui.dp(10), Ui.dp(6));
+        row.setPadding(Ui.dp(6), Ui.dp(5), Ui.dp(6), Ui.dp(5));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xE0101218);
-        bg.setCornerRadius(Ui.dpf(30));
+        bg.setColor(0xD9101218);
+        bg.setCornerRadius(Ui.dpf(22));
         bg.setStroke(Ui.dp(1), 0x3DFFFFFF);
         row.setBackground(bg);
-        TextView label = Ui.text(this, 13, Ui.medium, 0xA6FFFFFF);
-        label.setText(R.string.ps_delay);
-        row.addView(label);
-        // the remote's own keys drawn, so it's plain what to press (owner, 2026-12-01: people chose a subtitle
-        // and didn't know Left / Right moved it, nor OK closed it)
-        // each arrow says what it does in plain words: ◀ the letters sooner, ▶ later (owner, 2026-12-01: which
-        // way was easy to forget)
+        // small and plain (owner, 2026-12-01): only ◀ the time ▶ and OK, no words, no reset
         delayMinus = keyCap("◀");
-        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-2, -2);
-        kl.leftMargin = Ui.dp(14);
-        row.addView(captioned(delayMinus, R.string.ps_delay_k_sooner), kl);
-        delayValue = Ui.text(this, 16, Ui.heavy, 0xFFFFFFFF);
+        row.addView(delayMinus, new LinearLayout.LayoutParams(Ui.dp(28), Ui.dp(28)));
+        delayValue = Ui.text(this, 14, Ui.heavy, 0xFFFFFFFF);
         delayValue.setGravity(Gravity.CENTER);
-        row.addView(delayValue, new LinearLayout.LayoutParams(Ui.dp(96), -2));
+        row.addView(delayValue, new LinearLayout.LayoutParams(Ui.dp(84), -2));
         delayPlus = keyCap("▶");
-        LinearLayout.LayoutParams kr = new LinearLayout.LayoutParams(-2, -2);
-        kr.rightMargin = Ui.dp(14);
-        row.addView(captioned(delayPlus, R.string.ps_delay_k_later), kr);
-        TextView down = keyCap("▼");
-        row.addView(down, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
-        TextView reset = Ui.text(this, 13, Ui.semibold, 0xB3FFFFFF);
-        reset.setText(R.string.ps_reset);
-        reset.setPadding(Ui.dp(6), 0, Ui.dp(12), 0);
-        row.addView(reset);
-        TextView ok = Ui.text(this, 13, Ui.bold, 0xFF111111);
-        ok.setText("OK  ✓");
-        ok.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
+        LinearLayout.LayoutParams kr = new LinearLayout.LayoutParams(Ui.dp(28), Ui.dp(28));
+        kr.rightMargin = Ui.dp(10);
+        row.addView(delayPlus, kr);
+        TextView ok = Ui.text(this, 12, Ui.bold, 0xFF111111);
+        ok.setText("OK");
+        ok.setGravity(Gravity.CENTER);
+        ok.setPadding(Ui.dp(12), Ui.dp(4), Ui.dp(12), Ui.dp(4));
         GradientDrawable okBg = new GradientDrawable();
-        okBg.setColor(0xFFF2B33D);
+        okBg.setColor(0xFFFFFFFF);
         okBg.setCornerRadius(Ui.dpf(14));
         ok.setBackground(okBg);
         row.addView(ok);
         delayBox.addView(row);
+        // kept for paintDelay, not shown
         delayWords = Ui.text(this, 11.5f, Ui.medium, 0xCCFFFFFF);
-        delayWords.setShadowLayer(Ui.dpf(3), 0, 0, 0xFF000000);
-        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2);
-        wl.topMargin = Ui.dp(6);
-        delayBox.addView(delayWords, wl);
-        TextView keys = Ui.text(this, 11.5f, Ui.semibold, 0xE6FFFFFF);
-        keys.setShadowLayer(Ui.dpf(3), 0, 0, 0xFF000000);
-        keys.setText(R.string.ps_delay_keys2);
-        LinearLayout.LayoutParams kyl = new LinearLayout.LayoutParams(-2, -2);
-        kyl.topMargin = Ui.dp(3);
-        delayBox.addView(keys, kyl);
         FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         l.topMargin = Ui.dp(24);
         root.addView(delayBox, l);
         paintDelay();
     }
 
-    /** A key cap with a word under it ("Sooner", "Later"). */
-    private View captioned(TextView cap, int words) {
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.addView(cap, new LinearLayout.LayoutParams(Ui.dp(34), Ui.dp(34)));
-        TextView w = Ui.text(this, 10.5f, Ui.bold, 0xD9FFFFFF);
-        w.setText(words);
-        col.addView(w, new LinearLayout.LayoutParams(-2, -2));
-        return col;
-    }
-
     /** A remote key drawn: its arrow in a round cap. */
     private TextView keyCap(String glyph) {
-        TextView k = Ui.text(this, 13, Ui.bold, 0xFFFFFFFF);
+        TextView k = Ui.text(this, 11, Ui.bold, 0xFFFFFFFF);
         k.setText(glyph);
         k.setGravity(Gravity.CENTER);
         GradientDrawable g = new GradientDrawable();
@@ -2165,13 +2131,12 @@ public class PlayVideo extends Activity {
         int code = e.getKeyCode();
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
         PlayerSubs.Style st = PlayerSubs.style(this);
-        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_DOWN) {
-            // moved: it stays till OK (owner, 2026-12-01); a quarter second a press, Down back to 0
+        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            // moved: it stays till OK (owner, 2026-12-01); a quarter second a press (no reset key any more)
             delayMoved = true;
             main.removeCallbacks(delayAway);
-            if (code == KeyEvent.KEYCODE_DPAD_DOWN) st.delay = 0;
-            else st.delay += code == KeyEvent.KEYCODE_DPAD_RIGHT ? 250 : -250;
-            flash(code == KeyEvent.KEYCODE_DPAD_RIGHT ? delayPlus : code == KeyEvent.KEYCODE_DPAD_LEFT ? delayMinus : null);
+            st.delay += code == KeyEvent.KEYCODE_DPAD_RIGHT ? 250 : -250;
+            flash(code == KeyEvent.KEYCODE_DPAD_RIGHT ? delayPlus : delayMinus);
             PlayerSubs.save(this, st);
             styleChanged();
             paintDelay();
