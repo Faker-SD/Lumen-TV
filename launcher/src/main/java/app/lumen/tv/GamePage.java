@@ -101,7 +101,7 @@ final class GamePage {
         box.setOnFocusChangeListener((v, has) -> {
             GradientDrawable ring = new GradientDrawable();
             ring.setCornerRadius(Ui.dpf(14));
-            ring.setStroke(Ui.dp(3), has ? 0xFFFFFFFF : 0x00000000);
+            ring.setStroke(Ui.dp(3), has ? PlayHub.ringColor(hub) : 0x00000000);
             box.setForeground(has ? ring : null);
         });
         // black over the last picture while the next preview loads, so Loading reads
@@ -262,11 +262,16 @@ final class GamePage {
         LinearLayout mid = new LinearLayout(hub);
         mid.setGravity(Gravity.CENTER_VERTICAL);
         mid.addView(team(g.awayLogo, g.away), new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView score = Ui.text(hub, 32, Ui.heavy, PlayHub.INK);
+        // the whole score on one line, however long (100 – 101 was cut to 100 – 10, owner 2026-12-01)
+        TextView score = Ui.text(hub, 30, Ui.heavy, PlayHub.INK);
         score.setGravity(Gravity.CENTER);
+        score.setSingleLine(true);
+        score.setIncludeFontPadding(false);
+        score.setMinWidth(Ui.dp(130));
+        score.setPadding(Ui.dp(10), 0, Ui.dp(10), 0);
         boolean scores = !g.state.equals("pre") && !g.homeScore.isEmpty();
-        score.setText(scores ? g.awayScore + "  –  " + g.homeScore : "vs");
-        mid.addView(score, new LinearLayout.LayoutParams(Ui.dp(130), -2));
+        score.setText(scores ? g.awayScore + " – " + g.homeScore : "vs");
+        mid.addView(score, new LinearLayout.LayoutParams(-2, -2));
         mid.addView(team(g.homeLogo, g.home), new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-1, 0, 1f);
         col.addView(mid, ml);
@@ -874,7 +879,6 @@ final class GamePage {
     private final Map<M3u.Channel, TextView> qualChips = new java.util.HashMap<>();
     private final Map<M3u.Channel, View> cardOf = new java.util.HashMap<>();
     /** The colour of what's playing (in the preview): a quality chip, its card's edge. */
-    private static final int PLAYING = 0xFF2BB673;
 
     /** A quality chip: green while it's the one playing, white in focus. */
     private TextView qualChip(String text, final M3u.Channel ch, Runnable click) {
@@ -895,8 +899,8 @@ final class GamePage {
 
     private void paintChip(TextView b, M3u.Channel ch) {
         boolean on = ch == previewing, has = b.hasFocus();
-        GradientDrawable g = PlayHub.pill(has ? Ui.RING_TOP : on ? PLAYING : 0x24FFFFFF, 22);
-        if (has && on) g.setStroke(Ui.dp(2), PLAYING);
+        GradientDrawable g = PlayHub.pill(has ? Ui.RING_TOP : on ? PlayHub.ringColor(hub) : 0x24FFFFFF, 22);
+        if (has && on) g.setStroke(Ui.dp(2), PlayHub.ringColor(hub));
         b.setBackground(g);
         b.setTextColor(has ? 0xFF111111 : PlayHub.INK);
     }
@@ -1259,7 +1263,7 @@ final class GamePage {
             java.util.Collection<M3u.Channel> vs = feedOf.get(e.getKey());
             boolean on = previewing != null && (e.getKey() == previewing || vs != null && vs.contains(previewing));
             android.graphics.drawable.Drawable d = e.getValue().getBackground();
-            if (d instanceof GradientDrawable) ((GradientDrawable) d).setStroke(on ? Ui.dp(2) : 0, PLAYING);
+            if (d instanceof GradientDrawable) ((GradientDrawable) d).setStroke(on ? Ui.dp(2) : 0, PlayHub.ringColor(hub));
         }
     }
 }

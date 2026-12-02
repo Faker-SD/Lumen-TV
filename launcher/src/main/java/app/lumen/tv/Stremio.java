@@ -181,10 +181,12 @@ final class Stremio {
 
     /** One episode (or, for a channel, one video). */
     static final class Video {
-        final String id, title, released, thumbnail, overview;
+        final String id, title, released, thumbnail, overview, runtime, rating;
         final int season, episode;
 
         Video(JSONObject o) {
+            runtime = o.optString("runtime", "");
+            rating = o.optString("rating", o.optString("imdbRating", ""));
             id = o.optString("id");
             title = o.optString("title", o.optString("name", ""));
             released = o.optString("released", "");

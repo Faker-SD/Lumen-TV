@@ -3563,6 +3563,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // tabs docked over them; Live TV sits where the apps were, on home's page
         boolean whole = section == PlayHub.DISCOVER || section == PlayHub.SPORTS || section == PlayHub.LIVE;
         fullPanel = whole;
+        // the apps' side rail stays away over the page unless it has focus: starting on Movies, it showed over
+        // the page's own menu (owner, 2026-12-01)
+        if (!dock && sidebar != null && side.indexOf(getCurrentFocus()) < 0) {
+            sideIn = true;
+            sideShown(false, false);
+        }
         View pv = panel.view();
         if (pv.getParent() != null) ((ViewGroup) pv.getParent()).removeView(pv);
         if (whole) {
@@ -8820,7 +8826,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (quietIntro()) {
             for (View v : new View[]{greeting, gridLabel, homeTabs, dockGlass, tvosHint}) if (v != null) enter(v, 0, 0, 500, 600);
             if (!dock) {
-                enter(sidebar, 0, 0, 500, 600);
+                if (!panelShown()) enter(sidebar, 0, 0, 500, 600);
+                else sideShown(false, false);
                 enter(status, 0, 0, 500, 600);
             }
             for (Widget w : widgets) enter(w, 0, 0, 500, 600);
@@ -8829,7 +8836,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             return;
         }
         if (!dock) {
-            enter(sidebar, -Ui.dp(34), 0, 800, 1000);
+            if (!panelShown()) enter(sidebar, -Ui.dp(34), 0, 800, 1000);
+            else sideShown(false, false);
             enter(status, 0, -Ui.dp(12), 950, 900);
         } else {
             enter(dockGlass, 0, Ui.dp(18), 1000, 900);

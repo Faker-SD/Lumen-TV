@@ -243,8 +243,12 @@ final class DetailsPage {
             Progress.Entry lp = Progress.of(hub, p.id);
             Stremio.Video at = Seen.next(hub, m);
             int season = at != null ? at.season : -1;
-            if (lp != null) for (Stremio.Video v : m.videos) if (v.id.equals(lp.videoId)) season = v.season;
-            seasons(m, title, poster, season);
+            String atId = at != null ? at.id : null;
+            if (lp != null) for (Stremio.Video v : m.videos) if (v.id.equals(lp.videoId)) {
+                season = v.season;
+                atId = v.id;
+            }
+            seasons(m, title, poster, season, atId);
         }
         if (m != null) {
             // the trailers after the cast, also when the faces come a moment later
@@ -342,31 +346,28 @@ final class DetailsPage {
 
     // ---- seasons and episodes -------------------------------------------------------------
 
-    private void seasons(Stremio.Meta m, String title, String poster, int openSeason) {
+    private void seasons(Stremio.Meta m, String title, String poster, int openSeason, final String atId) {
         heading(hub.getString(R.string.play_episodes));
         LinearLayout row = strip();
-        final LinearLayout list = new LinearLayout(hub);
-        list.setOrientation(LinearLayout.VERTICAL);
-        below.addView(list, PlayHub.lp(-1, -2, 0, 10, 0, 0));
+        // the episodes side by side, as Nuvio's: each one's picture, its name, what happens, how long and when (owner, 2026-12-01)
+        final LinearLayout list = strip();
+        final HorizontalScrollView hs = (HorizontalScrollView) list.getParent();
         for (final int season : m.seasons()) {
             String label = season == 0 ? hub.getString(R.string.play_specials) : hub.getString(R.string.play_season, season);
             row.addView(hub.button(label, false, () -> {
                 list.removeAllViews();
+                View at = null;
                 for (Stremio.Video v : m.videos) {
                     if (v.season != season) continue;
-                    String ep = (v.episode > 0 ? hub.getString(R.string.play_episode, v.episode) + "   " : "") + v.title;
-                    String when = v.released.length() >= 10 ? v.released.substring(0, 10) : v.released;
-                    String sub = v.overview.isEmpty() ? when : when + (when.isEmpty() ? "" : "  ·  ") + v.overview;
-                    final String what = season > 0 && v.episode > 0 ? "S" + season + " E" + v.episode : ep.trim();
-                    // watched: ✓; begun: how much is left, and a line under its picture as far as it went
-                    long[] w = Seen.of(hub, v.id);
-                    boolean done = Seen.done(w);
-                    if (done) sub = hub.getString(R.string.ep_watched) + (sub.isEmpty() ? "" : "  ·  " + sub);
-                    else if (w != null && w[0] > 0) sub = hub.getString(R.string.cw_left_min, Math.max(1, (w[1] - w[0]) / 60_000)) + (sub.isEmpty() ? "" : "  ·  " + sub);
-                    View r = hub.listRow(ep.trim().isEmpty() ? v.id : ep.trim(), sub, v.thumbnail, () -> hub.watch(entry(m.type, v.id, title, what, poster)));
-                    if (w != null && w[1] > 0) bar(r, done ? 1f : (float) w[0] / w[1]);
-                    list.addView(r);
+                    String ep = v.episode > 0 ? hub.getString(R.string.ep_card, v.episode) : "";
+                    final String what = season > 0 && v.episode > 0 ? "S" + season + " E" + v.episode : (ep + " " + v.title).trim();
+                    View card = episodeCard(v, ep, () -> hub.watch(entry(m.type, v.id, title, what, poster)));
+                    list.addView(card);
+                    if (v.id.equals(atId)) at = card;
                 }
+                hs.scrollTo(0, 0);
+                final View go = at;
+                if (go != null) hs.post(() -> hs.scrollTo(Math.max(0, go.getLeft() - Ui.dp(4)), 0));
             }));
         }
         int open = 0;
@@ -375,23 +376,116 @@ final class DetailsPage {
         if (row.getChildCount() > open) row.getChildAt(open).performClick();
     }
 
-    /** A line along the bottom of an episode's picture: how far it went (all of it when watched). */
-    private void bar(View row, float part) {
-        if (!(row instanceof LinearLayout)) return;
-        LinearLayout r = (LinearLayout) row;
-        View img = r.getChildAt(0);
-        if (!(img instanceof ImageView) || img.getLayoutParams().width <= 0) return;
-        android.view.ViewGroup.LayoutParams il = img.getLayoutParams();
-        r.removeViewAt(0);
-        android.widget.FrameLayout box = new android.widget.FrameLayout(hub);
-        box.addView(img, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        View track = new View(hub);
-        track.setBackgroundColor(0x66000000);
-        box.addView(track, new android.widget.FrameLayout.LayoutParams(-1, Ui.dp(4), Gravity.BOTTOM));
-        View fill = new View(hub);
-        fill.setBackgroundColor(0xFF2F8CFF);
-        box.addView(fill, new android.widget.FrameLayout.LayoutParams((int) (il.width * Math.max(0.04f, Math.min(1f, part))), Ui.dp(4), Gravity.BOTTOM | Gravity.START));
-        r.addView(box, 0, il);
+    /** One episode as Nuvio's card: the picture behind, EPISODE n, the name, three lines of what happens, then how long, IMDb and the date. */
+    private View episodeCard(Stremio.Video v, String ep, Runnable go) {
+        final int W = 330, H = 190;
+        android.widget.FrameLayout card = new android.widget.FrameLayout(hub);
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setColor(0xFF1C1F26);
+        shape.setCornerRadius(Ui.dpf(14));
+        card.setBackground(shape);
+        card.setClipToOutline(true);
+        ImageView img = new ImageView(hub);
+        img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        card.addView(img, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        if (!v.thumbnail.isEmpty()) hub.art.into(img, v.thumbnail, Ui.dp(W));
+        View shade = new View(hub);
+        shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x1A000000, 0x8C000000, 0xF0000000}));
+        card.addView(shade, new android.widget.FrameLayout.LayoutParams(-1, -1));
+
+        long[] w = Seen.of(hub, v.id);
+        boolean done = Seen.done(w);
+        if (done) {
+            ImageView ok = new ImageView(hub);
+            ok.setImageResource(R.drawable.mi_check);
+            ok.setColorFilter(0xFFFFFFFF);
+            ok.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
+            ok.setBackground(PlayHub.pill(0xFF2F8CFF, 13));
+            android.widget.FrameLayout.LayoutParams ol = new android.widget.FrameLayout.LayoutParams(Ui.dp(26), Ui.dp(26), Gravity.TOP | Gravity.END);
+            ol.setMargins(0, Ui.dp(10), Ui.dp(10), 0);
+            card.addView(ok, ol);
+        }
+
+        LinearLayout words = new LinearLayout(hub);
+        words.setOrientation(LinearLayout.VERTICAL);
+        if (!ep.isEmpty()) {
+            TextView n = Ui.text(hub, 10.5f, Ui.heavy, 0xD9FFFFFF);
+            n.setText(ep.toUpperCase(java.util.Locale.getDefault()));
+            n.setLetterSpacing(0.06f);
+            words.addView(n);
+        }
+        TextView name = Ui.text(hub, 15, Ui.heavy, 0xFFFFFFFF);
+        name.setText(v.title.isEmpty() ? ep : v.title);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        words.addView(name, PlayHub.lp(-1, -2, 0, 2, 0, 3));
+        if (!v.overview.isEmpty()) {
+            TextView about = Ui.text(hub, 11.5f, Ui.semibold, 0xD9FFFFFF);
+            about.setText(v.overview);
+            about.setMaxLines(3);
+            about.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            words.addView(about);
+        }
+        LinearLayout foot = new LinearLayout(hub);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        String mins = v.runtime.replaceAll("[^0-9]", "");
+        if (!mins.isEmpty()) {
+            TextView t = Ui.text(hub, 11, Ui.bold, 0xD9FFFFFF);
+            t.setText("◷ " + mins + "m");
+            foot.addView(t, PlayHub.lp(-2, -2, 0, 0, 10, 0));
+        }
+        if (!v.rating.isEmpty() && !v.rating.equals("0")) {
+            TextView imdb = Ui.text(hub, 9.5f, Ui.heavy, 0xFF000000);
+            imdb.setText("IMDb");
+            imdb.setPadding(Ui.dp(4), 0, Ui.dp(4), 0);
+            imdb.setBackground(PlayHub.pill(0xFFF5C518, 3));
+            foot.addView(imdb, PlayHub.lp(-2, -2, 0, 0, 4, 0));
+            TextView r = Ui.text(hub, 11, Ui.bold, 0xD9FFFFFF);
+            r.setText(v.rating);
+            foot.addView(r);
+        }
+        View gap = new View(hub);
+        foot.addView(gap, new LinearLayout.LayoutParams(0, 1, 1f));
+        String when = dateOf(v.released);
+        if (!when.isEmpty()) {
+            TextView d = Ui.text(hub, 11, Ui.bold, 0xD9FFFFFF);
+            d.setText(when);
+            foot.addView(d);
+        }
+        words.addView(foot, PlayHub.lp(-1, -2, 0, 6, 0, 0));
+        android.widget.FrameLayout.LayoutParams wl = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        wl.setMargins(Ui.dp(14), 0, Ui.dp(14), Ui.dp(12));
+        card.addView(words, wl);
+
+        // how far it went, in blue along the bottom (all of it when watched)
+        if (w != null && w[1] > 0) {
+            float part = done ? 1f : Math.max(0.04f, Math.min(1f, (float) w[0] / w[1]));
+            View track = new View(hub);
+            track.setBackgroundColor(0x40FFFFFF);
+            card.addView(track, new android.widget.FrameLayout.LayoutParams(-1, Ui.dp(4), Gravity.BOTTOM));
+            View fill = new View(hub);
+            fill.setBackgroundColor(0xFF2F8CFF);
+            card.addView(fill, new android.widget.FrameLayout.LayoutParams(Math.round(Ui.dp(W) * part), Ui.dp(4), Gravity.BOTTOM | Gravity.START));
+        }
+
+        card.setFocusable(true);
+        card.setClickable(true);
+        card.setOnClickListener(x -> go.run());
+        View out = SportsPage.ringed(card, 14, 1.0f);
+        out.setLayoutParams(PlayHub.lp(Ui.dp(W), Ui.dp(H), 0, 0, 12, 0));
+        return out;
+    }
+
+    /** 1997-11-28 → November 28, 1997, in the TV's language. */
+    private static String dateOf(String released) {
+        if (released == null || released.length() < 10) return "";
+        try {
+            java.util.Date d = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(released.substring(0, 10));
+            return java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(d);
+        } catch (java.text.ParseException e) {
+            return released.substring(0, 10);
+        }
     }
 
     // ---- cast ---------------------------------------------------------------------------------
