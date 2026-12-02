@@ -744,7 +744,8 @@ final class LumenSync {
             }
             Sync3.keep(c, bases); // only once the account has them
             s.edit().putLong("lumen_synced", System.currentTimeMillis()).apply();
-            Trouble.note("SYNC", "synced: " + up.length() + " parts up" + (addMore ? ", an add-on didn't install" : ""));
+            // a sync that went well is no problem: only an add-on that didn't install is noted
+            if (addMore) Trouble.note("SYNC", "synced: " + up.length() + " parts up, an add-on didn't install");
             return null;
         } catch (Exception e) {
             Trouble.caught("sync", e);

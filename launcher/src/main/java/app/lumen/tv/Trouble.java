@@ -43,7 +43,7 @@ import java.util.Map;
  */
 final class Trouble {
     private static final String FILE = "trouble.log", SEP = "\n\u001e\n";
-    private static final int MAX_ENTRIES = 30, MAX_CHARS = 60_000, FRAMES = 24, CAUSE_FRAMES = 10;
+    private static final int MAX_ENTRIES = 60, MAX_CHARS = 90_000, FRAMES = 24, CAUSE_FRAMES = 10;
     /** The same caught error is noted once an hour at most: a loop failing every second can't fill the log. */
     private static final long REPEAT_MS = 60 * 60_000L;
     private static final Map<String, Long> lastNoted = new HashMap<>();
@@ -133,6 +133,24 @@ final class Trouble {
         }
     }
 
+    /** Notes that only say how things went (a sync, a search, a guide read): the first to go when the file is full. */
+    private static final java.util.Set<String> CHATTY = new java.util.HashSet<>(java.util.Arrays.asList("SYNC", "FIND", "GUIDE", "LISTS", "VOD", "SPORTS"));
+
+    /**
+     * Room for one more: the oldest chatty note goes first, so a channel's error or a crash stays in the report
+     * while syncs and searches come and go (the owner couldn't find a channel's error, 2026-12-02).
+     */
+    private static void dropOne(List<String> entries) {
+        for (int i = 0; i < entries.size() - 1; i++) {
+            String[] p = entries.get(i).split("  ", 3);
+            if (p.length > 1 && CHATTY.contains(p[1].trim())) {
+                entries.remove(i);
+                return;
+            }
+        }
+        entries.remove(0);
+    }
+
     private static void save(Context c, String entry, boolean queued) {
         synchronized (QUEUE) {
             // cleared (Settings → Problem reports) while it waited: it goes with the rest
@@ -151,12 +169,12 @@ final class Trouble {
                     }
                 }
                 entries.add(entry);
-                while (entries.size() > MAX_ENTRIES) entries.remove(0);
+                while (entries.size() > MAX_ENTRIES) dropOne(entries);
                 StringBuilder all = new StringBuilder();
                 for (String e : entries) all.append(all.length() > 0 ? SEP : "").append(e);
                 // the oldest go first should it grow too long
                 while (all.length() > MAX_CHARS && entries.size() > 1) {
-                    entries.remove(0);
+                    dropOne(entries);
                     all.setLength(0);
                     for (String e : entries) all.append(all.length() > 0 ? SEP : "").append(e);
                 }
