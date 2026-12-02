@@ -607,6 +607,10 @@ public class PlayVideo extends Activity {
             }
         }
         player = took ? given : new ExoPlayer.Builder(this, renderers).setLoadControl(load).build();
+        // a film opened part way (Continue watching): it starts at the picture's nearest key frame, so the
+        // sound and the picture start together (owner, 2026-12-01: the sound ran on a still picture till it
+        // caught up); exact again once it plays, for the 10-second steps
+        if (!took && !item().live) player.setSeekParameters(androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC);
         if (took) {
             player.setVideoTextureView(null);
             player.setVolume(1f);
@@ -645,6 +649,8 @@ public class PlayVideo extends Activity {
                 if (s == Player.STATE_BUFFERING) {
                     status.setText(R.string.play_loading);
                 } else if (s == Player.STATE_READY) {
+                    if (!item().live && player.getSeekParameters() != androidx.media3.exoplayer.SeekParameters.DEFAULT)
+                        player.setSeekParameters(androidx.media3.exoplayer.SeekParameters.DEFAULT);
                     // Continue watching: back where it was left, once
                     if (!started && watching != null && watching.pos > Progress.MIN_MS && !resumed) {
                         resumed = true;

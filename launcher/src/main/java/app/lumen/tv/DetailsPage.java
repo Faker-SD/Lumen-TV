@@ -87,7 +87,13 @@ final class DetailsPage {
         about.setText(p.raw.optString("description", ""));
         words.addView(about, PlayHub.lp(-1, -2, 0, 12, 0, 0));
         buttons = new LinearLayout(hub);
+        // room round them: a round button growing in focus was cut at its edge (owner, 2026-12-01)
+        buttons.setClipChildren(false);
+        buttons.setClipToPadding(false);
+        buttons.setPadding(Ui.dp(4), Ui.dp(6), Ui.dp(4), Ui.dp(6));
         buttons.setGravity(Gravity.CENTER_VERTICAL);
+        words.setClipChildren(false);
+        words.setClipToPadding(false);
         words.addView(buttons, PlayHub.lp(-1, -2, 0, 22, 0, 0));
         below = new LinearLayout(hub);
         below.setOrientation(LinearLayout.VERTICAL);
@@ -191,7 +197,7 @@ final class DetailsPage {
         // round buttons after Play, as Vesper's: the sources, the trailer, done with it
         // Watch and Save only (owner, 2026-12-01): the trailers are below, and Watch finds the source itself
         final ImageView[] saveB = new ImageView[1];
-        saveB[0] = round(Shelves.saved(hub, p.id) ? R.drawable.ic_star : R.drawable.ic_add,
+        saveB[0] = round(Shelves.saved(hub, p.id) ? R.drawable.ic_star_filled : R.drawable.ic_star,
                 hub.getString(R.string.lib_save), () -> {
                     boolean on = !Shelves.saved(hub, p.id);
                     try {
@@ -205,10 +211,9 @@ final class DetailsPage {
                     } catch (org.json.JSONException ignored) {
                         return;
                     }
-                    saveB[0].setImageResource(on ? R.drawable.ic_star : R.drawable.ic_add);
+                    saveB[0].setImageResource(on ? R.drawable.ic_star_filled : R.drawable.ic_star);
                     saveB[0].setTag(on);
                     if (!saveB[0].hasFocus()) saveB[0].setColorFilter(on ? 0xFFF5C518 : 0xFFFFFFFF);
-                    android.widget.Toast.makeText(hub, on ? R.string.lib_saved : R.string.lib_unsaved, android.widget.Toast.LENGTH_SHORT).show();
                 });
         saveB[0].setTag(Shelves.saved(hub, p.id));
         if (Shelves.saved(hub, p.id)) saveB[0].setColorFilter(0xFFF5C518);
@@ -265,7 +270,7 @@ final class DetailsPage {
             // saved to Library: the star in gold (owner, 2026-12-01)
             b.setColorFilter(has ? 0xFF111111 : Boolean.TRUE.equals(b.getTag()) ? 0xFFF5C518 : 0xFFFFFFFF);
             v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(140).start();
-            if (has) android.widget.Toast.makeText(hub, name, android.widget.Toast.LENGTH_SHORT).show();
+            // no words under it (owner, 2026-12-01): the icon says it
         });
         buttons.addView(b, PlayHub.lp(Ui.dp(46), Ui.dp(46), 12, 0, 0, 0));
         return b;
