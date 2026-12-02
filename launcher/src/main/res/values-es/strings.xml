@@ -2046,8 +2046,8 @@ Funciona mientras esta página esté abierta.</string>
     <string name="next_stop">Regresar</string>
     <string name="set_next_mode">Cuando termina un episodio</string>
     <string name="set_next_auto">El siguiente solo (10 s)</string>
-    <string name="set_next_ask_c">Preguntar</string>
-    <string name="set_next_off">Nada</string>
+    <string name="set_next_ask_c">Preguntar y esperar la respuesta</string>
+    <string name="set_next_off">Detenerse al final</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ls_take">Sincronizar desde…</string>

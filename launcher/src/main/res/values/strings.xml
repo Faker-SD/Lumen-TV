@@ -2045,9 +2045,9 @@ This stays open while this page is up.</string>
     <string name="next_play">Play next</string>
     <string name="next_stop">Back</string>
     <string name="set_next_mode">When an episode ends</string>
-    <string name="set_next_auto">Next by itself (10 s)</string>
-    <string name="set_next_ask_c">Ask first</string>
-    <string name="set_next_off">Nothing</string>
+    <string name="set_next_auto">Play the next by itself (10 s)</string>
+    <string name="set_next_ask_c">Ask, and wait for an answer</string>
+    <string name="set_next_off">Stop at the end</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ls_take">Sync from…</string>

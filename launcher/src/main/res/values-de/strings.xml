@@ -2046,8 +2046,8 @@ Solange diese Seite offen ist.</string>
     <string name="next_stop">Zurück</string>
     <string name="set_next_mode">Wenn eine Folge endet</string>
     <string name="set_next_auto">Nächste von selbst (10 s)</string>
-    <string name="set_next_ask_c">Erst fragen</string>
-    <string name="set_next_off">Nichts</string>
+    <string name="set_next_ask_c">Fragen und auf Antwort warten</string>
+    <string name="set_next_off">Am Ende anhalten</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ls_take">Abgleichen von…</string>

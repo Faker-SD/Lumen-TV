@@ -582,10 +582,12 @@ public class PlayVideo extends Activity {
         if (skipShown == in) return;
         skipShown = in;
         if (skipPill == null) {
-            skipPill = Ui.text(this, 13, Ui.bold, 0xFF111111);
+            // blue, as a focused key: it's what OK presses while it shows (owner, 2026-12-02)
+            skipPill = Ui.text(this, 13, Ui.bold, 0xFFFFFFFF);
             skipPill.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8));
             GradientDrawable g = new GradientDrawable();
-            g.setColor(0xF2FFFFFF);
+            g.setColor(0xFF2F8CFF);
+            g.setStroke(Ui.dp(2), 0xFFFFFFFF);
             g.setCornerRadius(Ui.dpf(20));
             skipPill.setBackground(g);
             skipPill.setElevation(Ui.dpf(4));
@@ -1979,15 +1981,18 @@ public class PlayVideo extends Activity {
             autoInRow = 0;
             playNext();
         });
-        TextView stop = endButton(getString(ask ? R.string.next_no : R.string.next_stop), () -> {
+        TextView stop = endButton(getString(R.string.next_no), () -> {
             autoInRow = 0;
             finish();
         });
-        row.addView(play);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
+        // both always readable: the card is never narrower than its two buttons (Back was squeezed to
+        // nothing: owner, 2026-12-02)
+        box.setMinimumWidth(Ui.dp(380));
+        row.addView(play, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1f);
         sl.leftMargin = Ui.dp(12);
         row.addView(stop, sl);
-        box.addView(row);
+        box.addView(row, new LinearLayout.LayoutParams(-1, -2));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM | android.view.Gravity.END);
         lp.setMargins(0, 0, Ui.dp(48), Ui.dp(48));
         endCard.addView(box, lp);
