@@ -1406,6 +1406,7 @@ final class PlayHub extends android.content.ContextWrapper {
         final LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(Ui.dp(40), Ui.dp(30), Ui.dp(40), Ui.dp(40));
+        col.setClipChildren(false);
         TextView t = Ui.text(this, 26, Ui.heavy, INK);
         t.setText(f.optString("title"));
         col.addView(t, lp(-1, -2, 0, 0, 0, 16));
@@ -1414,27 +1415,57 @@ final class PlayHub extends android.content.ContextWrapper {
         col.addView(wait);
         sv.addView(col);
         final Context app = getApplicationContext();
-        net.execute(() -> {
-            final List<Stremio.Preview> got = Shelves.titles(app, f, 1);
-            main.post(() -> {
-                if (isDestroyed()) return;
-                if (got.isEmpty()) {
-                    wait.setText(R.string.shelf_empty);
-                    return;
-                }
-                col.removeView(wait);
-                int per = Math.max(3, (getResources().getDisplayMetrics().widthPixels - Ui.dp(80)) / Ui.dp(posterW(this) + 8));
-                LinearLayout line = null;
-                for (int i = 0; i < got.size(); i++) {
-                    if (i % per == 0) {
-                        line = new LinearLayout(this);
-                        line.setClipChildren(false);
-                        col.addView(line, lp(-1, -2, 0, 0, 0, 10));
-                    }
-                    final Stremio.Preview p = got.get(i);
-                    line.addView(poster(p, () -> picked(p), Prefs.of(this).getBoolean(NAMES_KEY, true)));
-                }
-            });
+        // more as you go down (owner, 2026-12-01: it stopped at the first page)
+        org.json.JSONArray src = f.optJSONArray("sources");
+        final int[] skips = new int[src == null ? 0 : src.length()];
+        final int[] page = {0};
+        final boolean[] busyMore = {false}, end = {false};
+        final java.util.Set<String> seen = new java.util.HashSet<>();
+        final int per = Math.max(3, (getResources().getDisplayMetrics().widthPixels - Ui.dp(80)) / Ui.dp(posterW(this) + 8));
+        final LinearLayout[] line = {null};
+        final int[] inLine = {0};
+        final Runnable more = new Runnable() {
+            @Override
+            public void run() {
+                if (busyMore[0] || end[0]) return;
+                busyMore[0] = true;
+                final int pg = ++page[0];
+                net.execute(() -> {
+                    final List<Stremio.Preview> got = Shelves.titles(app, f, pg, skips);
+                    main.post(() -> {
+                        busyMore[0] = false;
+                        if (isDestroyed()) return;
+                        int added = 0;
+                        for (final Stremio.Preview p : got) {
+                            if (!seen.add(p.id)) continue;
+                            if (line[0] == null || inLine[0] >= per) {
+                                line[0] = new LinearLayout(PlayHub.this);
+                                line[0].setClipChildren(false);
+                                line[0].setClipToPadding(false);
+                                col.addView(line[0], lp(-1, -2, 0, 0, 0, 10));
+                                inLine[0] = 0;
+                            }
+                            line[0].addView(poster(p, () -> picked(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true)));
+                            inLine[0]++;
+                            added++;
+                        }
+                        if (pg == 1) {
+                            if (added == 0) wait.setText(R.string.shelf_empty);
+                            else col.removeView(wait);
+                        }
+                        if (added == 0 || pg >= 30) end[0] = true;
+                    });
+                });
+            }
+        };
+        more.run();
+        sv.getViewTreeObserver().addOnScrollChangedListener(() -> {
+            View last = col.getChildAt(col.getChildCount() - 1);
+            if (last != null && sv.getScrollY() + sv.getHeight() > last.getBottom() - Ui.dp(500)) more.run();
+        });
+        // focus reaching the last line asks for more too (a TV moves by focus, the scroll follows)
+        col.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> {
+            if (now != null && line[0] != null && isInside(now, line[0])) more.run();
         });
         return sv;
     }
@@ -2079,7 +2110,8 @@ final class PlayHub extends android.content.ContextWrapper {
         card.setOnFocusChangeListener((v, has) -> {
             // resting on a title in Movies' rows: its card opens over it, as Vesper's (owner, 2026-11-29)
             main.removeCallbacks(peekCard);
-            if (has && section == DISCOVER && stack.isEmpty() && !filmOnly) {
+            // also inside a folder or search pushed over Movies (owner, 2026-12-01)
+            if (has && section == DISCOVER && !filmOnly) {
                 peekFor = v;
                 peekWhat = p;
                 long wait = Prefs.of(this).getInt(PEEK_MS, PEEK_DEFAULT);

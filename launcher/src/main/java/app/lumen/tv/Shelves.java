@@ -91,6 +91,14 @@ final class Shelves {
 
     /** A folder's titles, its sources mixed one by one, a page at a time. Off the main thread. */
     static List<Stremio.Preview> titles(Context c, JSONObject folder, int page) {
+        return titles(c, folder, page, null);
+    }
+
+    /**
+     * A folder's titles, page {@code page}; {@code skips} (one a source, kept by the caller) says how many of
+     * each add-on's catalog came already, so the next page asks from there (add-ons give 20 a page or 100).
+     */
+    static List<Stremio.Preview> titles(Context c, JSONObject folder, int page, int[] skips) {
         List<List<Stremio.Preview>> got = new ArrayList<>();
         List<Stremio.Addon> addons = Stremio.installed(c);
         JSONArray src = folder.optJSONArray("sources");
@@ -108,7 +116,11 @@ final class Shelves {
                     if (a == null) for (Stremio.Addon x : addons) if (!name.isEmpty() && x.name.trim().equals(name)) a = x;
                     if (a == null) continue;
                     Stremio.Catalog k = new Stremio.Catalog(s.optString("type", "movie"), s.optString("catalogId"), s.optString("catalogName"));
-                    got.add(Stremio.catalog(a, k, null, (page - 1) * 100));
+                    int skip = skips != null && i < skips.length ? skips[i] : (page - 1) * 100;
+                    if (skips != null && i < skips.length && skips[i] < 0) continue;
+                    List<Stremio.Preview> l = Stremio.catalog(a, k, null, skip);
+                    if (skips != null && i < skips.length) skips[i] = l.isEmpty() ? -1 : skip + l.size();
+                    got.add(l);
                 }
             } catch (IOException | RuntimeException ignored) {
             }
