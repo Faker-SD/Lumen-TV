@@ -1147,6 +1147,16 @@ final class Sports {
         }
         for (Feed f : by.values()) sortVersions(f);
         List<Feed> out = new ArrayList<>(by.values());
+        // US sports (NFL, NBA, MLB, NHL, college, MLS…): the US channels first, the ones sure to carry the game
+        // (owner, 2026-12-01); the order found kept among each
+        if (usFirst(g)) {
+            final List<Feed> was0 = new ArrayList<>(out);
+            Collections.sort(out, (a, b) -> {
+                boolean ua = "US".equals(a.country), ub = "US".equals(b.country);
+                if (ua != ub) return ua ? -1 : 1;
+                return was0.indexOf(a) - was0.indexOf(b);
+            });
+        }
         // the order the owner moved them to for this competition: those first, in it; the rest after
         final List<String> mine = orders.get(g.league);
         if (mine != null && !mine.isEmpty()) {
@@ -1158,6 +1168,14 @@ final class Sports {
             });
         }
         return out;
+    }
+
+    /** A game whose channels are the US's above all: every sport but soccer, and the US's own soccer leagues. */
+    static boolean usFirst(Game g) {
+        if (g == null) return false;
+        if (!"soccer".equals(g.sport)) return true;
+        String l = g.league == null ? "" : g.league.toUpperCase(java.util.Locale.ROOT);
+        return l.contains("MLS") || l.contains("NWSL") || l.contains("USL");
     }
 
     /** The competitions in the owner's order (Settings → Live TV → Sports), one name a line; empty: Lumen's own. */

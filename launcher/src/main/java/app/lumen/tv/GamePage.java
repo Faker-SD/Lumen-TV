@@ -598,6 +598,9 @@ final class GamePage {
     static final String[] LANGS = {"en", "es", "pt", "fr", "de", "it", "ar", "nl", "tr", "pl"};
 
     /** The feeds in the language chosen (all when none is, or none come in it); the chips above, drawn for the ones there. */
+    /** A language chosen on this page, this time (a US game opens on all of them otherwise). */
+    private boolean langPicked;
+
     private List<Sports.Feed> byLanguage(final List<Sports.Feed> all) {
         java.util.LinkedHashMap<String, Integer> langs = new java.util.LinkedHashMap<>();
         for (Sports.Feed f : all) {
@@ -605,6 +608,8 @@ final class GamePage {
             if (!l.isEmpty()) langs.put(l, langs.containsKey(l) ? langs.get(l) + 1 : 1);
         }
         String want = Prefs.of(hub).getString(FEED_LANG, "");
+        // a US game: every channel shown, the US's first (a language chosen for soccer hid them)
+        if (Sports.usFirst(g) && !langPicked) want = "";
         if (!langs.containsKey(want)) want = "";
         langRow.removeAllViews();
         langScroll.setVisibility(langs.size() > 1 ? View.VISIBLE : View.GONE);
@@ -623,6 +628,7 @@ final class GamePage {
 
     private void addLang(final String code, String label, boolean on, final List<Sports.Feed> all) {
         final TextView b = hub.button(label, on, () -> {
+            langPicked = true;
             Prefs.of(hub).edit().putString(FEED_LANG, code).apply();
             shownFeeds = null;
             show(all, false);
