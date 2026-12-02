@@ -2096,4 +2096,8 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ep_card">Episódio %1$d</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="next_in_s">Começa em %1$d s · Voltar para ficar</string>
+    <string name="next_episode">Próximo episódio</string>
 </resources>

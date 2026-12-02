@@ -195,6 +195,27 @@ final class Shelves {
         return "";
     }
 
+    /** The resolutions shown, set on the TV, go to the account as the phone keeps them (not undone by its old ones). */
+    static void giveRes(Context c, JSONObject prefs) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        String now = p.getString(SourceRules.RES_OK, "");
+        String sent = p.getString("tv_res_sent", null);
+        if (sent == null) {
+            p.edit().putString("tv_res_sent", now).apply();
+            return;
+        }
+        if (now.equals(sent)) return;
+        JSONArray a = new JSONArray();
+        for (String k : (now.isEmpty() ? "4k,1080p,720p,sd" : now).split(",")) if (!k.isEmpty()) a.put(k);
+        try {
+            prefs.put("pp_res", a);
+            JSONObject seen = new JSONObject(p.getString("ph_player_seen", "{}"));
+            seen.put("pp_res", a);
+            p.edit().putString("tv_res_sent", now).putString("ph_player_seen", seen.toString()).apply();
+        } catch (JSONException ignored) {
+        }
+    }
+
     /** The subtitle languages as last sent from here or taken from the phone. */
     private static final String LANGS_SENT = "tv_langs_sent";
 
@@ -244,7 +265,21 @@ final class Shelves {
         }
         android.content.SharedPreferences p = Prefs.of(c);
         if (now.length() == 0 || now.toString().equals(p.getString("ph_player_seen", ""))) return;
-        android.content.SharedPreferences.Editor e = p.edit().putString("ph_player_seen", now.toString());
+        // only what changed there, each on its own (owner, 2026-12-01: the TV's subtitle languages sent up made
+        // the whole set look new, and the phone's old resolutions undid SD switched on here)
+        JSONObject seen;
+        try {
+            seen = new JSONObject(p.getString("ph_player_seen", "{}"));
+        } catch (JSONException x) {
+            seen = new JSONObject();
+        }
+        for (String k : keys) if (now.has(k) && String.valueOf(now.opt(k)).equals(String.valueOf(seen.opt(k)))) now.remove(k);
+        android.content.SharedPreferences.Editor e = p.edit();
+        try {
+            for (String k : keys) if (now.has(k)) seen.put(k, now.get(k));
+        } catch (JSONException ignored) {
+        }
+        e.putString("ph_player_seen", seen.toString());
         if (now.has("pp_maxgb")) e.putInt(SourceRules.MAX_GB, now.optInt("pp_maxgb"));
         if (now.has("pp_per_res")) e.putInt(SourceRules.PER_Q, now.optInt("pp_per_res"));
         if (now.has("pp_small_first")) e.putBoolean(SourceRules.SMALLER, now.optBoolean("pp_small_first"));
@@ -253,6 +288,7 @@ final class Shelves {
             StringBuilder b = new StringBuilder();
             for (int i = 0; a != null && i < a.length(); i++) b.append(b.length() > 0 ? "," : "").append(a.optString(i));
             e.putString(SourceRules.RES_OK, b.toString());
+            e.putString("tv_res_sent", b.toString());
         }
         if (now.has("pp_first")) {
             String f = now.optString("pp_first");

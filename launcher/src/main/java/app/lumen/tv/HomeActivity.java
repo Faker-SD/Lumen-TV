@@ -2362,7 +2362,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         FrameLayout.LayoutParams sl = (FrameLayout.LayoutParams) status.getLayoutParams();
         sl.rightMargin = Ui.dp(dock ? 40 + tops.size() * (40 + 10) : 40);
         status.setLayoutParams(sl);
-        sidebar.setVisibility(sideHidden ? View.GONE : View.VISIBLE);
+        sidebar.setVisibility(sideHidden || fullPanel ? View.GONE : View.VISIBLE);
         sideShown(!dock && side.indexOf(getCurrentFocus()) >= 0, false);
         topShown(!dock, false);
         refreshProfileIdentity();
@@ -3563,6 +3563,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // tabs docked over them; Live TV sits where the apps were, on home's page
         boolean whole = section == PlayHub.DISCOVER || section == PlayHub.SPORTS || section == PlayHub.LIVE;
         fullPanel = whole;
+        railOff(whole);
         // the apps' side rail stays away over the page unless it has focus: starting on Movies, it showed over
         // the page's own menu (owner, 2026-12-01)
         if (!dock && sidebar != null && side.indexOf(getCurrentFocus()) < 0) {
@@ -3617,6 +3618,20 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         else if (resumed && !allApps.isOpen()) backdrop.start();
     }
 
+    /**
+     * Over Movies, Sports and Live TV the apps' side rail is gone altogether, not only out of sight: focus parked on
+     * it at start brought it back over Movies' own menu (owner, 2026-12-01, twice). Back on the apps, it returns.
+     */
+    private void railOff(boolean off) {
+        if (sidebar == null) return;
+        if (off && side.indexOf(getCurrentFocus()) >= 0) {
+            int k = homeTabIds.indexOf(homeTab);
+            if (k >= 0 && homeTabs.tab(k) != null) homeTabs.tab(k).requestFocus();
+        }
+        for (Pad p : side) p.setFocusable(!off);
+        sidebar.setVisibility(off || sideHidden ? View.GONE : View.VISIBLE);
+    }
+
     private void hidePanel() {
         if (panel == null) return;
         coverHome(false);
@@ -3626,6 +3641,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         panel.dropPages();
         panel.quiet();
         fullPanel = false;
+        railOff(false);
         page.setVisibility(View.VISIBLE);
         if (status != null) status.setVisibility(View.GONE);
         if (!dock) sideShown(side.indexOf(getCurrentFocus()) >= 0, true);

@@ -986,6 +986,28 @@ final class PlayerPanels {
             FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
             sl.setMargins(Ui.dp(6), 0, 0, Ui.dp(6));
             pic.addView(se, sl);
+            // watched: ✓ and a full blue line; begun: the line as far as it went (as on its page, owner 2026-12-01)
+            long[] w = Seen.of(pv, v.id);
+            boolean done = Seen.done(w);
+            if (done) {
+                ImageView ok = new ImageView(pv);
+                ok.setImageResource(R.drawable.mi_check);
+                ok.setColorFilter(0xFFFFFFFF);
+                ok.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(2), Ui.dp(2));
+                ok.setBackground(box(0xFF2F8CFF, 0, 9));
+                FrameLayout.LayoutParams ol = new FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(18), Gravity.TOP | Gravity.END);
+                ol.setMargins(0, Ui.dp(5), Ui.dp(5), 0);
+                pic.addView(ok, ol);
+            }
+            if (w != null && w[1] > 0) {
+                float part = done ? 1f : Math.max(0.04f, Math.min(1f, (float) w[0] / w[1]));
+                View track = new View(pv);
+                track.setBackgroundColor(0x66000000);
+                pic.addView(track, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(3), Gravity.BOTTOM));
+                View fillLine = new View(pv);
+                fillLine.setBackgroundColor(0xFF2F8CFF);
+                pic.addView(fillLine, new FrameLayout.LayoutParams(Math.round(Ui.dp(104) * part), Ui.dp(3), Gravity.BOTTOM | Gravity.START));
+            }
             card.addView(pic, new LinearLayout.LayoutParams(Ui.dp(104), Ui.dp(60)));
             LinearLayout txt = column();
             TextView n = t(12.5f, Ui.bold, 0xFFFFFFFF);

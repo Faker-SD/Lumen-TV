@@ -1321,7 +1321,12 @@ public class PlayVideo extends Activity {
         playIcon = (ImageView) buttons.getChildAt(0);
         paintPlay();
         // in Vesper's order (owner, 2026-11-29): subtitles, audio, sources, picture, speed, download, info
-        if (nextUp != null) button(R.drawable.mi_skip_next, this::playNext);
+        // the episode before, for a wrong press (owner, 2026-12-01); the next one asks for 5 s first, Back keeps this one
+        if (prevVideo != null && watching != null && watching.type.equals("series")) {
+            final Stremio.Video pv = prevVideo;
+            button(R.drawable.mi_skip_previous, () -> playEpisode(pv));
+        }
+        if (nextUp != null) button(R.drawable.mi_skip_next, this::nextPop);
         button(R.drawable.mi_closed_caption, panels::subtitles);
         button(R.drawable.mi_audiotrack, panels::audio);
         if (queue.size() > 1) button(R.drawable.mi_cloud_queue, panels::sources);
@@ -1845,6 +1850,90 @@ public class PlayVideo extends Activity {
         return b;
     }
 
+    private Stremio.Video prevVideo, nextVideo;
+    private FrameLayout pop;
+    private int popLeft;
+    private TextView popCount;
+
+    private final Runnable popTick = new Runnable() {
+        @Override
+        public void run() {
+            if (pop == null || isFinishing()) return;
+            if (--popLeft <= 0) {
+                autoInRow = 0;
+                playNext();
+                return;
+            }
+            popCount.setText(getString(R.string.next_in_s, popLeft));
+            main.postDelayed(this, 1000);
+        }
+    };
+
+    /**
+     * ⏭ pressed: the next episode in a card, as Nuvio's (its picture, name, Play), starting in 5 s; Back in
+     * that time stays on this one, for a press by mistake (owner, 2026-12-01).
+     */
+    private void nextPop() {
+        if (nextUp == null || pop != null) return;
+        pop = new FrameLayout(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(16), Ui.dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xE6141820);
+        bg.setCornerRadius(Ui.dpf(18));
+        bg.setStroke(Ui.dp(1), 0x40FFFFFF);
+        box.setBackground(bg);
+        ImageView pic = new ImageView(this);
+        pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable pb = new GradientDrawable();
+        pb.setColor(0xFF1C1F26);
+        pb.setCornerRadius(Ui.dpf(10));
+        pic.setBackground(pb);
+        pic.setClipToOutline(true);
+        if (nextVideo != null && !nextVideo.thumbnail.isEmpty()) art.into(pic, nextVideo.thumbnail, Ui.dp(150));
+        box.addView(pic, new LinearLayout.LayoutParams(Ui.dp(150), Ui.dp(84)));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setPadding(Ui.dp(14), 0, Ui.dp(14), 0);
+        TextView head = Ui.text(this, 12.5f, Ui.bold, 0xD9FFFFFF);
+        head.setText(R.string.next_episode);
+        words.addView(head);
+        TextView what = Ui.text(this, 15, Ui.heavy, 0xFFFFFFFF);
+        what.setSingleLine(true);
+        what.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        String t = nextVideo != null ? nextVideo.title : "";
+        what.setText(nextUp.what + (t.isEmpty() ? "" : "  •  " + t));
+        words.addView(what, new LinearLayout.LayoutParams(Ui.dp(300), -2));
+        popCount = Ui.text(this, 12, Ui.semibold, 0xB3FFFFFF);
+        popLeft = 5;
+        popCount.setText(getString(R.string.next_in_s, popLeft));
+        words.addView(popCount);
+        box.addView(words);
+        TextView play = endButton("▶  " + getString(R.string.next_play), () -> {
+            autoInRow = 0;
+            playNext();
+        });
+        box.addView(play);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+        lp.setMargins(0, 0, Ui.dp(40), Ui.dp(150));
+        pop.addView(box, lp);
+        root.addView(pop, new FrameLayout.LayoutParams(-1, -1));
+        box.setAlpha(0f);
+        box.setTranslationY(Ui.dpf(16));
+        box.animate().alpha(1f).translationY(0f).setDuration(220).start();
+        play.requestFocus();
+        main.postDelayed(popTick, 1000);
+    }
+
+    /** Back on the card: this episode goes on. */
+    private void popAway() {
+        main.removeCallbacks(popTick);
+        if (pop != null) root.removeView(pop);
+        pop = null;
+        showBar(true);
+    }
+
     /** Next episode: the screen closes and Play finds its sources, as Watch does. */
     private void playNext() {
         remember();
@@ -1855,6 +1944,8 @@ public class PlayVideo extends Activity {
     /** The episode after this one, looked up in the series (off the main thread), for ⏭. */
     private void findNext() {
         nextUp = null;
+        prevVideo = null;
+        nextVideo = null;
         final Progress.Entry w = watching;
         if (w == null || !w.type.equals("series") || !w.videoId.contains(":")) return;
         new SafeThread(() -> {
@@ -1876,9 +1967,17 @@ public class PlayVideo extends Activity {
                     if (nextUp == null) buildButtons();
                 }
             });
+            for (int i = 1; i < vs.size(); i++) {
+                if (!vs.get(i).id.equals(w.videoId) || vs.get(i - 1).season <= 0) continue;
+                final Stremio.Video before = vs.get(i - 1);
+                main.post(() -> {
+                    prevVideo = before;
+                    if (!item().live) buildButtons();
+                });
+            }
             for (int i = 0; i < vs.size() - 1; i++) {
                 if (!vs.get(i).id.equals(w.videoId)) continue;
-                Stremio.Video n = vs.get(i + 1);
+                final Stremio.Video n = vs.get(i + 1);
                 Progress.Entry e = new Progress.Entry();
                 e.type = w.type;
                 e.metaId = w.metaId;
@@ -1888,6 +1987,7 @@ public class PlayVideo extends Activity {
                 e.poster = w.poster;
                 main.post(() -> {
                     nextUp = e;
+                    nextVideo = n;
                     if (!item().live) buildButtons();
                 });
                 return;
@@ -2085,6 +2185,14 @@ public class PlayVideo extends Activity {
 
     @Override
     public boolean onKeyDown(int code, KeyEvent e) {
+        // the next episode's card up: Back stays on this one, OK plays it now
+        if (pop != null) {
+            if (code == KeyEvent.KEYCODE_BACK) {
+                popAway();
+                return true;
+            }
+            return super.onKeyDown(code, e);
+        }
         // the end card up: the arrows move between Play next and Back, OK picks, Back leaves
         if (endCard != null) {
             main.removeCallbacks(endTick);

@@ -75,6 +75,13 @@ final class SourceRules {
         }
         final int firstQ = p.getInt(FIRST_Q, 0);
         List<Stremio.Stream> out = new ArrayList<>();
+        // the resolutions left out only while something else is left: nothing but SD there, SD it is, not
+        // "no source" (owner, 2026-12-01: an old series had only 480p)
+        for (int pass = 0; pass < 2; pass++) {
+        if (pass == 1) {
+            if (!out.isEmpty() || ok.isEmpty()) break;
+            ok.clear();
+        }
         for (List<Stremio.Stream> l : perAddon) {
             Map<Integer, Integer> n = new HashMap<>();
             for (Stremio.Stream x : l) {
@@ -95,6 +102,7 @@ final class SourceRules {
                 }
                 out.add(x);
             }
+        }
         }
         // the language asked for first; then (Best ready stream) the sharpest; then, asked, the smaller of the same quality
         final List<Stremio.Stream> order = new ArrayList<>(out);

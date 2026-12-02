@@ -1958,7 +1958,9 @@ final class PlayHub extends android.content.ContextWrapper {
                 // its page first, then it plays: Back from the player lands on the title's page, with
                 // its cast, not on Movies' top (owner, 2026-11-29)
                 posterOverride = cwPosterW(this);
+                noPeek = true;
                 View card = poster(p, () -> watchOverPage(p, e), true);
+                noPeek = false;
                 posterOverride = 0;
                 // how far along, under the cover
                 View bar = new View(this);
@@ -2168,11 +2170,13 @@ final class PlayHub extends android.content.ContextWrapper {
         ring.setCornerRadius(corners(this));
         ring.setColor(Color.TRANSPARENT);
         ring.setStroke(Ui.dp(3), Ui.RING_TOP);
+        // Continue watching's posters open no film card (owner, 2026-12-01)
+        final boolean peeks = !noPeek;
         card.setOnFocusChangeListener((v, has) -> {
             // resting on a title in Movies' rows: its card opens over it, as Vesper's (owner, 2026-11-29)
             main.removeCallbacks(peekCard);
             // also inside a folder or search pushed over Movies (owner, 2026-12-01)
-            if (has && section == DISCOVER && !filmOnly) {
+            if (has && peeks && section == DISCOVER && !filmOnly) {
                 peekFor = v;
                 peekWhat = p;
                 long wait = Prefs.of(this).getInt(PEEK_MS, PEEK_DEFAULT);
@@ -2207,6 +2211,8 @@ final class PlayHub extends android.content.ContextWrapper {
     // ---- the card over a title rested on ----------------------------------------------------------
 
     private View peekFor, peekView;
+    /** Set while Continue watching's posters are made: no film card on them. */
+    private boolean noPeek;
     private Stremio.Preview peekWhat;
     private final Runnable peekCard = this::showPeekCard;
 

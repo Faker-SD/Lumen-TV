@@ -2096,4 +2096,8 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ep_card">Folge %1$d</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="next_in_s">Startet in %1$d s · Zurück zum Bleiben</string>
+    <string name="next_episode">Nächste Folge</string>
 </resources>

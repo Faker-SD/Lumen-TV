@@ -496,6 +496,7 @@ final class LumenSync {
             Shelves.take(c, prefs);
             Shelves.takePlayer(c, prefs);
             Shelves.giveLangs(c, prefs);
+            Shelves.giveRes(c, prefs);
             Shelves.takeLive(c, prefs);
             JSONArray libUp = Shelves.takeLibrary(c, remote.get("library"), bases);
             if (libUp != null) up.put(row("library", libUp));
