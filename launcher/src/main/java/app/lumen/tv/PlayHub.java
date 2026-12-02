@@ -734,6 +734,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Down from home's tabs: into the content, its first thing in focus. */
     boolean focusContent() {
+        if (section == SPORTS && stack.isEmpty() && sportsPage != null && sportsPage.focusFirstGame()) return true;
         View f = firstFocusable(content);
         if (f == null) return false;
         f.requestFocus();

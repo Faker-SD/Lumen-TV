@@ -768,7 +768,18 @@ final class SportsPage {
             l.rightMargin = Ui.dp(12);
             row.addView(big(g), l);
         }
+        hs.setTag("bigrow");
         body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+    }
+
+    /** Down into Sports: the first game of Live now (not the magnifier), else the first game there is (owner, 2026-12-01). */
+    boolean focusFirstGame() {
+        if (body == null) return false;
+        View row = body.findViewWithTag("bigrow");
+        View f = row != null ? PlayHub.firstFocusable(row) : PlayHub.firstFocusable(body);
+        if (f == null) return false;
+        f.requestFocus();
+        return true;
     }
 
     private View big(final Sports.Game g) {
