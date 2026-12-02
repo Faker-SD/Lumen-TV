@@ -2147,4 +2147,8 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="sports_trouble">Die Spiele konnten nicht gelesen werden: %1$s. Lumen fragt selbst wieder, oder drücke Refresh.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="next_ok">OK</string>
+    <string name="next_no">Nein</string>
 </resources>

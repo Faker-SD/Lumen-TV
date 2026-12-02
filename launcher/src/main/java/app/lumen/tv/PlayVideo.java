@@ -856,6 +856,9 @@ public class PlayVideo extends Activity {
 
             @Override
             public void onPlayerError(PlaybackException e) {
+                // the episode's over and the card asks: a late error from its source closes nothing,
+                // only the owner's answer does (Friends closed by itself under "Keep watching?": owner, 2026-12-02)
+                if (endCard != null) return;
                 // a live window the player fell behind: straight back to the live edge, not a failure
                 if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                     player.seekToDefaultPosition();
@@ -1971,11 +1974,12 @@ public class PlayVideo extends Activity {
         box.addView(what, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout row = new LinearLayout(this);
         row.setPadding(0, Ui.dp(14), 0, 0);
-        TextView play = endButton(getString(R.string.next_play), () -> {
+        // asked: OK or No, and it waits for the answer (owner, 2026-12-02); counting down: Play next or Back
+        TextView play = endButton(getString(ask ? R.string.next_ok : R.string.next_play), () -> {
             autoInRow = 0;
             playNext();
         });
-        TextView stop = endButton(getString(R.string.next_stop), () -> {
+        TextView stop = endButton(getString(ask ? R.string.next_no : R.string.next_stop), () -> {
             autoInRow = 0;
             finish();
         });
@@ -1999,6 +2003,9 @@ public class PlayVideo extends Activity {
         final TextView b = Ui.text(this, 14, Ui.bold, 0xFFFFFFFF);
         b.setText(text);
         b.setPadding(Ui.dp(20), Ui.dp(10), Ui.dp(20), Ui.dp(10));
+        // never too narrow to read, whichever has focus
+        b.setMinWidth(Ui.dp(96));
+        b.setGravity(Gravity.CENTER);
         b.setFocusable(true);
         b.setClickable(true);
         final GradientDrawable rest = new GradientDrawable(), on = new GradientDrawable();
