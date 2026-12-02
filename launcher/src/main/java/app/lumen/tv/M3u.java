@@ -193,7 +193,17 @@ final class M3u {
      * through the day ("Dortmund vs Leverkusen @ Nov 29 7:20 PM"), and a copy hours old has the games
      * before (owner, 2026-11-29). One request a list. True when one was read again. Off the main thread.
      */
-    static synchronized boolean freshen(Context c, long maxAgeMs) {
+    static boolean freshen(Context c, long maxAgeMs) {
+        // its own lock, not the lists': reading the lists again can take a minute, and the main thread
+        // reads the lists to play a channel (a game page's preview froze the TV: owner, 2026-12-02)
+        synchronized (FRESHEN) {
+            return freshenNow(c, maxAgeMs);
+        }
+    }
+
+    private static final Object FRESHEN = new Object();
+
+    private static boolean freshenNow(Context c, long maxAgeMs) {
         boolean any = false;
         for (Playlist p : lists(c)) {
             File f = file(c, p.id);
