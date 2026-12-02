@@ -651,7 +651,10 @@ final class SportsPage {
         }
         if (live.isEmpty() && later.isEmpty() && over.isEmpty()) {
             TextView t = Ui.text(hub, 14, Ui.regular, PlayHub.SOFT);
-            t.setText(R.string.home_no_games);
+            // nothing came from ESPN at all: say why, rather than that there are no games
+            String why = Sports.trouble;
+            if (why != null) t.setText(hub.getString(R.string.sports_trouble, why));
+            else t.setText(R.string.home_no_games);
             body.addView(t);
             return;
         }

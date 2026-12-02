@@ -2144,4 +2144,7 @@ This stays open while this page is up.</string>
     <string name="iptv_no_episodes">Your IPTV gave no episodes for it</string>
     <string name="set_iptv_movies">Movies and series from your IPTV</string>
     <string name="set_iptv_movies_sub">Your Xtream list\'s own movies and series as rows in Movies</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sports_trouble">The games couldn\'t be read: %1$s. Lumen asks again by itself, or press Refresh.</string>
 </resources>

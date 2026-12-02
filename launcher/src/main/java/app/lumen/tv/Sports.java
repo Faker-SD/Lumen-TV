@@ -246,9 +246,36 @@ final class Sports {
         cachedAt.remove(offset);
     }
 
-    /** Today's games: what home's Sports tab shows. */
+    /** Today's games: what home's Sports tab shows. On the main thread, the copy at hand: it never waits on ESPN. */
     static List<Game> today() {
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            List<Game> l = lastToday;
+            return l == null ? new ArrayList<>() : new ArrayList<>(l);
+        }
         return day(0);
+    }
+
+    /** Today's games as last read, for the main thread (written under the lock, read without it). */
+    private static volatile List<Game> lastToday;
+
+    /** Why the last day asked came back with nothing at all, in plain words; null when it answered. */
+    static volatile String trouble;
+
+    /** What a failed request was, in plain words: never its address. */
+    private static String why(Throwable e) {
+        Throwable t = e instanceof java.util.concurrent.ExecutionException && e.getCause() != null ? e.getCause() : e;
+        if (t instanceof PlayNet.Failed && t.getMessage() != null && t.getMessage().startsWith("HTTP ")) {
+            String code = t.getMessage().substring(5).trim();
+            if (code.equals("403")) return "ESPN refused the connection (403)";
+            if (code.equals("429")) return "ESPN says too many requests (429)";
+            return "ESPN answered " + code;
+        }
+        if (t instanceof java.net.SocketTimeoutException) return "ESPN took too long to answer";
+        if (t instanceof java.net.UnknownHostException) return "ESPN's address couldn't be found";
+        if (t instanceof javax.net.ssl.SSLException) return "the secure connection to ESPN failed";
+        if (t instanceof java.net.ConnectException) return "ESPN couldn't be reached";
+        if (t instanceof IOException) return "the connection to ESPN dropped";
+        return "ESPN's answer couldn't be read";
     }
 
     /**
@@ -266,18 +293,35 @@ final class Sports {
         List<java.util.concurrent.Callable<List<Game>>> jobs = new ArrayList<>();
         for (League l : LEAGUES) jobs.add(() -> league(l, date));
         List<Game> all = new ArrayList<>();
+        int answered = 0, slow = 0;
+        String first = null;
         try {
             for (Future<List<Game>> f : pool.invokeAll(jobs, 25, TimeUnit.SECONDS)) {
+                if (f.isCancelled()) {
+                    slow++;
+                    continue;
+                }
                 try {
-                    if (!f.isCancelled()) all.addAll(f.get());
-                } catch (Exception ignored) {
+                    all.addAll(f.get());
+                    answered++;
+                } catch (Exception e) {
                     // that league stays out this time
+                    if (first == null) first = why(e);
                 }
             }
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
         pool.shutdownNow();
+        if (answered == 0) {
+            // nothing answered: the games kept stay (none shown is worse than a minute old), asked again next time
+            trouble = first != null ? first : slow > 0 ? "ESPN took too long to answer" : "ESPN didn't answer";
+            Trouble.note("SPORTS", "no competition answered: " + trouble + " (" + LEAGUES.length + " asked, " + slow + " too slow)");
+            List<Game> kept = cached.get(offset);
+            return kept != null ? kept : new ArrayList<>();
+        }
+        trouble = null;
+        if (answered < LEAGUES.length / 2) Trouble.note("SPORTS", answered + " of " + LEAGUES.length + " competitions answered" + (first != null ? "; " + first : ""));
         // the same game in two competitions' feeds (a cup and its league) once
         Map<String, Game> one = new LinkedHashMap<>();
         for (Game g : all) one.put(g.startMs + "|" + norm(g.home) + "|" + norm(g.away), g);
@@ -297,6 +341,7 @@ final class Sports {
         sort(out);
         cached.put(offset, out);
         cachedAt.put(offset, now);
+        if (offset == 0) lastToday = out;
         return out;
     }
 
