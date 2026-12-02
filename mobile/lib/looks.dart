@@ -14,6 +14,18 @@ class Looks extends ChangeNotifier {
   double corners = 10;
   bool showTrailers = true, showCast = true, showLike = true, recent = true;
   List<String> searches = [];
+  /// As on the TV (owner, 2026-12-01): the rows' poster size and Continue watching's own (0 small, 1 medium,
+  /// 2 large), Continue watching wide or as posters, the name under each poster.
+  int posterSize = 1, cwSize = 1;
+  bool cwWide = true, names = true;
+
+  double get posterW => const [100.0, 120.0, 145.0][posterSize.clamp(0, 2)];
+  double get posterH => posterW * 1.5;
+  /// A row of posters' height: the poster, and its name and line under it when shown.
+  double get rowH => posterH + (names ? 50 : 14);
+  double get cwPosterW => const [100.0, 120.0, 145.0][cwSize.clamp(0, 2)];
+  double get cwW => const [210.0, 270.0, 320.0][cwSize.clamp(0, 2)];
+  double get cwRowH => cwWide ? cwW * 9 / 16 : cwPosterW * 1.5 + (names ? 50 : 14);
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
@@ -24,6 +36,10 @@ class Looks extends ChangeNotifier {
     showCast = p.getBool('look_cast') ?? true;
     showLike = p.getBool('look_like') ?? true;
     recent = p.getBool('look_recent') ?? true;
+    posterSize = p.getInt('look_poster') ?? 1;
+    cwSize = p.getInt('look_cw_size') ?? posterSize;
+    cwWide = p.getBool('look_cw_wide') ?? true;
+    names = p.getBool('look_names') ?? true;
     searches = p.getStringList('recent_searches') ?? [];
     Ink2.bg = pureBlack ? const Color(0xFF000000) : const Color(0xFF0B0B0D);
     notifyListeners();
@@ -58,6 +74,15 @@ class LooksPage extends StatelessWidget {
 
   Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)));
   Widget _card(List<Widget> rows) => Container(decoration: BoxDecoration(color: const Color(0xFF17191F), borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows));
+  Widget _choice(String t, String sub, List<String> opts, int at, void Function(int) f) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t, style: const TextStyle(fontSize: 16)),
+          Text(sub, style: const TextStyle(color: Ink2.faint)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [for (var k = 0; k < opts.length; k++) ChoiceChip(label: Text(opts[k]), selected: at == k, onSelected: (_) => f(k))]),
+        ]),
+      );
   Widget _sw(String t, String sub, bool on, void Function(bool) f) => SwitchListTile(title: Text(t), subtitle: Text(sub, style: const TextStyle(color: Ink2.faint)), value: on, activeColor: _gold, onChanged: f);
 
   @override
@@ -87,6 +112,13 @@ class LooksPage extends StatelessWidget {
                     ]),
                   ]),
                 ),
+              ]),
+              _head('Movies'),
+              _card([
+                _choice('Poster size', 'The rows of posters', const ['Small', 'Medium', 'Large'], s.posterSize, (k) => s.put('look_poster', k)),
+                _choice('Continue watching size', 'Its own size, apart from the rows', const ['Small', 'Medium', 'Large'], s.cwSize, (k) => s.put('look_cw_size', k)),
+                _sw('Continue watching wide', 'The episode\'s picture, time left and a line; off: posters', s.cwWide, (v) => s.put('look_cw_wide', v)),
+                _sw('Names under posters', 'The title and its year under each one', s.names, (v) => s.put('look_names', v)),
               ]),
               _head('A film\'s page'),
               _card([

@@ -416,7 +416,7 @@ class _DetailsPageState extends State<DetailsPage> {
                   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     _heading('You might like'),
                     SizedBox(
-                      height: 230,
+                      height: Looks.i.rowH,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(horizontal: 20),

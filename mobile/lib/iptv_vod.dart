@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'addons.dart';
 import 'home.dart' show PosterCard;
 import 'livetv.dart' show liveAgent;
+import 'looks.dart';
 import 'player.dart';
 import 'prefs.dart';
 import 'store.dart';
@@ -220,7 +221,7 @@ class IptvRow extends StatelessWidget {
               ]),
             ),
             SizedBox(
-              height: 230,
+              height: Looks.i.rowH,
               child: l.isEmpty
                   ? const Center(child: CircularProgressIndicator())
                   : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [

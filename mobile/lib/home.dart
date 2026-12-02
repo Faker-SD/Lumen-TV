@@ -265,7 +265,7 @@ class _MoviesPageState extends State<MoviesPage> {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _heading(names['mylist'] ?? 'My list'),
           SizedBox(
-            height: 230,
+            height: Looks.i.rowH,
             child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
               for (final r in Store.i.library)
                 PosterCard(Preview(r), sub: '${r['releaseInfo'] ?? ''}', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(Preview(r))))),
@@ -277,9 +277,9 @@ class _MoviesPageState extends State<MoviesPage> {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _heading(names['continue'] ?? 'Continue watching'),
           SizedBox(
-            height: 152,
+            height: Looks.i.cwRowH,
             child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 15), children: [
-              for (final p in going) ContinueCard(p, onTap: () => _resume(p), onHold: () => forgetTitle(context, p)),
+              for (final p in going) continueCard(context, p, () => _resume(p)),
             ]),
           ),
         ]);
@@ -303,7 +303,7 @@ class _MoviesPageState extends State<MoviesPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Store.i, Collections.i, AppPrefs.i]),
+      listenable: Listenable.merge([Store.i, Collections.i, AppPrefs.i, Looks.i]),
       builder: (context, _) {
         _rows();
         final going = Store.i.going;
@@ -537,7 +537,7 @@ class LibraryPage extends StatelessWidget {
           Widget part(String name, List<Preview> l) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _heading(name),
                 SizedBox(
-                  height: 230,
+                  height: Looks.i.rowH,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
                     for (final t in l) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
                   ]),
@@ -597,7 +597,7 @@ class _CatalogRowState extends State<_CatalogRow> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (r.title.isNotEmpty) _heading(r.title) else const SizedBox(height: 14),
       SizedBox(
-        height: 230,
+        height: Looks.i.rowH,
         child: list.isEmpty
             ? const Center(child: CircularProgressIndicator())
             : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
@@ -615,18 +615,20 @@ class PosterCard extends StatelessWidget {
   final double? done;
   final VoidCallback onTap;
   final VoidCallback? onHold;
-  const PosterCard(this.t, {required this.sub, required this.onTap, this.done, this.onHold});
+  /// Its width, when not the rows' own (Continue watching's size).
+  final double? w;
+  const PosterCard(this.t, {required this.sub, required this.onTap, this.done, this.onHold, this.w});
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       onLongPress: onHold,
       child: Container(
-        width: 120,
+        width: (w ?? Looks.i.posterW),
         margin: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
-            Pic(t.poster, width: 120, height: 180, label: t.name, radius: Looks.i.corners),
+            Pic(t.poster, width: w ?? Looks.i.posterW, height: (w ?? Looks.i.posterW) * 1.5, label: t.name, radius: Looks.i.corners),
             // the rating on every poster: the catalog's, else asked once of the add-on's details
             ListenableBuilder(
               listenable: Ratings.i,
@@ -650,8 +652,8 @@ class PosterCard extends StatelessWidget {
             LinearProgressIndicator(value: done, minHeight: 3, color: Ink2.accent, backgroundColor: Colors.white12),
           ],
           const SizedBox(height: 6),
-          Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
-          Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.faint, fontSize: 11)),
+          if (Looks.i.names) Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+          if (Looks.i.names) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.faint, fontSize: 11)),
         ]),
       ),
     );
@@ -993,7 +995,7 @@ class ContinueCard extends StatelessWidget {
       onTap: onTap,
       onLongPress: onHold,
       child: Container(
-        width: 270,
+        width: Looks.i.cwW,
         margin: const EdgeInsets.symmetric(horizontal: 5),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(Looks.i.corners),
@@ -1049,3 +1051,16 @@ class ContinueCard extends StatelessWidget {
     );
   }
 }
+
+
+/// Continue watching's card as set in Look: wide (the episode's picture) or a poster with its line.
+Widget continueCard(BuildContext context, Progress p, VoidCallback onTap) => Looks.i.cwWide
+    ? ContinueCard(p, onTap: onTap, onHold: () => forgetTitle(context, p))
+    : PosterCard(
+        Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster}),
+        sub: '${p.what.isEmpty ? '' : '${p.what.split(' ·').first} · '}${p.left}',
+        done: p.done,
+        w: Looks.i.cwPosterW,
+        onTap: onTap,
+        onHold: () => forgetTitle(context, p),
+      );

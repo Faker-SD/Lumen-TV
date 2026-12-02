@@ -7,6 +7,7 @@ import 'collections.dart';
 import 'addons.dart';
 import 'details.dart';
 import 'home.dart';
+import 'looks.dart';
 import 'prefs.dart';
 import 'sports.dart';
 import 'sports_brain.dart';
@@ -51,7 +52,7 @@ class _HomeTabState extends State<HomeTab> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Store.i, Sports.i, AppPrefs.i, Collections.i]),
+      listenable: Listenable.merge([Store.i, Sports.i, AppPrefs.i, Collections.i, Looks.i]),
       builder: (context, _) {
         _lists();
         final going = Store.i.going;
@@ -97,9 +98,9 @@ class _HomeTabState extends State<HomeTab> {
                   if (going.isNotEmpty && !off.contains('continue')) ...[
                 _heading(names['continue'] ?? 'Continue watching'),
                 SizedBox(
-                  height: 152,
+                  height: Looks.i.cwRowH,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 15), children: [
-                    for (final p in going) ContinueCard(p, onTap: () => resumeTitle(context, p), onHold: () => forgetTitle(context, p)),
+                    for (final p in going) continueCard(context, p, () => resumeTitle(context, p)),
                   ]),
                 ),
               ],
@@ -108,7 +109,7 @@ class _HomeTabState extends State<HomeTab> {
                   if (Store.i.library.isNotEmpty && !off.contains('mylist')) ...[
                 _heading(names['mylist'] ?? 'My list'),
                 SizedBox(
-                  height: 230,
+                  height: Looks.i.rowH,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
                     for (final r in Store.i.library)
                       PosterCard(Preview(r), sub: '${r['releaseInfo'] ?? ''}', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(Preview(r))))),

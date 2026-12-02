@@ -397,6 +397,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     c();
                   }
                 }),
+                // the look, as the TV's Settings → Movies (owner, 2026-12-01)
+                _Nav(Icons.palette_rounded, 'Look', 'Poster size, Continue watching, names, corners', () => _go(const LooksPage())),
                 _Nav(Icons.star_half_rounded, 'Ratings · MDBList', p.mdblistKey.isEmpty ? 'Your own MDBList key, for TMDB, Rotten Tomatoes, Metacritic…' : 'Key: ${p.mdblistKey}', _omdbKey),
               ]),
               _head('Playback'),
