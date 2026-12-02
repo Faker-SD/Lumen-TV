@@ -2100,4 +2100,13 @@ Funciona mientras esta página esté abierta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="next_in_s">Empieza en %1$d s · Atrás para quedarte</string>
     <string name="next_episode">Siguiente episodio</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_choose">Elige qué hacer con esto.</string>
+    <string name="cw_details">Ver detalles</string>
+    <string name="cw_play_manual">Elegir la fuente</string>
+    <string name="cw_from_start">Empezar desde el principio</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="cw_mark_watched">Marcar como visto</string>
 </resources>

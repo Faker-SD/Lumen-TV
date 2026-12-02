@@ -1961,21 +1961,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     final View wide = ContinueCards.card(this, e, () -> watchOverPage(p, e));
                     wide.setTag("cw:" + e.metaId);
                     ((FrameLayout) wide).getChildAt(0).setOnLongClickListener(v -> {
-                        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                                .setTitle(e.name)
-                                .setItems(new String[]{getString(R.string.cw_remove)}, (d, w) -> {
-                                    Progress.forget(this, e.metaId);
-                                    int at = strip.indexOfChild(wide);
-                                    strip.removeView(wide);
-                                    if (strip.getChildCount() == 0) {
-                                        if (cwTitle != null) cwTitle.setVisibility(View.GONE);
-                                        if (cwScroll != null) cwScroll.setVisibility(View.GONE);
-                                        View first = firstFocusable(content);
-                                        if (first != null) first.requestFocus();
-                                    } else strip.getChildAt(Math.min(at, strip.getChildCount() - 1)).requestFocus();
-                                })
-                                .setNegativeButton(R.string.play_cancel, null)
-                                .show();
+                        cwMenu(p, e, strip, wide);
                         return true;
                     });
                     strip.addView(wide);
@@ -2003,27 +1989,111 @@ final class PlayHub extends android.content.ContextWrapper {
                 card.setTag("cw:" + e.metaId);
                 // OK held: take it off Continue watching (owner, 2026-11-29)
                 card.setOnLongClickListener(v -> {
-                    new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                            .setTitle(e.name)
-                            .setItems(new String[]{getString(R.string.cw_remove)}, (d, w) -> {
-                                Progress.forget(this, e.metaId);
-                                int at = strip.indexOfChild(card);
-                                strip.removeView(card);
-                                if (strip.getChildCount() == 0) {
-                                    if (cwTitle != null) cwTitle.setVisibility(View.GONE);
-                                    if (cwScroll != null) cwScroll.setVisibility(View.GONE);
-                                    View first = firstFocusable(content);
-                                    if (first != null) first.requestFocus();
-                                } else strip.getChildAt(Math.min(at, strip.getChildCount() - 1)).requestFocus();
-                            })
-                            .setNegativeButton(R.string.play_cancel, null)
-                            .show();
+                    cwMenu(p, e, strip, card);
                     return true;
                 });
                 strip.addView(card);
             } catch (org.json.JSONException ignored) {
             }
         }
+    }
+
+    /**
+     * OK held on Continue watching: what to do with it, in a dark card over the page as Nuvio's (owner, 2026-12-01):
+     * its page, a source picked by hand, from the start, watched, or off the row.
+     */
+    private void cwMenu(final Stremio.Preview p, final Progress.Entry e, final LinearLayout strip, final View card) {
+        final android.app.Dialog d = new android.app.Dialog(act, android.R.style.Theme_Translucent_NoTitleBar);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(26), Ui.dp(24), Ui.dp(26), Ui.dp(22));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xF21A1F27);
+        bg.setCornerRadius(Ui.dpf(26));
+        bg.setStroke(Ui.dp(1), 0x33FFFFFF);
+        box.setBackground(bg);
+        TextView t = Ui.text(this, 22, Ui.heavy, INK);
+        t.setText(e.name + (e.what.isEmpty() ? "" : "  ·  " + e.what.split(" ·")[0]));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        box.addView(t);
+        TextView sub = Ui.text(this, 13, Ui.medium, SOFT);
+        sub.setText(R.string.cw_choose);
+        box.addView(sub, lp(-1, -2, 0, 4, 0, 14));
+        final String title = e.what.isEmpty() ? e.name : e.name + "  ·  " + e.what;
+        View first = menuRow(box, getString(R.string.cw_details), () -> {
+            d.dismiss();
+            hidePeekCard();
+            details(p);
+        });
+        menuRow(box, getString(R.string.cw_play_manual), () -> {
+            d.dismiss();
+            pendingEntry = e;
+            sources(e.type, e.videoId, title, e.poster);
+        });
+        menuRow(box, getString(R.string.cw_from_start), () -> {
+            d.dismiss();
+            Progress.Entry z = new Progress.Entry();
+            z.type = e.type;
+            z.metaId = e.metaId;
+            z.videoId = e.videoId;
+            z.name = e.name;
+            z.what = e.what;
+            z.poster = e.poster;
+            watch(z);
+        });
+        menuRow(box, getString(R.string.cw_mark_watched), () -> {
+            d.dismiss();
+            Seen.mark(this, e.metaId, e.videoId, true);
+            Progress.forget(this, e.metaId);
+            cwGone(strip, card);
+        });
+        menuRow(box, getString(R.string.cw_remove), () -> {
+            d.dismiss();
+            Progress.forget(this, e.metaId);
+            cwGone(strip, card);
+        });
+        FrameLayout outer = new FrameLayout(this);
+        outer.setBackgroundColor(0x99000000);
+        outer.addView(box, new FrameLayout.LayoutParams(Ui.dp(520), -2, Gravity.CENTER));
+        d.setContentView(outer);
+        d.setCancelable(true);
+        d.show();
+        first.requestFocus();
+        box.setAlpha(0f);
+        box.setScaleX(0.96f);
+        box.setScaleY(0.96f);
+        box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+
+    /** One choice in that card: a soft pill, white in focus. */
+    private View menuRow(LinearLayout box, String text, Runnable go) {
+        final TextView r = Ui.text(this, 15, Ui.bold, INK);
+        r.setText(text);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(22), 0, Ui.dp(22), 0);
+        r.setFocusable(true);
+        r.setClickable(true);
+        r.setBackground(pill(0x1AFFFFFF, 24));
+        r.setOnFocusChangeListener((v, has) -> {
+            r.setBackground(pill(has ? 0xFFFFFFFF : 0x1AFFFFFF, 24));
+            r.setTextColor(has ? 0xFF111111 : INK);
+        });
+        r.setOnClickListener(v -> go.run());
+        box.addView(r, lp(-1, Ui.dp(50), 0, 0, 0, 8));
+        return r;
+    }
+
+    /** A card taken off Continue watching: focus to its neighbour, the row gone when it was the last. */
+    private void cwGone(LinearLayout strip, View card) {
+        int at = strip.indexOfChild(card);
+        strip.removeView(card);
+        if (strip.getChildCount() == 0) {
+            if (cwTitle != null) cwTitle.setVisibility(View.GONE);
+            if (cwScroll != null) cwScroll.setVisibility(View.GONE);
+            View f = firstFocusable(content);
+            if (f != null) f.requestFocus();
+        } else strip.getChildAt(Math.max(0, Math.min(at, strip.getChildCount() - 1))).requestFocus();
     }
 
     private static int rank(String name) {
