@@ -33,13 +33,33 @@ final class Smooth {
             int top = getScrollY(), h = getHeight(), edge = h / 4;
             // near the top of the page (Movies' spotlight and the row under it): the page stays at its top
             if (r.bottom <= h - edge / 2) {
-                if (top != 0) smoothScrollTo(0, 0);
+                if (top != 0) glideTo(0);
                 return;
             }
             int dy = 0;
             if (r.top < top + edge) dy = r.top - (top + edge);
             else if (r.bottom > top + h - edge) dy = Math.min(r.bottom - (top + h - edge), r.top - (top + edge));
-            if (dy != 0) smoothScrollBy(0, dy);
+            if (dy != 0) glideTo(top + dy);
+        }
+
+        private android.animation.ValueAnimator glide;
+
+        /**
+         * To {@code y} gliding, the further the longer and slowing at the end (owner, 2026-12-01: going down from
+         * Movies' spotlight to Continue watching was a jolt); the system's own scroll was a quarter second whatever
+         * the distance.
+         */
+        void glideTo(int y) {
+            int max = Math.max(0, getChildCount() > 0 ? getChildAt(0).getHeight() - getHeight() : 0);
+            final int to = Math.max(0, Math.min(max, y)), from = getScrollY();
+            if (glide != null) glide.cancel();
+            if (to == from) return;
+            int far = Math.abs(to - from);
+            glide = android.animation.ValueAnimator.ofInt(from, to);
+            glide.setDuration(Math.max(260, Math.min(560, 200 + far / 2)));
+            glide.setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f));
+            glide.addUpdateListener(a -> scrollTo(getScrollX(), (int) a.getAnimatedValue()));
+            glide.start();
         }
 
         @Override

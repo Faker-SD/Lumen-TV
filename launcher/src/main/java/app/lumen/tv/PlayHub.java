@@ -174,18 +174,45 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Discover's kind, catalogs and titles, into {@code col} (Search has them under its box, before typing). */
     private void fillBrowse(final LinearLayout col) {
-        final LinearLayout kinds = new LinearLayout(this), cats = new LinearLayout(this);
+        final LinearLayout kinds = new LinearLayout(this), cats = new LinearLayout(this), genres = new LinearLayout(this);
         final LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         HorizontalScrollView ch = new HorizontalScrollView(this);
         ch.setHorizontalScrollBarEnabled(false);
         ch.addView(cats);
+        // the catalog's genres to choose (owner, 2026-12-01: horror, comedy…), All first
+        HorizontalScrollView gh = new HorizontalScrollView(this);
+        gh.setHorizontalScrollBarEnabled(false);
+        gh.addView(genres);
         col.addView(kinds, lp(-1, -2, 0, 0, 0, 10));
-        col.addView(ch, lp(-1, -2, 0, 0, 0, 16));
+        col.addView(ch, lp(-1, -2, 0, 0, 0, 10));
+        col.addView(gh, lp(-1, -2, 0, 0, 0, 16));
         col.addView(grid);
         final Context app = getApplicationContext();
         final String[] kind = {"movie"};
+        final Object[] at = {null, null};
         final Runnable[] fillCats = new Runnable[1];
+        final java.util.function.Consumer<String> load = genre -> {
+            final Stremio.Addon a = (Stremio.Addon) at[0];
+            final Stremio.Catalog k = (Stremio.Catalog) at[1];
+            if (a == null || k == null) return;
+            grid.removeAllViews();
+            working(getString(R.string.play_loading));
+            net.execute(() -> {
+                List<Stremio.Preview> got;
+                try {
+                    got = Stremio.catalog(a, k, null, 0, genre);
+                } catch (Exception e) {
+                    got = new ArrayList<>();
+                }
+                final List<Stremio.Preview> l = got;
+                main.post(() -> {
+                    if (isDestroyed()) return;
+                    done();
+                    grid(grid, l);
+                });
+            });
+        };
         fillCats[0] = () -> {
             cats.removeAllViews();
             boolean first = true;
@@ -193,22 +220,14 @@ final class PlayHub extends android.content.ContextWrapper {
                 for (final Stremio.Catalog k : a.catalogs) {
                     if (!k.browsable() || !k.type.equals(kind[0])) continue;
                     final TextView b = button(k.name.isEmpty() ? a.name : k.name, false, () -> {
-                        grid.removeAllViews();
-                        working(getString(R.string.play_loading));
-                        net.execute(() -> {
-                            List<Stremio.Preview> got;
-                            try {
-                                got = Stremio.catalog(a, k, null, 0);
-                            } catch (Exception e) {
-                                got = new ArrayList<>();
-                            }
-                            final List<Stremio.Preview> l = got;
-                            main.post(() -> {
-                                if (isDestroyed()) return;
-                                done();
-                                grid(grid, l);
-                            });
-                        });
+                        at[0] = a;
+                        at[1] = k;
+                        genres.removeAllViews();
+                        if (!k.genres.isEmpty()) {
+                            genres.addView(button(getString(R.string.genre_all), true, () -> load.accept(null)));
+                            for (final String g : k.genres) genres.addView(button(g, false, () -> load.accept(g)));
+                        }
+                        load.accept(null);
                     });
                     cats.addView(b);
                     if (first) {
@@ -226,6 +245,7 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         fillCats[0].run();
     }
+
 
     boolean menuOpen() {
         return menu != null && menu.getVisibility() == View.VISIBLE;
@@ -413,10 +433,15 @@ final class PlayHub extends android.content.ContextWrapper {
         final View top = content.getChildAt(content.getChildCount() - 1);
         final ScrollView sv = top instanceof ScrollView ? (ScrollView) top : findScroll(top);
         if (sv == null) return;
-        // at once and again a moment later: the focus leaving the rows scrolled it back (owner, 2026-12-01)
-        sv.scrollTo(0, 0);
-        main.postDelayed(() -> sv.smoothScrollTo(0, 0), 60);
-        main.postDelayed(() -> sv.scrollTo(0, 0), 300);
+        // gliding up, and once more a moment later (the focus leaving the rows moved it back, owner 2026-12-01)
+        if (sv instanceof Smooth.Vertical) {
+            ((Smooth.Vertical) sv).glideTo(0);
+            main.postDelayed(() -> {
+                if (sv.getScrollY() != 0) ((Smooth.Vertical) sv).glideTo(0);
+            }, 620);
+        } else {
+            sv.smoothScrollTo(0, 0);
+        }
     }
 
     private static ScrollView findScroll(View v) {
@@ -2699,7 +2724,8 @@ final class PlayHub extends android.content.ContextWrapper {
         heading(col, getString(R.string.play_search), null);
         EditText box = field(getString(R.string.play_search_hint), InputType.TYPE_CLASS_TEXT);
         box.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        col.addView(box, lp(-1, -2, 0, 0, 0, 24));
+        // not the screen's whole width (owner, 2026-12-01): a box to press
+        col.addView(box, lp(Ui.dp(420), -2, 0, 0, 0, 24));
         final LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         col.addView(results, lp(-1, -2, 0, 0, 0, 0));

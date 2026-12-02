@@ -428,7 +428,14 @@ final class Stremio {
     static volatile java.io.File pageDir;
 
     static List<Preview> catalog(Addon a, Catalog k, String search, int skip) throws IOException {
-        String ex = extra("search", search, "skip", skip > 0 ? String.valueOf(skip) : null);
+        return catalog(a, k, search, skip, null);
+    }
+
+    /** A catalog's page, of one genre when {@code genre} is given (one of the catalog's own). */
+    static List<Preview> catalog(Addon a, Catalog k, String search, int skip, String genre) throws IOException {
+        String ex = genre != null && !genre.isEmpty()
+                ? extra("genre", genre, "skip", skip > 0 ? String.valueOf(skip) : null)
+                : extra("search", search, "skip", skip > 0 ? String.valueOf(skip) : null);
         String url = route(a.base(), "catalog", k.type, k.id, ex);
         JSONObject o = search != null ? json(url) : page(url);
         List<Preview> out = new ArrayList<>();
