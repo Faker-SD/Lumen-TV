@@ -2038,8 +2038,10 @@ class _FullScreenState extends State<_FullScreen> {
                   _glass(_i(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)), round: true),
                   const SizedBox(width: 8),
                   _glass(_i(p.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, p.muted ? 'Sound on' : 'Sound off', p._sound), round: true),
-                  const SizedBox(width: 8),
-                  _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
+                  if (isPhone) ...[
+                    const SizedBox(width: 8),
+                    _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
+                  ],
                 ]),
               ),
             ),

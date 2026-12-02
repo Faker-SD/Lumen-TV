@@ -143,6 +143,8 @@ int playersOpen = 0;
 bool turnedByHand = false;
 
 Future<void> turnScreen(BuildContext context) {
+  // an iPad is never forced: iPadOS then shows the app in a window that stays so (owner, 2026-12-01)
+  if (!isPhone) return SystemChrome.setPreferredOrientations(DeviceOrientation.values);
   turnedByHand = true;
   final sideways = MediaQuery.orientationOf(context) == Orientation.landscape;
   return SystemChrome.setPreferredOrientations(
@@ -152,6 +154,10 @@ Future<void> turnScreen(BuildContext context) {
 /// A player opening: it stays the way the screen stands (it turned twice, owner 2026-11-30), then follows
 /// the phone as it's turned; the turn button turns it by hand.
 void keepTurnThenFollow(BuildContext context) {
+  if (!isPhone) {
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    return;
+  }
   final sideways = MediaQuery.orientationOf(context) == Orientation.landscape;
   SystemChrome.setPreferredOrientations(
       sideways ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight] : [DeviceOrientation.portraitUp]);

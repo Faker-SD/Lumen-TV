@@ -793,7 +793,9 @@ class _PlayerPageState extends State<PlayerPage> {
                             partySheet(context, what: _party?.what).whenComplete(_later);
                           },
                         ),
-                      _btn(MediaQuery.orientationOf(context) == Orientation.landscape ? Icons.stay_current_portrait_rounded : Icons.stay_current_landscape_rounded, 'Turn the screen',
+                      // a phone only: an iPad is turned in the hand (forced, iPadOS shows the app in a window)
+                      if (isPhone)
+                        _btn(MediaQuery.orientationOf(context) == Orientation.landscape ? Icons.stay_current_portrait_rounded : Icons.stay_current_landscape_rounded, 'Turn the screen',
                           () => turnScreen(context)),
                       _btn(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)),
                     ]),
