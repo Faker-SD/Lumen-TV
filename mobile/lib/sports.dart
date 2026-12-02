@@ -2067,7 +2067,7 @@ class _FullScreenState extends State<_FullScreen> {
                         Text([if (g.state != 'pre') scoreOf(g), g.league].join(' · '), style: const TextStyle(color: Colors.white60, fontSize: 13)),
                       ]),
                     ),
-                    _glass(_i(on ? Icons.pause_rounded : Icons.play_arrow_rounded, on ? 'Pause' : 'Play', () => p.player?.playOrPause()), round: true),
+                    _glass(_i(on ? Icons.pause_rounded : Icons.play_arrow_rounded, on ? 'Pause' : 'Play', () => p.stall != null ? p.stall!.toggle() : p.player?.playOrPause()), round: true),
                     const SizedBox(width: 10),
                     _glass(Row(mainAxisSize: MainAxisSize.min, children: [
                       _i(Icons.refresh_rounded, 'Start the channel again', p._reset),

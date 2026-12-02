@@ -163,7 +163,8 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   void _toggle() {
-    player.playOrPause();
+    final w = _stall;
+    w != null ? w.toggle() : player.playOrPause();
     Party.i.acted();
   }
 
