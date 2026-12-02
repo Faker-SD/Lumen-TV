@@ -1,1 +1,1 @@
-{"version":"1.5.1","notes":"Lumen 1.5.1: VPN for Live TV says why its test fails","windows":{"url":"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe","sha256":"c2ce21f0cc6afbc0f002a89be19bd41499842e7e51528c1f60bd072bffd05b08","size":30130501}}
+{"version":"1.6","notes":"Lumen 1.6: your own feeds from the phone and the TV come first, in your order","windows":{"url":"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe","sha256":"ee3abb57550a0cc16146063c746e187b17d4727bae7918ca3eb820c7a76180c5","size":30129919}}
