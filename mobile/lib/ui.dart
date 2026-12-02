@@ -142,9 +142,16 @@ int playersOpen = 0;
 /// Turned by hand with the button: kept so till the player closes (the next game opened sideways, then stood up).
 bool turnedByHand = false;
 
+/// An iPad's turn button pressed: the player's picture turned a quarter (iPadOS won't turn the screen for an
+/// app without putting it in a window, owner 2026-12-01); turning the iPad by hand then follows it.
+final ipadTurns = ValueNotifier<int>(0);
+
 Future<void> turnScreen(BuildContext context) {
   // an iPad is never forced: iPadOS then shows the app in a window that stays so (owner, 2026-12-01)
-  if (!isPhone) return SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+  if (!isPhone) {
+    ipadTurns.value++;
+    return SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+  }
   turnedByHand = true;
   final sideways = MediaQuery.orientationOf(context) == Orientation.landscape;
   return SystemChrome.setPreferredOrientations(
@@ -241,6 +248,56 @@ class Rating extends StatelessWidget {
 
 /// A picture drawn again at the new size when the screen turns: the player's picture kept the old one
 /// (small in the middle, or stretched, till something else redrew it).
+/// A player on an iPad: shown sideways (or upright) as asked, whichever way the iPad is held. Sideways at the
+/// start when [sideways]; the turn button flips it; turning the iPad by hand to the way shown keeps it so.
+class IpadTurn extends StatefulWidget {
+  final Widget child;
+  /// Null: as the iPad is held at the start.
+  final bool? sideways;
+  const IpadTurn({super.key, required this.child, this.sideways});
+  @override
+  State<IpadTurn> createState() => _IpadTurnState();
+}
+
+class _IpadTurnState extends State<IpadTurn> {
+  bool? want;
+  Orientation? held;
+  late int taps = ipadTurns.value;
+
+  void _tapped() {
+    if (!mounted) return;
+    setState(() {
+      taps = ipadTurns.value;
+      want = !(want ?? widget.sideways ?? held == Orientation.landscape);
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    ipadTurns.addListener(_tapped);
+  }
+
+  @override
+  void dispose() {
+    ipadTurns.removeListener(_tapped);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (isPhone) return widget.child;
+    final o = MediaQuery.orientationOf(context);
+    final side = o == Orientation.landscape;
+    // turned by hand: it shows as it's held from now on
+    if (held != null && o != held) want = side;
+    held = o;
+    final w = want ?? widget.sideways ?? side;
+    if (w == side) return widget.child;
+    return RotatedBox(quarterTurns: 1, child: widget.child);
+  }
+}
+
 class TurnedVideo extends StatelessWidget {
   final Widget video;
   const TurnedVideo(this.video, {super.key});

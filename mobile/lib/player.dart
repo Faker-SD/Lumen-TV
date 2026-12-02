@@ -229,7 +229,7 @@ class _PlayerPageState extends State<PlayerPage> {
   /// The three preferred sound languages told to mpv before the file opens, so it starts in the first the
   /// film has (set afterwards, the film's own first track could win: English chosen, French played).
   Future<void> _langsFirst() async {
-    final want = [AppPrefs.i.audioLang, AppPrefs.i.audioLang2, AppPrefs.i.audioLang3].where((x) => x.isNotEmpty).toList();
+    final want = _audioWants;
     if (want.isEmpty || widget.live) return;
     final p = player.platform;
     if (p is! NativePlayer) return;
@@ -398,6 +398,23 @@ class _PlayerPageState extends State<PlayerPage> {
     return l;
   }
 
+  /// Anime: its own Japanese sound first, not a dub (owner, 2026-12-01).
+  bool get _anime {
+    final id = widget.title.id;
+    if (id.startsWith('kitsu:') || id.startsWith('mal:') || id.startsWith('anilist:') || id.startsWith('anidb:')) return true;
+    final t = info ?? widget.title;
+    final g = {for (final x in [...t.genres, ...widget.title.genres]) x.toLowerCase()};
+    if (g.contains('anime')) return true;
+    final country = '${t.raw['country'] ?? ''}'.toLowerCase();
+    return g.contains('animation') && (country.contains('japan') || country.contains('jp'));
+  }
+
+  List<String> get _audioWants {
+    final l = [AppPrefs.i.audioLang, AppPrefs.i.audioLang2, AppPrefs.i.audioLang3].where((x) => x.isNotEmpty).toList();
+    if (_anime) return ['Japanese', ...l.where((x) => x != 'Japanese')];
+    return l;
+  }
+
   /// The sound and subtitles in the languages chosen in Settings, once each, when the film has them.
   bool _audioSet = false, _subsSet = false, _audioChecked = false;
 
@@ -409,7 +426,7 @@ class _PlayerPageState extends State<PlayerPage> {
       // track that doesn't say its language counts just after the first choice, so it isn't passed over for the
       // second (owner, 2026-12-01: English then Spanish wanted, Spanish played)
       String base(String s) => s.split(' (').first.toLowerCase();
-      final wants = [AppPrefs.i.audioLang, AppPrefs.i.audioLang2, AppPrefs.i.audioLang3].where((x) => x.isNotEmpty).toList();
+      final wants = _audioWants;
       double rank(AudioTrack x) {
         final name = langName(x.language), title = (x.title ?? '').toLowerCase();
         for (var k = 0; k < wants.length; k++) {
@@ -686,7 +703,10 @@ class _PlayerPageState extends State<PlayerPage> {
     final ep = widget.ep;
     final line = ep != null ? 'S${ep.season} E${ep.episode}${ep.title.isEmpty ? '' : '  •  ${ep.title}'}' : widget.what;
     final next = _nextEp;
-    return Scaffold(
+    // an iPad: sideways as a phone opens it, by turning the picture (owner, 2026-12-01)
+    return IpadTurn(
+      sideways: !widget.live,
+      child: Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -793,9 +813,8 @@ class _PlayerPageState extends State<PlayerPage> {
                             partySheet(context, what: _party?.what).whenComplete(_later);
                           },
                         ),
-                      // a phone only: an iPad is turned in the hand (forced, iPadOS shows the app in a window)
-                      if (isPhone)
-                        _btn(MediaQuery.orientationOf(context) == Orientation.landscape ? Icons.stay_current_portrait_rounded : Icons.stay_current_landscape_rounded, 'Turn the screen',
+                      // on an iPad it turns the picture itself (forced, iPadOS shows the app in a window)
+                      _btn(MediaQuery.orientationOf(context) == Orientation.landscape ? Icons.stay_current_portrait_rounded : Icons.stay_current_landscape_rounded, 'Turn the screen',
                           () => turnScreen(context)),
                       _btn(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)),
                     ]),
@@ -1018,6 +1037,7 @@ class _PlayerPageState extends State<PlayerPage> {
             }, _close),
         ]),
       ),
+    ),
     );
   }
 }

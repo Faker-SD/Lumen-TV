@@ -333,7 +333,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
             }),
         const Text('Guide', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
         const Spacer(),
-        if (isPhone) IconButton(tooltip: 'Turn the screen', icon: const Icon(Icons.screen_rotation_rounded), onPressed: () => turnScreen(context)),
+        IconButton(tooltip: 'Turn the screen', icon: const Icon(Icons.screen_rotation_rounded), onPressed: () => turnScreen(context)),
       ]),
     );
     return Positioned.fill(
@@ -371,7 +371,9 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => IpadTurn(child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final on = player.state.playing;
     final show = Epg.i.now(ch);
     final n = DateTime.now().millisecondsSinceEpoch;
@@ -450,10 +452,8 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                     muted = !muted;
                     player.setVolume(muted ? 0 : 100);
                   }), round: true),
-                  if (isPhone) ...[
-                    const SizedBox(width: 8),
-                    _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
-                  ],
+                  const SizedBox(width: 8),
+                  _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
                 ]),
               ),
             ),

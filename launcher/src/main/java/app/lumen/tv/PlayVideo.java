@@ -536,13 +536,23 @@ public class PlayVideo extends Activity {
         hideSkip();
         final Progress.Entry w = watching;
         // how long the title runs, for a source that's only a clip
-        if (w != null && !item().live && expectMs == 0 && w.metaId.startsWith("tt")) {
+        if (w != null && !item().live && expectMs == 0 && !IptvVod.is(w.metaId)) {
             final android.content.Context app = getApplicationContext();
             new SafeThread(() -> {
                 Stremio.Meta m = Stremio.meta(Stremio.installed(app), w.type, w.metaId);
                 final long ms = m != null ? runtimeMs(m.runtime) : 0;
+                String g = m != null ? m.genres.toLowerCase(Locale.ROOT) : "", country = m != null ? m.raw.optString("country", "").toLowerCase(Locale.ROOT) : "";
+                final boolean anime = g.contains("anime") || g.contains("animation") && country.contains("japan");
                 main.post(() -> {
-                    if (watching == w) expectMs = ms;
+                    if (watching != w) return;
+                    expectMs = ms;
+                    // anime found by its details: Japanese first, the dub after
+                    if (anime && player != null && (audioWant.isEmpty() || !audioWant.get(0).equals("ja"))) {
+                        audioWant.remove("ja");
+                        audioWant.add(0, "ja");
+                        audioAsked = "ja";
+                        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setPreferredAudioLanguage("ja").build());
+                    }
                 });
             }, "runtime").start();
         }
@@ -779,6 +789,12 @@ public class PlayVideo extends Activity {
                 String a2 = Prefs.of(this).getString(AUDIO_LANG + "2", ""), a3 = Prefs.of(this).getString(AUDIO_LANG + "3", "");
                 audioWant.clear();
                 for (String x : new String[]{al.isEmpty() ? dev : al, a2, a3}) if (!x.isEmpty() && !audioWant.contains(x)) audioWant.add(x);
+                // anime: its own Japanese first, not a dub (owner, 2026-12-01)
+                String mid = watching != null ? watching.metaId : "";
+                if (mid.startsWith("kitsu:") || mid.startsWith("mal:") || mid.startsWith("anilist:") || mid.startsWith("anidb:")) {
+                    audioWant.remove("ja");
+                    audioWant.add(0, "ja");
+                }
                 androidx.media3.common.TrackSelectionParameters.Builder tb = player.getTrackSelectionParameters().buildUpon()
                         .setPreferredAudioLanguage(audioAsked = audioWant.get(0));
                 if (Prefs.of(this).getBoolean(SUB_AUTO, false)) tb.setPreferredTextLanguage(sl.isEmpty() ? dev : sl).setSelectUndeterminedTextLanguage(true);

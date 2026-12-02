@@ -1967,7 +1967,9 @@ class _FullScreenState extends State<_FullScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => IpadTurn(child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final on = p.player?.state.playing ?? false;
     final f = _now;
     final star = f != null && (p.starred.contains(f) || f.score >= 1500);
@@ -2038,10 +2040,8 @@ class _FullScreenState extends State<_FullScreen> {
                   _glass(_i(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)), round: true),
                   const SizedBox(width: 8),
                   _glass(_i(p.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, p.muted ? 'Sound on' : 'Sound off', p._sound), round: true),
-                  if (isPhone) ...[
-                    const SizedBox(width: 8),
-                    _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
-                  ],
+                  const SizedBox(width: 8),
+                  _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
                 ]),
               ),
             ),
