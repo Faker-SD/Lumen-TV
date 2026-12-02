@@ -114,8 +114,9 @@ final class DetailsPage {
     /** Watch: white, the one button that stands out. */
     private TextView primary(String text, Runnable go) {
         TextView b = hub.button("▶  " + text, false, go);
-        b.setTextSize(15);
-        b.setPadding(Ui.dp(28), Ui.dp(13), Ui.dp(28), Ui.dp(13));
+        // smaller, as Nuvio's (owner, 2026-12-01)
+        b.setTextSize(13);
+        b.setPadding(Ui.dp(20), Ui.dp(10), Ui.dp(22), Ui.dp(10));
         b.setBackground(PlayHub.pill(0xF2FFFFFF, 26));
         b.setTextColor(0xFF111111);
         b.setOnFocusChangeListener((v, has) -> {
@@ -217,6 +218,20 @@ final class DetailsPage {
                 });
         saveB[0].setTag(Shelves.saved(hub, p.id));
         if (Shelves.saved(hub, p.id)) saveB[0].setColorFilter(0xFFF5C518);
+        // watched or not, as Nuvio's eye (owner, 2026-12-01): a film marked by hand
+        if (!series) {
+            final ImageView[] eye = new ImageView[1];
+            eye[0] = round(Seen.done(Seen.of(hub, p.id)) ? R.drawable.ic_eye : R.drawable.ic_eye_off, "", () -> {
+                boolean on = !Seen.done(Seen.of(hub, p.id));
+                Seen.mark(hub, p.id, p.id, on);
+                if (on) Progress.forget(hub, p.id);
+                eye[0].setImageResource(on ? R.drawable.ic_eye : R.drawable.ic_eye_off);
+                android.widget.Toast.makeText(hub, on ? R.string.ep_mark_watched : R.string.ep_mark_unwatched, android.widget.Toast.LENGTH_SHORT).show();
+            });
+        }
+        // the trailer, as Nuvio's third button
+        final String yt = m != null ? firstTrailer(m.raw) : null;
+        if (yt != null) round(R.drawable.mi_play_circle, "", () -> hub.openUri("https://www.youtube.com/watch?v=" + yt));
         // kept on the TV to watch later, as Vesper's Download
         if (!series && Downloads.ON_THIS_DEVICE) round(R.drawable.mi_download, hub.getString(R.string.dl_button), () -> hub.download(entry(p.type, p.id, title, "", poster)));
         if (Progress.of(hub, p.id) != null) round(R.drawable.mi_check, hub.getString(R.string.cw_remove), () -> {

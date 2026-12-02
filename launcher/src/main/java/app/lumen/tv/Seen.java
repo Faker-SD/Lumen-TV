@@ -49,6 +49,17 @@ final class Seen {
         Prefs.of(c).edit().putString(EPS, eps.toString()).putString(LAST, last.toString()).apply();
     }
 
+    /** Marked by hand as watched, or not (a title's page, owner 2026-12-01). */
+    static synchronized void mark(Context c, String metaId, String videoId, boolean watched) {
+        if (watched) {
+            note(c, metaId, videoId, 1000, 1000);
+            return;
+        }
+        JSONObject eps = read(c, EPS);
+        eps.remove(videoId);
+        Prefs.of(c).edit().putString(EPS, eps.toString()).apply();
+    }
+
     /** {pos, dur} or null. */
     static long[] of(Context c, String videoId) {
         JSONArray a = read(c, EPS).optJSONArray(videoId);

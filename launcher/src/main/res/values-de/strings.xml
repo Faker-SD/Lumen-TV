@@ -2073,4 +2073,15 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_delay_ok">OK: passt so</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_ring">Rahmen im Fokus</string>
+    <string name="col_blue">Blau</string>
+    <string name="col_white">Weiß</string>
+    <string name="col_gold">Gold</string>
+    <string name="col_red">Rot</string>
+    <string name="col_green">Grün</string>
+    <string name="col_purple">Lila</string>
+    <string name="ep_mark_watched">Als gesehen markiert</string>
+    <string name="ep_mark_unwatched">Als nicht gesehen markiert</string>
 </resources>

@@ -1959,10 +1959,15 @@ final class PlayHub extends android.content.ContextWrapper {
             // no frame (owner, 2026-11-28): the poster in focus grows and comes forward
             name.setTextColor(INK);
             // no shadow (a TV's graphics chip drew one per move, and the rows lagged): only the scale
-            // in front of its neighbours, without a shadow to draw (no outline: Z orders, nothing more)
+            // as Nuvio's (owner, 2026-12-01): an outline round the poster in focus, in the colour chosen; the
+            // poster stays its size
             v.setOutlineProvider(null);
-            v.setTranslationZ(has ? 1f : 0f);
-            v.animate().scaleX(has ? 1.09f : 1f).scaleY(has ? 1.09f : 1f).setDuration(120).withLayer().start();
+            GradientDrawable edge = new GradientDrawable();
+            edge.setCornerRadius(corners(this));
+            edge.setColor(Color.TRANSPARENT);
+            edge.setStroke(Ui.dp(3), ringColor(this));
+            frame.setForeground(has ? edge : null);
+            if (!has) unwide(v);
         });
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
         l.rightMargin = Ui.dp(6);
@@ -1994,86 +1999,118 @@ final class PlayHub extends android.content.ContextWrapper {
             } catch (RuntimeException ignored) {
             }
         }
-        View v = peekView;
         peekView = null;
-        if (v != null && v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+        if (widened != null) unwide(widened);
     }
 
     /** Its picture across, its name, IMDb, year, length and what it's about; OK still opens its page. */
+    /** Settings → Movies → Look: the outline's colour round the poster in focus (blue unless chosen). */
+    static final String RING_KEY = "movies_ring";
+    static final int[] RINGS = {0xFF2F8CFF, 0xFFFFFFFF, 0xFFF2B33D, 0xFFE5304A, 0xFF22C55E, 0xFF9B59B6};
+
+    static int ringColor(Context c) {
+        return Prefs.of(c).getInt(RING_KEY, RINGS[0]);
+    }
+
+    /** The poster opened out in its place: its old width, and how its lines were, to put back. */
+    private Runnable unwideNow;
+    private View widened;
+
+    private void unwide(View card) {
+        if (widened != card || unwideNow == null) return;
+        Runnable r = unwideNow;
+        unwideNow = null;
+        widened = null;
+        r.run();
+    }
+
+    /**
+     * Resting on a title, as Nuvio's (owner, 2026-12-01): the poster opens out where it is into its wide
+     * picture with its logo, the titles after it moving along, and what it is and what it's about under it;
+     * a moment of the film plays over the picture.
+     */
     private void showPeekCard() {
         hidePeekCard();
         final View at = peekFor;
         Stremio.Preview p = peekWhat;
         if (at == null || p == null || !at.isAttachedToWindow() || !at.hasFocus() || isDestroyed()) return;
-        View top = act.getWindow().getDecorView();
-        if (!(top instanceof FrameLayout)) return;
+        if (!(at instanceof LinearLayout) || !(((LinearLayout) at).getChildAt(0) instanceof FrameLayout)) return;
+        final LinearLayout cardL = (LinearLayout) at;
+        final FrameLayout frame0 = (FrameLayout) cardL.getChildAt(0);
         JSONObject o = p.raw;
         String back = o.optString("background", "");
         if (back.isEmpty() && p.id.startsWith("tt")) back = "https://images.metahub.space/background/medium/" + p.id + "/img";
         if (back.isEmpty()) back = p.poster;
-        int w = Ui.dp(340);
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(pill(0xF2161A24, 14));
-        card.setClipToOutline(true);
-        card.setElevation(Ui.dpf(12));
-        FrameLayout pic = new FrameLayout(this);
+        final int w0 = frame0.getLayoutParams().width, h0 = frame0.getLayoutParams().height;
+        final int w1 = Math.max(w0, h0 * 16 / 9);
+        // the wide picture over the poster, the logo (or the name) at its foot
+        final FrameLayout pic = new FrameLayout(this);
         ImageView img = new ImageView(this);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         pic.addView(img, new FrameLayout.LayoutParams(-1, -1));
-        art.into(img, back, w);
+        art.into(img, back, w1);
         View fade = new View(this);
-        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xF2161A24, 0x00161A24}));
-        pic.addView(fade, new FrameLayout.LayoutParams(-1, Ui.dp(60), Gravity.BOTTOM));
-        TextView nm = Ui.text(this, 16, Ui.bold, 0xFFFFFFFF);
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xE6000000, 0x00000000}));
+        pic.addView(fade, new FrameLayout.LayoutParams(-1, h0 / 2, Gravity.BOTTOM));
+        String logo = o.optString("logo", "");
+        if (logo.isEmpty() && p.id.startsWith("tt")) logo = "https://images.metahub.space/logo/medium/" + p.id + "/img";
+        final TextView nm = Ui.text(this, 18, Ui.heavy, 0xFFFFFFFF);
         nm.setText(p.name);
         nm.setSingleLine(true);
         nm.setEllipsize(TextUtils.TruncateAt.END);
-        FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        nl.setMargins(Ui.dp(14), 0, Ui.dp(14), Ui.dp(8));
+        FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+        nl.setMargins(Ui.dp(14), 0, Ui.dp(14), Ui.dp(12));
+        final ImageView lg = new ImageView(this);
+        lg.setScaleType(ImageView.ScaleType.FIT_START);
+        lg.setAdjustViewBounds(true);
+        FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(w1 / 2, h0 / 4, Gravity.BOTTOM | Gravity.START);
+        ll.setMargins(Ui.dp(14), 0, 0, Ui.dp(12));
+        pic.addView(lg, ll);
         pic.addView(nm, nl);
-        card.addView(pic, new LinearLayout.LayoutParams(w, w * 9 / 16));
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        info.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(14));
-        LinearLayout line = new LinearLayout(this);
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        String imdb = o.optString("imdbRating", "");
-        if (!imdb.isEmpty()) {
-            TextView b = Ui.text(this, 9.5f, Ui.heavy, 0xFF000000);
-            b.setText("IMDb");
-            b.setPadding(Ui.dp(4), Ui.dp(1), Ui.dp(4), Ui.dp(1));
-            b.setBackground(pill(0xFFF5C518, 3));
-            line.addView(b);
-            TextView r = Ui.text(this, 12, Ui.bold, INK);
-            r.setText(imdb);
-            line.addView(r, lp(-2, -2, 5, 0, 12, 0));
+        if (!logo.isEmpty()) {
+            nm.setVisibility(View.INVISIBLE);
+            art.into(lg, logo, w1 / 2);
+            // no logo after all: the name
+            main.postDelayed(() -> {
+                if (lg.getDrawable() == null) nm.setVisibility(View.VISIBLE);
+            }, 2500);
         }
+        pic.setAlpha(0f);
+        frame0.addView(pic, new FrameLayout.LayoutParams(-1, -1));
+        pic.animate().alpha(1f).setDuration(220).start();
+        // what it is, and what it's about, under it in place of its name and year
+        final java.util.List<View> lines = new ArrayList<>();
+        final java.util.List<Integer> was = new ArrayList<>();
+        for (int i = 1; i < cardL.getChildCount(); i++) {
+            View c = cardL.getChildAt(i);
+            lines.add(c);
+            was.add(c.getVisibility());
+            c.setVisibility(View.GONE);
+        }
+        final LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
         List<String> bits = new ArrayList<>();
-        for (String x : new String[]{o.optString("releaseInfo", ""), o.optString("runtime", "")}) if (!x.isEmpty()) bits.add(x);
-        TextView yr = Ui.text(this, 12, Ui.medium, SOFT);
-        yr.setText(TextUtils.join("  ·  ", bits));
-        line.addView(yr);
-        info.addView(line);
+        bits.add(getString(p.type.equals("series") ? R.string.hero_series : R.string.hero_movie));
         org.json.JSONArray gs = o.optJSONArray("genres");
         if (gs == null) gs = o.optJSONArray("genre");
-        if (gs != null && gs.length() > 0) {
-            List<String> g = new ArrayList<>();
-            for (int i = 0; i < gs.length() && i < 3; i++) g.add(gs.optString(i));
-            TextView gt = Ui.text(this, 11.5f, Ui.regular, FAINT);
-            gt.setText(TextUtils.join(" · ", g));
-            info.addView(gt, lp(-1, -2, 0, 4, 0, 0));
-        }
-        String about = o.optString("description", "");
-        final TextView ab = Ui.text(this, 12, Ui.regular, SOFT);
+        if (gs != null && gs.length() > 0) bits.add(gs.optString(0));
+        if (!p.year.isEmpty()) bits.add(p.year);
+        if (!o.optString("imdbRating", "").isEmpty()) bits.add("IMDb " + o.optString("imdbRating"));
+        TextView meta = Ui.text(this, 11.5f, Ui.semibold, 0xD9FFFFFF);
+        meta.setText(TextUtils.join("  ·  ", bits));
+        meta.setSingleLine(true);
+        info.addView(meta, new LinearLayout.LayoutParams(w1, -2));
+        final TextView ab = Ui.text(this, 11.5f, Ui.regular, SOFT);
         ab.setSingleLine(false);
-        ab.setMaxLines(3);
+        ab.setMaxLines(2);
         ab.setEllipsize(TextUtils.TruncateAt.END);
+        String about = o.optString("description", "");
         ab.setText(about);
-        info.addView(ab, lp(-1, -2, 0, 6, 0, 0));
-        // a row that gives no description (some catalogs don't): asked of the title's page, and put in when it comes
+        info.addView(ab, new LinearLayout.LayoutParams(w1, -2));
+        ((LinearLayout.LayoutParams) meta.getLayoutParams()).topMargin = Ui.dp(8);
+        ((LinearLayout.LayoutParams) ab.getLayoutParams()).topMargin = Ui.dp(3);
+        cardL.addView(info);
         if (about.isEmpty()) {
-            ab.setVisibility(View.GONE);
             final String mt = p.type, mid = p.id;
             final Context ctx = getApplicationContext();
             net.execute(() -> {
@@ -2084,28 +2121,33 @@ final class PlayHub extends android.content.ContextWrapper {
                 } catch (RuntimeException ignored) {
                 }
                 final String said = d;
-                if (!said.isEmpty()) main.post(() -> {
-                    ab.setText(said);
-                    ab.setVisibility(View.VISIBLE);
-                });
+                if (!said.isEmpty()) main.post(() -> ab.setText(said));
             });
         }
-        card.addView(info, new LinearLayout.LayoutParams(w, -2));
-        // over the poster, kept on the screen: to its right when there's room, else its left
-        int[] xy = new int[2];
-        at.getLocationOnScreen(xy);
-        int sw = top.getWidth(), sh = top.getHeight();
-        // beside the poster, not over it (owner, 2026-11-29): to its right when there's room, else its left
-        int x = xy[0] + at.getWidth() + Ui.dp(8);
-        if (x + w > sw - Ui.dp(16)) x = xy[0] - w - Ui.dp(8);
-        x = Math.max(Ui.dp(16), x);
-        int y = Math.max(Ui.dp(16), Math.min(xy[1] - Ui.dp(16), sh - Ui.dp(330)));
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(w, -2);
-        cl.leftMargin = x;
-        cl.topMargin = y;
-        card.setAlpha(0f);
-        ((FrameLayout) top).addView(card, cl);
-        card.animate().alpha(1f).setDuration(160).start();
+        // it opens out, the titles after it moving along
+        final android.animation.ValueAnimator grow = android.animation.ValueAnimator.ofInt(w0, w1);
+        grow.setDuration(240);
+        grow.addUpdateListener(an -> {
+            frame0.getLayoutParams().width = (int) an.getAnimatedValue();
+            frame0.requestLayout();
+        });
+        grow.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator an) {
+                at.requestRectangleOnScreen(new android.graphics.Rect(0, 0, at.getWidth(), at.getHeight()), false);
+            }
+        });
+        grow.start();
+        widened = at;
+        unwideNow = () -> {
+            grow.cancel();
+            frame0.removeView(pic);
+            frame0.getLayoutParams().width = w0;
+            frame0.requestLayout();
+            cardL.removeView(info);
+            for (int i = 0; i < lines.size(); i++) lines.get(i).setVisibility(was.get(i));
+        };
+        final View card = pic;
         peekView = card;
         // a moment of the film itself over the picture, muted, from one of its sources (a sharp but
         // light one), as Vesper plays its trailer there (owner, 2026-11-29: "something of the film")

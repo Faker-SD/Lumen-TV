@@ -2073,4 +2073,15 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_delay_ok">OK: así está bien</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_ring">Contorno al estar encima</string>
+    <string name="col_blue">Azul</string>
+    <string name="col_white">Blanco</string>
+    <string name="col_gold">Dorado</string>
+    <string name="col_red">Rojo</string>
+    <string name="col_green">Verde</string>
+    <string name="col_purple">Morado</string>
+    <string name="ep_mark_watched">Marcada como vista</string>
+    <string name="ep_mark_unwatched">Marcada como no vista</string>
 </resources>
