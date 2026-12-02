@@ -562,6 +562,10 @@ final class SettingsPanel {
                 w.choices(PlayVideo.NEXT_MODE, act.getString(R.string.set_next_mode), null,
                         new String[]{act.getString(R.string.set_next_auto), act.getString(R.string.set_next_ask_c), act.getString(R.string.set_next_off)},
                         Math.max(0, Math.min(2, sp.getInt(PlayVideo.NEXT_MODE, 0))), i -> sp.edit().putInt(PlayVideo.NEXT_MODE, i).apply());
+                // the intro, recap and outro of an episode (IntroDB, as Nuvio): a Skip button, skipped by itself, or nothing
+                w.choices(Segments.MODE, act.getString(R.string.set_skip_mode), act.getString(R.string.set_skip_mode_sub),
+                        new String[]{act.getString(R.string.set_skip_button), act.getString(R.string.set_skip_auto), act.getString(R.string.set_next_off)},
+                        Math.max(0, Math.min(2, sp.getInt(Segments.MODE, 0))), i -> sp.edit().putInt(Segments.MODE, i).apply());
                 break;
             }
             case "addons": {

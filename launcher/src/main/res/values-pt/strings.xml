@@ -2121,4 +2121,13 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="ps_delay_k_sooner">Antes</string>
     <string name="ps_delay_k_later">Depois</string>
     <string name="ps_delay_keys2">Legenda depois da voz? ◀   ·   Antes da voz? ▶   ·   ▼ volta a 0   ·   OK pronto</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="skip_intro">Pular abertura</string>
+    <string name="skip_recap">Pular resumo</string>
+    <string name="skip_outro">Pular encerramento</string>
+    <string name="set_skip_mode">Abertura e encerramento</string>
+    <string name="set_skip_mode_sub">Quando a abertura ou os créditos são conhecidos (IntroDB)</string>
+    <string name="set_skip_button">Botão para pular</string>
+    <string name="set_skip_auto">Pular sozinho</string>
 </resources>

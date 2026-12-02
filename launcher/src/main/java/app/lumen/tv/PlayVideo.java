@@ -312,6 +312,7 @@ public class PlayVideo extends Activity {
                     clock.setText(time(pos) + " / " + time(dur));
                 }
                 placeDot(pos, dur);
+                if (skips.length > 0 || skipShown != null) checkSkip(pos);
             } else if (player != null) paintLive();
             main.postDelayed(this, 500);
         }
@@ -471,6 +472,77 @@ public class PlayVideo extends Activity {
         extSubs = null;
         if (!item().live) findSubs();
         findNext();
+        findSkips();
+    }
+
+    // ---- Skip intro / recap / outro (IntroDB), as Nuvio's ----------------------------------------------
+
+    private Segments.Part[] skips = new Segments.Part[0];
+    private Segments.Part skipShown;
+    private TextView skipPill;
+    private final java.util.Set<String> skipDone = new java.util.HashSet<>();
+
+    /** This episode's (or film's) parts to skip, asked once it starts; not at all when Skip is set to off. */
+    private void findSkips() {
+        skips = new Segments.Part[0];
+        skipDone.clear();
+        hideSkip();
+        final Progress.Entry w = watching;
+        if (w == null || item().live || Prefs.of(this).getInt(Segments.MODE, 0) == 2) return;
+        final String vid = w.videoId != null && !w.videoId.isEmpty() ? w.videoId : w.metaId;
+        new SafeThread(() -> {
+            final Segments.Part[] got = Segments.of(vid);
+            main.post(() -> {
+                if (!isFinishing() && watching == w) skips = got;
+            });
+        }, "skips").start();
+    }
+
+    /** Each tick: inside a part, its Skip button (or, set so, skipped by itself); outside, no button. */
+    private void checkSkip(long pos) {
+        Segments.Part in = null;
+        for (Segments.Part p : skips) if (pos >= p.from && pos < p.to - 1500) in = p;
+        if (in == null) {
+            hideSkip();
+            return;
+        }
+        if (Prefs.of(this).getInt(Segments.MODE, 0) == 1) {
+            String key = in.kind + in.from;
+            if (skipDone.add(key) && player != null) player.seekTo(in.to);
+            return;
+        }
+        if (skipShown == in) return;
+        skipShown = in;
+        if (skipPill == null) {
+            skipPill = Ui.text(this, 13, Ui.bold, 0xFF111111);
+            skipPill.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8));
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(0xF2FFFFFF);
+            g.setCornerRadius(Ui.dpf(20));
+            skipPill.setBackground(g);
+            skipPill.setElevation(Ui.dpf(4));
+            FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+            l.setMargins(0, 0, Ui.dp(40), Ui.dp(120));
+            root.addView(skipPill, l);
+        }
+        int words = in.kind.equals("intro") ? R.string.skip_intro : in.kind.equals("recap") ? R.string.skip_recap : R.string.skip_outro;
+        skipPill.setText("OK   " + getString(words) + "  ⏭");
+        skipPill.setVisibility(View.VISIBLE);
+        skipPill.setAlpha(0f);
+        skipPill.animate().alpha(1f).setDuration(200).start();
+    }
+
+    private void hideSkip() {
+        skipShown = null;
+        if (skipPill != null) skipPill.setVisibility(View.GONE);
+    }
+
+    /** OK while the Skip button shows: past that part. */
+    private boolean skipNow() {
+        if (skipShown == null || skipPill == null || skipPill.getVisibility() != View.VISIBLE || player == null) return false;
+        player.seekTo(skipShown.to);
+        hideSkip();
+        return true;
     }
 
     /**
@@ -2271,6 +2343,8 @@ public class PlayVideo extends Activity {
             }
             return super.onKeyDown(code, e);
         }
+        // the Skip button up: OK skips (the controls not open)
+        if ((code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) && skipNow()) return true;
         if (player != null && !failed && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_DPAD_DOWN)) {
             // OK (a film: Down too) brings the controls, Play in focus
             showBar(true);

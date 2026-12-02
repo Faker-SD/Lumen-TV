@@ -294,6 +294,8 @@ final class PlayerPanels {
         c3.addView(scroll(style()), gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f), 0, 10));
         cols.addView(c3, gap(new LinearLayout.LayoutParams(Ui.dp(196), ViewGroup.LayoutParams.MATCH_PARENT), 16, 0));
 
+        // opened again: on the subtitle that's on now, not its language (owner, 2026-12-01)
+        if (chosenCard != null) first = chosenCard;
         show("subs", page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START), 1, first);
     }
 
@@ -348,8 +350,12 @@ final class PlayerPanels {
         return r;
     }
 
+    /** The card of the subtitle on now, when its language is the one listed. */
+    private View chosenCard;
+
     private void fillSubs() {
         subCol.removeAllViews();
+        chosenCard = null;
         List<Opt> l = shownLang != null && byLang != null ? byLang.get(shownLang) : null;
         if (l == null) return;
         for (final Opt o : l) {
@@ -375,7 +381,10 @@ final class PlayerPanels {
                 card.addView(ok, new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18)));
             }
             paintRow(card, o.chosen, false);
+            if (o.chosen) chosenCard = card;
             clickable(card, () -> {
+                // the same one again: its delay kept (-3.5 s stays -3.5 s), only another starts at 0
+                final boolean same = o.chosen;
                 if (o.ext != null) pv.useExt(o.ext);
                 else pv.useTrack(o.g, o.k);
                 for (Opt x : byLang.get(shownLang)) x.chosen = x == o;
@@ -383,7 +392,7 @@ final class PlayerPanels {
                 // closed at once, so it shows on the picture whether it's the right one (owner, 2026-11-29);
                 // the delay at the top to set it right away, gone by itself after 3 s (owner, 2026-12-01)
                 pv.keepSubLang(o.lang);
-                pv.delayToZero();
+                if (!same) pv.delayToZero();
                 close();
                 pv.delayBar();
             });

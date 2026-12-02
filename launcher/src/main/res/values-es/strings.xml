@@ -2121,4 +2121,13 @@ Funciona mientras esta página esté abierta.</string>
     <string name="ps_delay_k_sooner">Antes</string>
     <string name="ps_delay_k_later">Después</string>
     <string name="ps_delay_keys2">¿Las letras salen después de la voz? ◀   ·   ¿Salen antes de la voz? ▶   ·   ▼ vuelve a 0   ·   OK listo</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="skip_intro">Saltar intro</string>
+    <string name="skip_recap">Saltar resumen</string>
+    <string name="skip_outro">Saltar final</string>
+    <string name="set_skip_mode">Intro y final</string>
+    <string name="set_skip_mode_sub">Cuando se conocen la canción o los créditos del episodio (IntroDB)</string>
+    <string name="set_skip_button">Botón para saltar</string>
+    <string name="set_skip_auto">Saltar solo</string>
 </resources>

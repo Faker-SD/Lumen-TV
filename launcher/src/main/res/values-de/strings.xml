@@ -2121,4 +2121,13 @@ Solange diese Seite offen ist.</string>
     <string name="ps_delay_k_sooner">Früher</string>
     <string name="ps_delay_k_later">Später</string>
     <string name="ps_delay_keys2">Text nach der Stimme? ◀   ·   Vor der Stimme? ▶   ·   ▼ zurück auf 0   ·   OK fertig</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="skip_intro">Intro überspringen</string>
+    <string name="skip_recap">Rückblick überspringen</string>
+    <string name="skip_outro">Abspann überspringen</string>
+    <string name="set_skip_mode">Intro und Abspann</string>
+    <string name="set_skip_mode_sub">Wenn Intro oder Abspann bekannt sind (IntroDB)</string>
+    <string name="set_skip_button">Überspringen-Taste</string>
+    <string name="set_skip_auto">Automatisch überspringen</string>
 </resources>
