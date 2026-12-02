@@ -34,7 +34,7 @@ final class SourceRules {
     static int quality(String t) {
         String s = t.toLowerCase(Locale.ROOT);
         if (s.matches("(?s).*\\b(2160p|4k|uhd)\\b.*")) return 2160;
-        if (s.contains("1440p")) return 1440;
+        if (s.contains("1440p") || s.matches("(?s).*\\b(2k|qhd)\\b.*")) return 1440;
         if (s.contains("1080p") || s.contains("fhd")) return 1080;
         if (s.contains("720p")) return 720;
         if (s.contains("480p") || s.contains("576p") || s.contains("360p") || s.contains("240p") || s.contains("sd ")) return 480;

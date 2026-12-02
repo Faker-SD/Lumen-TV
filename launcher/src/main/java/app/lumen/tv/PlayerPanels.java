@@ -772,13 +772,15 @@ final class PlayerPanels {
 
     /** Chips across (All, each add-on; or the seasons): white for the one shown. */
     private TextView chip(String text, boolean on, Runnable click) {
-        final TextView c = t(11.5f, Ui.semibold, on ? 0xFF111111 : 0xFFFFFFFF);
+        // the one picked (the season you're in) in the outline colour chosen, strong (owner, 2026-12-01)
+        final int pick = PlayHub.ringColor(pv);
+        final TextView c = t(11.5f, Ui.semibold, 0xFFFFFFFF);
         c.setText(text);
         c.setSingleLine(true);
         c.setPadding(Ui.dp(12), Ui.dp(6), Ui.dp(12), Ui.dp(6));
-        c.setBackground(box(on ? 0xFFFFFFFF : PILL, 0, 20));
+        c.setBackground(box(on ? pick : PILL, 0, 20));
         clickable(c, click);
-        c.setOnFocusChangeListener((v, has) -> c.setBackground(box(on ? 0xFFFFFFFF : PILL, has ? (on ? BLUE : 0xFFFFFFFF) : 0, 20)));
+        c.setOnFocusChangeListener((v, has) -> c.setBackground(box(on ? pick : PILL, has ? 0xFFFFFFFF : 0, 20)));
         return c;
     }
 
@@ -965,6 +967,9 @@ final class PlayerPanels {
         }
         hs.addView(chips);
         s.addView(hs, gap(fill(), 0, 12));
+        // the season you're in shown, not scrolled out of sight
+        final View inSeason = seasonChip;
+        if (inSeason != null) hs.post(() -> hs.scrollTo(Math.max(0, inSeason.getLeft() - Ui.dp(8)), 0));
         LinearLayout cards = column();
         View first = null;
         for (final Stremio.Video v : vs) {

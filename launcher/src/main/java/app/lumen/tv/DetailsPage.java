@@ -354,7 +354,11 @@ final class DetailsPage {
         final HorizontalScrollView hs = (HorizontalScrollView) list.getParent();
         for (final int season : m.seasons()) {
             String label = season == 0 ? hub.getString(R.string.play_specials) : hub.getString(R.string.play_season, season);
-            row.addView(hub.button(label, false, () -> {
+            final TextView chip = hub.button(label, false, null);
+            row.addView(chip);
+            chip.setOnClickListener(cv -> {
+                // the season you're in stays lit in the outline colour chosen (owner, 2026-12-01)
+                pickSeason(row, chip);
                 list.removeAllViews();
                 View at = null;
                 for (Stremio.Video v : m.videos) {
@@ -368,12 +372,35 @@ final class DetailsPage {
                 hs.scrollTo(0, 0);
                 final View go = at;
                 if (go != null) hs.post(() -> hs.scrollTo(Math.max(0, go.getLeft() - Ui.dp(4)), 0));
-            }));
+            });
         }
         int open = 0;
         java.util.List<Integer> ss = m.seasons();
         if (openSeason >= 0 && ss.indexOf(openSeason) >= 0) open = ss.indexOf(openSeason);
         if (row.getChildCount() > open) row.getChildAt(open).performClick();
+    }
+
+    /** The season picked: its button in the chosen colour; the others as they were. Focus still shows white. */
+    private void pickSeason(LinearLayout row, TextView picked) {
+        final int pick = PlayHub.ringColor(hub);
+        for (int i = 0; i < row.getChildCount(); i++) {
+            if (!(row.getChildAt(i) instanceof TextView)) continue;
+            final TextView b = (TextView) row.getChildAt(i);
+            final boolean on = b == picked;
+            final int rest = on ? pick : 0x24FFFFFF;
+            b.setBackground(PlayHub.pill(b.hasFocus() ? Ui.RING_TOP : rest, 22));
+            b.setTextColor(b.hasFocus() ? 0xFF111111 : PlayHub.INK);
+            b.setOnFocusChangeListener((v, has) -> {
+                b.setBackground(PlayHub.pill(has ? Ui.RING_TOP : rest, 22));
+                b.setTextColor(has ? 0xFF111111 : PlayHub.INK);
+            });
+        }
+        // the season in sight
+        android.view.ViewParent sp = row.getParent();
+        if (sp instanceof HorizontalScrollView) {
+            final HorizontalScrollView hs = (HorizontalScrollView) sp;
+            hs.post(() -> hs.smoothScrollTo(Math.max(0, picked.getLeft() - Ui.dp(40)), 0));
+        }
     }
 
     /** One episode as Nuvio's card: the picture behind, EPISODE n, the name, three lines of what happens, then how long, IMDb and the date. */
