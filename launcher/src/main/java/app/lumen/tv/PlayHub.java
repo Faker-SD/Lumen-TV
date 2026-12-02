@@ -88,7 +88,8 @@ final class PlayHub extends android.content.ContextWrapper {
         LinearLayout pillBox = new LinearLayout(this);
         pillBox.setOrientation(LinearLayout.VERTICAL);
         pillBox.setPadding(Ui.dp(14), Ui.dp(22), Ui.dp(14), Ui.dp(22));
-        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE62A3B6E, 0xE61C2848});
+        // black glass (owner, 2026-12-01)
+        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xEB0B0C10, 0xEB050506});
         glass.setCornerRadius(Ui.dpf(28));
         glass.setStroke(Ui.dp(1), 0x26FFFFFF);
         pillBox.setBackground(glass);
@@ -112,10 +113,6 @@ final class PlayHub extends android.content.ContextWrapper {
             closeMenu();
             show(DISCOVER);
             content.post(this::focusContent);
-        }));
-        menuInner.addView(menuRow(R.drawable.ic_compass, R.string.menu_discover, () -> {
-            closeMenu();
-            push(browse());
         }));
         menuInner.addView(menuRow(R.drawable.ic_search, R.string.menu_search, () -> {
             closeMenu();
@@ -148,7 +145,12 @@ final class PlayHub extends android.content.ContextWrapper {
         r.setFocusable(true);
         r.setClickable(true);
         r.setOnClickListener(v -> click.run());
-        r.setOnFocusChangeListener((v, has) -> r.setBackground(has ? pill(ringColor(this), 26) : null));
+        // in focus: a see-through pill, the icon and name in the outline's colour (a solid one hid it all)
+        r.setOnFocusChangeListener((v, has) -> {
+            r.setBackground(has ? pill(0x29FFFFFF, 26) : null);
+            ic.setColorFilter(has ? ringColor(this) : INK);
+            t.setTextColor(has ? ringColor(this) : INK);
+        });
         r.setLayoutParams(lp(-1, Ui.dp(52), 0, 4, 0, 4));
         menuRows.add(r);
         return r;
@@ -162,6 +164,16 @@ final class PlayHub extends android.content.ContextWrapper {
         final ScrollView sv = scroller();
         final LinearLayout col = column(sv);
         heading(col, getString(R.string.menu_discover), null);
+        fillBrowse(col);
+        sv.post(() -> {
+            View f = firstFocusable(col);
+            if (f != null) f.requestFocus();
+        });
+        return sv;
+    }
+
+    /** Discover's kind, catalogs and titles, into {@code col} (Search has them under its box, before typing). */
+    private void fillBrowse(final LinearLayout col) {
         final LinearLayout kinds = new LinearLayout(this), cats = new LinearLayout(this);
         final LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
@@ -213,11 +225,6 @@ final class PlayHub extends android.content.ContextWrapper {
             }));
         }
         fillCats[0].run();
-        sv.post(() -> {
-            View f = firstFocusable(col);
-            if (f != null) f.requestFocus();
-        });
-        return sv;
     }
 
     boolean menuOpen() {
@@ -1760,8 +1767,26 @@ final class PlayHub extends android.content.ContextWrapper {
             d.setText(about);
             col.addView(d, lp(Ui.dp(560), -2, 0, 10, 0, 0));
         }
-        // no buttons on the spotlight (owner, 2026-12-01): Search, Library and Settings are in the menu on the left
+        // no buttons on the spotlight (owner, 2026-12-01): Search, Library and Settings are in the menu on the left.
+        // The spotlight itself takes focus (Up from the first row reaches it), an outline round it; OK its page
         box.addView(col, match());
+        box.setFocusable(true);
+        box.setClickable(true);
+        box.setOnClickListener(v -> details(p));
+        box.setOnFocusChangeListener((v, has) -> {
+            GradientDrawable edge = new GradientDrawable();
+            edge.setColor(Color.TRANSPARENT);
+            edge.setStroke(Ui.dp(3), ringColor(this));
+            edge.setCornerRadius(Ui.dpf(4));
+            box.setForeground(has ? edge : null);
+            if (has) for (android.view.ViewParent vp = box.getParent(); vp != null; vp = vp.getParent()) {
+                if (vp instanceof ScrollView) {
+                    ((ScrollView) vp).smoothScrollTo(0, 0);
+                    break;
+                }
+            }
+        });
+        if (box.hasFocus() || box.isFocused()) box.getOnFocusChangeListener().onFocusChange(box, true);
         LinearLayout dots = new LinearLayout(this);
         for (int i = 0; i < picks.size(); i++) {
             View d = new View(this);
@@ -2096,6 +2121,18 @@ final class PlayHub extends android.content.ContextWrapper {
     private void hidePeekCard() {
         main.removeCallbacks(peekCard);
         peekTicket++;
+        final android.webkit.WebView wv = peekWeb;
+        peekWeb = null;
+        if (wv != null) {
+            wv.animate().alpha(0f).setDuration(200).start();
+            main.postDelayed(() -> {
+                try {
+                    if (wv.getParent() instanceof ViewGroup) ((ViewGroup) wv.getParent()).removeView(wv);
+                    wv.destroy();
+                } catch (RuntimeException ignored) {
+                }
+            }, 260);
+        }
         final androidx.media3.exoplayer.ExoPlayer pp = peekPlayer;
         peekPlayer = null;
         // let go once its picture has faded, not at once (a hard cut)
@@ -2265,8 +2302,45 @@ final class PlayHub extends android.content.ContextWrapper {
         peekView = card;
         // a moment of the film itself over the picture, muted, from one of its sources (a sharp but
         // light one), as Vesper plays its trailer there (owner, 2026-11-29: "something of the film")
-        if (!p.type.equals("movie")) return;
         final int ticket = ++peekTicket;
+        // its trailer, from YouTube, as Nuvio's (owner, 2026-12-01): the add-on's own, or the one found while
+        // resting on it; a moment of the film only when it has none
+        String ytNow = trailerOf(o);
+        if (ytNow == null && p.id.equals(preYtFor)) ytNow = preYt;
+        if (ytNow != null) {
+            dropPre();
+            playTrailer(pic, ytNow);
+            return;
+        }
+        if (!p.id.equals(preYtFor)) {
+            final String mt = p.type, mid = p.id, mname = p.name;
+            final Context ctx = getApplicationContext();
+            net.execute(() -> {
+                String yt = null;
+                try {
+                    Stremio.Meta m = Stremio.meta(Stremio.installed(ctx), mt, mid);
+                    if (m != null) yt = trailerOf(m.raw);
+                } catch (RuntimeException ignored) {
+                }
+                final String y = yt;
+                final PlayVideo.Item it = y == null && mt.equals("movie") && !(prePlayer != null && mid.equals(preId))
+                        ? peekPick(ctx, mt, mid, mname, () -> ticket != peekTicket) : null;
+                main.post(() -> {
+                    if (ticket != peekTicket || peekView != card) return;
+                    if (y != null) {
+                        dropPre();
+                        playTrailer(pic, y);
+                    } else if (prePlayer != null && mid.equals(preId)) {
+                        androidx.media3.exoplayer.ExoPlayer pp = prePlayer;
+                        prePlayer = null;
+                        preId = null;
+                        playPeek(pic, null, pp);
+                    } else if (it != null) playPeek(pic, it, null);
+                });
+            });
+            return;
+        }
+        if (!p.type.equals("movie")) return;
         // made while resting on it: on at once
         if (prePlayer != null && p.id.equals(preId)) {
             androidx.media3.exoplayer.ExoPlayer pp = prePlayer;
@@ -2320,12 +2394,30 @@ final class PlayHub extends android.content.ContextWrapper {
     private String preId;
     private int preTicket;
 
+    /** The trailer found while resting on a title (its YouTube id), for its card. */
+    private String preYt, preYtFor;
+    private android.webkit.WebView peekWeb;
+
     private void prePeek(final Stremio.Preview p) {
         dropPre();
-        if (p == null || !p.type.equals("movie") || p.id.startsWith("folder:")) return;
+        if (p == null || p.id.startsWith("folder:") || trailerOf(p.raw) != null) return;
         final int ticket = ++preTicket;
         final Context app = getApplicationContext();
         net.execute(() -> {
+            // its trailer first (no source asked for then)
+            String yt = null;
+            try {
+                Stremio.Meta m = Stremio.meta(Stremio.installed(app), p.type, p.id);
+                if (m != null) yt = trailerOf(m.raw);
+            } catch (RuntimeException ignored) {
+            }
+            final String y = yt;
+            main.post(() -> {
+                if (ticket != preTicket) return;
+                preYt = y;
+                preYtFor = p.id;
+            });
+            if (y != null || !p.type.equals("movie") || ticket != preTicket) return;
             final PlayVideo.Item it = peekPick(app, p.type, p.id, p.name, () -> ticket != preTicket);
             if (it == null) return;
             main.post(() -> {
@@ -2363,6 +2455,48 @@ final class PlayHub extends android.content.ContextWrapper {
         return new androidx.media3.exoplayer.ExoPlayer.Builder(c, PlayVideo.renderers(c))
                 .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(6_000, 20_000, 2_500, 4_000).setTargetBufferBytes(24 << 20).setPrioritizeTimeOverSizeThresholds(false).build())
                 .build();
+    }
+
+    /**
+     * The trailer over the card's picture: YouTube's own embedded player, muted, its buttons off and its
+     * edges cropped, shown once it plays (as Nuvio's trailers). A trailer YouTube won't let play outside its
+     * site simply never shows: the picture stays.
+     */
+    private void playTrailer(FrameLayout pic, String yt) {
+        try {
+            final android.webkit.WebView wv = new android.webkit.WebView(this);
+            wv.setFocusable(false);
+            wv.setFocusableInTouchMode(false);
+            wv.setBackgroundColor(Color.BLACK);
+            wv.setAlpha(0f);
+            wv.setVerticalScrollBarEnabled(false);
+            wv.setHorizontalScrollBarEnabled(false);
+            android.webkit.WebSettings ws = wv.getSettings();
+            ws.setJavaScriptEnabled(true);
+            ws.setMediaPlaybackRequiresUserGesture(false);
+            ws.setDomStorageEnabled(true);
+            String id = yt.replaceAll("[^A-Za-z0-9_-]", "");
+            String html = "<html><head><meta name=viewport content='width=device-width,initial-scale=1'></head>"
+                    + "<body style='margin:0;background:#000;overflow:hidden'>"
+                    + "<iframe src='https://www.youtube.com/embed/" + id + "?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0"
+                    + "&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&loop=1&playlist=" + id + "' allow='autoplay; encrypted-media'"
+                    + " style='position:absolute;left:-8%;top:-14%;width:116%;height:128%;border:0;pointer-events:none'></iframe></body></html>";
+            wv.setWebViewClient(new android.webkit.WebViewClient() {
+                @Override
+                public void onPageFinished(android.webkit.WebView view, String url) {
+                    // a moment for the player to start, so its loading screen isn't seen
+                    main.postDelayed(() -> {
+                        if (peekWeb == wv) wv.animate().alpha(1f).setDuration(400).start();
+                    }, 2200);
+                }
+            });
+            peekWeb = wv;
+            pic.addView(wv, 1, new FrameLayout.LayoutParams(-1, -1));
+            wv.loadDataWithBaseURL("https://lumentv.app/", html, "text/html", "utf-8", null);
+        } catch (RuntimeException | LinkageError e) {
+            // no WebView on this TV: the picture stays
+            Trouble.caught("card trailer", e);
+        }
     }
 
     private void playPeek(FrameLayout pic, PlayVideo.Item it, androidx.media3.exoplayer.ExoPlayer ready) {
@@ -2579,29 +2713,11 @@ final class PlayHub extends android.content.ContextWrapper {
         final LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         col.addView(results, lp(-1, -2, 0, 0, 0, 0));
-        // before anything is typed: popular movies and series to browse (as the phone's)
+        // before anything is typed: Discover, as Nuvio's (a kind, a catalog, its titles; owner 2026-12-01: Search
+        // and Discover one and the same)
         final Runnable popular = () -> {
             results.removeAllViews();
-            final Context app = getApplicationContext();
-            net.execute(() -> {
-                final List<Stremio.Addon> list = Stremio.installed(app);
-                main.post(() -> {
-                    if (isDestroyed() || !box.getText().toString().trim().isEmpty()) return;
-                    boolean film = false, show = false;
-                    for (Stremio.Addon a : list) {
-                        for (Stremio.Catalog k : a.catalogs) {
-                            if (!k.browsable()) continue;
-                            if (k.type.equals("movie") && !film) {
-                                film = true;
-                                row(results, a, k, null, getString(R.string.row_popular_movies));
-                            } else if (k.type.equals("series") && !show) {
-                                show = true;
-                                row(results, a, k, null, getString(R.string.row_popular_series));
-                            }
-                        }
-                    }
-                });
-            });
+            fillBrowse(results);
         };
         popular.run();
         Runnable go = () -> {
