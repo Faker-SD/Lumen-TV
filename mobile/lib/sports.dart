@@ -17,6 +17,7 @@ import 'league_page.dart';
 import 'match_info.dart';
 import 'sports_brain.dart';
 import 'sports_list.dart';
+import 'stall.dart';
 import 'prefs.dart';
 import 'store.dart';
 import 'team_page.dart';
@@ -980,6 +981,8 @@ class _GamePageState extends State<GamePage> {
   bool waiting = false;
   StreamSubscription? shows;
   StreamSubscription? err;
+  /// A picture that stopped with no "loading" opens the channel again by itself (the reload button's way).
+  StallWatch? stall;
   MatchInfo? info;
   bool infoLoaded = false;
   int tab = 0;
@@ -1137,6 +1140,7 @@ class _GamePageState extends State<GamePage> {
     final c = _channel(f.index[version]);
     player ??= Player();
     video ??= VideoController(player!);
+    (stall ??= StallWatch(player!, _reset)..start()).opened();
     err?.cancel();
     err = player!.stream.error.listen((_) => _failed());
     shows?.cancel();
@@ -1268,6 +1272,7 @@ class _GamePageState extends State<GamePage> {
     fresh?.cancel();
     playersOpen--;
     Sports.i.removeListener(_scores);
+    stall?.stop();
     err?.cancel();
     shows?.cancel();
     player?.setVolume(0);

@@ -14,6 +14,7 @@ import 'player_panels.dart';
 import 'prefs.dart';
 import 'seen.dart';
 import 'skips.dart';
+import 'stall.dart';
 import 'store.dart';
 import 'sub_look.dart';
 import 'ui.dart';
@@ -117,6 +118,7 @@ class _PlayerPageState extends State<PlayerPage> {
     }));
     subs.add(player.stream.error.listen((e) => _next()));
     _open(widget.startMs);
+    if (widget.live) _stall = StallWatch(player, () => _open(0))..start();
     _later();
     _extras();
     // the intro, recap and outro, when known (Settings → Movies → Player → Skip)
@@ -215,6 +217,7 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     final s = widget.sources[at];
     _hasPicture = false;
+    _stall?.opened();
     // silent till its length shows it's the title, not a clip (8 s at most: one that never says its length plays)
     if (!_lenFine) {
       player.setVolume(0);
@@ -344,6 +347,7 @@ class _PlayerPageState extends State<PlayerPage> {
     hide?.cancel();
     _delayHide?.cancel();
     _nextTick?.cancel();
+    _stall?.stop();
     if (_party != null) {
       Party.i.detach(_party!);
       Party.i.removeListener(_partyChanged);
@@ -542,6 +546,8 @@ class _PlayerPageState extends State<PlayerPage> {
   Episode? asking;
   int askLeft = 5;
   Timer? _nextTick;
+  /// A live channel's picture that stopped opens again by itself (stall.dart).
+  StallWatch? _stall;
 
   void _askNext(Episode e) {
     _nextTick?.cancel();
