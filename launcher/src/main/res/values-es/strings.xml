@@ -2050,13 +2050,13 @@ Funciona mientras esta página esté abierta.</string>
     <string name="set_next_off">Nada</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="ls_take">Traer todo de…</string>
-    <string name="ls_take_sub">Deja esta tele igual que otro de tus aparatos</string>
+    <string name="ls_take">Sincronizar desde…</string>
+    <string name="ls_take_sub">Toma todo de uno de tus aparatos: sus cosas y, si es una tele, sus ajustes</string>
     <string name="ls_take_none">Ningún otro aparato ha sincronizado todavía con esta versión</string>
-    <string name="ls_take_confirm">¿Traer todo de %1$s?</string>
+    <string name="ls_take_confirm">¿Sincronizar desde %1$s?</string>
     <string name="ls_take_warn">Continue watching, add-ons, listas, favoritos y ajustes quedan como los tenía ese aparato en su última sincronización. Lo que solo está en esta tele se quita. Tus otros aparatos lo toman en su próxima sincronización.</string>
-    <string name="ls_take_go">Traer</string>
-    <string name="ls_took">Listo: esta tele ya tiene lo de %1$s</string>
+    <string name="ls_take_go">Sincronizar</string>
+    <string name="ls_took">Listo: esta tele quedó igual que %1$s</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_up_next">Sigue</string>

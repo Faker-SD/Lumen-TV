@@ -2050,13 +2050,13 @@ Solange diese Seite offen ist.</string>
     <string name="set_next_off">Nichts</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="ls_take">Alles holen von…</string>
-    <string name="ls_take_sub">Diesen Fernseher wie ein anderes Gerät machen</string>
+    <string name="ls_take">Abgleichen von…</string>
+    <string name="ls_take_sub">Alles von einem Gerät holen: seine Sachen und, bei einem Fernseher, seine Einstellungen</string>
     <string name="ls_take_none">Noch kein anderes Gerät hat mit dieser Version abgeglichen</string>
-    <string name="ls_take_confirm">Alles von %1$s holen?</string>
+    <string name="ls_take_confirm">Von %1$s abgleichen?</string>
     <string name="ls_take_warn">Weiterschauen, Add-ons, Listen, Favoriten und Einstellungen werden wie auf diesem Gerät beim letzten Abgleich. Was nur hier ist, geht. Die anderen Geräte übernehmen es beim nächsten Abgleich.</string>
-    <string name="ls_take_go">Holen</string>
-    <string name="ls_took">Fertig: dieser Fernseher hat jetzt das von %1$s</string>
+    <string name="ls_take_go">Abgleichen</string>
+    <string name="ls_took">Fertig: dieser Fernseher ist jetzt wie %1$s</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_up_next">Als Nächstes</string>

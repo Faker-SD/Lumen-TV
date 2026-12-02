@@ -238,6 +238,8 @@ final class LumenSync {
                 up.put(row(k, parts.get(k)));
             }
             if (snap.optJSONObject("lists") != null) up.put(row("lists", snap.getJSONObject("lists")));
+            // another TV's: its own settings too, once its things are here
+            tvFrom = snap.optJSONObject("tv");
             Map<String, String> more = new HashMap<>();
             more.put("Prefer", "resolution=merge-duplicates,return=minimal");
             Reply w = call("POST", "/rest/v1/lumen_state?on_conflict=user_id,key", t, up.toString(), more);
@@ -247,11 +249,69 @@ final class LumenSync {
             return "That device's copy couldn't be read. Try again.";
         }
         Sync3.takeAll = true;
+        String err;
         try {
-            return sync(c);
+            err = sync(c);
         } finally {
             Sync3.takeAll = false;
         }
+        if (err == null && tvFrom != null) takeTvSettings(c, tvFrom);
+        return err;
+    }
+
+    /** The TV's own settings worth taking to another TV: how Movies look, sources, subtitles, episodes' ends. */
+    private static final String[] TV_KEYS = {"movies_", "src_", "sub_", "audio_lang", "next_mode", "ctl_hide_ms", "play_buffer_ms",
+            "film_click", "cw_after_ms", "sports_teams_row", "sports_hidden", "sports_off_leagues", "live_shift", "resume_at_once"};
+    /** Not the delay (each title's own) nor the wallpaper sources. */
+    private static final java.util.Set<String> TV_SKIP = new java.util.HashSet<>(java.util.Arrays.asList(
+            "sub_delay", "src_bing", "src_spotlight", "src_unsplash", "src_wallhaven", "src_wikimedia"));
+
+    private static boolean tvKey(String k) {
+        if (TV_SKIP.contains(k)) return false;
+        for (String x : TV_KEYS) if (k.startsWith(x)) return true;
+        return false;
+    }
+
+    private static JSONObject tvSettings(Context c) throws org.json.JSONException {
+        JSONObject out = new JSONObject();
+        for (Map.Entry<String, ?> e : Prefs.of(c).getAll().entrySet()) {
+            if (!tvKey(e.getKey())) continue;
+            Object v = e.getValue();
+            String t = v instanceof Integer ? "i" : v instanceof Long ? "l" : v instanceof Boolean ? "b" : v instanceof Float ? "f" : v instanceof String ? "s" : v instanceof Set ? "set" : null;
+            if (t == null) continue;
+            out.put(e.getKey(), new JSONObject().put("t", t).put("v", v instanceof Set ? new JSONArray((Set<?>) v) : v));
+        }
+        return out;
+    }
+
+    private static JSONObject tvFrom;
+
+    private static void takeTvSettings(Context c, JSONObject tv) {
+        SharedPreferences.Editor e = Prefs.of(c).edit();
+        java.util.Iterator<String> it = tv.keys();
+        while (it.hasNext()) {
+            String k = it.next();
+            if (!tvKey(k)) continue;
+            JSONObject x = tv.optJSONObject(k);
+            if (x == null) continue;
+            switch (x.optString("t")) {
+                case "i": e.putInt(k, x.optInt("v")); break;
+                case "l": e.putLong(k, x.optLong("v")); break;
+                case "b": e.putBoolean(k, x.optBoolean("v")); break;
+                case "f": e.putFloat(k, (float) x.optDouble("v")); break;
+                case "s": e.putString(k, x.optString("v")); break;
+                case "set": {
+                    Set<String> v = new java.util.HashSet<>();
+                    JSONArray a = x.optJSONArray("v");
+                    for (int i = 0; a != null && i < a.length(); i++) v.add(a.optString(i));
+                    e.putStringSet(k, v);
+                    break;
+                }
+                default: break;
+            }
+        }
+        e.apply();
+        tvFrom = null;
     }
 
     /**
@@ -653,6 +713,9 @@ final class LumenSync {
             JSONObject parts = new JSONObject().put("progress", asText).put("addons", addonsUp).put("prefs", prefs).put("sports", sports);
             parts.put("library", Shelves.library(c));
             JSONObject snap = new JSONObject().put("name", me).put("kind", "tv").put("at", System.currentTimeMillis()).put("parts", parts);
+            // and this TV's own settings (how Movies look, sources, subtitles, the end of an episode), for another
+            // TV that syncs from this one (owner, 2026-12-01)
+            snap.put("tv", tvSettings(c));
             if (listsBox != null) snap.put("lists", listsBox);
             up.put(row("snap:" + deviceId(c), snap));
             if (up.length() > 0) {

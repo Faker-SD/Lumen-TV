@@ -54,7 +54,7 @@ class _AccountPageState extends State<AccountPage> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 18, 20, 6),
-            child: Text('Bring everything from…', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            child: Text('Sync from…', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           ),
           for (final d in cs)
             ListTile(
@@ -71,19 +71,19 @@ class _AccountPageState extends State<AccountPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Bring everything from ${pick[1]}?'),
+        title: Text('Sync from ${pick[1]}?'),
         content: const Text('Continue watching, add-ons, lists, My list, favourites and settings become that device\'s, as it had them at its last sync. '
             'What\'s only on this device goes. Your other devices take it at their next sync.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Bring it')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sync')),
         ],
       ),
     );
     if (ok != true || !mounted) return;
     final err = await Account.i.takeFrom(pick[0]);
     if (!mounted) return;
-    _say(err ?? 'Done: this device has ${pick[1]}\'s things now.', ok: err == null);
+    _say(err ?? 'Done: this device is the same as ${pick[1]} now.', ok: err == null);
   }
 
   static String _when(int ms) {
@@ -182,7 +182,7 @@ class _AccountPageState extends State<AccountPage> {
               OutlinedButton.icon(
                 onPressed: a.busy ? null : _takePick,
                 icon: const Icon(Icons.download_for_offline_outlined),
-                label: const Text('Bring everything from…'),
+                label: const Text('Sync from…'),
               ),
               const SizedBox(height: 10),
               TextButton(onPressed: () => Account.i.signOut(), child: const Text('Sign out')),

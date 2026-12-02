@@ -2050,13 +2050,13 @@ This stays open while this page is up.</string>
     <string name="set_next_off">Nothing</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="ls_take">Bring everything from…</string>
-    <string name="ls_take_sub">Make this TV the same as another of your devices</string>
+    <string name="ls_take">Sync from…</string>
+    <string name="ls_take_sub">Take everything from one of your devices: its things and, from a TV, its settings</string>
     <string name="ls_take_none">No other device has synced yet with this version</string>
-    <string name="ls_take_confirm">Bring everything from %1$s?</string>
+    <string name="ls_take_confirm">Sync from %1$s?</string>
     <string name="ls_take_warn">Continue watching, add-ons, lists, favourites and settings become that device\'s, as it had them at its last sync. What\'s only on this TV goes. Your other devices take it at their next sync.</string>
-    <string name="ls_take_go">Bring it</string>
-    <string name="ls_took">Done: this TV has %1$s\'s things now</string>
+    <string name="ls_take_go">Sync</string>
+    <string name="ls_took">Done: this TV is the same as %1$s now</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_up_next">Up next</string>
