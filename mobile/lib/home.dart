@@ -422,7 +422,7 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
     case 'pick':
       await watch(context, t, p.videoId, what: p.what, startMs: p.posMs, pick: true);
     case 'start':
-      await watch(context, t, p.videoId, what: p.what);
+      await watch(context, t, p.videoId, what: p.what, fromStart: true);
     case 'watched':
       await Seen.i.mark(p.videoId, true);
       await Store.i.forget(p.metaId);

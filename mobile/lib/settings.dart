@@ -401,6 +401,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Nav(Icons.palette_rounded, 'Look', 'Poster size, Continue watching, names, corners', () => _go(const LooksPage())),
                 _Nav(Icons.star_half_rounded, 'Ratings · MDBList', p.mdblistKey.isEmpty ? 'Your own MDBList key, for TMDB, Rotten Tomatoes, Metacritic…' : 'Key: ${p.mdblistKey}', _omdbKey),
               ]),
+              // Continue watching's own choices here too, where they're looked for (owner, 2026-12-01)
+              _head('Continue watching'),
+              _Card([
+                _Switch('Posters', 'Off: wide cards with the episode\'s picture', !Looks.i.cwWide, (v) async {
+                  await Looks.i.put('look_cw_wide', !v);
+                  if (mounted) setState(() {});
+                }),
+                _Switch('Play at once', 'A tap goes straight back into the film where you left it. Off: its page first, with Resume', p.resumeAtOnce,
+                    (v) => p.set('resume_at_once', v)),
+              ]),
               _head('Playback'),
               _Card([
                 _Switch('Next episode by itself', 'When an episode ends, the next one starts', p.autoNext, (v) => p.set('auto_next', v)),

@@ -450,7 +450,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                                 ),
                               ),
                               // watched: ✓; begun: a blue line as far as it went (as on the TV)
-                              if (Seen.i.done(e.id))
+                              if (Seen.i.watched(widget.meta.id, e, widget.meta.episodes))
                                 const Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: _blue, child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),
                               if (Seen.i.of(e.id) != null)
                                 Positioned(

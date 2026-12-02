@@ -115,9 +115,29 @@ class Group {
 }
 
 /// "US| SPORTS", "UK: News", "MX - Deportes": the country's code at the front, as Lumen on the TV reads it.
+/// Latin America's countries by name, for a "LAT| COLOMBIA" folder: each country on its own (owner, 2026-12-01).
+const _latin = {
+  'MEXICO': 'MX', 'MÉXICO': 'MX', 'COLOMBIA': 'CO', 'ARGENTINA': 'AR', 'CHILE': 'CL', 'PERU': 'PE', 'PERÚ': 'PE', 'VENEZUELA': 'VE',
+  'ECUADOR': 'EC', 'DOMINICAN': 'DO', 'DOMINICANA': 'DO', 'PUERTO RICO': 'PR', 'COSTA RICA': 'CR', 'HONDURAS': 'HN', 'GUATEMALA': 'GT',
+  'EL SALVADOR': 'SV', 'SALVADOR': 'SV', 'NICARAGUA': 'NI', 'PANAMA': 'PA', 'PANAMÁ': 'PA', 'BOLIVIA': 'BO', 'PARAGUAY': 'PY', 'URUGUAY': 'UY',
+  'CUBA': 'CU', 'BRASIL': 'BR', 'BRAZIL': 'BR',
+};
+
 String countryOf(String group) {
-  final m = RegExp(r'^\s*([A-Za-z]{2,4})\s*[|:\-–]').firstMatch(group);
-  if (m != null) return m.group(1)!.toUpperCase();
+  final m = RegExp(r'^\s*(LATAM|[A-Za-z]{2,4})\s*[|:\-–]', caseSensitive: false).firstMatch(group);
+  if (m != null) {
+    final code = m.group(1)!.toUpperCase();
+    // "LAT| COLOMBIA", "LATAM| MX SPORTS": the country after it, not all of Latin America in one
+    if (const {'LAT', 'LATAM', 'LATI', 'LATIN', 'LA'}.contains(code)) {
+      final rest = group.substring(m.end).trim().toUpperCase();
+      for (final e in _latin.entries) {
+        if (rest.contains(e.key)) return e.value;
+      }
+      final c = RegExp(r'^([A-Z]{2})\b').firstMatch(rest);
+      if (c != null && _latin.containsValue(c.group(1))) return c.group(1)!;
+    }
+    return code;
+  }
   final words = {
     'USA': 'US', 'UNITED STATES': 'US', 'MEXICO': 'MX', 'MÉXICO': 'MX', 'SPAIN': 'ES', 'ESPAÑA': 'ES', 'UNITED KINGDOM': 'UK', 'ENGLAND': 'UK',
     'CANADA': 'CA', 'FRANCE': 'FR', 'GERMANY': 'DE', 'ITALY': 'IT', 'PORTUGAL': 'PT', 'BRAZIL': 'BR', 'BRASIL': 'BR', 'ARGENTINA': 'AR',

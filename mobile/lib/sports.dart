@@ -799,15 +799,19 @@ class _HeroState extends State<_Hero> {
               const SizedBox(width: 14),
               if (feeds != null) Text('${feeds!.length} stream${feeds!.length == 1 ? '' : 's'}', style: const TextStyle(color: Colors.white70, fontSize: 16)),
             ]),
-            if (best != null) ...[
-              const SizedBox(height: 12),
-              Row(children: [
-                const Text('Best stream: ', style: TextStyle(color: Colors.white60)),
-                Flexible(child: Text(best.name, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
-                if (best.country.isNotEmpty) _Chip(best.country),
-                if (best.quality.first.isNotEmpty) _Chip(best.quality.first, lime: true),
-              ]),
-            ],
+            // its room kept even before the best stream is known, so every card is the same height
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 24,
+              child: best == null
+                  ? null
+                  : Row(children: [
+                      const Text('Best stream: ', style: TextStyle(color: Colors.white60)),
+                      Flexible(child: Text(best.name, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
+                      if (best.country.isNotEmpty) _Chip(best.country),
+                      if (best.quality.first.isNotEmpty) _Chip(best.quality.first, lime: true),
+                    ]),
+            ),
           ]),
         ),
       ),
@@ -836,7 +840,11 @@ class _Side extends StatelessWidget {
   Widget build(BuildContext context) => Column(children: [
         TeamBadge(logo, size: 76),
         const SizedBox(height: 10),
-        Text(name, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        // always two lines' room: a long name (Portland Trail Blazers) no longer makes the card taller (owner, 2026-12-01)
+        SizedBox(
+          height: 46,
+          child: Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.25)),
+        ),
       ]);
 }
 

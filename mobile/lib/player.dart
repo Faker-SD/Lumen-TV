@@ -229,6 +229,10 @@ class _PlayerPageState extends State<PlayerPage> {
     if (widget.live || dur.inMilliseconds <= 0) return;
     final t = widget.title;
     if (t.type == 'series') Seen.i.note(widget.videoId, pos.inMilliseconds, dur.inMilliseconds);
+    // only a few seconds in (opened, then left): what Continue watching had stays (owner, 2026-12-01: a film
+    // opened again from Movies and left at once fell off the row)
+    final had = Store.i.progress[t.id];
+    if (had != null && pos.inSeconds < 30 && (had.videoId != widget.videoId || had.posMs > pos.inMilliseconds)) return;
     final done = pos.inMilliseconds > dur.inMilliseconds * 0.92;
     final n = done && t.type == 'series' ? _nextEp : null;
     // done with an episode: the next one waits in Continue watching, from its start (owner, 2026-12-01)

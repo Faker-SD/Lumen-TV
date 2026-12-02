@@ -17,7 +17,10 @@ import 'store.dart';
 import 'ui.dart';
 
 /// Plays {@code videoId} of {@code title}: its sources asked, the first one opened (the rest to change to).
-Future<void> watch(BuildContext context, Preview title, String videoId, {String what = '', Episode? ep, int startMs = 0, bool pick = false}) async {
+Future<void> watch(BuildContext context, Preview title, String videoId, {String what = '', Episode? ep, int startMs = 0, bool pick = false, bool fromStart = false}) async {
+  // opened from anywhere (Movies, Search), not Continue watching: still from where it was left (owner, 2026-12-01)
+  final kept = Store.i.progress[title.id];
+  if (startMs == 0 && !fromStart && kept != null && kept.videoId == videoId && kept.posMs > 0 && !kept.finished) startMs = kept.posMs;
   final dl = Downloads.i.of(title.id, videoId);
   if (dl != null && dl.done) {
     await Downloads.i.play(context, dl);
@@ -526,17 +529,32 @@ class _DetailsPageState extends State<DetailsPage> {
     final list = mm.episodes.where((e) => e.season == season).toList()..sort((a, b) => a.episode - b.episode);
     return [
       const SizedBox(height: 24),
-      const Text('Seasons', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 10),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        // the season you're in, lit strong (owner, 2026-12-01)
-        for (final s in ss)
-          ChoiceChip(
-              label: Text(s == 0 ? 'Specials' : 'Season $s'),
-              selected: season == s,
-              selectedColor: Ink2.blue,
-              checkmarkColor: Colors.white,
-              onSelected: (_) => setState(() => season = s)),
+      // the season as a menu: a tap, then pick it (owner, 2026-12-01: the row of every season took too much room)
+      Row(children: [
+        const Text('Episodes', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const Spacer(),
+        PopupMenuButton<int>(
+          initialValue: season,
+          color: const Color(0xFF1C2030),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          onSelected: (v) => setState(() => season = v),
+          itemBuilder: (_) => [
+            for (final x in ss)
+              PopupMenuItem<int>(
+                value: x,
+                child: Text(x == 0 ? 'Specials' : 'Season $x', style: TextStyle(fontWeight: x == season ? FontWeight.w900 : FontWeight.w600, color: x == season ? Ink2.blue : Colors.white)),
+              ),
+          ],
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            decoration: BoxDecoration(color: Ink2.blue, borderRadius: BorderRadius.circular(22)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(season == 0 ? 'Specials' : 'Season $season', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(width: 6),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+            ]),
+          ),
+        ),
       ]),
       const SizedBox(height: 12),
       for (final e in list)
@@ -553,7 +571,7 @@ class _DetailsPageState extends State<DetailsPage> {
                   height: 85,
                   child: Stack(fit: StackFit.expand, children: [
                     Pic(e.thumbnail, width: 150, height: 85),
-                    if (Seen.i.done(e.id))
+                    if (Seen.i.watched(mm.id, e, mm.episodes))
                       const Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: Ink2.blue, child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),
                     if (Seen.i.of(e.id) != null)
                       Positioned(
