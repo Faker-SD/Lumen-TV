@@ -6208,8 +6208,13 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                     else if (tabCog != null && tabCog.getVisibility() == View.VISIBLE) tabCog.requestFocus();
                     else if (!held) bounce(false);
                 } else if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
-                    // a tab picked a moment ago: its apps come in now, focus on them where it came up from
-                    homeTabs.pickNow();
+                    // Down goes back into the page that's open (owner, 2026-12-01: on Sports' tab from Movies,
+                    // Down went into Sports): only OK opens another tab
+                    int cur = homeTabIds.indexOf(homeTab);
+                    if (cur >= 0 && cur != k && homeTabs.tab(cur) != null) {
+                        homeTabs.tab(cur).requestFocus();
+                        k = cur;
+                    } else homeTabs.pickNow();
                     // Live TV, Sports, Movies: into their content
                     if (panelShown()) {
                         enterPanel();

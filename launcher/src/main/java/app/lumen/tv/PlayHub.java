@@ -410,8 +410,24 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Up to home's tabs from the page: back at its top, so Movies' spotlight is seen (owner, 2026-12-01). */
     void toTop() {
         if (content == null || content.getChildCount() == 0) return;
-        View top = content.getChildAt(content.getChildCount() - 1);
-        if (top instanceof ScrollView) ((ScrollView) top).smoothScrollTo(0, 0);
+        final View top = content.getChildAt(content.getChildCount() - 1);
+        final ScrollView sv = top instanceof ScrollView ? (ScrollView) top : findScroll(top);
+        if (sv == null) return;
+        // at once and again a moment later: the focus leaving the rows scrolled it back (owner, 2026-12-01)
+        sv.scrollTo(0, 0);
+        main.postDelayed(() -> sv.smoothScrollTo(0, 0), 60);
+        main.postDelayed(() -> sv.scrollTo(0, 0), 300);
+    }
+
+    private static ScrollView findScroll(View v) {
+        if (v instanceof ScrollView) return (ScrollView) v;
+        if (!(v instanceof ViewGroup)) return null;
+        ViewGroup g = (ViewGroup) v;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            ScrollView s = findScroll(g.getChildAt(i));
+            if (s != null) return s;
+        }
+        return null;
     }
 
     /** Settings changed how Movies look: its page made again, now if it's up (it was kept as it was). */
