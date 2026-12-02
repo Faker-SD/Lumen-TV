@@ -266,6 +266,16 @@ public class PlayVideo extends Activity {
     private LinearLayout panel, controls, buttons;
     private boolean ctlOpen;
     private android.widget.ProgressBar seek;
+    private View dot;
+    private static final int DOT = 18;
+
+    /** The dot where the film is: shown while the line is what Left / Right move (not on the buttons, not live). */
+    private void placeDot(long pos, long dur) {
+        if (dot == null) return;
+        boolean on = !ctlOpen && !item().live && dur > 0;
+        dot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        if (on) dot.setTranslationX(seek.getWidth() * Math.max(0f, Math.min(1f, (float) pos / dur)) - Ui.dp(DOT) / 2f);
+    }
     private TextView clock, line2, line3;
     /** The subtitles, drawn here with an outline (text), and pictures for those that are pictures (PGS). */
     private PlayerSubs.Outlined subs;
@@ -298,6 +308,7 @@ public class PlayVideo extends Activity {
                     seek.setSecondaryProgress((int) (Math.min(dur, player.getBufferedPosition()) * 1000 / dur));
                     clock.setText(time(pos) + " / " + time(dur));
                 }
+                placeDot(pos, dur);
             } else if (player != null) paintLive();
             main.postDelayed(this, 500);
         }
@@ -373,7 +384,19 @@ public class PlayVideo extends Activity {
         seek = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         seek.setMax(1000);
         seek.setProgressDrawable(seekDrawable());
-        controls.addView(seek, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(3)));
+        // the line, and on it a big blue dot while Left / Right move through the film (owner, 2026-12-01)
+        FrameLayout seekBox = new FrameLayout(this);
+        seekBox.setClipChildren(false);
+        seekBox.addView(seek, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(3), Gravity.CENTER_VERTICAL));
+        dot = new View(this);
+        GradientDrawable dg = new GradientDrawable();
+        dg.setShape(GradientDrawable.OVAL);
+        dg.setColor(0xFF2F8CFF);
+        dg.setStroke(Ui.dp(2), 0xFFFFFFFF);
+        dot.setBackground(dg);
+        dot.setElevation(Ui.dpf(3));
+        seekBox.addView(dot, new FrameLayout.LayoutParams(Ui.dp(DOT), Ui.dp(DOT), Gravity.CENTER_VERTICAL | Gravity.START));
+        controls.addView(seekBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(DOT)));
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         buttons = new LinearLayout(this);
@@ -2159,6 +2182,11 @@ public class PlayVideo extends Activity {
                     boolean back = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_MEDIA_REWIND;
                     long to = player.getCurrentPosition() + (back ? -SKIP_MS : SKIP_MS);
                     player.seekTo(Math.max(0, to));
+                    long d = player.getDuration();
+                    if (d > 0) {
+                        seek.setProgress((int) (Math.max(0, Math.min(d, to)) * 1000 / d));
+                        placeDot(Math.max(0, Math.min(d, to)), d);
+                    }
                 } else if (live && player != null && !failed && (code == KeyEvent.KEYCODE_MEDIA_REWIND || code == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)) {
                     // a live channel: the remote's own ⏪ / ⏩ keys go 5 s; the arrows don't (only the buttons do)
                     shiftBy(code == KeyEvent.KEYCODE_MEDIA_REWIND ? -5_000 : 5_000);

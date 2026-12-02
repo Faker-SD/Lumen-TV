@@ -1969,7 +1969,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 FrameLayout under = new FrameLayout(this);
                 under.setBackground(track);
                 View fill = new View(this);
-                fill.setBackground(pill(accent(this) == 0xFFFFFFFF ? ACCENT : accent(this), 2));
+                fill.setBackground(pill(0xFF2F8CFF, 2)); // blue, as the wide cards' (owner, 2026-12-01)
                 under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(cwPosterW(this)) * e.done()), -1));
                 c.addView(under, 1, lp(Ui.dp(cwPosterW(this)), Ui.dp(4), 0, 6, 0, 0));
                 card.setTag("cw:" + e.metaId);
