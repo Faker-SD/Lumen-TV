@@ -49,42 +49,116 @@ final class IptvVod {
         }
     }
 
+    /** The newest kept of each kind: the rows show 60, and a whole catalog is tens of thousands. */
+    private static final int KEEP = 120;
+
+    /** One title as read: only what a poster needs, and when it was added. */
+    private static final class Row {
+        long added;
+        String id = "", name = "", poster = "", year = "", ext = "";
+    }
+
+    // A catalog is read a title at a time from the file, and only the newest are kept: read whole, as it was,
+    // a big list's catalog filled the TV's memory and Android closed Lumen, mid-game (owner, 2026-12-02).
     private static void read(Context c) {
-        List<Stremio.Preview> m = new ArrayList<>(), s = new ArrayList<>();
-        final List<long[]> mAdded = new ArrayList<>(), sAdded = new ArrayList<>();
+        java.util.PriorityQueue<Row> m = new java.util.PriorityQueue<>(KEEP + 1, (a, b) -> Long.compare(a.added, b.added));
+        java.util.PriorityQueue<Row> s = new java.util.PriorityQueue<>(KEEP + 1, (a, b) -> Long.compare(a.added, b.added));
+        List<String> mIds = new ArrayList<>(), sIds = new ArrayList<>();
         for (M3u.Playlist p : M3u.lists(c)) {
             if (!p.xtream()) continue;
-            JSONArray vod = part(c, p, "get_vod_streams"), ser = part(c, p, "get_series");
-            for (int i = 0; vod != null && i < vod.length(); i++) {
-                JSONObject o = vod.optJSONObject(i);
-                if (o == null || o.optString("stream_id").isEmpty()) continue;
-                String ext = o.optString("container_extension", "mp4");
-                Stremio.Preview pr = preview("iptv:m:" + p.id + ":" + o.optString("stream_id") + ":" + (ext.isEmpty() ? "mp4" : ext), "movie",
-                        o.optString("name"), o.optString("stream_icon"), o.optString("year", ""));
-                if (pr == null) continue;
-                m.add(pr);
-                mAdded.add(new long[]{o.optLong("added", 0), m.size() - 1});
-            }
-            for (int i = 0; ser != null && i < ser.length(); i++) {
-                JSONObject o = ser.optJSONObject(i);
-                if (o == null || o.optString("series_id").isEmpty()) continue;
-                Stremio.Preview pr = preview("iptv:s:" + p.id + ":" + o.optString("series_id"), "series",
-                        o.optString("name"), o.optString("cover"), o.optString("releaseDate", o.optString("year", "")));
-                if (pr == null) continue;
-                s.add(pr);
-                sAdded.add(new long[]{o.optLong("last_modified", 0), s.size() - 1});
-            }
+            each(part(c, p, "get_vod_streams"), "stream_id", "stream_icon", "added", r -> {
+                r.id = "iptv:m:" + p.id + ":" + r.id + ":" + (r.ext.isEmpty() ? "mp4" : r.ext);
+                keep(m, r);
+            });
+            each(part(c, p, "get_series"), "series_id", "cover", "last_modified", r -> {
+                r.id = "iptv:s:" + p.id + ":" + r.id;
+                keep(s, r);
+            });
         }
-        movies = newest(m, mAdded);
-        series = newest(s, sAdded);
+        movies = newest(m, "movie");
+        series = newest(s, "series");
         readAt = System.currentTimeMillis();
     }
 
-    private static List<Stremio.Preview> newest(List<Stremio.Preview> l, List<long[]> added) {
-        Collections.sort(added, (a, b) -> Long.compare(b[0], a[0]));
+    private static void keep(java.util.PriorityQueue<Row> q, Row r) {
+        q.add(r);
+        if (q.size() > KEEP) q.poll();
+    }
+
+    private static List<Stremio.Preview> newest(java.util.PriorityQueue<Row> q, String type) {
+        List<Row> rows = new ArrayList<>(q);
+        Collections.sort(rows, (a, b) -> Long.compare(b.added, a.added));
         List<Stremio.Preview> out = new ArrayList<>();
-        for (long[] a : added) out.add(l.get((int) a[1]));
+        for (Row r : rows) {
+            Stremio.Preview pr = preview(r.id, type, r.name, r.poster, r.year);
+            if (pr != null) out.add(pr);
+        }
         return out;
+    }
+
+    private interface Take {
+        void row(Row r);
+    }
+
+    /** Each title of a kept catalog file, read as a stream: the file is never held whole. */
+    private static void each(File f, String idKey, String posterKey, String addedKey, Take take) {
+        if (f == null || !f.isFile()) return;
+        try (android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(
+                new java.io.BufferedInputStream(new FileInputStream(f), 1 << 16), StandardCharsets.UTF_8))) {
+            r.setLenient(true);
+            if (r.peek() != android.util.JsonToken.BEGIN_ARRAY) return;
+            r.beginArray();
+            while (r.hasNext()) {
+                if (r.peek() != android.util.JsonToken.BEGIN_OBJECT) {
+                    r.skipValue();
+                    continue;
+                }
+                Row row = new Row();
+                String rel = "", yr = "";
+                r.beginObject();
+                while (r.hasNext()) {
+                    String k = r.nextName();
+                    if (k.equals(idKey)) row.id = text(r);
+                    else if (k.equals("name")) row.name = text(r);
+                    else if (k.equals(posterKey)) row.poster = text(r);
+                    else if (k.equals("year")) yr = text(r);
+                    else if (k.equals("releaseDate")) rel = text(r);
+                    else if (k.equals("container_extension")) row.ext = text(r);
+                    else if (k.equals(addedKey)) row.added = parseLong(text(r));
+                    else r.skipValue();
+                }
+                r.endObject();
+                row.year = rel.isEmpty() ? yr : rel;
+                if (!row.id.isEmpty()) take.row(row);
+            }
+        } catch (IOException | RuntimeException e) {
+            Trouble.note("VOD", "a kept catalog couldn't be read");
+        }
+    }
+
+    /** A value as text, whatever the server wrote it as; empty for null or a list. */
+    private static String text(android.util.JsonReader r) throws IOException {
+        switch (r.peek()) {
+            case STRING:
+            case NUMBER:
+                return r.nextString();
+            case BOOLEAN:
+                return Boolean.toString(r.nextBoolean());
+            case NULL:
+                r.nextNull();
+                return "";
+            default:
+                r.skipValue();
+                return "";
+        }
+    }
+
+    private static long parseLong(String s) {
+        try {
+            return Long.parseLong(s.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     private static Stremio.Preview preview(String id, String type, String name, String poster, String year) {
@@ -97,35 +171,17 @@ final class IptvVod {
         }
     }
 
-    /** One list's part: the copy kept on the TV when under a day old, else asked again (one at a time). */
-    private static JSONArray part(Context c, M3u.Playlist p, String action) {
+    /** One list's part, as a file on the TV: kept a day, else saved again straight to the file (never held whole). */
+    private static File part(Context c, M3u.Playlist p, String action) {
         File f = new File(c.getFilesDir(), "vod-" + Integer.toHexString((p.url + "|" + p.user).hashCode()) + "-" + action + ".json");
-        if (f.isFile() && System.currentTimeMillis() - f.lastModified() < 24 * 3600_000L) {
-            JSONArray kept = readFile(f);
-            if (kept != null) return kept;
-        }
+        if (f.isFile() && System.currentTimeMillis() - f.lastModified() < 24 * 3600_000L) return f;
         try {
-            JSONArray a = M3u.xtreamArray(p, action);
-            if (a.length() > 0) {
-                try (FileOutputStream out = new FileOutputStream(f)) {
-                    out.write(a.toString().getBytes(StandardCharsets.UTF_8));
-                }
-                return a;
-            }
+            PlayNet.save(M3u.xtreamUrl(p, action), f, 96L << 20);
         } catch (IOException | RuntimeException e) {
             // no answer: the copy kept, however old (the address isn't logged)
             Trouble.note("VOD", "list didn't answer " + action);
         }
-        return readFile(f);
-    }
-
-    private static JSONArray readFile(File f) {
-        if (!f.isFile()) return null;
-        try (FileInputStream in = new FileInputStream(f)) {
-            return new JSONArray(new String(PlayNet.read(in, 96 << 20), StandardCharsets.UTF_8));
-        } catch (IOException | JSONException e) {
-            return null;
-        }
+        return f;
     }
 
     private static M3u.Playlist list(Context c, String id) {

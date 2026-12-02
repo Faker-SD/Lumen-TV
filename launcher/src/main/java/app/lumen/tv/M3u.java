@@ -361,6 +361,11 @@ final class M3u {
         }
     }
 
+    /** The address of an Xtream action: it holds the password, so it is only ever opened, never kept or logged. */
+    static String xtreamUrl(Playlist p, String action) {
+        return xtreamApi(p, action);
+    }
+
     private static String xtreamApi(Playlist p, String action) {
         return p.url + "/player_api.php?username=" + Stremio.enc(p.user) + "&password=" + Stremio.enc(p.pass)
                 + (action != null ? "&action=" + action : "");
