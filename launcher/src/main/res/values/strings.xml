@@ -2130,4 +2130,7 @@ This stays open while this page is up.</string>
     <string name="set_skip_mode_sub">When an episode\'s song or credits are known (IntroDB)</string>
     <string name="set_skip_button">Skip button</string>
     <string name="set_skip_auto">Skip by itself</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_short_clip">That source was only a short clip: trying the next one</string>
 </resources>

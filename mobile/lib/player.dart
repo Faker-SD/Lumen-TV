@@ -89,7 +89,10 @@ class _PlayerPageState extends State<PlayerPage> {
         _prefer();
       }
     }));
-    subs.add(player.stream.duration.listen((d) => setState(() => dur = d)));
+    subs.add(player.stream.duration.listen((d) {
+      setState(() => dur = d);
+      _shortClip(d);
+    }));
     subs.add(player.stream.buffer.listen((b) => buffered = b));
     subs.add(player.stream.playing.listen((p) => setState(() => playing = p)));
     subs.add(player.stream.tracks.listen((_) {
@@ -183,6 +186,17 @@ class _PlayerPageState extends State<PlayerPage> {
         });
         _prefer();
       });
+      // a film: its details for how long it runs (a source far shorter is a clip)
+      if (info == null && widget.title.type == 'movie' && widget.title.runtime.isEmpty && widget.title.id.startsWith('tt')) {
+        meta(Store.i.addons, 'movie', widget.title.id).then((m) {
+          if (!mounted || m == null) return;
+          info = m;
+          if (dur > Duration.zero && pos.inSeconds < 60) {
+            _lenChecked.remove(at);
+            _shortClip(dur);
+          }
+        });
+      }
       if (info == null && widget.title.type == 'series' && !widget.title.id.startsWith('iptv:')) {
         meta(Store.i.addons, 'series', widget.title.id).then((m) {
           if (mounted) setState(() => info = m);
@@ -217,6 +231,36 @@ class _PlayerPageState extends State<PlayerPage> {
     } catch (_) {}
   }
 
+  // ---- a source far shorter than the title: a clip ("no stream"), not the film ----------------------
+
+  final Set<int> _lenChecked = {};
+
+  static int _runtimeMin(String r) {
+    final h = RegExp(r'(\d+)\s*h').firstMatch(r), m = RegExp(r'(\d+)\s*m').firstMatch(r);
+    var mins = (int.tryParse(h?.group(1) ?? '') ?? 0) * 60 + (int.tryParse(m?.group(1) ?? '') ?? 0);
+    if (mins == 0) mins = int.tryParse(r.trim()) ?? 0;
+    return mins;
+  }
+
+  /// Its length known: a film under 5 minutes, an episode under 90 seconds, or under 40% of what the title runs,
+  /// is a clip, not it: the next source plays by itself (owner, 2026-12-01: a 30-second "no stream").
+  void _shortClip(Duration d) {
+    if (widget.live || d <= Duration.zero || widget.sources.length < 2 || !_lenChecked.add(at)) return;
+    final film = widget.title.type != 'series';
+    final expect = _runtimeMin((info?.runtime ?? '').isNotEmpty ? info!.runtime : widget.title.runtime);
+    final clip = d < (film ? const Duration(minutes: 5) : const Duration(seconds: 90)) || (expect > 0 && d.inSeconds < expect * 60 * 0.4);
+    if (!clip) return;
+    int? next;
+    for (var k = 1; k < widget.sources.length && next == null; k++) {
+      final i = (at + k) % widget.sources.length;
+      if (!_lenChecked.contains(i)) next = i;
+    }
+    if (next == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That source was only a short clip: trying the next one'), duration: Duration(seconds: 2)));
+    at = next;
+    _open(widget.startMs);
+  }
+
   /// This source failed: the next one, from where it was.
   void _next() {
     if (at + 1 >= widget.sources.length) return;
@@ -228,6 +272,8 @@ class _PlayerPageState extends State<PlayerPage> {
     lastSave = DateTime.now();
     if (widget.live || dur.inMilliseconds <= 0) return;
     final t = widget.title;
+    // the source it's really playing from (changed by hand, or past a clip), for Continue watching next time
+    if (ready && pos.inSeconds >= 20) PlayPrefs.played(t.id, widget.sources[at].addon, video: widget.videoId, source: widget.sources[at]);
     if (t.type == 'series') Seen.i.note(widget.videoId, pos.inMilliseconds, dur.inMilliseconds);
     // only a few seconds in (opened, then left): what Continue watching had stays (owner, 2026-12-01: a film
     // opened again from Movies and left at once fell off the row)

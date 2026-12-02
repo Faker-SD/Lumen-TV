@@ -2130,4 +2130,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="set_skip_mode_sub">Cuando se conocen la canción o los créditos del episodio (IntroDB)</string>
     <string name="set_skip_button">Botón para saltar</string>
     <string name="set_skip_auto">Saltar solo</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_short_clip">Esa fuente era solo un clip corto: probando la siguiente</string>
 </resources>

@@ -2130,4 +2130,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="set_skip_mode_sub">Quando a abertura ou os créditos são conhecidos (IntroDB)</string>
     <string name="set_skip_button">Botão para pular</string>
     <string name="set_skip_auto">Pular sozinho</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_short_clip">Essa fonte era só um clipe curto: tentando a próxima</string>
 </resources>

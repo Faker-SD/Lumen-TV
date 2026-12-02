@@ -482,12 +482,69 @@ public class PlayVideo extends Activity {
     private TextView skipPill;
     private final java.util.Set<String> skipDone = new java.util.HashSet<>();
 
+    // ---- a source far shorter than the title: a clip ("no stream"), not the film ----------------------
+
+    /** How long the title runs (its details' runtime), 0 till known. */
+    private long expectMs;
+    private final java.util.Set<Integer> lenChecked = new java.util.HashSet<>();
+
+    /** "120 min", "2h 10min", "45" → ms; 0 when it doesn't say. */
+    static long runtimeMs(String r) {
+        if (r == null) return 0;
+        java.util.regex.Matcher h = java.util.regex.Pattern.compile("(\\d+)\\s*h").matcher(r), m = java.util.regex.Pattern.compile("(\\d+)\\s*m").matcher(r);
+        long mins = 0;
+        if (h.find()) mins += Long.parseLong(h.group(1)) * 60;
+        if (m.find()) mins += Long.parseLong(m.group(1));
+        if (mins == 0 && r.trim().matches("\\d+")) mins = Long.parseLong(r.trim());
+        return mins * 60_000L;
+    }
+
+    /**
+     * Ready, its length known: a film under 5 minutes, an episode under 90 seconds, or under 40% of what the title
+     * runs, is a clip ("no stream", a trailer), not it. The next source plays instead, by itself (owner, 2026-12-01:
+     * a 30-second "no stream" played while another source had the film). True when it moved on.
+     */
+    private boolean shortClip() {
+        if (player == null || item().live || watching == null || !lenChecked.add(at)) return false;
+        long d = player.getDuration();
+        if (d <= 0 || queue.size() < 2) return false;
+        boolean film = !watching.type.equals("series");
+        boolean clip = d < (film ? 5 * 60_000L : 90_000L) || expectMs > 0 && d < expectMs * 0.4;
+        if (!clip) return false;
+        int next = -1;
+        for (int k = 1; k < queue.size() && next < 0; k++) {
+            int i = (at + k) % queue.size();
+            if (!lenChecked.contains(i)) next = i;
+        }
+        if (next < 0) return false;
+        Trouble.note("PLAY", "source " + at + " too short (" + d / 1000 + " s), next");
+        android.widget.Toast.makeText(this, R.string.play_short_clip, android.widget.Toast.LENGTH_SHORT).show();
+        resumed = false;
+        at = next;
+        final int go = next;
+        main.post(() -> {
+            if (!isFinishing() && at == go) open(true);
+        });
+        return true;
+    }
+
     /** This episode's (or film's) parts to skip, asked once it starts; not at all when Skip is set to off. */
     private void findSkips() {
         skips = new Segments.Part[0];
         skipDone.clear();
         hideSkip();
         final Progress.Entry w = watching;
+        // how long the title runs, for a source that's only a clip
+        if (w != null && !item().live && expectMs == 0 && w.metaId.startsWith("tt")) {
+            final android.content.Context app = getApplicationContext();
+            new SafeThread(() -> {
+                Stremio.Meta m = Stremio.meta(Stremio.installed(app), w.type, w.metaId);
+                final long ms = m != null ? runtimeMs(m.runtime) : 0;
+                main.post(() -> {
+                    if (watching == w) expectMs = ms;
+                });
+            }, "runtime").start();
+        }
         if (w == null || item().live || Prefs.of(this).getInt(Segments.MODE, 0) == 2) return;
         final String vid = w.videoId != null && !w.videoId.isEmpty() ? w.videoId : w.metaId;
         new SafeThread(() -> {
@@ -747,6 +804,7 @@ public class PlayVideo extends Activity {
                 if (s == Player.STATE_BUFFERING) {
                     status.setText(R.string.play_loading);
                 } else if (s == Player.STATE_READY) {
+                    if (shortClip()) return;
                     // after the jump back to where it was left (the first ready makes it): exact again
                     if (started && !item().live && player.getSeekParameters() != androidx.media3.exoplayer.SeekParameters.DEFAULT)
                         player.setSeekParameters(androidx.media3.exoplayer.SeekParameters.DEFAULT);

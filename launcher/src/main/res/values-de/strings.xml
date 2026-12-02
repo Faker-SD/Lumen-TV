@@ -2130,4 +2130,7 @@ Solange diese Seite offen ist.</string>
     <string name="set_skip_mode_sub">Wenn Intro oder Abspann bekannt sind (IntroDB)</string>
     <string name="set_skip_button">Überspringen-Taste</string>
     <string name="set_skip_auto">Automatisch überspringen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="play_short_clip">Diese Quelle war nur ein kurzer Clip: nächste wird versucht</string>
 </resources>
