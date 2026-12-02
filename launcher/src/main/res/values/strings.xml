@@ -2133,4 +2133,15 @@ This stays open while this page is up.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="play_short_clip">That source was only a short clip: trying the next one</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_highlights">Highlights</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="iptv_row_movies">Your IPTV · Movies</string>
+    <string name="iptv_row_series">Your IPTV · Series</string>
+    <string name="iptv_gone">That IPTV list isn\'t on this TV any more</string>
+    <string name="iptv_no_episodes">Your IPTV gave no episodes for it</string>
+    <string name="set_iptv_movies">Movies and series from your IPTV</string>
+    <string name="set_iptv_movies_sub">Your Xtream list\'s own movies and series as rows in Movies</string>
 </resources>

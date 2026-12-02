@@ -557,6 +557,12 @@ final class SettingsPanel {
                         });
                 w.toggle(PlayHub.SOON_KEY, act.getString(R.string.set_hide_soon), act.getString(R.string.ws_soon_sub), sp.getBoolean(PlayHub.SOON_KEY, true),
                         on -> sp.edit().putBoolean(PlayHub.SOON_KEY, on).apply());
+                // the IPTV's own movies and series as rows (owner, 2026-12-01), as the phone offers it
+                w.toggle(IptvVod.ON, act.getString(R.string.set_iptv_movies), act.getString(R.string.set_iptv_movies_sub), sp.getBoolean(IptvVod.ON, false),
+                        on -> {
+                            sp.edit().putBoolean(IptvVod.ON, on).apply();
+                            if (hub != null) hub.looksChanged();
+                        });
                 w.toggle(PlayHub.RESUME_NOW, act.getString(R.string.set_resume_now), act.getString(R.string.set_resume_now_sub), sp.getBoolean(PlayHub.RESUME_NOW, false),
                         on -> sp.edit().putBoolean(PlayHub.RESUME_NOW, on).apply());
                 w.choices(PlayVideo.NEXT_MODE, act.getString(R.string.set_next_mode), null,

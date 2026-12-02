@@ -627,6 +627,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     protected void onResume() {
         super.onResume();
         resumed = true;
+        resumedAt = SystemClock.uptimeMillis();
         handler.postDelayed(this::sideAway, 800);
         // back on home: what the other devices added or took off comes here (not more than every 2 minutes)
         final Context syncNow = getApplicationContext();
@@ -5767,8 +5768,14 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     /** The last key pressed down (a tab picked by Down, not OK, goes back into a game left open). */
     private int lastKey;
 
+    /** When home came back to the front: a Back pressed before then (in the player) isn't home's. */
+    private long resumedAt;
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        // Back that closed a game's full screen, its repeat or its release arriving here: not a second Back (it
+        // went on out to All apps: owner, 2026-12-01)
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && e.getDownTime() < resumedAt) return true;
         if (e.getAction() == KeyEvent.ACTION_DOWN) lastKey = e.getKeyCode();
         keyAt = SystemClock.uptimeMillis();
         lastKeyAt = keyAt;

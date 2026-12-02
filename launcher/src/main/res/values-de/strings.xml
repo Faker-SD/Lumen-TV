@@ -2133,4 +2133,15 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="play_short_clip">Diese Quelle war nur ein kurzer Clip: nächste wird versucht</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_highlights">Highlights</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="iptv_row_movies">Dein IPTV · Filme</string>
+    <string name="iptv_row_series">Dein IPTV · Serien</string>
+    <string name="iptv_gone">Diese IPTV-Liste ist nicht mehr auf dem TV</string>
+    <string name="iptv_no_episodes">Dein IPTV lieferte keine Folgen</string>
+    <string name="set_iptv_movies">Filme und Serien aus deinem IPTV</string>
+    <string name="set_iptv_movies_sub">Filme und Serien deiner Xtream-Liste als Reihen</string>
 </resources>

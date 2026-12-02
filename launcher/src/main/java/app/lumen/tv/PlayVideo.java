@@ -399,6 +399,8 @@ public class PlayVideo extends Activity {
         dg.setStroke(Ui.dp(2), 0xFFFFFFFF);
         dot.setBackground(dg);
         dot.setElevation(Ui.dpf(3));
+        // hidden till a film's line has its place (a live game showed it over Pause: owner, 2026-12-01)
+        dot.setVisibility(View.INVISIBLE);
         seekBox.addView(dot, new FrameLayout.LayoutParams(Ui.dp(DOT), Ui.dp(DOT), Gravity.CENTER_VERTICAL | Gravity.START));
         controls.addView(seekBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(DOT)));
         LinearLayout row = new LinearLayout(this);

@@ -207,6 +207,8 @@ final class Sports {
         final List<String> networks = new ArrayList<>();
         /** Who scored, and when ("L. Messi 23'"), each side's (soccer). */
         final List<String> homeGoals = new ArrayList<>(), awayGoals = new ArrayList<>();
+        /** ESPN's own highlight videos of it: name, picture, address (a video file, played here). */
+        final List<String[]> clips = new ArrayList<>();
 
         boolean live() {
             return state.equals("in");
@@ -328,6 +330,24 @@ final class Sports {
         }
     }
 
+    /** A game's highlight videos from ESPN's scoreboard: played in Lumen's player, not YouTube (owner, 2026-12-01). */
+    private static void clips(JSONArray hs, Game g) {
+        for (int k = 0; hs != null && k < hs.length() && g.clips.size() < 12; k++) {
+            JSONObject v = hs.optJSONObject(k);
+            JSONObject links = v != null ? v.optJSONObject("links") : null;
+            JSONObject src = links != null ? links.optJSONObject("source") : null;
+            if (src == null) continue;
+            String url = "";
+            JSONObject hd = src.optJSONObject("HD");
+            if (hd != null) url = hd.optString("href", "");
+            if (url.isEmpty()) url = src.optString("href", "");
+            JSONObject hls = src.optJSONObject("HLS");
+            if (url.isEmpty() && hls != null) url = hls.optString("href", hls.optJSONObject("HD") != null ? hls.optJSONObject("HD").optString("href", "") : "");
+            if (!url.startsWith("http")) continue;
+            g.clips.add(new String[]{v.optString("headline", ""), v.optString("thumbnail", ""), url});
+        }
+    }
+
     /** One scoreboard reply as games: team games only (two sides). Pure, for tests. */
     static List<Game> parse(League l, String body) throws JSONException {
         List<Game> out = new ArrayList<>();
@@ -377,6 +397,8 @@ final class Sports {
                 if (status == null) status = e.optJSONObject("status");
                 JSONObject type = status != null ? status.optJSONObject("type") : null;
                 g.state = type != null ? type.optString("state", "pre") : "pre";
+                clips(c.optJSONArray("highlights"), g);
+                if (g.clips.isEmpty()) clips(e.optJSONArray("highlights"), g);
                 // a game not begun has no score: blank, not "0 – 0" (read as a draw: owner, 2026-11-29)
                 if (g.state.equals("pre")) {
                     g.homeScore = "";

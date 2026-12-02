@@ -131,6 +131,8 @@ final class GamePage {
         top.addView(header(), hl);
         page.addView(top, PlayHub.lp(-1, -2, 0, 0, 0, 14));
         scroll.addView(col, new FrameLayout.LayoutParams(-1, -2));
+        // over: its highlights first, played here (owner, 2026-12-01: not out to YouTube)
+        if (g.state.equals("post") && !g.clips.isEmpty()) col.addView(highlights(), 0);
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         LinearLayout below = new LinearLayout(hub);
         LinearLayout left = new LinearLayout(hub);
@@ -236,6 +238,63 @@ final class GamePage {
 
     View view() {
         return root;
+    }
+
+    /** The game's highlight videos side by side: OK plays them in Lumen's player, the others after it. */
+    private View highlights() {
+        LinearLayout box = new LinearLayout(hub);
+        box.setOrientation(LinearLayout.VERTICAL);
+        TextView h = Ui.text(hub, 12, Ui.bold, PlayHub.SOFT);
+        h.setLetterSpacing(0.16f);
+        h.setText(hub.getString(R.string.game_highlights).toUpperCase(java.util.Locale.getDefault()));
+        box.addView(h, PlayHub.lp(-1, -2, 4, 0, 0, 8));
+        Smooth.Horizontal hs = new Smooth.Horizontal(hub);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        LinearLayout row = new LinearLayout(hub);
+        row.setClipChildren(false);
+        row.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(40), Ui.dp(6));
+        hs.addView(row);
+        final List<PlayVideo.Item> items = new ArrayList<>();
+        for (String[] c : g.clips) items.add(new PlayVideo.Item(c[0].isEmpty() ? g.title() : c[0], c[2], "", g.title(), false, new java.util.HashMap<>()));
+        for (int k = 0; k < g.clips.size(); k++) {
+            final int at = k;
+            String[] c = g.clips.get(k);
+            FrameLayout card = new FrameLayout(hub);
+            card.setBackground(PlayHub.pill(0xFF1C1F26, 12));
+            card.setClipToOutline(true);
+            ImageView img = new ImageView(hub);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            card.addView(img, PlayHub.match());
+            if (!c[1].isEmpty()) hub.art.into(img, c[1], Ui.dp(240));
+            View shade = new View(hub);
+            shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0x33000000, 0xE6000000}));
+            card.addView(shade, PlayHub.match());
+            TextView t = Ui.text(hub, 11.5f, Ui.bold, 0xFFFFFFFF);
+            t.setText(c[0]);
+            t.setMaxLines(2);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+            tl.setMargins(Ui.dp(10), 0, Ui.dp(10), Ui.dp(8));
+            card.addView(t, tl);
+            TextView play = Ui.text(hub, 14, Ui.bold, 0xFFFFFFFF);
+            play.setText("▶");
+            FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+            pl.setMargins(Ui.dp(10), Ui.dp(8), 0, 0);
+            card.addView(play, pl);
+            card.setFocusable(true);
+            card.setClickable(true);
+            card.setOnClickListener(v -> PlayVideo.start(hub, items, at));
+            View out = SportsPage.ringed(card, 12, 1f);
+            out.setLayoutParams(PlayHub.lp(Ui.dp(240), Ui.dp(135), 0, 0, 12, 0));
+            row.addView(out);
+        }
+        box.addView(hs);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+        bl.bottomMargin = Ui.dp(14);
+        box.setLayoutParams(bl);
+        return box;
     }
 
     private View header() {

@@ -1256,6 +1256,13 @@ final class PlayHub extends android.content.ContextWrapper {
                     keys.add(key);
                     build.put(key, () -> collectionRow(col, cl, key));
                 }
+                // the IPTV's own movies and series, when chosen in Settings → Movies (owner, 2026-12-01)
+                if (IptvVod.on(app)) {
+                    for (final String key : new String[]{"iptv:movies", "iptv:series"}) {
+                        keys.add(key);
+                        build.put(key, () -> iptvRow(col, key.endsWith("series"), key));
+                    }
+                }
                 rowKeys = orderRows(keys);
                 for (String key : rowKeys) {
                     if (rows++ >= ROWS_MAX * 3) break;
@@ -1716,6 +1723,118 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** A row of Vesper's catalog, a page at a time as it's scrolled. */
+    /** The IPTV list's newest movies or series in a row; OK plays a film, or lists a series' episodes. */
+    private void iptvRow(LinearLayout col, final boolean series, final String key) {
+        final LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        TextView t = rowTitleView();
+        t.setText(named(key, getString(series ? R.string.iptv_row_series : R.string.iptv_row_movies)));
+        block.addView(t, lp(-1, -2, 4, 0, 0, 8));
+        HorizontalScrollView hs = new Smooth.Horizontal(this);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        final LinearLayout strip = new LinearLayout(this);
+        strip.setClipChildren(false);
+        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
+        strip.setClipToPadding(false);
+        TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
+        wait.setText(R.string.play_loading);
+        strip.addView(wait);
+        hs.addView(strip);
+        block.addView(hs);
+        col.addView(block, lp(-1, -2, 0, 0, 0, 22));
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            final List<Stremio.Preview> got = IptvVod.titles(app, series);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                strip.removeAllViews();
+                if (got.isEmpty()) {
+                    col.removeView(block);
+                    return;
+                }
+                noPeek = true;
+                for (int i = 0; i < got.size() && i < 60; i++) {
+                    final Stremio.Preview p = got.get(i);
+                    View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
+                    card.setOnLongClickListener(v -> {
+                        rowMenu(key);
+                        return true;
+                    });
+                    strip.addView(card);
+                }
+                noPeek = false;
+            });
+        });
+    }
+
+    /** An IPTV title: a film plays at once; a series' episodes in a list, season by season. */
+    private void iptvOpen(final Stremio.Preview p) {
+        final Context app = getApplicationContext();
+        if (p.type.equals("movie")) {
+            net.execute(() -> {
+                final String url = IptvVod.movieUrl(app, p.id);
+                main.post(() -> {
+                    if (isDestroyed()) return;
+                    if (url == null) {
+                        toast(getString(R.string.iptv_gone));
+                        return;
+                    }
+                    List<PlayVideo.Item> one = new ArrayList<>();
+                    one.add(new PlayVideo.Item(p.name, url, "", p.name, false, new java.util.HashMap<>()));
+                    PlayVideo.startChosen(act, one, REQ_SOURCES, null);
+                });
+            });
+            return;
+        }
+        final ScrollView sv = new ScrollView(this);
+        final LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Ui.dp(40), Ui.dp(30), Ui.dp(40), Ui.dp(40));
+        TextView t = Ui.text(this, 26, Ui.heavy, INK);
+        t.setText(p.name);
+        col.addView(t, lp(-1, -2, 0, 0, 0, 16));
+        final TextView wait = Ui.text(this, 13, Ui.regular, FAINT);
+        wait.setText(R.string.play_loading);
+        col.addView(wait);
+        sv.addView(col);
+        push(sv);
+        net.execute(() -> {
+            final List<IptvVod.Ep> eps = IptvVod.episodes(app, p.id);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                col.removeView(wait);
+                if (eps.isEmpty()) {
+                    TextView none = Ui.text(this, 13, Ui.regular, FAINT);
+                    none.setText(R.string.iptv_no_episodes);
+                    col.addView(none);
+                    return;
+                }
+                int season = -1;
+                for (final IptvVod.Ep e : eps) {
+                    if (e.season != season) {
+                        season = e.season;
+                        TextView h = Ui.text(this, 18, Ui.bold, INK);
+                        h.setText(getString(R.string.play_season, season));
+                        col.addView(h, lp(-1, -2, 0, 18, 0, 8));
+                    }
+                    String name = "E" + e.episode + (e.title.isEmpty() ? "" : "   " + e.title);
+                    col.addView(listRow(name, e.plot, e.picture, () -> net.execute(() -> {
+                        final String url = IptvVod.episodeUrl(app, p.id, e);
+                        main.post(() -> {
+                            if (isDestroyed() || url == null) return;
+                            List<PlayVideo.Item> one = new ArrayList<>();
+                            one.add(new PlayVideo.Item(p.name + "  ·  S" + e.season + " E" + e.episode, url, "", p.name, false, new java.util.HashMap<>()));
+                            PlayVideo.startChosen(act, one, REQ_SOURCES, null);
+                        });
+                    })));
+                }
+                View first = firstFocusable(col);
+                if (first != null) first.requestFocus();
+            });
+        });
+    }
+
     private void tmdbRow(LinearLayout col, final Tmdb.List_ r, final String key) {
         final LinearLayout block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
@@ -2973,6 +3092,11 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     void details(Stremio.Preview p) {
+        if (IptvVod.is(p.id)) {
+            hidePeekCard();
+            iptvOpen(p);
+            return;
+        }
         if (p.id.startsWith("tmdb:")) {
             asImdb(p, this::details);
             return;
