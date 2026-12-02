@@ -12,6 +12,8 @@ import 'party.dart';
 import 'play_prefs.dart';
 import 'player_panels.dart';
 import 'prefs.dart';
+import 'seen.dart';
+import 'skips.dart';
 import 'store.dart';
 import 'sub_look.dart';
 import 'ui.dart';
@@ -77,6 +79,7 @@ class _PlayerPageState extends State<PlayerPage> {
     info = widget.meta;
     subs.add(player.stream.position.listen((p) {
       pos = p;
+      _checkSkip(p);
       if (mounted && shown && panel == _Panel.none) setState(() {});
       if (DateTime.now().difference(lastSave).inSeconds >= 10) _save();
       // two seconds in, once: still not in the preferred language (the file's own first one won)? set again
@@ -115,6 +118,13 @@ class _PlayerPageState extends State<PlayerPage> {
     _open(widget.startMs);
     _later();
     _extras();
+    // the intro, recap and outro, when known (Settings → Movies → Player → Skip)
+    if (!widget.live && PlayPrefs.i.skipMode != 2) {
+      Skips.of(widget.videoId).then((l) {
+        if (mounted) skips = l;
+      });
+    }
+    Seen.i.load();
     if (!widget.live) {
       final t = widget.title;
       _party = PartyLink(
@@ -218,6 +228,7 @@ class _PlayerPageState extends State<PlayerPage> {
     lastSave = DateTime.now();
     if (widget.live || dur.inMilliseconds <= 0) return;
     final t = widget.title;
+    if (t.type == 'series') Seen.i.note(widget.videoId, pos.inMilliseconds, dur.inMilliseconds);
     final done = pos.inMilliseconds > dur.inMilliseconds * 0.92;
     final n = done && t.type == 'series' ? _nextEp : null;
     // done with an episode: the next one waits in Continue watching, from its start (owner, 2026-12-01)
@@ -255,6 +266,7 @@ class _PlayerPageState extends State<PlayerPage> {
     _save();
     hide?.cancel();
     _delayHide?.cancel();
+    _nextTick?.cancel();
     if (_party != null) {
       Party.i.detach(_party!);
       Party.i.removeListener(_partyChanged);
@@ -389,7 +401,67 @@ class _PlayerPageState extends State<PlayerPage> {
     return i >= 0 && i + 1 < eps.length ? eps[i + 1] : null;
   }
 
+  Episode? get _prevEp {
+    final m = info;
+    if (m == null) return null;
+    final eps = m.episodes.where((e) => e.season > 0).toList()..sort((a, b) => a.season != b.season ? a.season - b.season : a.episode - b.episode);
+    final i = eps.indexWhere((e) => e.id == widget.videoId);
+    return i > 0 ? eps[i - 1] : null;
+  }
+
+  // ---- skip intro / recap / outro --------------------------------------------------------------
+
+  List<SkipPart> skips = const [];
+  SkipPart? skipOn;
+  final Set<String> _skipped = {};
+
+  void _checkSkip(Duration p) {
+    if (skips.isEmpty) return;
+    SkipPart? inside;
+    for (final s in skips) {
+      if (p >= s.from && p < s.to - const Duration(milliseconds: 1500)) inside = s;
+    }
+    if (inside != null && PlayPrefs.i.skipMode == 1) {
+      if (_skipped.add('${inside.kind}${inside.from.inMilliseconds}')) player.seek(inside.to);
+      return;
+    }
+    if (inside != skipOn && mounted) setState(() => skipOn = inside);
+  }
+
+  // ---- the next episode asked for: a card for 5 s, Cancel stays on this one -------------------------
+
+  Episode? asking;
+  int askLeft = 5;
+  Timer? _nextTick;
+
+  void _askNext(Episode e) {
+    _nextTick?.cancel();
+    setState(() {
+      asking = e;
+      askLeft = 5;
+      panel = _Panel.none;
+    });
+    _nextTick = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      if (askLeft <= 1) {
+        t.cancel();
+        final go = asking;
+        setState(() => asking = null);
+        if (go != null) _play(go);
+        return;
+      }
+      setState(() => askLeft--);
+    });
+  }
+
+  void _stayHere() {
+    _nextTick?.cancel();
+    setState(() => asking = null);
+  }
+
   Future<void> _play(Episode e) async {
+    _nextTick?.cancel();
+    asking = null;
     setState(() => panel = _Panel.none);
     final m = ScaffoldMessenger.of(context);
     m.showSnackBar(SnackBar(content: Text('Opening S${e.season} E${e.episode}…'), duration: const Duration(seconds: 2)));
@@ -399,9 +471,10 @@ class _PlayerPageState extends State<PlayerPage> {
       m.showSnackBar(const SnackBar(content: Text('No source plays that episode.')));
       return;
     }
-    // the same add-on first, as this one played
-    final same = widget.sources[at].addon;
-    list.sort((a, b) => (a.addon == same ? 0 : 1) - (b.addon == same ? 0 : 1));
+    // the same season pack first (no picking it again: owner, 2026-12-01), then the same add-on
+    final same = widget.sources[at].addon, pack = widget.sources[at].pack;
+    int rank(Source s) => pack.isNotEmpty && s.pack == pack ? 0 : s.addon == same ? 1 : 2;
+    list.sort((a, b) => rank(a) - rank(b));
     _save();
     Navigator.of(context).pushReplacement(MaterialPageRoute(
         builder: (_) => PlayerPage(title: widget.title, videoId: e.id, sources: list, ep: e, meta: info, what: 'S${e.season} E${e.episode}')));
@@ -496,9 +569,10 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// What's under More (…): the bar keeps play, subtitles, audio and sources, so all of it fits.
   List<(IconData, String, VoidCallback)> get _more {
-    final p = PlayPrefs.i, next = _nextEp;
+    final p = PlayPrefs.i, next = _nextEp, prev = _prevEp;
     return [
-      if (next != null) (Icons.skip_next_rounded, 'Next episode · S${next.season} E${next.episode}', () => _play(next)),
+      if (prev != null) (Icons.skip_previous_rounded, 'Previous episode · S${prev.season} E${prev.episode}', () => _play(prev)),
+      if (next != null) (Icons.skip_next_rounded, 'Next episode · S${next.season} E${next.episode}', () => _askNext(next)),
       if (info != null && info!.episodes.isNotEmpty && p.shows('episodes')) (Icons.video_library_rounded, 'Episodes', () => _show(_Panel.episodes)),
       if (p.shows('speed')) (Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),
       if (p.shows('fit')) (_fitIcon, 'Picture size', _nextFit),
@@ -699,6 +773,66 @@ class _PlayerPageState extends State<PlayerPage> {
               ),
             ),
           ],
+          // the Skip button while an intro, recap or outro plays
+          if (skipOn != null && asking == null && panel == _Panel.none)
+            Positioned(
+              right: 24,
+              bottom: shown ? 150 : 40,
+              child: SafeArea(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.95), foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
+                  onPressed: () {
+                    final s = skipOn;
+                    if (s == null) return;
+                    _seek(s.to);
+                    setState(() => skipOn = null);
+                  },
+                  icon: const Icon(Icons.skip_next_rounded, size: 20),
+                  label: Text(skipOn!.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ),
+          // Next episode pressed: its card, 5 s, Cancel stays on this one (a press by mistake)
+          if (asking != null)
+            Positioned(
+              right: 20,
+              bottom: 110,
+              child: SafeArea(
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: const Color(0xE6141820), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
+                      child: SizedBox(
+                        width: 104,
+                        height: 58,
+                        child: asking!.thumbnail.isNotEmpty
+                            ? Image.network(asking!.thumbnail, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))
+                            : Container(color: Ink2.card),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 190),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        const Text('Next episode', style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w700)),
+                        Text('S${asking!.season} E${asking!.episode}${asking!.title.isEmpty ? '' : '  •  ${asking!.title}'}',
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                        Text('Starting in ${askLeft}s', style: const TextStyle(fontSize: 11, color: Colors.white60)),
+                      ]),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), padding: const EdgeInsets.symmetric(horizontal: 12), minimumSize: const Size(0, 34)),
+                      onPressed: () => _play(asking!),
+                      child: const Text('▶ Play'),
+                    ),
+                    IconButton(tooltip: 'Stay on this one', onPressed: _stayHere, icon: const Icon(Icons.close_rounded, size: 20)),
+                  ]),
+                ),
+              ),
+            ),
           if (delaying) _delayStrip(),
           if (panel == _Panel.subs)
             SubtitlesPanel(

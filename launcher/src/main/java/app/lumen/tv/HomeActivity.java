@@ -1273,6 +1273,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         tabCog.setOnClickListener(v -> openSettings(null));
         tabCog.setOnFocusChangeListener((v, has) -> {
             tabCog.setBackground(cogBack(has ? 0xFFFFFFFF : 0x33FFFFFF));
+            if (homeTabs != null) homeTabs.hush(has);
             tabCog.setColorFilter(has ? 0xFF111111 : 0xE6FFFFFF);
         });
         tabCog.setVisibility(View.GONE);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'addons.dart';
+import 'seen.dart';
 import 'ui.dart';
 
 /// The panels over the film: Subtitles (by language, then each file, then delay and size), Audio,
@@ -400,7 +401,12 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
             for (final s in widget.meta.seasons)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(label: Text(s == 0 ? 'Specials' : 'Season $s'), selected: season == s, onSelected: (_) => setState(() => season = s)),
+                child: ChoiceChip(
+                    label: Text(s == 0 ? 'Specials' : 'Season $s'),
+                    selected: season == s,
+                    selectedColor: _blue,
+                    checkmarkColor: Colors.white,
+                    onSelected: (_) => setState(() => season = s)),
               ),
           ]),
         ),
@@ -443,6 +449,16 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                                   child: Text('S${e.season} E${e.episode}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                                 ),
                               ),
+                              // watched: ✓; begun: a blue line as far as it went (as on the TV)
+                              if (Seen.i.done(e.id))
+                                const Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: _blue, child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),
+                              if (Seen.i.of(e.id) != null)
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  child: LinearProgressIndicator(value: Seen.i.of(e.id)!.clamp(0.04, 1.0).toDouble(), minHeight: 3, color: _blue, backgroundColor: Colors.black45),
+                                ),
                             ]),
                           ),
                         ),

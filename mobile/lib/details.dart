@@ -12,11 +12,12 @@ import 'play_prefs.dart';
 import 'player.dart';
 import 'prefs.dart';
 import 'ratings.dart';
+import 'seen.dart';
 import 'store.dart';
 import 'ui.dart';
 
 /// Plays {@code videoId} of {@code title}: its sources asked, the first one opened (the rest to change to).
-Future<void> watch(BuildContext context, Preview title, String videoId, {String what = '', Episode? ep, int startMs = 0}) async {
+Future<void> watch(BuildContext context, Preview title, String videoId, {String what = '', Episode? ep, int startMs = 0, bool pick = false}) async {
   final dl = Downloads.i.of(title.id, videoId);
   if (dl != null && dl.done) {
     await Downloads.i.play(context, dl);
@@ -41,7 +42,8 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     return;
   }
   // as set in Settings → Movies → Player: the best, as last time, or the list
-  final mode = PlayPrefs.i.streamMode;
+  // [pick]: the list this once (Continue watching → Choose the source)
+  final mode = pick ? 'ask' : PlayPrefs.i.streamMode;
   if (mode == 'last' && !resumed) {
     final last = await PlayPrefs.lastAddon(title.id);
     if (last.isNotEmpty) list.sort((a, b) => (a.addon == last ? 0 : 1) - (b.addon == last ? 0 : 1));
@@ -88,6 +90,9 @@ class _DetailsPageState extends State<DetailsPage> {
   @override
   void initState() {
     super.initState();
+    Seen.i.load().then((_) {
+      if (mounted) setState(() {});
+    });
     // the film's sources asked as its page opens, so Play has them (a series: the episode it's at)
     if (widget.p.type == 'movie') {
       sources(Store.i.addons, 'movie', widget.p.id);
@@ -524,7 +529,14 @@ class _DetailsPageState extends State<DetailsPage> {
       const Text('Seasons', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       const SizedBox(height: 10),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final s in ss) ChoiceChip(label: Text(s == 0 ? 'Specials' : 'Season $s'), selected: season == s, onSelected: (_) => setState(() => season = s)),
+        // the season you're in, lit strong (owner, 2026-12-01)
+        for (final s in ss)
+          ChoiceChip(
+              label: Text(s == 0 ? 'Specials' : 'Season $s'),
+              selected: season == s,
+              selectedColor: Ink2.blue,
+              checkmarkColor: Colors.white,
+              onSelected: (_) => setState(() => season = s)),
       ]),
       const SizedBox(height: 12),
       for (final e in list)
@@ -533,7 +545,26 @@ class _DetailsPageState extends State<DetailsPage> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 7),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Pic(e.thumbnail, width: 150, height: 85),
+              // watched: ✓; begun: the line as far as it went (as on the TV)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 150,
+                  height: 85,
+                  child: Stack(fit: StackFit.expand, children: [
+                    Pic(e.thumbnail, width: 150, height: 85),
+                    if (Seen.i.done(e.id))
+                      const Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: Ink2.blue, child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),
+                    if (Seen.i.of(e.id) != null)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: LinearProgressIndicator(value: Seen.i.of(e.id)!.clamp(0.04, 1.0).toDouble(), minHeight: 3, color: Ink2.blue, backgroundColor: Colors.black45),
+                      ),
+                  ]),
+                ),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

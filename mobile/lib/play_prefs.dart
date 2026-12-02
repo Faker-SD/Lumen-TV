@@ -29,6 +29,8 @@ class PlayPrefs extends ChangeNotifier {
   int perRes = 0;
   /// Of the best resolution, the smallest file first: it starts sooner (owner, 2026-11-30).
   bool smallFirst = true;
+  /// An episode's intro, recap and outro (IntroDB, as on the TV): 0 a Skip button, 1 skipped by itself, 2 nothing.
+  int skipMode = 0;
 
   static const buttons = {
     'speed': 'Speed',
@@ -55,6 +57,7 @@ class PlayPrefs extends ChangeNotifier {
     firstRes = p.getString('pp_first') ?? 'best';
     perRes = p.getInt('pp_per_res') ?? 0;
     smallFirst = p.getBool('pp_small_first') ?? true;
+    skipMode = p.getInt('pp_skip') ?? 0;
     notifyListeners();
   }
 
@@ -69,7 +72,7 @@ class PlayPrefs extends ChangeNotifier {
 
   bool shows(String b) => !hidden.contains(b);
 
-  static String resOf(Source s) => switch (s.quality) { 2160 => '4k', 1080 => '1080p', 720 => '720p', 0 => '', _ => 'sd' };
+  static String resOf(Source s) => switch (s.quality) { 2160 => '4k', 1440 || 1080 => '1080p', 720 => '720p', 0 => '', _ => 'sd' };
 
   /// The sources as set in Settings → Movies → Player → Sources: too big and other resolutions left out
   /// (one that doesn't say its size or resolution stays), the resolution wanted first, then the best.
@@ -222,6 +225,8 @@ class PlayerSettingsPage extends StatelessWidget {
               ]),
               _head('Skip'),
               _card([
+                _chips<int>('Intro and outro', 'When an episode\'s song, recap or credits are known (IntroDB): a button to skip them, skipped by itself, or nothing',
+                    const [0, 1, 2], s.skipMode, (v) => const ['Skip button', 'Skip by itself', 'Off'][v], (v) => s.put('pp_skip', v)),
                 _chips<int>('Double tap', 'A double tap on the left goes back this far, on the right this far on', const [5, 10, 15, 30], s.seekStep, (v) => '${v}s', (v) => s.put('pp_seek', v)),
               ]),
               _head('Player interface'),

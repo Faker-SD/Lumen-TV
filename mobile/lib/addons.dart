@@ -138,8 +138,11 @@ class Source {
   final Map<String, String> headers;
   /// The file's own size as the add-on gives it (a season pack's episode, not the pack), 0 when not said.
   final int bytes;
+  /// The add-on's group for one release across episodes (a season pack), '' when not said.
+  final String binge;
   Source(this.addon, Map<String, dynamic> o)
       : name = '${o['name'] ?? ''}',
+        binge = '${(o['behaviorHints'] ?? const {})['bingeGroup'] ?? ''}',
         bytes = (((o['behaviorHints'] ?? const {})['videoSize']) is num) ? (((o['behaviorHints'] as Map)['videoSize']) as num).toInt() : 0,
         title = '${o['title'] ?? o['description'] ?? ''}',
         url = '${o['url'] ?? ''}',
@@ -158,6 +161,7 @@ class Source {
   int get quality {
     final t = text.toLowerCase();
     if (RegExp(r'2160|\b4k\b|uhd').hasMatch(t)) return 2160;
+    if (RegExp(r'1440|\b2k\b|qhd').hasMatch(t)) return 1440;
     if (t.contains('1080')) return 1080;
     if (t.contains('720')) return 720;
     if (t.contains('480')) return 480;
@@ -186,7 +190,17 @@ class Source {
     return true;
   }
 
-  String get qualityLabel => quality == 2160 ? '4K' : quality == 0 ? '' : '${quality}p';
+  String get qualityLabel => quality == 2160 ? '4K' : quality == 1440 ? '2K' : quality == 0 ? '' : '${quality}p';
+
+  /// The release this source belongs to, the same for every episode of a season pack: the add-on's binge
+  /// group, else the torrent's name (its first line), when that line isn't one episode's own.
+  String get pack {
+    if (binge.isNotEmpty) return '$addon|b:$binge';
+    final first = title.split('\n').first.trim();
+    if (first.isEmpty || filename.isEmpty || first == filename) return '';
+    if (RegExp(r'\bS\d{1,2}E\d{1,3}\b', caseSensitive: false).hasMatch(first)) return '';
+    return '$addon|t:$first';
+  }
 
   /// Its size in GB when the add-on says it, else 0.
   /// The smallest size named: "183 MB / 29 GB" is the episode, then its whole season's pack (owner, 2026-12-01).

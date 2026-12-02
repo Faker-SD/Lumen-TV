@@ -227,6 +227,16 @@ final class TabStrip extends LinearLayout {
         if (k >= 0) listener.pick(k);
     }
 
+    /** Settings' cog beside the tabs in focus: no tab shown as chosen, only the cog lit (owner, 2026-12-01). */
+    private boolean hushed;
+
+    void hush(boolean on) {
+        if (hushed == on) return;
+        hushed = on;
+        paintColors();
+        invalidate();
+    }
+
     /** Off as its screen goes away (no picks, no hold, tabs snap back to size); on again as it comes. */
     void live(boolean on) {
         live = on;
@@ -263,7 +273,7 @@ final class TabStrip extends LinearLayout {
         int chosenColor = Ui.mix(0xFFFFFFFF, 0xFF1C1C1E, litFrac);
         for (int i = 0; i < tabs.size(); i++) {
             TextView t = tabs.get(i);
-            boolean chosen = onTabs ? t.isFocused() : i == current;
+            boolean chosen = onTabs ? t.isFocused() : i == current && !hushed;
             t.setTextColor(chosen ? chosenColor : 0xA6FFFFFF);
         }
     }
@@ -338,7 +348,7 @@ final class TabStrip extends LinearLayout {
     @Override
     protected void onDraw(Canvas c) {
         float l = left.value(), rt = right.value();
-        if (rt <= l) return;
+        if (rt <= l || hushed) return;
         r.set(l, top, rt, bottom);
         // grown with its tab, about the tab's own centre
         float s = on != null ? on.getScaleX() : 1f;

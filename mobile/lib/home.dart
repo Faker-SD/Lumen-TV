@@ -10,6 +10,7 @@ import 'details.dart';
 import 'iptv_vod.dart';
 import 'looks.dart';
 import 'prefs.dart';
+import 'seen.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -368,19 +369,66 @@ class _CatalogRowForState extends State<CatalogRowFor> {
   }
 }
 
-/// Held in Continue watching: take it off.
+/// Held in Continue watching: what to do with it, as Nuvio and the TV offer (owner, 2026-12-01): its page, a
+/// source picked by hand, from the start, watched, or off the row.
 Future<void> forgetTitle(BuildContext context, Progress p) async {
-  final yes = await showModalBottomSheet<bool>(
+  final iptv = IptvVod.isIptv(p.metaId);
+  Widget row(BuildContext c, String label, IconData icon, String value) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: Colors.white.withValues(alpha: 0.07),
+          borderRadius: BorderRadius.circular(24),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () => Navigator.pop(c, value),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              child: Row(children: [
+                Icon(icon, size: 20, color: Colors.white70),
+                const SizedBox(width: 14),
+                Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ),
+        ),
+      );
+  final what = p.what.split(' ·').first.trim();
+  final choice = await showModalBottomSheet<String>(
     context: context,
-    backgroundColor: const Color(0xFF16181F),
+    backgroundColor: const Color(0xF21A1F27),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
     builder: (c) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800))),
-        ListTile(leading: const Icon(Icons.remove_circle_outline_rounded), title: const Text('Remove from Continue watching'), onTap: () => Navigator.pop(c, true)),
-      ]),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(what.isEmpty ? p.name : '${p.name}  ·  $what', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          const Text('Choose what to do with it.', style: TextStyle(color: Ink2.soft, fontSize: 13)),
+          const SizedBox(height: 16),
+          if (!iptv) row(c, 'Go to details', Icons.info_outline_rounded, 'details'),
+          if (!iptv) row(c, 'Choose the source', Icons.cloud_queue_rounded, 'pick'),
+          if (!iptv) row(c, 'Start from the beginning', Icons.replay_rounded, 'start'),
+          row(c, 'Mark as watched', Icons.check_circle_outline_rounded, 'watched'),
+          row(c, 'Remove from Continue watching', Icons.remove_circle_outline_rounded, 'remove'),
+        ]),
+      ),
     ),
   );
-  if (yes == true) await Store.i.forget(p.metaId);
+  if (choice == null || !context.mounted) return;
+  final t = Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster});
+  switch (choice) {
+    case 'details':
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
+    case 'pick':
+      await watch(context, t, p.videoId, what: p.what, startMs: p.posMs, pick: true);
+    case 'start':
+      await watch(context, t, p.videoId, what: p.what);
+    case 'watched':
+      await Seen.i.mark(p.videoId, true);
+      await Store.i.forget(p.metaId);
+    case 'remove':
+      await Store.i.forget(p.metaId);
+  }
 }
 
 /// Continue watching: its page first, then it plays, so Back lands on the page (as on the TV).
