@@ -465,6 +465,18 @@ final class PlayerPanels {
             sv.setText(st.size + "sp");
             changed();
         }), gap(fill(), 0, 10));
+        // Height on the screen: lower or higher than where they sit by default (owner, 2026-12-01)
+        s.addView(label(R.string.ps_sub_height), gap(fill(), 0, 12));
+        final TextView hv = value(heightName(st.pos));
+        s.addView(stepper(hv, () -> {
+            st.pos = Math.max(PlayerSubs.POS_MIN, st.pos - 1);
+            hv.setText(heightName(st.pos));
+            changed();
+        }, () -> {
+            st.pos = Math.min(PlayerSubs.POS_MAX, st.pos + 1);
+            hv.setText(heightName(st.pos));
+            changed();
+        }), gap(fill(), 0, 10));
         // Bold
         s.addView(label(R.string.ps_bold), gap(fill(), 0, 14));
         final TextView[] bold = new TextView[1];
@@ -562,6 +574,11 @@ final class PlayerPanels {
             b.setTextColor(has ? 0xFF111111 : 0xFFFFFFFF);
         });
         return b;
+    }
+
+    /** The subtitles' height as shown: where they sit by default, or so many steps lower or higher. */
+    private String heightName(int pos) {
+        return pos == 0 ? pv.getString(R.string.ps_sub_height_default) : (pos > 0 ? "▲ " + pos : "▼ " + (-pos));
     }
 
     private LinearLayout stepper(TextView value, Runnable minus, Runnable plus) {

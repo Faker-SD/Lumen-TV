@@ -924,6 +924,11 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             return;
         }
         if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            // Movies, Sports or Live TV put away: they go now, not in some minutes
+            if (panel != null && !panelShown()) {
+                handler.removeCallbacks(dropPanel);
+                dropPanel.run();
+            }
             trimWatch();
             Previews.trim();
             Tiles.trim();
@@ -3652,7 +3657,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         positionHomeTabs(scrollY + giveY);
         // what it held (posters, lists) goes a moment later, unless a content tab comes straight back
         handler.removeCallbacks(dropPanel);
-        handler.postDelayed(dropPanel, Perf.light(this) ? 2_000 : 30_000);
+        // kept a good while (owner, 2026-12-01: back on Movies after All apps, it was built again, names
+        // without posters for a moment); Android short of memory drops it sooner (below)
+        handler.postDelayed(dropPanel, Perf.light(this) ? 120_000 : 15 * 60_000);
     }
 
     /** Movies or Sports on show, over the whole screen. */

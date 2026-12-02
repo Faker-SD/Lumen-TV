@@ -2109,4 +2109,11 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_mark_watched">Marcar como visto</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_delay_keys">◀ ▶ mueve los subtítulos   ·   ▼ vuelve a 0   ·   OK listo</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_sub_height">Altura en la pantalla</string>
+    <string name="ps_sub_height_default">Normal</string>
 </resources>

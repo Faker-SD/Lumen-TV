@@ -167,6 +167,9 @@ final class PlayerSubs {
     static final int[] FONT_NAMES = {R.string.ps_font_default, R.string.ps_font_medium, R.string.ps_font_serif, R.string.ps_font_mono, R.string.ps_font_condensed};
     static final int SIZE_MIN = 14, SIZE_MAX = 56, SIZE_DEFAULT = 26;
 
+    /** How far the subtitles go down (below where they sit by default) and up, in steps of 1% of the screen. */
+    static final int POS_MIN = -5, POS_MAX = 30;
+
     static final class Style {
         int delay, font, size = SIZE_DEFAULT, color, alpha = 100, bg = 9, bgAlpha, outlineColor = 9;
         boolean bold, outline = true;

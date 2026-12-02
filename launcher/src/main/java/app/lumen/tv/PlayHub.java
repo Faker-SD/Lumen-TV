@@ -617,6 +617,15 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Gone for good: its threads end and its pictures go. */
     void release() {
+        // the film moment's players too: left playing, each kept a video decoder the TV has few of
+        try {
+            androidx.media3.exoplayer.ExoPlayer pp = peekPlayer;
+            hidePeekCard();
+            dropPre();
+            // at once: the delayed let-go is cancelled with everything else below
+            if (pp != null) pp.release();
+        } catch (RuntimeException ignored) {
+        }
         closed = true;
         stopPhone();
         net.shutdownNow();
@@ -1327,6 +1336,12 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Nothing previewing out of sight (All apps, another app): its connection let go. */
     void quiet() {
+        // put away: the film moment playing over a card, and the one being readied, stop
+        try {
+            hidePeekCard();
+            dropPre();
+        } catch (RuntimeException ignored) {
+        }
         if (livePage != null) livePage.quiet();
     }
 
