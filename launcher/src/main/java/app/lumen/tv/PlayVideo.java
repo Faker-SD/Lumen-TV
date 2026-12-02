@@ -1521,8 +1521,24 @@ public class PlayVideo extends Activity {
             useExt(x);
             return true;
         }
-        for (String[] x : extSubs) if (PlayerSubs.key(x[1]).equals(PlayerSubs.key(lang)) && !lang.isEmpty()) {
-            useExt(x);
+        // the same file isn't there (a new link each time): the same one of its language, else its first
+        int nth = 0;
+        try {
+            nth = p.length > 3 ? Integer.parseInt(p[3]) : 0;
+        } catch (NumberFormatException ignored) {
+        }
+        String[] first = null;
+        int seen = 0;
+        for (String[] x : extSubs) {
+            if (lang.isEmpty() || !PlayerSubs.key(x[1]).equals(PlayerSubs.key(lang))) continue;
+            if (first == null) first = x;
+            if (seen++ == nth) {
+                useExt(x);
+                return true;
+            }
+        }
+        if (first != null) {
+            useExt(first);
             return true;
         }
         return false;
@@ -1556,7 +1572,14 @@ public class PlayVideo extends Activity {
 
     /** An add-on's subtitle: read here (SRT, VTT) and drawn by the clock; any other kind, given to the player. */
     void useExt(final String[] x) {
-        saveSub("ext\t" + x[0] + "\t" + (x.length > 1 && x[1] != null ? x[1] : ""));
+        // which of its language it was (the 2nd Spanish, say): an episode's or a new link's are found by it
+        int nth = 0;
+        String lk = PlayerSubs.key(x.length > 1 ? x[1] : "");
+        if (extSubs != null) for (String[] y : extSubs) {
+            if (y[0].equals(x[0])) break;
+            if (PlayerSubs.key(y[1]).equals(lk)) nth++;
+        }
+        saveSub("ext\t" + x[0] + "\t" + (x.length > 1 && x[1] != null ? x[1] : "") + "\t" + nth);
         subsOff = false;
         extChosen = x[0];
         extLines = null;
@@ -1677,6 +1700,8 @@ public class PlayVideo extends Activity {
     /** Subtitles on by themselves (Settings → Player): the stream has none in the language, an add-on's is taken. */
     private void autoSub() {
         if (!Prefs.of(this).getBoolean(SUB_AUTO, false) || subsOff || extChosen != null || extSubs == null || player == null) return;
+        // this title has its own choice (the 2nd Spanish, say): that one, not the language's first
+        if (savedSub() != null) return;
         String want = PlayerSubs.key(Prefs.of(this).getString(SUB_LANG, ""));
         if (want.isEmpty()) want = PlayerSubs.key(Locale.getDefault().getLanguage());
         for (androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
