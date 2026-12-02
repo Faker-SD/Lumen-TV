@@ -1018,6 +1018,8 @@ final class PlayHub extends android.content.ContextWrapper {
                     it.addon = x.addon;
                     it.name = x.name;
                     it.desc = x.title;
+                    it.bytes = x.videoSize;
+                    it.pack = packOf(x);
                     links.add(it);
                 }
             }
@@ -1038,6 +1040,17 @@ final class PlayHub extends android.content.ContextWrapper {
                         toast(getString(R.string.dl_refused));
                     }
                     return;
+                }
+                // an episode: the same release (season pack) the last one played from, first (owner, 2026-12-01)
+                String pk = type.equals("series") ? Prefs.of(app).getString("pack:" + w.metaId, null) : null;
+                if (pk != null) {
+                    for (int i = 0; i < links.size(); i++) {
+                        PlayVideo.Item it = links.get(i);
+                        if (!it.pack.isEmpty() && (it.addon + "\n" + it.pack).equals(pk)) {
+                            if (i > 0) links.add(0, links.remove(i));
+                            break;
+                        }
+                    }
                 }
                 // Resume: the source it played from last, first, when it's still there
                 String was = Prefs.of(app).getString("last_file:" + id, null);
@@ -1063,6 +1076,19 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
             });
         });
+    }
+
+    /**
+     * The release a source belongs to, the same for every episode of a season pack: the add-on's binge group, else
+     * the torrent's name (the description's first line, the episode's own file name left out).
+     */
+    static String packOf(Stremio.Stream x) {
+        if (!x.bingeGroup.isEmpty()) return "b:" + x.bingeGroup;
+        String first = x.title.split("\n")[0].trim();
+        if (first.isEmpty() || x.filename.isEmpty() || first.equals(x.filename)) return "";
+        // a line naming one episode (S05E10) isn't a pack's
+        if (first.matches("(?i).*\\bS\\d{1,2}E\\d{1,3}\\b.*")) return "";
+        return "t:" + first;
     }
 
     /** The player's answer, passed on by the activity it came back to. */
@@ -3111,6 +3137,8 @@ final class PlayHub extends android.content.ContextWrapper {
             it.addon = s.addon;
             it.name = s.name;
             it.desc = s.title;
+            it.bytes = s.videoSize;
+            it.pack = packOf(s);
             one.add(it);
             // in Lumen's player: remembered as the title it is, so subtitles and episodes are found for it
             Progress.Entry e = pendingEntry != null && id.equals(pendingEntry.videoId) ? pendingEntry : null;

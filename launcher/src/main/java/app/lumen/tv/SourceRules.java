@@ -56,6 +56,15 @@ final class SourceRules {
         return gb;
     }
 
+    /**
+     * The file's size in GB: the add-on's own number for the file when it gives one (a season pack says
+     * "84 GB" for the whole pack, its episode 3.47 GB: owner, 2026-12-01), else the smallest size named.
+     */
+    static double size(Stremio.Stream x) {
+        if (x.videoSize > 0) return x.videoSize / 1073741824.0;
+        return gb(text(x));
+    }
+
     private static String text(Stremio.Stream x) {
         return x.name + " " + x.title + " " + (x.filename == null ? "" : x.filename);
     }
@@ -87,7 +96,7 @@ final class SourceRules {
             for (Stremio.Stream x : l) {
                 String t = text(x);
                 int q = quality(t);
-                double g = gb(t);
+                double g = size(x);
                 if (q > maxQ) continue;
                 if (!ok.isEmpty() && q > 0 && !ok.contains(q >= 2160 ? 2160 : q >= 1080 ? 1080 : q >= 720 ? 720 : 480)) continue;
                 if (noCam && CAM.matcher(t).find()) continue;
@@ -127,7 +136,7 @@ final class SourceRules {
             }
             if (smaller) {
                 int qa = quality(text(a)), qb = quality(text(b));
-                double ga = gb(text(a)), gb2 = gb(text(b));
+                double ga = size(a), gb2 = size(b);
                 if (qa == qb && ga >= 0 && gb2 >= 0 && ga != gb2) return Double.compare(ga, gb2);
             }
             return order.indexOf(a) - order.indexOf(b);

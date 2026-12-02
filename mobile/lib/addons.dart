@@ -136,8 +136,11 @@ class Meta extends Preview {
 class Source {
   final String addon, name, title, url, filename;
   final Map<String, String> headers;
+  /// The file's own size as the add-on gives it (a season pack's episode, not the pack), 0 when not said.
+  final int bytes;
   Source(this.addon, Map<String, dynamic> o)
       : name = '${o['name'] ?? ''}',
+        bytes = (((o['behaviorHints'] ?? const {})['videoSize']) is num) ? (((o['behaviorHints'] as Map)['videoSize']) as num).toInt() : 0,
         title = '${o['title'] ?? o['description'] ?? ''}',
         url = '${o['url'] ?? ''}',
         filename = '${(o['behaviorHints'] ?? const {})['filename'] ?? ''}',
@@ -203,6 +206,7 @@ class Source {
   }
 
   double get gb {
+    if (bytes > 0) return bytes / 1073741824;
     final m = _least;
     if (m == null) return 0;
     final v = double.tryParse(m.group(1)!.replaceAll(',', '.')) ?? 0;
@@ -212,6 +216,7 @@ class Source {
 
   /// "18.2 GB" when the add-on says it.
   String get size {
+    if (bytes > 0) return bytes >= 1073741824 ? '${(bytes / 1073741824).toStringAsFixed(2)} GB' : '${(bytes / 1048576).round()} MB';
     final m = _least;
     return m == null ? '' : '${m.group(1)} ${m.group(2)!.toUpperCase()}';
   }

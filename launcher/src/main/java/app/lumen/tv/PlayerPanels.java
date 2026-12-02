@@ -832,7 +832,7 @@ final class PlayerPanels {
                 d.setLineSpacing(Ui.dpf(2), 1f);
                 card.addView(d, gap(fill(), 0, 6));
             }
-            List<String> tags = badges(nm + " " + it.desc);
+            List<String> tags = badges(nm + " " + it.desc, it.bytes);
             if (!tags.isEmpty()) {
                 FlowRow row = new FlowRow(pv);
                 for (String tg : tags) row.addView(badge(tg));
@@ -874,6 +874,16 @@ final class PlayerPanels {
     private static final Pattern SIZE = Pattern.compile("(?i)(\\d+(?:[.,]\\d+)?)\\s*(GB|MB)\\b");
 
     /** What the source's name and description say about it, as Nuvio's little tags: 1080p, Remux, HEVC, 5.1, size. */
+    /** As below, the size the add-on gives for the file itself when it gives one (a pack's episode, not the pack). */
+    static List<String> badges(String text, long bytes) {
+        List<String> out = badges(text);
+        if (bytes <= 0) return out;
+        for (int i = out.size() - 1; i >= 0; i--) if (out.get(i).endsWith(" GB") || out.get(i).endsWith(" MB")) out.remove(i);
+        double g = bytes / 1073741824.0;
+        out.add(g >= 1 ? String.format(Locale.ROOT, "%.2f GB", g) : String.format(Locale.ROOT, "%d MB", Math.round(bytes / 1048576.0)));
+        return out;
+    }
+
     static List<String> badges(String text) {
         List<String> out = new ArrayList<>();
         for (String[] t : TAGS) {
@@ -1090,7 +1100,7 @@ final class PlayerPanels {
             String lang = PlayerSubs.key(sound.language);
             infoRow(rows, R.string.pc_audio, audioName(sound) + (lang.isEmpty() ? "" : "  ·  " + PlayerSubs.name(pv, lang)));
         }
-        List<String> tags = badges(it.name + " " + it.desc);
+        List<String> tags = badges(it.name + " " + it.desc, it.bytes);
         for (String tg : tags) if (tg.endsWith("GB") || tg.endsWith("MB")) infoRow(rows, R.string.ps_size, tg);
         View first = rows.getChildCount() > 0 ? rows.getChildAt(0) : null;
         s.addView(scroll(rows), gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f), 0, 16));

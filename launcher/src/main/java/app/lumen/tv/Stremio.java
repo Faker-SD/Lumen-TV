@@ -243,6 +243,9 @@ final class Stremio {
     static final class Stream {
         final String addon, name, title, url, ytId, infoHash, externalUrl, filename;
         final int fileIdx;
+        /** The file's own size (bytes, 0 not said) and the add-on's group for the same release across episodes. */
+        final long videoSize;
+        final String bingeGroup;
         final List<String> trackers = new ArrayList<>();
         final java.util.Map<String, String> headers = new java.util.LinkedHashMap<>();
 
@@ -262,6 +265,8 @@ final class Stremio {
             }
             JSONObject hints = o.optJSONObject("behaviorHints");
             filename = hints != null ? hints.optString("filename", "") : "";
+            videoSize = hints != null ? hints.optLong("videoSize", 0) : 0;
+            bingeGroup = hints != null ? hints.optString("bingeGroup", "") : "";
             JSONObject proxy = hints != null ? hints.optJSONObject("proxyHeaders") : null;
             JSONObject req = proxy != null ? proxy.optJSONObject("request") : null;
             if (req != null) {

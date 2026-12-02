@@ -74,6 +74,9 @@ public class PlayVideo extends Activity {
         final boolean live;
         /** A film's source as its add-on gave it: the add-on, its name ("1080P ⚡ Remux"), its description. */
         String addon = "", name = "", desc = "";
+        /** The file's own size in bytes (0: not said) and the release it belongs to (a season pack), for the next episode. */
+        long bytes;
+        String pack = "";
         /** A live channel's language ("en", "es"…; "" not known), for the player's Language button. */
         String lang = "";
 
@@ -752,7 +755,12 @@ public class PlayVideo extends Activity {
                 try {
                     Item it = item();
                     if (watching != null && it != null && !it.live && watching.videoId != null && !watching.videoId.isEmpty())
+                    {
                         Prefs.of(PlayVideo.this).edit().putString("last_file:" + watching.videoId, it.addon + "\n" + it.desc).apply();
+                        // an episode: its release kept for the series, so the next episode plays from the same pack
+                        if (watching.type.equals("series") && !it.pack.isEmpty())
+                            Prefs.of(PlayVideo.this).edit().putString("pack:" + watching.metaId, it.addon + "\n" + it.pack).apply();
+                    }
                 } catch (RuntimeException ignored) {
                 }
             }
