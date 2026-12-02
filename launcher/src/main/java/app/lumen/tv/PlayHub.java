@@ -500,6 +500,8 @@ final class PlayHub extends android.content.ContextWrapper {
 
     final Handler main = new Handler(Looper.getMainLooper());
     final ExecutorService net = Compat.pool("play-net", 4);
+    /** The IPTV list's movies and series, apart from [net], so a slow catalog never holds up Sports (owner, 2026-12-02). */
+    final ExecutorService vod = Compat.pool("play-vod", 1);
     Posters art;
     private FrameLayout content;
     private int section = -1;
@@ -629,6 +631,7 @@ final class PlayHub extends android.content.ContextWrapper {
         closed = true;
         stopPhone();
         net.shutdownNow();
+        vod.shutdownNow();
         art.release();
         main.removeCallbacksAndMessages(null);
     }
@@ -1744,7 +1747,8 @@ final class PlayHub extends android.content.ContextWrapper {
         block.addView(hs);
         col.addView(block, lp(-1, -2, 0, 0, 0, 22));
         final Context app = getApplicationContext();
-        net.execute(() -> {
+        // its own worker: reading a big catalog can take a while, and Sports' games and the rest share net
+        vod.execute(() -> {
             final List<Stremio.Preview> got = IptvVod.titles(app, series);
             main.post(() -> {
                 if (isDestroyed()) return;
