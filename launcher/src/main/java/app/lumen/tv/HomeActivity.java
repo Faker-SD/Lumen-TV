@@ -308,6 +308,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         Safety.tidy(this);
         final String safe = Safety.check(this);
         Ui.init(this);
+        // a film opening: home's photos and ready cards let go, as when Android is short (Mem)
+        Mem.add(this, () -> {
+            if (backdrop != null) backdrop.trim(TRIM_MEMORY_MODERATE);
+            Previews.dropFresh();
+            Continue.trim();
+        });
         prefs = Prefs.of(this);
         applyLight();
         // the TV's own city, if known, before anything asks the sun where it is

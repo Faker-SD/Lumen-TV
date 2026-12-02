@@ -201,6 +201,11 @@ final class Posters {
         }
     }
 
+    /** The pictures held in memory, let go (a film opens); they load again from disk as they're shown. */
+    void evict() {
+        cache.evictAll();
+    }
+
     void release() {
         pool.shutdownNow();
         cache.evictAll();

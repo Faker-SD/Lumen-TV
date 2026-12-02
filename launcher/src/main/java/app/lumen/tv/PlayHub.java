@@ -526,6 +526,11 @@ final class PlayHub extends android.content.ContextWrapper {
         Ui.init(a);
         if (Posters.dir == null) Posters.dir = new java.io.File(a.getCacheDir(), "posters");
         art = new Posters();
+        // a film opening: the card previews stop and the posters held go (Mem)
+        Mem.add(this, () -> {
+            quiet();
+            art.evict();
+        });
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(overPhoto

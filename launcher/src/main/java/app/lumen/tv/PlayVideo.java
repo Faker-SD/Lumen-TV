@@ -338,6 +338,8 @@ public class PlayVideo extends Activity {
         }
         art = new Posters();
         at = startAt;
+        // a film needs the memory the screens behind hold: they let it go now, and load it again later
+        if (!item().live) Mem.free();
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
         surface = new SurfaceView(this);

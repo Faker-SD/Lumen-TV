@@ -21,6 +21,11 @@ final class FocusGif {
     private FocusGif() { }
 
     /** The last few, kept (a few MB each). */
+    /** The kept animations, let go (a film opens). */
+    static void drop() {
+        BYTES.evictAll();
+    }
+
     private static final android.util.LruCache<String, byte[]> BYTES = new android.util.LruCache<String, byte[]>(24 << 20) {
         @Override
         protected int sizeOf(String k, byte[] v) {
