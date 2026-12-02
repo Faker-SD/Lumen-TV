@@ -2084,4 +2084,10 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="col_purple">Roxo</string>
     <string name="ep_mark_watched">Marcado como assistido</string>
     <string name="ep_mark_unwatched">Marcado como não assistido</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_cw_size">Tamanho de Continuar assistindo</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="menu_discover">Descobrir</string>
 </resources>

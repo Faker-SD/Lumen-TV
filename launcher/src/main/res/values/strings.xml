@@ -2084,4 +2084,10 @@ This stays open while this page is up.</string>
     <string name="col_purple">Purple</string>
     <string name="ep_mark_watched">Marked as watched</string>
     <string name="ep_mark_unwatched">Marked as not watched</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_cw_size">Continue watching size</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="menu_discover">Discover</string>
 </resources>

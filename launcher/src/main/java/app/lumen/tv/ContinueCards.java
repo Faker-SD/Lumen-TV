@@ -22,9 +22,9 @@ final class ContinueCards {
     /** Each title's details once a session: its episodes' pictures and names. */
     private static final Map<String, Stremio.Meta> METAS = new ConcurrentHashMap<>();
 
-    static final int W = 300, H = 169;
-
     static View card(final PlayHub hub, final Progress.Entry e, Runnable click) {
+        // as big as Continue watching's size in Settings → Movies (small 240, medium 300, large 350 wide)
+        final int W = Math.round(PlayHub.cwPosterW(hub) * 300f / 112f), H = W * 9 / 16;
         final FrameLayout card = new FrameLayout(hub);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(0xFF1C1F26);

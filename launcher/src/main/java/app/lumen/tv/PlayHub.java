@@ -75,30 +75,53 @@ final class PlayHub extends android.content.ContextWrapper {
     private LinearLayout menu;
     private final List<View> menuRows = new ArrayList<>();
 
-    /** The menu, made once; home places it over the left of the screen. */
+    /**
+     * The menu, made once; home places it over the left of the screen. As Nuvio's (owner, 2026-12-01): a glass
+     * panel, the profile up top, then Home, Discover, Search, Library and Settings with their names, the one in
+     * focus on a blue pill.
+     */
     View menuView() {
         if (menu != null) return menu;
-        // icons only, in a pill down the middle of the left edge, as home's own side menu
         menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setGravity(Gravity.CENTER);
+        menu.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout pillBox = new LinearLayout(this);
         pillBox.setOrientation(LinearLayout.VERTICAL);
-        pillBox.setGravity(Gravity.CENTER_HORIZONTAL);
-        pillBox.setPadding(Ui.dp(8), Ui.dp(12), Ui.dp(8), Ui.dp(12));
-        pillBox.setBackground(pill(0xE61C1E24, 30));
-        menu.addView(pillBox, lp(-2, -2, 18, 0, 0, 0));
+        pillBox.setPadding(Ui.dp(14), Ui.dp(22), Ui.dp(14), Ui.dp(22));
+        GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE62A3B6E, 0xE61C2848});
+        glass.setCornerRadius(Ui.dpf(28));
+        glass.setStroke(Ui.dp(1), 0x26FFFFFF);
+        pillBox.setBackground(glass);
+        menu.addView(pillBox, lp(Ui.dp(250), -1, 22, 28, 0, 28));
+        // the profile: its colour and first letter, its name
+        LinearLayout who = new LinearLayout(this);
+        who.setGravity(Gravity.CENTER_VERTICAL);
+        Profiles.Profile pr = Profiles.active(this);
+        TextView dot = Ui.text(this, 15, Ui.heavy, 0xFFFFFFFF);
+        dot.setGravity(Gravity.CENTER);
+        dot.setText(pr.name.isEmpty() ? "L" : pr.name.substring(0, 1).toUpperCase(java.util.Locale.getDefault()));
+        dot.setBackground(pill(pr.color, 18));
+        who.addView(dot, new LinearLayout.LayoutParams(Ui.dp(36), Ui.dp(36)));
+        TextView wn = Ui.text(this, 17, Ui.heavy, INK);
+        wn.setText(pr.name);
+        wn.setSingleLine(true);
+        who.addView(wn, lp(-2, -2, 12, 0, 0, 0));
+        pillBox.addView(who, lp(-1, -2, 8, 0, 0, 26));
         final LinearLayout menuInner = pillBox;
         menuInner.addView(menuRow(R.drawable.ic_home, R.string.menu_home, () -> {
             closeMenu();
             show(DISCOVER);
             content.post(this::focusContent);
         }));
+        menuInner.addView(menuRow(R.drawable.ic_compass, R.string.menu_discover, () -> {
+            closeMenu();
+            push(browse());
+        }));
         menuInner.addView(menuRow(R.drawable.ic_search, R.string.menu_search, () -> {
             closeMenu();
             push(search());
         }));
-        menuInner.addView(menuRow(R.drawable.ic_star, R.string.menu_library, () -> {
+        menuInner.addView(menuRow(R.drawable.ic_library, R.string.menu_library, () -> {
             closeMenu();
             push(library());
         }));
@@ -111,22 +134,90 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private View menuRow(int icon, int label, Runnable click) {
-        final FrameLayout r = new FrameLayout(this);
+        final LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(18), 0, Ui.dp(18), 0);
         final ImageView ic = new ImageView(this);
         ic.setImageResource(icon);
         ic.setColorFilter(INK);
-        r.addView(ic, new FrameLayout.LayoutParams(Ui.dp(20), Ui.dp(20), Gravity.CENTER));
+        r.addView(ic, new LinearLayout.LayoutParams(Ui.dp(22), Ui.dp(22)));
+        final TextView t = Ui.text(this, 15, Ui.semibold, INK);
+        t.setText(label);
+        r.addView(t, lp(-2, -2, 16, 0, 0, 0));
         r.setContentDescription(getString(label));
         r.setFocusable(true);
         r.setClickable(true);
         r.setOnClickListener(v -> click.run());
-        r.setOnFocusChangeListener((v, has) -> {
-            r.setBackground(has ? pill(Ui.RING_TOP, 22) : null);
-            ic.setColorFilter(has ? 0xFF111111 : INK);
-        });
-        r.setLayoutParams(lp(Ui.dp(44), Ui.dp(44), 0, 3, 0, 3));
+        r.setOnFocusChangeListener((v, has) -> r.setBackground(has ? pill(ringColor(this), 26) : null));
+        r.setLayoutParams(lp(-1, Ui.dp(52), 0, 4, 0, 4));
         menuRows.add(r);
         return r;
+    }
+
+    /**
+     * Discover, as Nuvio's: a kind (Movies, Series) and one of the add-ons' catalogs to choose, its titles in
+     * rows of posters below.
+     */
+    private View browse() {
+        final ScrollView sv = scroller();
+        final LinearLayout col = column(sv);
+        heading(col, getString(R.string.menu_discover), null);
+        final LinearLayout kinds = new LinearLayout(this), cats = new LinearLayout(this);
+        final LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        HorizontalScrollView ch = new HorizontalScrollView(this);
+        ch.setHorizontalScrollBarEnabled(false);
+        ch.addView(cats);
+        col.addView(kinds, lp(-1, -2, 0, 0, 0, 10));
+        col.addView(ch, lp(-1, -2, 0, 0, 0, 16));
+        col.addView(grid);
+        final Context app = getApplicationContext();
+        final String[] kind = {"movie"};
+        final Runnable[] fillCats = new Runnable[1];
+        fillCats[0] = () -> {
+            cats.removeAllViews();
+            boolean first = true;
+            for (final Stremio.Addon a : Stremio.installed(app)) {
+                for (final Stremio.Catalog k : a.catalogs) {
+                    if (!k.browsable() || !k.type.equals(kind[0])) continue;
+                    final TextView b = button(k.name.isEmpty() ? a.name : k.name, false, () -> {
+                        grid.removeAllViews();
+                        working(getString(R.string.play_loading));
+                        net.execute(() -> {
+                            List<Stremio.Preview> got;
+                            try {
+                                got = Stremio.catalog(a, k, null, 0);
+                            } catch (Exception e) {
+                                got = new ArrayList<>();
+                            }
+                            final List<Stremio.Preview> l = got;
+                            main.post(() -> {
+                                if (isDestroyed()) return;
+                                done();
+                                grid(grid, l);
+                            });
+                        });
+                    });
+                    cats.addView(b);
+                    if (first) {
+                        first = false;
+                        b.post(b::performClick);
+                    }
+                }
+            }
+        };
+        for (final String[] kd : new String[][]{{"movie", getString(R.string.hero_movie)}, {"series", getString(R.string.hero_series)}}) {
+            kinds.addView(button(kd[1], kd[0].equals("movie"), () -> {
+                kind[0] = kd[0];
+                fillCats[0].run();
+            }));
+        }
+        fillCats[0].run();
+        sv.post(() -> {
+            View f = firstFocusable(col);
+            if (f != null) f.requestFocus();
+        });
+        return sv;
     }
 
     boolean menuOpen() {
@@ -135,8 +226,6 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Left at Movies' edge: the menu slides in, focus on Home. */
     boolean openMenu() {
-        // gone (owner, 2026-12-01): Movies has Settings in its tabs, and Search and Library on the spotlight
-        if (true) return false;
         if (!whole || section != DISCOVER || menu == null) return false;
         menu.setVisibility(View.VISIBLE);
         menu.setTranslationX(-Ui.dpf(60));
@@ -299,6 +388,24 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Settings → Movies: the posters' width (dp). */
     static int posterW(Context c) {
         return Math.max(70, Math.min(160, Prefs.of(c).getInt(POSTER_KEY, POSTER_W)));
+    }
+
+    /** Continue watching's own size (small there, large elsewhere, say: owner 2026-12-01); the rows' own when unset. */
+    static final String CW_POSTER_KEY = "movies_cw_poster_w";
+
+    static int cwPosterW(Context c) {
+        return Math.max(70, Math.min(160, Prefs.of(c).getInt(CW_POSTER_KEY, posterW(c))));
+    }
+
+    /** A poster made at this size instead of the rows' own (Continue watching's). */
+    private int posterOverride;
+
+    /** Settings changed how Movies look: its page made again, now if it's up (it was kept as it was). */
+    void looksChanged() {
+        forget();
+        if (section == DISCOVER && stack.isEmpty()) main.post(() -> {
+            if (!isDestroyed()) show(DISCOVER);
+        });
     }
 
     final Handler main = new Handler(Looper.getMainLooper());
@@ -1318,6 +1425,24 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Vesper's spotlight buttons: Play white with dark words, More info glass; the ring when in focus. */
+    /**
+     * A spotlight button in a colour, a white line round it in focus so it's seen where one is (owner,
+     * 2026-12-01: More info, Library and Search the colour of Play, Library in gold).
+     */
+    private void colour(final View b, final int c, final float radius) {
+        final boolean light = (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 170;
+        final int ink = light ? 0xFF0A0A0A : INK;
+        if (b instanceof TextView) ((TextView) b).setTextColor(ink);
+        if (b instanceof ImageView) ((ImageView) b).setColorFilter(ink);
+        b.setBackground(pill(c, radius));
+        b.setOnFocusChangeListener((v, has) -> {
+            GradientDrawable g = pill(has ? Ui.mix(c, 0xFFFFFFFF, 0.18f) : c, radius);
+            if (has) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
+            b.setBackground(g);
+            v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
+        });
+    }
+
     /** A round button on the spotlight: an icon only, its name said under focus. */
     private View heroIcon(int icon, final String name, Runnable click) {
         final ImageView b = new ImageView(this);
@@ -1635,17 +1760,7 @@ final class PlayHub extends android.content.ContextWrapper {
             d.setText(about);
             col.addView(d, lp(Ui.dp(560), -2, 0, 10, 0, 0));
         }
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setGravity(Gravity.CENTER_VERTICAL);
-        // Search before Play, Library after More info (owner, 2026-12-01: the left menu went)
-        buttons.addView(heroIcon(R.drawable.ic_search, getString(R.string.menu_search), () -> push(search())));
-        TextView play = heroButton("▶   " + getString(R.string.hero_play), true, () -> asImdb(p, q -> watch(q.type, q.id, q.name, q.poster)));
-        buttons.addView(play);
-        TextView info0 = heroButton("ⓘ   " + getString(R.string.hero_info), false, () -> details(p));
-        buttons.addView(info0);
-        TextView info = heroButton("★   " + getString(R.string.menu_library), false, () -> push(library()));
-        buttons.addView(info);
-        col.addView(buttons, lp(-2, -2, 0, 14, 0, 0));
+        // no buttons on the spotlight (owner, 2026-12-01): Search, Library and Settings are in the menu on the left
         box.addView(col, match());
         LinearLayout dots = new LinearLayout(this);
         for (int i = 0; i < picks.size(); i++) {
@@ -1656,18 +1771,6 @@ final class PlayHub extends android.content.ContextWrapper {
         FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
         dl.setMargins(0, 0, Ui.dp(46), Ui.dp(26));
         box.addView(dots, dl);
-        // Left and Right on the buttons' edges: the one before or after
-        info.setOnKeyListener((v, code, e) -> {
-            if (e.getAction() == KeyEvent.ACTION_DOWN && code == KeyEvent.KEYCODE_DPAD_RIGHT && picks.size() > 1) {
-                fillHero(box, picks, (at + 1) % picks.size());
-                return true;
-            }
-            return false;
-        });
-        if (keep) {
-            View to = keepAt >= 0 && keepAt < buttons.getChildCount() ? buttons.getChildAt(keepAt) : play;
-            to.requestFocus();
-        }
     }
 
     /** Continue watching: what was left part way, newest first, each where it was. */
@@ -1731,7 +1834,9 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
                 // its page first, then it plays: Back from the player lands on the title's page, with
                 // its cast, not on Movies' top (owner, 2026-11-29)
+                posterOverride = cwPosterW(this);
                 View card = poster(p, () -> watchOverPage(p, e), true);
+                posterOverride = 0;
                 // how far along, under the cover
                 View bar = new View(this);
                 GradientDrawable track = new GradientDrawable();
@@ -1742,8 +1847,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 under.setBackground(track);
                 View fill = new View(this);
                 fill.setBackground(pill(accent(this) == 0xFFFFFFFF ? ACCENT : accent(this), 2));
-                under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(posterW(this)) * e.done()), -1));
-                c.addView(under, 1, lp(Ui.dp(posterW(this)), Ui.dp(4), 0, 6, 0, 0));
+                under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(cwPosterW(this)) * e.done()), -1));
+                c.addView(under, 1, lp(Ui.dp(cwPosterW(this)), Ui.dp(4), 0, 6, 0, 0));
                 card.setTag("cw:" + e.metaId);
                 // OK held: take it off Continue watching (owner, 2026-11-29)
                 card.setOnLongClickListener(v -> {
@@ -1887,7 +1992,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** A poster; {@code named}: its name and year under it (search), or the cover alone (Movies' rows, as Vesper). */
     View poster(Stremio.Preview p, Runnable click, boolean named) {
-        int pw = posterW(this);
+        int pw = posterOverride > 0 ? posterOverride : posterW(this);
         int w = p.shape.equals("landscape") ? pw * 9 / 5 : p.shape.equals("square") ? pw * 108 / 100 : pw;
         int h = p.shape.equals("landscape") ? pw : p.shape.equals("square") ? pw * 108 / 100 : pw * 3 / 2;
         LinearLayout card = new LinearLayout(this);
@@ -1991,14 +2096,15 @@ final class PlayHub extends android.content.ContextWrapper {
     private void hidePeekCard() {
         main.removeCallbacks(peekCard);
         peekTicket++;
-        androidx.media3.exoplayer.ExoPlayer pp = peekPlayer;
+        final androidx.media3.exoplayer.ExoPlayer pp = peekPlayer;
         peekPlayer = null;
-        if (pp != null) {
+        // let go once its picture has faded, not at once (a hard cut)
+        if (pp != null) main.postDelayed(() -> {
             try {
                 pp.release();
             } catch (RuntimeException ignored) {
             }
-        }
+        }, 260);
         peekView = null;
         if (widened != null) unwide(widened);
     }
@@ -2126,7 +2232,8 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         // it opens out, the titles after it moving along
         final android.animation.ValueAnimator grow = android.animation.ValueAnimator.ofInt(w0, w1);
-        grow.setDuration(240);
+        grow.setDuration(280);
+        grow.setInterpolator(new android.view.animation.DecelerateInterpolator());
         grow.addUpdateListener(an -> {
             frame0.getLayoutParams().width = (int) an.getAnimatedValue();
             frame0.requestLayout();
@@ -2139,13 +2246,20 @@ final class PlayHub extends android.content.ContextWrapper {
         });
         grow.start();
         widened = at;
+        // put back softly (owner, 2026-12-01: it shut hard): the picture and its film fade as it narrows
         unwideNow = () -> {
             grow.cancel();
-            frame0.removeView(pic);
-            frame0.getLayoutParams().width = w0;
-            frame0.requestLayout();
             cardL.removeView(info);
             for (int i = 0; i < lines.size(); i++) lines.get(i).setVisibility(was.get(i));
+            pic.animate().alpha(0f).setDuration(220).withEndAction(() -> frame0.removeView(pic)).start();
+            final android.animation.ValueAnimator shrink = android.animation.ValueAnimator.ofInt(frame0.getLayoutParams().width, w0);
+            shrink.setDuration(240);
+            shrink.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            shrink.addUpdateListener(an -> {
+                frame0.getLayoutParams().width = (int) an.getAnimatedValue();
+                frame0.requestLayout();
+            });
+            shrink.start();
         };
         final View card = pic;
         peekView = card;

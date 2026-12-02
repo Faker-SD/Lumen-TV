@@ -2084,4 +2084,10 @@ Funciona mientras esta página esté abierta.</string>
     <string name="col_purple">Morado</string>
     <string name="ep_mark_watched">Marcada como vista</string>
     <string name="ep_mark_unwatched">Marcada como no vista</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_cw_size">Tamaño de Continue watching</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="menu_discover">Discover</string>
 </resources>

@@ -529,15 +529,32 @@ final class SettingsPanel {
                 }
                 final int[] sizes = {92, 112, 132};
                 w.choices(PlayHub.POSTER_KEY, act.getString(R.string.set_poster_size), null, new String[]{act.getString(R.string.set_small), act.getString(R.string.set_medium), act.getString(R.string.set_large)},
-                        Math.max(0, indexOf(sizes, PlayHub.posterW(act))), i -> sp.edit().putInt(PlayHub.POSTER_KEY, sizes[i]).apply());
-                w.toggle(PlayHub.NAMES_KEY, act.getString(R.string.set_poster_names), null, sp.getBoolean(PlayHub.NAMES_KEY, true), on -> sp.edit().putBoolean(PlayHub.NAMES_KEY, on).apply());
+                        Math.max(0, indexOf(sizes, PlayHub.posterW(act))), i -> {
+                            sp.edit().putInt(PlayHub.POSTER_KEY, sizes[i]).apply();
+                            hub.looksChanged();
+                        });
+                w.choices(PlayHub.CW_POSTER_KEY, act.getString(R.string.set_cw_size), null, new String[]{act.getString(R.string.set_small), act.getString(R.string.set_medium), act.getString(R.string.set_large)},
+                        Math.max(0, indexOf(sizes, PlayHub.cwPosterW(act))), i -> {
+                            sp.edit().putInt(PlayHub.CW_POSTER_KEY, sizes[i]).apply();
+                            hub.looksChanged();
+                        });
+                w.toggle(PlayHub.NAMES_KEY, act.getString(R.string.set_poster_names), null, sp.getBoolean(PlayHub.NAMES_KEY, true), on -> {
+                    sp.edit().putBoolean(PlayHub.NAMES_KEY, on).apply();
+                    hub.looksChanged();
+                });
                 w.choices(PlayHub.CORNERS_KEY, act.getString(R.string.set_corners), null,
                         new String[]{act.getString(R.string.corners_square), act.getString(R.string.corners_soft), act.getString(R.string.corners_round)},
-                        Math.max(0, Math.min(2, sp.getInt(PlayHub.CORNERS_KEY, 1))), i -> sp.edit().putInt(PlayHub.CORNERS_KEY, i).apply());
+                        Math.max(0, Math.min(2, sp.getInt(PlayHub.CORNERS_KEY, 1))), i -> {
+                            sp.edit().putInt(PlayHub.CORNERS_KEY, i).apply();
+                            hub.looksChanged();
+                        });
                 // the outline round the poster in focus, as Nuvio's (owner, 2026-12-01)
                 w.choices(PlayHub.RING_KEY, act.getString(R.string.set_ring), null,
                         new String[]{act.getString(R.string.col_blue), act.getString(R.string.col_white), act.getString(R.string.col_gold), act.getString(R.string.col_red), act.getString(R.string.col_green), act.getString(R.string.col_purple)},
-                        Math.max(0, indexOf(PlayHub.RINGS, PlayHub.ringColor(act))), i -> sp.edit().putInt(PlayHub.RING_KEY, PlayHub.RINGS[i]).apply());
+                        Math.max(0, indexOf(PlayHub.RINGS, PlayHub.ringColor(act))), i -> {
+                            sp.edit().putInt(PlayHub.RING_KEY, PlayHub.RINGS[i]).apply();
+                            hub.looksChanged();
+                        });
                 w.toggle(PlayHub.SOON_KEY, act.getString(R.string.set_hide_soon), act.getString(R.string.ws_soon_sub), sp.getBoolean(PlayHub.SOON_KEY, true),
                         on -> sp.edit().putBoolean(PlayHub.SOON_KEY, on).apply());
                 w.toggle(PlayHub.RESUME_NOW, act.getString(R.string.set_resume_now), act.getString(R.string.set_resume_now_sub), sp.getBoolean(PlayHub.RESUME_NOW, false),
