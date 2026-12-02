@@ -2116,4 +2116,9 @@ Funciona mientras esta página esté abierta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_sub_height">Altura en la pantalla</string>
     <string name="ps_sub_height_default">Normal</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_delay_k_sooner">Antes</string>
+    <string name="ps_delay_k_later">Después</string>
+    <string name="ps_delay_keys2">¿Las letras salen después de la voz? ◀   ·   ¿Salen antes de la voz? ▶   ·   ▼ vuelve a 0   ·   OK listo</string>
 </resources>

@@ -2116,4 +2116,9 @@ This stays open while this page is up.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_sub_height">Height on the screen</string>
     <string name="ps_sub_height_default">Default</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_delay_k_sooner">Sooner</string>
+    <string name="ps_delay_k_later">Later</string>
+    <string name="ps_delay_keys2">Words after the voice? ◀   ·   Words before the voice? ▶   ·   ▼ back to 0   ·   OK done</string>
 </resources>

@@ -2073,17 +2073,19 @@ public class PlayVideo extends Activity {
         row.addView(label);
         // the remote's own keys drawn, so it's plain what to press (owner, 2026-12-01: people chose a subtitle
         // and didn't know Left / Right moved it, nor OK closed it)
+        // each arrow says what it does in plain words: ◀ the letters sooner, ▶ later (owner, 2026-12-01: which
+        // way was easy to forget)
         delayMinus = keyCap("◀");
-        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.dp(36), Ui.dp(36));
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-2, -2);
         kl.leftMargin = Ui.dp(14);
-        row.addView(delayMinus, kl);
+        row.addView(captioned(delayMinus, R.string.ps_delay_k_sooner), kl);
         delayValue = Ui.text(this, 16, Ui.heavy, 0xFFFFFFFF);
         delayValue.setGravity(Gravity.CENTER);
         row.addView(delayValue, new LinearLayout.LayoutParams(Ui.dp(96), -2));
         delayPlus = keyCap("▶");
-        LinearLayout.LayoutParams kr = new LinearLayout.LayoutParams(Ui.dp(36), Ui.dp(36));
+        LinearLayout.LayoutParams kr = new LinearLayout.LayoutParams(-2, -2);
         kr.rightMargin = Ui.dp(14);
-        row.addView(delayPlus, kr);
+        row.addView(captioned(delayPlus, R.string.ps_delay_k_later), kr);
         TextView down = keyCap("▼");
         row.addView(down, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
         TextView reset = Ui.text(this, 13, Ui.semibold, 0xB3FFFFFF);
@@ -2106,7 +2108,7 @@ public class PlayVideo extends Activity {
         delayBox.addView(delayWords, wl);
         TextView keys = Ui.text(this, 11.5f, Ui.semibold, 0xE6FFFFFF);
         keys.setShadowLayer(Ui.dpf(3), 0, 0, 0xFF000000);
-        keys.setText(R.string.ps_delay_keys);
+        keys.setText(R.string.ps_delay_keys2);
         LinearLayout.LayoutParams kyl = new LinearLayout.LayoutParams(-2, -2);
         kyl.topMargin = Ui.dp(3);
         delayBox.addView(keys, kyl);
@@ -2114,6 +2116,18 @@ public class PlayVideo extends Activity {
         l.topMargin = Ui.dp(24);
         root.addView(delayBox, l);
         paintDelay();
+    }
+
+    /** A key cap with a word under it ("Sooner", "Later"). */
+    private View captioned(TextView cap, int words) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.addView(cap, new LinearLayout.LayoutParams(Ui.dp(34), Ui.dp(34)));
+        TextView w = Ui.text(this, 10.5f, Ui.bold, 0xD9FFFFFF);
+        w.setText(words);
+        col.addView(w, new LinearLayout.LayoutParams(-2, -2));
+        return col;
     }
 
     /** A remote key drawn: its arrow in a round cap. */
