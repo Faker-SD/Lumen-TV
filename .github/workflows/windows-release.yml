@@ -1,0 +1,27 @@
+name: windows-release
+
+# Lumen for Windows' installer and update file, put on the public "windows" release (a pre-release, so it
+# never becomes the TV's latest). Each copy of Lumen for Windows reads lumen-windows.json from there.
+on:
+  push:
+    branches: [windows-bin]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: windows-bin
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view windows -R ${{ github.repository }} >/dev/null 2>&1; then
+            gh release create windows -R ${{ github.repository }} --prerelease --target windows-bin --title "Lumen for Windows" \
+              --notes "Lumen for Windows. Download Lumen-Setup.exe and run it once; after that Lumen updates itself."
+          fi
+          gh release upload windows Lumen-Setup.exe lumen-windows.json --clobber -R ${{ github.repository }}
