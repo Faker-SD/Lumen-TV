@@ -649,7 +649,8 @@ public class PlayVideo extends Activity {
                 if (s == Player.STATE_BUFFERING) {
                     status.setText(R.string.play_loading);
                 } else if (s == Player.STATE_READY) {
-                    if (!item().live && player.getSeekParameters() != androidx.media3.exoplayer.SeekParameters.DEFAULT)
+                    // after the jump back to where it was left (the first ready makes it): exact again
+                    if (started && !item().live && player.getSeekParameters() != androidx.media3.exoplayer.SeekParameters.DEFAULT)
                         player.setSeekParameters(androidx.media3.exoplayer.SeekParameters.DEFAULT);
                     // Continue watching: back where it was left, once
                     if (!started && watching != null && watching.pos > Progress.MIN_MS && !resumed) {
