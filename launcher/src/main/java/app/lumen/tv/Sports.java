@@ -137,6 +137,9 @@ final class Sports {
             new League("soccer/arg.1", "Liga Profesional Argentina", "Soccer"),
             new League("soccer/bra.1", "Brasileirão", "Soccer"),
             new League("soccer/bra.copa_do_brazil", "Copa do Brasil", "Soccer"),
+            // Argentina's cups (the owner, 2026-12-02: the Copa Argentina final wasn't there)
+            new League("soccer/arg.copa", "Copa Argentina", "Soccer"),
+            new League("soccer/arg.copa_lpf", "Copa de la Liga", "Soccer"),
             new League("soccer/col.1", "Liga BetPlay", "Soccer"),
             new League("soccer/chi.1", "Primera División de Chile", "Soccer"),
             new League("soccer/per.1", "Liga 1 Perú", "Soccer"),

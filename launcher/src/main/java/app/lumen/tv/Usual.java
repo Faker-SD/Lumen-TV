@@ -155,6 +155,11 @@ final class Usual {
         put("Copa do Brasil", of("fanatiz"), of(), of("fanatiz"));
         home("Copa do Brasil", "BR", "premiere", "sportv", "globo", "tv globo", "prime video", "amazon prime");
         elsewhere("Copa do Brasil", "*", "globo internacional", "tv globo internacional");
+        put("Copa Argentina", of("espn", "fox sports"), of(), of("tyc sports", "tyc sports internacional", "fanatiz"));
+        home("Copa Argentina", "AR", "tyc sports", "tv publica", "espn premium", "tnt sports");
+        elsewhere("Copa Argentina", "*", "tyc sports internacional", "tyc sports int");
+        put("Copa de la Liga", of("espn", "espn 2", "disney"), of(), of("fanatiz", "tyc sports"));
+        home("Copa de la Liga", "AR", "espn premium", "tnt sports premium", "tnt sports", "espn");
     }
 
     /** Where {@code c} is from, of the three ("MX", "ES", "US"), or null: its name's prefix, else its group. */

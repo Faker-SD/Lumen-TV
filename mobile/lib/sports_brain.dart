@@ -65,6 +65,8 @@ const leagues = <League>[
   League('soccer/concacaf.champions', 'Concacaf Champions Cup', 'Soccer'),
   League('soccer/concacaf.leagues.cup', 'Leagues Cup', 'Soccer'),
   League('soccer/bra.copa_do_brazil', 'Copa do Brasil', 'Soccer'),
+  League('soccer/arg.copa', 'Copa Argentina', 'Soccer'),
+  League('soccer/arg.copa_lpf', 'Copa de la Liga', 'Soccer'),
   League('soccer/col.1', 'Liga BetPlay', 'Soccer'),
   League('soccer/chi.1', 'Primera División de Chile', 'Soccer'),
   League('soccer/per.1', 'Liga 1 Perú', 'Soccer'),
@@ -562,6 +564,11 @@ void _usual() {
   _put('Copa do Brasil', ['fanatiz'], [], ['fanatiz']);
   _home('Copa do Brasil', 'BR', ['premiere', 'sportv', 'globo', 'tv globo', 'prime video', 'amazon prime']);
   _else('Copa do Brasil', '*', ['globo internacional', 'tv globo internacional']);
+  _put('Copa Argentina', ['espn', 'fox sports'], [], ['tyc sports', 'tyc sports internacional', 'fanatiz']);
+  _home('Copa Argentina', 'AR', ['tyc sports', 'tv publica', 'espn premium', 'tnt sports']);
+  _else('Copa Argentina', '*', ['tyc sports internacional', 'tyc sports int']);
+  _put('Copa de la Liga', ['espn', 'espn 2', 'disney'], [], ['fanatiz', 'tyc sports']);
+  _home('Copa de la Liga', 'AR', ['espn premium', 'tnt sports premium', 'tnt sports', 'espn']);
 }
 
 final _prefix = RegExp(r'^(USA|US|MEX|MX|ESP|ES|ARG|AR|ITA|IT|UK|GB|GER|DE|FRA|FR|POR|PT|BRA|BR)\b');
