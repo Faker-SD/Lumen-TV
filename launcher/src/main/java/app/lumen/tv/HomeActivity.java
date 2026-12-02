@@ -3570,7 +3570,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             // Movies' own menu, over the left side when Left reaches the edge
             View mv = panel.menuView();
             if (mv.getParent() != null) ((ViewGroup) mv.getParent()).removeView(mv);
-            home.addView(mv, home.indexOfChild(pv) + 1, new FrameLayout.LayoutParams(Ui.dp(300), -1, Gravity.START));
+            home.addView(mv, home.indexOfChild(pv) + 1, new FrameLayout.LayoutParams(Ui.dp(240), -1, Gravity.START));
             page.setVisibility(View.INVISIBLE);
             panel.setWhole(true);
             if (status != null) status.setVisibility(View.GONE);
@@ -3673,6 +3673,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     /** From the content up to home's tabs, on the content's own tab: the page comes back down. */
     private void focusTabsFromPanel() {
         zone = TABS;
+        panel.toTop();
         homeTabs.tab(Math.max(0, homeTabIds.indexOf(homeTab))).requestFocus();
         if (!fullPanel) scrollTo(0);
     }

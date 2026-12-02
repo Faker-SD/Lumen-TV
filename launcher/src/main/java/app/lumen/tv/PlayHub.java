@@ -87,13 +87,13 @@ final class PlayHub extends android.content.ContextWrapper {
         menu.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout pillBox = new LinearLayout(this);
         pillBox.setOrientation(LinearLayout.VERTICAL);
-        pillBox.setPadding(Ui.dp(14), Ui.dp(22), Ui.dp(14), Ui.dp(22));
+        pillBox.setPadding(Ui.dp(10), Ui.dp(16), Ui.dp(10), Ui.dp(16));
         // black glass (owner, 2026-12-01)
         GradientDrawable glass = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xEB0B0C10, 0xEB050506});
         glass.setCornerRadius(Ui.dpf(28));
         glass.setStroke(Ui.dp(1), 0x26FFFFFF);
         pillBox.setBackground(glass);
-        menu.addView(pillBox, lp(Ui.dp(250), -1, 22, 28, 0, 28));
+        menu.addView(pillBox, lp(Ui.dp(200), -1, 18, 40, 0, 40));
         // the profile: its colour and first letter, its name
         LinearLayout who = new LinearLayout(this);
         who.setGravity(Gravity.CENTER_VERTICAL);
@@ -102,12 +102,12 @@ final class PlayHub extends android.content.ContextWrapper {
         dot.setGravity(Gravity.CENTER);
         dot.setText(pr.name.isEmpty() ? "L" : pr.name.substring(0, 1).toUpperCase(java.util.Locale.getDefault()));
         dot.setBackground(pill(pr.color, 18));
-        who.addView(dot, new LinearLayout.LayoutParams(Ui.dp(36), Ui.dp(36)));
-        TextView wn = Ui.text(this, 17, Ui.heavy, INK);
+        who.addView(dot, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
+        TextView wn = Ui.text(this, 14.5f, Ui.heavy, INK);
         wn.setText(pr.name);
         wn.setSingleLine(true);
         who.addView(wn, lp(-2, -2, 12, 0, 0, 0));
-        pillBox.addView(who, lp(-1, -2, 8, 0, 0, 26));
+        pillBox.addView(who, lp(-1, -2, 8, 0, 0, 18));
         final LinearLayout menuInner = pillBox;
         menuInner.addView(menuRow(R.drawable.ic_home, R.string.menu_home, () -> {
             closeMenu();
@@ -133,14 +133,14 @@ final class PlayHub extends android.content.ContextWrapper {
     private View menuRow(int icon, int label, Runnable click) {
         final LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(18), 0, Ui.dp(18), 0);
+        r.setPadding(Ui.dp(14), 0, Ui.dp(14), 0);
         final ImageView ic = new ImageView(this);
         ic.setImageResource(icon);
         ic.setColorFilter(INK);
-        r.addView(ic, new LinearLayout.LayoutParams(Ui.dp(22), Ui.dp(22)));
-        final TextView t = Ui.text(this, 15, Ui.semibold, INK);
+        r.addView(ic, new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18)));
+        final TextView t = Ui.text(this, 13, Ui.semibold, INK);
         t.setText(label);
-        r.addView(t, lp(-2, -2, 16, 0, 0, 0));
+        r.addView(t, lp(-2, -2, 12, 0, 0, 0));
         r.setContentDescription(getString(label));
         r.setFocusable(true);
         r.setClickable(true);
@@ -151,7 +151,7 @@ final class PlayHub extends android.content.ContextWrapper {
             ic.setColorFilter(has ? ringColor(this) : INK);
             t.setTextColor(has ? ringColor(this) : INK);
         });
-        r.setLayoutParams(lp(-1, Ui.dp(52), 0, 4, 0, 4));
+        r.setLayoutParams(lp(-1, Ui.dp(42), 0, 3, 0, 3));
         menuRows.add(r);
         return r;
     }
@@ -406,6 +406,13 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** A poster made at this size instead of the rows' own (Continue watching's). */
     private int posterOverride;
+
+    /** Up to home's tabs from the page: back at its top, so Movies' spotlight is seen (owner, 2026-12-01). */
+    void toTop() {
+        if (content == null || content.getChildCount() == 0) return;
+        View top = content.getChildAt(content.getChildCount() - 1);
+        if (top instanceof ScrollView) ((ScrollView) top).smoothScrollTo(0, 0);
+    }
 
     /** Settings changed how Movies look: its page made again, now if it's up (it was kept as it was). */
     void looksChanged() {
@@ -1767,26 +1774,9 @@ final class PlayHub extends android.content.ContextWrapper {
             d.setText(about);
             col.addView(d, lp(Ui.dp(560), -2, 0, 10, 0, 0));
         }
-        // no buttons on the spotlight (owner, 2026-12-01): Search, Library and Settings are in the menu on the left.
-        // The spotlight itself takes focus (Up from the first row reaches it), an outline round it; OK its page
+        // no buttons on the spotlight (owner, 2026-12-01): Search, Library and Settings are in the menu on the left;
+        // Up from the first row goes to the tabs, the page back at its top so the spotlight shows
         box.addView(col, match());
-        box.setFocusable(true);
-        box.setClickable(true);
-        box.setOnClickListener(v -> details(p));
-        box.setOnFocusChangeListener((v, has) -> {
-            GradientDrawable edge = new GradientDrawable();
-            edge.setColor(Color.TRANSPARENT);
-            edge.setStroke(Ui.dp(3), ringColor(this));
-            edge.setCornerRadius(Ui.dpf(4));
-            box.setForeground(has ? edge : null);
-            if (has) for (android.view.ViewParent vp = box.getParent(); vp != null; vp = vp.getParent()) {
-                if (vp instanceof ScrollView) {
-                    ((ScrollView) vp).smoothScrollTo(0, 0);
-                    break;
-                }
-            }
-        });
-        if (box.hasFocus() || box.isFocused()) box.getOnFocusChangeListener().onFocusChange(box, true);
         LinearLayout dots = new LinearLayout(this);
         for (int i = 0; i < picks.size(); i++) {
             View d = new View(this);
@@ -2303,43 +2293,8 @@ final class PlayHub extends android.content.ContextWrapper {
         // a moment of the film itself over the picture, muted, from one of its sources (a sharp but
         // light one), as Vesper plays its trailer there (owner, 2026-11-29: "something of the film")
         final int ticket = ++peekTicket;
-        // its trailer, from YouTube, as Nuvio's (owner, 2026-12-01): the add-on's own, or the one found while
-        // resting on it; a moment of the film only when it has none
-        String ytNow = trailerOf(o);
-        if (ytNow == null && p.id.equals(preYtFor)) ytNow = preYt;
-        if (ytNow != null) {
-            dropPre();
-            playTrailer(pic, ytNow);
-            return;
-        }
-        if (!p.id.equals(preYtFor)) {
-            final String mt = p.type, mid = p.id, mname = p.name;
-            final Context ctx = getApplicationContext();
-            net.execute(() -> {
-                String yt = null;
-                try {
-                    Stremio.Meta m = Stremio.meta(Stremio.installed(ctx), mt, mid);
-                    if (m != null) yt = trailerOf(m.raw);
-                } catch (RuntimeException ignored) {
-                }
-                final String y = yt;
-                final PlayVideo.Item it = y == null && mt.equals("movie") && !(prePlayer != null && mid.equals(preId))
-                        ? peekPick(ctx, mt, mid, mname, () -> ticket != peekTicket) : null;
-                main.post(() -> {
-                    if (ticket != peekTicket || peekView != card) return;
-                    if (y != null) {
-                        dropPre();
-                        playTrailer(pic, y);
-                    } else if (prePlayer != null && mid.equals(preId)) {
-                        androidx.media3.exoplayer.ExoPlayer pp = prePlayer;
-                        prePlayer = null;
-                        preId = null;
-                        playPeek(pic, null, pp);
-                    } else if (it != null) playPeek(pic, it, null);
-                });
-            });
-            return;
-        }
+        // no YouTube trailer here (owner, 2026-12-01: its embedded player froze the app and sent it to All apps):
+        // a moment of the film, as before
         if (!p.type.equals("movie")) return;
         // made while resting on it: on at once
         if (prePlayer != null && p.id.equals(preId)) {
@@ -2400,24 +2355,11 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private void prePeek(final Stremio.Preview p) {
         dropPre();
-        if (p == null || p.id.startsWith("folder:") || trailerOf(p.raw) != null) return;
+        if (p == null || p.id.startsWith("folder:")) return;
         final int ticket = ++preTicket;
         final Context app = getApplicationContext();
         net.execute(() -> {
-            // its trailer first (no source asked for then)
-            String yt = null;
-            try {
-                Stremio.Meta m = Stremio.meta(Stremio.installed(app), p.type, p.id);
-                if (m != null) yt = trailerOf(m.raw);
-            } catch (RuntimeException ignored) {
-            }
-            final String y = yt;
-            main.post(() -> {
-                if (ticket != preTicket) return;
-                preYt = y;
-                preYtFor = p.id;
-            });
-            if (y != null || !p.type.equals("movie") || ticket != preTicket) return;
+            if (!p.type.equals("movie") || ticket != preTicket) return;
             final PlayVideo.Item it = peekPick(app, p.type, p.id, p.name, () -> ticket != preTicket);
             if (it == null) return;
             main.post(() -> {
