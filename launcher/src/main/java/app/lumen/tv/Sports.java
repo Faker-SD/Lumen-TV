@@ -1096,6 +1096,21 @@ final class Sports {
                 sc.put(c, Math.max(was == null ? 0 : was, 5000));
             }
         }
+        // a US game: the teams' own channels ("NBA Team / Miami Heat") always in, at the top, whatever the guide
+        // says or before it has come (owner, 2026-12-01: sometimes there, sometimes not)
+        if (usFirst(g)) {
+            String lg = norm(g.league), sp = norm(g.sport);
+            for (M3u.Channel c : all) {
+                if (Countries.divider(c.name) || !teamChannel(g, c.name)) continue;
+                String n = norm(c.name + " " + c.group);
+                // a channel of the team's league or sport, or a "Team" channel, not a news one or another sport's
+                boolean ours = n.contains("team") || (!lg.isEmpty() && n.contains(lg)) || n.contains("nba") || n.contains("nhl")
+                        || n.contains("mlb") || n.contains("nfl") || n.contains("wnba") || n.contains("ncaa") || (!sp.isEmpty() && n.contains(sp));
+                if (!ours) continue;
+                Integer was = sc.get(c);
+                sc.put(c, Math.max(was == null ? 0 : was, 6000));
+            }
+        }
         // the ones taken off set aside first, so they don't fill the places of the rest
         java.util.Set<String> off = blocked;
         List<M3u.Channel> found = new ArrayList<>();

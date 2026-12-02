@@ -174,34 +174,31 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Discover's kind, catalogs and titles, into {@code col} (Search has them under its box, before typing). */
     private void fillBrowse(final LinearLayout col) {
-        final LinearLayout kinds = new LinearLayout(this), cats = new LinearLayout(this), genres = new LinearLayout(this);
+        // Movies or Series, then the catalog and the genre each a button opening its list (owner, 2026-12-01:
+        // every catalog and genre spread out was too much)
+        final LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
         final LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
-        HorizontalScrollView ch = new HorizontalScrollView(this);
-        ch.setHorizontalScrollBarEnabled(false);
-        ch.addView(cats);
-        // the catalog's genres to choose (owner, 2026-12-01: horror, comedy…), All first
-        HorizontalScrollView gh = new HorizontalScrollView(this);
-        gh.setHorizontalScrollBarEnabled(false);
-        gh.addView(genres);
-        col.addView(kinds, lp(-1, -2, 0, 0, 0, 10));
-        col.addView(ch, lp(-1, -2, 0, 0, 0, 10));
-        col.addView(gh, lp(-1, -2, 0, 0, 0, 16));
+        col.addView(bar, lp(-1, -2, 0, 0, 0, 16));
         col.addView(grid);
         final Context app = getApplicationContext();
         final String[] kind = {"movie"};
         final Object[] at = {null, null};
-        final Runnable[] fillCats = new Runnable[1];
-        final java.util.function.Consumer<String> load = genre -> {
+        final String[] genre = {null};
+        final TextView catB = button("", false, () -> { });
+        final TextView genB = button("", false, () -> { });
+        final Runnable load = () -> {
             final Stremio.Addon a = (Stremio.Addon) at[0];
             final Stremio.Catalog k = (Stremio.Catalog) at[1];
             if (a == null || k == null) return;
+            final String gnr = genre[0];
             grid.removeAllViews();
             working(getString(R.string.play_loading));
             net.execute(() -> {
                 List<Stremio.Preview> got;
                 try {
-                    got = Stremio.catalog(a, k, null, 0, genre);
+                    got = Stremio.catalog(a, k, null, 0, gnr);
                 } catch (Exception e) {
                     got = new ArrayList<>();
                 }
@@ -213,37 +210,75 @@ final class PlayHub extends android.content.ContextWrapper {
                 });
             });
         };
-        fillCats[0] = () -> {
-            cats.removeAllViews();
-            boolean first = true;
-            for (final Stremio.Addon a : Stremio.installed(app)) {
-                for (final Stremio.Catalog k : a.catalogs) {
-                    if (!k.browsable() || !k.type.equals(kind[0])) continue;
-                    final TextView b = button(k.name.isEmpty() ? a.name : k.name, false, () -> {
-                        at[0] = a;
-                        at[1] = k;
-                        genres.removeAllViews();
-                        if (!k.genres.isEmpty()) {
-                            genres.addView(button(getString(R.string.genre_all), true, () -> load.accept(null)));
-                            for (final String g : k.genres) genres.addView(button(g, false, () -> load.accept(g)));
-                        }
-                        load.accept(null);
-                    });
-                    cats.addView(b);
-                    if (first) {
-                        first = false;
-                        b.post(b::performClick);
-                    }
-                }
-            }
+        final Runnable paint = () -> {
+            Stremio.Catalog k = (Stremio.Catalog) at[1];
+            Stremio.Addon a = (Stremio.Addon) at[0];
+            catB.setText((k == null ? "—" : k.name.isEmpty() ? a.name : k.name) + "   ▾");
+            genB.setText((genre[0] == null ? getString(R.string.genre_all) : genre[0]) + "   ▾");
+            genB.setVisibility(k != null && !k.genres.isEmpty() ? View.VISIBLE : View.GONE);
         };
-        for (final String[] kd : new String[][]{{"movie", getString(R.string.hero_movie)}, {"series", getString(R.string.hero_series)}}) {
-            kinds.addView(button(kd[1], kd[0].equals("movie"), () -> {
-                kind[0] = kd[0];
-                fillCats[0].run();
-            }));
+        final Runnable firstCat = () -> {
+            at[0] = null;
+            at[1] = null;
+            genre[0] = null;
+            for (Stremio.Addon a : Stremio.installed(app)) {
+                for (Stremio.Catalog k : a.catalogs) {
+                    if (!k.browsable() || !k.type.equals(kind[0])) continue;
+                    at[0] = a;
+                    at[1] = k;
+                    break;
+                }
+                if (at[1] != null) break;
+            }
+            paint.run();
+            load.run();
+        };
+        catB.setOnClickListener(v -> {
+            final List<Object[]> cs = new ArrayList<>();
+            List<String> names = new ArrayList<>();
+            for (Stremio.Addon a : Stremio.installed(app)) for (Stremio.Catalog k : a.catalogs) {
+                if (!k.browsable() || !k.type.equals(kind[0])) continue;
+                cs.add(new Object[]{a, k});
+                names.add((k.name.isEmpty() ? a.name : k.name) + "   ·   " + a.name);
+            }
+            if (cs.isEmpty()) return;
+            new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                    .setItems(names.toArray(new String[0]), (d, w) -> {
+                        at[0] = cs.get(w)[0];
+                        at[1] = cs.get(w)[1];
+                        genre[0] = null;
+                        paint.run();
+                        load.run();
+                    }).show();
+        });
+        genB.setOnClickListener(v -> {
+            final Stremio.Catalog k = (Stremio.Catalog) at[1];
+            if (k == null || k.genres.isEmpty()) return;
+            final List<String> gs = new ArrayList<>();
+            gs.add(getString(R.string.genre_all));
+            gs.addAll(k.genres);
+            new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                    .setItems(gs.toArray(new String[0]), (d, w) -> {
+                        genre[0] = w == 0 ? null : gs.get(w);
+                        paint.run();
+                        load.run();
+                    }).show();
+        });
+        final TextView[] kinds = new TextView[2];
+        final String[][] kds = {{"movie", getString(R.string.hero_movie)}, {"series", getString(R.string.hero_series)}};
+        for (int i = 0; i < 2; i++) {
+            final String kd = kds[i][0];
+            kinds[i] = button(kds[i][1], i == 0, () -> {
+                kind[0] = kd;
+                firstCat.run();
+            });
+            bar.addView(kinds[i]);
         }
-        fillCats[0].run();
+        View gap = new View(this);
+        bar.addView(gap, new LinearLayout.LayoutParams(Ui.dp(14), 1));
+        bar.addView(catB);
+        bar.addView(genB);
+        firstCat.run();
     }
 
 

@@ -1143,24 +1143,25 @@ final class SportsPage {
      */
     static View ringed(final View card, float radiusDp, final float grow) {
         final FrameLayout w = new FrameLayout(card.getContext());
-        // hugging the card: a thin line just outside its edge, no gap (a wide frame stood out, owner 2026-11-28)
-        int pad = Ui.dp(2);
+        // as Movies' posters (owner, 2026-12-01): an outline just outside the card in focus, in the colour chosen
+        // for it; the card stays its size (growing, the game page's cards were cut)
+        int pad = Ui.dp(4);
         w.setPadding(pad, pad, pad, pad);
         w.setClipToPadding(false);
         w.setClipChildren(false);
         w.addView(card, new FrameLayout.LayoutParams(-1, -1));
         final GradientDrawable ring = new GradientDrawable();
-        ring.setCornerRadius(Ui.dpf(radiusDp + 2));
+        ring.setCornerRadius(Ui.dpf(radiusDp + 4));
         ring.setColor(Color.TRANSPARENT);
-        ring.setStroke(Ui.dp(2), 0xE6FFFFFF);
+        ring.setStroke(Ui.dp(3), PlayHub.ringColor(card.getContext()));
         final View.OnFocusChangeListener before = card.getOnFocusChangeListener();
         card.setOnFocusChangeListener((v, has) -> {
             if (before != null) before.onFocusChange(v, has);
-            // no frame (owner, 2026-11-28): the card in focus just grows a little, and comes forward
-            w.animate().scaleX(has ? grow + 0.04f : 1f).scaleY(has ? grow + 0.04f : 1f).translationZ(has ? Ui.dpf(8) : 0).setDuration(160).start();
+            w.setForeground(has ? ring : null);
         });
         return w;
     }
+
 
     private View badge(String logo, String shortName) {
         return badge(logo, shortName, 42, 32);
