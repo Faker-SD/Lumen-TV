@@ -318,7 +318,13 @@ final class Sports {
             trouble = first != null ? first : slow > 0 ? "ESPN took too long to answer" : "ESPN didn't answer";
             Trouble.note("SPORTS", "no competition answered: " + trouble + " (" + LEAGUES.length + " asked, " + slow + " too slow)");
             List<Game> kept = cached.get(offset);
-            return kept != null ? kept : new ArrayList<>();
+            if (kept == null) {
+                kept = new ArrayList<>();
+                cached.put(offset, kept);
+            }
+            // a minute before ESPN is asked again: each caller waiting 25 s in turn held up the rest (owner, 2026-12-02)
+            cachedAt.put(offset, now - KEEP_MS + 60_000);
+            return kept;
         }
         trouble = null;
         if (answered < LEAGUES.length / 2) Trouble.note("SPORTS", answered + " of " + LEAGUES.length + " competitions answered" + (first != null ? "; " + first : ""));

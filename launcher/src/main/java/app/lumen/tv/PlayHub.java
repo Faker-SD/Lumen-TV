@@ -502,6 +502,10 @@ final class PlayHub extends android.content.ContextWrapper {
     final ExecutorService net = Compat.pool("play-net", 4);
     /** The IPTV list's movies and series, apart from [net], so a slow catalog never holds up Sports (owner, 2026-12-02). */
     final ExecutorService vod = Compat.pool("play-vod", 1);
+    /** Search, on its own: never behind a slow catalog, guide or ESPN. */
+    final ExecutorService find = Compat.pool("play-find", 2);
+    /** One guide read at a time for search. */
+    private static final java.util.concurrent.atomic.AtomicBoolean GUIDE_ASKED = new java.util.concurrent.atomic.AtomicBoolean();
     Posters art;
     private FrameLayout content;
     private int section = -1;
@@ -632,6 +636,7 @@ final class PlayHub extends android.content.ContextWrapper {
         stopPhone();
         net.shutdownNow();
         vod.shutdownNow();
+        find.shutdownNow();
         art.release();
         main.removeCallbacksAndMessages(null);
     }
@@ -2883,16 +2888,24 @@ final class PlayHub extends android.content.ContextWrapper {
             results.removeAllViews();
             if (q.isEmpty()) return;
             working(getString(R.string.find_looking));
-            net.execute(() -> {
+            find.execute(() -> {
                 final List<Sports.Game> games = new ArrayList<>();
                 final List<M3u.Channel> chans = new ArrayList<>();
                 final java.util.Map<M3u.Channel, String> listed = new java.util.HashMap<>();
                 // the guide too, as Vesper's search: a channel whose guide lists it (the game on now or later
                 // today), first; then the channels by name; then (in Sports) the games
-                try {
-                    if (!Guide.any()) Guide.ready(app);
-                } catch (RuntimeException e) {
-                    Trouble.caught("guide for search", e);
+                // the guide is never waited on: by name at once, and the guide's listings once it's read
+                // (a guide that didn't answer left the search on Looking: owner, 2026-12-02)
+                if (!Guide.any() && GUIDE_ASKED.compareAndSet(false, true)) {
+                    new SafeThread(() -> {
+                        try {
+                            Guide.ready(app);
+                        } catch (RuntimeException e) {
+                            Trouble.caught("guide for search", e);
+                        } finally {
+                            GUIDE_ASKED.set(false);
+                        }
+                    }, "guide").start();
                 }
                 final long now = System.currentTimeMillis();
                 final List<M3u.Channel> byGuide = new ArrayList<>(), byName = new ArrayList<>();
