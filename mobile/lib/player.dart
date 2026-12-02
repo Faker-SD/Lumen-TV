@@ -109,13 +109,11 @@ class _PlayerPageState extends State<PlayerPage> {
       if (mounted) setState(() => buffering = b);
     }));
     subs.add(player.stream.width.listen((w) {
-      if ((w ?? 0) > 0 && !ready && mounted) {
-        setState(() => ready = true);
-        if (!widget.live) PlayPrefs.played(widget.title.id, widget.sources[at].addon, video: widget.videoId, source: widget.sources[at]);
-      }
+      _hasPicture = (w ?? 0) > 0;
+      _showWhenOk();
     }));
     subs.add(player.stream.position.listen((p) {
-      if (!ready && p > const Duration(milliseconds: 600) && mounted) setState(() => ready = true);
+      if (!ready && p > const Duration(milliseconds: 600) && mounted && _lenFine) setState(() => ready = true);
     }));
     subs.add(player.stream.error.listen((e) => _next()));
     _open(widget.startMs);
@@ -216,6 +214,15 @@ class _PlayerPageState extends State<PlayerPage> {
       });
     }
     final s = widget.sources[at];
+    _hasPicture = false;
+    // silent till its length shows it's the title, not a clip (8 s at most: one that never says its length plays)
+    if (!_lenFine) {
+      player.setVolume(0);
+      final was = at;
+      Future.delayed(const Duration(seconds: 8), () {
+        if (mounted && at == was && _lenOk != at) _lenGood();
+      });
+    }
     _langsFirst().whenComplete(() => player.open(Media(s.url, httpHeaders: s.headers, start: Duration(milliseconds: startMs))));
   }
 
@@ -234,6 +241,22 @@ class _PlayerPageState extends State<PlayerPage> {
   // ---- a source far shorter than the title: a clip ("no stream"), not the film ----------------------
 
   final Set<int> _lenChecked = {};
+  /// The source whose length was found right (not a clip); till then its picture stays under Loading, silent.
+  int _lenOk = -1;
+  bool _hasPicture = false;
+  bool get _lenFine => widget.live || widget.sources.length < 2 || _lenOk == at;
+
+  void _showWhenOk() {
+    if (!_hasPicture || ready || !mounted || !_lenFine) return;
+    setState(() => ready = true);
+    if (!widget.live) PlayPrefs.played(widget.title.id, widget.sources[at].addon, video: widget.videoId, source: widget.sources[at]);
+  }
+
+  void _lenGood() {
+    _lenOk = at;
+    player.setVolume(100);
+    _showWhenOk();
+  }
 
   static int _runtimeMin(String r) {
     final h = RegExp(r'(\d+)\s*h').firstMatch(r), m = RegExp(r'(\d+)\s*m').firstMatch(r);
@@ -245,18 +268,22 @@ class _PlayerPageState extends State<PlayerPage> {
   /// Its length known: a film under 5 minutes, an episode under 90 seconds, or under 40% of what the title runs,
   /// is a clip, not it: the next source plays by itself (owner, 2026-12-01: a 30-second "no stream").
   void _shortClip(Duration d) {
-    if (widget.live || d <= Duration.zero || widget.sources.length < 2 || !_lenChecked.add(at)) return;
+    if (widget.live || d <= Duration.zero || widget.sources.length < 2) return;
+    if (!_lenChecked.add(at)) {
+      if (_lenOk != at) _lenGood();
+      return;
+    }
     final film = widget.title.type != 'series';
     final expect = _runtimeMin((info?.runtime ?? '').isNotEmpty ? info!.runtime : widget.title.runtime);
     final clip = d < (film ? const Duration(minutes: 5) : const Duration(seconds: 90)) || (expect > 0 && d.inSeconds < expect * 60 * 0.4);
-    if (!clip) return;
+    if (!clip) return _lenGood();
     int? next;
     for (var k = 1; k < widget.sources.length && next == null; k++) {
       final i = (at + k) % widget.sources.length;
       if (!_lenChecked.contains(i)) next = i;
     }
-    if (next == null || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That source was only a short clip: trying the next one'), duration: Duration(seconds: 2)));
+    if (next == null || !mounted) return _lenGood();
+    // quietly: the clip never shown, the right one in its place (owner, 2026-12-01)
     at = next;
     _open(widget.startMs);
   }
@@ -378,15 +405,30 @@ class _PlayerPageState extends State<PlayerPage> {
     final a = AppPrefs.i.audioLang, t = AppPrefs.i.subLang;
     final audios = player.state.tracks.audio.where((x) => x.id != 'auto' && x.id != 'no').toList();
     if (!_audioSet && a.isNotEmpty && audios.isNotEmpty) {
-      // the first of the three chosen languages the film has ("Spanish" takes Spanish (Latin America) too)
+      // the first of the three chosen languages the film has ("Spanish" takes Spanish (Latin America) too); a
+      // track that doesn't say its language counts just after the first choice, so it isn't passed over for the
+      // second (owner, 2026-12-01: English then Spanish wanted, Spanish played)
       String base(String s) => s.split(' (').first.toLowerCase();
-      AudioTrack? m;
-      for (final want in [AppPrefs.i.audioLang, AppPrefs.i.audioLang2, AppPrefs.i.audioLang3].where((x) => x.isNotEmpty)) {
-        m = audios.where((x) => langName(x.language) == want).firstOrNull ??
-            audios.where((x) => base(langName(x.language)) == base(want)).firstOrNull ??
-            audios.where((x) => (x.title ?? '').toLowerCase().contains(base(want))).firstOrNull;
-        if (m != null) break;
+      final wants = [AppPrefs.i.audioLang, AppPrefs.i.audioLang2, AppPrefs.i.audioLang3].where((x) => x.isNotEmpty).toList();
+      double rank(AudioTrack x) {
+        final name = langName(x.language), title = (x.title ?? '').toLowerCase();
+        for (var k = 0; k < wants.length; k++) {
+          if (name == wants[k] || base(name) == base(wants[k]) || title.contains(base(wants[k]))) return k.toDouble();
+        }
+        final unknown = (x.language ?? '').isEmpty || x.language == 'und';
+        return unknown ? 0.5 : 99;
       }
+      AudioTrack? m;
+      var best = 98.0;
+      for (final x in audios) {
+        final r = rank(x);
+        if (r < best) {
+          best = r;
+          m = x;
+        }
+      }
+      // an unknown one as the best: left as the file plays it
+      if (best == 0.5) m = null;
       if (m != null) {
         _audioSet = true;
         if (player.state.track.audio.id != m.id) player.setAudioTrack(m);
@@ -892,7 +934,10 @@ class _PlayerPageState extends State<PlayerPage> {
               size: subSize,
               searching: askingSubs,
               choose: (p) {
-                player.setSubtitleTrack(p?.track ?? SubtitleTrack.no());
+                // the one shown let go first, then the new one: two were seen at once once (owner, 2026-12-01)
+                player.setSubtitleTrack(SubtitleTrack.no()).whenComplete(() {
+                  if (p != null && mounted) player.setSubtitleTrack(p.track);
+                });
                 _close();
                 // the delay at the top at once: ✓ if it's in time, or set it now
                 if (p != null) _delayBar();
@@ -916,6 +961,10 @@ class _PlayerPageState extends State<PlayerPage> {
               sub: line.isEmpty ? t.name : line,
               choose: (k) {
                 at = k;
+                // picked by hand: trusted, shown at once
+                _lenOk = k;
+                _lenChecked.add(k);
+                player.setVolume(100);
                 ready = false;
                 _open(pos.inMilliseconds);
                 _close();

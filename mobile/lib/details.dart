@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -26,9 +27,33 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     await Downloads.i.play(context, dl);
     return;
   }
-  showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator()));
+  // sideways at the tap, the screen black with Loading, while its sources are asked (owner, 2026-12-01: it
+  // loaded upright first, then turned and loaded again)
+  final turn = isPhone && !turnedByHand;
+  void back() {
+    if (!turn) return;
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    uprightOutsidePlayer();
+  }
+
+  if (turn) {
+    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black,
+    builder: (_) => const Center(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        CircularProgressIndicator(color: Colors.white),
+        SizedBox(height: 14),
+        Text('Loading…', style: TextStyle(color: Colors.white70, decoration: TextDecoration.none, fontSize: 15)),
+      ]),
+    ),
+  );
   final list = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true));
-  if (!context.mounted) return;
+  if (!context.mounted) return back();
   Navigator.of(context).pop();
   // Resume: the same source as last time first, when it's still there
   final resumed = startMs > 0 || Store.i.progress[title.id]?.videoId == videoId;
@@ -38,9 +63,10 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     list
       ..clear()
       ..addAll(again);
-    if (!context.mounted) return;
+    if (!context.mounted) return back();
   }
   if (list.isEmpty) {
+    back();
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No source plays this. Add a sources add-on in Settings.')));
     return;
   }
@@ -71,10 +97,10 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
         ),
       ),
     );
-    if (k == null || !context.mounted) return;
+    if (k == null || !context.mounted) return back();
     list.insert(0, list.removeAt(k));
   }
-  if (!context.mounted) return;
+  if (!context.mounted) return back();
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerPage(title: title, videoId: videoId, what: what, sources: list, startMs: startMs, ep: ep)));
 }
 

@@ -518,7 +518,6 @@ public class PlayVideo extends Activity {
         }
         if (next < 0) return false;
         Trouble.note("PLAY", "source " + at + " too short (" + d / 1000 + " s), next");
-        android.widget.Toast.makeText(this, R.string.play_short_clip, android.widget.Toast.LENGTH_SHORT).show();
         resumed = false;
         at = next;
         final int go = next;
@@ -1539,16 +1538,25 @@ public class PlayVideo extends Activity {
     private void audioFirstWanted(androidx.media3.common.Tracks t) {
         if (audioWant.size() < 2 || player == null) return;
         java.util.Set<String> has = new java.util.HashSet<>();
+        boolean unknown = false;
         for (androidx.media3.common.Tracks.Group g : t.getGroups()) {
             if (g.getType() != C.TRACK_TYPE_AUDIO) continue;
             for (int i = 0; i < g.length; i++) {
                 String l = g.getTrackFormat(i).language;
-                if (l != null) has.add(l.toLowerCase(Locale.ROOT).split("-")[0]);
+                if (l != null && !l.equalsIgnoreCase("und")) has.add(l.toLowerCase(Locale.ROOT).split("-")[0]);
+                else unknown = true;
             }
         }
+        boolean first = true;
         for (String w : audioWant) {
             String base = w.toLowerCase(Locale.ROOT).split("-")[0];
-            if (!has.contains(base)) continue;
+            if (!has.contains(base)) {
+                // the first choice not named, but a track that doesn't say its language: likely it; the second
+                // choice isn't taken over it (owner, 2026-12-01: English then Spanish wanted, Spanish played)
+                if (first && unknown) return;
+                first = false;
+                continue;
+            }
             if (!w.equals(audioAsked)) {
                 audioAsked = w;
                 player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setPreferredAudioLanguage(w).build());
