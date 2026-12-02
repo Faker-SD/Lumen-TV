@@ -591,6 +591,8 @@ public class PlayVideo extends Activity {
             g.setCornerRadius(Ui.dpf(20));
             skipPill.setBackground(g);
             skipPill.setElevation(Ui.dpf(4));
+            // blue while OK presses it; grey while the controls have OK (Down took focus to them)
+            root.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> paintSkip());
             FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
             l.setMargins(0, 0, Ui.dp(40), Ui.dp(120));
             root.addView(skipPill, l);
@@ -599,7 +601,18 @@ public class PlayVideo extends Activity {
         skipPill.setText("OK   " + getString(words) + "  ⏭");
         skipPill.setVisibility(View.VISIBLE);
         skipPill.setAlpha(0f);
-        skipPill.animate().alpha(1f).setDuration(200).start();
+        skipPill.animate().alpha(controlsFocused() ? 0.75f : 1f).setDuration(200).withEndAction(this::paintSkip).start();
+    }
+
+    private void paintSkip() {
+        if (skipPill == null || skipPill.getVisibility() != View.VISIBLE) return;
+        boolean ours = !controlsFocused();
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(ours ? 0xFF2F8CFF : 0x99141820);
+        g.setCornerRadius(Ui.dpf(20));
+        if (ours) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
+        skipPill.setBackground(g);
+        skipPill.setAlpha(ours ? 1f : 0.75f);
     }
 
     private void hideSkip() {
