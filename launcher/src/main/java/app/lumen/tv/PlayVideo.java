@@ -1256,7 +1256,8 @@ public class PlayVideo extends Activity {
         // a live channel goes out as a player, not a browser: many IPTV servers turn a browser's name
         // away (403) while letting a player in, as the owner's did (Vesper plays as libmpv)
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                .setUserAgent(it.live ? liveAgent(c) : PlayNet.UA)
+                // a source's own name, when it has one (a YouTube trailer's, which is slowed under any other)
+                .setUserAgent(it.headers.containsKey("User-Agent") ? it.headers.get("User-Agent") : it.live ? liveAgent(c) : PlayNet.UA)
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15_000)
                 .setReadTimeoutMs(20_000);

@@ -31,6 +31,20 @@ final class Trailers {
     /** Each trailer's sound alone, beside its video-only picture: Volume up turns it on (the owner, 2026-12-03). */
     private static final Map<String, String> sound = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * What a trailer's link is asked with: YouTube gives links for the app NewPipe spoke as (visionOS), and a
+     * player saying otherwise was slowed after a few seconds (the trailers stopped, the owner, 2026-12-03).
+     */
+    static Map<String, String> headers(String url) {
+        Map<String, String> h = new java.util.HashMap<>();
+        try {
+            if (url != null && org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isVisionOsStreamingUrl(url))
+                h.put("User-Agent", org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getVisionOsUserAgent(null));
+        } catch (Throwable ignored) {
+        }
+        return h;
+    }
+
     /** Trailer {@code ytId}'s sound (an M4A), once {@link #videoUrl} found its picture; null when none. */
     static String soundUrl(String ytId) {
         return ytId == null ? null : sound.get(ytId);
@@ -57,7 +71,9 @@ final class Trailers {
                 if (!v.isUrl() || v.getDeliveryMethod() != DeliveryMethod.PROGRESSIVE_HTTP) continue;
                 if (v.getFormat() != MediaFormat.MPEG_4) continue;
                 int h = v.getHeight();
-                if (h > 1080) continue;
+                // 720p at most: YouTube sends a sharper one slower than it plays, and it stopped after a few seconds
+                // (the owner, 2026-12-03); a card is small
+                if (h > 720) continue;
                 if (h > bestH) {
                     bestH = h;
                     best = v.getContent();

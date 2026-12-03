@@ -152,6 +152,29 @@ final class Tmdb {
         return out;
     }
 
+    private static final Map<String, String> ORIGINAL = new ConcurrentHashMap<>();
+
+    /**
+     * The language a title was made in ("en", "ja"), by its IMDb id; null when not known. A card's moment of the
+     * film plays in it (the owner, 2026-12-03: an English film's moment came in French). Off the main thread.
+     */
+    static String originalLanguage(Context c, String imdb, String type) {
+        if (!on(c) || imdb == null || !imdb.startsWith("tt")) return null;
+        String hit = ORIGINAL.get(imdb);
+        if (hit != null) return hit.isEmpty() ? null : hit;
+        String lang = "";
+        try {
+            Map<String, String> q = new HashMap<>();
+            q.put("external_source", "imdb_id");
+            JSONArray found = get(c, "/find/" + imdb, q).optJSONArray("series".equals(type) ? "tv_results" : "movie_results");
+            JSONObject first = found == null ? null : found.optJSONObject(0);
+            if (first != null) lang = first.optString("original_language", "");
+        } catch (IOException | RuntimeException ignored) {
+        }
+        ORIGINAL.put(imdb, lang);
+        return lang.isEmpty() ? null : lang;
+    }
+
     /** The IMDb id a TMDB title has (what add-ons and Cinemeta know it by), or null. Off the main thread. */
     static String imdb(Context c, String tmdbId) throws IOException {
         String hit = IMDB.get(tmdbId);

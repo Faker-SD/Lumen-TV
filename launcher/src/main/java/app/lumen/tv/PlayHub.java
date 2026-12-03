@@ -2670,12 +2670,19 @@ final class PlayHub extends android.content.ContextWrapper {
         boolean scrolls = false;
         for (android.view.ViewParent vp = at.getParent(); vp != null; vp = vp.getParent()) if (vp instanceof HorizontalScrollView) scrolls = true;
         if (!scrolls && at.getParent() instanceof ViewGroup) {
-            int[] xy = new int[2];
+            int[] xy = new int[2], rxy = new int[2];
             at.getLocationOnScreen(xy);
+            ViewGroup row0 = (ViewGroup) at.getParent();
+            row0.getLocationOnScreen(rxy);
             int screen = getResources().getDisplayMetrics().widthPixels;
-            int over = xy[0] + (at.getWidth() - w0) + w1 - (screen - Ui.dp(24));
+            // the row's own right edge, where it cut the card off (still cut once it slid by the screen's alone)
+            int edge = Math.min(screen - Ui.dp(24), rxy[0] + row0.getWidth() - row0.getPaddingRight());
+            int over = xy[0] + (at.getWidth() - w0) + w1 - edge;
             if (over > 0) {
-                ViewGroup row = (ViewGroup) at.getParent();
+                ViewGroup row = row0;
+                row.setClipChildren(false);
+                row.setClipToPadding(false);
+                if (row.getParent() instanceof ViewGroup) ((ViewGroup) row.getParent()).setClipChildren(false);
                 for (int i = 0; i <= row.indexOfChild(at); i++) {
                     View v = row.getChildAt(i);
                     v.animate().translationX(-over).setDuration(280).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
@@ -2721,7 +2728,7 @@ final class PlayHub extends android.content.ContextWrapper {
             if (ticket != peekTicket) return;
             final String link = yt == null ? null : Trailers.videoUrl(yt);
             if (link != null) {
-                final PlayVideo.Item tr = new PlayVideo.Item(name, link, "", "", false, new java.util.HashMap<>());
+                final PlayVideo.Item tr = new PlayVideo.Item(name, link, "", "", false, Trailers.headers(link));
                 final String snd = Trailers.soundUrl(yt);
                 main.post(() -> {
                     if (ticket == peekTicket && peekView == card) {
@@ -2745,8 +2752,12 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
                 net.execute(() -> {
                     final PlayVideo.Item it = peekPick(app, type, id, name, () -> ticket != peekTicket);
+                    final String lang = it == null ? null : Tmdb.originalLanguage(app, id, type);
                     if (it != null) main.post(() -> {
-                        if (ticket == peekTicket && peekView == card) playPeek(pic, it, null, 8 * 60_000L);
+                        if (ticket == peekTicket && peekView == card) {
+                            peekLang = lang;
+                            playPeek(pic, it, null, 8 * 60_000L);
+                        }
                     });
                 });
             });
@@ -2808,11 +2819,13 @@ final class PlayHub extends android.content.ContextWrapper {
             if (!p.type.equals("movie") || ticket != preTicket) return;
             final PlayVideo.Item it = peekPick(app, p.type, p.id, p.name, () -> ticket != preTicket);
             if (it == null) return;
+            final String lang = Tmdb.originalLanguage(app, p.id, p.type);
             main.post(() -> {
                 if (ticket != preTicket || isDestroyed()) return;
                 try {
                     androidx.media3.exoplayer.ExoPlayer pp = peekPlayer(this);
                     pp.setVolume(0f);
+                    if (lang != null) pp.setTrackSelectionParameters(pp.getTrackSelectionParameters().buildUpon().setPreferredAudioLanguage(lang).build());
                     // some minutes in: past the studio logos
                     pp.setMediaSource(PlayVideo.source(this, it), 8 * 60_000L);
                     pp.prepare();
@@ -2888,6 +2901,8 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private String peekSound;
+    /** The language the film was made in, for its moment's sound; null: as the file has it. */
+    private String peekLang;
 
     private void playPeek(FrameLayout pic, PlayVideo.Item it, androidx.media3.exoplayer.ExoPlayer ready, long fromMs) {
         try {
@@ -2913,10 +2928,13 @@ final class PlayHub extends android.content.ContextWrapper {
                 // a film: some minutes in, past the studio logos; a trailer: from its start, its sound beside
                 // it (YouTube gives the two apart), muted until Volume up
                 androidx.media3.exoplayer.source.MediaSource src = PlayVideo.source(this, it);
+                String lang = peekLang;
+                peekLang = null;
+                if (lang != null) pp.setTrackSelectionParameters(pp.getTrackSelectionParameters().buildUpon().setPreferredAudioLanguage(lang).build());
                 String snd = peekSound;
                 peekSound = null;
                 if (snd != null) src = new androidx.media3.exoplayer.source.MergingMediaSource(src,
-                        PlayVideo.source(this, new PlayVideo.Item(it.title, snd, "", "", false, new java.util.HashMap<>())));
+                        PlayVideo.source(this, new PlayVideo.Item(it.title, snd, "", "", false, Trailers.headers(snd))));
                 pp.setMediaSource(src, fromMs);
                 // a trailer starts over when it ends, for as long as the card stays open (the owner, 2026-12-03)
                 if (fromMs == 0) pp.setRepeatMode(androidx.media3.common.Player.REPEAT_MODE_ONE);
