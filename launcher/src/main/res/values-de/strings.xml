@@ -2151,4 +2151,7 @@ Solange diese Seite offen ist.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="next_ok">OK</string>
     <string name="next_no">Nein</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ep_playing">Läuft</string>
 </resources>

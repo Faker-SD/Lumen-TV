@@ -75,7 +75,7 @@ final class ContinueCards {
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, Ui.dp(4), Gravity.BOTTOM);
         card.addView(track, tl);
         View fill = new View(hub);
-        fill.setBackgroundColor(0xFF2F8CFF);
+        fill.setBackgroundColor(0xFFFF6A3D);
         card.addView(fill, new FrameLayout.LayoutParams(Math.max(Ui.dp(6), Math.round(Ui.dp(W) * e.done())), Ui.dp(4), Gravity.BOTTOM | Gravity.START));
 
         card.setFocusable(true);

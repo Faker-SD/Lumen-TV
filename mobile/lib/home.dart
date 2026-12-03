@@ -1088,7 +1088,7 @@ class ContinueCard extends StatelessWidget {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: LinearProgressIndicator(value: p.done.clamp(0.03, 1.0).toDouble(), minHeight: 4, color: const Color(0xFF2F8CFF), backgroundColor: Colors.white24),
+                    child: LinearProgressIndicator(value: p.done.clamp(0.03, 1.0).toDouble(), minHeight: 4, color: const Color(0xFFFF6A3D), backgroundColor: Colors.white24),
                   ),
                 ]);
               },

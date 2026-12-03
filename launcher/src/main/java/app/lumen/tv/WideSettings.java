@@ -419,7 +419,7 @@ final class WideSettings {
             });
             p.setOnFocusChangeListener((v, has) -> {
                 GradientDrawable g = box(on ? 0xFFFFFFFF : has ? 0xFF5A5A62 : PILL, 999);
-                if (has) g.setStroke(Ui.dp(2), on ? 0xFF2185E8 : 0xFFFFFFFF);
+                if (has) g.setStroke(Ui.dp(2), on ? 0xFFFF6A3D : 0xFFFFFFFF);
                 p.setBackground(g);
             });
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -557,7 +557,7 @@ final class WideSettings {
 
     private static void paintOrder(View r, boolean focus, boolean moving) {
         GradientDrawable g = box(moving ? 0xFF2C3346 : focus ? 0xFF35353C : CARD, 12);
-        if (moving) g.setStroke(Ui.dp(2), 0xFF2185E8);
+        if (moving) g.setStroke(Ui.dp(2), 0xFFFF6A3D);
         else if (focus) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
         r.setBackground(g);
         r.animate().scaleX(moving ? 1.02f : 1f).scaleY(moving ? 1.02f : 1f).setDuration(100).start();
@@ -612,7 +612,7 @@ final class WideSettings {
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
             g.setColor(colors[i]);
-            if (i == chosen) g.setStroke(Ui.dp(3), colors[i] == 0xFFFFFFFF ? 0xFF2185E8 : 0xFFFFFFFF);
+            if (i == chosen) g.setStroke(Ui.dp(3), colors[i] == 0xFFFFFFFF ? 0xFFFF6A3D : 0xFFFFFFFF);
             d.setBackground(g);
             d.setTag(tag + ":" + i);
             d.setFocusable(true);

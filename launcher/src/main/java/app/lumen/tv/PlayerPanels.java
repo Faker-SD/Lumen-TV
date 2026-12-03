@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  * on the left), and Sources, Episodes and Info (a sheet on the right). Back closes the one open.
  */
 final class PlayerPanels {
-    static final int BLUE = 0xFF2185E8, SHEET = 0xF2181A1F, CARD = 0xFF22252B, PILL = 0xFF2C2F36, TEXT2 = 0x99FFFFFF;
+    static final int BLUE = 0xFFFF6A3D, SHEET = 0xF2181A1F, CARD = 0xFF22252B, PILL = 0xFF2C2F36, TEXT2 = 0x99FFFFFF;
 
     private final PlayVideo pv;
     private FrameLayout layer;
@@ -99,6 +99,11 @@ final class PlayerPanels {
     }
 
     /** A card of a sheet: its own grey, edged white in focus, blue when it's the one playing. */
+    /** An episode's card: the one playing filled in Lumen's orange; in focus, a white outline. */
+    private static void paintEpisode(View v, boolean current, boolean focus) {
+        v.setBackground(box(current ? 0xFFFF6A3D : CARD, focus ? 0xFFFFFFFF : 0, 12));
+    }
+
     private static void paintCard(View v, boolean current, boolean focus) {
         v.setBackground(box(CARD, focus ? 0xFFFFFFFF : current ? BLUE : 0, 12));
     }
@@ -987,14 +992,15 @@ final class PlayerPanels {
         }
         java.util.Collections.sort(seasons, (a, b) -> a == 0 ? 1 : b == 0 ? -1 : a - b);
         if (season < 0 || !seasons.contains(season)) season = nowSeason >= 0 ? nowSeason : seasons.get(0);
-        LinearLayout s = sheet(pv.getString(R.string.ps_episodes), null, false);
+        // as Lumen on a PC: the season as the title, short chips, the one playing filled orange (owner, 2026-12-02)
+        LinearLayout s = sheet(season == 0 ? pv.getString(R.string.ps_specials) : pv.getString(R.string.ps_season, season), null, false);
         HorizontalScrollView hs = new HorizontalScrollView(pv);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout chips = new LinearLayout(pv);
         chips.setPadding(0, Ui.dp(4), 0, Ui.dp(4));
         View seasonChip = null;
         for (final int se : seasons) {
-            View c = chip(se == 0 ? pv.getString(R.string.ps_specials) : pv.getString(R.string.ps_season, se), se == season, () -> {
+            View c = chip(se == 0 ? pv.getString(R.string.ps_specials) : "S" + se, se == season, () -> {
                 season = se;
                 episodes();
             });
@@ -1035,7 +1041,7 @@ final class PlayerPanels {
                 ok.setImageResource(R.drawable.mi_check);
                 ok.setColorFilter(0xFFFFFFFF);
                 ok.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(2), Ui.dp(2));
-                ok.setBackground(box(0xFF2F8CFF, 0, 9));
+                ok.setBackground(box(0xFFFF6A3D, 0, 9));
                 FrameLayout.LayoutParams ol = new FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(18), Gravity.TOP | Gravity.END);
                 ol.setMargins(0, Ui.dp(5), Ui.dp(5), 0);
                 pic.addView(ok, ol);
@@ -1046,16 +1052,21 @@ final class PlayerPanels {
                 track.setBackgroundColor(0x66000000);
                 pic.addView(track, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(3), Gravity.BOTTOM));
                 View fillLine = new View(pv);
-                fillLine.setBackgroundColor(0xFF2F8CFF);
+                fillLine.setBackgroundColor(0xFFFF6A3D);
                 pic.addView(fillLine, new FrameLayout.LayoutParams(Math.round(Ui.dp(104) * part), Ui.dp(3), Gravity.BOTTOM | Gravity.START));
             }
             card.addView(pic, new LinearLayout.LayoutParams(Ui.dp(104), Ui.dp(60)));
             LinearLayout txt = column();
             TextView n = t(12.5f, Ui.bold, 0xFFFFFFFF);
-            n.setText(v.title.isEmpty() ? pv.getString(R.string.ps_episode_n, v.episode) : v.title);
-            n.setSingleLine(true);
+            n.setText(v.title.isEmpty() ? pv.getString(R.string.ps_episode_n, v.episode) : v.episode + ". " + v.title);
+            n.setMaxLines(2);
             n.setEllipsize(TextUtils.TruncateAt.END);
             txt.addView(n, fill());
+            if (current) {
+                TextView pl = t(10.5f, Ui.semibold, 0xFFFFFFFF);
+                pl.setText(R.string.ep_playing);
+                txt.addView(pl, gap(fill(), 0, 3));
+            }
             String date = day(v.released);
             if (!date.isEmpty()) {
                 TextView d = t(10.5f, Ui.regular, 0xCCFFFFFF);
@@ -1070,7 +1081,7 @@ final class PlayerPanels {
                 txt.addView(o, gap(fill(), 0, 4));
             }
             card.addView(txt, gap(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f), 12, 0));
-            paintCard(card, current, false);
+            paintEpisode(card, current, false);
             clickable(card, () -> {
                 if (current) {
                     close();
@@ -1078,7 +1089,7 @@ final class PlayerPanels {
                 }
                 pv.playEpisode(v);
             });
-            card.setOnFocusChangeListener((x, has) -> paintCard(card, current, has));
+            card.setOnFocusChangeListener((x, has) -> paintEpisode(card, current, has));
             cards.addView(card, gap(fill(), 0, cards.getChildCount() == 0 ? 0 : 7));
             if (current || first == null) first = card;
         }

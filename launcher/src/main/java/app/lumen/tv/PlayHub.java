@@ -2131,7 +2131,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 FrameLayout under = new FrameLayout(this);
                 under.setBackground(track);
                 View fill = new View(this);
-                fill.setBackground(pill(0xFF2F8CFF, 2)); // blue, as the wide cards' (owner, 2026-12-01)
+                fill.setBackground(pill(0xFFFF6A3D, 2)); // blue, as the wide cards' (owner, 2026-12-01)
                 under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(cwPosterW(this)) * e.done()), -1));
                 c.addView(under, 1, lp(Ui.dp(cwPosterW(this)), Ui.dp(4), 0, 6, 0, 0));
                 card.setTag("cw:" + e.metaId);
@@ -2498,7 +2498,7 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Its picture across, its name, IMDb, year, length and what it's about; OK still opens its page. */
     /** Settings → Movies → Look: the outline's colour round the poster in focus (blue unless chosen). */
     static final String RING_KEY = "movies_ring";
-    static final int[] RINGS = {0xFF2F8CFF, 0xFFFFFFFF, 0xFFF2B33D, 0xFFE5304A, 0xFF22C55E, 0xFF9B59B6};
+    static final int[] RINGS = {0xFFFF6A3D, 0xFFFFFFFF, 0xFFF2B33D, 0xFFE5304A, 0xFF22C55E, 0xFF9B59B6};
 
     static int ringColor(Context c) {
         return Prefs.of(c).getInt(RING_KEY, RINGS[0]);

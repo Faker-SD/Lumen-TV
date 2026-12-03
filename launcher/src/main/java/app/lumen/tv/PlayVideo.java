@@ -269,6 +269,7 @@ public class PlayVideo extends Activity {
     private LinearLayout panel, controls, buttons;
     private boolean ctlOpen;
     private android.widget.ProgressBar seek;
+    private View marks;
     private View dot;
     private static final int DOT = 18;
 
@@ -308,6 +309,7 @@ public class PlayVideo extends Activity {
                 long pos = player.getCurrentPosition(), dur = player.getDuration();
                 if (dur > 0) {
                     seek.setProgress((int) (pos * 1000 / dur));
+                    if (marks != null && skips.length > 0) marks.invalidate();
                     seek.setSecondaryProgress((int) (Math.min(dur, player.getBufferedPosition()) * 1000 / dur));
                     clock.setText(time(pos) + " / " + time(dur));
                 }
@@ -394,10 +396,30 @@ public class PlayVideo extends Activity {
         FrameLayout seekBox = new FrameLayout(this);
         seekBox.setClipChildren(false);
         seekBox.addView(seek, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(3), Gravity.CENTER_VERTICAL));
+        // the intro's, recap's and credits' edges as breaks in the line, as Lumen on a PC shows them (owner, 2026-12-02)
+        marks = new View(this) {
+            final android.graphics.Paint gap = new android.graphics.Paint();
+
+            @Override
+            protected void onDraw(android.graphics.Canvas c) {
+                long d = player == null ? 0 : player.getDuration();
+                if (d <= 0 || skips.length == 0 || item().live) return;
+                gap.setColor(0xFF000000);
+                float w = getWidth(), h = getHeight(), half = Ui.dp(2) / 2f;
+                for (Segments.Part p : skips) {
+                    for (long at : new long[]{p.from, p.to}) {
+                        if (at <= 0 || at >= d) continue;
+                        float x = w * at / d;
+                        c.drawRect(x - half, 0, x + half, h, gap);
+                    }
+                }
+            }
+        };
+        seekBox.addView(marks, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(3), Gravity.CENTER_VERTICAL));
         dot = new View(this);
         GradientDrawable dg = new GradientDrawable();
         dg.setShape(GradientDrawable.OVAL);
-        dg.setColor(0xFF2F8CFF);
+        dg.setColor(0xFFFF6A3D);
         dg.setStroke(Ui.dp(2), 0xFFFFFFFF);
         dot.setBackground(dg);
         dot.setElevation(Ui.dpf(3));
@@ -588,7 +610,7 @@ public class PlayVideo extends Activity {
             skipPill = Ui.text(this, 13, Ui.bold, 0xFFFFFFFF);
             skipPill.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8));
             GradientDrawable g = new GradientDrawable();
-            g.setColor(0xFF2F8CFF);
+            g.setColor(0xFFFF6A3D);
             g.setStroke(Ui.dp(2), 0xFFFFFFFF);
             g.setCornerRadius(Ui.dpf(20));
             skipPill.setBackground(g);
@@ -610,7 +632,7 @@ public class PlayVideo extends Activity {
         if (skipPill == null || skipPill.getVisibility() != View.VISIBLE) return;
         boolean ours = !controlsFocused();
         GradientDrawable g = new GradientDrawable();
-        g.setColor(ours ? 0xFF2F8CFF : 0x99141820);
+        g.setColor(ours ? 0xFFFF6A3D : 0x99141820);
         g.setCornerRadius(Ui.dpf(20));
         if (ours) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
         skipPill.setBackground(g);

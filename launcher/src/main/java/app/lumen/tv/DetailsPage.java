@@ -428,7 +428,7 @@ final class DetailsPage {
             ok.setImageResource(R.drawable.mi_check);
             ok.setColorFilter(0xFFFFFFFF);
             ok.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
-            ok.setBackground(PlayHub.pill(0xFF2F8CFF, 13));
+            ok.setBackground(PlayHub.pill(0xFFFF6A3D, 13));
             android.widget.FrameLayout.LayoutParams ol = new android.widget.FrameLayout.LayoutParams(Ui.dp(26), Ui.dp(26), Gravity.TOP | Gravity.END);
             ol.setMargins(0, Ui.dp(10), Ui.dp(10), 0);
             card.addView(ok, ol);
@@ -492,7 +492,7 @@ final class DetailsPage {
             track.setBackgroundColor(0x40FFFFFF);
             card.addView(track, new android.widget.FrameLayout.LayoutParams(-1, Ui.dp(4), Gravity.BOTTOM));
             View fill = new View(hub);
-            fill.setBackgroundColor(0xFF2F8CFF);
+            fill.setBackgroundColor(0xFFFF6A3D);
             card.addView(fill, new android.widget.FrameLayout.LayoutParams(Math.round(Ui.dp(W) * part), Ui.dp(4), Gravity.BOTTOM | Gravity.START));
         }
 
