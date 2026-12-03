@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:youtube_explode_dart/youtube_explode_dart.dart';
+import 'package:youtube_explode_dart/youtube_explode_dart.dart' hide Video;
 
 /// A title's YouTube trailer as a link Lumen's own player plays, as Nuvio's (the owner, 2026-12-03): only
 /// the picture (it plays muted), the sharpest MP4 up to 1080p, else one with sound. Null when YouTube gives none.
