@@ -1475,7 +1475,17 @@ public class PlayVideo extends Activity {
         if (buttons.getChildCount() > 0) buttons.getChildAt(0).requestFocus();
     }
 
+    /** "…"'s choices put away, "…" back, as the bar goes. */
+    private void closeMore() {
+        for (int i = buttons.getChildCount() - 1; i >= 0; i--) {
+            View v = buttons.getChildAt(i);
+            if ("more-open".equals(v.getTag())) buttons.removeViewAt(i);
+            else if (v.getVisibility() == View.GONE) v.setVisibility(View.VISIBLE);
+        }
+    }
+
     private void hideControls() {
+        closeMore();
         ctlOpen = false;
         bar.setVisibility(View.VISIBLE);
         if (panelBg != null) panel.setBackground(panelBg);
@@ -1559,9 +1569,63 @@ public class PlayVideo extends Activity {
         }
         names.add(getString(R.string.ps_info));
         does.add(panels::info);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setItems(names.toArray(new String[0]), (d, w) -> does.get(w).run())
-                .show();
+        // in the bar, where "…" was, as on the phone (the owner, 2026-12-03): its choices side by side, then an X
+        // that puts "…" back; no window over the picture
+        final View more = buttons.getChildAt(buttons.getChildCount() - 1);
+        if (more == null || "more-open".equals(more.getTag())) return;
+        more.setVisibility(View.GONE);
+        final LinearLayout row = new LinearLayout(this);
+        row.setTag("more-open");
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        final Runnable close = () -> {
+            buttons.removeView(row);
+            more.setVisibility(View.VISIBLE);
+            more.requestFocus();
+        };
+        for (int i = 0; i < names.size(); i++) {
+            final Runnable go = does.get(i);
+            TextView c = new TextView(this);
+            c.setText(names.get(i));
+            c.setTextSize(13);
+            c.setTextColor(0xFFFFFFFF);
+            c.setPadding(Ui.dp(12), Ui.dp(4), Ui.dp(12), Ui.dp(4));
+            c.setBackground(chip(false));
+            c.setFocusable(true);
+            c.setClickable(true);
+            c.setOnFocusChangeListener((v, has) -> v.setBackground(chip(has)));
+            c.setOnClickListener(v -> {
+                showBar(true);
+                close.run();
+                go.run();
+            });
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, Ui.dp(26));
+            l.rightMargin = Ui.dp(6);
+            row.addView(c, l);
+        }
+        ImageView x = new ImageView(this);
+        x.setImageResource(R.drawable.mi_close);
+        x.setPadding(Ui.dp(5), Ui.dp(5), Ui.dp(5), Ui.dp(5));
+        x.setColorFilter(0xD9FFFFFF);
+        x.setFocusable(true);
+        x.setClickable(true);
+        x.setOnFocusChangeListener((v, has) -> {
+            x.setBackground(has ? circle(PlayerPanels.BLUE, 0) : null);
+            x.setColorFilter(has ? 0xFFFFFFFF : 0xD9FFFFFF);
+        });
+        x.setOnClickListener(v -> {
+            showBar(true);
+            close.run();
+        });
+        row.addView(x, new LinearLayout.LayoutParams(Ui.dp(26), Ui.dp(26)));
+        buttons.addView(row);
+        if (row.getChildCount() > 0) row.getChildAt(0).requestFocus();
+    }
+
+    private static GradientDrawable chip(boolean on) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(on ? PlayerPanels.BLUE : 0x33FFFFFF);
+        g.setCornerRadius(Ui.dpf(13));
+        return g;
     }
 
     /** A plain white icon, as Nuvio's; Play sits in a blue circle. In focus: a blue circle (play: a white edge too). */

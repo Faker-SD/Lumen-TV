@@ -4728,6 +4728,39 @@ final class PlayHub extends android.content.ContextWrapper {
         Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
     }
 
+    private TextView noticeView;
+    private final Runnable noticeAway = () -> {
+        if (noticeView != null) noticeView.animate().alpha(0f).setDuration(220).start();
+    };
+
+    /**
+     * What a button just did, said small at the very top of the screen for two seconds ("Saved to Library",
+     * "Taken off Continue watching"…; the owner, 2026-12-03).
+     */
+    void notice(String text) {
+        if (isDestroyed()) return;
+        View decor = act.getWindow().getDecorView();
+        if (!(decor instanceof FrameLayout)) {
+            toast(text);
+            return;
+        }
+        if (noticeView == null || noticeView.getParent() != decor) {
+            noticeView = Ui.text(this, 13, Ui.semibold, 0xFFFFFFFF);
+            noticeView.setPadding(Ui.dp(18), Ui.dp(8), Ui.dp(18), Ui.dp(8));
+            noticeView.setBackground(pill(0xE6202430, 18));
+            noticeView.setElevation(Ui.dpf(12));
+            FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            l.topMargin = Ui.dp(18);
+            ((FrameLayout) decor).addView(noticeView, l);
+        }
+        noticeView.setText(text);
+        noticeView.animate().cancel();
+        noticeView.setAlpha(0f);
+        noticeView.animate().alpha(1f).setDuration(160).start();
+        main.removeCallbacks(noticeAway);
+        main.postDelayed(noticeAway, 2000);
+    }
+
     static FrameLayout.LayoutParams match() {
         return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }

@@ -85,13 +85,29 @@ final class Smooth {
          * first card and Left from there opens the menu (the owner, 2026-12-03: each row moved along had to be
          * walked back first).
          */
+        /** Left and Right stay in this row at its ends, never dropping to the row below or above. */
+        boolean keepRow;
+
         private final android.view.ViewTreeObserver.OnGlobalFocusChangeListener leave = (was, now) -> {
-            if (was == null || now == null || getScrollX() == 0) return;
+            // a row of seasons or episodes stays where it was, and Up comes back to the episode left (the owner,
+            // 2026-12-03: down to the cast and back up was episode 1 again)
+            if (keepRow || was == null || now == null || getScrollX() == 0) return;
             if (inside(was) && !inside(now)) smoothScrollTo(0, 0);
         };
 
-        /** Left and Right stay in this row at its ends, never dropping to the row below or above. */
-        boolean keepRow;
+        private View last;
+
+        /** Come to from above or below, a row that keeps its place gives focus back to the card it last had. */
+        @Override
+        public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
+            View f = findFocus();
+            if (keepRow && f == null && last != null && last.isAttachedToWindow() && last.isShown() && inside(last)
+                    && (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN)) {
+                views.add(last);
+                return;
+            }
+            super.addFocusables(views, direction, mode);
+        }
 
         @Override
         public View focusSearch(View focused, int direction) {
@@ -122,6 +138,7 @@ final class Smooth {
             own = true;
             super.requestChildFocus(child, focused);
             own = false;
+            if (focused != null) last = focused;
             if (focused == null || getWidth() == 0) return;
             focused.getDrawingRect(r);
             offsetDescendantRectToMyCoords(focused, r);

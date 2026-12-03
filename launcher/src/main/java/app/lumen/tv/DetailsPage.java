@@ -214,6 +214,7 @@ final class DetailsPage {
                     }
                     saveB[0].setImageResource(on ? R.drawable.ic_star_filled : R.drawable.ic_star);
                     saveB[0].setTag(on);
+                    hub.notice(hub.getString(on ? R.string.lib_saved : R.string.lib_unsaved));
                     if (!saveB[0].hasFocus()) saveB[0].setColorFilter(on ? 0xFFF5C518 : 0xFFFFFFFF);
                 });
         saveB[0].setTag(Shelves.saved(hub, p.id));
@@ -226,17 +227,20 @@ final class DetailsPage {
                 Seen.mark(hub, p.id, p.id, on);
                 if (on) Progress.forget(hub, p.id);
                 eye[0].setImageResource(on ? R.drawable.ic_eye : R.drawable.ic_eye_off);
-                android.widget.Toast.makeText(hub, on ? R.string.ep_mark_watched : R.string.ep_mark_unwatched, android.widget.Toast.LENGTH_SHORT).show();
+                hub.notice(hub.getString(on ? R.string.ep_mark_watched : R.string.ep_mark_unwatched));
             });
         }
         // the trailer, as Nuvio's third button
         final String yt = m != null ? firstTrailer(m.raw) : null;
-        if (yt != null) round(R.drawable.mi_play_circle, "", () -> hub.openUri("https://www.youtube.com/watch?v=" + yt));
+        if (yt != null) round(R.drawable.mi_play_circle, "", () -> {
+            hub.notice(hub.getString(R.string.trailer_opening));
+            hub.openUri("https://www.youtube.com/watch?v=" + yt);
+        });
         // kept on the TV to watch later, as Vesper's Download
         if (!series && Downloads.ON_THIS_DEVICE) round(R.drawable.mi_download, hub.getString(R.string.dl_button), () -> hub.download(entry(p.type, p.id, title, "", poster)));
         if (Progress.of(hub, p.id) != null) round(R.drawable.mi_check, hub.getString(R.string.cw_remove), () -> {
             Progress.forget(hub, p.id);
-            android.widget.Toast.makeText(hub, R.string.cw_removed, android.widget.Toast.LENGTH_SHORT).show();
+            hub.notice(hub.getString(R.string.cw_removed));
         });
         // no Stremio or Nuvio buttons here (owner, 2026-11-28): Lumen plays it itself
         if (series) {

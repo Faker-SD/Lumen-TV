@@ -2165,4 +2165,7 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="voice_search_label">Lumen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="trailer_opening">Abriendo el tráiler en YouTube</string>
 </resources>
