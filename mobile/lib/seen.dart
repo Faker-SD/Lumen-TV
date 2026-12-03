@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
-import 'store.dart';
 
 /// Each episode's place (how far, how long) on this phone, for the ✓ and the line under it in Episodes
 /// (as the TV marks them). Kept here only.
@@ -56,17 +55,7 @@ class Seen {
 
   bool done(String videoId) => (of(videoId) ?? 0) >= 0.92;
 
-  /// Watched: finished here, or before the episode the series is at in Continue watching (watched on the TV or
-  /// before this phone kept them: owner, 2026-12-01, Friends showed none marked).
-  bool watched(String metaId, Episode e, List<Episode> all) {
-    if (done(e.id)) return true;
-    final at = Store.i.progress[metaId];
-    if (at == null || e.season <= 0) return false;
-    Episode? now;
-    for (final x in all) {
-      if (x.id == at.videoId) now = x;
-    }
-    if (now == null || now.season <= 0) return false;
-    return e.season < now.season || (e.season == now.season && e.episode < now.episode);
-  }
+  /// Watched: only an episode really finished (the owner, 2026-12-03: the ones before the episode he is on were
+  /// marked as seen too, and he hadn't seen them). [metaId] and [all] are kept for the callers.
+  bool watched(String metaId, Episode e, List<Episode> all) => done(e.id);
 }

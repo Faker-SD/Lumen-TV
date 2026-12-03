@@ -536,6 +536,42 @@ class _DetailsPageState extends State<DetailsPage> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerPage(title: t, videoId: videoId, sources: chosen, ep: ep, what: ep == null ? '' : 'S${ep.season} E${ep.episode}')));
   }
 
+  /// The copies ready to download, to pick from: quality, size and where it's from (the owner, 2026-12-03).
+  Future<Source?> _pickCopy(List<Source> ready) async {
+    if (!mounted) return null;
+    return showModalBottomSheet<Source>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.7),
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(0, 14, 0, 10), children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Download which copy?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            ),
+            for (final x in ready)
+              ListTile(
+                leading: Container(
+                  width: 52,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: x.quality >= 2160 ? const Color(0xFFFF6A3D) : const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(8)),
+                  child: Text(x.qualityLabel.isEmpty ? '?' : x.qualityLabel, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                ),
+                title: Text(x.size.isEmpty ? 'Size not said' : x.size, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(x.filename.isNotEmpty ? x.filename : x.title.split('\n').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                trailing: Text(x.addon, style: const TextStyle(color: Colors.white38, fontSize: 11)),
+                onTap: () => Navigator.pop(c, x),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Widget _downloadButton(Preview t, String videoId, Episode? ep, {double size = 44}) {
     final d = Downloads.i.of(t.id, videoId);
     final icon = d == null ? Icons.download_rounded : d.done ? Icons.download_done_rounded : Icons.downloading_rounded;
@@ -544,7 +580,8 @@ class _DetailsPageState extends State<DetailsPage> {
         if (d.done) Downloads.i.play(context, d);
         return;
       }
-      final err = await Downloads.i.get(title: t, videoId: videoId, ep: ep);
+      final err = await Downloads.i.get(title: t, videoId: videoId, ep: ep, choose: _pickCopy);
+      if (err == Downloads.cancelled) return;
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Downloading — see Downloads')));
     }, tip: 'Download', size: size);
   }

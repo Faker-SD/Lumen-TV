@@ -116,7 +116,11 @@ class Downloads extends ChangeNotifier {
   }
 
   /// A film or an episode downloaded from its sources: a 1080p one first (light, sharp), else the first.
-  Future<String?> get({required Preview title, required String videoId, Episode? ep}) async {
+  /// With [choose], the ready copies are shown to pick from (quality and size, the owner, 2026-12-03); it
+  /// answering null leaves it, and [cancelled] comes back.
+  static const cancelled = '';
+
+  Future<String?> get({required Preview title, required String videoId, Episode? ep, Future<Source?> Function(List<Source> ready)? choose}) async {
     if (of(title.id, videoId) != null) return 'It\'s in Downloads already.';
     // only what's ready on your debrid service (Settings → Movies → Downloads from): no torrent to wait for
     // the old try that didn't finish, out of the way
@@ -133,7 +137,15 @@ class Downloads extends ChangeNotifier {
     // those marked ready first, then 1080p (light, sharp), then any under 4K
     final marked = list.where((x) => x.markedReady).toList();
     final pool = marked.isNotEmpty ? marked : list;
-    final s = pool.firstWhere((x) => x.quality == 1080, orElse: () => pool.firstWhere((x) => x.quality > 0 && x.quality < 2160, orElse: () => pool.first));
+    final Source s;
+    if (choose != null) {
+      final ready = [...list]..sort((a, b) => b.quality != a.quality ? b.quality - a.quality : b.bytes - a.bytes);
+      final picked = await choose(ready.take(14).toList());
+      if (picked == null) return cancelled;
+      s = picked;
+    } else {
+      s = pool.firstWhere((x) => x.quality == 1080, orElse: () => pool.firstWhere((x) => x.quality > 0 && x.quality < 2160, orElse: () => pool.first));
+    }
     final ext = RegExp(r'\.(mkv|mp4|avi|webm|m4v)$', caseSensitive: false).firstMatch(Uri.parse(s.url).path)?.group(0) ?? '.mkv';
     final base = '${title.name}${ep == null ? '' : ' S${ep.season}E${ep.episode}'}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
     final task = DownloadTask(
