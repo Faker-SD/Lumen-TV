@@ -232,12 +232,15 @@ Future<void> openTitle(BuildContext context, Preview t) async {
 /// A collection on the Movies page: its title, then its folders as covers to tap.
 class CollectionRow extends StatelessWidget {
   final Map<String, dynamic> c;
-  const CollectionRow(this.c, {super.key});
+  const CollectionRow(this.c, {super.key, this.name});
+
+  /// The row's own name from Customize, when given: empty shows no name over it (owner, 2026-12-02).
+  final String? name;
   @override
   Widget build(BuildContext context) {
     final fs = Collections.folders(c);
     if (fs.isEmpty) return const SizedBox.shrink();
-    final title = '${c['title'] ?? ''}'.replaceAll('‎', '').trim();
+    final title = (name ?? '${c['title'] ?? ''}').replaceAll('‎', '').trim();
     final poster = fs.any((f) => '${f['tileShape']}'.toUpperCase() == 'POSTER');
     final w = poster ? 120.0 : 220.0, h = poster ? 180.0 : 124.0;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

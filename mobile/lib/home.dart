@@ -291,7 +291,7 @@ class _MoviesPageState extends State<MoviesPage> {
       default:
         if (k.startsWith('col:')) {
           final c = firstOr(Collections.i.all, (c) => 'col:${c['id']}' == k);
-          return c == null ? const SizedBox.shrink() : CollectionRow(c);
+          return c == null ? const SizedBox.shrink() : CollectionRow(c, name: names[k]);
         }
         final r = byId[k];
         return r == null ? const SizedBox.shrink() : _CatalogRow(r);

@@ -143,7 +143,7 @@ class _HomeTabState extends State<HomeTab> {
                 ],
                 // brought over from Movies (Settings → Home → Add a row from Movies)
                 _ when row.startsWith('col:') && !off.contains(row) => [
-                    if (firstOr(Collections.i.all, (c) => 'col:${c['id']}' == row) case final c?) CollectionRow(c),
+                    if (firstOr(Collections.i.all, (c) => 'col:${c['id']}' == row) case final c?) CollectionRow(c, name: names[row]),
                   ],
                 _ when row.startsWith('cat:') && !off.contains(row) => [CatalogRowFor(row, key: ValueKey(row))],
                 _ => const <Widget>[],
