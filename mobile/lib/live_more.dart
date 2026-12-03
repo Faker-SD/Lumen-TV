@@ -21,6 +21,8 @@ class ChannelPrefs extends ChangeNotifier {
   static final ChannelPrefs i = ChannelPrefs._();
   SharedPreferences? _p;
   Set<String> favs = {}, hidden = {}, hiddenGroups = {};
+  /// The channels played lately, newest first, by name (Live TV → Recent; the owner, 2026-12-03). On this device.
+  List<String> recent = [];
   /// The countries in the owner's order (Edit channels: dragged, or held → to the top / bottom).
   List<String> countryOrder = [];
   final Map<String, List<String>> orders = {};
@@ -28,6 +30,7 @@ class ChannelPrefs extends ChangeNotifier {
   Future<void> load() async {
     final p = _p = await SharedPreferences.getInstance();
     favs = (p.getStringList('live_favs') ?? []).toSet();
+    recent = p.getStringList('live_recent') ?? [];
     hidden = (p.getStringList('live_hidden') ?? []).toSet();
     hiddenGroups = (p.getStringList('live_hidden_groups') ?? []).toSet();
     countryOrder = p.getStringList('live_country_order') ?? [];
@@ -56,6 +59,16 @@ class ChannelPrefs extends ChangeNotifier {
     }
     notifyListeners();
     Live.i.refilter();
+  }
+
+  /// A channel opened: first in Recent, thirty kept.
+  Future<void> played(Channel c) async {
+    final k = key(c);
+    recent.remove(k);
+    recent.insert(0, k);
+    if (recent.length > 30) recent = recent.sublist(0, 30);
+    final p = _p ?? await SharedPreferences.getInstance();
+    await p.setStringList('live_recent', recent);
   }
 
   Future<void> setFav(Channel c, bool on) {

@@ -460,6 +460,22 @@ final class M3u {
         }
     }
 
+    /** The channels played lately, newest first, by address (Live TV → Recent; the owner, 2026-12-03). */
+    static java.util.List<String> recent(Context c) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String u : Prefs.of(c).getString("live_recent", "").split("\n")) if (!u.isEmpty()) out.add(u);
+        return out;
+    }
+
+    /** A channel played: first in Recent, thirty kept. */
+    static void played(Context c, String url) {
+        java.util.List<String> l = recent(c);
+        l.remove(url);
+        l.add(0, url);
+        while (l.size() > 30) l.remove(l.size() - 1);
+        Prefs.of(c).edit().putString("live_recent", android.text.TextUtils.join("\n", l)).apply();
+    }
+
     static Set<String> favourites(Context c) {
         return new HashSet<>(Prefs.of(c).getStringSet(FAVS, new HashSet<>()));
     }

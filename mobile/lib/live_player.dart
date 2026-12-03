@@ -79,6 +79,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
 
   void _open() {
     final c = copies[at];
+    ChannelPrefs.i.played(c);
     setState(() {
       ready = false;
       buffering = true;

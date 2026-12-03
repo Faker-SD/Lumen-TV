@@ -1260,6 +1260,27 @@ final class Sports {
                 return was.indexOf(a) - was.indexOf(b);
             });
         }
+        // the channels pinned to this competition above all (the owner, 2026-12-03: pinned from Live TV, they were far
+        // down under the ones moved), in the order among them above; moved again, the pin's place holds the move
+        final List<Feed> pinned = new ArrayList<>(), rest = new ArrayList<>();
+        Map<String, java.util.Set<String>> pm = pins;
+        for (Feed f : out) {
+            boolean p = false;
+            // one already in the owner's order goes by it: moved, it stays where it was moved to
+            if (mine == null || f.rankIn(mine) < 0) for (M3u.Channel c : f.versions.values()) {
+                java.util.Set<String> t = pm.get(c.url);
+                if (t != null && t.contains(Pins.LEAGUE + g.league)) {
+                    p = true;
+                    break;
+                }
+            }
+            (p ? pinned : rest).add(f);
+        }
+        if (!pinned.isEmpty()) {
+            out.clear();
+            out.addAll(pinned);
+            out.addAll(rest);
+        }
         return out;
     }
 

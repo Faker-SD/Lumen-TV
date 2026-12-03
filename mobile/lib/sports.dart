@@ -359,7 +359,10 @@ class Finder {
       final t = e.indexOf('\t');
       if (t > 0) (pins[e.substring(0, t)] ??= {}).add(e.substring(t + 1));
     }
-    final job = FindJob(g, x, moved, gone, pins);
+    // the channels pinned to this competition and not yet moved: first, above the ones moved (the owner,
+    // 2026-12-03: pinned from Live TV, they came far down)
+    final lead = [for (final e in pins.entries) if (e.value.contains('league:${g.league}') && !moved.contains(e.key)) e.key];
+    final job = FindJob(g, x, [...lead, ...moved], gone, pins);
     final got = await compute(findFeeds, job);
     _found[g.id] = got;
     return got;

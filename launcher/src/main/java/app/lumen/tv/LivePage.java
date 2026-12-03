@@ -35,6 +35,7 @@ import java.util.Set;
 final class LivePage {
     /** Search, at the top of the list above Favourites. */
     private static final String FIND = "\u0000find";
+    private static final String RECENT = "\u0000recent";
     private static final String FAVS = "\u0000fav", ALL = "\u0000all", OTHER = "\u0000other", HIDDEN = "\u0000hidden", SETTINGS = "\u0000settings";
     /** What you've hidden (OK held): channels by address, folders by name, countries by code; per profile. */
     static final String HID_CH = "live_hidden_channels", HID_GR = "live_hidden_groups", HID_CO = "live_hidden_countries";
@@ -407,6 +408,8 @@ final class LivePage {
         keys.clear();
         keys.add(FIND);
         keys.add(FAVS);
+        // under Favourites: the channels played lately (the owner, 2026-12-03)
+        keys.add(RECENT);
         keys.add(ALL);
         keys.addAll(byKind.keySet());
         List<String> codes = new ArrayList<>(by.keySet());
@@ -487,6 +490,7 @@ final class LivePage {
                 // the channel previewing: the full screen takes its player (one connection, not two)
                 if (Prefs.of(hub).getString(PlayHub.PLAYER, "internal").equals("internal")) peek.handTo(c, items.get(i).url);
                 else peek.away();
+                M3u.played(hub, c.url);
                 PlayHub.play(hub.act, items, i);
             });
         });
@@ -646,7 +650,7 @@ final class LivePage {
         if (k.equals(HIDDEN)) {
             labels.add(hub.getString(R.string.live_show_all));
             acts.add(this::showAll);
-        } else if (!k.equals(FAVS) && !k.equals(ALL) && !k.startsWith(KIND)) {
+        } else if (!k.equals(FAVS) && !k.equals(RECENT) && !k.equals(ALL) && !k.startsWith(KIND)) {
             labels.add(hub.getString(R.string.live_move));
             acts.add(() -> startMove(k));
             labels.add(hub.getString(R.string.move_top));
@@ -709,13 +713,13 @@ final class LivePage {
 
     private void saveSide() {
         StringBuilder b = new StringBuilder();
-        for (String x : keys) if (!x.equals(FAVS) && !x.equals(ALL) && !x.equals(HIDDEN) && !x.startsWith(KIND)) b.append(b.length() > 0 ? "\u0001" : "").append(x);
+        for (String x : keys) if (!x.equals(FAVS) && !x.equals(RECENT) && !x.equals(ALL) && !x.equals(HIDDEN) && !x.startsWith(KIND)) b.append(b.length() > 0 ? "\u0001" : "").append(x);
         Prefs.of(hub).edit().putString(ORDER, b.toString()).apply();
     }
 
     private void sendSide(String k, boolean top) {
         int first = 0, last = keys.size() - 1;
-        while (first < keys.size() && (keys.get(first).equals(FIND) || keys.get(first).equals(FAVS) || keys.get(first).equals(ALL) || keys.get(first).startsWith(KIND))) first++;
+        while (first < keys.size() && (keys.get(first).equals(FIND) || keys.get(first).equals(FAVS) || keys.get(first).equals(RECENT) || keys.get(first).equals(ALL) || keys.get(first).startsWith(KIND))) first++;
         if (last >= 0 && keys.get(last).equals(HIDDEN)) last--;
         keys.remove(k);
         keys.add(top ? first : Math.min(keys.size(), last), k);
@@ -820,7 +824,7 @@ final class LivePage {
             if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK
                     || code == KeyEvent.KEYCODE_BUTTON_A) {
                 StringBuilder b = new StringBuilder();
-                for (String x : keys) if (!x.equals(FAVS) && !x.equals(ALL) && !x.equals(HIDDEN)) b.append(b.length() > 0 ? "\u0001" : "").append(x);
+                for (String x : keys) if (!x.equals(FAVS) && !x.equals(RECENT) && !x.equals(ALL) && !x.equals(HIDDEN)) b.append(b.length() > 0 ? "\u0001" : "").append(x);
                 Prefs.of(hub).edit().putString(ORDER, b.toString()).apply();
                 int at = keys.indexOf(moving);
                 moving = null;
@@ -869,6 +873,10 @@ final class LivePage {
             out = hidden;
         } else if (key.equals(FAVS)) {
             for (M3u.Channel c : all) if (favs.contains(c.url)) out.add(c);
+        } else if (key.equals(RECENT)) {
+            Map<String, M3u.Channel> byUrl = new java.util.HashMap<>();
+            for (M3u.Channel c : all) byUrl.put(c.url, c);
+            for (String u : M3u.recent(hub)) if (byUrl.containsKey(u)) out.add(byUrl.get(u));
         } else if (key.equals(ALL)) {
             out = g == null ? all : new ArrayList<>();
         } else {
@@ -886,7 +894,7 @@ final class LivePage {
 
     private void groups(String key) {
         groupRow.removeAllViews();
-        Map<String, List<M3u.Channel>> groups = key.equals(FAVS) || key.equals(ALL) || key.equals(HIDDEN) ? null : groupsOf(key);
+        Map<String, List<M3u.Channel>> groups = key.equals(FAVS) || key.equals(RECENT) || key.equals(ALL) || key.equals(HIDDEN) ? null : groupsOf(key);
         if (groups == null || groups.isEmpty() || groups.size() < 2 && !key.equals(OTHER)) return;
         groupRow.addView(chip(hub.getString(R.string.play_all), null));
         if (key.startsWith(KIND)) {
@@ -974,6 +982,14 @@ final class LivePage {
                 n.setText("★  " + hub.getString(R.string.play_favourites));
                 int f = 0;
                 for (M3u.Channel ch : all) if (favs.contains(ch.url)) f++;
+                count = f;
+                hub.art.into(flag, "", 0);
+            } else if (k.equals(RECENT)) {
+                n.setText("⟲  " + hub.getString(R.string.live_recent));
+                int f = 0;
+                java.util.Set<String> have = new java.util.HashSet<>();
+                for (M3u.Channel ch : all) have.add(ch.url);
+                for (String u : M3u.recent(hub)) if (have.contains(u)) f++;
                 count = f;
                 hub.art.into(flag, "", 0);
             } else if (k.equals(ALL)) {

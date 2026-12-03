@@ -74,6 +74,14 @@ final class Pins {
                             .setTitle(SportsPage.nameOf(a, sp))
                             .setItems(l2.toArray(new String[0]), (d2, w2) -> {
                                 add(a, c.url, tags.get(w2));
+                                // first in that competition's games, above the ones moved; it can be moved from there
+                                if (tags.get(w2).startsWith(LEAGUE)) {
+                                    String lg = tags.get(w2).substring(LEAGUE.length());
+                                    java.util.List<String> o = Sports.order(a, lg);
+                                    o.remove(c.url);
+                                    o.add(0, c.url);
+                                    Sports.setOrder(a, lg, o);
+                                }
                                 android.widget.Toast.makeText(a, a.getString(R.string.pin_added, Countries.shown(a, c.name), l2.get(w2)), android.widget.Toast.LENGTH_LONG).show();
                             })
                             .show();

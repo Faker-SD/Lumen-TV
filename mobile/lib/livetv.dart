@@ -811,9 +811,18 @@ class _LivePageState extends State<LivePage> {
     return ChannelPrefs.i.sortCountries(k);
   }
 
-  static const _all = '*', _favs = '★';
+  static const _all = '*', _favs = '★', _recent = '⟲';
 
-  String _name(String c) => c == _all ? 'All channels' : c == _favs ? 'Favorites' : countryName(c);
+  String _name(String c) => c == _all ? 'All channels' : c == _favs ? 'Favorites' : c == _recent ? 'Recent' : countryName(c);
+
+  /// The channels played lately, newest first, one copy each.
+  List<Channel> get _recents {
+    final by = <String, Channel>{};
+    for (final c in Live.i.all) {
+      by.putIfAbsent(ChannelPrefs.key(c), () => c);
+    }
+    return [for (final k in ChannelPrefs.i.recent) ?by[k]];
+  }
 
   Future<void> _pickCountry() async {
     final got = await showModalBottomSheet<String>(
@@ -838,6 +847,14 @@ class _LivePageState extends State<LivePage> {
             trailing: Text('${Live.i.all.where(ChannelPrefs.i.fav).length}', style: const TextStyle(color: Ink2.faint)),
             selected: country == _favs,
             onTap: () => Navigator.pop(c, _favs),
+          ),
+          // under Favorites: the channels played lately (the owner, 2026-12-03)
+          ListTile(
+            leading: const SizedBox(width: 30, child: Icon(Icons.history_rounded)),
+            title: const Text('Recent'),
+            trailing: Text('${ChannelPrefs.i.recent.length}', style: const TextStyle(color: Ink2.faint)),
+            selected: country == _recent,
+            onTap: () => Navigator.pop(c, _recent),
           ),
           const Divider(height: 1, color: Colors.white12),
           for (final k in _countries)
@@ -870,11 +887,11 @@ class _LivePageState extends State<LivePage> {
         if (Live.i.all.isEmpty && !Live.i.loading && Live.i.error == null && Live.i.triedFor != Live.keyNow) Live.i.load();
         _index();
         final cs = _countries;
-        if (cs.isNotEmpty && country != _all && country != _favs && !byCountry.containsKey(country)) {
+        if (cs.isNotEmpty && country != _all && country != _favs && country != _recent && !byCountry.containsKey(country)) {
           country = ChannelPrefs.i.countryOrder.isEmpty && cs.contains('MX') ? 'MX' : cs.first;
         }
         final favs = Live.i.all.where(ChannelPrefs.i.fav).toList();
-        final mine = country == _all ? Live.i.all : country == _favs ? favs : byCountry[country] ?? const <Channel>[];
+        final mine = country == _all ? Live.i.all : country == _favs ? favs : country == _recent ? _recents : byCountry[country] ?? const <Channel>[];
         final here = [if (favs.isNotEmpty) '★ Favorites', ...topics.where((t) => t == 'All topics' || mine.any((c) => topicOf(c) == t))];
         if (!here.contains(topic)) topic = 'All topics';
         final list = q.length >= 2
@@ -945,6 +962,8 @@ class _LivePageState extends State<LivePage> {
                                 const Icon(Icons.apps_rounded, size: 18)
                               else if (country == _favs)
                                 const Icon(Icons.star_rounded, size: 18, color: Color(0xFFFF6A3D))
+                              else if (country == _recent)
+                                const Icon(Icons.history_rounded, size: 18)
                               else
                                 _Flag(country, size: 18),
                               const SizedBox(width: 8),

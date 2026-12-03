@@ -2902,6 +2902,9 @@ final class PlayHub extends android.content.ContextWrapper {
                 peek.away();
             }
         });
+        final Runnable[] chTyped = new Runnable[1];
+        final int[] chN = {0};
+        final String[] chAsked = {""};
         heading(col, getString(R.string.find_channels), null);
         EditText box = field(getString(what == SPORTS ? R.string.find_sports_hint : R.string.find_channels_hint), InputType.TYPE_CLASS_TEXT);
         box.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -2912,6 +2915,7 @@ final class PlayHub extends android.content.ContextWrapper {
         final Context app = getApplicationContext();
         Runnable go = () -> {
             final String q = Sports.norm(box.getText().toString().trim());
+            final int ask = ++chN[0];
             results.removeAllViews();
             if (q.isEmpty()) return;
             working(getString(R.string.find_looking));
@@ -2970,6 +2974,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 main.post(() -> {
                     if (isDestroyed()) return;
                     done();
+                    // a newer name typed meanwhile has the results
+                    if (ask != chN[0]) return;
                     if (games.isEmpty() && chans.isEmpty() && teams.isEmpty() && comps.isEmpty()) {
                         TextView t = Ui.text(this, 13, Ui.regular, SOFT);
                         t.setText(R.string.find_nothing);
@@ -3025,11 +3031,36 @@ final class PlayHub extends android.content.ContextWrapper {
         box.setOnEditorActionListener((v, action, e) -> {
             if (action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_DONE
                     || e != null && e.getKeyCode() == KeyEvent.KEYCODE_ENTER && e.getAction() == KeyEvent.ACTION_DOWN) {
+                main.removeCallbacks(chTyped[0]);
                 go.run();
                 keyboardAway(box);
                 return true;
             }
             return false;
+        });
+        // the channels come as the name is typed, a moment after the last key (the owner, 2026-12-03), as Movies'
+        chTyped[0] = () -> {
+            String q = box.getText().toString().trim();
+            if (!q.equals(chAsked[0])) {
+                chAsked[0] = q;
+                go.run();
+            }
+        };
+        box.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence t, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence t, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                main.removeCallbacks(chTyped[0]);
+                String q = e.toString().trim();
+                if (q.isEmpty() || q.length() >= 2) main.postDelayed(chTyped[0], 600);
+            }
         });
         box.post(box::requestFocus);
         return page;

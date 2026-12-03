@@ -2168,4 +2168,7 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="trailer_opening">Trailer wird auf YouTube geöffnet</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_recent">Zuletzt</string>
 </resources>
