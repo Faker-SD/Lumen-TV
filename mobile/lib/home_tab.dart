@@ -145,7 +145,7 @@ class _HomeTabState extends State<HomeTab> {
                 _ when row.startsWith('col:') && !off.contains(row) => [
                     if (firstOr(Collections.i.all, (c) => 'col:${c['id']}' == row) case final c?) CollectionRow(c, name: names[row]),
                   ],
-                _ when row.startsWith('cat:') && !off.contains(row) => [CatalogRowFor(row, key: ValueKey(row))],
+                _ when row.startsWith('cat:') && !off.contains(row) => [CatalogRowFor(row, key: ValueKey('$row ${names[row]}'), name: names[row])],
                 _ => const <Widget>[],
               },
               const SizedBox(height: 40),
@@ -331,7 +331,7 @@ class _TopTen extends StatelessWidget {
                                   ..color = Colors.white54)),
                       ),
                       Positioned(right: 4, top: 0, child: Pic(l[k].poster, width: 118, height: 177)),
-                      if (l[k].rating.isNotEmpty)
+                      if (l[k].rating.isNotEmpty && Looks.i.stars)
                         Positioned(
                           right: 10,
                           top: 6,

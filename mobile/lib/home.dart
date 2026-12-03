@@ -349,7 +349,10 @@ String catalogLabel(Catalog c) {
 /// An add-on's catalog as a row anywhere (Home: one brought over from Movies), its key "cat:url|type|id".
 class CatalogRowFor extends StatefulWidget {
   final String k;
-  const CatalogRowFor(this.k, {super.key});
+
+  /// Its own name from Customize Home, when given; empty shows no name over it (owner, 2026-12-03).
+  final String? name;
+  const CatalogRowFor(this.k, {super.key, this.name});
   @override
   State<CatalogRowFor> createState() => _CatalogRowForState();
 }
@@ -365,7 +368,7 @@ class _CatalogRowForState extends State<CatalogRowFor> {
       final c = a == null ? null : firstOr(a.catalogs, (x) => x.type == parts[1] && x.id == parts.sublist(2).join('|'));
       if (a == null || c == null) return const SizedBox.shrink();
       Future<List<Preview>> ask() => catalogOrFail(a, c);
-      r = _Row(catalogLabel(c), ask(), ask);
+      r = _Row(widget.name ?? catalogLabel(c), ask(), ask);
     }
     return _CatalogRow(r!);
   }
@@ -575,9 +578,9 @@ class PosterCard extends StatelessWidget {
             Pic(t.poster, width: w ?? Looks.i.posterW, height: (w ?? Looks.i.posterW) * 1.5, label: t.name, radius: Looks.i.corners),
             // the rating on every poster: the catalog's, else asked once of the add-on's details
             ListenableBuilder(
-              listenable: Ratings.i,
+              listenable: Listenable.merge([Ratings.i, Looks.i]),
               builder: (context, _) {
-                final r = t.rating.isNotEmpty ? t.rating : Ratings.i.of(t);
+                final r = !Looks.i.stars ? '' : t.rating.isNotEmpty ? t.rating : Ratings.i.of(t);
                 if (r.isEmpty) return const SizedBox.shrink();
                 return Positioned(
                   right: 6,

@@ -19,6 +19,9 @@ class Looks extends ChangeNotifier {
   int posterSize = 1, cwSize = 1;
   bool cwWide = true, names = true;
 
+  /// The ★ rating on each poster's corner: the catalog's score, from IMDb or TMDB (owner, 2026-12-03: can be off).
+  bool stars = true;
+
   double get posterW => const [100.0, 120.0, 145.0][posterSize.clamp(0, 2)];
   double get posterH => posterW * 1.5;
   /// A row of posters' height: the poster, and its name and line under it when shown.
@@ -40,6 +43,7 @@ class Looks extends ChangeNotifier {
     cwSize = p.getInt('look_cw_size') ?? posterSize;
     cwWide = p.getBool('look_cw_wide') ?? true;
     names = p.getBool('look_names') ?? true;
+    stars = p.getBool('look_stars') ?? true;
     searches = p.getStringList('recent_searches') ?? [];
     Ink2.bg = pureBlack ? const Color(0xFF000000) : const Color(0xFF0B0B0D);
     notifyListeners();
@@ -119,6 +123,7 @@ class LooksPage extends StatelessWidget {
                 _choice('Continue watching size', 'Its own size, apart from the rows', const ['Small', 'Medium', 'Large'], s.cwSize, (k) => s.put('look_cw_size', k)),
                 _sw('Continue watching wide', 'The episode\'s picture, time left and a line; off: posters', s.cwWide, (v) => s.put('look_cw_wide', v)),
                 _sw('Names under posters', 'The title and its year under each one', s.names, (v) => s.put('look_names', v)),
+                _sw('Ratings on posters', 'The ★ score on each poster\'s corner, from IMDb or TMDB', s.stars, (v) => s.put('look_stars', v)),
               ]),
               _head('A film\'s page'),
               _card([

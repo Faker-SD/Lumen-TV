@@ -331,8 +331,8 @@ class _SettingsPageState extends State<SettingsPage> {
                         title: Text(_homeLabel(p.homeOrder[k])),
                         subtitle: Text(AppPrefs.isAddedRow(p.homeOrder[k]) ? 'From Movies · drag ☰ to move it' : 'Drag ☰ to move it', style: const TextStyle(color: Ink2.faint)),
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (!AppPrefs.isAddedRow(p.homeOrder[k]))
-                            IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Rename', onPressed: () => _renameHome(p.homeOrder[k])),
+                          // the rows from Movies too: collections and catalogs (owner, 2026-12-03)
+                          IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Rename', onPressed: () => _renameHome(p.homeOrder[k])),
                           AppPrefs.isAddedRow(p.homeOrder[k])
                               ? IconButton(icon: const Icon(Icons.delete_outline_rounded), tooltip: 'Take it off Home', onPressed: () => p.removeHomeRow(p.homeOrder[k]))
                               : Switch(value: !p.homeOff.contains(p.homeOrder[k]), activeColor: _lime, onChanged: (v) => p.setHome(p.homeOrder[k], v)),
