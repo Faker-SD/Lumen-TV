@@ -52,7 +52,8 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// The volume chosen here, 0 to 100, and whether its slider is open (the phone only, not the TV: owner, 2026-12-02).
   double _vol = 100;
-  bool _volOpen = false;
+  /// "…" opened: its few buttons along the bar itself, no panel (owner, 2026-12-03).
+  bool _moreOpen = false;
   Timer? hide;
   Duration pos = Duration.zero, dur = Duration.zero, buffered = Duration.zero;
   BoxFit fit = BoxFit.contain;
@@ -821,25 +822,11 @@ class _PlayerPageState extends State<PlayerPage> {
                       // on an iPad it turns the picture itself (forced, iPadOS shows the app in a window)
                       _btn(MediaQuery.orientationOf(context) == Orientation.landscape ? Icons.stay_current_portrait_rounded : Icons.stay_current_landscape_rounded, 'Turn the screen',
                           () => turnScreen(context)),
-                      if (_volOpen)
-                        SizedBox(
-                          width: 150,
-                          child: SliderTheme(
-                            data: SliderTheme.of(context).copyWith(
-                                trackHeight: 4, activeTrackColor: Ink2.accent, inactiveTrackColor: Colors.white24, thumbColor: Colors.white, overlayShape: SliderComponentShape.noOverlay),
-                            child: Slider(
-                              value: _vol,
-                              max: 100,
-                              onChanged: (v) {
-                                setState(() => _vol = v);
-                                // still silent while checking it's the title, not a clip: it takes this volume after
-                                if (_lenFine) player.setVolume(v);
-                                _later();
-                              },
-                            ),
-                          ),
-                        ),
-                      _btn(_vol == 0 ? Icons.volume_off_rounded : _vol < 50 ? Icons.volume_down_rounded : Icons.volume_up_rounded, 'Volume', () => setState(() => _volOpen = !_volOpen)),
+                      // a mute key only, no slider (owner, 2026-12-03)
+                      _btn(_vol == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded, _vol == 0 ? 'Sound on' : 'Mute', () {
+                        setState(() => _vol = _vol == 0 ? 100 : 0);
+                        if (_lenFine) player.setVolume(_vol);
+                      }),
                       _btn(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)),
                     ]),
                   ]),
@@ -853,7 +840,8 @@ class _PlayerPageState extends State<PlayerPage> {
               bottom: 0,
               child: Container(
                 decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xCC000000), Color(0x00000000)])),
-                padding: const EdgeInsets.fromLTRB(24, 50, 24, 10),
+                // the title, the line and the time a little in from the edges (owner, 2026-12-03)
+                padding: const EdgeInsets.fromLTRB(44, 50, 44, 10),
                 child: SafeArea(
                   top: false,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -900,7 +888,8 @@ class _PlayerPageState extends State<PlayerPage> {
                                 if (widget.sources.length > 1 && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
                                 if (info != null && info!.episodes.isNotEmpty && PlayPrefs.i.shows('episodes')) _btn(Icons.filter_none_rounded, 'Episodes', () => _show(_Panel.episodes)),
                                 // "…": the rest in one list, as on the PC and the TV
-                                if (_more.isNotEmpty) _btn(Icons.more_horiz_rounded, 'More', () => _show(_Panel.more)),
+                                if (_moreOpen) for (final m in _more) _btn(m.$1, m.$2, m.$3),
+                                if (_more.isNotEmpty) _btn(_moreOpen ? Icons.close_rounded : Icons.more_horiz_rounded, _moreOpen ? 'Fewer' : 'More', () => setState(() => _moreOpen = !_moreOpen)),
                               ],
                             ]),
                           ),

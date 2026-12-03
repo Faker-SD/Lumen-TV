@@ -24,7 +24,10 @@ class Collections extends ChangeNotifier {
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     try {
-      all = (jsonDecode(p.getString('collections') ?? '[]') as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      var j = jsonDecode(p.getString('collections') ?? '[]');
+      // the PC's own keeping ({"v":1,"list":[…]}, its own field names), read as ours (owner, 2026-12-03: it emptied them here)
+      if (j is Map && j['list'] is List) j = [for (final c in j['list'] as List) if (c is Map) fromPc(c)];
+      all = (j as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     } catch (_) {
       all = [];
     }
@@ -35,6 +38,52 @@ class Collections extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     await p.setString('collections', jsonEncode(all));
     notifyListeners();
+  }
+
+  /// A collection as Lumen on a PC keeps it, in Nuvio's form as this app reads it.
+  static Map<String, dynamic> fromPc(Map c) => {
+        'id': c['id'],
+        'title': c['title'] ?? '',
+        if (c['hidden'] == true) 'hidden': true,
+        'folders': [
+          for (final f in (c['folders'] is List ? c['folders'] as List : const []))
+            if (f is Map)
+              {
+                'id': f['id'],
+                'title': f['title'] ?? '',
+                'tileShape': '${f['shape'] ?? f['tileShape'] ?? 'landscape'}'.toUpperCase(),
+                'coverImageUrl': f['cover'] ?? f['coverImageUrl'] ?? '',
+                if ((f['logo'] ?? f['titleLogoUrl']) != null) 'titleLogoUrl': f['logo'] ?? f['titleLogoUrl'],
+                if ((f['gif'] ?? f['focusGifUrl']) != null) 'focusGifUrl': f['gif'] ?? f['focusGifUrl'],
+                'hideTitle': f['hideName'] == true || f['hideTitle'] == true,
+                'sources': [
+                  for (final x in (f['sources'] is List ? f['sources'] as List : const []))
+                    if (x is Map) _pcSource(x),
+                ],
+              },
+        ],
+      };
+
+  static Map<String, dynamic> _pcSource(Map x) {
+    if (x['provider'] != null) return Map<String, dynamic>.from(x);
+    final tv = x['type'] == 'series';
+    if (x['addon'] != 'vesper.catalog') {
+      return {'provider': 'addon', 'addonId': x['addon'], 'addonName': '', 'type': x['type'], 'catalogId': x['catalog'], 'catalogName': '', 'genre': x['genre']};
+    }
+    final q = x['catalog'] == 'vc.discover' ? Uri.splitQueryString('${x['query'] ?? ''}'.replaceAll('{region}', 'US')) : <String, String>{'sort_by': '${x['catalog']}'.contains('top') ? 'vote_average.desc' : 'popularity.desc'};
+    const names = {
+      'with_genres': 'withGenres', 'without_genres': 'withoutGenres', 'primary_release_date.gte': 'releaseDateGte', 'first_air_date.gte': 'releaseDateGte',
+      'primary_release_date.lte': 'releaseDateLte', 'first_air_date.lte': 'releaseDateLte', 'vote_average.gte': 'voteAverageGte', 'vote_average.lte': 'voteAverageLte',
+      'vote_count.gte': 'voteCountGte', 'with_original_language': 'withOriginalLanguage', 'with_origin_country': 'withOriginCountry', 'with_keywords': 'withKeywords',
+      'without_keywords': 'withoutKeywords', 'with_companies': 'withCompanies', 'without_companies': 'withoutCompanies', 'with_networks': 'withNetworks',
+      'primary_release_year': 'year', 'first_air_date_year': 'year', 'watch_region': 'watchRegion', 'with_watch_providers': 'withWatchProviders',
+    };
+    return {
+      'provider': 'tmdb',
+      'mediaType': tv ? 'TV' : 'MOVIE',
+      'sortBy': (q['sort_by'] ?? 'popularity.desc').replaceAll('first_air_date', 'primary_release_date'),
+      'filters': {for (final e in q.entries) if (names[e.key] != null) names[e.key]!: e.value},
+    };
   }
 
   static List<Map<String, dynamic>> folders(Map c) => ((c['folders'] ?? []) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
