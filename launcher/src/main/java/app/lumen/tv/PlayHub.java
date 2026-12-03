@@ -2918,6 +2918,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (snd != null) src = new androidx.media3.exoplayer.source.MergingMediaSource(src,
                         PlayVideo.source(this, new PlayVideo.Item(it.title, snd, "", "", false, new java.util.HashMap<>())));
                 pp.setMediaSource(src, fromMs);
+                // a trailer starts over when it ends, for as long as the card stays open (the owner, 2026-12-03)
+                if (fromMs == 0) pp.setRepeatMode(androidx.media3.common.Player.REPEAT_MODE_ONE);
                 pp.prepare();
             }
             // Volume up on the remote: its sound on (the owner, 2026-12-03)

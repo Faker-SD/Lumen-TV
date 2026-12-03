@@ -75,9 +75,8 @@ class _TrailerBackState extends State<TrailerBack> {
       _subs.add(p.stream.width.listen((w) {
         if ((w ?? 0) > 0 && mounted && !_on) setState(() => _on = true);
       }));
-      _subs.add(p.stream.completed.listen((done) {
-        if (done && mounted) setState(() => _on = false);
-      }));
+      // it starts over when it ends, for as long as the page stays open (the owner, 2026-12-03)
+      await p.setPlaylistMode(PlaylistMode.single);
       await p.open(Media(link));
       // its sound beside it, muted until the speaker is pressed (the owner, 2026-12-03)
       final snd = _sound[id];
