@@ -14,6 +14,8 @@ dependencies:
   path_provider: any
   url_launcher: any
   media_kit: any
+  # trailers read from YouTube and played in Lumen's player, as Nuvio's (owner's OK, 2026-12-03)
+  youtube_explode_dart: ^3.1.0
   media_kit_video: any
   media_kit_libs_video: any
   background_downloader: any

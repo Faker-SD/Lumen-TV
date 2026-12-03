@@ -237,6 +237,20 @@ Future<void> _pin(BuildContext context, Channel c) async {
     if (!pins.contains('$key\t$tag')) pins.add('$key\t$tag');
   }
   await p.setStringList('sports_pins', pins);
+  // pinned to a competition: no longer taken off its games (the owner, 2026-12-03: pinned back, it stayed away)
+  final keys = [byName(c.name), if (k != null) k];
+  final lg = tag.startsWith('league:') ? tag.substring(7) : null;
+  final off = p.getStringList('sports_blocked') ?? <String>[];
+  final left = [for (final e in off) if (!keys.any((x) => e == '$lg\t$x')) e];
+  if (lg != null && left.length != off.length) await p.setStringList('sports_blocked', left);
+  if (lg != null) {
+    // and first in its games, above the ones moved
+    final o = p.getStringList('sports_order:$lg') ?? <String>[];
+    o.removeWhere(keys.contains);
+    o.insertAll(0, keys);
+    await p.setStringList('sports_order:$lg', o);
+  }
+  Finder.i.forget();
   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${c.name} comes up first in ${tag.substring(tag.indexOf(':') + 1)} games.')));
 }
 

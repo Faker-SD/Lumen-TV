@@ -11,6 +11,7 @@ import io
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
@@ -25,11 +26,21 @@ SKIP = {'org.checkerframework', 'com.google.errorprone', 'com.google.j2objc', 'o
 
 def fetch(path):
     for r in REPOS:
-        try:
-            with urllib.request.urlopen(r + '/' + path, timeout=60) as f:
-                return f.read()
-        except Exception:
-            continue
+        # JitPack builds a library the first time it's asked for: it may take a few tries
+        for _ in range(4 if 'jitpack' in r and path.startswith('com/github/') else 1):
+            try:
+                with urllib.request.urlopen(r + '/' + path, timeout=180) as f:
+                    return f.read()
+            except urllib.error.HTTPError as e:
+                if e.code == 404 and not ('jitpack' in r and path.startswith('com/github/')) or path.endswith('.aar'):
+                    break
+                import time
+                time.sleep(15)
+            except Exception:
+                if 'jitpack' not in r:
+                    break
+                import time
+                time.sleep(5)
     return None
 
 

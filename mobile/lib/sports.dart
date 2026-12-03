@@ -330,6 +330,9 @@ class Finder {
   Future<ChannelIndex>? _index;
   final Map<String, List<Feed>> _found = {};
 
+  /// The feeds found are read again (a channel pinned in Live TV).
+  void forget() => _found.clear();
+
   /// The channels the index was read from (its numbers point into this list).
   List<Channel> get channels => _for ?? const [];
 

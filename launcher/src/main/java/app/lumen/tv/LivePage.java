@@ -641,7 +641,7 @@ final class LivePage {
     }
 
     private void pinned(M3u.Channel c, String tag, String name) {
-        Pins.add(hub, c.url, tag);
+        Pins.pin(hub, c, tag);
         android.widget.Toast.makeText(hub, hub.getString(R.string.pin_added, Countries.shown(hub, c.name), name), android.widget.Toast.LENGTH_LONG).show();
     }
 

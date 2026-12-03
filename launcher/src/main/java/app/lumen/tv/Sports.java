@@ -1190,8 +1190,12 @@ final class Sports {
         // the ones taken off set aside first, so they don't fill the places of the rest
         java.util.Set<String> off = blocked;
         List<M3u.Channel> found = new ArrayList<>();
+        Map<String, java.util.Set<String>> pinsNow = pins;
         for (M3u.Channel c : sc.keySet()) {
-            if (isBlocked(off, g.league, c)) gone.add(c);
+            // one pinned to this competition comes, even taken off before (the owner pinned one back, 2026-12-03)
+            java.util.Set<String> t = pinsNow.get(c.url);
+            boolean pinnedHere = t != null && t.contains(Pins.LEAGUE + g.league);
+            if (!pinnedHere && isBlocked(off, g.league, c)) gone.add(c);
             else found.add(c);
         }
         Collections.sort(found, (x, y) -> sc.get(y) - sc.get(x));

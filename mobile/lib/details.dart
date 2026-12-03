@@ -10,6 +10,7 @@ import 'addons.dart';
 import 'downloads.dart';
 import 'looks.dart';
 import 'play_prefs.dart';
+import 'trailer.dart';
 import 'player.dart';
 import 'prefs.dart';
 import 'ratings.dart';
@@ -269,7 +270,11 @@ class _DetailsPageState extends State<DetailsPage> {
               SizedBox(
                 height: wide ? size.height * 0.62 : size.height * 0.74,
                 width: double.infinity,
-                child: Image.network(art, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                // the trailer over the picture, muted, as Nuvio's (the owner, 2026-12-03)
+                child: TrailerBack(
+                  ytId: Looks.i.showTrailers && trailers.isNotEmpty ? trailers.first[0] : null,
+                  child: Image.network(art, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                ),
               ),
               Positioned.fill(
                 child: Container(

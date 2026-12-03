@@ -40,6 +40,20 @@ final class Pins {
         else prefs(c).edit().putStringSet(channelUrl, s).apply();
     }
 
+    /**
+     * Pinned by the owner (Live TV, search): given the tag, and pinned to a competition, first in its games,
+     * above the ones moved, to be moved from there (the owner, 2026-12-03: it came far down, or not at all).
+     */
+    static void pin(Context a, M3u.Channel c, String tag) {
+        add(a, c.url, tag);
+        if (!tag.startsWith(LEAGUE)) return;
+        String lg = tag.substring(LEAGUE.length());
+        java.util.List<String> o = Sports.order(a, lg);
+        o.remove(c.url);
+        o.add(0, c.url);
+        Sports.setOrder(a, lg, o);
+    }
+
     static void clear(Context c, String channelUrl) {
         prefs(c).edit().remove(channelUrl).apply();
     }
@@ -73,15 +87,7 @@ final class Pins {
                     new android.app.AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert)
                             .setTitle(SportsPage.nameOf(a, sp))
                             .setItems(l2.toArray(new String[0]), (d2, w2) -> {
-                                add(a, c.url, tags.get(w2));
-                                // first in that competition's games, above the ones moved; it can be moved from there
-                                if (tags.get(w2).startsWith(LEAGUE)) {
-                                    String lg = tags.get(w2).substring(LEAGUE.length());
-                                    java.util.List<String> o = Sports.order(a, lg);
-                                    o.remove(c.url);
-                                    o.add(0, c.url);
-                                    Sports.setOrder(a, lg, o);
-                                }
+                                pin(a, c, tags.get(w2));
                                 android.widget.Toast.makeText(a, a.getString(R.string.pin_added, Countries.shown(a, c.name), l2.get(w2)), android.widget.Toast.LENGTH_LONG).show();
                             })
                             .show();
