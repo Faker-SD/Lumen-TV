@@ -1,9 +1,9 @@
 {
- "version": "2.6",
- "notes": "Best feed smaller; Up and Down change feeds of the game; full screen stays when you go back; players in Lumen orange; Continue watching like Movies.",
+ "version": "2.8",
+ "notes": "Menu on the left as a rail (Settings, Appearance); Search as a grid of posters; Sync from\u2026; Home and Movies reach the top edge; spotlight arrows in Movies.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "ce19ce542e990ae4704ffebe071e124c308e9828ee802daf0bc1b7a2b22ed1d6",
-  "size": 30139188
+  "sha256": "dc572abbc9f98c3dc95f09cb255d2699e2b124b7cc5898edc04740aba5cba1c5",
+  "size": 30165383
  }
 }
