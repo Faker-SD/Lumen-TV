@@ -2162,4 +2162,7 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="voice_say_title">Diga um filme ou uma série</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="voice_search_label">Lumen</string>
 </resources>

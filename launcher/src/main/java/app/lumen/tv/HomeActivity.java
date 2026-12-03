@@ -986,6 +986,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             wakeQuietScreen();
             return;
         }
+        if (searched(intent)) return;
         // a remote button given a tab (Settings → Remote buttons): Lumen comes forward on that tab
         final String tabId = intent.getStringExtra(HomeKeys.TAB_EXTRA);
         if (tabId != null) {
@@ -8773,7 +8774,28 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             wake();
             // started from Android's screensaver settings while Aura wasn't running
             if (fromSaverSettings(getIntent())) openSaverSettings();
+            else searched(getIntent());
         }
+    }
+
+    /**
+     * "Search Friends on Lumen" said to the Google assistant, in the TV's language ("busca Friends en Lumen"):
+     * Movies' search with it (the owner, 2026-12-03: the microphone button is the assistant's, not Lumen's).
+     */
+    private boolean searched(Intent i) {
+        if (i == null || i.getAction() == null) return false;
+        if (!i.getAction().equals(Intent.ACTION_SEARCH) && !i.getAction().equals("com.google.android.gms.actions.SEARCH_ACTION")) return false;
+        String q = i.getStringExtra(android.app.SearchManager.QUERY);
+        if (q == null) q = i.getStringExtra("query");
+        if (q == null || q.trim().isEmpty()) return false;
+        // once only, not again when Lumen comes back
+        i.setAction(null);
+        final String said = q.trim();
+        handler.postDelayed(() -> {
+            openTabById(HomeFeeds.MOVIES);
+            handler.postDelayed(() -> hub().searchFor(said), 300);
+        }, 250);
+        return true;
     }
 
     // ---- first run ---------------------------------------------------------------------------
