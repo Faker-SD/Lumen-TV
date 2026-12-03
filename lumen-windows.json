@@ -1,9 +1,9 @@
 {
- "version": "2.12",
- "notes": "Rail with who's watching and Exit; anime in Japanese; rename collections and rows (empty for no name); collection cards as made; this PC's Movies Home goes to the phone.",
+ "version": "2.13",
+ "notes": "Profiles from the rail; bigger collection cards; decades keep their number; Customize easier to see.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "3d319ce26eb6d9e68497a27f339c1eebed513c73f2280da5bf6e24595eaaa1b6",
-  "size": 30171656
+  "sha256": "a0621aa3cb5b179fb2aae1e4b419471090258fb888acdae0b4b5f25d6d73d8a1",
+  "size": 30172843
  }
 }
