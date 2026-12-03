@@ -1,9 +1,9 @@
 {
- "version": "2.18",
- "notes": "Collections go to the phone and TV in a form they read.",
+ "version": "2.19",
+ "notes": "Profiles shared with the TV through the Lumen account.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "59752361c13e89f44e320c1d4b2a83ba06f0b13e66989b4719bfc89e296331c1",
-  "size": 30173986
+  "sha256": "241ed81ffd4959fe5f6e3e876b509504105275b2b5a37fee8894f878fc2be1f1",
+  "size": 30175891
  }
 }
