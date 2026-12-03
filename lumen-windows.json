@@ -1,9 +1,1 @@
-{
- "version": "2.22",
- "notes": "Pins made on the PC reach the phone and the TV.",
- "windows": {
-  "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "620da79b3c238c6e5e9893d8f7dcb01918a1a0293233af94334cffab53016586",
-  "size": 30184611
- }
-}
+{"version": "2.23", "notes": "Remove on a game's feeds takes a channel off that competition only; your order of feeds holds; the left rail no longer opens on going back; Live TV groups no longer keep scrolling after a move.", "windows": {"url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", "sha256": "d2f09f52d1e73480179a531e05d8938ea06f09ab18e30540e962a5b4e13c781e", "size": 30185332}}
