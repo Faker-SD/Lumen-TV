@@ -12,6 +12,7 @@ import 'livetv.dart';
 import 'looks.dart';
 import 'play_prefs.dart';
 import 'prefs.dart';
+import 'profiles.dart';
 import 'sports.dart';
 import 'store.dart';
 import 'sub_look.dart';
@@ -439,6 +440,23 @@ class Account extends ChangeNotifier {
         {'key': 'device:$id', 'value': {'name': deviceName, 'kind': 'phone', 'at': DateTime.now().millisecondsSinceEpoch}},
       ];
       var changed = false;
+      // the profiles, the same on the PC and the TV (owner, 2026-12-03): the account's taken when they changed
+      // there, this phone's sent when changed here; the first time only remembered, so a PC's lead
+      {
+        final theirs = remote['profiles']?['value'];
+        final theirText = theirs is List ? jsonEncode(theirs) : null;
+        var mine = Profiles.i.forSync();
+        if (theirs is List && theirText != p.getString('prof_seen') && theirText != mine) {
+          await Profiles.i.take(theirs);
+          mine = Profiles.i.forSync();
+          await p.setString('prof_seen', theirText!);
+          await p.setString('prof_sent', mine);
+        } else if (mine != p.getString('prof_sent')) {
+          if (p.containsKey('prof_sent')) up.add({'key': 'profiles', 'value': jsonDecode(mine)});
+          await p.setString('prof_sent', mine);
+          await p.setString('prof_seen', theirText ?? mine);
+        }
+      }
       // What the account held at this device's last sync ("base2:"): from it, what was added and what was
       // taken off here or on the other devices. Without one yet, the account's comes here as it is
       // (the TV started it, owner 2026-11-29).

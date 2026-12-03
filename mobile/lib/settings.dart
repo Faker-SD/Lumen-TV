@@ -16,6 +16,7 @@ import 'livetv.dart';
 import 'notes.dart';
 import 'party.dart';
 import 'prefs.dart';
+import 'profiles.dart';
 import 'ratings.dart';
 import 'looks.dart';
 import 'play_prefs.dart';
@@ -49,6 +50,18 @@ class _SettingsPageState extends State<SettingsPage> {
         _Card([
           _Nav(Icons.cloud_sync_rounded, 'Lumen account', Account.i.signedIn ? '${Account.i.username} · ${Account.i.devices.length + 1} devices' : 'The same everything on the phone and the TV',
               () => _go(const AccountPage())),
+          // who's watching, right under the account, as on the TV and the PC (owner, 2026-12-03)
+          ListenableBuilder(
+            listenable: Profiles.i,
+            builder: (context, _) => ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: ProfileFace(Profiles.i.me, size: 44),
+              title: const Text('Profile', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+              subtitle: Text(Profiles.i.me['name']!, style: const TextStyle(color: Ink2.soft)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => showProfiles(context),
+            ),
+          ),
         ]),
         const SizedBox(height: 14),
         _Card([

@@ -20,6 +20,7 @@ import 'update.dart';
 import 'collections.dart';
 import 'notes.dart';
 import 'prefs.dart';
+import 'profiles.dart';
 import 'settings.dart';
 import 'sync.dart';
 import 'pair_page.dart';
@@ -32,6 +33,7 @@ Future<void> main() async {
   await Downloads.i.start();
   await Sports.i.start();
   await AppPrefs.i.load();
+  await Profiles.i.load();
   await Account.i.load();
   await ChannelPrefs.i.load();
   await Guides.i.load();
