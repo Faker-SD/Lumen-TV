@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'addons.dart';
 import 'collections.dart';
 import 'details.dart';
+import 'home_tab.dart' show HomeCarousel;
 import 'iptv_vod.dart';
 import 'looks.dart';
 import 'prefs.dart';
@@ -258,7 +259,8 @@ class _MoviesPageState extends State<MoviesPage> {
   Widget _part(String k, List<Progress> going) {
     switch (k) {
       case 'hero':
-        return rows.isEmpty ? const SizedBox.shrink() : _Hero(rows.first.items);
+        // the same big spotlight as Home's (owner, 2026-12-03: Movies' was smaller)
+        return rows.isEmpty ? const SizedBox.shrink() : HomeCarousel(rows.first.items, rows.length > 1 ? rows[1].items : null);
       case 'genres':
         return _Genres(names['genres'] ?? 'Genres');
       case 'mylist':
@@ -454,112 +456,6 @@ void resumeTitle(BuildContext context, Progress p) {
 }
 
 Widget _heading(String s) => s.isEmpty ? const SizedBox(height: 14) : Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(s, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)));
-
-/// The spotlight: the first row's titles, one after another (swiped, or by itself every 7 seconds, as on Home).
-class _Hero extends StatefulWidget {
-  final Future<List<Preview>> items;
-  const _Hero(this.items);
-  @override
-  State<_Hero> createState() => _HeroState();
-}
-
-class _HeroState extends State<_Hero> {
-  final page = PageController();
-  int at = 0;
-  Timer? turn;
-  List<Preview> list = [];
-
-  @override
-  void initState() {
-    super.initState();
-    widget.items.then((l) {
-      if (mounted) setState(() => list = l.where((t) => t.backdrop.isNotEmpty).take(8).toList());
-    }, onError: (_) {});
-    turn = Timer.periodic(const Duration(seconds: 7), (_) {
-      if (list.length > 1 && page.hasClients) page.animateToPage((at + 1) % list.length, duration: const Duration(milliseconds: 600), curve: Curves.easeInOut);
-    });
-  }
-
-  @override
-  void dispose() {
-    turn?.cancel();
-    page.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final wide = size.width > 700;
-    final h = size.width / (wide ? 16 / 7 : 4 / 3.4);
-    if (list.isEmpty) return SizedBox(height: h);
-    return SizedBox(
-      height: h,
-      child: Stack(children: [
-        PageView.builder(
-          controller: page,
-          itemCount: list.length,
-          onPageChanged: (i) => setState(() => at = i),
-          itemBuilder: (c, i) => _slide(list[i], wide),
-        ),
-        Positioned(
-          right: 20,
-          bottom: 22,
-          child: Row(children: [
-            for (var i = 0; i < list.length; i++)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                width: i == at ? 16 : 6,
-                height: 6,
-                decoration: BoxDecoration(color: i == at ? Colors.white : Colors.white38, borderRadius: BorderRadius.circular(3)),
-              ),
-          ]),
-        ),
-      ]),
-    );
-  }
-
-  Widget _slide(Preview t, bool wide) => GestureDetector(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))),
-        child: Stack(fit: StackFit.expand, children: [
-          Image.network(sharp(t.backdrop), fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
-          DecoratedBox(
-              decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0x000B0B0D)], stops: const [0, 0.7]))),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 12,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (t.logo.isNotEmpty)
-                Image.network(t.logo, height: wide ? 100 : 64, errorBuilder: (_, __, ___) => Text(t.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)))
-              else
-                Text(t.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
-              Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text([t.type == 'series' ? 'Series' : 'Movie', ...t.genres.take(1), t.year].where((x) => x.isNotEmpty).join(' · '), style: const TextStyle(color: Ink2.soft)),
-                Rating(t.rating),
-              ]),
-              const SizedBox(height: 6),
-              Text(t.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF))),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(children: [
-                  PillButton(Icons.play_arrow_rounded, 'Play', () => watch(context, t, t.id), primary: true),
-                  const SizedBox(width: 10),
-                  PillButton(Icons.info_outline_rounded, 'More info', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
-                  const SizedBox(width: 10),
-                  PillButton(Icons.video_library_rounded, 'Library', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryPage()))),
-                ]),
-              ),
-              const SizedBox(height: 14),
-            ]),
-          ),
-        ]),
-      );
-}
 
 /// Library: the films and series saved (My list), as Nuvio has it: films, then series; newest saved first.
 class LibraryPage extends StatelessWidget {

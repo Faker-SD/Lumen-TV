@@ -85,7 +85,7 @@ class _HomeTabState extends State<HomeTab> {
             },
             child: ListView(controller: tabScrolls[0], padding: EdgeInsets.zero, children: [
               Stack(children: [
-                if (off.contains('featured')) SizedBox(height: MediaQuery.of(context).padding.top + 64) else _Carousel(movies, series),
+                if (off.contains('featured')) SizedBox(height: MediaQuery.of(context).padding.top + 64) else HomeCarousel(movies, series),
                 Positioned(
                   top: MediaQuery.of(context).padding.top + 8,
                   right: 14,
@@ -169,14 +169,14 @@ Widget _heading(String s, {VoidCallback? onMore}) => s.isEmpty ? const SizedBox(
     );
 
 /// Popular movies and series in turn, large, moving on every seven seconds.
-class _Carousel extends StatefulWidget {
+class HomeCarousel extends StatefulWidget {
   final Future<List<Preview>>? movies, series;
-  const _Carousel(this.movies, this.series);
+  const HomeCarousel(this.movies, this.series);
   @override
-  State<_Carousel> createState() => _CarouselState();
+  State<HomeCarousel> createState() => _HomeCarouselState();
 }
 
-class _CarouselState extends State<_Carousel> {
+class _HomeCarouselState extends State<HomeCarousel> {
   final page = PageController();
   List<Preview> items = [];
   int at = 0;
