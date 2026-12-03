@@ -3,3 +3,5 @@
 androidx.media3:media3-exoplayer:1.8.0
 androidx.media3:media3-exoplayer-hls:1.8.0
 androidx.media3:media3-exoplayer-dash:1.8.0
+# Trailers as Nuvio plays them (owner, 2026-12-03): NewPipe's extractor reads a YouTube trailer's link. GPL-3.0.
+com.github.TeamNewPipe.NewPipeExtractor:extractor:v0.27.1

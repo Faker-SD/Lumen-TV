@@ -479,6 +479,8 @@ final class LivePage {
             // copies of one channel: which resolution first, then as any other channel
             chooseCopy(shown.get(i), c -> {
                 // OK: first its preview at the right; OK on the one previewing: full screen
+                // in Recent from its preview on (the owner, 2026-12-03)
+                M3u.played(hub, c.url);
                 if (!peek.previewing(c) && Prefs.of(hub).getBoolean(PREVIEW_FIRST, true)) {
                     peek.preview(c);
                     return;
@@ -490,7 +492,6 @@ final class LivePage {
                 // the channel previewing: the full screen takes its player (one connection, not two)
                 if (Prefs.of(hub).getString(PlayHub.PLAYER, "internal").equals("internal")) peek.handTo(c, items.get(i).url);
                 else peek.away();
-                M3u.played(hub, c.url);
                 PlayHub.play(hub.act, items, i);
             });
         });

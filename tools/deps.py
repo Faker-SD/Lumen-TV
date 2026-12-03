@@ -17,7 +17,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'launcher', 'libs')
-REPOS = ['https://dl.google.com/android/maven2', 'https://repo1.maven.org/maven2']
+REPOS = ['https://dl.google.com/android/maven2', 'https://repo1.maven.org/maven2', 'https://jitpack.io']
 NS = '{http://maven.apache.org/POM/4.0.0}'
 # annotations and build-time checkers: nothing of them runs on the TV
 SKIP = {'org.checkerframework', 'com.google.errorprone', 'com.google.j2objc', 'org.jspecify', 'org.jetbrains:annotations'}

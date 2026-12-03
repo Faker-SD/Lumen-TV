@@ -2667,23 +2667,49 @@ final class PlayHub extends android.content.ContextWrapper {
         // a moment of the film itself over the picture, muted, from one of its sources (a sharp but
         // light one), as Vesper plays its trailer there (owner, 2026-11-29: "something of the film")
         final int ticket = ++peekTicket;
-        // no YouTube trailer here (owner, 2026-12-01: its embedded player froze the app and sent it to All apps):
-        // a moment of the film, as before
-        if (!p.type.equals("movie")) return;
-        // made while resting on it: on at once
-        if (prePlayer != null && p.id.equals(preId)) {
-            androidx.media3.exoplayer.ExoPlayer pp = prePlayer;
-            prePlayer = null;
-            preId = null;
-            playPeek(pic, null, pp);
-            return;
-        }
+        // the title's YouTube trailer first, as Nuvio's (the owner, 2026-12-03), read by NewPipe and played in
+        // Lumen's own player (YouTube's embedded one froze the app, 2026-12-01); none: a moment of the film
         final String type = p.type, id = p.id, name = p.name;
+        final JSONObject raw0 = p.raw;
         final Context app = getApplicationContext();
         net.execute(() -> {
-            final PlayVideo.Item it = peekPick(app, type, id, name, () -> ticket != peekTicket);
-            if (it != null) main.post(() -> {
-                if (ticket == peekTicket && peekView == card) playPeek(pic, it, null);
+            String yt = trailerOf(raw0);
+            if (yt == null) {
+                try {
+                    Stremio.Meta m = Stremio.meta(Stremio.installed(app), type, id);
+                    if (m != null) yt = trailerOf(m.raw);
+                } catch (RuntimeException ignored) {
+                }
+            }
+            if (ticket != peekTicket) return;
+            final String link = yt == null ? null : Trailers.videoUrl(yt);
+            if (link != null) {
+                final PlayVideo.Item tr = new PlayVideo.Item(name, link, "", "", false, new java.util.HashMap<>());
+                main.post(() -> {
+                    if (ticket == peekTicket && peekView == card) {
+                        dropPre();
+                        playPeek(pic, tr, null, 0);
+                    }
+                });
+                return;
+            }
+            if (!type.equals("movie")) return;
+            main.post(() -> {
+                if (ticket != peekTicket || peekView != card) return;
+                // made while resting on it: on at once
+                if (prePlayer != null && id.equals(preId)) {
+                    androidx.media3.exoplayer.ExoPlayer pp = prePlayer;
+                    prePlayer = null;
+                    preId = null;
+                    playPeek(pic, null, pp, 0);
+                    return;
+                }
+                net.execute(() -> {
+                    final PlayVideo.Item it = peekPick(app, type, id, name, () -> ticket != peekTicket);
+                    if (it != null) main.post(() -> {
+                        if (ticket == peekTicket && peekView == card) playPeek(pic, it, null, 8 * 60_000L);
+                    });
+                });
             });
         });
     }
@@ -2822,7 +2848,7 @@ final class PlayHub extends android.content.ContextWrapper {
         }
     }
 
-    private void playPeek(FrameLayout pic, PlayVideo.Item it, androidx.media3.exoplayer.ExoPlayer ready) {
+    private void playPeek(FrameLayout pic, PlayVideo.Item it, androidx.media3.exoplayer.ExoPlayer ready, long fromMs) {
         try {
             android.view.TextureView tv = new android.view.TextureView(this);
             tv.setAlpha(0f);
@@ -2843,8 +2869,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
             });
             if (ready == null) {
-                // some minutes in: past the studio logos
-                pp.setMediaSource(PlayVideo.source(this, it), 8 * 60_000L);
+                // a film: some minutes in, past the studio logos; a trailer: from its start
+                pp.setMediaSource(PlayVideo.source(this, it), fromMs);
                 pp.prepare();
             }
             pp.setPlayWhenReady(true);
@@ -2999,6 +3025,8 @@ final class PlayHub extends android.content.ContextWrapper {
                         String said = listed.get(c);
                         View row = listRow(Countries.shown(app, c.name), said != null ? said : Countries.label(c.group), c.logo, () -> {
                             // OK: its preview at the right; OK on the one previewing: full screen with its player
+                            // in Recent from its first moment, found by search too (the owner, 2026-12-03)
+                            M3u.played(app, c.url);
                             if (!peek.previewing(c) && Prefs.of(this).getBoolean(LivePage.PREVIEW_FIRST, true)) {
                                 peek.preview(c);
                                 return;
