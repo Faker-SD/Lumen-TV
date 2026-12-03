@@ -1432,8 +1432,16 @@ final class PlayHub extends android.content.ContextWrapper {
         // the phone's order and the rows it took off, when it has set them (Lumen sync)
         List<String> phone = Shelves.layout(this);
         if (!phone.isEmpty()) {
-            hidden.addAll(Shelves.off(this));
-            for (String k : phone) if (keys.contains(k) && !out.contains(k)) out.add(k);
+            // read loosely: another device can write an add-on's link a little otherwise (a slash, its
+            // /manifest.json, its ?…), and a row taken off there stayed here (the owner, 2026-12-03)
+            for (String k : Shelves.off(this)) {
+                String t = Shelves.mine(k, keys);
+                if (t != null) hidden.add(t);
+            }
+            for (String k : phone) {
+                String t = Shelves.mine(k, keys);
+                if (t != null && !out.contains(t)) out.add(t);
+            }
         }
         for (String k : Prefs.of(this).getString(ROW_ORDER, "").split("\n")) if (keys.contains(k) && !out.contains(k)) out.add(k);
         for (String k : keys) if (!out.contains(k)) out.add(k);
@@ -2686,15 +2694,22 @@ final class PlayHub extends android.content.ContextWrapper {
             for (Stremio.Addon a : Stremio.installed(app)) {
                 if (gone.getAsBoolean()) return null;
                 if (!a.serves("stream", type, id)) continue;
+                List<Stremio.Stream> got;
                 try {
-                    per.add(Stremio.streams(a, type, id));
+                    got = Stremio.streams(a, type, id);
                 } catch (Exception ignored) {
+                    continue;
                 }
-                if (!per.isEmpty() && !per.get(per.size() - 1).isEmpty()) break;
+                per.add(got);
+                // the first add-on with a link that plays as it is; one giving only torrents (no link) stopped
+                // the search, and the moment of film never came (the owner, 2026-12-03)
+                boolean playable = false;
+                for (Stremio.Stream st : got) if (st.url.startsWith("http")) { playable = true; break; }
+                if (playable) break;
             }
             int best = -1;
             for (List<Stremio.Stream> l : per) for (Stremio.Stream st : l) {
-                if (st.url.isEmpty()) continue;
+                if (!st.url.startsWith("http")) continue;
                 int q = SourceRules.quality(st.name + " " + st.title);
                 int rank = q == 1080 ? 4 : q == 720 ? 3 : q == 1440 ? 2 : q > 0 && q < 2160 ? 1 : q == 0 ? 1 : 0;
                 if (rank > best) {
@@ -3009,6 +3024,7 @@ final class PlayHub extends android.content.ContextWrapper {
             if (action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_DONE
                     || e != null && e.getKeyCode() == KeyEvent.KEYCODE_ENTER && e.getAction() == KeyEvent.ACTION_DOWN) {
                 go.run();
+                keyboardAway(box);
                 return true;
             }
             return false;
@@ -3017,7 +3033,23 @@ final class PlayHub extends android.content.ContextWrapper {
         return page;
     }
 
+    /** The on-screen keyboard put away; the box keeps its words. */
+    private void keyboardAway(EditText box) {
+        android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (im != null) im.hideSoftInputFromWindow(box.getWindowToken(), 0);
+    }
+
     private View search() {
+        return search(null);
+    }
+
+    /** Movies' search with {@code said} in it and looked for at once (said to the remote's microphone). */
+    void searchFor(String said) {
+        push(search(said));
+    }
+
+    private View search(final String said) {
+        final String[] lastAsked = {""};
         ScrollView sv = scroller();
         LinearLayout col = column(sv);
         heading(col, getString(R.string.play_search), null);
@@ -3035,8 +3067,10 @@ final class PlayHub extends android.content.ContextWrapper {
             fillBrowse(results);
         };
         popular.run();
+        final int[] asked = {0};
         Runnable go = () -> {
             String q = box.getText().toString().trim();
+            final int mine = ++asked[0];
             results.removeAllViews();
             if (q.isEmpty()) {
                 popular.run();
@@ -3046,7 +3080,8 @@ final class PlayHub extends android.content.ContextWrapper {
             net.execute(() -> {
                 List<Stremio.Addon> list = Stremio.installed(app);
                 main.post(() -> {
-                    if (isDestroyed()) return;
+                    // a newer word typed meanwhile has the results
+                    if (isDestroyed() || mine != asked[0]) return;
                     int n = 0;
                     for (Stremio.Addon a : list) {
                         for (Stremio.Catalog k : a.catalogs) {
@@ -3059,14 +3094,48 @@ final class PlayHub extends android.content.ContextWrapper {
                 });
             });
         };
+        // the results come as the words are typed, a moment after the last key (the owner, 2026-12-03), and
+        // Search on the keyboard puts the keyboard away
+        final Runnable typed = () -> {
+            if (!box.getText().toString().trim().equals(lastAsked[0])) {
+                lastAsked[0] = box.getText().toString().trim();
+                go.run();
+            }
+        };
+        box.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence t, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence t, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                main.removeCallbacks(typed);
+                String q = e.toString().trim();
+                if (q.isEmpty() || q.length() >= 2) main.postDelayed(typed, 650);
+            }
+        });
         box.setOnEditorActionListener((v, action, e) -> {
             if (action == EditorInfo.IME_ACTION_SEARCH || action == EditorInfo.IME_ACTION_DONE
                     || e != null && e.getKeyCode() == KeyEvent.KEYCODE_ENTER && e.getAction() == KeyEvent.ACTION_DOWN) {
+                main.removeCallbacks(typed);
+                lastAsked[0] = box.getText().toString().trim();
                 go.run();
+                keyboardAway(box);
                 return true;
             }
             return false;
         });
+        if (said != null && !said.trim().isEmpty()) {
+            box.setText(said.trim());
+            box.setSelection(box.length());
+            main.removeCallbacks(typed);
+            lastAsked[0] = said.trim();
+            go.run();
+        }
         return sv;
     }
 

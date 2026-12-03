@@ -529,6 +529,10 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == REQ_LISTEN) {
+            if (result == RESULT_OK) heard(data);
+            return;
+        }
         if (panel != null) panel.result(request, result);
         if (request != HomeRole.REQUEST) return;
         if (HomeRole.held(this)) {
@@ -5779,6 +5783,13 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        // the remote's microphone, where it comes to Lumen rather than to Android's assistant: say a title,
+        // and Movies looks for it (the owner, 2026-12-03)
+        int mic = e.getKeyCode();
+        if (mic == KeyEvent.KEYCODE_SEARCH || mic == KeyEvent.KEYCODE_VOICE_ASSIST) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) listen();
+            return true;
+        }
         // Back that closed a game's full screen, its repeat or its release arriving here: not a second Back (it
         // went on out to All apps: owner, 2026-12-01)
         if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && e.getDownTime() < resumedAt) return true;
@@ -8958,6 +8969,31 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     // ---- misc --------------------------------------------------------------------------------
+
+    static final int REQ_LISTEN = 4711;
+
+    /** Android's listening window; what's said goes to Movies' search. */
+    private void listen() {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_say_title));
+        try {
+            startActivityForResult(i, REQ_LISTEN);
+        } catch (RuntimeException e) {
+            // no listening on this TV: Movies' search, to type or use the keyboard's microphone
+            openTabById(HomeFeeds.MOVIES);
+            handler.postDelayed(() -> hub().searchFor(null), 300);
+        }
+    }
+
+    private void heard(Intent data) {
+        java.util.ArrayList<String> got = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (got == null || got.isEmpty() || got.get(0).trim().isEmpty()) return;
+        final String said = got.get(0);
+        openTabById(HomeFeeds.MOVIES);
+        handler.postDelayed(() -> hub().searchFor(said), 300);
+    }
 
     private void voiceSearch() {
         Intent[] tries = {

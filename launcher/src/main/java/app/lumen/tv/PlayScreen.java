@@ -29,6 +29,20 @@ public class PlayScreen extends Activity {
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent e) {
         if (hub != null && hub.grabbed(e)) return true;
+        // the remote's microphone: a title said, looked for in Movies (as on home)
+        int k = e.getKeyCode();
+        if (hub != null && (k == android.view.KeyEvent.KEYCODE_SEARCH || k == android.view.KeyEvent.KEYCODE_VOICE_ASSIST)) {
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+                try {
+                    startActivityForResult(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_say_title)), HomeActivity.REQ_LISTEN);
+                } catch (RuntimeException ex) {
+                    hub.searchFor(null);
+                }
+            }
+            return true;
+        }
         return super.dispatchKeyEvent(e);
     }
 
@@ -40,6 +54,11 @@ public class PlayScreen extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == HomeActivity.REQ_LISTEN) {
+            java.util.ArrayList<String> got = data == null || result != RESULT_OK ? null : data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (got != null && !got.isEmpty()) hub.searchFor(got.get(0));
+            return;
+        }
         hub.result(request, result);
     }
 

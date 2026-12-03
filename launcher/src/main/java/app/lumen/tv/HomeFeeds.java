@@ -172,8 +172,18 @@ final class HomeFeeds {
             for (Stremio.Addon a : addons) for (Stremio.Catalog k : a.catalogs) if (k.browsable()) rows.add(new Object[]{a, k});
             Collections.sort(rows, (x, y) -> Integer.compare(kindRank(((Stremio.Catalog) x[1]).type), kindRank(((Stremio.Catalog) y[1]).type)));
             // as the phone ordered Movies' rows (its first ones here), without the ones it took off
-            final List<String> phone = Shelves.layout(c);
-            final java.util.Set<String> off = Shelves.off(c);
+            final List<String> keys = new ArrayList<>();
+            for (Object[] r : rows) keys.add(((Stremio.Addon) r[0]).url + "|" + ((Stremio.Catalog) r[1]).type + "|" + ((Stremio.Catalog) r[1]).id);
+            final List<String> phone = new ArrayList<>();
+            for (String k : Shelves.layout(c)) {
+                String t = Shelves.mine(k, keys);
+                if (t != null) phone.add(t);
+            }
+            final java.util.Set<String> off = new java.util.HashSet<>();
+            for (String k : Shelves.off(c)) {
+                String t = Shelves.mine(k, keys);
+                if (t != null) off.add(t);
+            }
             if (!phone.isEmpty()) {
                 List<Object[]> kept = new ArrayList<>();
                 for (Object[] r : rows) if (!off.contains(((Stremio.Addon) r[0]).url + "|" + ((Stremio.Catalog) r[1]).type + "|" + ((Stremio.Catalog) r[1]).id)) kept.add(r);

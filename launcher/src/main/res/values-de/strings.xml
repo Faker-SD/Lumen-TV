@@ -2159,4 +2159,7 @@ Solange diese Seite offen ist.</string>
     <string name="mirror_title">Auf allen Geräten gleich</string>
     <string name="mirror_on">Movies, Sammlungen und Sport-Reihenfolge wie auf den anderen</string>
     <string name="mirror_off">Dieser Fernseher behält eigene Reihenfolge und Optik</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="voice_say_title">Sag einen Film oder eine Serie</string>
 </resources>

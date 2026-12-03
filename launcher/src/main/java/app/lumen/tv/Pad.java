@@ -203,7 +203,10 @@ class Pad extends GlassFrame {
 
         void focus(boolean gained) {
             if (!gained) {
-                fillTo(0f, Ui.light ? Ui.CTRL_SCALE_OUT : Ui.CTRL_HILITE_OUT, Ui.EASE_STANDARD);
+                // a row of a list (Settings) goes out at once: fading slower than the next lit, two rows stood
+                // white together at each step, a flicker down the list (the owner, 2026-12-03)
+                boolean listRow = view instanceof Pad && ((Pad) view).row;
+                fillTo(0f, listRow ? 70 : Ui.light ? Ui.CTRL_SCALE_OUT : Ui.CTRL_HILITE_OUT, Ui.EASE_STANDARD);
                 scaleTo(REST, Ui.CTRL_SCALE_OUT, Ui.EASE_STANDARD);
                 return;
             }

@@ -55,6 +55,40 @@ final class Shelves {
         return out;
     }
 
+    /**
+     * Which of this TV's row keys {@code k} (another device's) is: the same, else the same add-on link read
+     * loosely (no scheme, no ?…, no /manifest.json or slash at the end, any case), else the only row with that
+     * type and list; null when none.
+     */
+    static String mine(String k, List<String> keys) {
+        if (keys.contains(k) || !k.contains("|")) return keys.contains(k) ? k : null;
+        String want = loose(k);
+        for (String t : keys) if (t.contains("|") && loose(t).equals(want)) return t;
+        String tail = k.substring(k.indexOf('|'));
+        String only = null;
+        for (String t : keys) {
+            if (!t.contains("|") || !t.substring(t.indexOf('|')).equals(tail)) continue;
+            if (only != null) return null;
+            only = t;
+        }
+        return only;
+    }
+
+    private static String loose(String k) {
+        int bar = k.indexOf('|');
+        String u = k.substring(0, bar).trim().toLowerCase(java.util.Locale.ROOT);
+        int q = u.indexOf('?');
+        if (q >= 0) u = u.substring(0, q);
+        u = u.replaceFirst("^[a-z]+://", "");
+        boolean again = true;
+        while (again) {
+            again = false;
+            if (u.endsWith("/")) { u = u.substring(0, u.length() - 1); again = true; }
+            if (u.endsWith("/manifest.json")) { u = u.substring(0, u.length() - "/manifest.json".length()); again = true; }
+        }
+        return u + k.substring(bar);
+    }
+
     static Set<String> off(Context c) {
         Set<String> out = new HashSet<>();
         for (String k : strings(Prefs.of(c).getString(OFF, ""))) out.add(k.startsWith("cat:") ? k.substring(4) : k);

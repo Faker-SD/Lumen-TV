@@ -64,7 +64,9 @@ final class Smooth {
 
         @Override
         protected int computeScrollDeltaToGetChildRectOnScreen(Rect rect) {
-            return own ? 0 : super.computeScrollDeltaToGetChildRectOnScreen(rect);
+            // nor while gliding: posters laid out mid-glide made the system jump to the card, and the glide pull
+            // it back, a bounce at every row (the owner, 2026-12-03)
+            return own || (glide != null && glide.isRunning()) ? 0 : super.computeScrollDeltaToGetChildRectOnScreen(rect);
         }
     }
 
@@ -76,6 +78,43 @@ final class Smooth {
             super(c);
             setSmoothScrollingEnabled(true);
             setHorizontalScrollBarEnabled(false);
+        }
+
+        /**
+         * Left for a row above or below, a row goes back to its start, so a row come to again starts at its
+         * first card and Left from there opens the menu (the owner, 2026-12-03: each row moved along had to be
+         * walked back first).
+         */
+        private final android.view.ViewTreeObserver.OnGlobalFocusChangeListener leave = (was, now) -> {
+            if (was == null || now == null || getScrollX() == 0) return;
+            if (inside(was) && !inside(now)) smoothScrollTo(0, 0);
+        };
+
+        /** Left and Right stay in this row at its ends, never dropping to the row below or above. */
+        boolean keepRow;
+
+        @Override
+        public View focusSearch(View focused, int direction) {
+            View next = super.focusSearch(focused, direction);
+            if (keepRow && (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) && focused != null && (next == null || !inside(next))) return focused;
+            return next;
+        }
+
+        private boolean inside(View v) {
+            for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p == this) return true;
+            return false;
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            getViewTreeObserver().addOnGlobalFocusChangeListener(leave);
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            getViewTreeObserver().removeOnGlobalFocusChangeListener(leave);
+            super.onDetachedFromWindow();
         }
 
         @Override

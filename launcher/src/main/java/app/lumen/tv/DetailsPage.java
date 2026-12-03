@@ -332,7 +332,10 @@ final class DetailsPage {
     }
 
     private LinearLayout strip() {
-        HorizontalScrollView hs = new Smooth.Horizontal(hub);
+        Smooth.Horizontal hs = new Smooth.Horizontal(hub);
+        // the end of a row of seasons or episodes is its end: Right no longer drops to the row below, nor Left
+        // climbs to the one above (the owner, 2026-12-03)
+        hs.keepRow = true;
         hs.setHorizontalScrollBarEnabled(false);
         hs.setClipToPadding(false);
         hs.setClipChildren(false);
@@ -346,7 +349,11 @@ final class DetailsPage {
 
     // ---- seasons and episodes -------------------------------------------------------------
 
+    /** An episode with no picture of its own shows the show's (the owner, 2026-12-03: some add-ons give none). */
+    private String epFallback = "";
+
     private void seasons(Stremio.Meta m, String title, String poster, int openSeason, final String atId) {
+        epFallback = !m.background.isEmpty() ? m.background : poster == null ? "" : poster;
         heading(hub.getString(R.string.play_episodes));
         LinearLayout row = strip();
         // the episodes side by side, as Nuvio's: each one's picture, its name, what happens, how long and when (owner, 2026-12-01)
@@ -388,11 +395,15 @@ final class DetailsPage {
             final TextView b = (TextView) row.getChildAt(i);
             final boolean on = b == picked;
             final int rest = on ? pick : 0x24FFFFFF;
-            b.setBackground(PlayHub.pill(b.hasFocus() ? Ui.RING_TOP : rest, 22));
-            b.setTextColor(b.hasFocus() ? 0xFF111111 : PlayHub.INK);
+            // dark letters on a light colour (white chosen as the outline: the season's name vanished, the
+            // owner, 2026-12-03); focus shows the season picked by a ring, not white over white
+            final int ink = on && light(pick) ? 0xFF111111 : PlayHub.INK;
+            final int focusBg = on ? pick : Ui.RING_TOP, focusInk = on ? ink : 0xFF111111;
+            b.setBackground(b.hasFocus() ? ring(focusBg, on) : PlayHub.pill(rest, 22));
+            b.setTextColor(b.hasFocus() ? focusInk : ink);
             b.setOnFocusChangeListener((v, has) -> {
-                b.setBackground(PlayHub.pill(has ? Ui.RING_TOP : rest, 22));
-                b.setTextColor(has ? 0xFF111111 : PlayHub.INK);
+                b.setBackground(has ? ring(focusBg, on) : PlayHub.pill(rest, 22));
+                b.setTextColor(has ? focusInk : ink);
             });
         }
         // the season in sight
@@ -401,6 +412,20 @@ final class DetailsPage {
             final HorizontalScrollView hs = (HorizontalScrollView) sp;
             hs.post(() -> hs.smoothScrollTo(Math.max(0, picked.getLeft() - Ui.dp(40)), 0));
         }
+    }
+
+    private static boolean light(int c) {
+        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        return (r * 299 + g * 587 + b * 114) / 1000 > 160;
+    }
+
+    /** A pill in {@code fill}; the season picked, with focus, also ringed so it reads as focused. */
+    private static android.graphics.drawable.Drawable ring(int fill, boolean picked) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(Ui.dpf(22));
+        if (picked) d.setStroke(Ui.dp(3), light(fill) ? 0xFFFF6A3D : 0xFFFFFFFF);
+        return d;
     }
 
     /** One episode as Nuvio's card: the picture behind, EPISODE n, the name, three lines of what happens, then how long, IMDb and the date. */
@@ -415,7 +440,8 @@ final class DetailsPage {
         ImageView img = new ImageView(hub);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         card.addView(img, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        if (!v.thumbnail.isEmpty()) hub.art.into(img, v.thumbnail, Ui.dp(W));
+        String pic = !v.thumbnail.isEmpty() ? v.thumbnail : epFallback;
+        if (!pic.isEmpty()) hub.art.into(img, pic, Ui.dp(W));
         View shade = new View(hub);
         shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{0x1A000000, 0x8C000000, 0xF0000000}));
