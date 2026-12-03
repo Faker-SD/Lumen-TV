@@ -1,9 +1,9 @@
 {
- "version": "2.10",
- "notes": "Pages run under the floating menu and up to the top edge; Sync from\u2026; left rail menu; Search as a poster grid; Subtitle languages: Clear; full screen keeps your volume.",
+ "version": "2.11",
+ "notes": "Movies player in orange; clock and window keys visible over pictures; Minimize works in full screen.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "afd03f1d15e1a226a175c667c2095a4cc2db868f6efb362567c25ab97bdd1e7d",
-  "size": 30163862
+  "sha256": "4b943a26485a56cb58e5d2311d6ca8cba980b1ad44d1cbae085c8948778828a2",
+  "size": 30168939
  }
 }
