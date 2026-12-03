@@ -75,7 +75,10 @@ final class Shelves {
     static List<JSONObject> collections(Context c) {
         List<JSONObject> out = new ArrayList<>();
         try {
-            JSONArray a = new JSONArray(Prefs.of(c).getString(COLLECTIONS, "[]"));
+            String raw = Prefs.of(c).getString(COLLECTIONS, "[]").trim();
+            // the PC's own keeping, {"v":1,"list":[…]}, read as the list in it
+            JSONArray a = raw.startsWith("{") ? new JSONObject(raw).optJSONArray("list") : new JSONArray(raw);
+            if (a == null) a = new JSONArray();
             for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i) != null) out.add(a.optJSONObject(i));
         } catch (JSONException ignored) {
         }

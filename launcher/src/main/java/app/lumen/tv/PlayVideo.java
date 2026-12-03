@@ -1497,7 +1497,7 @@ public class PlayVideo extends Activity {
         buf.setColor(0x66FFFFFF);
         buf.setCornerRadius(Ui.dpf(2));
         GradientDrawable fill = new GradientDrawable();
-        fill.setColor(0xFF4A9BFF);
+        fill.setColor(0xFFFF6A3D);
         fill.setCornerRadius(Ui.dpf(2));
         android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{track,
                 new android.graphics.drawable.ClipDrawable(buf, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL),
@@ -1524,27 +1524,44 @@ public class PlayVideo extends Activity {
             button(R.drawable.mi_skip_previous, () -> playEpisode(pv));
         }
         if (nextUp != null) button(R.drawable.mi_skip_next, this::nextPop);
+        // as Lumen on a PC (owner, 2026-12-03): subtitles, audio, sources, the episodes, then "…" with size, speed, download and details
         button(R.drawable.mi_closed_caption, panels::subtitles);
         button(R.drawable.mi_audiotrack, panels::audio);
         if (queue.size() > 1) button(R.drawable.mi_cloud_queue, panels::sources);
-        button(R.drawable.mi_aspect_ratio, () -> {
+        if (series != null && !series.isEmpty()) button(R.drawable.mi_filter_none, panels::episodes);
+        button(R.drawable.mi_more_horiz, this::moreMenu);
+    }
+
+    /** "…": the picture's size, the speed, this source kept on the TV, and the title's details. */
+    private void moreMenu() {
+        final boolean canKeep = Downloads.ON_THIS_DEVICE && watching != null && !item().url.startsWith("file:");
+        List<String> names = new ArrayList<>();
+        final List<Runnable> does = new ArrayList<>();
+        names.add(getString(R.string.ps_size));
+        does.add(() -> {
             aspect = (aspect + 1) % 3;
             fitPicture();
             Toast.makeText(this, getString(aspect == 0 ? R.string.pc_fit : aspect == 1 ? R.string.pc_fill : R.string.pc_stretch), Toast.LENGTH_SHORT).show();
         });
-        button(R.drawable.mi_speed, panels::speed);
-        // this very source kept on the TV, from where it plays now
-        if (Downloads.ON_THIS_DEVICE && watching != null && !item().url.startsWith("file:")) button(R.drawable.mi_download, () -> {
-            try {
-                Downloads.start(this, watching, item());
-                Toast.makeText(this, getString(R.string.dl_started, Downloads.size(Downloads.free(this))), Toast.LENGTH_LONG).show();
-            } catch (RuntimeException e) {
-                Trouble.caught("download", e);
-                Toast.makeText(this, R.string.dl_refused, Toast.LENGTH_SHORT).show();
-            }
-        });
-        if (series != null && !series.isEmpty()) button(R.drawable.mi_filter_none, panels::episodes);
-        button(R.drawable.mi_info_outline, panels::info);
+        names.add(getString(R.string.pc_speed));
+        does.add(panels::speed);
+        if (canKeep) {
+            names.add(getString(R.string.dl_button));
+            does.add(() -> {
+                try {
+                    Downloads.start(this, watching, item());
+                    Toast.makeText(this, getString(R.string.dl_started, Downloads.size(Downloads.free(this))), Toast.LENGTH_LONG).show();
+                } catch (RuntimeException e) {
+                    Trouble.caught("download", e);
+                    Toast.makeText(this, R.string.dl_refused, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+        names.add(getString(R.string.ps_info));
+        does.add(panels::info);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setItems(names.toArray(new String[0]), (d, w) -> does.get(w).run())
+                .show();
     }
 
     /** A plain white icon, as Nuvio's; Play sits in a blue circle. In focus: a blue circle (play: a white edge too). */

@@ -681,19 +681,13 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  /// The bar opened out (the arrow): every button along it.
-  bool wide = false;
-
   IconData get _fitIcon => fit == BoxFit.contain ? Icons.fit_screen_rounded : fit == BoxFit.cover ? Icons.crop_free_rounded : Icons.aspect_ratio_rounded;
   void _nextFit() => setState(() => fit = fit == BoxFit.contain ? BoxFit.cover : fit == BoxFit.cover ? BoxFit.fill : BoxFit.contain);
 
-  /// What's under More (…): the bar keeps play, subtitles, audio and sources, so all of it fits.
+  /// What's under More (…), as on the PC and the TV (owner, 2026-12-03): the picture's size, speed, night and download.
   List<(IconData, String, VoidCallback)> get _more {
-    final p = PlayPrefs.i, next = _nextEp, prev = _prevEp;
+    final p = PlayPrefs.i;
     return [
-      if (prev != null) (Icons.skip_previous_rounded, 'Previous episode · S${prev.season} E${prev.episode}', () => _play(prev)),
-      if (next != null) (Icons.skip_next_rounded, 'Next episode · S${next.season} E${next.episode}', () => _askNext(next)),
-      if (info != null && info!.episodes.isNotEmpty && p.shows('episodes')) (Icons.video_library_rounded, 'Episodes', () => _show(_Panel.episodes)),
       if (p.shows('speed')) (Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),
       if (p.shows('fit')) (_fitIcon, 'Picture size', _nextFit),
       if (SubLook.i.nightButton) (night ? Icons.nightlight_rounded : Icons.nightlight_outlined, night ? 'Night mode: on' : 'Night mode', _night),
@@ -898,13 +892,15 @@ class _PlayerPageState extends State<PlayerPage> {
                                 if (widget.variants > 1) _btn(Icons.hd_rounded, 'Resolution', () => _show(_Panel.resolution)),
                                 if (PlayPrefs.i.shows('fit')) _btn(_fitIcon, 'Picture size', _nextFit),
                               ] else ...[
+                                // the order of the PC's and the TV's (owner, 2026-12-03): the episode before and after, subtitles, audio, sources, episodes, …
+                                if (_prevEp case final prev?) _btn(Icons.skip_previous_rounded, 'Previous episode', () => _play(prev)),
+                                if (_nextEp case final next?) _btn(Icons.skip_next_rounded, 'Next episode', () => _askNext(next)),
                                 if (PlayPrefs.i.shows('subs')) _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
                                 if (PlayPrefs.i.shows('audio')) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
                                 if (widget.sources.length > 1 && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
-                                // the arrow: the rest of the buttons open out along the bar, and fold back
-                                if (wide) for (final m in _more) _btn(m.$1, m.$2, m.$3),
-                                if (_more.isNotEmpty)
-                                  _btn(wide ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, wide ? 'Fewer' : 'More', () => setState(() => wide = !wide)),
+                                if (info != null && info!.episodes.isNotEmpty && PlayPrefs.i.shows('episodes')) _btn(Icons.filter_none_rounded, 'Episodes', () => _show(_Panel.episodes)),
+                                // "…": the rest in one list, as on the PC and the TV
+                                if (_more.isNotEmpty) _btn(Icons.more_horiz_rounded, 'More', () => _show(_Panel.more)),
                               ],
                             ]),
                           ),
