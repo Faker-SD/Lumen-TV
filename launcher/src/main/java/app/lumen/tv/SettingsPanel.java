@@ -2139,6 +2139,8 @@ final class SettingsPanel {
             add(act.getString(R.string.ls_title), LumenSync.signedIn(act)
                     ? act.getString(R.string.ls_on_as, LumenSync.user(act), Math.max(1, LumenSync.devices.size()))
                     : act.getString(R.string.ls_off), "lumen", this::openLumen);
+            // who's watching, right under the account, to change it from the top (owner, 2026-12-03)
+            add(act.getString(R.string.profile), Profiles.name(act), "profiles", host::whoIsWatching);
             // the one setting that makes the others work, first and set apart (not in a kids' profile)
             // Set up on this TV left the top of Settings (owner, 2026-11-28): it stays under This TV
             // only while Android still sends Home to another launcher: Android asks, or (Google TV,
@@ -2170,7 +2172,6 @@ final class SettingsPanel {
                 });
             }
             section(act.getString(R.string.you));
-            add(act.getString(R.string.profile), Profiles.name(act), "profiles", host::whoIsWatching);
             add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
             int mine = Mine.count(act);
             add(act.getString(R.string.from_your_phone), mine > 0 ? act.getString(R.string.n_of_m_on_the_tv, mine, Mine.keep(act)) : act.getString(R.string.photos_gifs_apps), "drop", this::openDrop);
