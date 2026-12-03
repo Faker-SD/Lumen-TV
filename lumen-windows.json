@@ -1,9 +1,9 @@
 {
- "version": "2.8",
- "notes": "Menu on the left as a rail (Settings, Appearance); Search as a grid of posters; Sync from\u2026; Home and Movies reach the top edge; spotlight arrows in Movies.",
+ "version": "2.10",
+ "notes": "Pages run under the floating menu and up to the top edge; Sync from\u2026; left rail menu; Search as a poster grid; Subtitle languages: Clear; full screen keeps your volume.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "dc572abbc9f98c3dc95f09cb255d2699e2b124b7cc5898edc04740aba5cba1c5",
-  "size": 30165383
+  "sha256": "afd03f1d15e1a226a175c667c2095a4cc2db868f6efb362567c25ab97bdd1e7d",
+  "size": 30163862
  }
 }
