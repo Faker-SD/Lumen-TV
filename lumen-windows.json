@@ -1,9 +1,9 @@
 {
- "version": "2.13",
- "notes": "Profiles from the rail; bigger collection cards; decades keep their number; Customize easier to see.",
+ "version": "2.14",
+ "notes": "Search in rows again when typing; Who's watching at start; previews under the mouse on Movies and Home.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "a0621aa3cb5b179fb2aae1e4b419471090258fb888acdae0b4b5f25d6d73d8a1",
-  "size": 30172843
+  "sha256": "b1931eeff9a1a34cccafc20c86631edec8e9f0a852f9dbc1e0f4a33a602f6d9a",
+  "size": 30172106
  }
 }
