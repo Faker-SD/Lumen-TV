@@ -95,8 +95,8 @@ class Ink2 {
   static const card = Color(0xFF1C2030);
   static const soft = Color(0xA6FFFFFF);
   static const faint = Color(0x66FFFFFF);
-  static const accent = Color(0xFFE6B450);
-  static const blue = Color(0xFF2F7BF6);
+  static const accent = Color(0xFFFF6A3D);
+  static const blue = Color(0xFFFF6A3D);
 }
 
 /// A picture from the network, rounded, a plain block while it comes or when there's none.

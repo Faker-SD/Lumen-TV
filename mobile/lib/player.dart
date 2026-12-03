@@ -49,6 +49,10 @@ class _PlayerPageState extends State<PlayerPage> {
   late final VideoController video = VideoController(player);
   int at = 0;
   bool shown = true, ready = false, locked = false, playing = false, phone = true, askingSubs = true, buffering = true;
+
+  /// The volume chosen here, 0 to 100, and whether its slider is open (the phone only, not the TV: owner, 2026-12-02).
+  double _vol = 100;
+  bool _volOpen = false;
   Timer? hide;
   Duration pos = Duration.zero, dur = Duration.zero, buffered = Duration.zero;
   BoxFit fit = BoxFit.contain;
@@ -258,7 +262,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   void _lenGood() {
     _lenOk = at;
-    player.setVolume(100);
+    player.setVolume(_vol);
     _showWhenOk();
   }
 
@@ -823,6 +827,25 @@ class _PlayerPageState extends State<PlayerPage> {
                       // on an iPad it turns the picture itself (forced, iPadOS shows the app in a window)
                       _btn(MediaQuery.orientationOf(context) == Orientation.landscape ? Icons.stay_current_portrait_rounded : Icons.stay_current_landscape_rounded, 'Turn the screen',
                           () => turnScreen(context)),
+                      if (_volOpen)
+                        SizedBox(
+                          width: 150,
+                          child: SliderTheme(
+                            data: SliderTheme.of(context).copyWith(
+                                trackHeight: 4, activeTrackColor: Ink2.accent, inactiveTrackColor: Colors.white24, thumbColor: Colors.white, overlayShape: SliderComponentShape.noOverlay),
+                            child: Slider(
+                              value: _vol,
+                              max: 100,
+                              onChanged: (v) {
+                                setState(() => _vol = v);
+                                // still silent while checking it's the title, not a clip: it takes this volume after
+                                if (_lenFine) player.setVolume(v);
+                                _later();
+                              },
+                            ),
+                          ),
+                        ),
+                      _btn(_vol == 0 ? Icons.volume_off_rounded : _vol < 50 ? Icons.volume_down_rounded : Icons.volume_up_rounded, 'Volume', () => setState(() => _volOpen = !_volOpen)),
                       _btn(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)),
                     ]),
                   ]),
@@ -855,7 +878,7 @@ class _PlayerPageState extends State<PlayerPage> {
                     ]),
                     if (!widget.live) ...[
                       const SizedBox(height: 6),
-                      _Line(pos: pos, dur: dur, buffered: buffered, seek: (d) {
+                      _Line(pos: pos, dur: dur, buffered: buffered, marks: [for (final k in skips) ...[k.from, k.to]], seek: (d) {
                         _seek(d);
                         _later();
                       }),
@@ -992,7 +1015,7 @@ class _PlayerPageState extends State<PlayerPage> {
                 // picked by hand: trusted, shown at once
                 _lenOk = k;
                 _lenChecked.add(k);
-                player.setVolume(100);
+                player.setVolume(_vol);
                 ready = false;
                 _open(pos.inMilliseconds);
                 _close();
@@ -1053,7 +1076,10 @@ class _PlayerPageState extends State<PlayerPage> {
 class _Line extends StatelessWidget {
   final Duration pos, dur, buffered;
   final void Function(Duration) seek;
-  const _Line({required this.pos, required this.dur, required this.buffered, required this.seek});
+
+  /// The intro's, recap's and credits' edges: breaks in the line, as Lumen on a PC shows (owner, 2026-12-02).
+  final List<Duration> marks;
+  const _Line({required this.pos, required this.dur, required this.buffered, required this.seek, this.marks = const []});
   @override
   Widget build(BuildContext context) {
     final max = dur.inMilliseconds > 0 ? dur.inMilliseconds.toDouble() : 1.0;
@@ -1069,6 +1095,17 @@ class _Line extends StatelessWidget {
                 decoration: BoxDecoration(color: Colors.white38, borderRadius: BorderRadius.circular(4))),
           ]),
         ),
+        // the breaks: drawn over the line, under the dot
+        if (marks.isNotEmpty && dur.inMilliseconds > 0)
+          IgnorePointer(
+            child: LayoutBuilder(
+              builder: (context, c) => Stack(children: [
+                for (final m in marks)
+                  if (m > Duration.zero && m < dur)
+                    Positioned(left: c.maxWidth * m.inMilliseconds / max - 1, top: (26 - 5) / 2, child: Container(width: 2.5, height: 5, color: Colors.black)),
+              ]),
+            ),
+          ),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             trackHeight: 5,

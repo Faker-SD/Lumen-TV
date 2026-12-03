@@ -8,7 +8,7 @@ import 'ui.dart';
 /// The panels over the film: Subtitles (by language, then each file, then delay and size), Audio,
 /// Sources (by add-on) and Episodes (by season). Each fills its side of the screen, the film dim behind.
 
-const _blue = Color(0xFF2F7BF6);
+const _blue = Color(0xFFFF6A3D);
 const _panel = Color(0xF0151821);
 
 const _langs = {
@@ -391,7 +391,8 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
   Widget build(BuildContext context) {
     final eps = widget.meta.episodes.where((e) => e.season == season).toList()..sort((a, b) => a.episode - b.episode);
     return panelFrame(
-      title: 'Episodes',
+      // as Lumen on a PC: the season as the title, short chips, the one playing filled orange (owner, 2026-12-02)
+      title: season == 0 ? 'Specials' : 'Season $season',
       right: true,
       close: widget.close,
       child: Column(children: [
@@ -402,7 +403,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
-                    label: Text(s == 0 ? 'Specials' : 'Season $s'),
+                    label: Text(s == 0 ? 'Specials' : 'S$s'),
                     selected: season == s,
                     selectedColor: _blue,
                     checkmarkColor: Colors.white,
@@ -422,8 +423,8 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Material(
-                  color: Colors.white.withValues(alpha: 0.04),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: on ? const BorderSide(color: _blue, width: 2) : BorderSide.none),
+                  color: on ? _blue : Colors.white.withValues(alpha: 0.04),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(18),
                     onTap: on ? widget.close : () => widget.choose(e),
@@ -451,7 +452,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                               ),
                               // watched: ✓; begun: a blue line as far as it went (as on the TV)
                               if (Seen.i.watched(widget.meta.id, e, widget.meta.episodes))
-                                const Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: _blue, child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),
+                                Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: on ? Colors.black87 : _blue, child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),
                               if (Seen.i.of(e.id) != null)
                                 Positioned(
                                   left: 0,
@@ -465,10 +466,11 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(e.title.isEmpty ? 'Episode ${e.episode}' : e.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                            if (_date(e.released).isNotEmpty) Text(_date(e.released), style: const TextStyle(color: Ink2.faint, fontSize: 12)),
+                            Text(e.title.isEmpty ? 'Episode ${e.episode}' : '${e.episode}. ${e.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                            if (on) const Text('Playing', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                            if (!on && _date(e.released).isNotEmpty) Text(_date(e.released), style: const TextStyle(color: Ink2.faint, fontSize: 12)),
                             const SizedBox(height: 4),
-                            Text(e.overview, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 12)),
+                            Text(e.overview, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white : Ink2.soft, fontSize: 12)),
                           ]),
                         ),
                       ]),
