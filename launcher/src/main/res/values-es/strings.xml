@@ -2171,4 +2171,28 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_recent">Recientes</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_your_channels">Tus canales</string>
+    <string name="game_pick_copy">Calidad de imagen</string>
+    <string name="game_copy_plain">Normal</string>
+    <string name="game_tab_overview">Resumen</string>
+    <string name="game_tab_stats">Estadísticas</string>
+    <string name="game_tab_events">Jugadas</string>
+    <string name="game_tab_lineups">Alineaciones</string>
+    <string name="game_tab_table">Tabla</string>
+    <string name="game_tab_info">Datos del partido</string>
+    <string name="game_latest_scoring">Últimos goles</string>
+    <string name="game_info_loading">Cargando…</string>
+    <string name="game_no_stats">Todavía no hay estadísticas de este partido.</string>
+    <string name="game_no_events">Todavía no ha pasado nada.</string>
+    <string name="game_no_lineups">Todavía no salen las alineaciones.</string>
+    <string name="game_no_table">Esta competencia no tiene tabla.</string>
+    <string name="game_sub_for">Entra por %1$s</string>
+    <string name="game_bench">Banca</string>
+    <string name="game_pts">pts</string>
+    <string name="game_played">jugados</string>
+    <string name="game_col_played">PJ</string>
+    <string name="game_col_diff">DG</string>
+    <string name="game_col_points">Pts</string>
 </resources>

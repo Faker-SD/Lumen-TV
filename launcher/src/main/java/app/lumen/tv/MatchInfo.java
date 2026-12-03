@@ -1,0 +1,244 @@
+package app.lumen.tv;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * What a game's page shows under its picture (the owner, 2026-12-03, as the phone's): what happened, the
+ * line-ups, the teams' numbers and the table, from ESPN's summary of the game (the same feed as the scores).
+ */
+final class MatchInfo {
+    /** One moment: a goal ("goal", "pen", "own"), a card ("yellow", "red") or a change ("sub"). */
+    static final class Ev {
+        final String kind, minute, teamId, name, second;
+
+        Ev(String kind, String minute, String teamId, String name, String second) {
+            this.kind = kind;
+            this.minute = minute;
+            this.teamId = teamId;
+            this.name = name;
+            this.second = second;
+        }
+    }
+
+    static final class Player {
+        final String name, jersey, pos;
+        final boolean starter;
+
+        Player(String name, String jersey, String pos, boolean starter) {
+            this.name = name;
+            this.jersey = jersey;
+            this.pos = pos;
+            this.starter = starter;
+        }
+    }
+
+    static final class Side {
+        final String teamId, name, logo, formation;
+        final List<Player> players = new ArrayList<>();
+        /** The teams' numbers: label, value ("Possession", "58%"). */
+        final List<String[]> stats = new ArrayList<>();
+
+        Side(String teamId, String name, String logo, String formation) {
+            this.teamId = teamId;
+            this.name = name;
+            this.logo = logo;
+            this.formation = formation;
+        }
+    }
+
+    static final class Row {
+        final String teamId, team, logo, rank, played, diff, points;
+
+        Row(String teamId, String team, String logo, String rank, String played, String diff, String points) {
+            this.teamId = teamId;
+            this.team = team;
+            this.logo = logo;
+            this.rank = rank;
+            this.played = played;
+            this.diff = diff;
+            this.points = points;
+        }
+    }
+
+    final List<Ev> events = new ArrayList<>();
+    final List<Side> sides = new ArrayList<>();
+    /** The two teams' numbers side by side: label, away's, home's. */
+    final List<String[]> stats = new ArrayList<>();
+    final List<Row> table = new ArrayList<>();
+    String tableName = "", venue = "";
+
+    private MatchInfo() { }
+
+    /** ESPN's league path ("soccer/eng.1") for a game's competition; null when not one of ours. */
+    static String path(Sports.Game g) {
+        for (Sports.League l : Sports.LEAGUES) if (l.name.equals(g.league)) return l.path;
+        return null;
+    }
+
+    /** The game's summary, read and sorted; null when ESPN has none. Off the main thread. */
+    static MatchInfo of(Sports.Game g) {
+        String p = path(g);
+        String event = g.id.contains(":") ? g.id.substring(g.id.lastIndexOf(':') + 1) : g.id;
+        if (p == null || event.isEmpty()) return null;
+        try {
+            JSONObject root = new JSONObject(PlayNet.text("https://site.api.espn.com/apis/site/v2/sports/" + p + "/summary?event=" + event, 6 << 20));
+            return parse(root, g);
+        } catch (Exception e) {
+            Trouble.caught("match info", e);
+            return null;
+        }
+    }
+
+    private static final java.util.regex.Pattern REPLACES = java.util.regex.Pattern.compile("([^.,]+?) replaces ([^.,]+?)(?:[.,]|$)");
+    private static final java.util.regex.Pattern ASSIST = java.util.regex.Pattern.compile("Assisted by ([^.]+?)(?: with | following |\\.|$)");
+
+    static MatchInfo parse(JSONObject root, Sports.Game g) {
+        MatchInfo m = new MatchInfo();
+        JSONArray kes = root.optJSONArray("keyEvents");
+        for (int i = 0; kes != null && i < kes.length(); i++) {
+            JSONObject e = kes.optJSONObject(i);
+            if (e == null) continue;
+            JSONObject ty = e.optJSONObject("type");
+            String type = ((ty == null ? "" : ty.optString("text") + " " + ty.optString("type"))).toLowerCase(java.util.Locale.ROOT);
+            String text = e.optString("text");
+            JSONObject clock = e.optJSONObject("clock"), team = e.optJSONObject("team");
+            String minute = clock == null ? "" : clock.optString("displayValue");
+            String teamId = team == null ? "" : team.optString("id");
+            List<String> who = new ArrayList<>();
+            JSONArray ps = e.optJSONArray("participants");
+            for (int k = 0; ps != null && k < ps.length(); k++) {
+                JSONObject a = ps.optJSONObject(k) == null ? null : ps.optJSONObject(k).optJSONObject("athlete");
+                if (a != null && !a.optString("displayName").isEmpty()) who.add(a.optString("displayName"));
+            }
+            boolean scoring = e.optBoolean("scoringPlay");
+            String kind;
+            if (type.contains("substitution")) kind = "sub";
+            else if (type.contains("own")) kind = "own";
+            else if (type.contains("penalty") && (type.contains("scored") || scoring)) kind = "pen";
+            else if (type.contains("goal") || scoring) kind = "goal";
+            else if (type.contains("red")) kind = "red";
+            else if (type.contains("yellow")) kind = "yellow";
+            else continue;
+            if (type.contains("missed") || type.contains("saved")) continue;
+            String name = who.isEmpty() ? "" : who.get(0), second = "";
+            if (kind.equals("sub")) {
+                java.util.regex.Matcher r = REPLACES.matcher(text);
+                if (r.find()) {
+                    name = r.group(1).trim().replaceFirst("^Substitution\\s*,?\\s*[^.]*\\.\\s*", "");
+                    second = r.group(2).trim();
+                } else if (who.size() > 1) second = who.get(1);
+            } else if (kind.equals("goal") || kind.equals("pen")) {
+                java.util.regex.Matcher a = ASSIST.matcher(text);
+                if (a.find()) second = a.group(1).trim();
+                else if (who.size() > 1) second = who.get(1);
+                if (kind.equals("pen")) second = second.isEmpty() ? "pen" : "pen · " + second;
+            } else if (kind.equals("own")) second = "og";
+            if (name.isEmpty()) continue;
+            m.events.add(new Ev(kind, minute, teamId, name, second));
+        }
+        // newest first
+        java.util.Collections.reverse(m.events);
+        JSONArray rosters = root.optJSONArray("rosters");
+        for (int i = 0; rosters != null && i < rosters.length(); i++) {
+            JSONObject r = rosters.optJSONObject(i);
+            if (r == null) continue;
+            JSONObject t = r.optJSONObject("team");
+            if (t == null) continue;
+            JSONArray logos = t.optJSONArray("logos");
+            String logo = logos != null && logos.length() > 0 && logos.optJSONObject(0) != null ? logos.optJSONObject(0).optString("href") : "";
+            Side s = new Side(t.optString("id"), t.optString("displayName"), logo, r.optString("formation"));
+            JSONArray rs = r.optJSONArray("roster");
+            for (int k = 0; rs != null && k < rs.length(); k++) {
+                JSONObject p = rs.optJSONObject(k);
+                if (p == null) continue;
+                JSONObject a = p.optJSONObject("athlete"), pos = p.optJSONObject("position");
+                if (a == null) continue;
+                s.players.add(new Player(a.optString("displayName"), p.optString("jersey"), pos == null ? "" : pos.optString("abbreviation").toUpperCase(java.util.Locale.ROOT), p.optBoolean("starter")));
+            }
+            if (!s.players.isEmpty()) m.sides.add(s);
+        }
+        // the teams' numbers: ESPN gives each team's, away first or home first by its own order
+        JSONObject box = root.optJSONObject("boxscore");
+        JSONArray bt = box == null ? null : box.optJSONArray("teams");
+        if (bt != null && bt.length() == 2) {
+            List<java.util.LinkedHashMap<String, String>> two = new ArrayList<>();
+            String[] ids = new String[2];
+            for (int i = 0; i < 2; i++) {
+                JSONObject t = bt.optJSONObject(i);
+                java.util.LinkedHashMap<String, String> st = new java.util.LinkedHashMap<>();
+                JSONArray ss = t == null ? null : t.optJSONArray("statistics");
+                for (int k = 0; ss != null && k < ss.length(); k++) {
+                    JSONObject s = ss.optJSONObject(k);
+                    if (s == null) continue;
+                    String label = s.optString("label", s.optString("name"));
+                    if (!label.isEmpty() && !s.optString("displayValue").isEmpty()) st.put(label, s.optString("displayValue"));
+                }
+                two.add(st);
+                JSONObject team = t == null ? null : t.optJSONObject("team");
+                ids[i] = team == null ? "" : team.optString("id");
+            }
+            int away = ids[1].equals(g.awayId) ? 1 : 0, home = 1 - away;
+            for (java.util.Map.Entry<String, String> e : two.get(away).entrySet()) {
+                String h = two.get(home).get(e.getKey());
+                if (h != null) m.stats.add(new String[]{e.getKey(), e.getValue(), h});
+            }
+        }
+        // the table: the group with one of the two sides
+        List<JSONObject> groups = new ArrayList<>();
+        walk(root.opt("standings"), groups);
+        JSONObject group = null;
+        for (JSONObject gr : groups) {
+            JSONArray es = gr.optJSONObject("standings").optJSONArray("entries");
+            for (int k = 0; es != null && k < es.length() && group == null; k++) {
+                String id = es.optJSONObject(k) == null ? "" : es.optJSONObject(k).optString("id");
+                if (id.equals(g.homeId) || id.equals(g.awayId)) group = gr;
+            }
+            if (group != null) break;
+        }
+        if (group == null && !groups.isEmpty()) group = groups.get(0);
+        if (group != null) {
+            m.tableName = group.optString("header", group.optString("name"));
+            JSONArray es = group.optJSONObject("standings").optJSONArray("entries");
+            for (int k = 0; es != null && k < es.length(); k++) {
+                JSONObject e = es.optJSONObject(k);
+                if (e == null) continue;
+                java.util.Map<String, String> st = new java.util.HashMap<>();
+                JSONArray ss = e.optJSONArray("stats");
+                for (int j = 0; ss != null && j < ss.length(); j++) {
+                    JSONObject s = ss.optJSONObject(j);
+                    if (s != null) st.put(s.optString("name"), s.optString("displayValue"));
+                }
+                JSONArray logos = e.optJSONArray("logo");
+                String logo = logos != null && logos.length() > 0 && logos.optJSONObject(0) != null ? logos.optJSONObject(0).optString("href") : "";
+                Object team = e.opt("team");
+                String name = team instanceof JSONObject ? ((JSONObject) team).optString("displayName") : String.valueOf(team);
+                String rank = st.containsKey("rank") && !st.get("rank").isEmpty() ? st.get("rank") : String.valueOf(k + 1);
+                m.table.add(new Row(e.optString("id"), name, logo, rank, val(st, "gamesPlayed"), val(st, "pointDifferential"), val(st, "points")));
+            }
+        }
+        JSONObject gi = root.optJSONObject("gameInfo");
+        JSONObject venue = gi == null ? null : gi.optJSONObject("venue");
+        if (venue != null) m.venue = venue.optString("fullName");
+        return m;
+    }
+
+    private static String val(java.util.Map<String, String> m, String k) {
+        String v = m.get(k);
+        return v == null ? "" : v;
+    }
+
+    private static void walk(Object o, List<JSONObject> out) {
+        if (!(o instanceof JSONObject)) return;
+        JSONObject m = (JSONObject) o;
+        JSONObject st = m.optJSONObject("standings");
+        if (st != null && st.optJSONArray("entries") != null && st.optJSONArray("entries").length() > 0) out.add(m);
+        for (String k : new String[]{"groups", "children"}) {
+            JSONArray a = m.optJSONArray(k);
+            for (int i = 0; a != null && i < a.length(); i++) walk(a.opt(i), out);
+        }
+    }
+}
