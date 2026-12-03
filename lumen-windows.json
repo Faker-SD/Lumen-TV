@@ -1,9 +1,9 @@
 {
- "version": "2.17",
- "notes": "Movies' Home from the phone stays the phone's.",
+ "version": "2.18",
+ "notes": "Collections go to the phone and TV in a form they read.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "f2b1d9074535d87dd58367e2476f48490a385b38ccbd28d7a491054e549b7c6d",
-  "size": 30176257
+  "sha256": "59752361c13e89f44e320c1d4b2a83ba06f0b13e66989b4719bfc89e296331c1",
+  "size": 30173986
  }
 }
