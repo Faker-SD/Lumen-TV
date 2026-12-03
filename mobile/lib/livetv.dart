@@ -821,7 +821,7 @@ class _LivePageState extends State<LivePage> {
     for (final c in Live.i.all) {
       by.putIfAbsent(ChannelPrefs.key(c), () => c);
     }
-    return [for (final k in ChannelPrefs.i.recent) ?by[k]];
+    return [for (final k in ChannelPrefs.i.recent) if (by[k] != null) by[k]!];
   }
 
   Future<void> _pickCountry() async {
