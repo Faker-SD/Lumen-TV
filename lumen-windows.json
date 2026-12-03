@@ -1,9 +1,9 @@
 {
- "version": "2.15",
- "notes": "Movies player in the same order as the TV and phone; collections reach the TV.",
+ "version": "2.16",
+ "notes": "Who's watching as before.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "755afd54a25a4235bf6944d18515bbbf7712e8af521cece3eef03fb788e341e5",
-  "size": 30174653
+  "sha256": "6290790310cc715df1b345ef38571b16ae3a0f0f68658378962fa3af112f3a56",
+  "size": 6320384
  }
 }
