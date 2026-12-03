@@ -2515,6 +2515,7 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         final androidx.media3.exoplayer.ExoPlayer pp = peekPlayer;
         peekPlayer = null;
+        if (pp != null && PlayVideo.preview == pp) PlayVideo.preview = null;
         // let go once its picture has faded, not at once (a hard cut)
         if (pp != null) main.postDelayed(() -> {
             try {
@@ -2663,6 +2664,25 @@ final class PlayHub extends android.content.ContextWrapper {
         });
         grow.start();
         widened = at;
+        // in a grid (no row to scroll), a card near the right edge would open out past it: it and the titles
+        // before it slide left by as much, and back as it closes (the owner, 2026-12-03)
+        final List<View> slid = new ArrayList<>();
+        boolean scrolls = false;
+        for (android.view.ViewParent vp = at.getParent(); vp != null; vp = vp.getParent()) if (vp instanceof HorizontalScrollView) scrolls = true;
+        if (!scrolls && at.getParent() instanceof ViewGroup) {
+            int[] xy = new int[2];
+            at.getLocationOnScreen(xy);
+            int screen = getResources().getDisplayMetrics().widthPixels;
+            int over = xy[0] + (at.getWidth() - w0) + w1 - (screen - Ui.dp(24));
+            if (over > 0) {
+                ViewGroup row = (ViewGroup) at.getParent();
+                for (int i = 0; i <= row.indexOfChild(at); i++) {
+                    View v = row.getChildAt(i);
+                    v.animate().translationX(-over).setDuration(280).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                    slid.add(v);
+                }
+            }
+        }
         // put back softly (owner, 2026-12-01: it shut hard): the picture and its film fade as it narrows
         unwideNow = () -> {
             grow.cancel();
@@ -2677,6 +2697,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 frame0.requestLayout();
             });
             shrink.start();
+            for (View v : slid) v.animate().translationX(0f).setDuration(240).start();
         };
         final View card = pic;
         peekView = card;
@@ -2701,9 +2722,11 @@ final class PlayHub extends android.content.ContextWrapper {
             final String link = yt == null ? null : Trailers.videoUrl(yt);
             if (link != null) {
                 final PlayVideo.Item tr = new PlayVideo.Item(name, link, "", "", false, new java.util.HashMap<>());
+                final String snd = Trailers.soundUrl(yt);
                 main.post(() -> {
                     if (ticket == peekTicket && peekView == card) {
                         dropPre();
+                        peekSound = snd;
                         playPeek(pic, tr, null, 0);
                     }
                 });
@@ -2864,6 +2887,8 @@ final class PlayHub extends android.content.ContextWrapper {
         }
     }
 
+    private String peekSound;
+
     private void playPeek(FrameLayout pic, PlayVideo.Item it, androidx.media3.exoplayer.ExoPlayer ready, long fromMs) {
         try {
             android.view.TextureView tv = new android.view.TextureView(this);
@@ -2885,10 +2910,18 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
             });
             if (ready == null) {
-                // a film: some minutes in, past the studio logos; a trailer: from its start
-                pp.setMediaSource(PlayVideo.source(this, it), fromMs);
+                // a film: some minutes in, past the studio logos; a trailer: from its start, its sound beside
+                // it (YouTube gives the two apart), muted until Volume up
+                androidx.media3.exoplayer.source.MediaSource src = PlayVideo.source(this, it);
+                String snd = peekSound;
+                peekSound = null;
+                if (snd != null) src = new androidx.media3.exoplayer.source.MergingMediaSource(src,
+                        PlayVideo.source(this, new PlayVideo.Item(it.title, snd, "", "", false, new java.util.HashMap<>())));
+                pp.setMediaSource(src, fromMs);
                 pp.prepare();
             }
+            // Volume up on the remote: its sound on (the owner, 2026-12-03)
+            PlayVideo.preview = pp;
             pp.setPlayWhenReady(true);
         } catch (RuntimeException | LinkageError e) {
             Trouble.caught("card preview", e);

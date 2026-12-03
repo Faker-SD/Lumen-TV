@@ -28,6 +28,13 @@ final class Trailers {
     private static volatile boolean ready;
     /** Links found, by video id, with when: YouTube's links last some hours; an hour here. */
     private static final Map<String, Object[]> found = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Each trailer's sound alone, beside its video-only picture: Volume up turns it on (the owner, 2026-12-03). */
+    private static final Map<String, String> sound = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Trailer {@code ytId}'s sound (an M4A), once {@link #videoUrl} found its picture; null when none. */
+    static String soundUrl(String ytId) {
+        return ytId == null ? null : sound.get(ytId);
+    }
 
     private static synchronized void init() {
         if (ready) return;
@@ -54,6 +61,16 @@ final class Trailers {
                 if (h > bestH) {
                     bestH = h;
                     best = v.getContent();
+                }
+            }
+            if (best != null) {
+                int bestA = -1;
+                for (org.schabi.newpipe.extractor.stream.AudioStream a : info.getAudioStreams()) {
+                    if (!a.isUrl() || a.getDeliveryMethod() != DeliveryMethod.PROGRESSIVE_HTTP || a.getFormat() != MediaFormat.M4A) continue;
+                    if (a.getAverageBitrate() > bestA) {
+                        bestA = a.getAverageBitrate();
+                        sound.put(ytId, a.getContent());
+                    }
                 }
             }
             // none of those: a stream with sound too (YouTube's are 360p)

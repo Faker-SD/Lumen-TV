@@ -16,6 +16,8 @@ Future<String?> trailerLink(String ytId) async {
     final only = m.videoOnly.where((s) => s.container == StreamContainer.mp4 && s.videoResolution.height <= 1080).toList()
       ..sort((a, b) => b.videoResolution.height - a.videoResolution.height);
     final link = only.isNotEmpty ? only.first.url.toString() : m.muxed.isNotEmpty ? m.muxed.withHighestBitrate().url.toString() : null;
+    // the sound comes apart from a video-only picture: the best M4A, for the speaker
+    _sound[ytId] = only.isEmpty ? null : (m.audioOnly.where((s) => s.container == StreamContainer.mp4).toList()..sort((a, b) => b.bitrate.bitsPerSecond.compareTo(a.bitrate.bitsPerSecond))).firstOrNull?.url.toString();
     if (link != null) _found[ytId] = (link, DateTime.now());
     return link;
   } catch (_) {
@@ -26,6 +28,7 @@ Future<String?> trailerLink(String ytId) async {
 }
 
 final _found = <String, (String, DateTime)>{};
+final _sound = <String, String?>{};
 
 /// The trailer over [child] (the title's picture), muted, a moment after the page opens; the picture stays
 /// when there's none, and comes back when it ends.
@@ -42,7 +45,7 @@ class TrailerBack extends StatefulWidget {
 class _TrailerBackState extends State<TrailerBack> {
   Player? _player;
   VideoController? _video;
-  bool _on = false;
+  bool _on = false, _loud = false;
   Timer? _wait;
   final _subs = <StreamSubscription>[];
 
@@ -76,6 +79,9 @@ class _TrailerBackState extends State<TrailerBack> {
         if (done && mounted) setState(() => _on = false);
       }));
       await p.open(Media(link));
+      // its sound beside it, muted until the speaker is pressed (the owner, 2026-12-03)
+      final snd = _sound[id];
+      if (snd != null) await p.setAudioTrack(AudioTrack.uri(snd));
       if (mounted) setState(() {});
     });
   }
@@ -98,6 +104,24 @@ class _TrailerBackState extends State<TrailerBack> {
             opacity: _on ? 1 : 0,
             duration: const Duration(milliseconds: 500),
             child: IgnorePointer(child: Video(controller: _video!, controls: NoVideoControls, fit: BoxFit.cover)),
+          ),
+        // the speaker: the trailer's sound on and off
+        if (_video != null && _on)
+          Positioned(
+            right: 16,
+            bottom: 16,
+            child: Material(
+              color: const Color(0x99000000),
+              shape: const CircleBorder(),
+              child: IconButton(
+                icon: Icon(_loud ? Icons.volume_up_rounded : Icons.volume_off_rounded, color: Colors.white),
+                tooltip: _loud ? 'Mute' : 'Sound on',
+                onPressed: () {
+                  setState(() => _loud = !_loud);
+                  _player?.setVolume(_loud ? 100 : 0);
+                },
+              ),
+            ),
           ),
       ]);
 }
