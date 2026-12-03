@@ -722,11 +722,18 @@ class Feed {
   Feed(this.name, this.country, this.score);
 
   /// The keys the owner's order and removals know it by.
+  /// The keys of every copy in this feed, not just the first: copies such as "LA 1 /" and "LA 1 RAW"
+  /// swap places, and a star kept by one copy's key could not be taken off by the other's (the owner,
+  /// 2026-12-03).
   List<String> keys(ChannelIndex x) {
-    if (index.isEmpty) return [];
-    final i = index.first;
-    final k = byCard(x.raw[i], x.country[i]);
-    return [byName(x.raw[i]), if (k != null) k];
+    final out = <String>[];
+    for (final i in index) {
+      final k = byCard(x.raw[i], x.country[i]);
+      for (final e in [byName(x.raw[i]), if (k != null) k]) {
+        if (!out.contains(e)) out.add(e);
+      }
+    }
+    return out;
   }
 
   String get likely => score >= 5000

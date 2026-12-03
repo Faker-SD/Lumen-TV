@@ -373,6 +373,12 @@ class Finder {
     keys.removeWhere(mine.contains);
     if (on) keys.insertAll(0, mine);
     await p.setStringList('$_orderKey${g.league}', keys);
+    // taken out of first: a pin for this competition goes too, or its star stays lit
+    if (!on) {
+      final pins = p.getStringList('sports_pins') ?? <String>[];
+      final left = [for (final e in pins) if (!mine.any((k) => e == '$k\tleague:${g.league}')) e];
+      if (left.length != pins.length) await p.setStringList('sports_pins', left);
+    }
     _found.removeWhere((k, _) => k.startsWith('${g.league}:'));
   }
 
