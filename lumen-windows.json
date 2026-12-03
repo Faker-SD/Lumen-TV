@@ -1,1 +1,9 @@
-{"version":"2.4","notes":"Lumen 2.4: the game preview stays in sight while you pick a feed; Live now in your order of sports","windows":{"url":"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe","sha256":"b31d9eba92dd2959f41c07fffae816df80643a1cec59b129570c6e9a2729a564","size":30142472}}
+{
+ "version": "2.6",
+ "notes": "Best feed smaller; Up and Down change feeds of the game; full screen stays when you go back; players in Lumen orange; Continue watching like Movies.",
+ "windows": {
+  "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
+  "sha256": "ce19ce542e990ae4704ffebe071e124c308e9828ee802daf0bc1b7a2b22ed1d6",
+  "size": 30139188
+ }
+}
