@@ -1,9 +1,9 @@
 {
- "version": "2.19",
- "notes": "Profiles shared with the TV through the Lumen account.",
+ "version": "2.20",
+ "notes": "Space pauses and plays in every player.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "241ed81ffd4959fe5f6e3e876b509504105275b2b5a37fee8894f878fc2be1f1",
-  "size": 30175891
+  "sha256": "cac4cc2bf0f08ab3fa8ceb4e040a95d93389b82050719c08640dbbab054fe2ed",
+  "size": 30180043
  }
 }
