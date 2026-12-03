@@ -26,7 +26,19 @@ const lumenKey = 'sb_publishable_gACX6Pq2vMChACXQleOkkg_6F54ty5u';
 const _prefKeys = [
   'live_scores', 'clock12', 'adult', 'show_movies', 'guide', 'resume_at_once', 'iptv_movies', 'youtube_key', 'mdblist_key', 'tmdb_key', 'debrid', 'sports_style', 'live_country',
   'movies_layout', 'movies_off', 'movies_row_names', 'home_row_names', 'collections', 'live_country_names', 'guides', 'home_off', 'live_favs', 'live_hidden', 'live_hidden_groups', 'live_country_order', 'addons_off', 'home_order', 'auto_next', 'audio_lang', 'sub_lang', 'audio_lang2', 'audio_lang3', 'sub_forced', 'sub_only_pref', 'sub_hidden_langs', 'sub_shown_langs', 'sub_per_lang', 'night_button', 'pp_stream', 'pp_next', 'pp_seek', 'pp_skips', 'pp_logo', 'pp_cover', 'pp_hidden', 'pp_maxgb', 'pp_res', 'pp_first', 'pp_per_res', 'pp_small_first', 'pp_skip', 'look_black', 'look_glass', 'look_corners', 'look_trailers', 'look_cast', 'look_like', 'look_recent', 'look_poster', 'look_cw_size', 'look_cw_wide', 'look_names', 'look_stars',
+  'sub_bg', 'sub_bold', 'sub_colour', 'sub_font', 'sub_offset', 'sub_outline', 'sub_outline_blur', 'sub_outline_colour', 'sub_px', 'sub_shadow', 'sub_size',
 ];
+
+/// What "The same on all my devices" off keeps to this device: how it is arranged and how it looks (owner,
+/// 2026-12-03). Everything else goes on sharing: Continue watching, My list, add-ons, Live TV, keys,
+/// subtitles and audio, playback.
+const _layoutKeys = {
+  'home_order', 'home_off', 'home_row_names', 'home_rows_split', 'movies_layout', 'movies_off', 'movies_row_names', 'collections',
+  'live_country_order', 'sports_style', 'league_order', 'sports_hidden',
+};
+bool _mirror(SharedPreferences p) => p.getBool('mirror') ?? true;
+bool _layoutKey(String part, String k) =>
+    (part == 'prefs' || part == 'sports') && (_layoutKeys.contains(k) || k.startsWith('look_') || k.startsWith('sports_order:') || k.startsWith('live_order:'));
 const _sportKeys = ['sports_hidden', 'league_order', 'sports_teams', 'sports_blocked', 'sports_pins', 'feed_lang_over', 'feed_lang', 'team_paths'];
 
 /// A username as the server keeps it: Supabase signs in by email, so "faker" is "faker@users.lumentv.app"
@@ -217,7 +229,7 @@ class Account extends ChangeNotifier {
   }
 
   /// The keys a part carries on this device (to take off the ones another device took off).
-  bool _owns(String part, String k) => part == 'prefs'
+  bool _owns(String part, String k, [SharedPreferences? p]) => (p != null && !_mirror(p) && _layoutKey(part, k)) ? false : part == 'prefs'
       ? _prefKeys.contains(k) || k.startsWith('live_order:')
       : _sportKeys.contains(k) || k.startsWith('sports_order:');
 
@@ -225,9 +237,10 @@ class Account extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     if (value is Map && (key == 'prefs' || key == 'sports')) {
       for (final k in p.getKeys().toList()) {
-        if (_owns(key, k) && !value.containsKey(k)) await p.remove(k);
+        if (_owns(key, k, p) && !value.containsKey(k)) await p.remove(k);
       }
       for (final e in value.entries) {
+        if (!_mirror(p) && _layoutKey(key, '${e.key}')) continue;
         final x = e.value;
         if (x is bool) {
           await p.setBool(e.key, x);
@@ -235,8 +248,14 @@ class Account extends ChangeNotifier {
           await p.setString(e.key, x);
         } else if (x is List) {
           await p.setStringList(e.key, x.map((y) => '$y').toList());
+        } else if (x is double) {
+          await p.setDouble(e.key, x);
         } else if (x is num) {
-          await p.setInt(e.key, x.toInt());
+          if (p.get(e.key) is double) {
+            await p.setDouble(e.key, x.toDouble());
+          } else {
+            await p.setInt(e.key, x.toInt());
+          }
         }
       }
     } else if (value is List && (key == 'library' || key == 'addons' || key == 'progress')) {
@@ -474,7 +493,15 @@ class Account extends ChangeNotifier {
       Object? listsBox = remote['lists']?['value'];
       for (final e in local.entries) {
         final k = e.key;
-        final mine = e.value;
+        var mine = e.value;
+        // apart: the account's own arrangement and looks kept as they are, only what's yours from here
+        if (!_mirror(p) && mine is Map && (k == 'prefs' || k == 'sports')) {
+          final t = remote[k]?['value'];
+          mine = {
+            if (t is Map) for (final x in t.entries) if (_layoutKey(k, '${x.key}')) '${x.key}': x.value,
+            for (final x in mine.entries) if (!_layoutKey(k, '${x.key}')) x.key: x.value,
+          };
+        }
         final theirs = remote[k]?['value'];
         final bs = p.getString('base2:$k');
         final base = bs == null ? null : jsonDecode(bs);

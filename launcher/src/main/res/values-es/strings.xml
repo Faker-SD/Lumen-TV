@@ -2154,4 +2154,9 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ep_playing">Reproduciendo</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="mirror_title">Igual en todos mis aparatos</string>
+    <string name="mirror_on">Movies, colecciones y orden de Sports como en los demás</string>
+    <string name="mirror_off">Esta tele guarda su propio orden y apariencia</string>
 </resources>

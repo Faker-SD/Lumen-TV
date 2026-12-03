@@ -2154,4 +2154,9 @@ This stays open while this page is up.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ep_playing">Playing</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="mirror_title">The same on all my devices</string>
+    <string name="mirror_on">Movies, collections and Sports\' order as on the others</string>
+    <string name="mirror_off">This TV keeps its own order and looks</string>
 </resources>

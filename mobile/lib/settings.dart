@@ -464,6 +464,23 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Nav(Icons.system_update_rounded, 'Check for updates', 'Lumen Mobile ${version.replaceFirst('mobile-', '')}', checking ? () {} : _check),
                 _Nav(Icons.add_link_rounded, 'Add Lumen to Feather', 'New versions then show in Feather, to install over this one', () => openInFeather()),
               ]),
+              const SizedBox(height: 14),
+              // owner, 2026-12-03: one switch per device for whether it looks and is arranged as the others
+              _Card([
+                FutureBuilder<SharedPreferences>(
+                  future: SharedPreferences.getInstance(),
+                  builder: (context, sp) => _Switch(
+                    'The same on all my devices',
+                    'On: Home, Movies, collections, Sports\' order and how it all looks are the same as on your other devices with this on. Off: this phone keeps its own. Continue watching, My list, add-ons, Live TV, subtitles and profiles are shared either way.',
+                    sp.data?.getBool('mirror') ?? true,
+                    (v) async {
+                      await sp.data?.setBool('mirror', v);
+                      setState(() {});
+                      if (v) Account.i.sync();
+                    },
+                  ),
+                ),
+              ]),
               const SizedBox(height: 24),
               _Card([
                 ListTile(

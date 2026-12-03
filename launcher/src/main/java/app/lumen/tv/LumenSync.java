@@ -493,7 +493,9 @@ final class LumenSync {
             String tmdbTheirs = prefs.optString("tmdb_key", "");
             if (!tmdbTheirs.isEmpty() && !tmdbTheirs.equals(Tmdb.key(c))) Tmdb.setKey(c, tmdbTheirs);
             else if (!Tmdb.key(c).isEmpty() && tmdbTheirs.isEmpty()) prefs.put("tmdb_key", Tmdb.key(c));
-            Shelves.take(c, prefs);
+            // "The same on all my devices" off: Movies' rows and collections and Sports' order stay this TV's own
+            final boolean mirror = Prefs.on(c, "mirror");
+            if (mirror) Shelves.take(c, prefs);
             Shelves.takePlayer(c, prefs);
             Shelves.giveLangs(c, prefs);
             Shelves.giveRes(c, prefs);
@@ -577,6 +579,7 @@ final class LumenSync {
             JSONObject baseO = bo == null ? null : new JSONObject(bo), newBaseO = new JSONObject();
             Set<String> leagues = new java.util.LinkedHashSet<>(ordWere.keySet());
             leagues.addAll(ordTheirs.keySet());
+            if (!mirror) leagues.clear();
             for (String lg : leagues) {
                 String m = ordWere.get(lg), t2 = ordTheirs.get(lg), b = Sync3.text(baseO, lg), res;
                 if (all && rsp != null) res = t2;
@@ -596,7 +599,7 @@ final class LumenSync {
                     newBaseO.put(lg, new JSONArray(res));
                 }
             }
-            bases.put("orders", newBaseO.toString());
+            bases.put("orders", mirror || bo == null ? newBaseO.toString() : bo);
 
             Set<String> pinsWere = new java.util.LinkedHashSet<>();
             for (Map.Entry<String, Set<String>> e : Pins.all(c).entrySet()) {
