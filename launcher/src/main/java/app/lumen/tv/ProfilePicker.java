@@ -136,7 +136,7 @@ final class ProfilePicker extends FrameLayout {
         String cur = Profiles.current(act);
         for (Profiles.Profile p : Profiles.all(act)) {
             boolean now = p.id.equals(cur);
-            add(face(initial(p.name), p.color, now), p.name, now ? act.getString(R.string.watching) : p.kids ? act.getString(R.string.kids) : "", () -> {
+            add(face(initial(p.name), p.color, now, p.avatar), p.name, now ? act.getString(R.string.watching) : p.kids ? act.getString(R.string.kids) : "", () -> {
                 if (p.id.equals(Profiles.current(act))) {
                     host.close();
                     return;
@@ -148,7 +148,7 @@ final class ProfilePicker extends FrameLayout {
             });
         }
         // a quiet way to the rest, kept to the end of the row
-        add(face("+", 0xFF8C93A6, false), Profiles.all(act).size() < Profiles.MAX ? act.getString(R.string.add_or_edit) : act.getString(R.string.edit), "", host::manage);
+        add(face("+", 0xFF8C93A6, false, ""), Profiles.all(act).size() < Profiles.MAX ? act.getString(R.string.add_or_edit) : act.getString(R.string.edit), "", host::manage);
         hint.setText(act.getString(R.string.ok_to_switch_back_to));
     }
 
@@ -199,8 +199,12 @@ final class ProfilePicker extends FrameLayout {
         return s.isEmpty() ? "?" : s.substring(0, s.offsetByCodePoints(0, 1)).toUpperCase(Locale.getDefault());
     }
 
-    private Face face(String letter, int color, boolean current) {
-        return new Face(act, letter, color, current);
+    private Face face(String letter, int color, boolean current, String avatar) {
+        Face f = new Face(act, letter, color, current);
+        // the same picture as on the PC and the phone, when one is chosen (owner, 2026-12-03)
+        int res = Profiles.avatarRes(act, avatar);
+        if (res != 0) f.pic = android.graphics.BitmapFactory.decodeResource(act.getResources(), res);
+        return f;
     }
 
     private static LinearLayout.LayoutParams lp(int left, int top) {
@@ -222,6 +226,9 @@ final class ProfilePicker extends FrameLayout {
                 halo = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float glow;
         private android.animation.ValueAnimator anim;
+        /** A picture in place of the initial. */
+        android.graphics.Bitmap pic;
+        private final Paint picPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private static final float HALO = 1.3f;
 
         Face(Activity a, String letter, int color, boolean current) {
@@ -269,8 +276,18 @@ final class ProfilePicker extends FrameLayout {
                 halo.setAlpha((int) (255 * glow));
                 c.drawCircle(cx, cy, r * HALO, halo);
             }
-            c.drawCircle(cx, cy, r, fill);
+            if (pic != null) {
+                android.graphics.BitmapShader sh = new android.graphics.BitmapShader(pic, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                android.graphics.Matrix mx = new android.graphics.Matrix();
+                float k = 2 * r / Math.min(pic.getWidth(), pic.getHeight());
+                mx.setScale(k, k);
+                mx.postTranslate(cx - pic.getWidth() * k / 2f, cy - pic.getHeight() * k / 2f);
+                sh.setLocalMatrix(mx);
+                picPaint.setShader(sh);
+                c.drawCircle(cx, cy, r, picPaint);
+            } else c.drawCircle(cx, cy, r, fill);
             if (current) c.drawCircle(cx, cy, r + Ui.dpf(5), ring);
+            if (pic != null) return;
             Paint.FontMetrics m = text.getFontMetrics();
             c.drawText(letter, cx, cy - (m.ascent + m.descent) / 2f, text);
         }

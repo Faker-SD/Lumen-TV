@@ -513,6 +513,23 @@ final class LumenSync {
                 Prefs.of(c).edit().putStringSet(LivePage.HID_CH, new java.util.HashSet<>(hidNow)).putStringSet(LivePage.HID_GR, new java.util.HashSet<>(groups)).apply();
             prefs.put("live_favs", Sync3.array(favs)).put("live_hidden", Sync3.array(hid)).put("live_hidden_groups", Sync3.array(groups));
             if (rs == null || !prefs.toString().equals(rs.toString())) up.put(row("prefs", prefs));
+            // the profiles, the same on every device (owner, 2026-12-03): each one's name and picture, place by place;
+            // the account's taken when they changed there, this TV's sent when they changed here
+            {
+                android.content.SharedPreferences dp = Prefs.device(c);
+                Object rProf = remote.get("profiles");
+                String theirsProf = rProf instanceof JSONArray ? rProf.toString() : null;
+                String mineProf = Profiles.forSync(c).toString();
+                if (theirsProf != null && !theirsProf.equals(dp.getString("ls_prof_seen", "")) && !theirsProf.equals(mineProf)) {
+                    Profiles.take(c, (JSONArray) rProf);
+                    mineProf = Profiles.forSync(c).toString();
+                    dp.edit().putString("ls_prof_seen", theirsProf).putString("ls_prof_sent", mineProf).apply();
+                } else if (!mineProf.equals(dp.getString("ls_prof_sent", ""))) {
+                    // the first time only remembered: a PC's or a phone's profiles lead over a TV's plain "Me"
+                    if (dp.contains("ls_prof_sent")) up.put(row("profiles", new JSONArray(mineProf)));
+                    dp.edit().putString("ls_prof_sent", mineProf).putString("ls_prof_seen", theirsProf == null ? mineProf : theirsProf).apply();
+                }
+            }
             bases.put("favs", Sync3.array(favs).toString());
             bases.put("hidden", Sync3.array(hid).toString());
             bases.put("groups", Sync3.array(groups).toString());

@@ -24,6 +24,8 @@ final class Profiles {
         final String id, name;
         final int color;
         boolean kids;
+        /** A built-in picture's name (as on the PC and the phone: "lorelei_3"), or "" for the initial. */
+        String avatar = "";
 
         Profile(String id, String name, int color) {
             this.id = id;
@@ -72,9 +74,7 @@ final class Profiles {
         if (known != null) {
             List<Profile> copy = new ArrayList<>(known.size());
             for (Profile p : known) {
-                Profile cp = new Profile(p.id, p.name, p.color);
-                cp.kids = p.kids;
-                copy.add(cp);
+                copy.add(copy(p));
             }
             return copy;
         }
@@ -85,19 +85,70 @@ final class Profiles {
                 JSONObject o = a.getJSONObject(i);
                 Profile p = new Profile(o.getString("id"), o.getString("name"), o.optInt("color", COLORS[0]));
                 p.kids = o.optBoolean("kids", false);
+                p.avatar = o.optString("avatar", "");
                 out.add(p);
             }
         } catch (JSONException ignored) {
         }
         if (out.isEmpty()) out.add(new Profile(MAIN, c.getString(R.string.me), COLORS[0]));
         List<Profile> cache = new ArrayList<>(out.size());
-        for (Profile p : out) {
-            Profile cp = new Profile(p.id, p.name, p.color);
-            cp.kids = p.kids;
-            cache.add(cp);
-        }
+        for (Profile p : out) cache.add(copy(p));
         cachedAll = java.util.Collections.unmodifiableList(cache);
         return out;
+    }
+
+    private static Profile copy(Profile p) {
+        Profile cp = new Profile(p.id, p.name, p.color);
+        cp.kids = p.kids;
+        cp.avatar = p.avatar;
+        return cp;
+    }
+
+    /** The profiles as the Lumen account keeps them, in order: each one's name and picture. */
+    static JSONArray forSync(Context c) {
+        JSONArray a = new JSONArray();
+        try {
+            for (Profile p : all(c)) a.put(new JSONObject().put("name", p.name).put("avatar", p.avatar));
+        } catch (JSONException ignored) {
+        }
+        return a;
+    }
+
+    /**
+     * The account's profiles here, place by place: names and pictures as there, and the ones missing
+     * added (owner, 2026-12-03: the same profiles everywhere). None is removed, and a kids' profile
+     * stays one: that is set on each TV.
+     */
+    static boolean take(Context c, JSONArray theirs) {
+        List<Profile> list = all(c);
+        boolean changed = false;
+        for (int i = 0; i < theirs.length() && i < MAX; i++) {
+            JSONObject o = theirs.optJSONObject(i);
+            if (o == null) continue;
+            String name = o.optString("name", "").trim(), avatar = o.optString("avatar", "");
+            if (name.isEmpty()) continue;
+            if (i < list.size()) {
+                Profile old = list.get(i);
+                if (old.name.equals(name) && old.avatar.equals(avatar)) continue;
+                Profile p = new Profile(old.id, name, old.color);
+                p.kids = old.kids;
+                p.avatar = avatar;
+                list.set(i, p);
+            } else {
+                Profile p = new Profile(Long.toString(System.currentTimeMillis() + i, 36), name, COLORS[list.size() % COLORS.length]);
+                p.avatar = avatar;
+                list.add(p);
+            }
+            changed = true;
+        }
+        if (changed) save(c, list);
+        return changed;
+    }
+
+    /** The picture of a built-in avatar, or 0. */
+    static int avatarRes(Context c, String avatar) {
+        if (avatar == null || avatar.isEmpty() || !avatar.matches("[a-z]+_[0-9]+")) return 0;
+        return c.getResources().getIdentifier("av_" + avatar, "drawable", c.getPackageName());
     }
 
     static String name(Context c) {
@@ -116,10 +167,8 @@ final class Profiles {
         List<Profile> cache = new ArrayList<>(list.size());
         try {
             for (Profile p : list) {
-                a.put(new JSONObject().put("id", p.id).put("name", p.name).put("color", p.color).put("kids", p.kids));
-                Profile cp = new Profile(p.id, p.name, p.color);
-                cp.kids = p.kids;
-                cache.add(cp);
+                a.put(new JSONObject().put("id", p.id).put("name", p.name).put("color", p.color).put("kids", p.kids).put("avatar", p.avatar));
+                cache.add(copy(p));
             }
         } catch (JSONException ignored) {
         }
