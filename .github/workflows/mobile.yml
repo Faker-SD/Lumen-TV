@@ -56,7 +56,7 @@ jobs:
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/g' ios/Runner.xcodeproj/project.pbxproj
           # Lumen's own icon, one picture for every size
           I=ios/Runner/Assets.xcassets/AppIcon.appiconset
-          rm -rf $I && mkdir -p $I && cp assets/icon-1024.png $I/icon-1024.png
+          rm -rf $I && mkdir -p $I && cp assets/icon-ios.png $I/icon-1024.png
           printf '{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > $I/Contents.json
       - run: flutter pub get
       - name: Analyze
@@ -100,6 +100,6 @@ jobs:
              "versions":[{"version":"$V","date":"$(date -u +%Y-%m-%d)","downloadURL":"$REPO/$TAG/Lumen-Mobile.ipa","size":$SIZE,"localizedDescription":"Lumen Mobile $V"}]}],
            "news":[]}
           JSON
-          cp assets/icon-1024.png icon.png
+          cp assets/icon-ios.png icon.png
           gh release view mobile-source >/dev/null 2>&1 || gh release create mobile-source --prerelease --title "Lumen Mobile source" --notes "For Feather: Sources → add this release's apps.json."
           gh release upload mobile-source apps.json icon.png --clobber
