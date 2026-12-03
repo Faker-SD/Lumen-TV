@@ -1,9 +1,9 @@
 {
- "version": "2.16",
- "notes": "Who's watching as before.",
+ "version": "2.17",
+ "notes": "Movies' Home from the phone stays the phone's.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "a74bff8a93f5f28d7725341694509d9430cbf10c62c0287ffc95043a6e35d665",
-  "size": 30173243
+  "sha256": "f2b1d9074535d87dd58367e2476f48490a385b38ccbd28d7a491054e549b7c6d",
+  "size": 30176257
  }
 }
