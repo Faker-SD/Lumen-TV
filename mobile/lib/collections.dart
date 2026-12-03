@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'addons.dart';
 import 'details.dart';
 import 'home.dart';
+import 'looks.dart';
 import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
@@ -291,7 +292,8 @@ class CollectionRow extends StatelessWidget {
     if (fs.isEmpty) return const SizedBox.shrink();
     final title = (name ?? '${c['title'] ?? ''}').replaceAll('‎', '').trim();
     final poster = fs.any((f) => '${f['tileShape']}'.toUpperCase() == 'POSTER');
-    final w = poster ? 120.0 : 220.0, h = poster ? 180.0 : 124.0;
+    // wide ones as big as Continue watching's cards (owner, 2026-12-03)
+    final w = poster ? 120.0 : Looks.i.cwW, h = poster ? 180.0 : Looks.i.cwW * 9 / 16;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (title.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
       if (title.isEmpty) const SizedBox(height: 18),
