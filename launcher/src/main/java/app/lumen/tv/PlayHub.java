@@ -1505,7 +1505,8 @@ final class PlayHub extends android.content.ContextWrapper {
         hs.setClipChildren(false);
         LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
-        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
+        // with no name over it, only the room a card needs to grow in focus
+        strip.setPadding(Ui.dp(4), Ui.dp(title.isEmpty() ? 8 : 14), Ui.dp(40), Ui.dp(22));
         // a poster growing in focus draws into the padding (its name and time under it were cut)
         strip.setClipToPadding(false);
         for (final JSONObject f : fs) {
@@ -2099,11 +2100,12 @@ final class PlayHub extends android.content.ContextWrapper {
         hs.setClipChildren(false);
         LinearLayout strip = new LinearLayout(this);
         strip.setClipChildren(false);
-        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
+        // less room under it (the owner, 2026-12-03: a wide gap down to the collections)
+        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(14));
         // a poster growing in focus draws into the padding (its name and time under it were cut)
         strip.setClipToPadding(false);
         hs.addView(strip);
-        col.addView(hs, lp(-1, -2, 0, 0, 0, 22));
+        col.addView(hs, lp(-1, -2, 0, 0, 0, 8));
         cwStrip = strip;
         cwScroll = hs;
         fillContinue(strip, going);
@@ -3171,11 +3173,8 @@ final class PlayHub extends android.content.ContextWrapper {
     void watchOverPage(Stremio.Preview p, Progress.Entry e) {
         hidePeekCard();
         dropPre();
-        // Settings → Movies → Continue watching plays at once: straight on, no film page first
-        if (Prefs.of(this).getBoolean(RESUME_NOW, false)) {
-            watch(e);
-            return;
-        }
+        // it plays at once either way, over the title's page, so Back from the player lands on the page with its
+        // episodes, not on Movies (the owner, 2026-12-03: "plays at once" had played with no page under it)
         if (embedded) {
             playOnPage = e;
             details(p);
