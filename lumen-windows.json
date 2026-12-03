@@ -1,9 +1,9 @@
 {
- "version": "2.11",
- "notes": "Movies player in orange; clock and window keys visible over pictures; Minimize works in full screen.",
+ "version": "2.12",
+ "notes": "Rail with who's watching and Exit; anime in Japanese; rename collections and rows (empty for no name); collection cards as made; this PC's Movies Home goes to the phone.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "4b943a26485a56cb58e5d2311d6ca8cba980b1ad44d1cbae085c8948778828a2",
-  "size": 30168939
+  "sha256": "3d319ce26eb6d9e68497a27f339c1eebed513c73f2280da5bf6e24595eaaa1b6",
+  "size": 30171656
  }
 }
