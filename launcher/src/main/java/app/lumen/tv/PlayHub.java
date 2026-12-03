@@ -1438,8 +1438,13 @@ final class PlayHub extends android.content.ContextWrapper {
         for (String k : Prefs.of(this).getString(ROW_ORDER, "").split("\n")) if (keys.contains(k) && !out.contains(k)) out.add(k);
         for (String k : keys) if (!out.contains(k)) out.add(k);
         out.removeAll(hidden);
+        // a TV's memory holds this many rows of posters at most: a layout from another device with every
+        // list on (the PC's 89, owner 2026-12-03: "ran out of memory") keeps its first ones
+        if (out.size() > MAX_ROWS) out = new ArrayList<>(out.subList(0, MAX_ROWS));
         return out;
     }
+
+    private static final int MAX_ROWS = 24;
 
     private void rowMenu(final String key) {
         final int i = rowKeys.indexOf(key);
