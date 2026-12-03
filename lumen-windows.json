@@ -1,9 +1,9 @@
 {
- "version": "2.20",
- "notes": "Space pauses and plays in every player.",
+ "version": "2.21",
+ "notes": "The same on all my devices.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "cac4cc2bf0f08ab3fa8ceb4e040a95d93389b82050719c08640dbbab054fe2ed",
-  "size": 30180043
+  "sha256": "3bdb750b7264fd931908401720a9a12a750619aa3a23077f210c0dcd783ba638",
+  "size": 30180881
  }
 }
