@@ -561,7 +561,7 @@ class _DetailsPageState extends State<DetailsPage> {
         const Spacer(),
         PopupMenuButton<int>(
           initialValue: season,
-          color: const Color(0xFF1C2030),
+          color: const Color(0xFF1C1C1F),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           onSelected: (v) => setState(() => season = v),
           itemBuilder: (_) => [

@@ -5,7 +5,7 @@ import 'addons.dart';
 import 'store.dart';
 import 'ui.dart';
 
-const _card = Color(0xFF1A1C22);
+const _card = Color(0xFF1A1A1C);
 const _chip = Color(0xFF23262E);
 
 /// Add-ons, laid out as the owner showed (2026-11-30): how many there are, one to add, and each in a card —

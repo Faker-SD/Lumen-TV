@@ -13,7 +13,7 @@ import 'livetv.dart';
 import 'prefs.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFE6B450);
+const _lime = Color(0xFFFF6A3D);
 const _red = Color(0xFFE5262B);
 
 /// Live TV's player, laid out as a game's full screen (owner, 2026-11-30): close at the top left; the

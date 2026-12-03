@@ -42,7 +42,7 @@ class ListsPage extends StatelessWidget {
               const SizedBox(height: 12),
               for (var k = 0; k < ls.length; k++)
                 Card(
-                  color: const Color(0xFF151821),
+                  color: const Color(0xFF141416),
                   child: ListTile(
                     leading: Icon('${ls[k]['kind']}' == 'xtream' ? Icons.dns_rounded : Icons.playlist_play_rounded),
                     title: Text('${ls[k]['name'] ?? 'List'}'),

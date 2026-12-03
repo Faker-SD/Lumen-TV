@@ -26,7 +26,7 @@ import 'sync.dart';
 import 'ui.dart';
 import 'update.dart';
 
-const _lime = Color(0xFFE6B450);
+const _lime = Color(0xFFFF6A3D);
 
 /// Settings, by part of the app: the app in general, Live TV, Sports, Movies and series.
 class SettingsPage extends StatefulWidget {
@@ -75,7 +75,7 @@ class _SettingsPageState extends State<SettingsPage> {
     if (!mounted) return;
     final got = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: const Color(0xFF16181F),
+      backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Padding(padding: EdgeInsets.all(16), child: Text('Subtitles size', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
@@ -94,7 +94,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final got = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF16181F),
+      backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: SizedBox(
           height: MediaQuery.sizeOf(c).height * 0.6,
@@ -205,7 +205,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final k = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF16181F),
+      backgroundColor: const Color(0xFF141416),
       builder: (s) => SafeArea(
         child: SizedBox(
           height: MediaQuery.sizeOf(s).height * 0.75,
@@ -426,7 +426,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Nav(Icons.bolt_rounded, 'Downloads from', 'Only what\'s ready on ${debridNames[p.debrid]}', () async {
                   final got = await showModalBottomSheet<String>(
                     context: context,
-                    backgroundColor: const Color(0xFF16181F),
+                    backgroundColor: const Color(0xFF141416),
                     builder: (c) => SafeArea(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         const Padding(padding: EdgeInsets.all(16), child: Text('Download only what\'s ready on', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
@@ -479,7 +479,7 @@ class _Card extends StatelessWidget {
   const _Card(this.rows);
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(color: const Color(0xFF151821), borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(22)),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (var k = 0; k < rows.length; k++) ...[
@@ -517,7 +517,7 @@ class _Nav extends StatelessWidget {
         leading: Container(
           width: 42,
           height: 42,
-          decoration: BoxDecoration(color: const Color(0xFF26301A), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: const Color(0xFF3A1D10), borderRadius: BorderRadius.circular(12)),
           child: Icon(icon, color: _lime, size: 22),
         ),
         title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),

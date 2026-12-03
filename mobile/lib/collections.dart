@@ -510,7 +510,7 @@ class _CollectionEdit extends StatelessWidget {
     final picked = await showModalBottomSheet<(Addon, Catalog)>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF16181F),
+      backgroundColor: const Color(0xFF141416),
       builder: (s) => SafeArea(
         child: SizedBox(
           height: MediaQuery.sizeOf(s).height * 0.75,

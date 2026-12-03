@@ -182,7 +182,7 @@ class _MoviesPageState extends State<MoviesPage> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF16181F),
+      backgroundColor: const Color(0xFF141416),
       builder: (c) => StatefulBuilder(
         builder: (c, set) => DraggableScrollableSheet(
           expand: false,
@@ -883,7 +883,7 @@ class _Genres extends StatelessWidget {
               child: ActionChip(
                 label: Text(g, style: const TextStyle(fontWeight: FontWeight.w600)),
                 shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
-                backgroundColor: const Color(0xFF1C1F29),
+                backgroundColor: const Color(0xFF1C1C1F),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GenrePage(g))),
               ),
             ),

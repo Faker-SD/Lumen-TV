@@ -5,7 +5,7 @@ import 'prefs.dart';
 import 'sub_look.dart';
 import 'ui.dart';
 
-const _gold = Color(0xFFE6B450);
+const _gold = Color(0xFFFF6A3D);
 const langChoices = ['English', 'Spanish', 'Spanish (Latin America)', 'Portuguese', 'Portuguese (Brazil)', 'French', 'German', 'Italian', 'Japanese', 'Korean', 'Chinese', 'Arabic', 'Russian', 'Dutch', 'Turkish', 'Polish'];
 
 Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)));
@@ -29,7 +29,7 @@ Widget _slider(String t, double v, double min, double max, String shown, void Fu
 Future<String?> pickLang(BuildContext context, String now, String none) => showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF16181F),
+      backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: SizedBox(
           height: MediaQuery.sizeOf(c).height * 0.6,
@@ -45,7 +45,7 @@ Future<String?> pickLang(BuildContext context, String now, String none) => showM
 Future<void> _hideLangs(BuildContext context) => showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF16181F),
+      backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: SizedBox(
           height: MediaQuery.sizeOf(c).height * 0.8,

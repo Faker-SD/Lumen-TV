@@ -90,14 +90,14 @@ class _ScoresPageState extends State<ScoresPage> {
                   child: Container(
                     margin: const EdgeInsets.only(right: 8),
                     padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
-                    decoration: BoxDecoration(color: const Color(0xFF1C1F29), borderRadius: BorderRadius.circular(20)),
+                    decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
                     child: Row(children: [
                       const Text('Score', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                       const SizedBox(width: 6),
                       SizedBox(
                         height: 28,
                         child: FittedBox(
-                          child: Switch(value: AppPrefs.i.liveScores, activeTrackColor: const Color(0xFFE6B450), onChanged: (v) => AppPrefs.i.set('live_scores', v)),
+                          child: Switch(value: AppPrefs.i.liveScores, activeTrackColor: const Color(0xFFFF6A3D), onChanged: (v) => AppPrefs.i.set('live_scores', v)),
                         ),
                       ),
                     ]),
@@ -112,7 +112,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 }),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(color: liveOnly ? const Color(0xFF1F3A27) : const Color(0xFF1C1F29), borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: liveOnly ? const Color(0xFF1F3A27) : const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
                   child: Row(children: [
                     Icon(Icons.circle, size: 11, color: liveOnly ? const Color(0xFF4ADE80) : Colors.white38),
                     const SizedBox(width: 6),
@@ -142,7 +142,7 @@ class _ScoresPageState extends State<ScoresPage> {
                       onTap: () => setState(() => sport = sp),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(color: sport == sp ? Colors.white : const Color(0xFF1C1F29), borderRadius: BorderRadius.circular(20)),
+                        decoration: BoxDecoration(color: sport == sp ? Colors.white : const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
                         child: Tooltip(
                           message: sp == 'All' ? 'All' : sportNames[sp] ?? sp,
                           child: Center(

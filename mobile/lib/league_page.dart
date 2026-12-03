@@ -9,7 +9,7 @@ import 'sports_brain.dart';
 import 'sports_list.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFE6B450);
+const _lime = Color(0xFFFF6A3D);
 
 class _Row {
   final String id, name, logo, note;

@@ -12,7 +12,7 @@ import 'sports_brain.dart';
 import 'store.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFE6B450);
+const _lime = Color(0xFFFF6A3D);
 
 /// What the owner did to the channels, as on the TV: favourites, hidden channels and folders, the order moved to.
 /// By the channel's exact name ("n:espn hd"), so every copy of it counts and it syncs between devices.
@@ -142,7 +142,7 @@ Future<void> channelMenu(BuildContext context, Channel c) async {
   final folder = Live.i.groups.firstWhere((g) => g.channels.contains(c), orElse: () => Group(c.group, '')).channels;
   final pick = await showModalBottomSheet<String>(
     context: context,
-    backgroundColor: const Color(0xFF16181F),
+    backgroundColor: const Color(0xFF141416),
     isScrollControlled: true,
     builder: (s) => SafeArea(
       child: SingleChildScrollView(
@@ -194,7 +194,7 @@ Future<void> _pin(BuildContext context, Channel c) async {
   }
   final sp = await showModalBottomSheet<String>(
     context: context,
-    backgroundColor: const Color(0xFF16181F),
+    backgroundColor: const Color(0xFF141416),
     builder: (s) => SafeArea(
       child: ListView(shrinkWrap: true, children: [
         const ListTile(title: Text('Which sport?', style: TextStyle(fontWeight: FontWeight.w800))),
@@ -205,7 +205,7 @@ Future<void> _pin(BuildContext context, Channel c) async {
   if (sp == null || !context.mounted) return;
   final tag = await showModalBottomSheet<String>(
     context: context,
-    backgroundColor: const Color(0xFF16181F),
+    backgroundColor: const Color(0xFF141416),
     isScrollControlled: true,
     builder: (s) => DraggableScrollableSheet(
       expand: false,

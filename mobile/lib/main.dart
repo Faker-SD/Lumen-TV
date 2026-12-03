@@ -423,7 +423,7 @@ class _Glass extends StatelessWidget {
           filter: Looks.i.glass ? ImageFilter.blur(sigmaX: 18, sigmaY: 18) : ImageFilter.blur(),
           child: Container(
             decoration: BoxDecoration(
-              color: Looks.i.glass ? const Color(0xB3202228) : const Color(0xFF1A1C22),
+              color: Looks.i.glass ? const Color(0xB3202228) : const Color(0xFF1A1A1C),
               borderRadius: BorderRadius.circular(radius),
               border: Border.all(color: Colors.white12),
             ),

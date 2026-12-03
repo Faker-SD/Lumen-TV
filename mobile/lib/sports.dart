@@ -23,7 +23,7 @@ import 'store.dart';
 import 'team_page.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFE6B450);
+const _lime = Color(0xFFFF6A3D);
 
 /// Today's and tomorrow's games from ESPN's scoreboards, every league asked at once.
 League? firstLeague(String name) {
@@ -913,7 +913,7 @@ class GameCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         child: Container(
           width: 290,
-          color: const Color(0xFF151821),
+          color: const Color(0xFF141416),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SizedBox(
               height: 104,
@@ -1037,7 +1037,7 @@ class _GamePageState extends State<GamePage> {
     final now = _lang(f);
     final pick = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF151821),
+      backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           ListTile(title: Text('${f.name} is in…', style: const TextStyle(fontWeight: FontWeight.w800))),
@@ -1222,7 +1222,7 @@ class _GamePageState extends State<GamePage> {
     if (ix == null) return;
     final pick = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF151821),
+      backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(title: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w800))),
@@ -1401,7 +1401,7 @@ class _GamePageState extends State<GamePage> {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: Container(
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: const Color(0xFF1C1F29), borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(16)),
               child: Row(children: [
                 for (final t in [
                   [0, 'Watch'],
@@ -1452,7 +1452,7 @@ class _GamePageState extends State<GamePage> {
           if (f != null && f.isNotEmpty)
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(color: const Color(0xFF151821), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
+              decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
               child: Column(children: [
                 InkWell(
                   onTap: () => setState(() => open = !open),
@@ -1548,7 +1548,7 @@ class _FeedRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       child: Material(
-        color: on ? const Color(0xFF2A2418) : const Color(0xFF1C1F29),
+        color: on ? const Color(0xFF2A2418) : const Color(0xFF1C1C1F),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? const Color(0x99E6B450) : Colors.transparent)),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),

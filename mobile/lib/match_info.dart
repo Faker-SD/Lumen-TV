@@ -182,7 +182,7 @@ Future<MatchInfo?> matchInfo(Game g) async {
 
 // ---- the tabs -----------------------------------------------------------------------------
 
-const _lime = Color(0xFFE6B450);
+const _lime = Color(0xFFFF6A3D);
 
 Widget _evIcon(String kind) {
   switch (kind) {

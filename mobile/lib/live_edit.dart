@@ -4,7 +4,7 @@ import 'live_more.dart';
 import 'livetv.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFE6B450);
+const _lime = Color(0xFFFF6A3D);
 
 /// A folder's name without the country in front: "US| SPORTS" → "SPORTS".
 String folderLabel(String group) {
@@ -91,7 +91,7 @@ class _CountryRow extends StatelessWidget {
   Future<void> _menu(BuildContext context) async {
     final to = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF16181F),
+      backgroundColor: const Color(0xFF141416),
       builder: (s) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(padding: const EdgeInsets.all(16), child: Text(countryName(c.code), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
@@ -132,7 +132,7 @@ class _CountryRow extends StatelessWidget {
     final off = c.folders.where((f) => cp.hiddenGroups.contains(f.key)).length;
     final on = off < c.folders.length;
     return Card(
-      color: const Color(0xFF16181F),
+      color: const Color(0xFF141416),
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ListTile(

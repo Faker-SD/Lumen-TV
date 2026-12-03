@@ -9,7 +9,7 @@ class SubLook extends ChangeNotifier {
   static final SubLook i = SubLook._();
 
   static const fonts = ['Default', 'Serif', 'Monospace', 'Rounded'];
-  static const colours = {'White': 0xFFFFFFFF, 'Yellow': 0xFFFFE14D, 'Cyan': 0xFF7FE6FF, 'Green': 0xFF8CF08C, 'Gold': 0xFFE6B450};
+  static const colours = {'White': 0xFFFFFFFF, 'Yellow': 0xFFFFE14D, 'Cyan': 0xFF7FE6FF, 'Green': 0xFF8CF08C, 'Gold': 0xFFFF6A3D};
 
   double size = 40; // logical pixels on the player
   String font = 'Default';

@@ -4,7 +4,7 @@ import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFE6B450);
+const _lime = Color(0xFFFF6A3D);
 
 /// Lumen account: make one or sign in, the sync code for the lists, and Sync now.
 class AccountPage extends StatefulWidget {
@@ -49,7 +49,7 @@ class _AccountPageState extends State<AccountPage> {
     if (cs.isEmpty) return _say('No other device has synced yet with this version. Sync it once, then try again.');
     final pick = await showModalBottomSheet<List<String>>(
       context: context,
-      backgroundColor: const Color(0xFF16181F),
+      backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Padding(
@@ -143,7 +143,7 @@ class _AccountPageState extends State<AccountPage> {
             ] else ...[
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: const Color(0xFF151821), borderRadius: BorderRadius.circular(18)),
+                decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18)),
                 child: Row(children: [
                   const Icon(Icons.verified_user_rounded, color: _lime),
                   const SizedBox(width: 12),

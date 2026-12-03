@@ -818,7 +818,7 @@ class _LivePageState extends State<LivePage> {
   Future<void> _pickCountry() async {
     final got = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: const Color(0xFF16181F),
+      backgroundColor: const Color(0xFF141416),
       isScrollControlled: true,
       builder: (c) => DraggableScrollableSheet(
         expand: false,
@@ -833,7 +833,7 @@ class _LivePageState extends State<LivePage> {
             onTap: () => Navigator.pop(c, _all),
           ),
           ListTile(
-            leading: const SizedBox(width: 30, child: Icon(Icons.star_rounded, color: Color(0xFFE6B450))),
+            leading: const SizedBox(width: 30, child: Icon(Icons.star_rounded, color: Color(0xFFFF6A3D))),
             title: const Text('Favorites'),
             trailing: Text('${Live.i.all.where(ChannelPrefs.i.fav).length}', style: const TextStyle(color: Ink2.faint)),
             selected: country == _favs,
@@ -915,7 +915,7 @@ class _LivePageState extends State<LivePage> {
                       ]),
                       if (Live.i.loading) ...[
                         const SizedBox(height: 8),
-                        const LinearProgressIndicator(minHeight: 3, color: Color(0xFFE6B450), backgroundColor: Colors.white12),
+                        const LinearProgressIndicator(minHeight: 3, color: Color(0xFFFF6A3D), backgroundColor: Colors.white12),
                         const SizedBox(height: 6),
                         Text('${Live.i.step} A big list can take a minute the first time.', style: const TextStyle(color: Ink2.soft, fontSize: 13)),
                       ],
@@ -944,7 +944,7 @@ class _LivePageState extends State<LivePage> {
                               if (country == _all)
                                 const Icon(Icons.apps_rounded, size: 18)
                               else if (country == _favs)
-                                const Icon(Icons.star_rounded, size: 18, color: Color(0xFFE6B450))
+                                const Icon(Icons.star_rounded, size: 18, color: Color(0xFFFF6A3D))
                               else
                                 _Flag(country, size: 18),
                               const SizedBox(width: 8),
@@ -1169,9 +1169,9 @@ class ChannelRow extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(left: 6),
                             child: Text(copies!.map((x) => x.qual.isEmpty ? '•' : x.qual).join(' · '),
-                                maxLines: 1, style: const TextStyle(color: Color(0xFFE6B450), fontSize: 11, fontWeight: FontWeight.w800)),
+                                maxLines: 1, style: const TextStyle(color: Color(0xFFFF6A3D), fontSize: 11, fontWeight: FontWeight.w800)),
                           ),
-                        if (ChannelPrefs.i.fav(c)) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFE6B450))),
+                        if (ChannelPrefs.i.fav(c)) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFFF6A3D))),
                       ]),
                       const SizedBox(height: 2),
                       Text(s?.title ?? (AppPrefs.i.guide && Epg.i.of(c)?.isEmpty == true ? 'No programme information' : c.group),

@@ -91,8 +91,8 @@ final tabScrolls = <int, ScrollController>{for (final k in const [0, 1, 3]) k: S
 /// The app's colours, as the TV's.
 class Ink2 {
   /// Pure black when set (Settings → The app → Appearance).
-  static Color bg = const Color(0xFF0B0B0D);
-  static const card = Color(0xFF1C2030);
+  static Color bg = const Color(0xFF000000);
+  static const card = Color(0xFF1C1C1F);
   static const soft = Color(0xA6FFFFFF);
   static const faint = Color(0x66FFFFFF);
   static const accent = Color(0xFFFF6A3D);

@@ -66,7 +66,7 @@ class Looks extends ChangeNotifier {
   }
 }
 
-const _gold = Color(0xFFE6B450);
+const _gold = Color(0xFFFF6A3D);
 
 /// Settings → The app → Appearance and layout.
 class LooksPage extends StatelessWidget {
