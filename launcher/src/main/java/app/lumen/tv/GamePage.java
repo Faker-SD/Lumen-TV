@@ -72,6 +72,14 @@ final class GamePage {
                 stopPreview();
                 super.onDetachedFromWindow();
             }
+
+            @Override
+            protected void onVisibilityChanged(View changed, int v) {
+                super.onVisibilityChanged(changed, v);
+                // another page over it (a game's highlights, the next game): its preview goes, or each page kept
+                // its own player and Lumen ran out of memory (the owner, 2026-12-03)
+                if (changed == this && v != VISIBLE) stopPreview();
+            }
         };
         // the owner's layout (2026-12-03): the games on now in a strip at the top; the picture with the score
         // beside it, and the game's tabs (Overview, Stats, Events, Line-ups, Table) under it on the left; the
@@ -218,7 +226,7 @@ final class GamePage {
             hub.main.postDelayed(() -> {
                 if (hub.isDestroyed()) return;
                 try {
-                    hub.push(new GamePage(hub, next, true).view());
+                    hub.replace(new GamePage(hub, next, true).view());
                 } catch (RuntimeException e) {
                     Trouble.caught("next game", e);
                 }
@@ -488,7 +496,11 @@ final class GamePage {
         }
         c.setFocusable(true);
         c.setClickable(true);
-        c.setOnClickListener(v -> hub.push(new GamePage(hub, x).view()));
+        // in this page's place: one game page at a time
+        c.setOnClickListener(v -> {
+            stopPreview();
+            hub.replace(new GamePage(hub, x).view());
+        });
         return SportsPage.ringed(c, 12, 1.02f);
     }
 
@@ -913,7 +925,7 @@ final class GamePage {
         FrameLayout f = scoreCard(hub, hub.art, x);
         f.setFocusable(true);
         f.setClickable(true);
-        f.setOnClickListener(v -> hub.push(new GamePage(hub, x).view()));
+        f.setOnClickListener(v -> hub.replace(new GamePage(hub, x).view()));
         return SportsPage.ringed(f, 12, 1.02f);
     }
 

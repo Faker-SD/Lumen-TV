@@ -1134,6 +1134,22 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** A page over the current one; Back returns to where focus was. */
+    /** {@code page} in the place of the page on top (one game for another): the one left goes, not kept under it. */
+    void replace(View page) {
+        if (!stack.isEmpty()) {
+            View[] top = stack.pop();
+            content.removeView(top[0]);
+            stack.push(new View[]{page, top[1]});
+            content.addView(page, match());
+            page.post(() -> {
+                View first = firstFocusable(page);
+                if (first != null) first.requestFocus();
+            });
+            return;
+        }
+        push(page);
+    }
+
     void push(View page) {
         View top = content.getChildAt(content.getChildCount() - 1);
         View focus = getCurrentFocus();
