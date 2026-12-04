@@ -2515,6 +2515,7 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         final androidx.media3.exoplayer.ExoPlayer pp = peekPlayer;
         peekPlayer = null;
+        peekTrailerId = null;
         if (pp != null && PlayVideo.preview == pp) PlayVideo.preview = null;
         // let go once its picture has faded, not at once (a hard cut)
         if (pp != null) main.postDelayed(() -> {
@@ -2683,6 +2684,16 @@ final class PlayHub extends android.content.ContextWrapper {
                 row.setClipChildren(false);
                 row.setClipToPadding(false);
                 if (row.getParent() instanceof ViewGroup) ((ViewGroup) row.getParent()).setClipChildren(false);
+                // the row as wide as the card needs, or the card was cut where the row ended (a black strip, the
+                // owner, 2026-12-03); back to its width as it closes
+                final ViewGroup.LayoutParams rl = row.getLayoutParams();
+                final int wasW = rl.width;
+                rl.width = row.getWidth() + over + Ui.dp(8);
+                row.requestLayout();
+                rowBack = () -> {
+                    rl.width = wasW;
+                    row.requestLayout();
+                };
                 for (int i = 0; i <= row.indexOfChild(at); i++) {
                     View v = row.getChildAt(i);
                     v.animate().translationX(-over).setDuration(280).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
@@ -2704,7 +2715,12 @@ final class PlayHub extends android.content.ContextWrapper {
                 frame0.requestLayout();
             });
             shrink.start();
-            for (View v : slid) v.animate().translationX(0f).setDuration(240).start();
+            for (View v : slid) v.animate().translationX(0f).setDuration(240).withEndAction(() -> {
+                if (rowBack != null) {
+                    rowBack.run();
+                    rowBack = null;
+                }
+            }).start();
         };
         final View card = pic;
         peekView = card;
@@ -2735,6 +2751,7 @@ final class PlayHub extends android.content.ContextWrapper {
                         dropPre();
                         peekSound = snd;
                         playPeek(pic, tr, null, 0);
+                        peekTrailerId = id;
                     }
                 });
                 return;
@@ -2901,6 +2918,16 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private String peekSound;
+    /** The title whose YouTube trailer the card plays: opened, its page carries the trailer on. */
+    private String peekTrailerId;
+    /**
+     * A trailer carried from a card into its title's page, playing on, with no loading (the owner, 2026-12-03);
+     * a static, for the page may open in its own screen.
+     */
+    static androidx.media3.exoplayer.ExoPlayer carried;
+    static String carriedId;
+    /** A grid row widened for a card opening out at its edge: put back. */
+    private Runnable rowBack;
     /** The language the film was made in, for its moment's sound; null: as the file has it. */
     private String peekLang;
 
@@ -3323,6 +3350,19 @@ final class PlayHub extends android.content.ContextWrapper {
         if (p.id.startsWith("tmdb:")) {
             asImdb(p, this::details);
             return;
+        }
+        // its trailer playing on the card goes on into its page, not started again
+        if (peekPlayer != null && p.id.equals(peekTrailerId)) {
+            if (carried != null) {
+                try {
+                    carried.release();
+                } catch (RuntimeException ignored) {
+                }
+            }
+            carried = peekPlayer;
+            carriedId = p.id;
+            peekPlayer = null;
+            peekTrailerId = null;
         }
         // inside home the panel is a box under the tabs: a title's page opens full screen instead
         if (embedded) {

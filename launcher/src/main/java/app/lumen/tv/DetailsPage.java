@@ -99,6 +99,28 @@ final class DetailsPage {
         below.setOrientation(LinearLayout.VERTICAL);
         col.addView(below, PlayHub.lp(-1, -2, 0, 26, 0, 0));
         hub.art.into(back, PlayHub.sharper(p.poster), Ui.dp(320));
+        // the trailer the card was playing goes on here, over the picture, as it was (sound and all)
+        if (PlayHub.carried != null && p.id.equals(PlayHub.carriedId)) {
+            trailer = PlayHub.carried;
+            PlayHub.carried = null;
+            PlayHub.carriedId = null;
+            android.view.TextureView tv = new android.view.TextureView(hub);
+            page.addView(tv, 1, PlayHub.match());
+            trailer.setVideoTextureView(tv);
+            trailer.setPlayWhenReady(true);
+            PlayVideo.preview = trailer;
+            shade = new View[]{left, foot, sv};
+            page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    letTrailerGo();
+                }
+            });
+        }
         // Watch is there from the start: a film plays even before its details have come
         final Progress.Entry was = Progress.of(hub, p.id);
         if (!p.type.equals("series")) buttons.addView(primary(was != null
@@ -109,6 +131,54 @@ final class DetailsPage {
 
     View view() {
         return page;
+    }
+
+    /** The card's trailer, playing on behind the page; null when none came. */
+    private androidx.media3.exoplayer.ExoPlayer trailer;
+    /** What lies over the trailer: faded away for it alone, full screen. */
+    private View[] shade;
+    private View fullCatch;
+
+    private void letTrailerGo() {
+        androidx.media3.exoplayer.ExoPlayer t = trailer;
+        trailer = null;
+        if (t == null) return;
+        if (PlayVideo.preview == t) PlayVideo.preview = null;
+        try {
+            t.release();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    /**
+     * The trailer alone, full screen, going on as it plays (the owner, 2026-12-03: no loading); Back or OK
+     * puts the page back over it.
+     */
+    private void trailerFull(boolean on) {
+        if (shade == null) return;
+        for (View v : shade) v.animate().alpha(on ? 0f : 1f).setDuration(220).start();
+        if (on) {
+            if (fullCatch == null) {
+                fullCatch = new View(hub);
+                fullCatch.setFocusable(true);
+                fullCatch.setOnKeyListener((v, code, e) -> {
+                    if (e.getAction() != android.view.KeyEvent.ACTION_UP) return code == android.view.KeyEvent.KEYCODE_BACK
+                            || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER || code == android.view.KeyEvent.KEYCODE_ENTER;
+                    if (code == android.view.KeyEvent.KEYCODE_BACK || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                            || code == android.view.KeyEvent.KEYCODE_ENTER) {
+                        trailerFull(false);
+                        return true;
+                    }
+                    return false;
+                });
+                page.addView(fullCatch, PlayHub.match());
+            }
+            fullCatch.setVisibility(View.VISIBLE);
+            fullCatch.requestFocus();
+        } else if (fullCatch != null) {
+            fullCatch.setVisibility(View.GONE);
+            if (buttons.getChildCount() > 0) buttons.getChildAt(0).requestFocus();
+        }
     }
 
     /** Watch: white, the one button that stands out. */
@@ -232,7 +302,12 @@ final class DetailsPage {
         }
         // the trailer, as Nuvio's third button
         final String yt = m != null ? firstTrailer(m.raw) : null;
-        if (yt != null) round(R.drawable.mi_play_circle, "", () -> {
+        if (yt != null || trailer != null) round(R.drawable.mi_play_circle, "", () -> {
+            // the trailer playing behind: full screen, on as it is
+            if (trailer != null) {
+                trailerFull(true);
+                return;
+            }
             hub.notice(hub.getString(R.string.trailer_opening));
             hub.openUri("https://www.youtube.com/watch?v=" + yt);
         });
