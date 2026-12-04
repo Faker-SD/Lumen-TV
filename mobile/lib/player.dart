@@ -46,9 +46,11 @@ class _PlayerPageState extends State<PlayerPage> {
   /// Players open now: one opening the next episode keeps the screen sideways.
   static int _players = 0;
 
-  late final Player player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024, logLevel: MPVLogLevel.warn));
+  late final Player player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024, logLevel: MPVLogLevel.info));
   /// The player's last few warnings, kept for a downloaded file that won't start (said under the reason).
   final List<String> _said = [];
+  /// How far a downloaded file got, with the time of each step.
+  final List<String> _steps = [];
   late final VideoController video = VideoController(player);
   int at = 0;
   /// Why a downloaded file won't play, in plain words, shown in place of Loading.
@@ -132,7 +134,7 @@ class _PlayerPageState extends State<PlayerPage> {
       final t = '${l.prefix}: ${l.text}'.replaceAll(RegExp(r'\S*://\S*'), '').replaceAll(RegExp(r'/\S+'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
       if (t.length > 4) {
         _said.add(t.length > 110 ? t.substring(0, 110) : t);
-        if (_said.length > 6) _said.removeAt(0);
+        if (_said.length > 9) _said.removeAt(0);
       }
     }));
     subs.add(player.stream.error.listen((e) {
@@ -281,12 +283,21 @@ class _PlayerPageState extends State<PlayerPage> {
     if (_local) {
       // a downloaded file: looked at first, so a missing or broken one says so
       _why = null;
+      final t0 = DateTime.now();
+      void step(String w) => _steps.add('${DateTime.now().difference(t0).inMilliseconds} ms: $w');
+      step(_asFile ? 'as a file' : 'as a link');
       fileTrouble(s.url).then((t) {
         if (!mounted) return;
+        step('file looked at');
         if (t != null) return setState(() => _why = t);
         // given as a link from the phone itself (as a file it never started); the file itself if that fails
-        (_asFile ? Future.value(s.url) : LocalServe.link(s.url).catchError((_) => s.url))
-            .then((u) => _langsFirst().whenComplete(() => player.open(Media(u, start: Duration(milliseconds: startMs)))));
+        (_asFile ? Future.value(s.url) : LocalServe.link(s.url).catchError((_) => s.url)).then((u) {
+          step(u.startsWith('http') ? 'link made' : 'file path');
+          return _langsFirst().whenComplete(() {
+            step('opening');
+            player.open(Media(u, start: Duration(milliseconds: startMs))).then((_) => step('opened'), onError: (_) => step('open failed'));
+          });
+        });
       });
       return;
     }
@@ -303,6 +314,7 @@ class _PlayerPageState extends State<PlayerPage> {
       'Picture: ${v.isEmpty ? 'none found' : v}${st.width != null ? ' ${st.width}×${st.height}' : ''}',
       'Sound: ${a.isEmpty ? 'none found' : a}',
       'Length: ${st.duration.inMinutes} min · at ${st.position.inSeconds} s',
+      ..._steps,
       ..._said,
     ].join('\n');
   }
@@ -836,12 +848,12 @@ class _PlayerPageState extends State<PlayerPage> {
                   ] else
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 40),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Text(_why!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
                         const SizedBox(height: 14),
                         // what the player saw, for finding why (the owner sends a picture of it)
                         Text(_seen(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.white60)),
-                      ]),
+                      ])),
                     ),
                 ])),
               ]),
