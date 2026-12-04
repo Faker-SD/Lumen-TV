@@ -30,8 +30,10 @@ final class Shelves {
         android.content.SharedPreferences p = Prefs.of(c);
         String layout = String.valueOf(prefs.opt("movies_layout")), off = String.valueOf(prefs.opt("movies_off"));
         String names = prefs.optString("movies_row_names", ""), cols = prefs.optString("collections", "");
-        if (prefs.opt("movies_layout") == null) layout = "";
-        if (prefs.opt("movies_off") == null) off = "";
+        // not said at all: what's here stays (an account's settings with no Movies arrangement in them made every
+        // catalog come back, the owner, 2026-12-03); said empty: none
+        if (prefs.opt("movies_layout") == null) layout = p.getString(LAYOUT, "");
+        if (prefs.opt("movies_off") == null) off = p.getString(OFF, "");
         boolean changed = !layout.equals(p.getString(LAYOUT, "")) || !off.equals(p.getString(OFF, ""))
                 || !names.equals(p.getString(NAMES, "")) || !cols.equals(p.getString(COLLECTIONS, ""));
         if (changed) p.edit().putString(LAYOUT, layout).putString(OFF, off).putString(NAMES, names).putString(COLLECTIONS, cols).apply();

@@ -598,7 +598,20 @@ class Account extends ChangeNotifier {
           'name': deviceName,
           'kind': 'phone',
           'at': DateTime.now().millisecondsSinceEpoch,
-          'parts': {for (final e in bases.entries) e.key: jsonDecode(e.value)},
+          // this device's own arrangement in it, even kept apart from the account: "Sync from" this phone on
+          // another device brought the account's old one, every catalog back (the owner, 2026-12-03)
+          'parts': {
+            for (final e in bases.entries)
+              e.key: () {
+                final v = jsonDecode(e.value);
+                final own = local[e.key];
+                if (v is! Map || own is! Map || (e.key != 'prefs' && e.key != 'sports')) return v;
+                return {
+                  for (final x in v.entries) if (!_layoutKey(e.key, '${x.key}')) x.key: x.value,
+                  for (final x in own.entries) if (_layoutKey(e.key, '${x.key}')) x.key: x.value,
+                };
+              }(),
+          },
           if (listsBox != null) 'lists': listsBox,
         },
       });

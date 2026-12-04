@@ -495,7 +495,8 @@ final class LumenSync {
             else if (!Tmdb.key(c).isEmpty() && tmdbTheirs.isEmpty()) prefs.put("tmdb_key", Tmdb.key(c));
             // "The same on all my devices" off: Movies' rows and collections and Sports' order stay this TV's own
             final boolean mirror = Prefs.on(c, "mirror");
-            if (mirror) Shelves.take(c, prefs);
+            // "Sync from…" a device: its Movies as it has them, even kept apart here (the owner, 2026-12-03)
+            if (mirror || Sync3.takeAll) Shelves.take(c, prefs);
             Shelves.takePlayer(c, prefs);
             Shelves.giveLangs(c, prefs);
             Shelves.giveRes(c, prefs);
