@@ -1,1 +1,9 @@
-{"version": "2.29", "notes": "Sync from another device takes its Movies and Home even when The same on all my devices is off.", "windows": {"url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", "sha256": "67c21db10b06cae4cf9aaa2a77757127663829efb974be7e36ced370238c7957", "size": 30425605}}
+{
+ "version": "2.31",
+ "notes": "Add-ons: Keep out of Continue watching, the buttons in one More list; a game's page lists your add-ons' live events; live rows refresh by themselves.",
+ "windows": {
+  "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
+  "sha256": "c051b9eb9fd87a53ded347f3edee7abd702da139d6220028e895b0d2c228f88f",
+  "size": 30432810
+ }
+}
