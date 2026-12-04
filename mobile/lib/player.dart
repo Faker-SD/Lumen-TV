@@ -127,6 +127,11 @@ class _PlayerPageState extends State<PlayerPage> {
     subs.add(player.stream.error.listen((e) {
       // a file on this phone: no other source to go to, so the reason is said, not Loading for ever
       if (_local) {
+        if (!_asFile && !_hasPicture) {
+          _asFile = true;
+          _open(pos.inMilliseconds);
+          return;
+        }
         if (mounted && !_hasPicture) setState(() => _why = "The phone couldn't open this file. It may be in a format the phone can't play.");
         return;
       }
@@ -241,7 +246,12 @@ class _PlayerPageState extends State<PlayerPage> {
     _noPicture = Timer(const Duration(seconds: 20), () {
       if (!mounted || at != tried || _hasPicture) return;
       if (_local) {
-        setState(() => _why ??= "The file didn't start in 20 seconds. It may be damaged; downloading it again should fix it.");
+        if (!_asFile) {
+          _asFile = true;
+          _open(pos.inMilliseconds);
+          return;
+        }
+        setState(() => _why ??= "Lumen couldn't start this file. You can still watch it from the Files app (On My iPhone → Lumen → Downloads).");
         return;
       }
       _next();
@@ -263,7 +273,9 @@ class _PlayerPageState extends State<PlayerPage> {
       fileTrouble(s.url).then((t) {
         if (!mounted) return;
         if (t != null) return setState(() => _why = t);
-        _langsFirst().whenComplete(() => player.open(Media(s.url, start: Duration(milliseconds: startMs))));
+        // given as a link from the phone itself (as a file it never started); the file itself if that fails
+        (_asFile ? Future.value(s.url) : LocalServe.link(s.url).catchError((_) => s.url))
+            .then((u) => _langsFirst().whenComplete(() => player.open(Media(u, start: Duration(milliseconds: startMs)))));
       });
       return;
     }
@@ -271,6 +283,8 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   bool get _local => widget.sources[at].url.startsWith('/');
+  /// The downloaded file opened as a file, after the link from the phone itself failed.
+  bool _asFile = false;
 
   /// The three preferred sound languages told to mpv before the file opens, so it starts in the first the
   /// film has (set afterwards, the film's own first track could win: English chosen, French played).

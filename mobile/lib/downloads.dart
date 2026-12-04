@@ -659,3 +659,78 @@ Future<String?> fileTrouble(String path) async {
     await f?.close();
   }
 }
+
+/// A downloaded file handed to the player as a stream from this phone itself (127.0.0.1, nothing leaves it):
+/// opened as a file, the player sat on Loading while VLC played the same file (the owner, 2026-12-03), and
+/// it plays what comes over a link.
+class LocalServe {
+  static HttpServer? _server;
+  static final Map<String, String> _files = {};
+
+  static Future<String> link(String path) async {
+    // made again each time: iOS may have closed it while Lumen was away
+    try {
+      await _server?.close(force: true);
+    } catch (_) {}
+    final s = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _server = s;
+    s.listen(_answer, onError: (_) {});
+    final key = '${DateTime.now().microsecondsSinceEpoch}';
+    _files
+      ..clear()
+      ..[key] = path;
+    final dot = path.lastIndexOf('.');
+    final ext = dot > path.lastIndexOf('/') ? path.substring(dot) : '';
+    return 'http://127.0.0.1:${s.port}/$key$ext';
+  }
+
+  static Future<void> _answer(HttpRequest q) async {
+    final res = q.response;
+    try {
+      final seg = q.uri.pathSegments.isEmpty ? '' : q.uri.pathSegments.first;
+      final key = seg.contains('.') ? seg.substring(0, seg.indexOf('.')) : seg;
+      final path = _files[key];
+      if (path == null) {
+        res.statusCode = 404;
+        return;
+      }
+      final f = File(path);
+      final len = await f.length();
+      var from = 0, to = len - 1;
+      final r = RegExp(r'bytes=(\d*)-(\d*)').firstMatch(q.headers.value('range') ?? '');
+      if (r != null) {
+        if (r.group(1)!.isNotEmpty) {
+          from = int.parse(r.group(1)!);
+          if (r.group(2)!.isNotEmpty) to = int.parse(r.group(2)!).clamp(0, len - 1);
+        } else if (r.group(2)!.isNotEmpty) {
+          from = (len - int.parse(r.group(2)!)).clamp(0, len - 1);
+        }
+        if (from >= len) {
+          res.statusCode = 416;
+          res.headers.set('Content-Range', 'bytes */$len');
+          return;
+        }
+        res.statusCode = 206;
+        res.headers.set('Content-Range', 'bytes $from-$to/$len');
+      }
+      final lower = path.toLowerCase();
+      res.headers.contentType = ContentType.parse(lower.endsWith('.mp4') || lower.endsWith('.m4v')
+          ? 'video/mp4'
+          : lower.endsWith('.webm')
+              ? 'video/webm'
+              : lower.endsWith('.avi')
+                  ? 'video/x-msvideo'
+                  : 'video/x-matroska');
+      res.headers.set('Accept-Ranges', 'bytes');
+      res.contentLength = to - from + 1;
+      if (q.method == 'HEAD') return;
+      await res.addStream(f.openRead(from, to + 1));
+    } catch (_) {
+      // the player let go mid-way (a seek): nothing to say
+    } finally {
+      try {
+        await res.close();
+      } catch (_) {}
+    }
+  }
+}
