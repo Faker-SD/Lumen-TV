@@ -625,14 +625,15 @@ class _EpisodeRow extends StatelessWidget {
 /// Looks at its first bytes (a page or a playlist saved instead of the film) and where its pieces meet (a
 /// server that sent the whole file for each piece: the start found again inside it).
 Future<String?> fileTrouble(String path) async {
+  // read here and now, not handed to the phone's file threads (with no internet they were held up)
   RandomAccessFile? f;
   try {
     final file = File(path);
-    if (!await file.exists()) return "The file isn't on this phone any more. Download it again.";
-    final len = await file.length();
+    if (!file.existsSync()) return "The file isn't on this phone any more. Download it again.";
+    final len = file.lengthSync();
     if (len < 1024 * 1024) return 'The file is too small to be the video. Download it again.';
-    f = await file.open();
-    final head = await f.read(4096);
+    f = file.openSync();
+    final head = f.readSync(4096);
     if (head.every((b) => b == 0)) return 'The file is damaged (its start is empty). Download it again.';
     final text = String.fromCharCodes(head.take(16)).trimLeft();
     if (text.startsWith('<') || text.startsWith('{')) return 'What was saved is a web page, not the video. Try another source.';
@@ -646,8 +647,8 @@ Future<String?> fileTrouble(String path) async {
     // the start of the file found again where a piece begins: put together wrong
     final each = len ~/ 4;
     for (var k = 1; k < 4; k++) {
-      await f.setPosition(k * each);
-      final b = await f.read(16);
+      f.setPositionSync(k * each);
+      final b = f.readSync(16);
       if (b.length == 16 && List.generate(16, (i) => b[i] == head[i]).every((x) => x)) {
         return 'The file came out damaged when its pieces were put together. Delete it and download it again.';
       }
@@ -656,7 +657,7 @@ Future<String?> fileTrouble(String path) async {
   } catch (_) {
     return "Lumen couldn't read the file on this phone.";
   } finally {
-    await f?.close();
+    f?.closeSync();
   }
 }
 
@@ -695,7 +696,7 @@ class LocalServe {
         return;
       }
       final f = File(path);
-      final len = await f.length();
+      final len = f.lengthSync();
       var from = 0, to = len - 1;
       final r = RegExp(r'bytes=(\d*)-(\d*)').firstMatch(q.headers.value('range') ?? '');
       if (r != null) {

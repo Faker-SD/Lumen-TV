@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'downloads.dart';
+import 'net.dart';
 import 'home.dart';
 import 'home_tab.dart';
 import 'live_more.dart';
@@ -41,9 +41,9 @@ bool startedOffline = false;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
-  // asked at once, alongside the rest (asked after, it added seconds of blank screen with no internet)
-  final online = InternetAddress.lookup('example.com').timeout(const Duration(milliseconds: 1500)).then((h) => h.isNotEmpty, onError: (_) => false);
-  startedOffline = !await online;
+  // no internet: every request stops at once (left waiting, they held up reading the downloaded files)
+  Net.install();
+  startedOffline = !await Net.check();
   await _soon(Store.i.load);
   await _soon(Downloads.i.start);
   await _soon(AppPrefs.i.load);
@@ -140,7 +140,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState st) {
     if (st == AppLifecycleState.resumed || st == AppLifecycleState.paused) Account.i.sync();
-    if (st == AppLifecycleState.resumed) _every();
+    if (st == AppLifecycleState.resumed) {
+      Net.check();
+      _every();
+    }
     if (st == AppLifecycleState.paused) _tick?.cancel();
   }
 
