@@ -2626,6 +2626,10 @@ public class PlayVideo extends Activity {
     /** Where a film or an episode is, kept for Continue watching (past its first half minute). */
     private void remember() {
         if (watching == null || player == null || !started || item().live) return;
+        // not a film or a series (a live event from an add-on), or from an add-on kept out of it (the owner, 2026-12-04)
+        String ty = watching.type;
+        if (!ty.isEmpty() && !ty.equals("movie") && !ty.equals("series") && !ty.equals("anime")) return;
+        if (Progress.keptOut(this, item().addon)) return;
         long pos = player.getCurrentPosition(), dur = player.getDuration();
         if (pos <= 0 || dur <= 0) return;
         watching.pos = pos;

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'addons.dart';
 import 'prefs.dart';
 import 'store.dart';
+import 'sync.dart';
 import 'ui.dart';
 
 const _card = Color(0xFF1A1A1C);
@@ -113,6 +114,61 @@ class _AddonCard extends StatelessWidget {
         child: Text(s, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Colors.white70)),
       );
 
+  /// Read again, its settings, its rows, Continue watching, take it off: one sheet.
+  Future<void> _more(BuildContext context) async {
+    final out = AppPrefs.i.noResume.contains(a.url);
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(leading: const Icon(Icons.refresh_rounded, color: Color(0xFF4DA3FF)), title: const Text('Read again'), onTap: () => Navigator.pop(c, 'again')),
+          if (a.configurable)
+            ListTile(leading: const Icon(Icons.settings_rounded, color: Color(0xFFE88BB0)), title: const Text('Its settings'), onTap: () => Navigator.pop(c, 'settings')),
+          if (a.catalogs.isNotEmpty)
+            ListTile(leading: const Icon(Icons.fact_check_rounded), title: Text('Check its ${a.catalogs.length} row${a.catalogs.length == 1 ? '' : 's'}'), onTap: () => Navigator.pop(c, 'check')),
+          ListTile(
+            leading: Icon(out ? Icons.history_rounded : Icons.history_toggle_off_rounded),
+            title: Text(out ? 'Put back in Continue watching' : 'Keep out of Continue watching'),
+            subtitle: Text(out ? 'What it plays is kept out of Continue watching now.' : 'For live sports and channels: nothing it plays goes in Continue watching.',
+                style: const TextStyle(color: Ink2.faint)),
+            onTap: () => Navigator.pop(c, 'resume'),
+          ),
+          ListTile(leading: const Icon(Icons.delete_rounded, color: Color(0xFFE5707E)), title: const Text('Take it off'), onTap: () => Navigator.pop(c, 'off')),
+        ]),
+      ),
+    );
+    if (pick == null || !context.mounted) return;
+    switch (pick) {
+      case 'again':
+        final ok = await Store.i.refreshAddon(a);
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? '${a.name} is up to date.' : '${a.name} didn\'t answer.')));
+      case 'settings':
+        launchUrl(Uri.parse(a.configure), mode: LaunchMode.inAppBrowserView);
+      case 'check':
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => _RowsCheck(a)));
+      case 'resume':
+        await AppPrefs.i.setNoResume(a.url, !out);
+        Account.i.sync();
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(out ? '${a.name} goes in Continue watching again.' : 'Nothing from ${a.name} goes in Continue watching now.')));
+        }
+      case 'off':
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text('Take off ${a.name}?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep')),
+              TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Take off')),
+            ],
+          ),
+        );
+        if (yes == true) Store.i.removeAddon(a);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final on = !Store.i.off.contains(a.url);
@@ -149,56 +205,19 @@ class _AddonCard extends StatelessWidget {
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
           if (at > 0) IconButton(tooltip: 'Up', icon: const Icon(Icons.arrow_upward_rounded), onPressed: () => Store.i.moveAddon(a, -1)),
           if (at < count - 1) IconButton(tooltip: 'Down', icon: const Icon(Icons.arrow_downward_rounded), onPressed: () => Store.i.moveAddon(a, 1)),
-          IconButton(
-            tooltip: 'Read again',
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF4DA3FF)),
-            onPressed: () async {
-              final ok = await Store.i.refreshAddon(a);
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? '${a.name} is up to date.' : '${a.name} didn\'t answer.')));
-            },
-          ),
-          if (a.configurable)
-            IconButton(
-              tooltip: 'Its settings',
-              icon: const Icon(Icons.settings_rounded, color: Color(0xFFE88BB0)),
-              onPressed: () => launchUrl(Uri.parse(a.configure), mode: LaunchMode.inAppBrowserView),
-            ),
-          IconButton(
-            tooltip: 'Take it off',
-            icon: const Icon(Icons.delete_rounded, color: Color(0xFFE5707E)),
-            onPressed: () async {
-              final yes = await showDialog<bool>(
-                context: context,
-                builder: (c) => AlertDialog(
-                  title: Text('Take off ${a.name}?'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep')),
-                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Take off')),
-                  ],
-                ),
-              );
-              if (yes == true) Store.i.removeAddon(a);
-            },
-          ),
+          // the rest in one place (the owner, 2026-12-04: too many buttons)
+          IconButton(tooltip: 'More', icon: const Icon(Icons.more_horiz_rounded), onPressed: () => _more(context)),
         ]),
         const Divider(color: Colors.white12),
         const SizedBox(height: 6),
         Wrap(spacing: 8, runSpacing: 8, children: [
           _tag(on ? 'Active' : 'Off'),
           _tag('${a.resources.length} resource${a.resources.length == 1 ? '' : 's'}'),
-          if (a.catalogs.isNotEmpty)
-            GestureDetector(
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _RowsCheck(a))),
-              child: _tag('${a.catalogs.length} catalog${a.catalogs.length == 1 ? '' : 's'} · check'),
-            ),
+          if (a.catalogs.isNotEmpty) _tag('${a.catalogs.length} catalog${a.catalogs.length == 1 ? '' : 's'}'),
           if (a.configurable) _tag('Configurable'),
-          // what it plays kept out of Continue watching, or not (live sports, the owner 2026-12-03)
-          GestureDetector(
-            onTap: () => AppPrefs.i.setNoResume(a.url, !AppPrefs.i.noResume.contains(a.url)),
-            child: ListenableBuilder(
-              listenable: AppPrefs.i,
-              builder: (_, __) => _tag(AppPrefs.i.noResume.contains(a.url) ? 'Not in Continue watching · tap' : 'In Continue watching · tap'),
-            ),
+          ListenableBuilder(
+            listenable: AppPrefs.i,
+            builder: (_, __) => AppPrefs.i.noResume.contains(a.url) ? _tag('Not in Continue watching') : const SizedBox.shrink(),
           ),
         ]),
         if (a.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(a.description, style: const TextStyle(color: Colors.white70, height: 1.35))),

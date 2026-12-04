@@ -51,7 +51,33 @@ class _Row {
     });
   }
 
+  /// When it was last asked.
+  DateTime at = DateTime.now();
+
+  /// A row of live things (events, channels: not films or series), whose games come and go: asked again by
+  /// itself every few minutes (the owner, 2026-12-04, had to tap Read again on its add-on).
+  bool get live {
+    final p = key.split('|');
+    return p.length >= 3 && !const {'movie', 'series', 'anime'}.contains(p[1]);
+  }
+
+  /// Asked again without emptying the row (what's on it stays till the new answer comes).
+  Future<bool> quietly() async {
+    at = DateTime.now();
+    try {
+      final l = await ask();
+      if (l.isEmpty && (list ?? const []).isNotEmpty) return false;
+      list = l;
+      error = null;
+      items = Future.value(l);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   void again() {
+    at = DateTime.now();
     list = null;
     error = null;
     asked = true;
@@ -512,6 +538,28 @@ class _CatalogRow extends StatefulWidget {
 }
 
 class _CatalogRowState extends State<_CatalogRow> {
+  Timer? _fresh;
+
+  @override
+  void initState() {
+    super.initState();
+    // a live row: its games read again every 3 minutes while it's on screen, and at once when it was long ago
+    if (widget.r.live) {
+      if (DateTime.now().difference(widget.r.at).inMinutes >= 3) _again();
+      _fresh = Timer.periodic(const Duration(minutes: 3), (_) => _again());
+    }
+  }
+
+  Future<void> _again() async {
+    if (await widget.r.quietly() && mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _fresh?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.r;

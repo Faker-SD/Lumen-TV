@@ -4018,7 +4018,9 @@ final class PlayHub extends android.content.ContextWrapper {
     /** An add-on's menu: Move up, Update, Remove; {@code then} after a change. */
     void addonMenu(final Stremio.Addon a, final Runnable then) {
         final Context app = getApplicationContext();
-                String[] items = {getString(R.string.play_move_up), getString(R.string.play_update), getString(R.string.play_remove)};
+                final boolean out = Progress.keptOutSet(app).contains(a.url);
+                String[] items = {getString(R.string.play_move_up), getString(R.string.play_update),
+                        getString(out ? R.string.addon_cw_in : R.string.addon_cw_out), getString(R.string.play_remove)};
                 new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                         .setTitle(a.name)
                         .setItems(items, (d, w) -> {
@@ -4027,6 +4029,11 @@ final class PlayHub extends android.content.ContextWrapper {
                                 then.run();
                             } else if (w == 1) {
                                 installAddon(a.url, () -> then.run());
+                            } else if (w == 2) {
+                                // what it plays kept out of Continue watching, or let back in (the owner, 2026-12-04)
+                                Progress.setKeptOut(app, a.url, !out);
+                                if (LumenSync.signedIn(app)) new SafeThread(() -> LumenSync.sync(app), "sync").start();
+                                then.run();
                             } else {
                                 Stremio.remove(app, a.url);
                                 HomeFeeds.forget(HomeFeeds.MOVIES);
@@ -4046,6 +4053,7 @@ final class PlayHub extends android.content.ContextWrapper {
         for (Stremio.Addon a : list) {
             if (a.url.equals(Stremio.CINEMETA)) cinemeta = true;
             String sub = (a.needsSetup ? getString(R.string.play_needs_setup) + "\n" : "")
+                    + (Progress.keptOutSet(app).contains(a.url) ? getString(R.string.addon_cw_off_note) + "\n" : "")
                     + (a.description.isEmpty() ? "" : a.description + "\n") + a.gives();
             into.addView(listRow(a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, a.logo, () -> addonMenu(a, () -> fillAddons(into))));
         }

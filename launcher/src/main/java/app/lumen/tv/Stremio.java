@@ -444,7 +444,9 @@ final class Stremio {
                 ? extra("genre", genre, "skip", skip > 0 ? String.valueOf(skip) : null)
                 : extra("search", search, "skip", skip > 0 ? String.valueOf(skip) : null);
         String url = route(a.base(), "catalog", k.type, k.id, ex);
-        JSONObject o = search != null ? json(url) : page(url);
+        // a live catalog (events, channels): its games come and go, so kept 2 minutes, never from the disk
+        // (the owner, 2026-12-04, had to update the add-on by hand to see them again)
+        JSONObject o = search != null ? json(url) : page(url, live(k.type));
         List<Preview> out = new ArrayList<>();
         JSONArray metas = o.optJSONArray("metas");
         for (int i = 0; metas != null && i < metas.length(); i++) {
@@ -491,13 +493,20 @@ final class Stremio {
         return out;
     }
 
-    private static JSONObject page(String url) throws IOException {
+    /** A catalog of live things (an add-on's events or channels), not films or series. */
+    static boolean live(String type) {
+        return !type.equals("movie") && !type.equals("series") && !type.equals("anime");
+    }
+
+    private static final long LIVE_MS = 2 * 60_000L;
+
+    private static JSONObject page(String url, boolean live) throws IOException {
         long now = System.currentTimeMillis();
         synchronized (pages) {
             Object[] kept = pages.get(url);
-            if (kept != null && now - (Long) kept[0] < PAGE_MS) return (JSONObject) kept[1];
+            if (kept != null && now - (Long) kept[0] < (live ? LIVE_MS : PAGE_MS)) return (JSONObject) kept[1];
         }
-        java.io.File dir = pageDir, f = dir == null ? null : new java.io.File(dir, "cat-" + Integer.toHexString(url.hashCode()) + ".json");
+        java.io.File dir = live ? null : pageDir, f = dir == null ? null : new java.io.File(dir, "cat-" + Integer.toHexString(url.hashCode()) + ".json");
         JSONObject o = null;
         if (f != null && f.isFile() && now - f.lastModified() < DISK_MS) {
             try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {

@@ -514,6 +514,14 @@ final class LumenSync {
             Set<String> hidNow = hid.equals(hidWere) ? hidUrls : index.apply(hidUrls, hidWere, hid);
             if (!hidNow.equals(hidUrls) || !groups.equals(grWere))
                 Prefs.of(c).edit().putStringSet(LivePage.HID_CH, new java.util.HashSet<>(hidNow)).putStringSet(LivePage.HID_GR, new java.util.HashSet<>(groups)).apply();
+            // the add-ons kept out of Continue watching, as on the phone and the computer
+            {
+                Set<String> outWere = Progress.keptOutSet(c);
+                Set<String> out = rs == null ? outWere : Sync3.set(Sync3.baseSet(c, "noresume"), outWere, Sync3.strings(prefs.opt(Progress.NO_RESUME)));
+                if (!out.equals(outWere)) Prefs.of(c).edit().putStringSet(Progress.NO_RESUME, new java.util.HashSet<>(out)).apply();
+                prefs.put(Progress.NO_RESUME, Sync3.array(out));
+                bases.put("noresume", Sync3.array(out).toString());
+            }
             prefs.put("live_favs", Sync3.array(favs)).put("live_hidden", Sync3.array(hid)).put("live_hidden_groups", Sync3.array(groups));
             if (rs == null || !prefs.toString().equals(rs.toString())) up.put(row("prefs", prefs));
             // the profiles, the same on every device (owner, 2026-12-03): each one's name and picture, place by place;

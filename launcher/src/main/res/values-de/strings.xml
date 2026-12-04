@@ -2202,4 +2202,12 @@ Solange diese Seite offen ist.</string>
     <string name="set_trailer_in_as">Den Trailer, wie er lief</string>
     <string name="set_trailer_in_loud">Den Trailer, mit Ton</string>
     <string name="set_trailer_in_page">Die Titelseite</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="addon_cw_out">Nicht in Weiterschauen</string>
+    <string name="addon_cw_in">Wieder in Weiterschauen</string>
+    <string name="addon_cw_off_note">Nicht in Weiterschauen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_from_addons">Aus deinen Add-ons</string>
 </resources>

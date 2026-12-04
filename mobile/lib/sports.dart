@@ -11,6 +11,9 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'addon_events.dart';
+import 'addons.dart';
+import 'details.dart';
 import 'livetv.dart';
 import 'highlights.dart';
 import 'league_page.dart';
@@ -997,6 +1000,8 @@ class _GamePageState extends State<GamePage> {
   StallWatch? stall;
   MatchInfo? info;
   bool infoLoaded = false;
+  /// This game in the add-ons' live events (a "Live Sports" add-on), offered beside the channels.
+  List<(Addon, Preview)> fromAddons = const [];
   int tab = 0;
   Timer? fresh;
   /// The language chosen last ("" every one), and the channels' languages the owner set ("key\tlang").
@@ -1085,11 +1090,26 @@ class _GamePageState extends State<GamePage> {
     _langs();
     _find();
     _info();
+    _addonEvents();
     Sports.i.addListener(_scores);
     // what happens in a game on: read again every minute
     fresh = Timer.periodic(const Duration(seconds: 60), (_) {
       if (g.live) _info();
     });
+  }
+
+  Future<void> _addonEvents() async {
+    final l = await AddonEvents.i.forGame(g);
+    if (mounted) setState(() => fromAddons = l);
+  }
+
+  /// An add-on's event: its page, where its links are (the preview at the top stops first).
+  Future<void> _openEvent(Preview p) async {
+    final was = player;
+    if (was != null && !muted) setState(() => muted = true);
+    await was?.pause();
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(p)));
   }
 
   Future<void> _info() async {
@@ -1537,6 +1557,36 @@ class _GamePageState extends State<GamePage> {
             const Padding(
               padding: EdgeInsets.fromLTRB(22, 10, 22, 0),
               child: Text('★ marks your channels for this competition (pinned or put first); tap it to put one first. Drag ☰ to put them in your order, hold one to set its language or remove it.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
+            ),
+          if (fromAddons.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(18, 14, 18, 6),
+                  child: Text('FROM YOUR ADD-ONS', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+                ),
+                for (final e in fromAddons)
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        width: 64,
+                        height: 36,
+                        child: (e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo).startsWith('http')
+                            ? Image.network(e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.live_tv_rounded))
+                            : const Icon(Icons.live_tv_rounded),
+                      ),
+                    ),
+                    title: Text(e.$2.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(e.$1.name, style: const TextStyle(color: Ink2.soft)),
+                    trailing: const Icon(Icons.play_arrow_rounded),
+                    onTap: () => _openEvent(e.$2),
+                  ),
+                const SizedBox(height: 6),
+              ]),
             ),
           ],
           if (tab == 0 && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),

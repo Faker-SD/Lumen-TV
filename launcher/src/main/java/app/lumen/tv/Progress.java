@@ -83,6 +83,29 @@ final class Progress {
         return null;
     }
 
+    /** The add-ons (by address) whose films and events stay out of Continue watching, shared with the other devices. */
+    static final String NO_RESUME = "no_resume_addons";
+
+    static java.util.Set<String> keptOutSet(Context c) {
+        return new java.util.HashSet<>(Prefs.of(c).getStringSet(NO_RESUME, new java.util.HashSet<>()));
+    }
+
+    static void setKeptOut(Context c, String url, boolean out) {
+        java.util.Set<String> s = keptOutSet(c);
+        if (out) s.add(url);
+        else s.remove(url);
+        Prefs.of(c).edit().putStringSet(NO_RESUME, s).apply();
+    }
+
+    /** Whether what the add-on named {@code addonName} plays is kept out of Continue watching. */
+    static boolean keptOut(Context c, String addonName) {
+        if (addonName == null || addonName.isEmpty()) return false;
+        java.util.Set<String> s = keptOutSet(c);
+        if (s.isEmpty()) return false;
+        for (Stremio.Addon a : Stremio.installed(c)) if (s.contains(a.url) && (addonName.equals(a.name) || addonName.startsWith(a.name))) return true;
+        return false;
+    }
+
     /** Where {@code e} is now: first in the list; past 92 % it's done and goes. */
     static synchronized void save(Context c, Entry e) {
         if (e.metaId.isEmpty() || e.pos < minMs(c)) return;

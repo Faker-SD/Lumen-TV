@@ -44,6 +44,8 @@ final class GamePage {
     /** Settings: the language chosen last ("" every language). */
     static final String FEED_LANG = "feed_lang";
     private LinearLayout removedBox;
+    /** This game in the add-ons' live events (a "Live Sports" add-on), under the channels. */
+    private LinearLayout addonBox;
     private List<Sports.Feed> lastGone = new ArrayList<>();
     private LinearLayout others;
     private final TextView note;
@@ -188,6 +190,9 @@ final class GamePage {
         list.setClipChildren(false);
         col.setPadding(0, 0, Ui.dp(6), Ui.dp(40));
         col.addView(list, new LinearLayout.LayoutParams(-1, -2));
+        addonBox = new LinearLayout(hub);
+        addonBox.setOrientation(LinearLayout.VERTICAL);
+        col.addView(addonBox, new LinearLayout.LayoutParams(-1, -2));
         // the channels taken off this competition's games, last: put back, or tried once more
         removedBox = new LinearLayout(hub);
         removedBox.setOrientation(LinearLayout.VERTICAL);
@@ -200,6 +205,7 @@ final class GamePage {
         buildTabs();
         otherGames();
         find();
+        addonEvents();
         // back from full screen: the channel left previews here again, the same game going on
         final android.view.ViewTreeObserver.OnWindowFocusChangeListener back = has -> {
             if (has) backFromFull();
@@ -948,6 +954,30 @@ final class GamePage {
         f.addView(img, new FrameLayout.LayoutParams(Ui.dp(40), Ui.dp(40), Gravity.CENTER));
         if (art != null) art.into(img, logo, Ui.dp(64));
         return f;
+    }
+
+    /** The add-ons' events that are this game: each opens its page, where its links are (the owner, 2026-12-04). */
+    private void addonEvents() {
+        final Context app = hub.getApplicationContext();
+        new SafeThread(() -> {
+            final List<AddonEvents.Found> got = AddonEvents.forGame(app, g);
+            if (got.isEmpty()) return;
+            hub.main.post(() -> {
+                if (hub.isDestroyed() || !root.isAttachedToWindow()) return;
+                addonBox.removeAllViews();
+                TextView h = Ui.text(hub, 12, Ui.bold, PlayHub.SOFT);
+                h.setLetterSpacing(0.16f);
+                h.setText(hub.getString(R.string.game_from_addons).toUpperCase(java.util.Locale.getDefault()));
+                addonBox.addView(h, PlayHub.lp(-1, -2, 4, 14, 0, 6));
+                for (final AddonEvents.Found f : got) {
+                    String pic = f.event.poster.isEmpty() ? f.event.raw.optString("logo", "") : f.event.poster;
+                    addonBox.addView(hub.listRow(f.event.name, f.addon, pic, () -> {
+                        stopPreview();
+                        hub.details(f.event);
+                    }), PlayHub.lp(-1, -2, 0, 0, 0, 6));
+                }
+            });
+        }, "addon-events").start();
     }
 
     private void find() {
