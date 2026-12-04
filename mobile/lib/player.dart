@@ -326,6 +326,11 @@ class _PlayerPageState extends State<PlayerPage> {
     lastSave = DateTime.now();
     if (widget.live || dur.inMilliseconds <= 0) return;
     final t = widget.title;
+    // not a film or a series (a live channel or event from an add-on), or from an add-on kept out of it: not
+    // in Continue watching (the owner, 2026-12-03)
+    if (t.type != 'movie' && t.type != 'series' && t.type != 'anime') return;
+    final from = widget.sources[at].addon;
+    if (Store.i.addons.any((a) => a.name == from && AppPrefs.i.noResume.contains(a.url))) return;
     // the source it's really playing from (changed by hand, or past a clip), for Continue watching next time
     if (ready && pos.inSeconds >= 20) PlayPrefs.played(t.id, widget.sources[at].addon, video: widget.videoId, source: widget.sources[at]);
     if (t.type == 'series') Seen.i.note(widget.videoId, pos.inMilliseconds, dur.inMilliseconds);

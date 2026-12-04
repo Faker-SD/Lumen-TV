@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'addons.dart';
+import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -191,6 +192,14 @@ class _AddonCard extends StatelessWidget {
               child: _tag('${a.catalogs.length} catalog${a.catalogs.length == 1 ? '' : 's'} · check'),
             ),
           if (a.configurable) _tag('Configurable'),
+          // what it plays kept out of Continue watching, or not (live sports, the owner 2026-12-03)
+          GestureDetector(
+            onTap: () => AppPrefs.i.setNoResume(a.url, !AppPrefs.i.noResume.contains(a.url)),
+            child: ListenableBuilder(
+              listenable: AppPrefs.i,
+              builder: (_, __) => _tag(AppPrefs.i.noResume.contains(a.url) ? 'Not in Continue watching · tap' : 'In Continue watching · tap'),
+            ),
+          ),
         ]),
         if (a.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(a.description, style: const TextStyle(color: Colors.white70, height: 1.35))),
         Padding(

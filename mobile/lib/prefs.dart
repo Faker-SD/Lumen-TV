@@ -61,6 +61,7 @@ class AppPrefs extends ChangeNotifier {
     try {
       rowShapes = Map<String, String>.from(jsonDecode(p.getString('row_shapes') ?? '{}') as Map);
     } catch (_) {}
+    noResume = (p.getStringList('no_resume_addons') ?? []).toSet();
   }
 
   Future<void> setHome(String row, bool on) async {
@@ -77,6 +78,15 @@ class AppPrefs extends ChangeNotifier {
   Future<void> setHomeName(String k, String? v) async {
     v == null ? homeNames.remove(k) : homeNames[k] = v;
     await (_p ?? await SharedPreferences.getInstance()).setString('home_row_names', jsonEncode(homeNames));
+    notifyListeners();
+  }
+
+  /// Add-ons (by address) whose things don't go to Continue watching (the owner, 2026-12-03: live sports).
+  Set<String> noResume = {};
+
+  Future<void> setNoResume(String addonUrl, bool off) async {
+    off ? noResume.add(addonUrl) : noResume.remove(addonUrl);
+    await (_p ?? await SharedPreferences.getInstance()).setStringList('no_resume_addons', noResume.toList());
     notifyListeners();
   }
 
