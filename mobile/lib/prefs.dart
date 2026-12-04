@@ -58,6 +58,9 @@ class AppPrefs extends ChangeNotifier {
     try {
       homeNames = Map<String, String>.from(jsonDecode(p.getString('home_row_names') ?? '{}') as Map);
     } catch (_) {}
+    try {
+      rowShapes = Map<String, String>.from(jsonDecode(p.getString('row_shapes') ?? '{}') as Map);
+    } catch (_) {}
   }
 
   Future<void> setHome(String row, bool on) async {
@@ -74,6 +77,16 @@ class AppPrefs extends ChangeNotifier {
   Future<void> setHomeName(String k, String? v) async {
     v == null ? homeNames.remove(k) : homeNames[k] = v;
     await (_p ?? await SharedPreferences.getInstance()).setString('home_row_names', jsonEncode(homeNames));
+    notifyListeners();
+  }
+
+  /// A row's cards chosen by hand (the owner, 2026-12-03): 'wide' or 'poster'; not set: as its add-on says
+  /// (a catalog of live events or channels asks for wide pictures, as Nuvio shows them).
+  Map<String, String> rowShapes = {};
+
+  Future<void> setRowShape(String k, String? v) async {
+    v == null ? rowShapes.remove(k) : rowShapes[k] = v;
+    await (_p ?? await SharedPreferences.getInstance()).setString('row_shapes', jsonEncode(rowShapes));
     notifyListeners();
   }
 

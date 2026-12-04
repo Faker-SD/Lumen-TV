@@ -36,6 +36,8 @@ class _Row {
   /// The owner's name for it.
   String? rename;
   String get title => rename ?? name;
+  /// Its key ("cat:url|type|id"), for the shape chosen for it.
+  String key = '';
   _Row(this.name, this.items, this.ask) {
     _keep();
   }
@@ -105,8 +107,9 @@ class _MoviesPageState extends State<MoviesPage> {
       for (final c in a.catalogs) {
         Future<List<Preview>> ask() => catalogOrFail(a, c);
         final r = _Row(_rowName(c), ask(), ask);
+        r.key = 'cat:${a.url}|${c.type}|${c.id}';
         rows.add(r);
-        byId['cat:${a.url}|${c.type}|${c.id}'] = r;
+        byId[r.key] = r;
       }
     }
     _named();
@@ -368,7 +371,7 @@ class _CatalogRowForState extends State<CatalogRowFor> {
       final c = a == null ? null : firstOr(a.catalogs, (x) => x.type == parts[1] && x.id == parts.sublist(2).join('|'));
       if (a == null || c == null) return const SizedBox.shrink();
       Future<List<Preview>> ask() => catalogOrFail(a, c);
-      r = _Row(widget.name ?? catalogLabel(c), ask(), ask);
+      r = _Row(widget.name ?? catalogLabel(c), ask(), ask)..key = widget.k;
     }
     return _CatalogRow(r!);
   }
@@ -541,6 +544,10 @@ class _CatalogRowState extends State<_CatalogRow> {
     if (list.isEmpty && (done || r.list != null)) {
       return r.asked ? _trouble('Its add-on answered, but the row is empty right now. Tap to ask again.') : const SizedBox.shrink();
     }
+    // wide cards when chosen for this row, or when its add-on asks for them (live events, channels)
+    final chosen = AppPrefs.i.rowShapes[r.key];
+    final asked = list.isNotEmpty && list.where((t) => '${t.raw['posterShape'] ?? ''}' == 'landscape').length * 2 >= list.length;
+    final wide = chosen == 'wide' || (chosen == null && asked);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (r.title.isNotEmpty) _heading(r.title) else const SizedBox(height: 14),
       SizedBox(
@@ -549,7 +556,7 @@ class _CatalogRowState extends State<_CatalogRow> {
             ? const Center(child: CircularProgressIndicator())
             : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
                 for (final t in list.take(30))
-                  PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                  PosterCard(t, sub: t.year, wide: wide, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
               ]),
       ),
     ]);
@@ -564,18 +571,25 @@ class PosterCard extends StatelessWidget {
   final VoidCallback? onHold;
   /// Its width, when not the rows' own (Continue watching's size).
   final double? w;
-  const PosterCard(this.t, {required this.sub, required this.onTap, this.done, this.onHold, this.w});
+  /// A wide picture (16:9) in the poster's place, as Nuvio shows live events and channels.
+  final bool wide;
+  const PosterCard(this.t, {required this.sub, required this.onTap, this.done, this.onHold, this.w, this.wide = false});
   @override
   Widget build(BuildContext context) {
+    final pw = w ?? Looks.i.posterW;
+    // wide: as tall as three quarters of a poster, so the row keeps its height
+    final ph = wide ? pw * 1.5 * 0.75 : pw * 1.5;
+    final cw = wide ? ph * 16 / 9 : pw;
+    final art = wide && t.background.isNotEmpty ? t.background : t.poster;
     return GestureDetector(
       onTap: onTap,
       onLongPress: onHold,
       child: Container(
-        width: (w ?? Looks.i.posterW),
+        width: cw,
         margin: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
-            Pic(t.poster, width: w ?? Looks.i.posterW, height: (w ?? Looks.i.posterW) * 1.5, label: t.name, radius: Looks.i.corners),
+            Pic(art, width: cw, height: ph, label: t.name, radius: Looks.i.corners),
             // the rating on every poster: the catalog's, else asked once of the add-on's details
             ListenableBuilder(
               listenable: Listenable.merge([Ratings.i, Looks.i]),

@@ -197,10 +197,26 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Row name'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           TextField(controller: box, autofocus: true),
           const SizedBox(height: 8),
           const Text('Leave it empty for no name over the row.', style: TextStyle(color: Ink2.faint, fontSize: 13)),
+          // its cards: posters, or wide pictures (the owner, 2026-12-03)
+          if (k.startsWith('cat:')) ...[
+            const SizedBox(height: 16),
+            const Text('Cards', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            ListenableBuilder(
+              listenable: AppPrefs.i,
+              builder: (c2, _) {
+                final now = AppPrefs.i.rowShapes[k];
+                return Wrap(spacing: 8, children: [
+                  for (final (v, label) in const [(null, 'As the add-on says'), ('poster', 'Poster'), ('wide', 'Wide')])
+                    ChoiceChip(label: Text(label), selected: now == v, onSelected: (_) => AppPrefs.i.setRowShape(k, v)),
+                ]);
+              },
+            ),
+          ],
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, '\u0000'), child: const Text('Its own name')),
