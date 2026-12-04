@@ -46,7 +46,9 @@ class _PlayerPageState extends State<PlayerPage> {
   /// Players open now: one opening the next episode keeps the screen sideways.
   static int _players = 0;
 
-  late final Player player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024));
+  late final Player player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024, logLevel: MPVLogLevel.warn));
+  /// The player's last few warnings, kept for a downloaded file that won't start (said under the reason).
+  final List<String> _said = [];
   late final VideoController video = VideoController(player);
   int at = 0;
   /// Why a downloaded file won't play, in plain words, shown in place of Loading.
@@ -123,6 +125,15 @@ class _PlayerPageState extends State<PlayerPage> {
     }));
     subs.add(player.stream.position.listen((p) {
       if (!ready && p > const Duration(milliseconds: 600) && mounted && _lenFine) setState(() => ready = true);
+    }));
+    subs.add(player.stream.log.listen((l) {
+      if (!_local) return;
+      // no links and no paths on screen
+      final t = '${l.prefix}: ${l.text}'.replaceAll(RegExp(r'\S*://\S*'), '').replaceAll(RegExp(r'/\S+'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (t.length > 4) {
+        _said.add(t.length > 110 ? t.substring(0, 110) : t);
+        if (_said.length > 6) _said.removeAt(0);
+      }
     }));
     subs.add(player.stream.error.listen((e) {
       // a file on this phone: no other source to go to, so the reason is said, not Loading for ever
@@ -283,6 +294,18 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   bool get _local => widget.sources[at].url.startsWith('/');
+
+  String _seen() {
+    final st = player.state;
+    String codecs(List<dynamic> l) => l.map((t) => t.codec).whereType<String>().toSet().join(', ');
+    final v = codecs(st.tracks.video), a = codecs(st.tracks.audio);
+    return [
+      'Picture: ${v.isEmpty ? 'none found' : v}${st.width != null ? ' ${st.width}×${st.height}' : ''}',
+      'Sound: ${a.isEmpty ? 'none found' : a}',
+      'Length: ${st.duration.inMinutes} min · at ${st.position.inSeconds} s',
+      ..._said,
+    ].join('\n');
+  }
   /// The downloaded file opened as a file, after the link from the phone itself failed.
   bool _asFile = false;
 
@@ -813,7 +836,12 @@ class _PlayerPageState extends State<PlayerPage> {
                   ] else
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 40),
-                      child: Text(_why!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(_why!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
+                        const SizedBox(height: 14),
+                        // what the player saw, for finding why (the owner sends a picture of it)
+                        Text(_seen(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.white60)),
+                      ]),
                     ),
                 ])),
               ]),
