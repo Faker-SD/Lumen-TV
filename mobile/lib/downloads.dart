@@ -620,3 +620,42 @@ class _EpisodeRow extends StatelessWidget {
     );
   }
 }
+
+/// What's wrong with a downloaded file before it's played, in plain words; null when it looks like a video.
+/// Looks at its first bytes (a page or a playlist saved instead of the film) and where its pieces meet (a
+/// server that sent the whole file for each piece: the start found again inside it).
+Future<String?> fileTrouble(String path) async {
+  RandomAccessFile? f;
+  try {
+    final file = File(path);
+    if (!await file.exists()) return "The file isn't on this phone any more. Download it again.";
+    final len = await file.length();
+    if (len < 1024 * 1024) return 'The file is too small to be the video. Download it again.';
+    f = await file.open();
+    final head = await f.read(4096);
+    if (head.every((b) => b == 0)) return 'The file is damaged (its start is empty). Download it again.';
+    final text = String.fromCharCodes(head.take(16)).trimLeft();
+    if (text.startsWith('<') || text.startsWith('{')) return 'What was saved is a web page, not the video. Try another source.';
+    if (text.startsWith('#EXTM3U')) return 'What was saved is a list of links, not the video. Try another source.';
+    final known = (head[0] == 0x1A && head[1] == 0x45 && head[2] == 0xDF && head[3] == 0xA3) ||
+        const ['ftyp', 'moov', 'free', 'mdat', 'wide', 'skip'].contains(String.fromCharCodes(head.sublist(4, 8))) ||
+        head[0] == 0x47 ||
+        String.fromCharCodes(head.sublist(0, 4)) == 'RIFF' ||
+        String.fromCharCodes(head.sublist(0, 3)) == 'FLV';
+    if (!known) return null; // not one it knows: the player tries it
+    // the start of the file found again where a piece begins: put together wrong
+    final each = len ~/ 4;
+    for (var k = 1; k < 4; k++) {
+      await f.setPosition(k * each);
+      final b = await f.read(16);
+      if (b.length == 16 && List.generate(16, (i) => b[i] == head[i]).every((x) => x)) {
+        return 'The file came out damaged when its pieces were put together. Delete it and download it again.';
+      }
+    }
+    return null;
+  } catch (_) {
+    return "Lumen couldn't read the file on this phone.";
+  } finally {
+    await f?.close();
+  }
+}

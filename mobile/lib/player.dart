@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -48,6 +49,8 @@ class _PlayerPageState extends State<PlayerPage> {
   late final Player player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024));
   late final VideoController video = VideoController(player);
   int at = 0;
+  /// Why a downloaded file won't play, in plain words, shown in place of Loading.
+  String? _why;
   bool shown = true, ready = false, locked = false, playing = false, phone = true, askingSubs = true, buffering = true;
 
   /// The volume chosen here, 0 to 100, and whether its slider is open (the phone only, not the TV: owner, 2026-12-02).
@@ -121,7 +124,14 @@ class _PlayerPageState extends State<PlayerPage> {
     subs.add(player.stream.position.listen((p) {
       if (!ready && p > const Duration(milliseconds: 600) && mounted && _lenFine) setState(() => ready = true);
     }));
-    subs.add(player.stream.error.listen((e) => _next()));
+    subs.add(player.stream.error.listen((e) {
+      // a file on this phone: no other source to go to, so the reason is said, not Loading for ever
+      if (_local) {
+        if (mounted && !_hasPicture) setState(() => _why = "The phone couldn't open this file. It may be in a format the phone can't play.");
+        return;
+      }
+      _next();
+    }));
     _open(widget.startMs);
     if (widget.live) _stall = StallWatch(player, () => _open(0))..start();
     _later();
@@ -229,7 +239,12 @@ class _PlayerPageState extends State<PlayerPage> {
     _noPicture?.cancel();
     final tried = at;
     _noPicture = Timer(const Duration(seconds: 20), () {
-      if (mounted && at == tried && !_hasPicture) _next();
+      if (!mounted || at != tried || _hasPicture) return;
+      if (_local) {
+        setState(() => _why ??= "The file didn't start in 20 seconds. It may be damaged; downloading it again should fix it.");
+        return;
+      }
+      _next();
     });
     // silent till its length shows it's the title, not a clip (8 s at most: one that never says its length plays)
     if (!_lenFine) {
@@ -242,8 +257,20 @@ class _PlayerPageState extends State<PlayerPage> {
     // asked once more bare, as the computer asks (it plays these): an add-on's own headers turned some live
     // links away on the phone (the owner, 2026-12-03)
     final heads = _bare.contains(at) ? const <String, String>{} : s.headers;
+    if (_local) {
+      // a downloaded file: looked at first, so a missing or broken one says so
+      _why = null;
+      fileTrouble(s.url).then((t) {
+        if (!mounted) return;
+        if (t != null) return setState(() => _why = t);
+        _langsFirst().whenComplete(() => player.open(Media(s.url, start: Duration(milliseconds: startMs))));
+      });
+      return;
+    }
     _langsFirst().whenComplete(() => player.open(Media(s.url, httpHeaders: heads, start: Duration(milliseconds: startMs))));
   }
+
+  bool get _local => widget.sources[at].url.startsWith('/');
 
   /// The three preferred sound languages told to mpv before the file opens, so it starts in the first the
   /// film has (set afterwards, the film's own first track could win: English chosen, French played).
@@ -765,9 +792,15 @@ class _PlayerPageState extends State<PlayerPage> {
                 Container(color: Colors.black54),
                 Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const CircularProgressIndicator(color: Colors.white),
-                  const SizedBox(height: 12),
-                  Text('Loading ${[s.qualityLabel, s.addon].where((x) => x.isNotEmpty).join(' · ')}'),
+                  if (_why == null) ...[
+                    const CircularProgressIndicator(color: Colors.white),
+                    const SizedBox(height: 12),
+                    Text('Loading ${[s.qualityLabel, s.addon].where((x) => x.isNotEmpty).join(' · ')}'),
+                  ] else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 40),
+                      child: Text(_why!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
+                    ),
                 ])),
               ]),
             ),

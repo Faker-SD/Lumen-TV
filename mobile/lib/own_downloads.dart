@@ -256,6 +256,12 @@ class _Run {
         await File('$path.part$k').delete();
       }
       r.size = await File(path).length();
+      // not the length the server said: damaged, said so rather than left to load for ever
+      if (total > 0 && r.size != total) {
+        r.status = TaskStatus.failed;
+        r.error = TaskException('the download came out the wrong size. Try again.');
+        return;
+      }
       r.progress = 1;
       r.status = TaskStatus.complete;
     } on FileSystemException {
@@ -294,6 +300,11 @@ class _Run {
         final q = http.Request('GET', Uri.parse(r.task.url))..headers.addAll(r.headers);
         if (pieces) q.headers['Range'] = 'bytes=${span.$1 + got[k]}-${span.$2 >= 0 ? span.$2 : ''}';
         final res = await c.send(q).timeout(const Duration(seconds: 30));
+        // asked for a piece, sent the whole film: written in, it would come out damaged
+        if (pieces && res.statusCode == 200 && (span.$1 + got[k]) > 0) {
+          await res.stream.listen(null).cancel();
+          throw const HttpException('again');
+        }
         if (res.statusCode != 200 && res.statusCode != 206) {
           await res.stream.drain<void>().catchError((_) {});
           if (res.statusCode == 401 || res.statusCode == 403 || res.statusCode == 404 || res.statusCode == 410) {

@@ -31,7 +31,7 @@ import 'welcome.dart';
 /// network kept Lumen from opening at all (the owner, 2026-12-03); it finishes in its own time.
 Future<void> _soon(Future<void> Function() step) async {
   try {
-    await step().timeout(const Duration(seconds: 4));
+    await step().timeout(startedOffline ? const Duration(milliseconds: 800) : const Duration(seconds: 4));
   } catch (_) {}
 }
 
@@ -41,6 +41,9 @@ bool startedOffline = false;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
+  // asked at once, alongside the rest (asked after, it added seconds of blank screen with no internet)
+  final online = InternetAddress.lookup('example.com').timeout(const Duration(milliseconds: 1500)).then((h) => h.isNotEmpty, onError: (_) => false);
+  startedOffline = !await online;
   await _soon(Store.i.load);
   await _soon(Downloads.i.start);
   await _soon(AppPrefs.i.load);
@@ -49,12 +52,6 @@ Future<void> main() async {
   await _soon(SubLook.i.load);
   await _soon(PlayPrefs.i.load);
   await _soon(Looks.i.load);
-  try {
-    final hit = await InternetAddress.lookup('example.com').timeout(const Duration(seconds: 2));
-    startedOffline = hit.isEmpty;
-  } catch (_) {
-    startedOffline = true;
-  }
   // what needs the internet: never in the way of opening
   if (startedOffline) {
     unawaited(Sports.i.start().catchError((_) {}));
