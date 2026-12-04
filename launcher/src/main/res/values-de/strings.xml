@@ -2195,4 +2195,11 @@ Solange diese Seite offen ist.</string>
     <string name="game_col_played">Sp</string>
     <string name="game_col_diff">TD</string>
     <string name="game_col_points">Pkt</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_trailer_in">Titel während des Trailers öffnen</string>
+    <string name="set_trailer_in_sub">Was OK auf einer Karte mit laufendem Trailer öffnet. Zurück zeigt die Titelseite.</string>
+    <string name="set_trailer_in_as">Den Trailer, wie er lief</string>
+    <string name="set_trailer_in_loud">Den Trailer, mit Ton</string>
+    <string name="set_trailer_in_page">Die Titelseite</string>
 </resources>

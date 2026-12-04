@@ -2195,4 +2195,11 @@ This stays open while this page is up.</string>
     <string name="game_col_played">P</string>
     <string name="game_col_diff">GD</string>
     <string name="game_col_points">Pts</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_trailer_in">Opening a title during its trailer</string>
+    <string name="set_trailer_in_sub">What OK on a card playing its trailer opens. Back from the trailer shows the title\'s page.</string>
+    <string name="set_trailer_in_as">The trailer, as it was</string>
+    <string name="set_trailer_in_loud">The trailer, with sound</string>
+    <string name="set_trailer_in_page">The title\'s page</string>
 </resources>

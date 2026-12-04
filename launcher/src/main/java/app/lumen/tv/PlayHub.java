@@ -2437,6 +2437,8 @@ final class PlayHub extends android.content.ContextWrapper {
         card.setFocusable(true);
         card.setClickable(true);
         card.setOnClickListener(v -> {
+            // its trailer, playing, kept for the page it opens (the card let it go first, so it never came)
+            carryTrailer(p);
             hidePeekCard();
             dropPre();
             click.run();
@@ -2742,7 +2744,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
             }
             if (ticket != peekTicket) return;
-            final String link = yt == null ? null : Trailers.videoUrl(yt);
+            final String link = yt == null ? null : Trailers.videoUrl(yt, () -> ticket != peekTicket);
             if (link != null) {
                 final PlayVideo.Item tr = new PlayVideo.Item(name, link, "", "", false, Trailers.headers(link));
                 final String snd = Trailers.soundUrl(yt);
@@ -2926,6 +2928,26 @@ final class PlayHub extends android.content.ContextWrapper {
      */
     static androidx.media3.exoplayer.ExoPlayer carried;
     static String carriedId;
+    /** Opening a title while its card plays the trailer: 0 the trailer full screen as it was, 1 the same with its sound on, 2 its page only. */
+    static final String TRAILER_IN = "trailer_in";
+
+    /** Its card's trailer kept for the title's page, before the card lets its player go. */
+    private void carryTrailer(Stremio.Preview p) {
+        if (peekPlayer == null || p == null || !p.id.equals(peekTrailerId)) return;
+        int how = Prefs.of(this).getInt(TRAILER_IN, 0);
+        if (how == 2) return;
+        if (carried != null) {
+            try {
+                carried.release();
+            } catch (RuntimeException ignored) {
+            }
+        }
+        carried = peekPlayer;
+        carriedId = p.id;
+        if (how == 1) carried.setVolume(1f);
+        peekPlayer = null;
+        peekTrailerId = null;
+    }
     /** A grid row widened for a card opening out at its edge: put back. */
     private Runnable rowBack;
     /** The language the film was made in, for its moment's sound; null: as the file has it. */
@@ -3352,18 +3374,7 @@ final class PlayHub extends android.content.ContextWrapper {
             return;
         }
         // its trailer playing on the card goes on into its page, not started again
-        if (peekPlayer != null && p.id.equals(peekTrailerId)) {
-            if (carried != null) {
-                try {
-                    carried.release();
-                } catch (RuntimeException ignored) {
-                }
-            }
-            carried = peekPlayer;
-            carriedId = p.id;
-            peekPlayer = null;
-            peekTrailerId = null;
-        }
+        carryTrailer(p);
         // inside home the panel is a box under the tabs: a title's page opens full screen instead
         if (embedded) {
             watchedSince = true;

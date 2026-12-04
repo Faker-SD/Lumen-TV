@@ -110,6 +110,8 @@ final class DetailsPage {
             trailer.setPlayWhenReady(true);
             PlayVideo.preview = trailer;
             shade = new View[]{left, foot, sv};
+            // it opens on the trailer, full screen, going on; Back shows the page (the owner, 2026-12-03)
+            page.post(() -> trailerFull(true));
             page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override
                 public void onViewAttachedToWindow(View v) {

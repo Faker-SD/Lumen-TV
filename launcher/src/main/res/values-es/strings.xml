@@ -2195,4 +2195,11 @@ Funciona mientras esta página esté abierta.</string>
     <string name="game_col_played">PJ</string>
     <string name="game_col_diff">DG</string>
     <string name="game_col_points">Pts</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_trailer_in">Abrir un título mientras pasa su tráiler</string>
+    <string name="set_trailer_in_sub">Lo que abre OK en una tarjeta que está pasando su tráiler. Atrás desde el tráiler muestra la página.</string>
+    <string name="set_trailer_in_as">El tráiler, como estaba</string>
+    <string name="set_trailer_in_loud">El tráiler, con sonido</string>
+    <string name="set_trailer_in_page">La página del título</string>
 </resources>

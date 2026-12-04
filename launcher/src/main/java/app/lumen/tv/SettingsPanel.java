@@ -563,6 +563,10 @@ final class SettingsPanel {
                             sp.edit().putBoolean(IptvVod.ON, on).apply();
                             if (hub != null) hub.looksChanged();
                         });
+                // opening a title while its card plays the trailer (the owner, 2026-12-03)
+                w.choices(PlayHub.TRAILER_IN, act.getString(R.string.set_trailer_in), act.getString(R.string.set_trailer_in_sub),
+                        new String[]{act.getString(R.string.set_trailer_in_as), act.getString(R.string.set_trailer_in_loud), act.getString(R.string.set_trailer_in_page)},
+                        Math.max(0, Math.min(2, sp.getInt(PlayHub.TRAILER_IN, 0))), i -> sp.edit().putInt(PlayHub.TRAILER_IN, i).apply());
                 w.toggle(PlayHub.RESUME_NOW, act.getString(R.string.set_resume_now), act.getString(R.string.set_resume_now_sub), sp.getBoolean(PlayHub.RESUME_NOW, false),
                         on -> sp.edit().putBoolean(PlayHub.RESUME_NOW, on).apply());
                 w.choices(PlayVideo.NEXT_MODE, act.getString(R.string.set_next_mode), null,

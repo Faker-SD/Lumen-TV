@@ -56,11 +56,30 @@ final class Trailers {
         ready = true;
     }
 
-    /** The trailer {@code ytId}'s picture as a link; null when YouTube gives none. Off the main thread. */
+    private static final Object ONE = new Object();
+
     static String videoUrl(String ytId) {
+        return videoUrl(ytId, () -> false);
+    }
+
+    /**
+     * The trailer {@code ytId}'s picture as a link; null when YouTube gives none, or when {@code gone} says the
+     * card was left meanwhile. One at a time: each reads YouTube's page, heavy, and cards passed over quickly
+     * read several together until Lumen ran out of memory (the owner, 2026-12-03). Off the main thread.
+     */
+    static String videoUrl(String ytId, java.util.function.BooleanSupplier gone) {
         if (ytId == null || ytId.isEmpty()) return null;
         Object[] had = found.get(ytId);
         if (had != null && System.currentTimeMillis() - (Long) had[1] < 3600_000L) return (String) had[0];
+        synchronized (ONE) {
+            had = found.get(ytId);
+            if (had != null) return (String) had[0];
+            if (gone.getAsBoolean()) return null;
+            return read(ytId);
+        }
+    }
+
+    private static String read(String ytId) {
         String best = null;
         try {
             init();
