@@ -239,7 +239,10 @@ class _PlayerPageState extends State<PlayerPage> {
         if (mounted && at == was && _lenOk != at) _lenGood();
       });
     }
-    _langsFirst().whenComplete(() => player.open(Media(s.url, httpHeaders: s.headers, start: Duration(milliseconds: startMs))));
+    // asked once more bare, as the computer asks (it plays these): an add-on's own headers turned some live
+    // links away on the phone (the owner, 2026-12-03)
+    final heads = _bare.contains(at) ? const <String, String>{} : s.headers;
+    _langsFirst().whenComplete(() => player.open(Media(s.url, httpHeaders: heads, start: Duration(milliseconds: startMs))));
   }
 
   /// The three preferred sound languages told to mpv before the file opens, so it starts in the first the
@@ -261,6 +264,8 @@ class _PlayerPageState extends State<PlayerPage> {
   int _lenOk = -1;
   bool _hasPicture = false;
   Timer? _noPicture;
+  /// The sources asked again without their add-on's headers.
+  final Set<int> _bare = {};
   bool get _lenFine => widget.live || widget.sources.length < 2 || _lenOk == at;
 
   void _showWhenOk() {
@@ -307,6 +312,11 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// This source failed: the next one, from where it was.
   void _next() {
+    // a source sent with headers: once more without them, then the next
+    if (widget.sources[at].headers.isNotEmpty && _bare.add(at)) {
+      _open(pos.inMilliseconds);
+      return;
+    }
     if (at + 1 >= widget.sources.length) return;
     at++;
     _open(pos.inMilliseconds);
