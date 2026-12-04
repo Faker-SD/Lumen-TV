@@ -31,8 +31,11 @@ class Dl {
       if (c == 404 || c == 410) return 'The link is gone. Try again for a new one.';
       return 'The server answered with an error ($c). Try again.';
     }
-    if (e is TaskConnectionException) return 'The connection dropped. Try again.';
-    if (e is TaskFileSystemException) return 'The phone has no room for it.';
+    if (e is TaskConnectionException) return 'The connection dropped near the end, or the server closed it. Try again.';
+    if (e is TaskFileSystemException) return 'It couldn\'t be saved on the phone (no room, or the file couldn\'t be moved into Downloads).';
+    if (e is TaskResumeException) return 'It couldn\'t go on from where it stopped: the server doesn\'t allow it. Try again.';
+    if (e is TaskUrlException) return 'The link isn\'t one the phone can download. Pick another copy.';
+    if (e != null) return 'It didn\'t finish (${e.runtimeType}). Try again.';
     if (status == TaskStatus.canceled) return 'Stopped.';
     return 'It didn\'t finish. Try again.';
   }
@@ -156,7 +159,9 @@ class Downloads extends ChangeNotifier {
       baseDirectory: BaseDirectory.applicationDocuments,
       updates: Updates.statusAndProgress,
       allowPause: true,
-      retries: 3,
+      // no silent tries again from the start: it downloaded, began again and again (the owner, 2026-12-03);
+      // it stops, saying why, with Try again
+      retries: 0,
       displayName: ep == null ? title.name : '${title.name} · S${ep.season} E${ep.episode}',
       metaData: jsonEncode({
         'meta': title.id,
