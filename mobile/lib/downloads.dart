@@ -35,7 +35,11 @@ class Dl {
     if (e is TaskFileSystemException) return 'It couldn\'t be saved on the phone (no room, or the file couldn\'t be moved into Downloads).';
     if (e is TaskResumeException) return 'It couldn\'t go on from where it stopped: the server doesn\'t allow it. Try again.';
     if (e is TaskUrlException) return 'The link isn\'t one the phone can download. Pick another copy.';
-    if (e != null) return 'It didn\'t finish (${e.runtimeType}). Try again.';
+    // the phone's own reason (the owner, 2026-12-03: "TaskException" said nothing), any link taken out of it
+    if (e != null) {
+      final said = e.description.replaceAll(RegExp(r'\S*://\S*'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
+      return said.isEmpty ? 'It didn\'t finish. Try again.' : 'It didn\'t finish: $said';
+    }
     if (status == TaskStatus.canceled) return 'Stopped.';
     return 'It didn\'t finish. Try again.';
   }
