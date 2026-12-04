@@ -119,7 +119,8 @@ class Downloads extends ChangeNotifier {
   Future<String?> retry(Dl d) async {
     await delete(d);
     return get(title: Preview({'id': d.metaId, 'type': d.type, 'name': d.name, 'poster': d.poster, 'background': d.backdrop}), videoId: d.videoId,
-        ep: d.series ? Episode({'id': d.videoId, 'season': d.season, 'episode': d.episode, 'title': d.epTitle, 'thumbnail': d.thumb}) : null);
+        ep: d.series ? Episode({'id': d.videoId, 'season': d.season, 'episode': d.episode, 'title': d.epTitle, 'thumbnail': d.thumb}) : null,
+        onePiece: true);
   }
 
   /// A film or an episode downloaded from its sources: a 1080p one first (light, sharp), else the first.
@@ -127,7 +128,7 @@ class Downloads extends ChangeNotifier {
   /// answering null leaves it, and [cancelled] comes back.
   static const cancelled = '';
 
-  Future<String?> get({required Preview title, required String videoId, Episode? ep, Future<Source?> Function(List<Source> ready)? choose}) async {
+  Future<String?> get({required Preview title, required String videoId, Episode? ep, Future<Source?> Function(List<Source> ready)? choose, bool onePiece = false}) async {
     if (of(title.id, videoId) != null) return 'It\'s in Downloads already.';
     // only what's ready on your debrid service (Settings → Movies → Downloads from): no torrent to wait for
     // the old try that didn't finish, out of the way
@@ -155,29 +156,45 @@ class Downloads extends ChangeNotifier {
     }
     final ext = RegExp(r'\.(mkv|mp4|avi|webm|m4v)$', caseSensitive: false).firstMatch(Uri.parse(s.url).path)?.group(0) ?? '.mkv';
     final base = '${title.name}${ep == null ? '' : ' S${ep.season}E${ep.episode}'}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
-    final task = DownloadTask(
-      url: s.url,
-      headers: s.headers,
-      filename: '${base.isEmpty ? 'video' : base} ${DateTime.now().millisecondsSinceEpoch % 100000}$ext',
-      directory: 'Downloads',
-      baseDirectory: BaseDirectory.applicationDocuments,
-      updates: Updates.statusAndProgress,
-      allowPause: true,
-      // no silent tries again from the start: it downloaded, began again and again (the owner, 2026-12-03);
-      // it stops, saying why, with Try again
-      retries: 0,
-      displayName: ep == null ? title.name : '${title.name} · S${ep.season} E${ep.episode}',
-      metaData: jsonEncode({
-        'meta': title.id,
-        'video': videoId,
-        'type': title.type,
-        'name': title.name,
-        'poster': title.poster,
-        'backdrop': title.backdrop,
-        'quality': s.qualityLabel,
-        if (ep != null) ...{'season': ep.season, 'episode': ep.episode, 'epTitle': ep.title, 'thumb': ep.thumbnail},
-      }),
-    );
+    // in 4 pieces at once (the owner, 2026-12-03: slow from TorBox, which holds each connection back); a try
+    // again after a failure in one piece, as the server may not allow pieces
+    final meta = jsonEncode({
+      'meta': title.id,
+      'video': videoId,
+      'type': title.type,
+      'name': title.name,
+      'poster': title.poster,
+      'backdrop': title.backdrop,
+      'quality': s.qualityLabel,
+      if (onePiece) 'one': true,
+      if (ep != null) ...{'season': ep.season, 'episode': ep.episode, 'epTitle': ep.title, 'thumb': ep.thumbnail},
+    });
+    final name0 = '${base.isEmpty ? 'video' : base} ${DateTime.now().millisecondsSinceEpoch % 100000}$ext';
+    final shown = ep == null ? title.name : '${title.name} · S${ep.season} E${ep.episode}';
+    final task = onePiece
+        ? DownloadTask(
+            url: s.url,
+            headers: s.headers,
+            filename: name0,
+            directory: 'Downloads',
+            baseDirectory: BaseDirectory.applicationDocuments,
+            updates: Updates.statusAndProgress,
+            allowPause: true,
+            retries: 0,
+            displayName: shown,
+            metaData: meta)
+        : ParallelDownloadTask(
+            url: s.url,
+            headers: s.headers,
+            chunks: 4,
+            filename: name0,
+            directory: 'Downloads',
+            baseDirectory: BaseDirectory.applicationDocuments,
+            updates: Updates.statusAndProgress,
+            allowPause: true,
+            retries: 0,
+            displayName: shown,
+            metaData: meta);
     final ok = await FileDownloader().enqueue(task);
     await refresh();
     return ok ? null : 'The download didn\'t start.';
