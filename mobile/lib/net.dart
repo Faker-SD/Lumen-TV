@@ -45,9 +45,7 @@ class _Overrides extends HttpOverrides {
       if (proxyHost != null && proxyPort != null) return Socket.startConnect(proxyHost, proxyPort);
       final port = url.hasPort ? url.port : (url.scheme == 'https' || url.scheme == 'wss' ? 443 : 80);
       if (url.scheme == 'https' || url.scheme == 'wss') {
-        final bad = c.badCertificateCallback;
-        return SecureSocket.startConnect(url.host, port,
-            context: context, onBadCertificate: bad == null ? null : (cert) => bad(cert, url.host, port));
+        return SecureSocket.startConnect(url.host, port, context: context);
       }
       return Socket.startConnect(url.host, port);
     };
