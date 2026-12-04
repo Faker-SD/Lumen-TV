@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -26,23 +27,47 @@ import 'sync.dart';
 import 'pair_page.dart';
 import 'welcome.dart';
 
+/// A step of opening, waited for a few seconds at most: with no internet (aeroplane mode), one that asks the
+/// network kept Lumen from opening at all (the owner, 2026-12-03); it finishes in its own time.
+Future<void> _soon(Future<void> Function() step) async {
+  try {
+    await step().timeout(const Duration(seconds: 4));
+  } catch (_) {}
+}
+
+/// No internet as Lumen opens: it opens on Downloads.
+bool startedOffline = false;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
-  await Store.i.load();
-  await Downloads.i.start();
-  await Sports.i.start();
-  await AppPrefs.i.load();
-  await Profiles.i.load();
-  await Account.i.load();
-  await ChannelPrefs.i.load();
-  await Guides.i.load();
+  await _soon(Store.i.load);
+  await _soon(Downloads.i.start);
+  await _soon(AppPrefs.i.load);
+  await _soon(Profiles.i.load);
+  await _soon(ChannelPrefs.i.load);
+  await _soon(SubLook.i.load);
+  await _soon(PlayPrefs.i.load);
+  await _soon(Looks.i.load);
+  try {
+    final hit = await InternetAddress.lookup('example.com').timeout(const Duration(seconds: 2));
+    startedOffline = hit.isEmpty;
+  } catch (_) {
+    startedOffline = true;
+  }
+  // what needs the internet: never in the way of opening
+  if (startedOffline) {
+    unawaited(Sports.i.start().catchError((_) {}));
+    unawaited(Account.i.load().catchError((_) {}));
+    unawaited(Guides.i.load().catchError((_) {}));
+    unawaited(Collections.i.load().catchError((_) {}));
+  } else {
+    await _soon(Sports.i.start);
+    await _soon(Account.i.load);
+    await _soon(Guides.i.load);
+    await _soon(Collections.i.load);
+  }
   Live.i.follow();
-  // a phone stands upright outside the player
-  await SubLook.i.load();
-  await PlayPrefs.i.load();
-  await Looks.i.load();
-  await Collections.i.load();
   // the notices this phone sets itself (Settings → The app → Notifications)
   unawaited(Notes.i.load());
   await uprightOutsidePlayer();
@@ -142,6 +167,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // no internet: straight to what's downloaded
+    if (startedOffline) {
+      final d = _ids.indexOf(5);
+      if (d >= 0) at = d;
+    }
     Account.i.sync();
     _every();
     // a newer Lumen Mobile on GitHub: said once as the app opens

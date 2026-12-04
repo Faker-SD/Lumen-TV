@@ -266,7 +266,8 @@ class Downloads extends ChangeNotifier {
               title: title,
               videoId: d.videoId,
               what: d.series ? 'S${d.season} E${d.episode}${d.epTitle.isEmpty ? '' : ' · ${d.epTitle}'}' : '',
-              sources: [Source('Downloaded', {'name': 'On this device', 'title': d.quality, 'url': Uri.file(path).toString()})],
+              // the file's own path, not a file:// address (its spaces encoded): it stayed on Loading
+              sources: [Source('Downloaded', {'name': 'On this device', 'title': d.quality, 'url': path})],
               startMs: was != null && was.videoId == d.videoId ? was.posMs : 0,
             )));
   }
