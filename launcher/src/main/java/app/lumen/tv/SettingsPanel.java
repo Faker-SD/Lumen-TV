@@ -2547,11 +2547,11 @@ final class SettingsPanel {
                     }, "pair").start();
                 }
             });
-            drop.only("/pair");
+            drop.only("/pair", "/account");
             String url = drop.start();
-            String at = url == null ? null : url.replaceFirst("^https?://", "");
-            // a link the phone's camera opens in Lumen Mobile (lumen://lumen/pair…), which signs the TV in
-            keyCard = at == null ? null : qrCard("lumen://lumen/pair?tv=" + android.net.Uri.encode(at) + "&name=" + android.net.Uri.encode(android.os.Build.MODEL),
+            // a page on the phone (the owner, 2026-12-03): Open in the Lumen app, which signs the TV in, or the
+            // username and password typed there; Lumen Mobile's own scanner reads it too
+            keyCard = url == null ? null : qrCard(url + "/account",
                     act.getString(R.string.ls_scan_kicker), act.getString(R.string.ls_scan_head), android.os.Build.MODEL);
         } else {
             final android.content.Context app = act.getApplicationContext();

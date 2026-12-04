@@ -358,12 +358,39 @@ final class Drop {
                     }
                     send(s, 200, "text/html; charset=utf-8", html);
                 }
+            } else if (rest.equals("/account")) {
+                if (method.equals("POST")) {
+                    account(s, new String(body(in, head, 8192), StandardCharsets.UTF_8));
+                } else {
+                    // the TV's sign-in code opens here on the phone: Lumen Mobile, or the username and password
+                    // typed (the owner, 2026-12-03)
+                    send(s, 200, "text/html; charset=utf-8", page("Sign in your TV",
+                            "Open it in Lumen on this phone to sign the TV in to its account, or type your Lumen username and password here.",
+                            "<a class=\"b\" id=\"app\" href=\"#\">Open in the Lumen app</a>"
+                                    + "<div style=\"height:18px\"></div>"
+                                    + field("u", "Username", "text", "username") + field("p", "Password", "password", "current-password")
+                                    + field("c", "Sync code (if you set one)", "text", "off")
+                                    + "<button class=\"b ghost\" id=\"b\" style=\"border:0\">Sign in the TV</button>",
+                            "const tv=location.host+location.pathname.replace(/\\/account$/,'');"
+                                    + "app.href='lumen://lumen/pair?tv='+encodeURIComponent(tv)+'&name='+encodeURIComponent('" + android.os.Build.MODEL.replace("'", "") + "');"
+                                    + "b.onclick=async()=>{if(!u.value.trim()||!p.value){s.textContent='Your username and password.';return}"
+                                    + "s.textContent='Signing the TV in… look at the TV.';try{const r=await fetch('account',{method:'POST',headers:{'X-Aura':'1','Content-Type':'application/json'},"
+                                    + "body:JSON.stringify({user:u.value.trim(),pass:p.value,code:c.value.trim()})});const j=await r.json();"
+                                    + "s.textContent=j.ok?'Sent. The TV says when it is signed in.':'The TV did not take it.';p.value=''}catch(e){s.textContent='Could not reach the TV.'}}"));
+                }
             } else if (rest.equals("/pair")) {
                 if (method.equals("POST")) {
-                    String code = new String(body(in, head, 64), StandardCharsets.UTF_8).replaceAll("[^0-9]", "");
-                    boolean ok = code.length() == 6;
-                    if (ok) main.post(() -> listener.onPairCode(code));
-                    send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+                    String text = new String(body(in, head, 8192), StandardCharsets.UTF_8);
+                    // Lumen Mobile signing the TV in sends its account here too: it was read as a remote's six
+                    // digits and turned away, "The TV didn't take it" every time (the owner, 2026-12-03)
+                    if (text.trim().startsWith("{")) {
+                        account(s, text);
+                    } else {
+                        String code = text.replaceAll("[^0-9]", "");
+                        boolean ok = code.length() == 6;
+                        if (ok) main.post(() -> listener.onPairCode(code));
+                        send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+                    }
                 } else {
                     send(s, 200, "text/html; charset=utf-8", page("The pairing code", "On the TV: Developer options, Wireless debugging, Pair device with pairing code. Leave that open, and type the six digits it shows here.",
                             "<input id=\"k\" inputmode=\"numeric\" autocomplete=\"one-time-code\" maxlength=\"6\" placeholder=\"123456\" style=\"width:100%;box-sizing:border-box;font:600 34px/1 ui-monospace,monospace;"
@@ -546,6 +573,27 @@ final class Drop {
                         + "<a class=\"b ghost\" href=\"" + issue + "\" target=\"_blank\" rel=\"noopener\">Open a GitHub issue</a>",
                 "c.onclick=()=>{r.focus();r.select();r.setSelectionRange(0,r.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}"
                         + "s.textContent=ok?'Copied. Paste it into the issue or message.':'Select the text and copy it.'}");
+    }
+
+    /** An account sent from the phone (Lumen Mobile, or the page's form): the TV signs itself in with it. */
+    private void account(Socket s, String text) throws IOException {
+        JSONObject o;
+        try {
+            o = new JSONObject(text);
+            if (o.optString("user").isEmpty() || o.optString("pass").isEmpty()) o = null;
+        } catch (JSONException e) {
+            o = null;
+        }
+        send(s, 200, "application/json", ("{\"ok\":" + (o != null) + "}").getBytes(StandardCharsets.UTF_8));
+        final JSONObject got = o;
+        if (got != null) main.post(() -> listener.onPair(got));
+    }
+
+    private static String field(String id, String label, String type, String auto) {
+        return "<label style=\"display:block;text-align:left;margin:0 0 6px;opacity:.7;font-size:14px\">" + label + "</label>"
+                + "<input id=\"" + id + "\" type=\"" + type + "\" autocomplete=\"" + auto + "\" autocapitalize=\"off\" "
+                + "style=\"width:100%;box-sizing:border-box;font:500 18px/1.2 system-ui;padding:14px;margin:0 0 14px;border-radius:14px;"
+                + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff\">";
     }
 
     private static byte[] page(String title, String lede, String buttons, String script) {

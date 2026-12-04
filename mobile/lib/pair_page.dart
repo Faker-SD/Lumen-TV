@@ -31,6 +31,14 @@ class _ScanTvPageState extends State<ScanTvPage> {
               Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => PairPage(u.queryParameters['tv'] ?? '', u.queryParameters['name'] ?? 'your TV')));
               return;
             }
+            // the TV's newer code: its own page on the Wi-Fi (…/account), which this app signs in from too
+            if (v.startsWith('http://') && v.endsWith('/account')) {
+              done = true;
+              final u = Uri.parse(v);
+              final tv = '${u.host}:${u.port}${u.path.substring(0, u.path.length - '/account'.length)}';
+              Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => PairPage(tv, 'your TV')));
+              return;
+            }
           }
         }),
       );
