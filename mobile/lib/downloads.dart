@@ -6,6 +6,7 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter/material.dart';
 
 import 'addons.dart';
+import 'own_downloads.dart';
 import 'details.dart';
 import 'player.dart';
 import 'prefs.dart';
@@ -92,6 +93,11 @@ class Downloads extends ChangeNotifier {
       error: const TaskNotification('Download failed', '{displayName}'),
       progressBar: true,
     );
+    // the iPhone's and iPad's own downloads (the system's said "cannot create file" at the end)
+    if (Platform.isIOS) {
+      OwnDownloads.i.changed = () => refresh();
+      await OwnDownloads.i.start();
+    }
     _sub ??= FileDownloader().updates.listen((u) {
       if (u is TaskProgressUpdate && u.networkSpeed > 0) speed[u.task.taskId] = u.networkSpeed;
       refresh();
@@ -101,7 +107,17 @@ class Downloads extends ChangeNotifier {
 
   Future<void> refresh() async {
     final recs = await FileDownloader().database.allRecords();
-    all = recs.map((r) => Dl(r.task, r.status, r.progress, r.expectedFileSize, r.exception)).toList();
+    all = [
+      ...recs.map((r) => Dl(r.task, r.status, r.progress, r.expectedFileSize, r.exception)),
+      for (final o in OwnDownloads.i.recs.values) Dl(o.task, o.status, o.progress, o.size, o.error),
+    ];
+    for (final o in OwnDownloads.i.recs.values) {
+      if (o.speed > 0) {
+        speed[o.task.taskId] = o.speed;
+      } else {
+        speed.remove(o.task.taskId);
+      }
+    }
     notifyListeners();
   }
 
@@ -195,22 +211,42 @@ class Downloads extends ChangeNotifier {
             retries: 0,
             displayName: shown,
             metaData: meta);
+    if (Platform.isIOS) {
+      // Lumen's own: kept going while Lumen is open
+      await OwnDownloads.i.add(DownloadTask(
+          url: s.url, filename: name0, directory: 'Downloads', baseDirectory: BaseDirectory.applicationDocuments, displayName: shown, metaData: meta), s.headers);
+      await refresh();
+      return 'Downloading. Keep Lumen open while it downloads: it pauses when you leave and goes on when you come back.';
+    }
     final ok = await FileDownloader().enqueue(task);
     await refresh();
     return ok ? null : 'The download didn\'t start.';
   }
 
   Future<void> pause(Dl d) async {
+    if (OwnDownloads.i.recs.containsKey(d.task.taskId)) {
+      OwnDownloads.i.pause(d.task.taskId);
+      return;
+    }
     if (d.task is DownloadTask) await FileDownloader().pause(d.task as DownloadTask);
     await refresh();
   }
 
   Future<void> resume(Dl d) async {
+    if (OwnDownloads.i.recs.containsKey(d.task.taskId)) {
+      OwnDownloads.i.resume(d.task.taskId);
+      return;
+    }
     if (d.task is DownloadTask) await FileDownloader().resume(d.task as DownloadTask);
     await refresh();
   }
 
   Future<void> delete(Dl d) async {
+    if (OwnDownloads.i.recs.containsKey(d.task.taskId)) {
+      await OwnDownloads.i.remove(d.task.taskId);
+      await refresh();
+      return;
+    }
     await FileDownloader().cancelTaskWithId(d.task.taskId);
     try {
       final f = File(await d.task.filePath());
