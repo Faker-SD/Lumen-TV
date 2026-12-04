@@ -224,6 +224,13 @@ class _PlayerPageState extends State<PlayerPage> {
     final s = widget.sources[at];
     _hasPicture = false;
     _stall?.opened();
+    // no picture in 20 s: the next source, the best after it (the owner, 2026-12-03: a locked one, "Upgrade to
+    // Premium", loaded for ever and the next was never tried)
+    _noPicture?.cancel();
+    final tried = at;
+    _noPicture = Timer(const Duration(seconds: 20), () {
+      if (mounted && at == tried && !_hasPicture) _next();
+    });
     // silent till its length shows it's the title, not a clip (8 s at most: one that never says its length plays)
     if (!_lenFine) {
       player.setVolume(0);
@@ -253,6 +260,7 @@ class _PlayerPageState extends State<PlayerPage> {
   /// The source whose length was found right (not a clip); till then its picture stays under Loading, silent.
   int _lenOk = -1;
   bool _hasPicture = false;
+  Timer? _noPicture;
   bool get _lenFine => widget.live || widget.sources.length < 2 || _lenOk == at;
 
   void _showWhenOk() {
@@ -349,6 +357,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   @override
   void dispose() {
+    _noPicture?.cancel();
     _save();
     hide?.cancel();
     _delayHide?.cancel();

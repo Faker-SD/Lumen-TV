@@ -53,7 +53,10 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
       ]),
     ),
   );
-  final list = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true));
+  final picked = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true));
+  // a source the add-on says is locked (🔒, "Upgrade to Premium") last: it doesn't play
+  bool locked(Source s) => s.text.contains('🔒') || RegExp(r'upgrade to premium|premium only', caseSensitive: false).hasMatch(s.text);
+  final list = [...picked.where((s) => !locked(s)), ...picked.where(locked)];
   if (!context.mounted) return back();
   Navigator.of(context).pop();
   // Resume: the same source as last time first, when it's still there
