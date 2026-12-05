@@ -508,6 +508,19 @@ final class SettingsPanel {
             case "look": {
                 w.heading(act.getString(R.string.ws_look), act.getString(R.string.ws_look_sub));
                 w.singleCards();
+                // beside it, Movies in small with these choices: a choice shows at once (the owner, 2026-12-05)
+                {
+                    android.widget.LinearLayout pv = new android.widget.LinearLayout(act);
+                    pv.setOrientation(android.widget.LinearLayout.VERTICAL);
+                    android.widget.TextView pt = Ui.text(act, 11, Ui.bold, 0x99FFFFFF);
+                    pt.setLetterSpacing(0.16f);
+                    pt.setText(act.getString(R.string.ws_preview).toUpperCase(java.util.Locale.getDefault()));
+                    pv.addView(pt);
+                    android.widget.LinearLayout.LayoutParams ll = new android.widget.LinearLayout.LayoutParams(-1, -2);
+                    ll.topMargin = Ui.dp(8);
+                    pv.addView(new LookPreview(act), ll);
+                    w.side(pv);
+                }
                 w.dots(PlayHub.ACCENT_KEY, act.getString(R.string.set_accent), act.getString(R.string.ws_accent_sub),
                         new int[]{0xFFFFFFFF, 0xFFE53935, 0xFF1E88E5, 0xFF8E24AA, 0xFF43A047, 0xFFFB8C00, 0xFFD81B60},
                         Math.max(0, Math.min(6, sp.getInt(PlayHub.ACCENT_KEY, 0))), i -> sp.edit().putInt(PlayHub.ACCENT_KEY, i).apply());

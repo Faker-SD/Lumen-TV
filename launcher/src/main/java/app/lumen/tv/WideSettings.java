@@ -88,6 +88,31 @@ final class WideSettings {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         bl.leftMargin = Ui.dp(26);
         two.addView(scroll, bl);
+        // beside the page, for a page that shows how it will look (Movies → Look: the owner, 2026-12-05)
+        side = new FrameLayout(a);
+        side.setVisibility(View.GONE);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Ui.dp(330), ViewGroup.LayoutParams.WRAP_CONTENT);
+        sl.leftMargin = Ui.dp(22);
+        sl.topMargin = Ui.dp(40);
+        two.addView(side, sl);
+    }
+
+    private final FrameLayout side;
+    private View sideWanted;
+
+    /** A view beside this page, kept still while the page scrolls (a preview of what it changes). */
+    void side(View v) {
+        sideWanted = v;
+    }
+
+    private void applySide() {
+        side.removeAllViews();
+        if (sideWanted == null) {
+            side.setVisibility(View.GONE);
+            return;
+        }
+        side.addView(sideWanted, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        side.setVisibility(View.VISIBLE);
     }
 
     // ---- the pages at the left -------------------------------------------------------------------
@@ -156,7 +181,9 @@ final class WideSettings {
         body.removeAllViews();
         card = null;
         grouped = true;
+        sideWanted = null;
         safeFill(id);
+        applySide();
         paintNav();
         scroll.scrollTo(0, 0);
     }
@@ -169,7 +196,9 @@ final class WideSettings {
         body.removeAllViews();
         card = null;
         grouped = true;
+        sideWanted = null;
         safeFill(shown);
+        applySide();
         scroll.post(() -> scroll.scrollTo(0, y));
         if (wantFocus != null) {
             View v = body.findViewWithTag(wantFocus);

@@ -2304,4 +2304,7 @@ Solange diese Seite offen ist.</string>
     <string name="leagues_edit_note">OK schaltet an oder aus. Rechts, dann ▲ oder ▼, verschiebt nach oben oder unten: Spiele erscheinen in dieser Reihenfolge.</string>
     <string name="leagues_edit_sports">Sportarten, in deiner Reihenfolge</string>
     <string name="leagues_edit_leagues">Ligen, in deiner Reihenfolge</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_preview">So sieht es aus</string>
 </resources>

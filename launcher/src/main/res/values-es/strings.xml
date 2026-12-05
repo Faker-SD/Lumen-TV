@@ -2304,4 +2304,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="leagues_edit_note">OK lo prende o lo apaga. Derecha y luego ▲ o ▼ lo sube o lo baja: los partidos salen en este orden.</string>
     <string name="leagues_edit_sports">Deportes, en tu orden</string>
     <string name="leagues_edit_leagues">Ligas, en tu orden</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_preview">Cómo se ve</string>
 </resources>

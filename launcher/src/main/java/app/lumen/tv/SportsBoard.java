@@ -615,8 +615,14 @@ final class SportsBoard {
         final GradientDrawable edge = new GradientDrawable();
         edge.setCornerRadius(Ui.dpf(18));
         edge.setStroke(Ui.dp(3), PlayHub.ringColor(hub));
+        // the card's own line drawn over the teams' colours too, so its whole outline shows (the owner, 2026-12-05:
+        // the blue and the red ran over it)
+        final GradientDrawable rim = new GradientDrawable();
+        rim.setCornerRadius(Ui.dpf(18));
+        rim.setStroke(Ui.dp(1), 0x59FFFFFF);
+        outer.setForeground(rim);
         outer.setOnFocusChangeListener((v, has) -> {
-            outer.setForeground(has ? edge : null);
+            outer.setForeground(has ? edge : rim);
             if (has) showSoon(g);
         });
         return outer;
