@@ -18,6 +18,7 @@ import 'livetv.dart';
 import 'highlights.dart';
 import 'league_page.dart';
 import 'match_info.dart';
+import 'sports_board.dart';
 import 'sports_brain.dart';
 import 'sports_list.dart';
 import 'stall.dart';
@@ -557,6 +558,8 @@ class _SportsPageState extends State<SportsPage> {
       builder: (context, _) {
         final s = Sports.i;
         if (s.style == 'list') return const ScoresPage();
+        // the TV's board, to try on the phone (the owner, 2026-12-05)
+        if (s.style == 'board') return const SportsBoard();
         final sports = <String>[];
         for (final l in s.ordered) {
           if (!sports.contains(l.sport) && s.today.any((g) => g.sport == l.sport)) sports.add(l.sport);
@@ -612,6 +615,8 @@ class _SportsPageState extends State<SportsPage> {
                         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsSearchPage())),
                         icon: const Icon(Icons.search_rounded)),
                     IconButton(onPressed: () => s.load(force: true), icon: const Icon(Icons.refresh_rounded)),
+                    // the new look, as on the TV
+                    IconButton(tooltip: 'The new look', onPressed: () => s.setStyle('board'), icon: const Text('⇄', style: TextStyle(fontSize: 20))),
                     IconButton(
                         tooltip: 'Choose sports and leagues',
                         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChoosePage())),

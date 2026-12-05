@@ -110,6 +110,8 @@ class Game {
   String id = '', eventId = '', path = '', homeId = '', awayId = '';
   String league = '', sport = '', home = '', away = '', homeShort = '', awayShort = '';
   String homeScore = '', awayScore = '', clock = '', homeColor = '', awayColor = '', homeLogo = '', awayLogo = '';
+  /// Each side's record this season ("5-6-2"), '' when not said.
+  String homeRecord = '', awayRecord = '';
   /// pre, in or post.
   String state = 'pre';
   int startMs = 0;
@@ -179,6 +181,11 @@ List<Game> parseBoard(List<String> a) {
         return s(m(m(x['athlete'])['flag'])['href']);
       }
 
+      String record(Map x) {
+        final rs = li(x['records']);
+        return rs.isEmpty ? '' : s(m(rs[0])['summary']);
+      }
+
       String color(Map x) {
         final v = s(m(x['team'])['color']);
         return RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(v) ? v : '';
@@ -201,7 +208,9 @@ List<Game> parseBoard(List<String> a) {
         ..homeColor = color(h)
         ..awayColor = color(aw)
         ..homeLogo = logo(h)
-        ..awayLogo = logo(aw);
+        ..awayLogo = logo(aw)
+        ..homeRecord = record(h)
+        ..awayRecord = record(aw);
       final status = m(c['status']).isNotEmpty ? m(c['status']) : m(e['status']);
       final type = m(status['type']);
       g.state = s(type['state']).isEmpty ? 'pre' : s(type['state']);
@@ -223,7 +232,7 @@ List<Game> parseBoard(List<String> a) {
       // golf weeks and races: one card, the event's name and the league; ESPN lists the away side first
       if (!field && l.sport != 'Soccer') {
         // US sports read "away at home": kept as the TV has them, home side named first for soccer only
-        final t = [g.home, g.homeShort, g.homeScore, g.homeColor, g.homeLogo, g.homeId];
+        final t = [g.home, g.homeShort, g.homeScore, g.homeColor, g.homeLogo, g.homeId, g.homeRecord];
         g
           ..home = g.away
           ..homeShort = g.awayShort
@@ -231,6 +240,8 @@ List<Game> parseBoard(List<String> a) {
           ..homeColor = g.awayColor
           ..homeLogo = g.awayLogo
           ..homeId = g.awayId
+          ..homeRecord = g.awayRecord
+          ..awayRecord = t[6]
           ..awayId = t[5]
           ..away = t[0]
           ..awayShort = t[1]

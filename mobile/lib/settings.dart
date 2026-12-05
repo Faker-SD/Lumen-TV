@@ -386,6 +386,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       segments: const [
                         ButtonSegment(value: 'cards', label: Text('Cards'), icon: Icon(Icons.view_carousel_rounded)),
                         ButtonSegment(value: 'list', label: Text('Scores list'), icon: Icon(Icons.view_list_rounded)),
+                        ButtonSegment(value: 'board', label: Text('Board'), icon: Icon(Icons.dashboard_rounded)),
                       ],
                       selected: {Sports.i.style},
                       onSelectionChanged: (v) => Sports.i.setStyle(v.first),
