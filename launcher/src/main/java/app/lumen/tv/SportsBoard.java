@@ -81,6 +81,16 @@ final class SportsBoard {
         buildModes();
         buildDays();
         load(false);
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                stopPreview();
+            }
+        });
     }
 
     View view() {
@@ -398,6 +408,7 @@ final class SportsBoard {
         for (Sports.Game g : later) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 8));
         if (!over.isEmpty()) head(hub.getString(R.string.board_over), over.size());
         for (Sports.Game g : over) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 8));
+        readAhead(l);
         Sports.Game top = !live.isEmpty() ? live.get(0) : !later.isEmpty() ? later.get(0) : over.get(0);
         if (shown == null || !l.contains(shown)) showSoon(top);
     }
@@ -493,10 +504,20 @@ final class SportsBoard {
         outer.addView(c, PlayHub.match());
         outer.setFocusable(true);
         outer.setClickable(true);
-        outer.setOnClickListener(v -> hub.push(new GamePage(hub, g).view()));
-        // held: straight to its best channel, full screen
+        outer.setOnClickListener(v -> {
+            // its page: the preview here let go first (its page previews by itself)
+            stopPreview();
+            hub.push(new GamePage(hub, g).view());
+        });
+        // held: it previews here, at the top of the right side (the owner, 2026-12-05)
         outer.setOnLongClickListener(v -> {
-            hub.push(new GamePage(hub, g, true).view());
+            // held again on the one previewing: it stops
+            if (previewGame == g) {
+                stopPreview();
+                showSoon(g);
+            } else {
+                preview(g);
+            }
             return true;
         });
         // in focus: an orange line round it, drawn over the teams' colours so it's seen (the owner, 2026-12-05), and
@@ -609,19 +630,40 @@ final class SportsBoard {
     private void showSoon(Sports.Game g) {
         want = g;
         hub.main.removeCallbacks(fill);
-        hub.main.postDelayed(fill, 220);
+        hub.main.postDelayed(fill, 90);
+    }
+
+    /** One thread of its own for the right side's lookups, the stale ones skipped (the shared ones queued them up). */
+    private static final java.util.concurrent.ExecutorService side1 = java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** Reading ahead, apart: what's asked for the game in focus never waits behind it. */
+    private static final java.util.concurrent.ExecutorService ahead = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private static final Map<String, Integer> counts = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static MatchInfo infoKept(Sports.Game g, int day) {
+        synchronized (infos) {
+            return infos.get(g.league + "|" + day);
+        }
     }
 
     private void fillSide() {
         final Sports.Game g = want;
         if (g == null || !root.isAttachedToWindow() && shown != null) return;
+        // a game previewing: the right side stays on it (held OK on another changes it)
+        if (previewGame != null && g != previewGame) return;
         shown = g;
-        side.removeAllViews();
+        // built whole, then put in at once, from what's already known: moving down the games stays smooth (the
+        // owner, 2026-12-05: the right side blanked and filled in on each step)
+        LinearLayout page = new LinearLayout(hub);
+        page.setOrientation(LinearLayout.VERTICAL);
         if (mode == 3) {
+            side.removeAllViews();
             networks(g);
             return;
         }
-        // the game large
+        if (previewGame == g && previewBox != null) {
+            if (previewBox.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) previewBox.getParent()).removeView(previewBox);
+            page.addView(previewBox, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        }
         FrameLayout big = new FrameLayout(hub);
         GradientDrawable bf = new GradientDrawable();
         bf.setColor(0xFF1B2150);
@@ -642,51 +684,239 @@ final class SportsBoard {
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
         c.addView(clock(g, 11, false), new LinearLayout.LayoutParams(Ui.dp(120), -1));
         big.addView(c, PlayHub.match());
-        side.addView(big, new LinearLayout.LayoutParams(-1, -2));
-        final TextView on = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
-        on.setText(g.league + (g.networks.isEmpty() ? "" : "  ·  " + TextUtils.join(", ", g.networks)));
-        side.addView(on, PlayHub.lp(-1, -2, 4, 8, 0, 10));
-        final LinearLayout table = new LinearLayout(hub);
-        table.setOrientation(LinearLayout.VERTICAL);
-        side.addView(table, new LinearLayout.LayoutParams(-1, -2));
+        page.addView(big, new LinearLayout.LayoutParams(-1, -2));
+        if (previewGame == g) {
+            page.addView(watching(g), PlayHub.lp(-1, -2, 0, 10, 0, 0));
+        } else {
+            final TextView on = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
+            Integer n = counts.get(g.id);
+            on.setText(n != null ? hub.getString(R.string.board_on_channels, n) + "  ·  " + hub.getString(R.string.board_hold_ok)
+                    : g.league + (g.networks.isEmpty() ? "" : "  ·  " + TextUtils.join(", ", g.networks)));
+            page.addView(on, PlayHub.lp(-1, -2, 4, 8, 0, 10));
+            final LinearLayout table = new LinearLayout(hub);
+            table.setOrientation(LinearLayout.VERTICAL);
+            page.addView(table, new LinearLayout.LayoutParams(-1, -2));
+            MatchInfo info = infoKept(g, day);
+            Map<String, String> colors = Sports.colorsKept(g.league);
+            boolean drawn = info != null && colors != null;
+            if (drawn && !info.table.isEmpty()) table(table, g, info, mode == 2, colors);
+            if (n == null || !drawn) {
+                final int d = day;
+                final android.content.Context app = hub.getApplicationContext();
+                side1.execute(() -> {
+                    if (shown != g) return;
+                    Integer count = counts.get(g.id);
+                    if (count == null) {
+                        try {
+                            count = Sports.quick(g, channels(app)).size();
+                            counts.put(g.id, count);
+                        } catch (RuntimeException e) {
+                            Trouble.caught("board channels", e);
+                        }
+                    }
+                    MatchInfo m = info(g, d);
+                    final Map<String, String> cols = m != null && !m.table.isEmpty() ? Sports.colors(g.league) : new HashMap<>();
+                    final Integer cnt = count;
+                    hub.main.post(() -> {
+                        if (hub.isDestroyed() || shown != g || previewGame == g) return;
+                        if (cnt != null) on.setText(hub.getString(R.string.board_on_channels, cnt) + "  ·  " + hub.getString(R.string.board_hold_ok));
+                        if (!drawn && m != null && !m.table.isEmpty()) table(table, g, m, mode == 2, cols);
+                    });
+                });
+            }
+        }
+        side.removeAllViews();
+        side.addView(page, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private static List<M3u.Channel> channels(android.content.Context app) {
+        if (allChannels == null) {
+            List<M3u.Channel> all = new ArrayList<>();
+            for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
+            allChannels = all;
+        }
+        return allChannels;
+    }
+
+    private static MatchInfo info(Sports.Game g, int day) {
+        MatchInfo m = infoKept(g, day);
+        if (m != null) return m;
+        try {
+            m = MatchInfo.of(g);
+        } catch (RuntimeException e) {
+            m = null;
+        }
+        if (m != null) synchronized (infos) {
+            infos.put(g.league + "|" + day, m);
+        }
+        return m;
+    }
+
+    /** Each competition's table and colours read ahead, the games' counts too, so the right side is ready. */
+    private void readAhead(List<Sports.Game> l) {
+        final List<Sports.Game> firsts = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Sports.Game g : l) if (seen.add(g.league)) firsts.add(g);
+        final List<Sports.Game> all = new ArrayList<>(l);
+        final int d = day;
         final android.content.Context app = hub.getApplicationContext();
-        hub.net.execute(() -> {
-            // how many of your channels have it, at a glance
-            int n = -1;
+        ahead.execute(() -> {
+            for (Sports.Game g : firsts) {
+                if (!root.isAttachedToWindow() && shown != null) return;
+                MatchInfo m = info(g, d);
+                if (m != null && !m.table.isEmpty()) Sports.colors(g.league);
+            }
             try {
-                if (allChannels == null) {
-                    List<M3u.Channel> all = new ArrayList<>();
-                    for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
-                    allChannels = all;
-                }
-                n = Sports.quick(g, allChannels).size();
+                List<M3u.Channel> ch = channels(app);
+                for (Sports.Game g : all) if (!counts.containsKey(g.id)) counts.put(g.id, Sports.quick(g, ch).size());
             } catch (RuntimeException e) {
-                Trouble.caught("board channels", e);
+                Trouble.caught("board read ahead", e);
             }
-            MatchInfo m;
-            String key = g.league + "|" + day;
-            synchronized (infos) {
-                m = infos.get(key);
+        });
+    }
+
+    // ---- held OK: the game previewing at the top of the right side, OK still opens its page ---------------
+
+    private Sports.Game previewGame;
+    private FrameLayout previewBox;
+    private android.view.TextureView tex;
+    private androidx.media3.exoplayer.ExoPlayer pv;
+    private List<M3u.Channel> previewOrder = new ArrayList<>();
+    private int previewAt;
+
+    private void preview(final Sports.Game g) {
+        stopPreview();
+        previewGame = g;
+        previewOrder = new ArrayList<>();
+        previewAt = 0;
+        if (previewBox == null) {
+            previewBox = new FrameLayout(hub);
+            previewBox.setBackground(PlayHub.pill(0xFF000000, 20));
+            previewBox.setClipToOutline(true);
+            tex = new android.view.TextureView(hub);
+            previewBox.addView(tex, PlayHub.match());
+            previewBox.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(200)));
+        }
+        want = g;
+        fillSide();
+        final android.content.Context app = hub.getApplicationContext();
+        side1.execute(() -> {
+            List<M3u.Channel> order = new ArrayList<>();
+            try {
+                for (Sports.Feed f : Sports.feeds(g, channels(app))) order.addAll(f.versions.values());
+            } catch (RuntimeException e) {
+                Trouble.caught("board preview", e);
             }
-            if (m == null) {
-                try {
-                    m = MatchInfo.of(g);
-                } catch (RuntimeException e) {
-                    m = null;
-                }
-                if (m != null) synchronized (infos) {
-                    infos.put(key, m);
-                }
-            }
-            final int count = n;
-            final MatchInfo info = m;
-            final Map<String, String> colors = m != null && !m.table.isEmpty() ? Sports.colors(g.league) : new HashMap<>();
             hub.main.post(() -> {
-                if (hub.isDestroyed() || shown != g) return;
-                if (count >= 0) on.setText(hub.getString(R.string.board_on_channels, count) + "  ·  " + hub.getString(R.string.board_hold_ok));
-                if (info != null && !info.table.isEmpty()) table(table, g, info, mode == 2, colors);
+                if (previewGame != g || hub.isDestroyed()) return;
+                previewOrder = order;
+                if (order.isEmpty()) {
+                    android.widget.Toast.makeText(hub, hub.getString(R.string.home_no_channel_for_game, g.networks.isEmpty() ? "—" : TextUtils.join(", ", g.networks)), android.widget.Toast.LENGTH_LONG).show();
+                    stopPreview();
+                    showSoon(g);
+                    return;
+                }
+                play();
             });
         });
+    }
+
+    private void play() {
+        if (previewAt >= previewOrder.size() || previewAt >= 4) return;
+        final M3u.Channel ch = previewOrder.get(previewAt);
+        try {
+            PlayVideo.Item it = PlayHub.channelItems(hub.getApplicationContext(), java.util.Collections.singletonList(ch)).get(0);
+            final androidx.media3.exoplayer.ExoPlayer p = new androidx.media3.exoplayer.ExoPlayer.Builder(hub, PlayVideo.renderers(hub))
+                    .setLoadControl(PlayVideo.loadControl(hub)).build();
+            pv = p;
+            PlayVideo.preview = p;
+            p.setVideoTextureView(tex);
+            p.setVolume(1f);
+            p.addListener(new androidx.media3.common.Player.Listener() {
+                @Override
+                public void onPlayerError(androidx.media3.common.PlaybackException e) {
+                    if (pv != p) return;
+                    // this channel shows nothing: the next one
+                    releasePlayer();
+                    previewAt++;
+                    play();
+                    if (previewGame != null) fillSide();
+                }
+            });
+            p.setMediaSource(PlayVideo.source(hub.getApplicationContext(), it));
+            p.prepare();
+            p.setPlayWhenReady(true);
+            if (previewGame != null) {
+                want = previewGame;
+                fillSide();
+            }
+        } catch (RuntimeException | LinkageError e) {
+            Trouble.caught("board preview play", e);
+        }
+    }
+
+    private void releasePlayer() {
+        androidx.media3.exoplayer.ExoPlayer p = pv;
+        pv = null;
+        if (PlayVideo.preview == p) PlayVideo.preview = null;
+        if (p != null) try {
+            p.release();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private void stopPreview() {
+        releasePlayer();
+        previewGame = null;
+    }
+
+    /** Watching on: the channel playing, and the next one it's also on. */
+    private View watching(Sports.Game g) {
+        LinearLayout row = new LinearLayout(hub);
+        // the goals, newest first, when it has some
+        List<String> goals = new ArrayList<>();
+        for (String s : g.homeGoals) goals.add(s);
+        for (String s : g.awayGoals) goals.add(s);
+        if (!goals.isEmpty()) {
+            LinearLayout box = new LinearLayout(hub);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
+            box.setBackground(ring(0x1FFFFFFF, 0x33FFFFFF));
+            TextView h = Ui.text(hub, 10.5f, Ui.bold, PlayHub.SOFT);
+            h.setText(hub.getString(R.string.board_scoring));
+            box.addView(h);
+            for (int i = goals.size() - 1; i >= 0 && i >= goals.size() - 3; i--) {
+                TextView t = Ui.text(hub, 11.5f, Ui.medium, PlayHub.INK);
+                t.setSingleLine(true);
+                t.setEllipsize(TextUtils.TruncateAt.END);
+                t.setText(goals.get(i));
+                box.addView(t);
+            }
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
+            bl.rightMargin = Ui.dp(10);
+            row.addView(box, bl);
+        }
+        LinearLayout w = new LinearLayout(hub);
+        w.setOrientation(LinearLayout.VERTICAL);
+        w.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
+        w.setBackground(ring(0x1FFFFFFF, 0x33FFFFFF));
+        TextView h = Ui.text(hub, 10.5f, Ui.bold, PlayHub.SOFT);
+        h.setText(hub.getString(R.string.board_watching_on));
+        w.addView(h);
+        TextView n = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
+        n.setSingleLine(true);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        n.setText(previewOrder.isEmpty() ? hub.getString(R.string.home_finding_channel) : Countries.shown(hub, previewOrder.get(Math.min(previewAt, previewOrder.size() - 1)).name));
+        w.addView(n);
+        if (previewAt + 1 < previewOrder.size()) {
+            TextView a = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
+            a.setSingleLine(true);
+            a.setEllipsize(TextUtils.TruncateAt.END);
+            a.setText(hub.getString(R.string.board_also_on, Countries.shown(hub, previewOrder.get(previewAt + 1).name)));
+            w.addView(a);
+        }
+        row.addView(w, new LinearLayout.LayoutParams(0, -2, 1f));
+        return row;
     }
 
     /** The table: all of it under Tables; else the places round the two sides, with … between. */

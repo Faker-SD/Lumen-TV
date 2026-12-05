@@ -2234,7 +2234,7 @@ This stays open while this page is up.</string>
     <string name="ws_sub_sdh_sub">Hide sound descriptions and speaker names: [music], (laughs), JOHN:</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="board_hint">OK: the game\'s page  ·  Hold OK: watch it</string>
+    <string name="board_hint">OK: the game\'s page  ·  Hold OK: watch it in the window</string>
     <string name="board_my_sports">My Sports</string>
     <string name="board_all_events">All Events</string>
     <string name="board_tables">Tables</string>
@@ -2275,4 +2275,9 @@ This stays open while this page is up.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="board_move_left">Move one place left</string>
     <string name="game_channels_btn">Channels</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_scoring">LATEST SCORING</string>
+    <string name="board_watching_on">WATCHING ON</string>
+    <string name="board_also_on">Also on %1$s</string>
 </resources>

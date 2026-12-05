@@ -2234,7 +2234,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="ws_sub_sdh_sub">Oculta descrições de som e nomes de quem fala.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="board_hint">OK: a página do jogo  ·  Segure OK: assistir</string>
+    <string name="board_hint">OK: a página do jogo  ·  Segure OK: assistir na janela</string>
     <string name="board_my_sports">Meus esportes</string>
     <string name="board_all_events">Todos os eventos</string>
     <string name="board_tables">Tabelas</string>
@@ -2275,4 +2275,9 @@ Funciona enquanto esta página estiver aberta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="board_move_left">Mover um lugar à esquerda</string>
     <string name="game_channels_btn">Canais</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_scoring">ÚLTIMOS GOLS</string>
+    <string name="board_watching_on">ASSISTINDO EM</string>
+    <string name="board_also_on">Também em %1$s</string>
 </resources>

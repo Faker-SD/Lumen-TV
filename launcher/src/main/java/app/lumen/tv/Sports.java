@@ -235,6 +235,11 @@ final class Sports {
 
     private static final Map<String, Map<String, String>> teamColors = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** The colours already read for a competition, or null (never asks). */
+    static Map<String, String> colorsKept(String league) {
+        return teamColors.get(league);
+    }
+
     /** Every team's colour in a competition, by its ESPN id (for its table), read once. Off the main thread. */
     static Map<String, String> colors(String league) {
         Map<String, String> got = teamColors.get(league);
