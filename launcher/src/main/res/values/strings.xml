@@ -2271,4 +2271,8 @@ This stays open while this page is up.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_addons_btn">Add-ons</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_move_left">Move one place left</string>
+    <string name="game_channels_btn">Channels</string>
 </resources>

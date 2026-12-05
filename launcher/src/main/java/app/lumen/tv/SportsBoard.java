@@ -128,7 +128,8 @@ final class SportsBoard {
             // (the owner, 2026-12-05: All, picked and in focus, looked the same as picked)
             boolean has = b.hasFocus() || b.isFocused();
             GradientDrawable bg;
-            if (on) bg = plain ? ring(0x00000000, BLUE) : ring(0xF2FFFFFF, 0);
+            // the day picked (Today): orange, as Lumen's own colour (the owner, 2026-12-05)
+            if (on) bg = plain ? ring(0x00000000, edge) : ring(0xF2FFFFFF, 0);
             else bg = plain ? ring(has ? 0x26FFFFFF : 0x00000000, 0) : ring(has ? 0x33FFFFFF : 0x14FFFFFF, 0x55FFFFFF);
             if (has) bg.setStroke(Ui.dp(3), edge);
             b.setBackground(bg);
@@ -210,15 +211,9 @@ final class SportsBoard {
                 buildModes();
                 render();
             });
-            // held: this sport first, here and in the classic page
+            // held: its menu, as on the classic page: move it, hide it (the owner, 2026-12-05)
             c.setOnLongClickListener(v -> {
-                List<String> o = savedOrder();
-                o.remove(s);
-                o.add(0, s);
-                Prefs.of(hub).edit().putString(SportsPage.ORDER, TextUtils.join(",", o)).apply();
-                buildSports();
-                render();
-                android.widget.Toast.makeText(hub, SportsPage.nameOf(hub, s) + " ↑", android.widget.Toast.LENGTH_SHORT).show();
+                sportMenu(s);
                 return true;
             });
             sportsRow.addView(c);
@@ -236,7 +231,8 @@ final class SportsBoard {
     private List<Sports.Game> shownGames() {
         java.util.Set<String> off = Prefs.of(hub).getStringSet(SportsPage.OFF_LEAGUES, java.util.Collections.<String>emptySet());
         List<Sports.Game> out = new ArrayList<>();
-        for (Sports.Game g : games) if (!off.contains(g.league)) out.add(g);
+        java.util.Set<String> away = hidden();
+        for (Sports.Game g : games) if (!off.contains(g.league) && !away.contains(g.sport)) out.add(g);
         return out;
     }
 
@@ -244,6 +240,50 @@ final class SportsBoard {
     static void switched(PlayHub hub) {
         hub.show(PlayHub.SPORTS);
         hub.main.post(hub::refocus);
+    }
+
+    private java.util.Set<String> hidden() {
+        return new java.util.HashSet<>(Prefs.of(hub).getStringSet(SportsPage.HIDDEN_SPORTS, new java.util.HashSet<>()));
+    }
+
+    /** A sport's menu: one place to the left, first, the order as it was, hide it; and the hidden ones back. */
+    private void sportMenu(final String s) {
+        final boolean anyHidden = !hidden().isEmpty();
+        List<String> items = new ArrayList<>();
+        items.add(hub.getString(R.string.board_move_left));
+        items.add(hub.getString(R.string.sports_move_top));
+        items.add(hub.getString(R.string.sports_order_reset));
+        items.add(hub.getString(R.string.sports_hide));
+        if (anyHidden) items.add(hub.getString(R.string.sports_show_hidden));
+        new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(SportsPage.icon(s) + "  " + SportsPage.nameOf(hub, s))
+                .setItems(items.toArray(new String[0]), (d, w) -> {
+                    if (w == 3 || w == 4) {
+                        java.util.Set<String> h = hidden();
+                        if (w == 3) h.add(s);
+                        else h.clear();
+                        Prefs.of(hub).edit().putStringSet(SportsPage.HIDDEN_SPORTS, h).apply();
+                        if (w == 3 && s.equals(sport)) sport = null;
+                    } else if (w == 2) {
+                        Prefs.of(hub).edit().remove(SportsPage.ORDER).apply();
+                    } else {
+                        List<String> now = sportOrder();
+                        for (String x : savedOrder()) if (!now.contains(x)) now.add(x);
+                        int i = now.indexOf(s);
+                        if (i > 0) {
+                            now.remove(i);
+                            now.add(w == 1 ? 0 : i - 1, s);
+                        }
+                        Prefs.of(hub).edit().putString(SportsPage.ORDER, TextUtils.join(",", now)).apply();
+                    }
+                    buildSports();
+                    buildModes();
+                    render();
+                    View again = PlayHub.firstFocusable(sportsRow);
+                    if (again != null) again.requestFocus();
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
     }
 
     private List<String> savedOrder() {
@@ -257,6 +297,7 @@ final class SportsBoard {
         final List<String> mine = savedOrder();
         final List<String> by = Sports.sportsIn(shownGames());
         List<String> out = new ArrayList<>(by);
+        out.removeAll(hidden());
         java.util.Collections.sort(out, (a, b) -> {
             int ia = mine.indexOf(a), ib = mine.indexOf(b);
             if (ia < 0 && ib < 0) return by.indexOf(a) - by.indexOf(b);

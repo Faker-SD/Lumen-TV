@@ -3420,6 +3420,13 @@ final class PlayHub extends android.content.ContextWrapper {
             asImdb(p, this::details);
             return;
         }
+        // an add-on's live event or channel (not a film or a series): straight to playing it, no page with Watch
+        // first (the owner, 2026-12-05)
+        if (Stremio.live(p.type) && !p.type.isEmpty()) {
+            hidePeekCard();
+            watch(p.type, p.id, p.name, p.poster);
+            return;
+        }
         // its trailer playing on the card goes on into its page, not started again
         carryTrailer(p);
         // inside home the panel is a box under the tabs: a title's page opens full screen instead

@@ -1043,7 +1043,8 @@ final class GamePage {
             hub.main.post(() -> {
                 if (hub.isDestroyed() || !root.isAttachedToWindow()) return;
                 addonBox.removeAllViews();
-                addonsButton.setText(hub.getString(R.string.game_addons_btn) + "  " + got.size());
+                addonCount = got.size();
+                if (!addonsOnly) addonsButton.setText(hub.getString(R.string.game_addons_btn) + "  " + got.size());
                 addonsButton.setVisibility(View.VISIBLE);
                 TextView h = Ui.text(hub, 12, Ui.bold, PlayHub.SOFT);
                 h.setLetterSpacing(0.16f);
@@ -1895,14 +1896,22 @@ final class GamePage {
     private TextView regionButton, addonsButton;
     private ScrollView channelScroll;
 
-    /** Down to the add-ons' events, the first in focus. */
+    /** The add-ons' events alone at the top (the channels put aside), or the channels back (the owner, 2026-12-05). */
+    private boolean addonsOnly;
+    private int addonCount;
+
     private void toAddons() {
         if (addonBox.getChildCount() < 2) return;
-        View first = addonBox.getChildAt(1);
-        channelScroll.smoothScrollTo(0, Math.max(0, addonBox.getTop() - Ui.dp(8)));
+        addonsOnly = !addonsOnly;
+        list.setVisibility(addonsOnly ? View.GONE : View.VISIBLE);
+        removedBox.setVisibility(addonsOnly ? View.GONE : View.VISIBLE);
+        addonsButton.setText(addonsOnly ? hub.getString(R.string.game_channels_btn) : hub.getString(R.string.game_addons_btn) + "  " + addonCount);
+        channelScroll.scrollTo(0, 0);
+        View first = addonsOnly ? addonBox.getChildAt(1) : list.getChildCount() > 0 ? list.getChildAt(0) : null;
+        if (first == null) return;
         ArrayList<View> fs = new ArrayList<>();
         first.addFocusables(fs, View.FOCUS_DOWN);
-        (fs.isEmpty() ? first : fs.get(0)).requestFocus();
+        if (!fs.isEmpty()) fs.get(0).requestFocus();
     }
     /** Sort: 0 best match (as found), 1 best picture, 2 by name. Kept. */
     private static final String FEED_SORT = "game_feed_sort";

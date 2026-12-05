@@ -277,7 +277,7 @@ final class SportsPage {
     static final String ORDER = "sports_order", HIDDEN_SPORTS = "sports_hidden";
 
     /** Sports put away (OK held, Hide): not in the column, their games not shown. */
-    private java.util.Set<String> hiddenSports() {
+    java.util.Set<String> hiddenSports() {
         return new java.util.HashSet<>(Prefs.of(hub).getStringSet(HIDDEN_SPORTS, new java.util.HashSet<>()));
     }
 
