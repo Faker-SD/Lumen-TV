@@ -739,6 +739,32 @@ final class Sports {
         return out.size() > MAX_FOUND ? new ArrayList<>(out.subList(0, MAX_FOUND)) : out;
     }
 
+    /** The owner's channels of one network ("Peacock", "TNT Sports"), its own name first, then its numbered ones. */
+    static List<M3u.Channel> onNetwork(String network, List<M3u.Channel> all) {
+        List<String> nets = new ArrayList<>();
+        String k = norm(network);
+        String[] names = ALIASES.get(k);
+        if (names != null) Collections.addAll(nets, names);
+        else nets.add(k);
+        List<M3u.Channel> exact = new ArrayList<>(), near = new ArrayList<>();
+        for (M3u.Channel c : all) {
+            String cw = names(c)[1];
+            for (String n : nets) {
+                if (cw.equals(n)) {
+                    exact.add(c);
+                    break;
+                }
+                if (sameNetwork(cw, n)) {
+                    near.add(c);
+                    break;
+                }
+            }
+            if (exact.size() + near.size() >= 200) break;
+        }
+        exact.addAll(near);
+        return exact;
+    }
+
     /** Each channel that may carry {@code g}, with how well it matched. */
     private static Map<M3u.Channel, Integer> scores(Game g, List<M3u.Channel> all) {
         List<String> nets = new ArrayList<>();

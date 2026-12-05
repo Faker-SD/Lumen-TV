@@ -2291,4 +2291,12 @@ This stays open while this page is up.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="board_refresh">Refresh the scores</string>
+    <plurals name="board_net_count">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_net_none">Not in your channels</string>
+    <string name="board_net_none_long">%1$s isn\'t in your channels.</string>
 </resources>

@@ -2291,4 +2291,12 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="board_refresh">Ergebnisse aktualisieren</string>
+    <plurals name="board_net_count">
+        <item quantity="one">%d Sender</item>
+        <item quantity="other">%d Sender</item>
+    </plurals>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_net_none">Nicht in deinen Sendern</string>
+    <string name="board_net_none_long">%1$s ist nicht in deinen Sendern.</string>
 </resources>

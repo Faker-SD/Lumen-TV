@@ -1195,11 +1195,50 @@ final class SportsBoard {
             side.addView(quiet(hub.getString(R.string.board_no_networks)));
             return;
         }
-        for (String n : names) {
-            TextView t = Ui.text(hub, 14, Ui.semibold, PlayHub.INK);
-            t.setText("📡  " + n);
+        // each one the remote can go to (Right from the games): OK plays that network's channel from your list,
+        // CH+ / CH- through the rest of them (the owner, 2026-12-05)
+        final android.content.Context app = hub.getApplicationContext();
+        for (final String n : names) {
+            final LinearLayout t = new LinearLayout(hub);
+            t.setGravity(Gravity.CENTER_VERTICAL);
             t.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
             t.setBackground(PlayHub.pill(0xFF1C2140, 12));
+            TextView name = Ui.text(hub, 14, Ui.semibold, PlayHub.INK);
+            name.setText("📡  " + n);
+            t.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+            final TextView count = Ui.text(hub, 11.5f, Ui.medium, PlayHub.SOFT);
+            t.addView(count);
+            t.setFocusable(true);
+            t.setClickable(true);
+            final GradientDrawable edge = new GradientDrawable();
+            edge.setCornerRadius(Ui.dpf(12));
+            edge.setStroke(Ui.dp(3), PlayHub.ringColor(hub));
+            t.setOnFocusChangeListener((v, has) -> t.setForeground(has ? edge : null));
+            final List<M3u.Channel> found = new ArrayList<>();
+            final boolean[] done = {false};
+            side1.execute(() -> {
+                List<M3u.Channel> l;
+                try {
+                    l = Sports.onNetwork(n, channels(app));
+                } catch (RuntimeException e) {
+                    l = new ArrayList<>();
+                }
+                final List<M3u.Channel> got = l;
+                hub.main.post(() -> {
+                    found.addAll(got);
+                    done[0] = true;
+                    count.setText(got.isEmpty() ? hub.getString(R.string.board_net_none) : hub.getResources().getQuantityString(R.plurals.board_net_count, got.size(), got.size()) + "  ›");
+                });
+            });
+            t.setOnClickListener(v -> {
+                if (!done[0]) return;
+                if (found.isEmpty()) {
+                    android.widget.Toast.makeText(hub, hub.getString(R.string.board_net_none_long, n), android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                stopPreview();
+                PlayHub.playOptions(hub.act, PlayHub.channelItems(app, found), 0);
+            });
             side.addView(t, PlayHub.lp(-1, -2, 0, 0, 0, 6));
         }
     }

@@ -2291,4 +2291,12 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="board_refresh">Atualizar os placares</string>
+    <plurals name="board_net_count">
+        <item quantity="one">%d canal</item>
+        <item quantity="other">%d canais</item>
+    </plurals>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_net_none">Não está nos seus canais</string>
+    <string name="board_net_none_long">%1$s não está nos seus canais.</string>
 </resources>
