@@ -2232,4 +2232,24 @@ Funciona mientras esta página esté abierta.</string>
     <string name="ws_sub_forced_sub">Cuando el audio ya está en el idioma de los subtítulos: solo los forzados (letreros, otros idiomas hablados), o ninguno.</string>
     <string name="ws_sub_sdh">Quitar descripciones (SDH)</string>
     <string name="ws_sub_sdh_sub">Oculta descripciones de sonido y nombres de quien habla: [música], (risas), JUAN:</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_hint">OK: la página del partido  ·  Mantén OK: verlo</string>
+    <string name="board_my_sports">Mis deportes</string>
+    <string name="board_all_events">Todos los eventos</string>
+    <string name="board_tables">Tablas</string>
+    <string name="board_networks">Canales de la liga</string>
+    <string name="board_classic">Vista clásica</string>
+    <string name="board_new">Vista nueva</string>
+    <string name="board_yesterday">Ayer</string>
+    <string name="board_no_teams">Tus equipos no juegan este día. Sigue equipos con ☆ en la página de un partido.</string>
+    <string name="board_live_now">En vivo</string>
+    <string name="board_later">Más tarde</string>
+    <string name="board_over">Terminados</string>
+    <string name="board_on_channels">En %1$d de tus canales</string>
+    <string name="board_hold_ok">Mantén OK para verlo</string>
+    <string name="board_table">Tabla de %1$s</string>
+    <string name="board_team">EQUIPO</string>
+    <string name="board_no_networks">No se conocen canales para esta competencia.</string>
+    <string name="sports_look">Vista de Sports</string>
 </resources>

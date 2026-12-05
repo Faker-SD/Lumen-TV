@@ -72,6 +72,14 @@ final class SportsPage {
         again.setTextSize(12);
         again.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
         head.addView(again, PlayHub.lp(-2, -2, 10, 0, 0, 0));
+        // the new look (the board), to compare (the owner, 2026-12-05)
+        TextView look = hub.button("⇄  " + hub.getString(R.string.board_new), false, () -> {
+            Prefs.of(hub).edit().putString(SportsBoard.LOOK, "board").apply();
+            hub.show(PlayHub.SPORTS);
+        });
+        look.setTextSize(12);
+        look.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
+        head.addView(look, PlayHub.lp(-2, -2, 8, 0, 0, 0));
         col.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 4));
         body = new LinearLayout(hub);
         body.setOrientation(LinearLayout.VERTICAL);

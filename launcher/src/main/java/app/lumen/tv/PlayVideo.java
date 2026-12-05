@@ -551,6 +551,9 @@ public class PlayVideo extends Activity {
      */
     private boolean shortClip() {
         if (player == null || item().live || watching == null || !lenChecked.add(at)) return false;
+        // an add-on's live event (not a film or a series): a live stream's length is its window, not a clip's
+        // (the owner, 2026-12-05: every source skipped, down to the premium one)
+        if (player.isCurrentMediaItemLive() || !watching.type.equals("movie") && !watching.type.equals("series") && !watching.type.equals("anime")) return false;
         long d = player.getDuration();
         if (d <= 0 || queue.size() < 2) return false;
         boolean film = !watching.type.equals("series");

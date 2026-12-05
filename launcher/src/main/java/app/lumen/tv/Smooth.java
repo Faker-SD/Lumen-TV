@@ -88,20 +88,22 @@ final class Smooth {
         /** Left and Right stay in this row at its ends, never dropping to the row below or above. */
         boolean keepRow;
 
+        /** The card last in focus in this row: come back to from above or below, it's the one given focus. */
+        private View last;
+
         private final android.view.ViewTreeObserver.OnGlobalFocusChangeListener leave = (was, now) -> {
             // a row of seasons or episodes stays where it was, and Up comes back to the episode left (the owner,
             // 2026-12-03: down to the cast and back up was episode 1 again)
-            if (keepRow || was == null || now == null || getScrollX() == 0) return;
-            if (inside(was) && !inside(now)) smoothScrollTo(0, 0);
+            // every row keeps its place now: come back to it and it's where it was left (the owner, 2026-12-05:
+            // "que se quede donde me quedé"), no longer walked back to its start
+            if (inside(now)) last = now;
         };
-
-        private View last;
 
         /** Come to from above or below, a row that keeps its place gives focus back to the card it last had. */
         @Override
         public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
             View f = findFocus();
-            if (keepRow && f == null && last != null && last.isAttachedToWindow() && last.isShown() && inside(last)
+            if (f == null && last != null && last.isAttachedToWindow() && last.isShown() && inside(last)
                     && (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN)) {
                 views.add(last);
                 return;
@@ -122,7 +124,7 @@ final class Smooth {
 
         /** Whether {@code v} is in a row (another of these). */
         private static boolean inRow(View v) {
-            for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p instanceof Horizontal) return true;
+            for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p instanceof HorizontalScrollView) return true;
             return false;
         }
 

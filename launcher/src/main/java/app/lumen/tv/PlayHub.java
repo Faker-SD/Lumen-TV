@@ -933,7 +933,7 @@ final class PlayHub extends android.content.ContextWrapper {
         content.removeAllViews();
         int k = tabIndex(s);
         if (k >= 0 && strip != null) strip.choose(k, true);
-        View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? (livePage = new LivePage(this)).view() : s == SPORTS ? (sportsPage = new SportsPage(this)).view() : addons();
+        View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? (livePage = new LivePage(this)).view() : s == SPORTS ? (SportsBoard.on(this) ? new SportsBoard(this).view() : (sportsPage = new SportsPage(this)).view()) : addons();
         content.addView(page, match());
         if (s == DISCOVER || s == LIVE || s == SPORTS) kept.put(s, new Object[]{SystemClock.uptimeMillis(), page});
     }
@@ -4900,7 +4900,7 @@ final class PlayHub extends android.content.ContextWrapper {
         return g;
     }
 
-    private static View.OnFocusChangeListener chainFocus(View.OnFocusChangeListener a, View.OnFocusChangeListener b) {
+    static View.OnFocusChangeListener chainFocus(View.OnFocusChangeListener a, View.OnFocusChangeListener b) {
         return (v, has) -> {
             if (a != null) a.onFocusChange(v, has);
             b.onFocusChange(v, has);

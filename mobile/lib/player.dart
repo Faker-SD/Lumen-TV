@@ -342,7 +342,12 @@ class _PlayerPageState extends State<PlayerPage> {
   Timer? _noPicture;
   /// The sources asked again without their add-on's headers.
   final Set<int> _bare = {};
-  bool get _lenFine => widget.live || widget.sources.length < 2 || _lenOk == at;
+  bool get _lenFine => _liveLike || widget.sources.length < 2 || _lenOk == at;
+
+  /// A live thing: a channel, or an add-on's event (not a film or a series). A live stream reports a short length
+  /// (its window), and was taken for a clip: source after source was skipped, down to the premium one at the end
+  /// (the owner, 2026-12-05).
+  bool get _liveLike => widget.live || !const {'movie', 'series', 'anime'}.contains(widget.title.type);
 
   void _showWhenOk() {
     if (!_hasPicture || ready || !mounted || !_lenFine) return;
@@ -366,7 +371,7 @@ class _PlayerPageState extends State<PlayerPage> {
   /// Its length known: a film under 5 minutes, an episode under 90 seconds, or under 40% of what the title runs,
   /// is a clip, not it: the next source plays by itself (owner, 2026-12-01: a 30-second "no stream").
   void _shortClip(Duration d) {
-    if (widget.live || d <= Duration.zero || widget.sources.length < 2) return;
+    if (_liveLike || d <= Duration.zero || widget.sources.length < 2) return;
     if (!_lenChecked.add(at)) {
       if (_lenOk != at) _lenGood();
       return;
@@ -394,6 +399,9 @@ class _PlayerPageState extends State<PlayerPage> {
       return;
     }
     if (at + 1 >= widget.sources.length) return;
+    // never onto a locked one (premium) by itself: it can't play
+    final t = widget.sources[at + 1].text;
+    if (t.contains('🔒') || RegExp(r'\bpremium\b|\bupgrade\b', caseSensitive: false).hasMatch(t)) return;
     at++;
     _open(pos.inMilliseconds);
   }

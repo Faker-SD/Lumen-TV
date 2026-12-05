@@ -166,9 +166,18 @@ final class GamePage {
         ScrollView tabScroll = hub.scroller();
         tabBody = new LinearLayout(hub);
         tabBody.setOrientation(LinearLayout.VERTICAL);
-        tabBody.setPadding(Ui.dp(2), 0, Ui.dp(6), Ui.dp(40));
+        tabBody.setPadding(Ui.dp(2), 0, Ui.dp(6), Ui.dp(16));
         tabScroll.addView(tabBody, new FrameLayout.LayoutParams(-1, -2));
-        left.addView(tabScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // the tab's box ends above the screen's edge, rounded, and scrolls inside (the owner, 2026-12-05: the table
+        // ran off the bottom, cut)
+        FrameLayout tabBox = new FrameLayout(hub);
+        tabBox.setBackground(PlayHub.pill(0x14FFFFFF, 18));
+        tabBox.setClipToOutline(true);
+        tabBox.setPadding(Ui.dp(10), Ui.dp(10), Ui.dp(10), 0);
+        tabBox.addView(tabScroll, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout.LayoutParams tbl = new LinearLayout.LayoutParams(-1, 0, 1f);
+        tbl.bottomMargin = Ui.dp(18);
+        left.addView(tabBox, tbl);
         two.addView(left, new LinearLayout.LayoutParams(0, -1, 1.3f));
         // the right: the channels
         LinearLayout right = new LinearLayout(hub);
@@ -1869,6 +1878,17 @@ final class GamePage {
         return (region.isEmpty() ? hub.getString(R.string.game_regions_all) : countryName(region)) + "  ▾";
     }
 
+    /** Where a feed is from: the country the search gave it, else the one its name or its group says (UK, MX, LAT…). */
+    private static String regionOf(Sports.Feed f) {
+        if (!f.country.isEmpty()) return f.country;
+        for (M3u.Channel c : f.versions.values()) {
+            Countries.Country k = Countries.of(c.name);
+            if (k == null) k = Countries.of(c.group);
+            if (k != null) return k.code;
+        }
+        return "";
+    }
+
     private static String countryName(String code) {
         Countries.Country c = Countries.byCode(code);
         return c == null ? code : (c.flag.isEmpty() ? "" : c.flag + "  ") + c.name;
@@ -1890,7 +1910,10 @@ final class GamePage {
     private void chooseRegion() {
         if (foundFeeds == null) return;
         final java.util.LinkedHashMap<String, Integer> n = new java.util.LinkedHashMap<>();
-        for (Sports.Feed f : foundFeeds) if (!f.country.isEmpty()) n.put(f.country, n.containsKey(f.country) ? n.get(f.country) + 1 : 1);
+        for (Sports.Feed f : foundFeeds) {
+            String r = regionOf(f);
+            if (!r.isEmpty()) n.put(r, n.containsKey(r) ? n.get(r) + 1 : 1);
+        }
         final List<String> codes = new ArrayList<>();
         List<String> items = new ArrayList<>();
         codes.add("");
@@ -1938,7 +1961,7 @@ final class GamePage {
     /** The sort and region picked, over the feeds as found. */
     private List<Sports.Feed> arranged(List<Sports.Feed> feeds) {
         List<Sports.Feed> out = new ArrayList<>();
-        for (Sports.Feed f : feeds) if (region.isEmpty() || region.equals(f.country)) out.add(f);
+        for (Sports.Feed f : feeds) if (region.isEmpty() || region.equals(regionOf(f))) out.add(f);
         if (out.isEmpty()) out.addAll(feeds);
         int sort = Prefs.of(hub).getInt(FEED_SORT, 0);
         if (sort == 1) {
