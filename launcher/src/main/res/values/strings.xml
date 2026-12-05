@@ -2265,4 +2265,7 @@ This stays open while this page is up.</string>
         <item quantity="one">Showing %d league</item>
         <item quantity="other">Showing %d leagues</item>
     </plurals>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_langs_all">All languages</string>
 </resources>

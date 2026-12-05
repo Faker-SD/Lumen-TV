@@ -635,8 +635,10 @@ final class GamePage {
         for (int i = 0; i < tabs.getChildCount(); i++) {
             TextView t = (TextView) tabs.getChildAt(i);
             boolean on = i == tab, has = t.hasFocus();
-            t.setBackground(PlayHub.pill(has ? 0xFFFFFFFF : on ? PlayHub.accent(hub) : 0x1FFFFFFF, 18));
+            // the tab picked, not in focus: lit softly with its name in white (in the accent, white, it went blank)
+            t.setBackground(PlayHub.pill(has ? 0xFFFFFFFF : on ? 0x59FFFFFF : 0x1FFFFFFF, 18));
             t.setTextColor(has ? 0xFF111111 : PlayHub.INK);
+            t.setTypeface(on ? Ui.bold : Ui.semibold);
         }
     }
 
@@ -992,7 +994,7 @@ final class GamePage {
         f.setFocusable(true);
         f.setClickable(true);
         f.setOnClickListener(v -> hub.replace(new GamePage(hub, x).view()));
-        return SportsPage.ringed(f, 12, 1.02f);
+        return SportsPage.ringed(f, 12, 1f);
     }
 
     static int team(String hex, int fallback) {
@@ -1457,7 +1459,7 @@ final class GamePage {
             else preview(best, order);
         });
         c.setOnFocusChangeListener((v, has) -> {
-            v.animate().scaleX(has ? 1.02f : 1f).scaleY(has ? 1.02f : 1f).setDuration(120).start();
+            // no zoom (the owner, 2026-12-05: the card grew and its left corner was cut); the ring says where
             GradientDrawable d = (GradientDrawable) v.getBackground();
             d.setColor(has ? 0xFF2A3042 : 0xFF1A1D26);
         });
@@ -1875,7 +1877,7 @@ final class GamePage {
     }
 
     private String regionLabel() {
-        return (region.isEmpty() ? hub.getString(R.string.game_regions_all) : countryName(region)) + "  ▾";
+        return (region.isEmpty() ? hub.getString(R.string.game_langs_all) : PlayerSubs.name(hub, region)) + "  ▾";
     }
 
     /** Where a feed is from: the country the search gave it, else the one its name or its group says (UK, MX, LAT…). */
@@ -1911,19 +1913,20 @@ final class GamePage {
         if (foundFeeds == null) return;
         final java.util.LinkedHashMap<String, Integer> n = new java.util.LinkedHashMap<>();
         for (Sports.Feed f : foundFeeds) {
-            String r = regionOf(f);
+            // by language now (the owner, 2026-12-05: English, Spanish… rather than countries)
+            String r = language(f);
             if (!r.isEmpty()) n.put(r, n.containsKey(r) ? n.get(r) + 1 : 1);
         }
         final List<String> codes = new ArrayList<>();
         List<String> items = new ArrayList<>();
         codes.add("");
-        items.add((region.isEmpty() ? "✓  " : "") + hub.getString(R.string.game_regions_all) + "  " + foundFeeds.size());
+        items.add((region.isEmpty() ? "✓  " : "") + hub.getString(R.string.game_langs_all) + "  " + foundFeeds.size());
         for (Map.Entry<String, Integer> e : n.entrySet()) {
             codes.add(e.getKey());
-            items.add((e.getKey().equals(region) ? "✓  " : "") + countryName(e.getKey()) + "  " + e.getValue());
+            items.add((e.getKey().equals(region) ? "✓  " : "") + PlayerSubs.name(hub, e.getKey()) + "  " + e.getValue());
         }
         new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(R.string.game_regions_all)
+                .setTitle(R.string.game_langs_all)
                 .setItems(items.toArray(new String[0]), (d, w) -> {
                     region = codes.get(w);
                     regionButton.setText(regionLabel());
@@ -1961,7 +1964,7 @@ final class GamePage {
     /** The sort and region picked, over the feeds as found. */
     private List<Sports.Feed> arranged(List<Sports.Feed> feeds) {
         List<Sports.Feed> out = new ArrayList<>();
-        for (Sports.Feed f : feeds) if (region.isEmpty() || region.equals(regionOf(f))) out.add(f);
+        for (Sports.Feed f : feeds) if (region.isEmpty() || region.equals(language(f))) out.add(f);
         if (out.isEmpty()) out.addAll(feeds);
         int sort = Prefs.of(hub).getInt(FEED_SORT, 0);
         if (sort == 1) {

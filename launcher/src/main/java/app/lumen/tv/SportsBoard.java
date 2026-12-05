@@ -108,8 +108,8 @@ final class SportsBoard {
     private View chip(String text, final boolean on, Runnable pick, int count, final boolean plain) {
         final LinearLayout b = new LinearLayout(hub);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setPadding(Ui.dp(plain ? 12 : 14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
-        final TextView t = Ui.text(hub, 12.5f, Ui.semibold, PlayHub.INK);
+        b.setPadding(Ui.dp(plain ? 10 : 12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
+        final TextView t = Ui.text(hub, 11.5f, Ui.semibold, PlayHub.INK);
         t.setText(text);
         b.addView(t);
         if (count > 0) {
@@ -298,11 +298,11 @@ final class SportsBoard {
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();
         for (Sports.Game g : l) (g.live() ? live : g.state.equals("pre") ? later : over).add(g);
         if (!live.isEmpty()) head(hub.getString(R.string.board_live_now), live.size());
-        for (Sports.Game g : live) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        for (Sports.Game g : live) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 8));
         if (!later.isEmpty()) head(hub.getString(R.string.board_later), later.size());
-        for (Sports.Game g : later) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        for (Sports.Game g : later) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 8));
         if (!over.isEmpty()) head(hub.getString(R.string.board_over), over.size());
-        for (Sports.Game g : over) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        for (Sports.Game g : over) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 8));
         Sports.Game top = !live.isEmpty() ? live.get(0) : !later.isEmpty() ? later.get(0) : over.get(0);
         if (shown == null || !l.contains(shown)) showSoon(top);
     }
@@ -384,17 +384,17 @@ final class SportsBoard {
         ImageView lg = new ImageView(hub);
         lg.setScaleType(ImageView.ScaleType.FIT_CENTER);
         lg.setAlpha(0.85f);
-        strip.addView(lg, new FrameLayout.LayoutParams(Ui.dp(28), Ui.dp(28), Gravity.CENTER));
+        strip.addView(lg, new FrameLayout.LayoutParams(Ui.dp(22), Ui.dp(22), Gravity.CENTER));
         String logo = Sports.LEAGUE_LOGOS.get(g.league);
         if (logo != null) hub.art.into(lg, logo, Ui.dp(56));
-        c.addView(strip, new LinearLayout.LayoutParams(Ui.dp(52), -1));
+        c.addView(strip, new LinearLayout.LayoutParams(Ui.dp(42), -1));
         LinearLayout teams = new LinearLayout(hub);
         teams.setOrientation(LinearLayout.VERTICAL);
         boolean scores = !g.state.equals("pre") && !g.homeScore.isEmpty();
-        teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, "", scores ? g.awayScore : "", 0xFF2A3350, 52, 15));
-        teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, "", scores ? g.homeScore : "", 0xFF4A2440, 52, 15));
+        teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, "", scores ? g.awayScore : "", 0xFF2A3350, 40, 13));
+        teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, "", scores ? g.homeScore : "", 0xFF4A2440, 40, 13));
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
-        c.addView(clock(g, 11, true), new LinearLayout.LayoutParams(Ui.dp(112), -1));
+        c.addView(clock(g, 10, true), new LinearLayout.LayoutParams(Ui.dp(96), -1));
         outer.addView(c, PlayHub.match());
         outer.setFocusable(true);
         outer.setClickable(true);
@@ -439,7 +439,7 @@ final class SportsBoard {
             words.addView(w);
         }
         r.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView s = Ui.text(hub, size + 10, Ui.heavy, 0xFFFFFFFF);
+        TextView s = Ui.text(hub, size + 7, Ui.heavy, 0xFFFFFFFF);
         s.setText(score);
         r.addView(s);
         r.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(hDp)));
@@ -539,10 +539,10 @@ final class SportsBoard {
         // soccer reads home first (its first side is the home one), the rest away first
         boolean soccer = "Soccer".equals(g.sport);
         String first = two ? hub.getString(soccer ? R.string.board_home : R.string.board_away) : "", second = two ? hub.getString(soccer ? R.string.board_away : R.string.board_home) : "";
-        teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, first, scores ? g.awayScore : "", 0xFF2A3350, 76, 21));
-        teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, second, scores ? g.homeScore : "", 0xFF4A2440, 76, 21));
+        teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, first, scores ? g.awayScore : "", 0xFF2A3350, 56, 17));
+        teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, second, scores ? g.homeScore : "", 0xFF4A2440, 56, 17));
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
-        c.addView(clock(g, 13, false), new LinearLayout.LayoutParams(Ui.dp(150), -1));
+        c.addView(clock(g, 11, false), new LinearLayout.LayoutParams(Ui.dp(120), -1));
         big.addView(c, PlayHub.match());
         side.addView(big, new LinearLayout.LayoutParams(-1, -2));
         final TextView on = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
@@ -595,6 +595,7 @@ final class SportsBoard {
     private void table(LinearLayout into, Sports.Game g, MatchInfo info, boolean whole, Map<String, String> colors) {
         TextView h = Ui.text(hub, 15, Ui.heavy, PlayHub.INK);
         h.setText(hub.getString(R.string.board_table, g.league));
+        h.setTextSize(13);
         into.addView(h, PlayHub.lp(-1, -2, 4, 0, 0, 6));
         LinearLayout hr = tableRow("", "", hub.getString(R.string.board_team), "P", "W", "D", "L", "GD", "PTS", 0, 0, false);
         into.addView(hr);
@@ -610,9 +611,9 @@ final class SportsBoard {
         }
         if (whole || lo < 0) {
             for (int i = 0; i < rows.size(); i++) keep.add(i);
-        } else if (hi - lo <= 7) {
-            // the two close: every place between them, and two above
-            for (int k = Math.max(0, lo - 2); k <= Math.min(rows.size() - 1, Math.max(hi, lo + 7)); k++) keep.add(k);
+        } else if (hi - lo <= 6) {
+            // the two close: every place between them, and one above and below, eight at most (it fits)
+            for (int k = Math.max(0, lo - 1); k <= Math.min(rows.size() - 1, hi + 1) && keep.size() < 9; k++) keep.add(k);
         } else {
             for (int i : new int[]{lo, hi}) for (int k = i - 1; k <= i + 1; k++) if (k >= 0 && k < rows.size()) keep.add(k);
         }
@@ -630,14 +631,14 @@ final class SportsBoard {
             String hex = colors.get(r.teamId);
             int col = home ? GamePage.team(g.homeColor, 0xFF4A2440) : away ? GamePage.team(g.awayColor, 0xFF2A3350) : hex != null ? GamePage.team(hex, 0) : 0;
             LinearLayout row = tableRow(r.rank, r.logo, r.team, r.played, r.won, r.drawn, r.lost, r.diff, r.points, col, r.zoneColor, home || away);
-            into.addView(row, PlayHub.lp(-1, -2, 0, 3, 0, 3));
+            into.addView(row, PlayHub.lp(-1, -2, 0, 2, 0, 2));
         }
     }
 
     private LinearLayout tableRow(String rank, String logo, String team, String p, String w, String d, String l, String gd, String pts, int color, int zone, boolean ours) {
         LinearLayout row = new LinearLayout(hub);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(10), Ui.dp(5), Ui.dp(12), Ui.dp(5));
+        row.setPadding(Ui.dp(10), Ui.dp(3), Ui.dp(12), Ui.dp(3));
         boolean head = logo.isEmpty() && rank.isEmpty();
         if (!head) {
             int base = color != 0 ? Ui.mix(color, 0xFF000000, 0.1f) : zone != 0 ? Ui.mix(zone, 0xFF1A2040, 0.7f) : 0xFF1C2140;
@@ -646,12 +647,12 @@ final class SportsBoard {
             if (ours) bg.setStroke(Ui.dp(2), 0xFFFFFFFF);
             row.setBackground(bg);
         }
-        float s = head ? 10 : 13;
+        float s = head ? 9.5f : 11.5f;
         int ink = head ? PlayHub.FAINT : PlayHub.INK;
         row.addView(cell(rank, s, ink, Gravity.START), new LinearLayout.LayoutParams(Ui.dp(28), -2));
         ImageView crest = new ImageView(hub);
         crest.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        row.addView(crest, PlayHub.lp(Ui.dp(head ? 0 : 20), Ui.dp(20), 0, 0, head ? 0 : 8, 0));
+        row.addView(crest, PlayHub.lp(Ui.dp(head ? 0 : 16), Ui.dp(16), 0, 0, head ? 0 : 8, 0));
         if (!logo.isEmpty()) hub.art.into(crest, logo, Ui.dp(40));
         TextView n = cell(team, s, ink, Gravity.START);
         n.setSingleLine(true);

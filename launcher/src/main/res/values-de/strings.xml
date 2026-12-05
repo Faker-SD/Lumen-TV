@@ -2265,4 +2265,7 @@ Solange diese Seite offen ist.</string>
         <item quantity="one">%d Liga angezeigt</item>
         <item quantity="other">%d Ligen angezeigt</item>
     </plurals>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_langs_all">Alle Sprachen</string>
 </resources>
