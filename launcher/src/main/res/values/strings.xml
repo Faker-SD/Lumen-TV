@@ -2252,4 +2252,17 @@ This stays open while this page is up.</string>
     <string name="board_team">TEAM</string>
     <string name="board_no_networks">No networks known for this competition.</string>
     <string name="sports_look">Sports look</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_home">Home</string>
+    <string name="board_away">Away</string>
+    <string name="board_edit_leagues">Edit League List</string>
+    <plurals name="board_games">
+        <item quantity="one">%d game</item>
+        <item quantity="other">%d games</item>
+    </plurals>
+    <plurals name="board_showing">
+        <item quantity="one">Showing %d league</item>
+        <item quantity="other">Showing %d leagues</item>
+    </plurals>
 </resources>

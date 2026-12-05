@@ -204,6 +204,8 @@ final class Sports {
         /** ESPN's own ids for the two sides (a team followed on the phone is found by its id). */
         String homeId = "", awayId = "";
         String homeScore = "", awayScore = "", clock = "", homeColor = "", awayColor = "", homeLogo = "", awayLogo = "";
+        /** Each side's record this season ("1-5-7"), as ESPN gives it. */
+        String homeRecord = "", awayRecord = "";
         /** pre, in or post. */
         String state = "pre";
         long startMs;
@@ -224,6 +226,40 @@ final class Sports {
 
     private Sports() { }
 
+    /** A side's season record ("1-5-7"): its first "records" summary, or "". */
+    private static String record(JSONObject side) {
+        JSONArray r = side.optJSONArray("records");
+        if (r == null || r.length() == 0 || r.optJSONObject(0) == null) return "";
+        return r.optJSONObject(0).optString("summary", "");
+    }
+
+    private static final Map<String, Map<String, String>> teamColors = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Every team's colour in a competition, by its ESPN id (for its table), read once. Off the main thread. */
+    static Map<String, String> colors(String league) {
+        Map<String, String> got = teamColors.get(league);
+        if (got != null) return got;
+        Map<String, String> out = new HashMap<>();
+        String path = null;
+        for (League l : LEAGUES) if (l.name.equals(league)) path = l.path;
+        if (path != null) {
+            try {
+                JSONObject root = new JSONObject(PlayNet.text("https://site.api.espn.com/apis/site/v2/sports/" + path + "/teams", 4 << 20));
+                JSONArray sp = root.optJSONArray("sports");
+                JSONArray lg = sp != null && sp.optJSONObject(0) != null ? sp.optJSONObject(0).optJSONArray("leagues") : null;
+                JSONArray ts = lg != null && lg.optJSONObject(0) != null ? lg.optJSONObject(0).optJSONArray("teams") : null;
+                for (int i = 0; ts != null && i < ts.length(); i++) {
+                    JSONObject t = ts.optJSONObject(i) == null ? null : ts.optJSONObject(i).optJSONObject("team");
+                    if (t != null && !t.optString("color").isEmpty()) out.put(t.optString("id"), t.optString("color"));
+                }
+            } catch (Exception e) {
+                Trouble.caught("team colours", e);
+            }
+        }
+        teamColors.put(league, out);
+        return out;
+    }
+
     /** The home side in the "away" (first) place and back: soccer reads home first. */
     private static void homeFirst(Game g) {
         String t;
@@ -231,6 +267,7 @@ final class Sports {
         t = g.homeShort; g.homeShort = g.awayShort; g.awayShort = t;
         t = g.homeScore; g.homeScore = g.awayScore; g.awayScore = t;
         t = g.homeColor; g.homeColor = g.awayColor; g.awayColor = t;
+        t = g.homeRecord; g.homeRecord = g.awayRecord; g.awayRecord = t;
         t = g.homeLogo; g.homeLogo = g.awayLogo; g.awayLogo = t;
         t = g.homeId; g.homeId = g.awayId; g.awayId = t;
         List<String> x = new ArrayList<>(g.homeGoals);
@@ -445,6 +482,8 @@ final class Sports {
                 g.awayId = a.optJSONObject("team") != null ? a.optJSONObject("team").optString("id", "") : "";
                 g.homeColor = color(h);
                 g.awayColor = color(a);
+                g.homeRecord = record(h);
+                g.awayRecord = record(a);
                 g.homeLogo = logo(h);
                 g.awayLogo = logo(a);
                 JSONObject status = c.optJSONObject("status");

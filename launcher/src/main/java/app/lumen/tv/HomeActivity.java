@@ -6069,6 +6069,16 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                     // Live TV: Up from the top of the categories, or past the page's top, goes straight to the tabs
                     if (dir == View.FOCUS_UP && panel.section() == PlayHub.LIVE && next != null
                             && ((f instanceof android.widget.ListView) || !panel.inPage(next))) next = null;
+                    // Right at a row's last card, Left at its first: it stays, never into another row (the owner,
+                    // 2026-12-05: right at the end of a Movies row went down into the next one)
+                    if ((dir == View.FOCUS_LEFT || dir == View.FOCUS_RIGHT) && next != null) {
+                        android.widget.HorizontalScrollView row = rowOf(f);
+                        if (row != null && rowOf(next) != null && rowOf(next) != row) {
+                            // Left at the first card: the menu, as before; Right at the last: nothing
+                            if (dir == View.FOCUS_RIGHT) return true;
+                            next = null;
+                        }
+                    }
                     if (next != null) {
                         next.requestFocus(dir);
                     } else if (dir == View.FOCUS_UP) {
@@ -6233,6 +6243,13 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // the TV's own tick, once for each move focus really made
         if (getWindow().getCurrentFocus() != before) navTick(code);
         return true;
+    }
+
+    /** The row (a sideways list) {@code v} is in, or null. */
+    private static android.widget.HorizontalScrollView rowOf(View v) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent())
+            if (p instanceof android.widget.HorizontalScrollView) return (android.widget.HorizontalScrollView) p;
+        return null;
     }
 
     /** The TV's navigation tick for a move by the remote: silent when its system sounds are switched off. */

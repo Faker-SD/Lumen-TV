@@ -2252,4 +2252,17 @@ Funciona mientras esta página esté abierta.</string>
     <string name="board_team">EQUIPO</string>
     <string name="board_no_networks">No se conocen canales para esta competencia.</string>
     <string name="sports_look">Vista de Sports</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_home">Local</string>
+    <string name="board_away">Visitante</string>
+    <string name="board_edit_leagues">Editar ligas</string>
+    <plurals name="board_games">
+        <item quantity="one">%d partido</item>
+        <item quantity="other">%d partidos</item>
+    </plurals>
+    <plurals name="board_showing">
+        <item quantity="one">Mostrando %d liga</item>
+        <item quantity="other">Mostrando %d ligas</item>
+    </plurals>
 </resources>

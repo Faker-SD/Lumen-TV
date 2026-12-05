@@ -73,9 +73,9 @@ final class SportsPage {
         again.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
         head.addView(again, PlayHub.lp(-2, -2, 10, 0, 0, 0));
         // the new look (the board), to compare (the owner, 2026-12-05)
-        TextView look = hub.button("⇄  " + hub.getString(R.string.board_new), false, () -> {
+        TextView look = hub.button("⇄", false, () -> {
             Prefs.of(hub).edit().putString(SportsBoard.LOOK, "board").apply();
-            hub.show(PlayHub.SPORTS);
+            SportsBoard.switched(hub);
         });
         look.setTextSize(12);
         look.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
@@ -510,7 +510,7 @@ final class SportsPage {
 
     // ---- a sport's competitions: each on or off, grouped by country, with its badge ----------
 
-    private static final String OFF_LEAGUES = "sports_off_leagues";
+    static final String OFF_LEAGUES = "sports_off_leagues";
 
     private View competitions(final String sport) {
         android.widget.ScrollView sv = hub.scroller();

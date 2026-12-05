@@ -2252,4 +2252,17 @@ Solange diese Seite offen ist.</string>
     <string name="board_team">TEAM</string>
     <string name="board_no_networks">Keine Sender bekannt.</string>
     <string name="sports_look">Sport-Ansicht</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_home">Heim</string>
+    <string name="board_away">Auswärts</string>
+    <string name="board_edit_leagues">Ligen bearbeiten</string>
+    <plurals name="board_games">
+        <item quantity="one">%d Spiel</item>
+        <item quantity="other">%d Spiele</item>
+    </plurals>
+    <plurals name="board_showing">
+        <item quantity="one">%d Liga angezeigt</item>
+        <item quantity="other">%d Ligen angezeigt</item>
+    </plurals>
 </resources>

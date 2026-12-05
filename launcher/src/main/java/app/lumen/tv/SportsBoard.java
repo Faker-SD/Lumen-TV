@@ -98,19 +98,44 @@ final class SportsBoard {
         return r;
     }
 
-    private TextView chip(String text, boolean on, Runnable pick) {
-        final TextView b = hub.button(text, false, pick);
-        b.setTextSize(12);
-        b.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
-        final int rest = on ? 0xE6FFFFFF : 0x1FFFFFFF;
-        final int ink = on ? 0xFF15182A : PlayHub.INK;
-        b.setBackground(ring(rest, on ? 0 : 0x40FFFFFF));
-        b.setTextColor(ink);
-        b.setOnFocusChangeListener((v, has) -> {
-            b.setBackground(ring(has ? Ui.RING_TOP : rest, has ? 0 : on ? 0 : 0x40FFFFFF));
-            b.setTextColor(has ? 0xFF111111 : ink);
-        });
-        ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(8);
+    private static final int BLUE = 0xFF5CC8FF;
+
+    /** A pill: outlined at rest, white when it's the one picked, lit in focus; a red number after it when given. */
+    private View chip(String text, boolean on, Runnable pick) {
+        return chip(text, on, pick, 0, false);
+    }
+
+    private View chip(String text, final boolean on, Runnable pick, int count, final boolean plain) {
+        final LinearLayout b = new LinearLayout(hub);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding(Ui.dp(plain ? 12 : 14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+        final TextView t = Ui.text(hub, 12.5f, Ui.semibold, PlayHub.INK);
+        t.setText(text);
+        b.addView(t);
+        if (count > 0) {
+            TextView n = Ui.text(hub, 10, Ui.bold, 0xFFFFFFFF);
+            n.setText(String.valueOf(count));
+            n.setGravity(Gravity.CENTER);
+            n.setMinWidth(Ui.dp(20));
+            n.setPadding(Ui.dp(5), Ui.dp(1), Ui.dp(5), Ui.dp(1));
+            n.setBackground(PlayHub.pill(0xFFE5304A, 10));
+            b.addView(n, PlayHub.lp(-2, -2, 8, 0, 0, 0));
+        }
+        final Runnable paint = () -> {
+            boolean has = b.hasFocus() || b.isFocused();
+            if (has) b.setBackground(ring(0xFFFFFFFF, 0));
+            else if (on) b.setBackground(plain ? ring(0x00000000, BLUE) : ring(0xF2FFFFFF, 0));
+            else b.setBackground(plain ? null : ring(0x14FFFFFF, 0x55FFFFFF));
+            t.setTextColor(has || on && !plain ? 0xFF10132A : on ? 0xFFFFFFFF : plain ? 0xCCFFFFFF : PlayHub.INK);
+        };
+        paint.run();
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnClickListener(v -> pick.run());
+        b.setOnFocusChangeListener((v, has) -> paint.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.rightMargin = Ui.dp(plain ? 4 : 8);
+        b.setLayoutParams(lp);
         return b;
     }
 
@@ -126,7 +151,7 @@ final class SportsBoard {
         modes.removeAllViews();
         int n = 0;
         for (Sports.Game g : games) if (sport == null || g.sport.equals(sport)) n++;
-        String[] names = {"☆  " + hub.getString(R.string.board_my_sports), "▦  " + hub.getString(R.string.board_all_events) + (n > 0 ? "  " + n : ""),
+        String[] names = {"☆  " + hub.getString(R.string.board_my_sports), "▦  " + hub.getString(R.string.board_all_events),
                 "🏆  " + hub.getString(R.string.board_tables), "📡  " + hub.getString(R.string.board_networks)};
         for (int i = 0; i < names.length; i++) {
             final int m = i;
@@ -134,12 +159,12 @@ final class SportsBoard {
                 mode = m;
                 buildModes();
                 render();
-            }));
+            }, i == 1 ? live() : 0, false));
         }
-        // back to the classic page, to compare
-        modes.addView(chip("⇄  " + hub.getString(R.string.board_classic), false, () -> {
+        // back to the classic page, to compare: the sign alone
+        modes.addView(chip("⇄", false, () -> {
             Prefs.of(hub).edit().putString(LOOK, "classic").apply();
-            hub.show(PlayHub.SPORTS);
+            switched(hub);
         }));
     }
 
@@ -160,7 +185,7 @@ final class SportsBoard {
                 day = at;
                 buildDays();
                 load(false);
-            }));
+            }, 0, true));
         }
     }
 
@@ -180,6 +205,27 @@ final class SportsBoard {
                 render();
             }));
         }
+    }
+
+    /** How many games are on now (the red number on All Events). */
+    private int live() {
+        int n = 0;
+        for (Sports.Game g : shownGames()) if (g.live() && (sport == null || g.sport.equals(sport))) n++;
+        return n;
+    }
+
+    /** The day's games, the competitions switched off left out. */
+    private List<Sports.Game> shownGames() {
+        java.util.Set<String> off = Prefs.of(hub).getStringSet(SportsPage.OFF_LEAGUES, java.util.Collections.<String>emptySet());
+        List<Sports.Game> out = new ArrayList<>();
+        for (Sports.Game g : games) if (!off.contains(g.league)) out.add(g);
+        return out;
+    }
+
+    /** Sports opened again in the other look, the remote put on its first thing (it was left on nothing). */
+    static void switched(PlayHub hub) {
+        hub.show(PlayHub.SPORTS);
+        hub.main.post(hub::refocus);
     }
 
     private void load(boolean again) {
@@ -210,7 +256,7 @@ final class SportsBoard {
 
     private List<Sports.Game> picked() {
         List<Sports.Game> out = new ArrayList<>();
-        List<Sports.Game> from = mode == 0 ? Teams.games(hub, games) : games;
+        List<Sports.Game> from = mode == 0 ? Teams.games(hub, shownGames()) : shownGames();
         for (Sports.Game g : from) if (sport == null || g.sport.equals(sport)) out.add(g);
         return out;
     }
@@ -244,6 +290,10 @@ final class SportsBoard {
             }
             return;
         }
+        // how many competitions show, and where they're switched on and off
+        java.util.Set<String> lg = new java.util.HashSet<>();
+        for (Sports.Game g : l) lg.add(g.league);
+        list.addView(leaguesBar(lg.size()), PlayHub.lp(-1, -2, 0, 0, 0, 10));
         // live first, then to come, then over
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();
         for (Sports.Game g : l) (g.live() ? live : g.state.equals("pre") ? later : over).add(g);
@@ -258,26 +308,93 @@ final class SportsBoard {
     }
 
     private void head(String title, int n) {
-        TextView t = Ui.text(hub, 11, Ui.bold, PlayHub.SOFT);
-        t.setLetterSpacing(0.14f);
-        t.setText(title.toUpperCase(Locale.getDefault()) + "   " + n);
-        list.addView(t, PlayHub.lp(-1, -2, 6, 6, 0, 6));
+        LinearLayout r = new LinearLayout(hub);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = Ui.text(hub, 11.5f, Ui.bold, PlayHub.INK);
+        t.setLetterSpacing(0.08f);
+        boolean live = title.equals(hub.getString(R.string.board_live_now));
+        t.setText((live ? "●  " : "") + title.toUpperCase(Locale.getDefault()));
+        if (live) {
+            android.text.SpannableString sp = new android.text.SpannableString(t.getText());
+            sp.setSpan(new android.text.style.ForegroundColorSpan(0xFFFF4D63), 0, 1, 0);
+            t.setText(sp);
+        }
+        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView c = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
+        c.setText(hub.getResources().getQuantityString(R.plurals.board_games, n, n));
+        r.addView(c);
+        list.addView(r, PlayHub.lp(-1, -2, 6, 6, 4, 6));
     }
 
-    // ---- a game's card: the two sides in their colours, the score, the clock ---------------------------
+    /** "Showing 58 leagues   Edit League List ›": OK picks which competitions show. */
+    private View leaguesBar(int n) {
+        final LinearLayout b = new LinearLayout(hub);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9));
+        TextView a = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
+        a.setText(hub.getResources().getQuantityString(R.plurals.board_showing, n, n));
+        b.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView e = Ui.text(hub, 12.5f, Ui.bold, BLUE);
+        e.setText(hub.getString(R.string.board_edit_leagues) + "  ›");
+        b.addView(e);
+        b.setBackground(ring(0x14FFFFFF, 0x33FFFFFF));
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnFocusChangeListener((v, has) -> b.setBackground(ring(has ? 0x40FFFFFF : 0x14FFFFFF, has ? 0xFFFFFFFF : 0x33FFFFFF)));
+        b.setOnClickListener(v -> editLeagues());
+        return b;
+    }
+
+    /** Every competition of the day, ticked when shown: OK switches one off or on. */
+    private void editLeagues() {
+        final List<String> all = new ArrayList<>();
+        for (Sports.Game g : games) if (!all.contains(g.league)) all.add(g.league);
+        java.util.Collections.sort(all);
+        final java.util.Set<String> off = new java.util.HashSet<>(Prefs.of(hub).getStringSet(SportsPage.OFF_LEAGUES, new java.util.HashSet<>()));
+        boolean[] on = new boolean[all.size()];
+        for (int i = 0; i < on.length; i++) on[i] = !off.contains(all.get(i));
+        new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.board_edit_leagues)
+                .setMultiChoiceItems(all.toArray(new String[0]), on, (d, w, yes) -> {
+                    if (yes) off.remove(all.get(w));
+                    else off.add(all.get(w));
+                })
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    Prefs.of(hub).edit().putStringSet(SportsPage.OFF_LEAGUES, off).apply();
+                    buildModes();
+                    render();
+                })
+                .setNegativeButton(R.string.play_cancel, null)
+                .show();
+    }
+
+    // ---- a game's card: the competition's badge, the two sides in their colours, the score, the clock -----
 
     private View card(final Sports.Game g) {
-        FrameLayout outer = new FrameLayout(hub);
-        outer.setBackground(PlayHub.pill(0xFF161A2E, 16));
+        final FrameLayout outer = new FrameLayout(hub);
+        final GradientDrawable frame = new GradientDrawable();
+        frame.setColor(0xFF1B2150);
+        frame.setCornerRadius(Ui.dpf(18));
+        frame.setStroke(Ui.dp(1), 0x40FFFFFF);
+        outer.setBackground(frame);
         outer.setClipToOutline(true);
         LinearLayout c = new LinearLayout(hub);
+        // the competition's badge down the left
+        FrameLayout strip = new FrameLayout(hub);
+        ImageView lg = new ImageView(hub);
+        lg.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        lg.setAlpha(0.85f);
+        strip.addView(lg, new FrameLayout.LayoutParams(Ui.dp(28), Ui.dp(28), Gravity.CENTER));
+        String logo = Sports.LEAGUE_LOGOS.get(g.league);
+        if (logo != null) hub.art.into(lg, logo, Ui.dp(56));
+        c.addView(strip, new LinearLayout.LayoutParams(Ui.dp(52), -1));
         LinearLayout teams = new LinearLayout(hub);
         teams.setOrientation(LinearLayout.VERTICAL);
         boolean scores = !g.state.equals("pre") && !g.homeScore.isEmpty();
-        teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, scores ? g.awayScore : "", 0xFF2A3350, 44, 15));
-        teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, scores ? g.homeScore : "", 0xFF4A2440, 44, 15));
+        teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, "", scores ? g.awayScore : "", 0xFF2A3350, 52, 15));
+        teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, "", scores ? g.homeScore : "", 0xFF4A2440, 52, 15));
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
-        c.addView(clock(g, 11), new LinearLayout.LayoutParams(Ui.dp(96), -1));
+        c.addView(clock(g, 11, true), new LinearLayout.LayoutParams(Ui.dp(112), -1));
         outer.addView(c, PlayHub.match());
         outer.setFocusable(true);
         outer.setClickable(true);
@@ -287,73 +404,88 @@ final class SportsBoard {
             hub.push(new GamePage(hub, g, true).view());
             return true;
         });
-        outer.setOnKeyListener((v, code, e) -> {
-            if (code == KeyEvent.KEYCODE_DPAD_CENTER && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) e.startTracking();
-            return false;
-        });
-        View w = SportsPage.ringed(outer, 16, 1.03f);
-        outer.setOnFocusChangeListener(PlayHub.chainFocus(outer.getOnFocusChangeListener(), (v, has) -> {
+        // in focus: a light blue line round it, a little forward
+        outer.setOnFocusChangeListener((v, has) -> {
+            frame.setStroke(Ui.dp(has ? 3 : 1), has ? BLUE : 0x40FFFFFF);
+            v.animate().scaleX(has ? 1.015f : 1f).scaleY(has ? 1.015f : 1f).setDuration(120).start();
             if (has) showSoon(g);
-        }));
-        return w;
+        });
+        return outer;
     }
 
-    /** One side: a band in its colour fading out, the crest, the name, the score. */
-    private View side(String name, String shortName, String logo, String color, String score, int fallback, int hDp, float size) {
+    /** One side: a band in its colour fading across, the crest, the name and under it the record (and where it plays), the score. */
+    private View side(String name, String shortName, String logo, String color, String record, String where, String score, int fallback, int hDp, float size) {
         LinearLayout r = new LinearLayout(hub);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(12), 0, Ui.dp(14), 0);
-        int col = Ui.mix(GamePage.team(color, fallback), 0xFF000000, 0.1f);
-        r.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{col, Ui.mix(col, 0xFF161A2E, 0.55f)}));
+        r.setPadding(Ui.dp(12), 0, Ui.dp(16), 0);
+        int col = GamePage.team(color, fallback);
+        r.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{Ui.mix(col, 0xFF000000, 0.05f), Ui.mix(col, 0xFF1B2150, 0.6f)}));
         ImageView crest = new ImageView(hub);
         crest.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int cs = Math.round(hDp * 0.62f);
-        r.addView(crest, PlayHub.lp(Ui.dp(cs), Ui.dp(cs), 0, 0, 10, 0));
+        int cs = Math.round(hDp * 0.6f);
+        r.addView(crest, PlayHub.lp(Ui.dp(cs), Ui.dp(cs), 0, 0, 12, 0));
         if (logo != null && !logo.isEmpty()) hub.art.into(crest, logo, Ui.dp(cs * 2));
+        LinearLayout words = new LinearLayout(hub);
+        words.setOrientation(LinearLayout.VERTICAL);
         TextView n = Ui.text(hub, size, Ui.bold, 0xFFFFFFFF);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setText(name.isEmpty() ? shortName : name);
-        r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView s = Ui.text(hub, size + 9, Ui.heavy, 0xFFFFFFFF);
+        words.addView(n);
+        String sub = record + (where.isEmpty() ? "" : (record.isEmpty() ? "" : " · ") + where);
+        if (!sub.isEmpty()) {
+            TextView w = Ui.text(hub, size * 0.62f, Ui.medium, 0xD9FFFFFF);
+            w.setText(sub);
+            words.addView(w);
+        }
+        r.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView s = Ui.text(hub, size + 10, Ui.heavy, 0xFFFFFFFF);
         s.setText(score);
         r.addView(s);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(hDp));
-        r.setLayoutParams(lp);
+        r.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(hDp)));
         return r;
     }
 
-    /** LIVE and the clock with a bar of how far in; or when it starts; or that it's over. */
-    private View clock(Sports.Game g, float size) {
+    /** LIVE and the clock with a bar of how far in; or when it starts; or that it's over; a › on a card. */
+    private View clock(Sports.Game g, float size, boolean arrow) {
+        LinearLayout outer = new LinearLayout(hub);
+        outer.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout c = new LinearLayout(hub);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);
+        c.setPadding(Ui.dp(14), 0, Ui.dp(6), 0);
         TextView pill = Ui.text(hub, size - 1, Ui.bold, 0xFFFFFFFF);
         pill.setPadding(Ui.dp(8), Ui.dp(2), Ui.dp(8), Ui.dp(2));
         TextView t = Ui.text(hub, size + 3, Ui.bold, PlayHub.INK);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
         if (g.live()) {
             pill.setText("● LIVE");
             pill.setBackground(PlayHub.pill(0xFFE5304A, 8));
             c.addView(pill, new LinearLayout.LayoutParams(-2, -2));
             t.setText(g.clock);
-            c.addView(t, PlayHub.lp(-2, -2, 0, 4, 0, 4));
+            c.addView(t, PlayHub.lp(-2, -2, 0, 4, 0, 6));
             int pct = minutePct(g);
-            if (pct >= 0) {
-                FrameLayout bar = new FrameLayout(hub);
-                bar.setBackground(PlayHub.pill(0x40FFFFFF, 2));
-                View fill = new View(hub);
-                fill.setBackground(PlayHub.pill(0xFFFF5A6E, 2));
-                bar.addView(fill, new FrameLayout.LayoutParams(-1, -1));
-                fill.setScaleX(pct / 100f);
-                fill.setPivotX(0);
-                c.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(4)));
-            }
+            FrameLayout bar = new FrameLayout(hub);
+            bar.setBackground(PlayHub.pill(0x40FFFFFF, 2));
+            View fill = new View(hub);
+            fill.setBackground(PlayHub.pill(0xFFFF5A6E, 2));
+            bar.addView(fill, new FrameLayout.LayoutParams(-1, -1));
+            fill.setPivotX(0);
+            fill.setScaleX(Math.max(0.04f, (pct < 0 ? 50 : pct) / 100f));
+            c.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(4)));
         } else {
             t.setText(status(g));
             c.addView(t);
         }
-        return c;
+        outer.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (arrow) {
+            TextView a = Ui.text(hub, 16, Ui.bold, PlayHub.SOFT);
+            a.setText("›");
+            outer.addView(a, PlayHub.lp(-2, -2, 0, 0, 10, 0));
+        }
+        outer.setBackgroundColor(0x14000000);
+        return outer;
     }
 
     /** How far into a soccer game, from its clock ("57'", "90'+7'", "HT"); -1 when it can't tell. */
@@ -393,16 +525,24 @@ final class SportsBoard {
         }
         // the game large
         FrameLayout big = new FrameLayout(hub);
-        big.setBackground(PlayHub.pill(0xFF161A2E, 20));
+        GradientDrawable bf = new GradientDrawable();
+        bf.setColor(0xFF1B2150);
+        bf.setCornerRadius(Ui.dpf(22));
+        bf.setStroke(Ui.dp(1), 0x40FFFFFF);
+        big.setBackground(bf);
         big.setClipToOutline(true);
         LinearLayout c = new LinearLayout(hub);
         LinearLayout teams = new LinearLayout(hub);
         teams.setOrientation(LinearLayout.VERTICAL);
         boolean scores = !g.state.equals("pre") && !g.homeScore.isEmpty();
-        teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, scores ? g.awayScore : "", 0xFF2A3350, 74, 21));
-        teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, scores ? g.homeScore : "", 0xFF4A2440, 74, 21));
+        boolean two = !g.homeId.isEmpty() || !g.awayId.isEmpty();
+        // soccer reads home first (its first side is the home one), the rest away first
+        boolean soccer = "Soccer".equals(g.sport);
+        String first = two ? hub.getString(soccer ? R.string.board_home : R.string.board_away) : "", second = two ? hub.getString(soccer ? R.string.board_away : R.string.board_home) : "";
+        teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, first, scores ? g.awayScore : "", 0xFF2A3350, 76, 21));
+        teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, second, scores ? g.homeScore : "", 0xFF4A2440, 76, 21));
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
-        c.addView(clock(g, 13), new LinearLayout.LayoutParams(Ui.dp(120), -1));
+        c.addView(clock(g, 13, false), new LinearLayout.LayoutParams(Ui.dp(150), -1));
         big.addView(c, PlayHub.match());
         side.addView(big, new LinearLayout.LayoutParams(-1, -2));
         final TextView on = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
@@ -442,16 +582,17 @@ final class SportsBoard {
             }
             final int count = n;
             final MatchInfo info = m;
+            final Map<String, String> colors = m != null && !m.table.isEmpty() ? Sports.colors(g.league) : new HashMap<>();
             hub.main.post(() -> {
                 if (hub.isDestroyed() || shown != g) return;
                 if (count >= 0) on.setText(hub.getString(R.string.board_on_channels, count) + "  ·  " + hub.getString(R.string.board_hold_ok));
-                if (info != null && !info.table.isEmpty()) table(table, g, info, mode == 2);
+                if (info != null && !info.table.isEmpty()) table(table, g, info, mode == 2, colors);
             });
         });
     }
 
     /** The table: all of it under Tables; else the places round the two sides, with … between. */
-    private void table(LinearLayout into, Sports.Game g, MatchInfo info, boolean whole) {
+    private void table(LinearLayout into, Sports.Game g, MatchInfo info, boolean whole, Map<String, String> colors) {
         TextView h = Ui.text(hub, 15, Ui.heavy, PlayHub.INK);
         h.setText(hub.getString(R.string.board_table, g.league));
         into.addView(h, PlayHub.lp(-1, -2, 4, 0, 0, 6));
@@ -459,11 +600,21 @@ final class SportsBoard {
         into.addView(hr);
         List<MatchInfo.Row> rows = info.table;
         java.util.TreeSet<Integer> keep = new java.util.TreeSet<>();
+        int lo = -1, hi = -1;
         for (int i = 0; i < rows.size(); i++) {
             MatchInfo.Row r = rows.get(i);
-            if (whole || r.teamId.equals(g.homeId) || r.teamId.equals(g.awayId)) {
-                for (int k = whole ? i : i - 1; k <= (whole ? i : i + 1); k++) if (k >= 0 && k < rows.size()) keep.add(k);
+            if (r.teamId.equals(g.homeId) || r.teamId.equals(g.awayId)) {
+                if (lo < 0) lo = i;
+                hi = i;
             }
+        }
+        if (whole || lo < 0) {
+            for (int i = 0; i < rows.size(); i++) keep.add(i);
+        } else if (hi - lo <= 7) {
+            // the two close: every place between them, and two above
+            for (int k = Math.max(0, lo - 2); k <= Math.min(rows.size() - 1, Math.max(hi, lo + 7)); k++) keep.add(k);
+        } else {
+            for (int i : new int[]{lo, hi}) for (int k = i - 1; k <= i + 1; k++) if (k >= 0 && k < rows.size()) keep.add(k);
         }
         int last = -1;
         for (int i : keep) {
@@ -475,7 +626,9 @@ final class SportsBoard {
             last = i;
             MatchInfo.Row r = rows.get(i);
             boolean home = r.teamId.equals(g.homeId), away = r.teamId.equals(g.awayId);
-            int col = home ? GamePage.team(g.homeColor, 0xFF4A2440) : away ? GamePage.team(g.awayColor, 0xFF2A3350) : 0;
+            // each team in its own colour (as the league lists them), the two of this game too
+            String hex = colors.get(r.teamId);
+            int col = home ? GamePage.team(g.homeColor, 0xFF4A2440) : away ? GamePage.team(g.awayColor, 0xFF2A3350) : hex != null ? GamePage.team(hex, 0) : 0;
             LinearLayout row = tableRow(r.rank, r.logo, r.team, r.played, r.won, r.drawn, r.lost, r.diff, r.points, col, r.zoneColor, home || away);
             into.addView(row, PlayHub.lp(-1, -2, 0, 3, 0, 3));
         }

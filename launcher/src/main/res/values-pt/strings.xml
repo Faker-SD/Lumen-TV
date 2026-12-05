@@ -2252,4 +2252,17 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="board_team">TIME</string>
     <string name="board_no_networks">Nenhum canal conhecido.</string>
     <string name="sports_look">Visual de Esportes</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_home">Casa</string>
+    <string name="board_away">Fora</string>
+    <string name="board_edit_leagues">Editar ligas</string>
+    <plurals name="board_games">
+        <item quantity="one">%d jogo</item>
+        <item quantity="other">%d jogos</item>
+    </plurals>
+    <plurals name="board_showing">
+        <item quantity="one">Mostrando %d liga</item>
+        <item quantity="other">Mostrando %d ligas</item>
+    </plurals>
 </resources>
