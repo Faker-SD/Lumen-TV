@@ -50,7 +50,17 @@ final class SportsBoard {
 
     SportsBoard(PlayHub hub) {
         this.hub = hub;
-        root = new LinearLayout(hub);
+        // come into from the tabs (Down on Sports): onto the first game, not the buttons over the list (the owner,
+        // 2026-12-05); Up from the games still reaches them
+        root = new LinearLayout(hub) {
+            @Override
+            protected boolean onRequestFocusInDescendants(int direction, android.graphics.Rect previous) {
+                View f = list == null ? null : list.findViewWithTag(GAME);
+                if (f == null && list != null) f = PlayHub.firstFocusable(list);
+                if (f != null && f.requestFocus()) return true;
+                return super.onRequestFocusInDescendants(direction, previous);
+            }
+        };
         // in from the screen's sides a little more (the owner, 2026-12-05: it ran too wide)
         root.setPadding(Ui.dp(30), Ui.dp(4), Ui.dp(30), 0);
         LinearLayout left = new LinearLayout(hub);
@@ -110,6 +120,8 @@ final class SportsBoard {
     }
 
     private static final int BLUE = 0xFF5CC8FF;
+    /** A game's card in the list (the first is where focus comes in). */
+    private static final String GAME = "board:game";
 
     /** A pill: outlined at rest, white when it's the one picked, lit in focus; a red number after it when given. */
     private View chip(String text, boolean on, Runnable pick) {
@@ -506,6 +518,7 @@ final class SportsBoard {
         outer.addView(c, PlayHub.match());
         outer.setFocusable(true);
         outer.setClickable(true);
+        outer.setTag(GAME);
         outer.setOnClickListener(v -> {
             // its page: the channel previewing here goes on there, the same player (the owner, 2026-12-05);
             // else its page previews by itself

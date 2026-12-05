@@ -869,6 +869,11 @@ final class GamePage {
             TextView min = Ui.text(hub, 12, Ui.heavy, PlayHub.SOFT);
             min.setText(e.minute);
             r.addView(min, new LinearLayout.LayoutParams(Ui.dp(44), -2));
+            // the team's crest after the minute, so whose goal (or card, or change) it was shows at a glance
+            // (the owner, 2026-12-05)
+            String crest = e.teamId.equals(g.homeId) ? g.homeLogo : e.teamId.equals(g.awayId) ? g.awayLogo : "";
+            if (crest != null && !crest.isEmpty()) r.addView(badge(hub, hub.art, crest), PlayHub.lp(Ui.dp(22), Ui.dp(22), 0, 0, 10, 0));
+            else r.addView(new View(hub), PlayHub.lp(Ui.dp(22), Ui.dp(22), 0, 0, 10, 0));
             TextView ic = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
             ic.setText(e.kind.equals("yellow") ? "🟨" : e.kind.equals("red") ? "🟥" : e.kind.equals("sub") ? "⇄" : "⚽");
             r.addView(ic, new LinearLayout.LayoutParams(Ui.dp(26), -2));
@@ -1456,6 +1461,18 @@ final class GamePage {
         shownFeeds = feeds;
         foundFeeds = feeds;
         feeds = arranged(feeds);
+        // the channel previewing (carried over from the board, say): its feed first in the list (the owner, 2026-12-05)
+        if (previewing != null) {
+            for (int i = 1; i < feeds.size(); i++) {
+                boolean has = false;
+                for (M3u.Channel c : feeds.get(i).versions.values()) if (c.url.equals(previewing.url)) has = true;
+                if (has) {
+                    feeds = new ArrayList<>(feeds);
+                    feeds.add(0, feeds.remove(i));
+                    break;
+                }
+            }
+        }
         final List<Sports.Feed> all = feeds;
         // the languages live in the player now (owner, 2026-11-29): the page shows every source
         langScroll.setVisibility(View.GONE);
