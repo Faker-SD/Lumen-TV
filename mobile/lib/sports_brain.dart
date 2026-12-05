@@ -112,6 +112,8 @@ class Game {
   String homeScore = '', awayScore = '', clock = '', homeColor = '', awayColor = '', homeLogo = '', awayLogo = '';
   /// Each side's record this season ("5-6-2"), '' when not said.
   String homeRecord = '', awayRecord = '';
+  /// The competition's own badge, '' when the scoreboard has none.
+  String leagueLogo = '';
   /// pre, in or post.
   String state = 'pre';
   int startMs = 0;
@@ -144,6 +146,10 @@ List<Game> parseBoard(List<String> a) {
   Map m(Object? x) => x is Map ? x : const {};
   List li(Object? x) => x is List ? x : const [];
   String s(Object? x) => x == null ? '' : '$x';
+  // the competition's badge, for its games' cards
+  final lgs = li(root0['leagues']);
+  final lgLogos = lgs.isEmpty ? const [] : li(m(lgs[0])['logos']);
+  final leagueLogo = lgLogos.isEmpty ? '' : _small(s(m(lgLogos[0])['href']));
   for (final e0 in li(root0['events'])) {
     final e = m(e0);
     final all = <Map>[];
@@ -209,6 +215,7 @@ List<Game> parseBoard(List<String> a) {
         ..awayColor = color(aw)
         ..homeLogo = logo(h)
         ..awayLogo = logo(aw)
+        ..leagueLogo = leagueLogo
         ..homeRecord = record(h)
         ..awayRecord = record(aw);
       final status = m(c['status']).isNotEmpty ? m(c['status']) : m(e['status']);

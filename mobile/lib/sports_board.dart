@@ -298,21 +298,32 @@ class _SportsBoardState extends State<SportsBoard> {
                   ]),
                 ),
                 SizedBox(
-                  width: 92,
+                  width: 112,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(g.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Ink2.faint, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
+                      // the competition: its badge, its name small beside it (the owner, 2026-12-05)
+                      Row(children: [
+                        if (g.leagueLogo.isNotEmpty) ...[
+                          SizedBox(width: 22, height: 22, child: Image.network(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
+                          const SizedBox(width: 5),
+                        ],
+                        Expanded(
+                            child: Text(g.league, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, height: 1.1, color: Ink2.faint, fontWeight: FontWeight.w700))),
+                      ]),
+                      const SizedBox(height: 8),
                       if (g.live) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(8)),
-                          child: const Text('● LIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(g.clock, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 6),
+                        // LIVE beside the minute, on one line
+                        Row(children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(8)),
+                            child: const Text('● LIVE', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800)),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text(g.clock, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
+                        ]),
+                        const SizedBox(height: 8),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(2),
                           child: LinearProgressIndicator(
