@@ -725,7 +725,11 @@ final class PlayHub extends android.content.ContextWrapper {
     void showSection(int s) {
         boolean stale = s == DISCOVER && watchedSince;
         if (stale) watchedSince = false;
-        if (s == section && stack.isEmpty() && !stale) return;
+        if (s == section && stack.isEmpty() && !stale) {
+            // back on Movies from All apps: its rows from their first card again
+            if (s == DISCOVER && content != null) Smooth.Horizontal.resetAll(content);
+            return;
+        }
         // a tab seen a moment ago: its page as it was, at once (moving between tabs stays smooth)
         Object[] k = kept.get(s);
         if (!stale && k != null && SystemClock.uptimeMillis() - (Long) k[0] < KEEP_PAGE_MS) {
@@ -733,6 +737,11 @@ final class PlayHub extends android.content.ContextWrapper {
             return;
         }
         show(s);
+    }
+
+    private View board() {
+        sportsPage = null;
+        return new SportsBoard(this).view();
     }
 
     /** Movies', Live TV's and Sports' pages, kept a few minutes for coming back to. */
@@ -745,6 +754,9 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private void restore(int s, View page) {
+        // Movies come back to from another tab: every row from its first card again (the owner, 2026-12-05); moving
+        // between its own rows keeps each one's place
+        if (s == DISCOVER) Smooth.Horizontal.resetAll(page);
         section = s;
         liveChanged = false;
         if (cleanIcon != null) cleanIcon.setVisibility(s == LIVE ? View.VISIBLE : View.GONE);
@@ -761,7 +773,9 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Down from home's tabs: into the content, its first thing in focus. */
     boolean focusContent() {
-        if (section == SPORTS && stack.isEmpty() && sportsPage != null && sportsPage.focusFirstGame()) return true;
+        // the classic page's games (not one left from before the board took its place: focus went nowhere, and Down
+        // from the tabs seemed stuck: the owner, 2026-12-05)
+        if (section == SPORTS && stack.isEmpty() && sportsPage != null && sportsPage.view().isAttachedToWindow() && sportsPage.focusFirstGame()) return true;
         View f = firstFocusable(content);
         if (f == null) return false;
         f.requestFocus();
@@ -933,7 +947,7 @@ final class PlayHub extends android.content.ContextWrapper {
         content.removeAllViews();
         int k = tabIndex(s);
         if (k >= 0 && strip != null) strip.choose(k, true);
-        View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? (livePage = new LivePage(this)).view() : s == SPORTS ? (SportsBoard.on(this) ? new SportsBoard(this).view() : (sportsPage = new SportsPage(this)).view()) : addons();
+        View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? (livePage = new LivePage(this)).view() : s == SPORTS ? (SportsBoard.on(this) ? board() : (sportsPage = new SportsPage(this)).view()) : addons();
         content.addView(page, match());
         if (s == DISCOVER || s == LIVE || s == SPORTS) kept.put(s, new Object[]{SystemClock.uptimeMillis(), page});
     }

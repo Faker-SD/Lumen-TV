@@ -19,7 +19,7 @@ import 'store.dart';
 import 'ui.dart';
 
 /// Plays {@code videoId} of {@code title}: its sources asked, the first one opened (the rest to change to).
-Future<void> watch(BuildContext context, Preview title, String videoId, {String what = '', Episode? ep, int startMs = 0, bool pick = false, bool fromStart = false}) async {
+Future<void> watch(BuildContext context, Preview title, String videoId, {String what = '', Episode? ep, int startMs = 0, bool pick = false, bool fromStart = false, bool replace = false}) async {
   // opened from anywhere (Movies, Search), not Continue watching: still from where it was left (owner, 2026-12-01)
   final kept = Store.i.progress[title.id];
   if (startMs == 0 && !fromStart && kept != null && kept.videoId == videoId && kept.posMs > 0 && !kept.finished) startMs = kept.posMs;
@@ -107,7 +107,13 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     list.insert(0, list.removeAt(k));
   }
   if (!context.mounted) return back();
-  Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerPage(title: title, videoId: videoId, what: what, sources: list, startMs: startMs, ep: ep)));
+  final route = MaterialPageRoute(builder: (_) => PlayerPage(title: title, videoId: videoId, what: what, sources: list, startMs: startMs, ep: ep));
+  // [replace]: in place of the page it was started from (an add-on's live event: its page never wanted)
+  if (replace) {
+    Navigator.of(context).pushReplacement(route);
+  } else {
+    Navigator.of(context).push(route);
+  }
 }
 
 /// A film's or a series' page: its picture across, its logo, IMDb, what it's about, Play and the round buttons.
@@ -125,6 +131,14 @@ class _DetailsPageState extends State<DetailsPage> {
   @override
   void initState() {
     super.initState();
+    // an add-on's live event or channel (not a film or a series): played at once, the player in this page's place;
+    // the page itself stays only when nothing plays (the owner, 2026-12-05)
+    final t = widget.p.type;
+    if (t.isNotEmpty && !const {'movie', 'series', 'anime'}.contains(t)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) watch(context, widget.p, widget.p.id, replace: true);
+      });
+    }
     Seen.i.load().then((_) {
       if (mounted) setState(() {});
     });

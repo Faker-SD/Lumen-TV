@@ -715,6 +715,8 @@ final class SportsBoard {
         } else {
             for (int i : new int[]{lo, hi}) for (int k = i - 1; k <= i + 1; k++) if (k >= 0 && k < rows.size()) keep.add(k);
         }
+        // the top of the table too, first and second (there's room under it: the owner, 2026-12-05)
+        if (!whole) for (int k = 0; k < 2 && k < rows.size(); k++) keep.add(k);
         int last = -1;
         for (int i : keep) {
             if (last >= 0 && i > last + 1) {

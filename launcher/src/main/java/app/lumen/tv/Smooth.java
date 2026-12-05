@@ -122,6 +122,18 @@ final class Smooth {
             return next;
         }
 
+        /** Every row inside {@code v} back to its first card, and its card kept forgotten. */
+        static void resetAll(View v) {
+            if (v instanceof Horizontal) {
+                ((Horizontal) v).scrollTo(0, 0);
+                ((Horizontal) v).last = null;
+            }
+            if (v instanceof android.view.ViewGroup) {
+                android.view.ViewGroup g = (android.view.ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) resetAll(g.getChildAt(i));
+            }
+        }
+
         /** Whether {@code v} is in a row (another of these). */
         private static boolean inRow(View v) {
             for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p instanceof HorizontalScrollView) return true;
