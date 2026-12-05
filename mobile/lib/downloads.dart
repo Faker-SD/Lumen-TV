@@ -5,7 +5,10 @@ import 'dart:io';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter/material.dart';
 
+import 'package:lumen_folder/lumen_folder.dart';
+
 import 'addons.dart';
+
 import 'own_downloads.dart';
 import 'details.dart';
 import 'player.dart';
@@ -257,7 +260,15 @@ class Downloads extends ChangeNotifier {
   }
 
   Future<void> play(BuildContext context, Dl d) async {
-    final path = await d.task.filePath();
+    final String path;
+    try {
+      final own = OwnDownloads.i.recs[d.task.taskId];
+      path = own != null ? await own.path() : await d.task.filePath();
+    } on FileSystemException catch (e) {
+      // kept on the drive, and it isn't plugged in
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
     if (!context.mounted) return;
     final title = Preview({'id': d.metaId, 'type': d.type, 'name': d.name, 'poster': d.poster, 'background': d.backdrop});
     final was = Store.i.progress[d.metaId];
@@ -310,7 +321,9 @@ class _DownloadsPageState extends State<DownloadsPage> {
                     Padding(padding: const EdgeInsets.only(right: 6), child: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.of(context).pop())),
                   const Text('Downloads', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
                 ]),
-                const SizedBox(height: 14),
+                const SizedBox(height: 6),
+                if (Platform.isIOS) const _SaveTo(),
+                const SizedBox(height: 10),
                 Wrap(spacing: 8, children: [
                   for (final f in const [['all', 'All'], ['movie', 'Movies'], ['series', 'Series']])
                     ChoiceChip(label: Text(f[1]), selected: filter == f[0], onSelected: (_) => setState(() => filter = f[0])),
@@ -733,5 +746,76 @@ class LocalServe {
         await res.close();
       } catch (_) {}
     }
+  }
+}
+
+/// Where new downloads go: this device, or a folder picked once on a drive (an iPad's USB drive). Picked once,
+/// it isn't asked again: while the drive is plugged in they go there; unplugged, here.
+class _SaveTo extends StatefulWidget {
+  const _SaveTo();
+  @override
+  State<_SaveTo> createState() => _SaveToState();
+}
+
+class _SaveToState extends State<_SaveTo> {
+  String? name;
+  bool there = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  Future<void> _read() async {
+    final n = await LumenFolder.name();
+    final p = n == null ? null : await LumenFolder.path();
+    if (mounted) setState(() {
+      name = n;
+      there = p != null;
+    });
+  }
+
+  Future<void> _choose() async {
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const ListTile(title: Text('Save downloads to', style: TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(
+            leading: const Icon(Icons.tablet_mac_rounded),
+            title: const Text('This device'),
+            trailing: name == null ? const Icon(Icons.check_rounded) : null,
+            onTap: () => Navigator.pop(c, 'here'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.usb_rounded),
+            title: Text(name == null ? 'A folder on a drive…' : 'Folder: $name'),
+            subtitle: const Text('Picked once. While the drive is plugged in, downloads go there by themselves.', style: TextStyle(color: Ink2.faint)),
+            trailing: name != null ? const Icon(Icons.check_rounded) : null,
+            onTap: () => Navigator.pop(c, 'drive'),
+          ),
+          if (name != null)
+            ListTile(leading: const Icon(Icons.folder_open_rounded), title: const Text('Pick another folder'), onTap: () => Navigator.pop(c, 'drive')),
+        ]),
+      ),
+    );
+    if (pick == 'here') await LumenFolder.clear();
+    if (pick == 'drive') await LumenFolder.pick();
+    await _read();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final where = name == null ? 'This device' : there ? '$name (plugged in)' : '$name — not plugged in: this device for now';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(name == null ? Icons.tablet_mac_rounded : Icons.usb_rounded, color: there || name == null ? Colors.white : Colors.orangeAccent),
+      title: const Text('Save to', style: TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(where, style: const TextStyle(color: Ink2.soft)),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: _choose,
+    );
   }
 }

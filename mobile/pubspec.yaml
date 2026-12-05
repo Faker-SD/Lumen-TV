@@ -10,6 +10,9 @@ dependencies:
   flutter:
     sdk: flutter
   http: any
+  # Lumen's own: the download folder on a drive (iPad), picked once
+  lumen_folder:
+    path: packages/lumen_folder
   shared_preferences: any
   path_provider: any
   url_launcher: any

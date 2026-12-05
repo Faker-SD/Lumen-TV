@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
+import 'package:lumen_folder/lumen_folder.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Lumen's own downloads on the iPhone and the iPad (the owner, 2026-12-03): the system's downloader brought
@@ -66,6 +67,8 @@ class OwnDownloads with WidgetsBindingObserver {
 
   Future<void> add(DownloadTask t, Map<String, String> headers) async {
     final r = OwnRec(t, headers);
+    // the folder picked on a drive, when it's plugged in: there, without asking
+    r.ext = await LumenFolder.path() != null;
     recs[t.taskId] = r;
     await _keep();
     _go(r);
@@ -91,7 +94,7 @@ class OwnDownloads with WidgetsBindingObserver {
     final r = recs.remove(id);
     if (r != null) {
       try {
-        final path = await r.task.filePath();
+        final path = await r.path();
         for (final f in [File(path), for (var k = 0; k < 8; k++) File('$path.part$k')]) {
           if (await f.exists()) await f.delete();
         }
@@ -129,7 +132,17 @@ class OwnRec {
   /// MB/s, while it goes.
   double speed = -1;
   TaskException? error;
+  /// Kept in the folder picked on a drive (Downloads → Save to), not on this device.
+  bool ext = false;
   OwnRec(this.task, this.headers);
+
+  /// Where its file is: this device's Downloads, or the drive's folder (an error when the drive isn't plugged in).
+  Future<String> path() async {
+    if (!ext) return task.filePath();
+    final d = await LumenFolder.path();
+    if (d == null) throw const FileSystemException('The drive with your download folder isn\'t plugged in.');
+    return '$d/${task.filename}';
+  }
 
   Map<String, dynamic> toJson() => {
         'task': task.toJson(),
@@ -138,6 +151,7 @@ class OwnRec {
         'progress': progress,
         'size': size,
         if (error != null) 'error': error!.description,
+        if (ext) 'ext': true,
       };
 
   static OwnRec? fromJson(Map<String, dynamic> j) {
@@ -148,6 +162,7 @@ class OwnRec {
       r.status = TaskStatus.values.firstWhere((s) => s.name == j['status'], orElse: () => TaskStatus.paused);
       r.progress = (j['progress'] as num?)?.toDouble() ?? 0;
       r.size = (j['size'] as num?)?.toInt() ?? 0;
+      r.ext = j['ext'] == true;
       if (j['error'] is String) r.error = TaskConnectionException(j['error'] as String);
       return r;
     } catch (_) {
@@ -174,7 +189,14 @@ class _Run {
   }
 
   Future<void> start() async {
-    final path = await r.task.filePath();
+    final String path;
+    try {
+      path = await r.path();
+    } on FileSystemException catch (e) {
+      r.status = TaskStatus.failed;
+      r.error = TaskException(e.message);
+      return;
+    }
     await Directory(File(path).parent.path).create(recursive: true);
     // how long, and whether it comes in pieces: one byte asked for
     int total = 0;
