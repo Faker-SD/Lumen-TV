@@ -90,6 +90,10 @@ final class MatchInfo {
         try {
             JSONObject root = new JSONObject(PlayNet.text("https://site.api.espn.com/apis/site/v2/sports/" + p + "/summary?event=" + event, 6 << 20));
             return parse(root, g);
+        } catch (PlayNet.Failed e) {
+            // ESPN has no page for this one (a golf round, a fight card): nothing to note
+            if (e.code != 404) Trouble.caught("match info", e);
+            return null;
         } catch (Exception e) {
             Trouble.caught("match info", e);
             return null;

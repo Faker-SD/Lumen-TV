@@ -101,7 +101,8 @@ final class GamePage {
         strip.setClipChildren(false);
         others = new LinearLayout(hub);
         others.setClipChildren(false);
-        others.setPadding(Ui.dp(2), Ui.dp(6), Ui.dp(40), Ui.dp(6));
+        // room on the left for the first game's focus ring (it was cut)
+        others.setPadding(Ui.dp(8), Ui.dp(6), Ui.dp(40), Ui.dp(6));
         strip.addView(others);
         page.addView(strip, PlayHub.lp(-1, -2, 0, 0, 0, 6));
         LinearLayout two = new LinearLayout(hub);
@@ -118,6 +119,8 @@ final class GamePage {
         // Up from the sources stops on the picture (owner, 2026-11-29): OK there, full screen
         box.setFocusable(true);
         box.setClickable(true);
+        // back from full screen with focus nowhere: here, on the picture, not the games' strip
+        root.setTag(box);
         box.setOnClickListener(v -> {
             if (previewing != null) watchFrom(previewing, previewOrder);
         });
@@ -470,6 +473,12 @@ final class GamePage {
     /** The games at the top (the owner, 2026-12-03): this one first, then the others on now, then this round's. */
     private void otherGames() {
         others.addView(chip(g, true), PlayHub.lp(-2, -2, 0, 0, 8, 0));
+        // the owner's sports only, in his order (Soccer, then Basketball…), the competitions he switched off left
+        // out (the owner, 2026-12-05: golf came up, which he doesn't have)
+        final java.util.Set<String> offLeagues = new java.util.HashSet<>(Prefs.of(hub).getStringSet(SportsPage.OFF_LEAGUES, java.util.Collections.<String>emptySet()));
+        final java.util.Set<String> hiddenSports = new java.util.HashSet<>(Prefs.of(hub).getStringSet(SportsPage.HIDDEN_SPORTS, java.util.Collections.<String>emptySet()));
+        final List<String> mine = new ArrayList<>();
+        for (String x : Prefs.of(hub).getString(SportsPage.ORDER, "").split(",")) if (!x.isEmpty()) mine.add(x);
         hub.net.execute(() -> {
             final List<Sports.Game> on = new ArrayList<>();
             List<Sports.Game> liveElse = new ArrayList<>(), over = new ArrayList<>(), soon = new ArrayList<>();
@@ -478,6 +487,7 @@ final class GamePage {
             for (int d : new int[]{0, -1, 1}) {
                 for (Sports.Game x : Sports.day(d)) {
                     if (!seen.add(x.id)) continue;
+                    if (offLeagues.contains(x.league) || hiddenSports.contains(x.sport)) continue;
                     if (!x.league.equals(g.league)) {
                         if (x.live()) liveElse.add(x);
                         continue;
@@ -487,6 +497,15 @@ final class GamePage {
                     else soon.add(x);
                 }
             }
+            // the others live by the owner's order of sports: his own first (this game's sport when he has none)
+            final List<String> by = new ArrayList<>(mine);
+            if (by.isEmpty()) by.add(g.sport);
+            java.util.Collections.sort(liveElse, (p, q) -> {
+                int a = by.indexOf(p.sport), b = by.indexOf(q.sport);
+                if (a < 0) a = p.sport.equals(g.sport) ? -1 : 999;
+                if (b < 0) b = q.sport.equals(g.sport) ? -1 : 999;
+                return a - b;
+            });
             java.util.Collections.sort(over, (p, q) -> Long.compare(q.startMs, p.startMs));
             java.util.Collections.sort(soon, (p, q) -> Long.compare(p.startMs, q.startMs));
             // this competition's live ones, the others live, then the round's to come and over
@@ -535,8 +554,13 @@ final class GamePage {
         m.addView(badge(hub, hub.art, x.homeLogo), new LinearLayout.LayoutParams(Ui.dp(22), Ui.dp(22)));
         c.addView(m, PlayHub.lp(Ui.dp(176), -2, 0, 5, 0, 0));
         if (here) {
-            c.setFocusable(false);
-            return c;
+            // this one can be stood on too, so Left all the way reaches it (the owner, 2026-12-05); OK: its picture
+            c.setFocusable(true);
+            c.setClickable(true);
+            c.setOnClickListener(v -> {
+                box.requestFocus();
+            });
+            return SportsPage.ringed(c, 12, 1.02f);
         }
         c.setFocusable(true);
         c.setClickable(true);
@@ -1531,7 +1555,7 @@ final class GamePage {
 
     private void paintChip(TextView b, M3u.Channel ch) {
         boolean on = ch == previewing, has = b.hasFocus();
-        GradientDrawable g = PlayHub.pill(has ? Ui.RING_TOP : on ? PlayHub.ringColor(hub) : 0x24FFFFFF, 22);
+        GradientDrawable g = PlayHub.pill(has ? Ui.RING_TOP : on ? 0x665CC8FF : 0x24FFFFFF, 22);
         if (has && on) g.setStroke(Ui.dp(2), PlayHub.ringColor(hub));
         b.setBackground(g);
         b.setTextColor(has ? 0xFF111111 : PlayHub.INK);
@@ -2064,11 +2088,18 @@ final class GamePage {
     /** Each feed's Preview button, so the one previewing reads Stop preview. */
     private final java.util.Map<M3u.Channel, TextView> looks = new java.util.HashMap<>();
 
+    /** The one previewing: blue (focus is orange). */
+    static final int PLAYING = 0xFF5CC8FF;
+
     private void paintLooks() {
         for (java.util.Map.Entry<M3u.Channel, TextView> e : looks.entrySet()) {
             java.util.Collection<M3u.Channel> vs = feedOf.get(e.getKey());
             boolean on = e.getKey() == previewing || vs != null && previewing != null && vs.contains(previewing);
-            if (!dead.contains(e.getKey())) e.getValue().setText(on ? "⛶  " + hub.getString(R.string.game_full_screen) : "◱  " + hub.getString(R.string.game_preview));
+            // the one previewing reads Playing, in blue, so it isn't taken for the one in focus (orange; the owner, 2026-12-05)
+            if (!dead.contains(e.getKey())) {
+                e.getValue().setText(on ? hub.getString(R.string.game_playing_full) : "◱  " + hub.getString(R.string.game_preview));
+                e.getValue().setTextColor(on ? PLAYING : PlayHub.INK);
+            }
         }
         // the quality previewing: green (OK on it again: full screen); its card edged green
         for (java.util.Map.Entry<M3u.Channel, TextView> e : qualChips.entrySet()) {
@@ -2080,7 +2111,7 @@ final class GamePage {
             java.util.Collection<M3u.Channel> vs = feedOf.get(e.getKey());
             boolean on = previewing != null && (e.getKey() == previewing || vs != null && vs.contains(previewing));
             android.graphics.drawable.Drawable d = e.getValue().getBackground();
-            if (d instanceof GradientDrawable) ((GradientDrawable) d).setStroke(on ? Ui.dp(2) : 0, PlayHub.ringColor(hub));
+            if (d instanceof GradientDrawable) ((GradientDrawable) d).setStroke(on ? Ui.dp(3) : 0, PLAYING);
         }
     }
 }

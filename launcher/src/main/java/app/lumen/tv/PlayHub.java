@@ -739,9 +739,12 @@ final class PlayHub extends android.content.ContextWrapper {
         show(s);
     }
 
+    private SportsBoard sportsBoard;
+
     private View board() {
         sportsPage = null;
-        return new SportsBoard(this).view();
+        sportsBoard = new SportsBoard(this);
+        return sportsBoard.view();
     }
 
     /** Movies', Live TV's and Sports' pages, kept a few minutes for coming back to. */
@@ -1222,6 +1225,8 @@ final class PlayHub extends android.content.ContextWrapper {
     boolean back() {
         if (filmOnly && stack.size() <= 1) return false;
         if (pop()) return true;
+        // the board with a game previewing: Back stops it there, not out to the tabs (the owner, 2026-12-05)
+        if (section == SPORTS && sportsBoard != null && sportsBoard.view().isAttachedToWindow() && sportsBoard.backStops()) return true;
         View f = getCurrentFocus();
         View nav = section >= 0 ? navFor(section) : null;
         // inside home there's no tab of its own: home puts focus back on its tab
@@ -1412,7 +1417,9 @@ final class PlayHub extends android.content.ContextWrapper {
      */
     boolean refocus() {
         View under = content == null ? null : content.getChildAt(content.getChildCount() - 1);
-        View first = under == null ? null : firstFocusable(under);
+        // a page that names where focus goes back to (a game: its picture), else its first thing
+        View first = under != null && under.getTag() instanceof View && ((View) under.getTag()).isShown() ? (View) under.getTag()
+                : under == null ? null : firstFocusable(under);
         if (first == null) return false;
         first.requestFocus();
         return true;

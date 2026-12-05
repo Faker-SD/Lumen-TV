@@ -2280,4 +2280,8 @@ This stays open while this page is up.</string>
     <string name="board_scoring">LATEST SCORING</string>
     <string name="board_watching_on">WATCHING ON</string>
     <string name="board_also_on">Also on %1$s</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_playing">▶ PLAYING</string>
+    <string name="game_playing_full">▶  Playing  ·  ⛶ Full screen</string>
 </resources>

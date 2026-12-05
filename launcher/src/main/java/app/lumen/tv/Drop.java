@@ -438,7 +438,21 @@ final class Drop {
                 final int count = n;
                 if (count >= 0) main.postDelayed(() -> listener.onRestored(count), 600);
             } else if (rest.equals("/report")) {
-                send(s, 200, "text/html; charset=utf-8", reportPage(app));
+                // the page never left unanswered: if building it fails, the plain report, else a line saying so
+                // (the owner, 2026-12-05: the phone's page never loaded)
+                byte[] pageBytes;
+                try {
+                    pageBytes = reportPage(app);
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    Trouble.caught("report page", e);
+                    try {
+                        pageBytes = page("Problem report", "", "<pre style=\"white-space:pre-wrap;text-align:left;font:12px/1.45 ui-monospace,Menlo,monospace\">"
+                                + esc(Trouble.report(app)) + "</pre>", "");
+                    } catch (RuntimeException | OutOfMemoryError e2) {
+                        pageBytes = page("Problem report", "The TV couldn't put the report together. Try again in a moment.", "", "");
+                    }
+                }
+                send(s, 200, "text/html; charset=utf-8", pageBytes);
             } else if (rest.equals("/report.txt")) {
                 send(s, 200, "text/plain; charset=utf-8", Trouble.report(app).getBytes(StandardCharsets.UTF_8),
                         "Content-Disposition: attachment; filename=\"aura-report.txt\"\r\n");

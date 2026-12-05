@@ -2280,4 +2280,8 @@ Funciona mientras esta página esté abierta.</string>
     <string name="board_scoring">ÚLTIMOS GOLES</string>
     <string name="board_watching_on">VIENDO EN</string>
     <string name="board_also_on">También en %1$s</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_playing">▶ REPRODUCIENDO</string>
+    <string name="game_playing_full">▶  Reproduciendo  ·  ⛶ Pantalla completa</string>
 </resources>

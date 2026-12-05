@@ -2280,4 +2280,8 @@ Solange diese Seite offen ist.</string>
     <string name="board_scoring">LETZTE TORE</string>
     <string name="board_watching_on">LÄUFT AUF</string>
     <string name="board_also_on">Auch auf %1$s</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_playing">▶ LÄUFT</string>
+    <string name="game_playing_full">▶  Läuft  ·  ⛶ Vollbild</string>
 </resources>

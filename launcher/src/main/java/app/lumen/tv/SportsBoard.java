@@ -322,6 +322,7 @@ final class SportsBoard {
         final int mine = ++gen;
         final int d = day;
         list.removeAllViews();
+        pills.clear();
         list.addView(quiet(hub.getString(R.string.play_loading)));
         hub.net.execute(() -> {
             if (again) Sports.forget(d);
@@ -353,6 +354,7 @@ final class SportsBoard {
 
     private void render() {
         list.removeAllViews();
+        pills.clear();
         List<Sports.Game> l = picked();
         if (mode == 0 && l.isEmpty()) {
             list.addView(quiet(hub.getString(R.string.board_no_teams)));
@@ -566,6 +568,30 @@ final class SportsBoard {
     }
 
     /** LIVE and the clock with a bar of how far in; or when it starts; or that it's over; a › on a card. */
+    /** The games' LIVE tags in the list, so the one previewing reads PLAYING. */
+    private final Map<String, TextView> pills = new HashMap<>();
+
+    private void playing(TextView pill, boolean on) {
+        if (on) {
+            pill.setText(hub.getString(R.string.board_playing));
+            GradientDrawable d = new GradientDrawable();
+            d.setCornerRadius(Ui.dpf(8));
+            d.setColor(0x335CC8FF);
+            d.setStroke(Ui.dp(1), BLUE);
+            pill.setBackground(d);
+            pill.setTextColor(BLUE);
+        } else {
+            pill.setText("● LIVE");
+            pill.setBackground(PlayHub.pill(0xFFE5304A, 8));
+            pill.setTextColor(0xFFFFFFFF);
+        }
+    }
+
+    private void markPlaying() {
+        for (Map.Entry<String, TextView> e : pills.entrySet())
+            playing(e.getValue(), previewGame != null && previewGame.id.equals(e.getKey()));
+    }
+
     private View clock(Sports.Game g, float size, boolean arrow) {
         LinearLayout outer = new LinearLayout(hub);
         outer.setGravity(Gravity.CENTER_VERTICAL);
@@ -581,6 +607,10 @@ final class SportsBoard {
         if (g.live()) {
             pill.setText("● LIVE");
             pill.setBackground(PlayHub.pill(0xFFE5304A, 8));
+            if (arrow) {
+                pills.put(g.id, pill);
+                if (previewGame == g) playing(pill, true);
+            }
             c.addView(pill, new LinearLayout.LayoutParams(-2, -2));
             t.setText(g.clock);
             c.addView(t, PlayHub.lp(-2, -2, 0, 4, 0, 6));
@@ -638,6 +668,7 @@ final class SportsBoard {
     /** Reading ahead, apart: what's asked for the game in focus never waits behind it. */
     private static final java.util.concurrent.ExecutorService ahead = java.util.concurrent.Executors.newSingleThreadExecutor();
     private static final Map<String, Integer> counts = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<String> none = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private static MatchInfo infoKept(Sports.Game g, int day) {
         synchronized (infos) {
@@ -741,6 +772,8 @@ final class SportsBoard {
     private static MatchInfo info(Sports.Game g, int day) {
         MatchInfo m = infoKept(g, day);
         if (m != null) return m;
+        // asked already and ESPN had none: not again each time the game is stood on
+        if (none.contains(g.id)) return null;
         try {
             m = MatchInfo.of(g);
         } catch (RuntimeException e) {
@@ -749,6 +782,7 @@ final class SportsBoard {
         if (m != null) synchronized (infos) {
             infos.put(g.league + "|" + day, m);
         }
+        else none.add(g.id);
         return m;
     }
 
@@ -789,17 +823,40 @@ final class SportsBoard {
         previewGame = g;
         previewOrder = new ArrayList<>();
         previewAt = 0;
+        markPlaying();
         if (previewBox == null) {
-            previewBox = new FrameLayout(hub);
+            // as wide as the right side and 16:9 under it (the owner, 2026-12-05: it took the whole side)
+            previewBox = new FrameLayout(hub) {
+                @Override
+                protected void onMeasure(int w, int h) {
+                    int width = View.MeasureSpec.getSize(w);
+                    int exact = View.MeasureSpec.makeMeasureSpec(width * 9 / 16, View.MeasureSpec.EXACTLY);
+                    super.onMeasure(w, exact);
+                }
+            };
             previewBox.setBackground(PlayHub.pill(0xFF000000, 20));
             previewBox.setClipToOutline(true);
             tex = new android.view.TextureView(hub);
             previewBox.addView(tex, PlayHub.match());
-            previewBox.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(200)));
         }
         want = g;
         fillSide();
         final android.content.Context app = hub.getApplicationContext();
+        // the quick look first (the channels named for this game), so it plays in a moment; the whole search
+        // after it, for the ones to go on to (the owner, 2026-12-05: black for long, theirs about a second)
+        new Thread(() -> {
+            final List<M3u.Channel> fast = new ArrayList<>();
+            try {
+                fast.addAll(quickOrder(g, channels(app)));
+            } catch (RuntimeException e) {
+                Trouble.caught("board preview", e);
+            }
+            hub.main.post(() -> {
+                if (previewGame != g || hub.isDestroyed() || !previewOrder.isEmpty() || fast.isEmpty()) return;
+                previewOrder = fast;
+                play();
+            });
+        }, "board-quick").start();
         side1.execute(() -> {
             List<M3u.Channel> order = new ArrayList<>();
             try {
@@ -809,7 +866,18 @@ final class SportsBoard {
             }
             hub.main.post(() -> {
                 if (previewGame != g || hub.isDestroyed()) return;
+                if (pv != null && !previewOrder.isEmpty()) {
+                    // already playing from the quick look: the rest goes after the one playing
+                    M3u.Channel now = previewOrder.get(Math.min(previewAt, previewOrder.size() - 1));
+                    List<M3u.Channel> next = new ArrayList<>(previewOrder.subList(0, Math.min(previewAt + 1, previewOrder.size())));
+                    for (M3u.Channel c : order) if (!c.url.equals(now.url) && !has(next, c)) next.add(c);
+                    previewOrder = next;
+                    fillSide();
+                    return;
+                }
+                if (order.isEmpty() && !previewOrder.isEmpty()) return;
                 previewOrder = order;
+                previewAt = 0;
                 if (order.isEmpty()) {
                     android.widget.Toast.makeText(hub, hub.getString(R.string.home_no_channel_for_game, g.networks.isEmpty() ? "—" : TextUtils.join(", ", g.networks)), android.widget.Toast.LENGTH_LONG).show();
                     stopPreview();
@@ -821,8 +889,33 @@ final class SportsBoard {
         });
     }
 
+    private static boolean has(List<M3u.Channel> l, M3u.Channel c) {
+        for (M3u.Channel x : l) if (x.url.equals(c.url)) return true;
+        return false;
+    }
+
+    /** The quick look's channels, the ones named for the game first, then the owner's pinned and moved ones. */
+    private static List<M3u.Channel> quickOrder(Sports.Game g, List<M3u.Channel> all) {
+        List<M3u.Channel> q = Sports.quick(g, all), named = new ArrayList<>(), rest = new ArrayList<>();
+        String h = g.home.toLowerCase(java.util.Locale.ROOT), a = g.away.toLowerCase(java.util.Locale.ROOT);
+        for (M3u.Channel c : q) {
+            String n = c.name.toLowerCase(java.util.Locale.ROOT);
+            boolean locked = n.contains("\uD83D\uDD12") || n.contains("premium");
+            if (locked) rest.add(c);
+            else if (n.contains(firstWord(h)) && n.contains(firstWord(a))) named.add(c);
+            else rest.add(c);
+        }
+        named.addAll(rest);
+        return named;
+    }
+
+    private static String firstWord(String s) {
+        for (String w : s.split(" ")) if (w.length() >= 4) return w;
+        return s;
+    }
+
     private void play() {
-        if (previewAt >= previewOrder.size() || previewAt >= 4) return;
+        if (previewAt >= previewOrder.size() || previewAt >= 6) return;
         final M3u.Channel ch = previewOrder.get(previewAt);
         try {
             PlayVideo.Item it = PlayHub.channelItems(hub.getApplicationContext(), java.util.Collections.singletonList(ch)).get(0);
@@ -846,6 +939,15 @@ final class SportsBoard {
             p.setMediaSource(PlayVideo.source(hub.getApplicationContext(), it));
             p.prepare();
             p.setPlayWhenReady(true);
+            // nothing shown in 8 seconds: the next channel
+            hub.main.postDelayed(() -> {
+                if (pv != p || hub.isDestroyed()) return;
+                if (p.getPlaybackState() == androidx.media3.common.Player.STATE_READY) return;
+                releasePlayer();
+                previewAt++;
+                play();
+                if (previewGame != null) fillSide();
+            }, 8000);
             if (previewGame != null) {
                 want = previewGame;
                 fillSide();
@@ -865,9 +967,20 @@ final class SportsBoard {
         }
     }
 
+    /** Back on the board: a game previewing stops (true), else nothing here. */
+    boolean backStops() {
+        if (previewGame == null) return false;
+        Sports.Game g = previewGame;
+        stopPreview();
+        want = g;
+        fillSide();
+        return true;
+    }
+
     private void stopPreview() {
         releasePlayer();
         previewGame = null;
+        markPlaying();
     }
 
     /** Watching on: the channel playing, and the next one it's also on. */
