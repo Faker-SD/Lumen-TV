@@ -306,6 +306,10 @@ class _PlayerPageState extends State<PlayerPage> {
 
   bool get _local => widget.sources[at].url.startsWith('/');
 
+  /// Where another source starts: where this one was, for a film; for something live, its live edge (the owner,
+  /// 2026-12-05: a live game's other sources, picked by hand, were asked to start 20 minutes in, and never played).
+  int get _from => _liveLike ? 0 : pos.inMilliseconds;
+
   String _seen() {
     final st = player.state;
     String codecs(List<dynamic> l) => l.map((t) => t.codec).whereType<String>().toSet().join(', ');
@@ -399,14 +403,14 @@ class _PlayerPageState extends State<PlayerPage> {
   void _next() {
     // a source sent with headers: once more without them, then the next
     if (widget.sources[at].headers.isNotEmpty && _bare.add(at)) {
-      _open(pos.inMilliseconds);
+      _open(_from);
       return;
     }
     if (at + 1 >= widget.sources.length) return;
     // never onto a locked one (premium) by itself: it can't play
     if (widget.sources[at + 1].unplayable) return;
     at++;
-    _open(pos.inMilliseconds);
+    _open(_from);
   }
 
   void _save() {
@@ -1124,7 +1128,7 @@ class _PlayerPageState extends State<PlayerPage> {
                 _lenChecked.add(k);
                 player.setVolume(_vol);
                 ready = false;
-                _open(pos.inMilliseconds);
+                _open(_from);
                 _close();
               },
               close: _close,
