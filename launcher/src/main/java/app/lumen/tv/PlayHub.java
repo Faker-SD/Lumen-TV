@@ -93,16 +93,28 @@ final class PlayHub extends android.content.ContextWrapper {
         glass.setCornerRadius(Ui.dpf(28));
         glass.setStroke(Ui.dp(1), 0x26FFFFFF);
         pillBox.setBackground(glass);
-        menu.addView(pillBox, lp(Ui.dp(200), -1, 18, 40, 0, 40));
+        // as tall as what's in it, in the middle of the side (the owner, 2026-12-05)
+        menu.addView(pillBox, lp(Ui.dp(200), -2, 18, 40, 0, 40));
         // the profile: its colour and first letter, its name
         LinearLayout who = new LinearLayout(this);
         who.setGravity(Gravity.CENTER_VERTICAL);
         Profiles.Profile pr = Profiles.active(this);
-        TextView dot = Ui.text(this, 15, Ui.heavy, 0xFFFFFFFF);
-        dot.setGravity(Gravity.CENTER);
-        dot.setText(pr.name.isEmpty() ? "L" : pr.name.substring(0, 1).toUpperCase(java.util.Locale.getDefault()));
-        dot.setBackground(pill(pr.color, 18));
-        who.addView(dot, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
+        // the profile's own picture when it has one chosen (the owner, 2026-12-05), else its colour and letter
+        int face = pr.avatar.isEmpty() ? 0 : Profiles.avatarRes(this, pr.avatar);
+        if (face != 0) {
+            ImageView av = new ImageView(this);
+            av.setImageResource(face);
+            av.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            av.setBackground(pill(pr.color, 18));
+            av.setClipToOutline(true);
+            who.addView(av, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
+        } else {
+            TextView dot = Ui.text(this, 15, Ui.heavy, 0xFFFFFFFF);
+            dot.setGravity(Gravity.CENTER);
+            dot.setText(pr.name.isEmpty() ? "L" : pr.name.substring(0, 1).toUpperCase(java.util.Locale.getDefault()));
+            dot.setBackground(pill(pr.color, 18));
+            who.addView(dot, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
+        }
         TextView wn = Ui.text(this, 14.5f, Ui.heavy, INK);
         wn.setText(pr.name);
         wn.setSingleLine(true);
@@ -123,8 +135,10 @@ final class PlayHub extends android.content.ContextWrapper {
             push(library());
         }));
         menuInner.addView(menuRow(R.drawable.ic_settings, R.string.menu_settings, () -> {
-            closeMenu();
-            host.settings("movies");
+            // after the key that pressed it is done, focus back in Movies first (opened in the middle of it, with
+            // focus nowhere, Settings came up half drawn over Movies: the owner, 2026-12-05)
+            leaveMenu();
+            content.post(() -> host.settings("movies"));
         }));
         menu.setVisibility(View.GONE);
         return menu;

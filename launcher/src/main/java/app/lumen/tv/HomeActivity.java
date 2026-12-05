@@ -6248,6 +6248,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     /** The row (a sideways list) {@code v} is in, or null. */
     private static android.widget.HorizontalScrollView rowOf(View v) {
+        if (v == null) return null;
         for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent())
             if (p instanceof android.widget.HorizontalScrollView) return (android.widget.HorizontalScrollView) p;
         return null;
@@ -8371,6 +8372,25 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     private void openSettingsNow(String page) {
+        try {
+            openSettingsNow0(page);
+        } catch (RuntimeException e) {
+            // half open, home left blocked under it, was a black screen after (the owner, 2026-12-05, from Movies'
+            // menu): everything put back, the reason noted
+            Trouble.caught("opening settings " + page, e);
+            try {
+                if (settings.isOpen()) settings.close();
+            } catch (RuntimeException ignored) {
+            }
+            handler.removeCallbacks(hideHome);
+            for (View v : behindCc()) v.setVisibility(View.VISIBLE);
+            home.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            stack.hold(false);
+            if (beforeSettings == null || !beforeSettings.isShown() || !beforeSettings.requestFocus()) focusGrid(gridAt);
+        }
+    }
+
+    private void openSettingsNow0(String page) {
         if (settings.isOpen() || ccOpen) return;
         if (editing) stopEdit();
         stopPreview();

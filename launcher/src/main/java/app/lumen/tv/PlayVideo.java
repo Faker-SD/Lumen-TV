@@ -297,7 +297,9 @@ public class PlayVideo extends Activity {
         if (dot == null) return;
         boolean on = !ctlOpen && !item().live && dur > 0;
         dot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
-        if (on) dot.setTranslationX(seek.getWidth() * Math.max(0f, Math.min(1f, (float) pos / dur)) - Ui.dp(DOT) / 2f);
+        // kept whole inside the line's ends (at the start, half of it was cut off: the owner, 2026-12-05)
+        if (on) dot.setTranslationX(Math.max(0f, Math.min(seek.getWidth() - Ui.dp(DOT),
+                seek.getWidth() * Math.max(0f, Math.min(1f, (float) pos / dur)) - Ui.dp(DOT) / 2f)));
     }
     private TextView clock, line2, line3;
     /** The subtitles, drawn here with an outline (text), and pictures for those that are pictures (PGS). */
