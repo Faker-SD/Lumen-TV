@@ -298,6 +298,13 @@ final class SportsBoard {
                         }
                         Prefs.of(hub).edit().putString(SportsPage.ORDER, TextUtils.join(",", now)).apply();
                     }
+                    if (w == 4) {
+                        // the hidden ones' games weren't read: read the day again, so they come back in the row
+                        // (the owner, 2026-12-05: Show hidden brought nothing back)
+                        buildSports();
+                        load(true);
+                        return;
+                    }
                     buildSports();
                     buildModes();
                     render();
@@ -493,24 +500,48 @@ final class SportsBoard {
     /** Refresh was pressed: it keeps focus once the games are back. */
     private boolean focusRefresh;
 
-    /** Every competition of the day, ticked when shown: OK switches one off or on. */
+    /**
+     * The sports first, every one Lumen knows, ticked when shown (hidden ones there to put back: the owner,
+     * 2026-12-05), then every competition of the day, ticked when shown. OK keeps it.
+     */
     private void editLeagues() {
+        final List<String> sports = new ArrayList<>();
+        for (Sports.League l : Sports.LEAGUES) if (!sports.contains(l.sport)) sports.add(l.sport);
         final List<String> all = new ArrayList<>();
         for (Sports.Game g : games) if (!all.contains(g.league)) all.add(g.league);
         java.util.Collections.sort(all);
         final java.util.Set<String> off = new java.util.HashSet<>(Prefs.of(hub).getStringSet(SportsPage.OFF_LEAGUES, new java.util.HashSet<>()));
-        boolean[] on = new boolean[all.size()];
-        for (int i = 0; i < on.length; i++) on[i] = !off.contains(all.get(i));
+        final java.util.Set<String> away = hidden();
+        final java.util.Set<String> wasAway = new java.util.HashSet<>(away);
+        List<String> labels = new ArrayList<>();
+        for (String sp : sports) labels.add(SportsPage.icon(sp) + "  " + SportsPage.nameOf(hub, sp));
+        for (String l : all) labels.add("      " + l);
+        final int ns = sports.size();
+        boolean[] on = new boolean[labels.size()];
+        for (int i = 0; i < ns; i++) on[i] = !away.contains(sports.get(i));
+        for (int i = 0; i < all.size(); i++) on[ns + i] = !off.contains(all.get(i));
         new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(R.string.board_edit_leagues)
-                .setMultiChoiceItems(all.toArray(new String[0]), on, (d, w, yes) -> {
-                    if (yes) off.remove(all.get(w));
-                    else off.add(all.get(w));
+                .setMultiChoiceItems(labels.toArray(new String[0]), on, (d, w, yes) -> {
+                    if (w < ns) {
+                        if (yes) away.remove(sports.get(w));
+                        else away.add(sports.get(w));
+                    } else {
+                        String l = all.get(w - ns);
+                        if (yes) off.remove(l);
+                        else off.add(l);
+                    }
                 })
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    Prefs.of(hub).edit().putStringSet(SportsPage.OFF_LEAGUES, off).apply();
+                    Prefs.of(hub).edit().putStringSet(SportsPage.OFF_LEAGUES, off).putStringSet(SportsPage.HIDDEN_SPORTS, away).apply();
+                    if (sport != null && away.contains(sport)) sport = null;
+                    buildSports();
                     buildModes();
-                    render();
+                    // a sport brought back: its games read
+                    boolean back = false;
+                    for (String x : wasAway) if (!away.contains(x)) back = true;
+                    if (back) load(true);
+                    else render();
                 })
                 .setNegativeButton(R.string.play_cancel, null)
                 .show();

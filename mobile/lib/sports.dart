@@ -1103,6 +1103,96 @@ class _GamePageState extends State<GamePage> {
     });
   }
 
+  /// The add-ons' events for this game; [top]: in place of the channels (Add-ons pressed).
+  Widget _addonsBox({bool top = false}) {
+    return Container(
+              margin: top ? const EdgeInsets.fromLTRB(12, 4, 12, 8) : const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(18, 14, 18, 6),
+                  child: Text('FROM YOUR ADD-ONS', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+                ),
+                for (final e in fromAddons)
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        width: 64,
+                        height: 36,
+                        child: (e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo).startsWith('http')
+                            ? Image.network(e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.live_tv_rounded))
+                            : const Icon(Icons.live_tv_rounded),
+                      ),
+                    ),
+                    title: Text(e.$2.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(e.$1.name, style: const TextStyle(color: Ink2.soft)),
+                    trailing: const Icon(Icons.play_arrow_rounded),
+                    onTap: () => _openEvent(e.$2),
+                  ),
+                const SizedBox(height: 6),
+              ]),
+            );
+  }
+
+  /// Add-ons pressed: their events in place of the channels.
+  bool addonsOnly = false;
+  bool rechecking = false;
+
+  /// The channels found again (and the add-ons asked again).
+  Future<void> _recheck() async {
+    setState(() => rechecking = true);
+    try {
+      await Future.wait([_find(again: true), _addonEvents()]);
+    } finally {
+      if (mounted) setState(() => rechecking = false);
+    }
+  }
+
+  Widget _pill(String text, bool on, VoidCallback? tap) => Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: GestureDetector(
+          onTap: tap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: on ? Ink2.accent : Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: on ? Ink2.accent : Colors.white24),
+            ),
+            child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: tap == null ? Colors.white54 : Colors.white)),
+          ),
+        ),
+      );
+
+  /// The languages the channels come in, to pick one (All: every channel).
+  Future<void> _pickLang(int total) async {
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF17171A),
+      builder: (c) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          const Padding(padding: EdgeInsets.fromLTRB(20, 16, 20, 6), child: Text('Language', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          ListTile(
+            title: const Text('All languages'),
+            trailing: Text('$total', style: const TextStyle(color: Ink2.soft)),
+            leading: Icon(_wanted.isEmpty ? Icons.check_rounded : null),
+            onTap: () => Navigator.of(c).pop(''),
+          ),
+          for (final e in _counts.entries)
+            ListTile(
+              title: Text(feedLangs[e.key] ?? e.key),
+              trailing: Text('${e.value}', style: const TextStyle(color: Ink2.soft)),
+              leading: Icon(_wanted == e.key ? Icons.check_rounded : null),
+              onTap: () => Navigator.of(c).pop(e.key),
+            ),
+        ]),
+      ),
+    );
+    if (pick != null) _want(pick);
+  }
+
   Future<void> _addonEvents() async {
     final l = await AddonEvents.i.forGame(g);
     if (mounted) setState(() => fromAddons = l);
@@ -1514,23 +1604,23 @@ class _GamePageState extends State<GamePage> {
                   ),
                 ),
                 if (open) const Divider(height: 1, color: Colors.white10),
-                if (open && _counts.length > 1)
-                  // the languages they come in: one tap shows only those (owner, 2026-11-30, as on the TV)
+                if (open)
+                  // one button for the language (a list to pick from), Recheck, and Add-ons when they have this game
+                  // (the owner, 2026-12-05, as on the TV)
                   SizedBox(
-                    height: 48,
-                    child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), children: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(label: Text('All  ${f.length}'), selected: _wanted.isEmpty, onSelected: (_) => _want('')),
-                      ),
-                      for (final e in _counts.entries)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(label: Text('${feedLangs[e.key] ?? e.key}  ${e.value}'), selected: _wanted == e.key, onSelected: (_) => _want(e.key)),
-                        ),
+                    height: 52,
+                    child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), children: [
+                      if (_counts.length > 1)
+                        _pill(
+                            '${_wanted.isEmpty ? 'All languages' : feedLangs[_wanted] ?? _wanted}  ▾',
+                            _wanted.isNotEmpty,
+                            () => _pickLang(f.length)),
+                      _pill(rechecking ? 'Checking…' : 'Recheck', false, rechecking ? null : _recheck),
+                      if (fromAddons.isNotEmpty) _pill(addonsOnly ? 'Channels' : 'Add-ons  ${fromAddons.length}', addonsOnly, () => setState(() => addonsOnly = !addonsOnly)),
                     ]),
                   ),
-                if (open)
+                if (open && addonsOnly) _addonsBox(top: true),
+                if (open && !addonsOnly)
                   (() {
                     final shownIdx = [for (var k = 0; k < f.length; k++) if (_wanted.isEmpty || _lang(f[k]) == _wanted || k == feedAt) k];
                     return ReorderableListView(
@@ -1563,36 +1653,7 @@ class _GamePageState extends State<GamePage> {
               padding: EdgeInsets.fromLTRB(22, 10, 22, 0),
               child: Text('★ marks your channels for this competition (pinned or put first); tap it to put one first. Drag ☰ to put them in your order, hold one to set its language or remove it.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
             ),
-          if (fromAddons.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(18, 14, 18, 6),
-                  child: Text('FROM YOUR ADD-ONS', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
-                ),
-                for (final e in fromAddons)
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: SizedBox(
-                        width: 64,
-                        height: 36,
-                        child: (e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo).startsWith('http')
-                            ? Image.network(e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.live_tv_rounded))
-                            : const Icon(Icons.live_tv_rounded),
-                      ),
-                    ),
-                    title: Text(e.$2.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(e.$1.name, style: const TextStyle(color: Ink2.soft)),
-                    trailing: const Icon(Icons.play_arrow_rounded),
-                    onTap: () => _openEvent(e.$2),
-                  ),
-                const SizedBox(height: 6),
-              ]),
-            ),
+          if (fromAddons.isNotEmpty && !addonsOnly) _addonsBox(),
           ],
           if (tab == 0 && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
         ]),
