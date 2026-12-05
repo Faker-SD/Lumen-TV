@@ -462,8 +462,36 @@ final class SportsBoard {
         b.setClickable(true);
         b.setOnFocusChangeListener((v, has) -> b.setBackground(ring(has ? 0x40FFFFFF : 0x14FFFFFF, has ? 0xFFFFFFFF : 0x33FFFFFF)));
         b.setOnClickListener(v -> editLeagues());
-        return b;
+        // beside it, small: read the scores again now (the owner, 2026-12-05: they weren't always up to date)
+        LinearLayout row = new LinearLayout(hub);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView r = Ui.text(hub, 16, Ui.bold, PlayHub.INK);
+        r.setText("↻");
+        r.setGravity(Gravity.CENTER);
+        r.setContentDescription(hub.getString(R.string.board_refresh));
+        r.setBackground(ring(0x14FFFFFF, 0x33FFFFFF));
+        r.setFocusable(true);
+        r.setClickable(true);
+        r.setOnFocusChangeListener((v, has) -> r.setBackground(ring(has ? 0x40FFFFFF : 0x14FFFFFF, has ? 0xFFFFFFFF : 0x33FFFFFF)));
+        r.setOnClickListener(v -> {
+            synchronized (infos) {
+                infos.clear();
+            }
+            none.clear();
+            focusRefresh = true;
+            load(true);
+        });
+        if (focusRefresh) {
+            focusRefresh = false;
+            r.post(r::requestFocus);
+        }
+        row.addView(r, PlayHub.lp(Ui.dp(40), Ui.dp(40), 8, 0, 0, 0));
+        return row;
     }
+
+    /** Refresh was pressed: it keeps focus once the games are back. */
+    private boolean focusRefresh;
 
     /** Every competition of the day, ticked when shown: OK switches one off or on. */
     private void editLeagues() {

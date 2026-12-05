@@ -2288,4 +2288,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_table_full">OK · Tabela completa ›</string>
     <string name="game_table_short">OK · Menos ‹</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_refresh">Atualizar os placares</string>
 </resources>
