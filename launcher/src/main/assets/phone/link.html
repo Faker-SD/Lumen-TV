@@ -3,67 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Add to Lumen</title>
+<title>Add to your TV</title>
 <style>
-  :root { --bg:#0b0b0e; --card:#15161b; --line:rgba(255,255,255,.12); --soft:rgba(255,255,255,.62); --gold:#e8b84b; }
+  :root { --bg:#0e0e11; --card:#17171b; --seg:#1c1c21; --segon:#2c2c33; --line:rgba(255,255,255,.12); --soft:rgba(255,255,255,.62); --blue:#1d8ff0; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:#fff; font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif; padding:28px 18px 40px; }
-  h1 { font-size:26px; margin:0 0 6px; font-weight:800; letter-spacing:-.01em; }
-  h1 b { color:var(--gold); }
-  .sub { color:var(--soft); margin:0 0 22px; font-size:15px; }
-  .tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:22px; }
-  .tab { padding:13px 6px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:#fff; font-weight:700; font-size:14px; text-align:center; cursor:pointer; }
-  .tab.on { background:var(--gold); color:#141005; border-color:var(--gold); }
-  label { display:block; color:var(--soft); font-size:14px; margin:14px 0 6px; }
-  input { width:100%; padding:14px 15px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:#fff; font-size:16px; outline:none; }
-  input:focus { border-color:var(--gold); }
+  body { margin:0; background:var(--bg); color:#fff; font:17px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif; padding:22px 20px 44px; }
+  .pill { display:flex; align-items:center; gap:10px; width:max-content; max-width:100%; margin:0 auto 26px; padding:9px 18px; border-radius:999px; background:#16171a; border:1px solid var(--line); color:var(--soft); font-size:15px; }
+  .pill i { width:10px; height:10px; border-radius:50%; background:#2fd47a; flex:none; }
+  h1 { font-size:30px; margin:0 0 6px; font-weight:800; letter-spacing:-.01em; }
+  .sub { color:var(--soft); margin:0 0 24px; font-size:16px; }
+  .tabs { display:flex; gap:4px; padding:5px; border-radius:16px; background:var(--seg); margin-bottom:24px; overflow-x:auto; }
+  .tab { flex:1; padding:12px 10px; border-radius:12px; color:var(--soft); font-weight:600; font-size:15px; text-align:center; cursor:pointer; white-space:nowrap; }
+  .tab.on { background:var(--segon); color:#fff; font-weight:700; }
+  label { display:block; color:#fff; font-weight:600; font-size:15px; margin:18px 0 8px; }
+  input[type=text], input[type=password], input:not([type]) { width:100%; padding:16px 16px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:#fff; font-size:17px; outline:none; }
+  input:focus { border-color:var(--blue); }
   .hint { color:rgba(255,255,255,.45); font-size:13px; margin-top:6px; }
-  .more { margin-top:10px; padding:11px 14px; border-radius:12px; border:1px dashed var(--line); background:none; color:var(--gold); font-weight:700; font-size:14px; width:100%; }
+  .check { display:flex; align-items:center; gap:14px; margin:22px 0 0; font-size:17px; font-weight:600; }
+  .check input { appearance:none; -webkit-appearance:none; width:26px; height:26px; border-radius:8px; border:2px solid var(--line); background:var(--card); flex:none; position:relative; }
+  .check input:checked { background:var(--blue); border-color:var(--blue); }
+  .check input:checked::after { content:''; position:absolute; left:8px; top:3px; width:6px; height:12px; border:solid #fff; border-width:0 3px 3px 0; transform:rotate(45deg); }
+  .more { margin-top:10px; padding:12px 14px; border-radius:12px; border:1px dashed var(--line); background:none; color:var(--blue); font-weight:700; font-size:15px; width:100%; }
   .row { display:flex; gap:8px; align-items:center; margin-top:8px; }
   .row input { flex:1; }
-  .x { flex:none; width:44px; height:48px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--soft); font-size:20px; }
-  .send { margin-top:26px; width:100%; padding:17px; border:0; border-radius:16px; background:var(--gold); color:#141005; font-size:17px; font-weight:800; }
+  .x { flex:none; width:46px; height:52px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--soft); font-size:20px; }
+  .send { margin-top:30px; width:100%; padding:18px; border:0; border-radius:18px; background:var(--blue); color:#06121f; font-size:19px; font-weight:800; }
   #s { text-align:center; color:var(--soft); margin-top:14px; min-height:22px; }
   .pane { display:none; }
   .pane.on { display:block; }
 </style>
 </head>
 <body>
-<h1>Add to <b>Lumen</b></h1>
-<p class="sub">Type it here and it appears on your TV.</p>
+<div class="pill"><i></i>Connected to {{DEVICE}}</div>
+<h1>Add to your TV</h1>
+<p class="sub">Fill this in and tap Send to TV. It shows up on your TV right away.</p>
 <div class="tabs">
-  <div class="tab on" data-k="addon">Add-ons</div>
+  <div class="tab on" data-k="m3u">M3U link</div>
   <div class="tab" data-k="xtream">Xtream</div>
-  <div class="tab" data-k="m3u">M3U</div>
-  <div class="tab" data-k="guide">Guide</div>
+  <div class="tab" data-k="guide">EPG only</div>
+  <div class="tab" data-k="addon">Add-ons</div>
   <div class="tab" data-k="vesper">Vesper</div>
 </div>
 
-<div class="pane on" id="p-addon">
+<div class="pane on" id="p-m3u">
+  <label>Name (optional)</label><input id="mn" placeholder="My provider" autocapitalize="off">
+  <label>M3U link</label><input id="mu" placeholder="http://…/list.m3u" autocapitalize="off" autocorrect="off" inputmode="url">
+  <label class="check"><input type="checkbox" id="mv" checked>Include movies &amp; series (On Demand)</label>
+  <label>EPG link (optional)</label><input id="mg" placeholder="http://…/epg.xml.gz" autocapitalize="off" inputmode="url">
+</div>
+
+<div class="pane" id="p-xtream">
+  <label>Name (optional)</label><input id="xn" placeholder="My provider" autocapitalize="off">
+  <label>Server</label><input id="xs" placeholder="http://host:port" autocapitalize="off" autocorrect="off" inputmode="url">
+  <label>Username</label><input id="xu" autocapitalize="off" autocorrect="off">
+  <label>Password</label><input id="xp" type="password">
+  <label class="check"><input type="checkbox" id="xv" checked>Include movies &amp; series (On Demand)</label>
+  <label>EPG link (optional)</label><input id="xg" placeholder="http://…/epg.xml.gz" autocapitalize="off" inputmode="url">
+</div>
+
+<div class="pane" id="p-guide">
+  <label>EPG link</label><input id="gu" placeholder="http://…/epg.xml.gz" autocapitalize="off" autocorrect="off" inputmode="url">
+  <div class="hint">The TV asks which list it's for when you have more than one.</div>
+</div>
+
+<div class="pane" id="p-addon">
   <label>Add-on links (Stremio / Nuvio, ending in manifest.json)</label>
   <div id="addons"></div>
   <button class="more" id="addMore" type="button">+ Add another add-on</button>
   <div class="hint">Several at once: one per box, or paste many lines into one.</div>
-</div>
-
-<div class="pane" id="p-xtream">
-  <label>Playlist name</label><input id="xn" placeholder="My list" autocapitalize="off">
-  <label>Server URL</label><input id="xs" placeholder="http://host:8080" autocapitalize="off" autocorrect="off" inputmode="url">
-  <label>Username</label><input id="xu" autocapitalize="off" autocorrect="off">
-  <label>Password</label><input id="xp" type="password">
-  <label>EPG (XMLTV) URL — optional</label><input id="xg" placeholder="http://…/epg.xml.gz" autocapitalize="off" inputmode="url">
-  <div class="hint">Leave blank unless your provider gave you a separate guide link.</div>
-</div>
-
-<div class="pane" id="p-m3u">
-  <label>Playlist name</label><input id="mn" placeholder="My list" autocapitalize="off">
-  <label>M3U URL</label><input id="mu" placeholder="http://…/list.m3u" autocapitalize="off" autocorrect="off" inputmode="url">
-  <label>EPG (XMLTV) URL — optional</label><input id="mg" placeholder="http://…/epg.xml.gz" autocapitalize="off" inputmode="url">
-</div>
-
-<div class="pane" id="p-guide">
-  <label>Guide (EPG / XMLTV) URL</label><input id="gu" placeholder="http://…/epg.xml.gz" autocapitalize="off" autocorrect="off" inputmode="url">
-  <div class="hint">The TV asks which list it's for when you have more than one.</div>
 </div>
 
 <div class="pane" id="p-vesper">
@@ -76,7 +83,7 @@
 <div id="s"></div>
 
 <script>
-let kind = 'addon';
+let kind = 'm3u';
 const $ = id => document.getElementById(id);
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
@@ -104,17 +111,17 @@ addBox(); addBox();
 $('addMore').onclick = () => addBox().focus();
 $('b').onclick = async () => {
   const say = t => $('s').textContent = t;
-  let body = { kind: kind, url: '', name: '', user: '', pass: '', epg: '' };
+  let body = { kind: kind, url: '', name: '', user: '', pass: '', epg: '', vod: false };
   if (kind === 'addon') {
     const all = [];
     document.querySelectorAll('#addons input').forEach(i => i.value.split(/[\s,]+/).forEach(v => { v = v.trim(); if (v) all.push(v); }));
     if (!all.length) return say('Paste at least one add-on link.');
     body.url = all.join('\n');
   } else if (kind === 'xtream') {
-    body.url = $('xs').value.trim(); body.name = $('xn').value.trim(); body.user = $('xu').value.trim(); body.pass = $('xp').value; body.epg = $('xg').value.trim();
+    body.url = $('xs').value.trim(); body.name = $('xn').value.trim(); body.user = $('xu').value.trim(); body.pass = $('xp').value; body.epg = $('xg').value.trim(); body.vod = $('xv').checked;
     if (!body.url || !body.user || !body.pass) return say('The server, the username and the password, please.');
   } else if (kind === 'm3u') {
-    body.url = $('mu').value.trim(); body.name = $('mn').value.trim(); body.epg = $('mg').value.trim();
+    body.url = $('mu').value.trim(); body.name = $('mn').value.trim(); body.epg = $('mg').value.trim(); body.vod = $('mv').checked;
     if (!body.url) return say('The list\'s address, please.');
   } else if (kind === 'guide') {
     body.url = $('gu').value.trim();

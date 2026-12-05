@@ -340,6 +340,8 @@ final class Drop {
                         ok = kind.equals("addon") ? !links.isEmpty() && links.split("\n").length <= 40
                                 : !link.isEmpty() && link.length() < 4000 && (kind.equals("vesper") || !link.contains(" ")) && (!kind.equals("xtream") || !user.isEmpty() && !pass.isEmpty())
                                 && (!kind.equals("vesper") || !pass.isEmpty());
+                        // "Include movies & series": the list's own films and series in Movies (Settings → Movies)
+                        if (ok && o.optBoolean("vod") && (kind.equals("xtream") || kind.equals("m3u"))) Prefs.of(app).edit().putBoolean(IptvVod.ON, true).apply();
                         if (ok && kind.equals("vesper")) main.post(() -> listener.onVesper(link, pass));
                         else if (ok && kind.equals("xtream")) main.post(() -> listener.onXtream(link, user, pass, name, epg));
                         else if (ok && kind.equals("m3u")) main.post(() -> listener.onList(link, name, epg));
@@ -356,6 +358,8 @@ final class Drop {
                     } catch (IOException e) {
                         html = "<p>Lumen</p>".getBytes(StandardCharsets.UTF_8);
                     }
+                    // "Connected to" this TV's name, as the TV calls itself
+                    html = new String(html, StandardCharsets.UTF_8).replace("{{DEVICE}}", deviceName()).getBytes(StandardCharsets.UTF_8);
                     send(s, 200, "text/html; charset=utf-8", html);
                 }
             } else if (rest.equals("/account")) {
@@ -732,6 +736,18 @@ final class Drop {
     }
 
     /** A request that could be someone trying codes, rather than a browser fetching its icons. */
+    /** The TV's own name (Settings → Device name), else its model, made safe for the page. */
+    private String deviceName() {
+        String n = null;
+        try {
+            n = android.provider.Settings.Global.getString(app.getContentResolver(), "device_name");
+        } catch (RuntimeException ignored) {
+            // not readable
+        }
+        if (n == null || n.trim().isEmpty()) n = android.os.Build.MODEL;
+        return n.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
     private static boolean guess(String method, String target) {
         return (method.equals("GET") || method.equals("POST") || method.equals("HEAD")) && target.startsWith("/")
                 && !target.matches("/(favicon\\.ico|apple-touch-icon[-a-z0-9]*\\.png|robots\\.txt|\\.well-known/.*)");
