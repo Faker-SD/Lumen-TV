@@ -234,6 +234,26 @@ final class GamePage {
         two.addView(right, rl);
         buildTabs();
         otherGames();
+        // opened from the board while it previewed this game: its player goes on here, the same channel, no
+        // other one loaded first (the owner, 2026-12-05)
+        androidx.media3.exoplayer.ExoPlayer carried = carry;
+        M3u.Channel carriedCh = carryCh;
+        String carriedFor = carryGame;
+        carry = null;
+        carryCh = null;
+        carryGame = null;
+        if (carried != null) {
+            if (carriedCh != null && g.id.equals(carriedFor)) {
+                java.util.List<M3u.Channel> one = new ArrayList<>();
+                one.add(carriedCh);
+                adopt(carried, carriedCh, one);
+            } else {
+                try {
+                    carried.release();
+                } catch (RuntimeException ignored) {
+                }
+            }
+        }
         find();
         addonEvents();
         // back from full screen: the channel left previews here again, the same game going on
@@ -1462,6 +1482,12 @@ final class GamePage {
         }
         // also with focus nowhere (the list made again while the full screen was up): Back then left the app's page
         if (top != null && (first || had || hub.getCurrentFocus() == null)) top.requestFocus();
+        // the channel carried over from the board's preview: the same one found in this list, marked playing there
+        if (previewing != null) for (M3u.Channel c : order) if (c != previewing && c.url.equals(previewing.url)) {
+            previewing = c;
+            previewOrder = order;
+            break;
+        }
         paintLooks();
         // the first feed starts in the preview by itself, muted (owner, 2026-11-28, as Vesper's)
         // after a moment on the page: passing through games quickly doesn't open stream after stream;
@@ -1794,6 +1820,11 @@ final class GamePage {
     private List<M3u.Channel> previewOrder = new ArrayList<>();
 
     /** A player already playing {@code ch} (the full screen's) shown in the preview, its sound on. */
+    /** A player handed over from the board's preview, for the game {@link #carryGame}, playing {@link #carryCh}. */
+    static androidx.media3.exoplayer.ExoPlayer carry;
+    static M3u.Channel carryCh;
+    static String carryGame;
+
     private void adopt(final androidx.media3.exoplayer.ExoPlayer p, M3u.Channel ch, List<M3u.Channel> order) {
         previewOrder = order;
         previewing = ch;

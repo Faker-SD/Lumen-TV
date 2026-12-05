@@ -507,7 +507,15 @@ final class SportsBoard {
         outer.setFocusable(true);
         outer.setClickable(true);
         outer.setOnClickListener(v -> {
-            // its page: the preview here let go first (its page previews by itself)
+            // its page: the channel previewing here goes on there, the same player (the owner, 2026-12-05);
+            // else its page previews by itself
+            if (previewGame == g && pv != null && pv.getPlayerError() == null && previewAt < previewOrder.size()) {
+                GamePage.carry = pv;
+                GamePage.carryCh = previewOrder.get(previewAt);
+                GamePage.carryGame = g.id;
+                if (PlayVideo.preview == pv) PlayVideo.preview = null;
+                pv = null;
+            }
             stopPreview();
             hub.push(new GamePage(hub, g).view());
         });

@@ -1221,7 +1221,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         homeTabBar = flat(this);
         homeTabBar.setClipChildren(false);
         homeTabBar.setClipToPadding(false);
-        homeTabs = new TabStrip(this, 10.5f, 13, 6, new TabStrip.Listener() {
+        // about half as big (the owner, 2026-12-05: few look at them; the room goes to the page under them)
+        homeTabs = new TabStrip(this, 8f, 9, 3, new TabStrip.Listener() {
             @Override
             public void pick(int k) {
                 // Live TV, Sports, Movies: their own screen, with the same tabs on top
@@ -1279,7 +1280,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         tabCog = new ImageView(this);
         tabCog.setImageResource(R.drawable.mi_settings);
         tabCog.setColorFilter(0xE6FFFFFF);
-        tabCog.setPadding(Ui.dp(7), Ui.dp(7), Ui.dp(7), Ui.dp(7));
+        tabCog.setPadding(Ui.dp(5), Ui.dp(5), Ui.dp(5), Ui.dp(5));
         tabCog.setBackground(cogBack(0x33FFFFFF));
         tabCog.setFocusable(true);
         tabCog.setClickable(true);
@@ -1291,7 +1292,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             tabCog.setColorFilter(has ? 0xFF111111 : 0xE6FFFFFF);
         });
         tabCog.setVisibility(View.GONE);
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(Ui.dp(32), Ui.dp(32));
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(Ui.dp(22), Ui.dp(22));
         gl.leftMargin = Ui.dp(2);
         gl.rightMargin = Ui.dp(4);
         tabRow.addView(tabCog, gl);
@@ -3535,7 +3536,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     /** dp the page rises by when focus goes into the content: the tabs docked, the widgets gone, as the apps scroll. */
-    private static final int PANEL_TOP = 26 + 52;
+    private static final int PANEL_TOP = 14 + 34;
 
     private int panelRise() {
         return gridY() - PANEL_TOP;
@@ -7657,7 +7658,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     /** dp: the Aura home's centered category capsule height, its rest row above the grid, and its sticky scrolled dock Y. */
-    private static final int TABS_REST_Y = 254, TABS_DOCK_Y = 26;
+    private static final int TABS_REST_Y = 254, TABS_DOCK_Y = 14;
     private TabStrip homeTabs;
     /** The Aura home's tabs (category ids, in order), and the one whose apps the grid shows: null with no tabs up. */
     private final List<String> homeTabIds = new ArrayList<>();
