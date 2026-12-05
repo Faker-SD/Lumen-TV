@@ -93,6 +93,12 @@ class Preview {
     return poster;
   }
 
+  /// An add-on's live event, whatever type it gives it (a live football game sent as a "movie").
+  bool get looksLive =>
+      RegExp(r'\blive\b', caseSensitive: false).hasMatch(year) ||
+      RegExp(r'\blive now\b|\bon now\b', caseSensitive: false).hasMatch(description) ||
+      genres.any((g) => g.toLowerCase() == 'live');
+
   String? get trailer {
     for (final t in (raw['trailerStreams'] ?? []) as List) {
       final y = '${t['ytId'] ?? ''}';
@@ -156,6 +162,13 @@ class Source {
   }
 
   String get text => '$name $title $filename';
+
+  /// Can't play: locked (🔒, "Premium") or an add-on's note dressed as a source ("Tip: use an external
+  /// player"): never chosen by itself, always last (the owner, 2026-12-05).
+  bool get unplayable =>
+      url.isEmpty ||
+      text.contains('🔒') ||
+      RegExp(r'\bpremium\b|\bupgrade\b|vip only|members only|^\s*tip\b|\btip:|external player|disable this tip', caseSensitive: false).hasMatch(text.trim());
 
   /// 2160, 1080, 720, 480 or 0 when it doesn't say.
   int get quality {

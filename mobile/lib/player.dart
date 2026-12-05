@@ -347,7 +347,11 @@ class _PlayerPageState extends State<PlayerPage> {
   /// A live thing: a channel, or an add-on's event (not a film or a series). A live stream reports a short length
   /// (its window), and was taken for a clip: source after source was skipped, down to the premium one at the end
   /// (the owner, 2026-12-05).
-  bool get _liveLike => widget.live || !const {'movie', 'series', 'anime'}.contains(widget.title.type);
+  bool get _liveLike => widget.live || !const {'movie', 'series', 'anime'}.contains(widget.title.type) || widget.title.looksLive || _tinyLen;
+
+  /// A length under 15 s: a live stream's window, not a film nor a clip (the owner, 2026-12-05: a live game
+  /// the add-on calls a "movie" said 0:01, was taken for a clip and skipped to the next source, a "Tip").
+  bool get _tinyLen => dur > Duration.zero && dur < const Duration(seconds: 15);
 
   void _showWhenOk() {
     if (!_hasPicture || ready || !mounted || !_lenFine) return;
@@ -371,7 +375,7 @@ class _PlayerPageState extends State<PlayerPage> {
   /// Its length known: a film under 5 minutes, an episode under 90 seconds, or under 40% of what the title runs,
   /// is a clip, not it: the next source plays by itself (owner, 2026-12-01: a 30-second "no stream").
   void _shortClip(Duration d) {
-    if (_liveLike || d <= Duration.zero || widget.sources.length < 2) return;
+    if (_liveLike || d <= Duration.zero || d < const Duration(seconds: 15) || widget.sources.length < 2) return;
     if (!_lenChecked.add(at)) {
       if (_lenOk != at) _lenGood();
       return;
@@ -383,7 +387,7 @@ class _PlayerPageState extends State<PlayerPage> {
     int? next;
     for (var k = 1; k < widget.sources.length && next == null; k++) {
       final i = (at + k) % widget.sources.length;
-      if (!_lenChecked.contains(i)) next = i;
+      if (!_lenChecked.contains(i) && !widget.sources[i].unplayable) next = i;
     }
     if (next == null || !mounted) return _lenGood();
     // quietly: the clip never shown, the right one in its place (owner, 2026-12-01)
@@ -400,8 +404,7 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     if (at + 1 >= widget.sources.length) return;
     // never onto a locked one (premium) by itself: it can't play
-    final t = widget.sources[at + 1].text;
-    if (t.contains('🔒') || RegExp(r'\bpremium\b|\bupgrade\b', caseSensitive: false).hasMatch(t)) return;
+    if (widget.sources[at + 1].unplayable) return;
     at++;
     _open(pos.inMilliseconds);
   }

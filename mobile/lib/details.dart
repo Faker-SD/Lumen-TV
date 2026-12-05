@@ -56,7 +56,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
   final picked = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true));
   // a source the add-on says is locked (🔒, "Premium") last: it doesn't play (the owner, 2026-12-05: the live
   // sports add-on's first was always one)
-  bool locked(Source s) => s.text.contains('🔒') || RegExp(r'\bpremium\b|\bupgrade\b|vip only|members only', caseSensitive: false).hasMatch(s.text);
+  bool locked(Source s) => s.unplayable;
   final list = [...picked.where((s) => !locked(s)), ...picked.where(locked)];
   if (!context.mounted) return back();
   Navigator.of(context).pop();
@@ -134,7 +134,7 @@ class _DetailsPageState extends State<DetailsPage> {
     // an add-on's live event or channel (not a film or a series): played at once, the player in this page's place;
     // the page itself stays only when nothing plays (the owner, 2026-12-05)
     final t = widget.p.type;
-    if (t.isNotEmpty && !const {'movie', 'series', 'anime'}.contains(t)) {
+    if (t.isNotEmpty && !const {'movie', 'series', 'anime'}.contains(t) || widget.p.looksLive) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) watch(context, widget.p, widget.p.id, replace: true);
       });
