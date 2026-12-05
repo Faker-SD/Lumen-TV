@@ -2210,4 +2210,13 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_from_addons">Aus deinen Add-ons</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_sort">Sender sortieren</string>
+    <string name="game_sort_best">Beste Treffer zuerst</string>
+    <string name="game_sort_quality">Bestes Bild zuerst</string>
+    <string name="game_sort_name">Nach Name</string>
+    <string name="game_recheck">Neu prüfen</string>
+    <string name="game_regions_all">Alle Regionen</string>
+    <string name="game_rechecking">Sender werden neu geprüft…</string>
 </resources>

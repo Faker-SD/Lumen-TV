@@ -1264,6 +1264,18 @@ final class Sports {
                 return was.indexOf(a) - was.indexOf(b);
             });
         }
+        // a channel named for this very match ("Live | Villa vs. Palace", a PPV event's) above the ones the owner
+        // moved, in the order above: those are only usually showing it (the owner, 2026-12-05); the pins stay first
+        {
+            final List<String> home = teamKeys(g.home, g.homeShort), away = teamKeys(g.away, g.awayShort);
+            List<Feed> match = new ArrayList<>(), other = new ArrayList<>();
+            for (Feed f : out) (forThisMatch(g, f, home, away) ? match : other).add(f);
+            if (!match.isEmpty() && !other.isEmpty()) {
+                out.clear();
+                out.addAll(match);
+                out.addAll(other);
+            }
+        }
         // the channels pinned to this competition above all (the owner, 2026-12-03: pinned from Live TV, they were far
         // down under the ones moved), in the order among them above; moved again, the pin's place holds the move
         final List<Feed> pinned = new ArrayList<>(), rest = new ArrayList<>();
@@ -1286,6 +1298,16 @@ final class Sports {
             out.addAll(rest);
         }
         return out;
+    }
+
+    /** A feed whose channel is named for this match: a match in its name ("vs", "v", "@") with both sides, this day's. */
+    private static boolean forThisMatch(Game g, Feed f, List<String> home, List<String> away) {
+        for (M3u.Channel c : f.versions.values()) {
+            if (!MATCHUP.matcher(c.name).find() || otherDay(c.name, g)) continue;
+            String full = names(c)[0];
+            if (any(full, home) && any(full, away)) return true;
+        }
+        return false;
     }
 
     /** 0 a team's own channel, 1 a US one, 2 the rest. */

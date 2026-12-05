@@ -180,6 +180,19 @@ final class GamePage {
         note = Ui.text(hub, 11, Ui.regular, PlayHub.FAINT);
         note.setText(R.string.home_finding_channel);
         right.addView(note, PlayHub.lp(-1, -2, 4, 0, 0, 8));
+        // Sort channels, Recheck, All regions (the owner, 2026-12-05)
+        android.widget.HorizontalScrollView toolScroll = new Smooth.Horizontal(hub);
+        toolScroll.setHorizontalScrollBarEnabled(false);
+        toolScroll.setClipToPadding(false);
+        toolScroll.setClipChildren(false);
+        LinearLayout tools = new LinearLayout(hub);
+        tools.setGravity(Gravity.CENTER_VERTICAL);
+        toolScroll.addView(tools);
+        tools.addView(tool(hub.getString(R.string.game_sort), this::chooseSort));
+        tools.addView(tool(hub.getString(R.string.game_recheck), this::recheck));
+        regionButton = tool(regionLabel(), this::chooseRegion);
+        tools.addView(regionButton);
+        right.addView(toolScroll, PlayHub.lp(-1, -2, 0, 0, 0, 8));
         langScroll = new android.widget.HorizontalScrollView(hub);
         langRow = new LinearLayout(hub);
         langScroll.addView(langRow);
@@ -851,29 +864,67 @@ final class GamePage {
             tabBody.addView(h, PlayHub.lp(-1, -2, 4, 0, 0, 6));
         }
         LinearLayout p = panel();
+        // a column each (W D L when the league gives them), the zones in their colours, the two sides of
+        // this game lit in theirs (the owner, 2026-12-05)
+        boolean wdl = false;
+        for (MatchInfo.Row r : info.table) if (!r.won.isEmpty()) wdl = true;
         LinearLayout hr = new LinearLayout(hub);
+        hr.setPadding(Ui.dp(10), 0, Ui.dp(6), 0);
         hr.addView(cell("#", 26, PlayHub.FAINT, Gravity.START), new LinearLayout.LayoutParams(Ui.dp(26), -2));
         hr.addView(cell("", 0, PlayHub.FAINT, Gravity.START), new LinearLayout.LayoutParams(0, -2, 1f));
-        hr.addView(cell(hub.getString(R.string.game_col_played), 34, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(34), -2));
-        hr.addView(cell(hub.getString(R.string.game_col_diff), 40, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(40), -2));
-        hr.addView(cell(hub.getString(R.string.game_col_points), 40, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(40), -2));
+        hr.addView(cell(hub.getString(R.string.game_col_played), 30, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(30), -2));
+        if (wdl) for (String k : new String[]{"W", "D", "L"}) hr.addView(cell(k, 26, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(26), -2));
+        hr.addView(cell(hub.getString(R.string.game_col_diff), 38, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(38), -2));
+        hr.addView(cell(hub.getString(R.string.game_col_points), 38, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(38), -2));
         p.addView(hr, PlayHub.lp(-1, -2, 0, 0, 0, 4));
+        java.util.LinkedHashMap<String, Integer> zones = new java.util.LinkedHashMap<>();
         for (MatchInfo.Row r : info.table) {
-            boolean ours = r.teamId.equals(g.homeId) || r.teamId.equals(g.awayId);
-            int ink = ours ? PlayHub.accent(hub) : PlayHub.INK;
+            boolean home = r.teamId.equals(g.homeId), away = r.teamId.equals(g.awayId);
+            if (!r.zone.isEmpty() && r.zoneColor != 0 && !zones.containsKey(r.zone)) zones.put(r.zone, r.zoneColor);
+            int side = home ? team(g.homeColor, 0xFF4A2440) : away ? team(g.awayColor, 0xFF2A3350) : 0;
             LinearLayout row = new LinearLayout(hub);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(4), Ui.dp(3), Ui.dp(4), Ui.dp(3));
+            row.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(6), Ui.dp(4));
+            if (side != 0) row.setBackground(PlayHub.pill(Ui.mix(side, 0xFF000000, 0.25f), 10));
             reach(row);
-            row.addView(cell(r.rank, 26, ink, Gravity.START), new LinearLayout.LayoutParams(Ui.dp(26), -2));
-            TextView tn = cell(r.team, 0, ink, Gravity.START);
+            // the zone's colour, a bar at the start
+            View bar = new View(hub);
+            bar.setBackground(PlayHub.pill(r.zoneColor == 0 ? 0x00000000 : r.zoneColor, 2));
+            row.addView(bar, PlayHub.lp(Ui.dp(3), Ui.dp(18), 0, 0, 7, 0));
+            row.addView(cell(r.rank, 26, PlayHub.INK, Gravity.START), new LinearLayout.LayoutParams(Ui.dp(26), -2));
+            ImageView logo = new ImageView(hub);
+            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            row.addView(logo, PlayHub.lp(Ui.dp(18), Ui.dp(18), 0, 0, 8, 0));
+            if (!r.logo.isEmpty()) hub.art.into(logo, r.logo, Ui.dp(36));
+            TextView tn = cell(r.team, 0, PlayHub.INK, Gravity.START);
             tn.setSingleLine(true);
             tn.setEllipsize(TextUtils.TruncateAt.END);
+            if (side != 0) tn.setTypeface(Ui.bold);
             row.addView(tn, new LinearLayout.LayoutParams(0, -2, 1f));
-            row.addView(cell(r.played, 34, ink, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(34), -2));
-            row.addView(cell(r.diff, 40, ink, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(40), -2));
-            row.addView(cell(r.points, 40, ink, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(40), -2));
-            p.addView(row);
+            row.addView(cell(r.played, 30, PlayHub.SOFT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(30), -2));
+            if (wdl) for (String v : new String[]{r.won, r.drawn, r.lost}) row.addView(cell(v, 26, PlayHub.SOFT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(26), -2));
+            row.addView(cell(r.diff, 38, PlayHub.SOFT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(38), -2));
+            TextView pts = cell(r.points, 38, PlayHub.INK, Gravity.END);
+            pts.setTypeface(Ui.bold);
+            row.addView(pts, new LinearLayout.LayoutParams(Ui.dp(38), -2));
+            p.addView(row, PlayHub.lp(-1, -2, 0, 1, 0, 1));
+        }
+        // what the colours mean
+        if (!zones.isEmpty()) {
+            LinearLayout key = new LinearLayout(hub);
+            key.setOrientation(LinearLayout.VERTICAL);
+            for (Map.Entry<String, Integer> z : zones.entrySet()) {
+                LinearLayout k = new LinearLayout(hub);
+                k.setGravity(Gravity.CENTER_VERTICAL);
+                View dot = new View(hub);
+                dot.setBackground(PlayHub.pill(z.getValue(), 5));
+                k.addView(dot, PlayHub.lp(Ui.dp(10), Ui.dp(10), 0, 0, 8, 0));
+                TextView t = Ui.text(hub, 11, Ui.regular, PlayHub.SOFT);
+                t.setText(z.getKey());
+                k.addView(t);
+                key.addView(k, PlayHub.lp(-1, -2, 4, 3, 0, 3));
+            }
+            tabBody.addView(key, PlayHub.lp(-1, -2, 0, 10, 0, 0));
         }
     }
 
@@ -1266,6 +1317,8 @@ final class GamePage {
         // a card being moved: the list stays as it is under it (the new order shows next time)
         if (!first && moving != null) return;
         shownFeeds = feeds;
+        foundFeeds = feeds;
+        feeds = arranged(feeds);
         final List<Sports.Feed> all = feeds;
         // the languages live in the player now (owner, 2026-11-29): the page shows every source
         langScroll.setVisibility(View.GONE);
@@ -1795,6 +1848,120 @@ final class GamePage {
     /** The other ending tried already on this page. */
     private int flipped;
     private List<Sports.Feed> shownFeeds;
+    /** The feeds as found, before the sort and the region picked. */
+    private List<Sports.Feed> foundFeeds;
+    private TextView regionButton;
+    /** Sort: 0 best match (as found), 1 best picture, 2 by name. Kept. */
+    private static final String FEED_SORT = "game_feed_sort";
+    /** A region picked (a country code), "" for all; this visit only. */
+    private String region = "";
+
+    private TextView tool(String label, Runnable click) {
+        TextView b = hub.button(label, false, click);
+        b.setTextSize(11);
+        b.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
+        ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(8);
+        return b;
+    }
+
+    private String regionLabel() {
+        return (region.isEmpty() ? hub.getString(R.string.game_regions_all) : countryName(region)) + "  ▾";
+    }
+
+    private static String countryName(String code) {
+        Countries.Country c = Countries.byCode(code);
+        return c == null ? code : (c.flag.isEmpty() ? "" : c.flag + "  ") + c.name;
+    }
+
+    private void chooseSort() {
+        final int now = Prefs.of(hub).getInt(FEED_SORT, 0);
+        String[] items = {hub.getString(R.string.game_sort_best), hub.getString(R.string.game_sort_quality), hub.getString(R.string.game_sort_name)};
+        for (int i = 0; i < items.length; i++) if (i == now) items[i] = "✓  " + items[i];
+        new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.game_sort)
+                .setItems(items, (d, w) -> {
+                    Prefs.of(hub).edit().putInt(FEED_SORT, w).apply();
+                    again();
+                })
+                .show();
+    }
+
+    private void chooseRegion() {
+        if (foundFeeds == null) return;
+        final java.util.LinkedHashMap<String, Integer> n = new java.util.LinkedHashMap<>();
+        for (Sports.Feed f : foundFeeds) if (!f.country.isEmpty()) n.put(f.country, n.containsKey(f.country) ? n.get(f.country) + 1 : 1);
+        final List<String> codes = new ArrayList<>();
+        List<String> items = new ArrayList<>();
+        codes.add("");
+        items.add((region.isEmpty() ? "✓  " : "") + hub.getString(R.string.game_regions_all) + "  " + foundFeeds.size());
+        for (Map.Entry<String, Integer> e : n.entrySet()) {
+            codes.add(e.getKey());
+            items.add((e.getKey().equals(region) ? "✓  " : "") + countryName(e.getKey()) + "  " + e.getValue());
+        }
+        new android.app.AlertDialog.Builder(hub, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.game_regions_all)
+                .setItems(items.toArray(new String[0]), (d, w) -> {
+                    region = codes.get(w);
+                    regionButton.setText(regionLabel());
+                    again();
+                })
+                .show();
+    }
+
+    /** The list shown again with the sort and region picked. */
+    private void again() {
+        if (foundFeeds == null) return;
+        shownFeeds = null;
+        show(foundFeeds, true);
+    }
+
+    /** The channels looked for again, from a fresh read of the list. */
+    private void recheck() {
+        note.setText(R.string.game_rechecking);
+        stopPreview();
+        shownFeeds = null;
+        final Context app = hub.getApplicationContext();
+        // the list read again first when its copy is over ten minutes old (gentle with the provider)
+        new SafeThread(() -> {
+            try {
+                M3u.freshen(app, 10 * 60_000L);
+            } catch (RuntimeException e) {
+                Trouble.caught("recheck list", e);
+            }
+            hub.main.post(() -> {
+                if (!hub.isDestroyed() && root.isAttachedToWindow()) find();
+            });
+        }, "recheck").start();
+    }
+
+    /** The sort and region picked, over the feeds as found. */
+    private List<Sports.Feed> arranged(List<Sports.Feed> feeds) {
+        List<Sports.Feed> out = new ArrayList<>();
+        for (Sports.Feed f : feeds) if (region.isEmpty() || region.equals(f.country)) out.add(f);
+        if (out.isEmpty()) out.addAll(feeds);
+        int sort = Prefs.of(hub).getInt(FEED_SORT, 0);
+        if (sort == 1) {
+            final List<Sports.Feed> was = new ArrayList<>(out);
+            java.util.Collections.sort(out, (a, b) -> {
+                int qa = picture(a), qb = picture(b);
+                return qa != qb ? qb - qa : was.indexOf(a) - was.indexOf(b);
+            });
+        } else if (sort == 2) {
+            java.util.Collections.sort(out, (a, b) -> a.name.compareToIgnoreCase(b.name));
+        }
+        return out;
+    }
+
+    /** The best picture among a feed's copies: 4 for 4K/UHD, 3 FHD, 2 HD, 1 SD, 0 unsaid. */
+    private static int picture(Sports.Feed f) {
+        int best = 0;
+        for (String k : f.versions.keySet()) {
+            String q = k.toUpperCase(java.util.Locale.ROOT);
+            int v = q.contains("4K") || q.contains("UHD") || q.contains("8K") ? 4 : q.contains("FHD") || q.contains("1080") ? 3 : q.contains("HD") || q.contains("720") ? 2 : q.contains("SD") ? 1 : 0;
+            if (v > best) best = v;
+        }
+        return best;
+    }
 
     private View blank;
 

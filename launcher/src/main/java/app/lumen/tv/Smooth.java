@@ -113,7 +113,17 @@ final class Smooth {
         public View focusSearch(View focused, int direction) {
             View next = super.focusSearch(focused, direction);
             if (keepRow && (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) && focused != null && (next == null || !inside(next))) return focused;
+            // any row: Right at its last card or Left at its first stays put rather than dropping into another row
+            // (the owner, 2026-12-05: right at the end of Live TV went down into the films); Left still reaches
+            // the menu, which isn't a row
+            if ((direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) && focused != null && next != null && !inside(next) && inRow(next)) return focused;
             return next;
+        }
+
+        /** Whether {@code v} is in a row (another of these). */
+        private static boolean inRow(View v) {
+            for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p instanceof Horizontal) return true;
+            return false;
         }
 
         private boolean inside(View v) {

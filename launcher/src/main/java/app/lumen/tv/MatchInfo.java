@@ -52,6 +52,9 @@ final class MatchInfo {
 
     static final class Row {
         final String teamId, team, logo, rank, played, diff, points;
+        /** Won, drawn, lost; and the zone it's in (Champions League, relegation): its colour and its name. */
+        String won = "", drawn = "", lost = "", zone = "";
+        int zoneColor;
 
         Row(String teamId, String team, String logo, String rank, String played, String diff, String points) {
             this.teamId = teamId;
@@ -217,7 +220,22 @@ final class MatchInfo {
                 Object team = e.opt("team");
                 String name = team instanceof JSONObject ? ((JSONObject) team).optString("displayName") : String.valueOf(team);
                 String rank = st.containsKey("rank") && !st.get("rank").isEmpty() ? st.get("rank") : String.valueOf(k + 1);
-                m.table.add(new Row(e.optString("id"), name, logo, rank, val(st, "gamesPlayed"), val(st, "pointDifferential"), val(st, "points")));
+                Row row = new Row(e.optString("id"), name, logo, rank, val(st, "gamesPlayed"), val(st, "pointDifferential"), val(st, "points"));
+                row.won = val(st, "wins");
+                row.drawn = val(st, "ties");
+                row.lost = val(st, "losses");
+                // the zone the place is in, as the league colours it (the owner, 2026-12-05)
+                JSONObject note = e.optJSONObject("note");
+                if (note != null) {
+                    row.zone = note.optString("description");
+                    try {
+                        String c = note.optString("color");
+                        if (!c.isEmpty()) row.zoneColor = android.graphics.Color.parseColor(c.startsWith("#") ? c : "#" + c);
+                    } catch (IllegalArgumentException ignored) {
+                        // no colour
+                    }
+                }
+                m.table.add(row);
             }
         }
         JSONObject gi = root.optJSONObject("gameInfo");
