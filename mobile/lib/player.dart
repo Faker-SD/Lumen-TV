@@ -148,6 +148,7 @@ class _PlayerPageState extends State<PlayerPage> {
         if (mounted && !_hasPicture) setState(() => _why = "The phone couldn't open this file. It may be in a format the phone can't play.");
         return;
       }
+      if (_handPicked()) return;
       _next();
     }));
     _open(widget.startMs);
@@ -267,6 +268,7 @@ class _PlayerPageState extends State<PlayerPage> {
         setState(() => _why ??= "Lumen couldn't start this file. You can still watch it from the Files app (On My iPhone → Lumen → Downloads).");
         return;
       }
+      if (_handPicked()) return;
       _next();
     });
     // silent till its length shows it's the title, not a clip (8 s at most: one that never says its length plays)
@@ -397,6 +399,18 @@ class _PlayerPageState extends State<PlayerPage> {
     // quietly: the clip never shown, the right one in its place (owner, 2026-12-01)
     at = next;
     _open(widget.startMs);
+  }
+
+  /// The source picked by hand ([at] when it is), so a failure says so instead of moving on by itself.
+  int _picked = -1;
+
+  /// A source picked by hand that won't play: said, and it stays there for another to be picked (moving on by
+  /// itself looked as if the pick did nothing: the owner, 2026-12-05).
+  bool _handPicked() {
+    if (_picked != at || !mounted) return false;
+    _picked = -1;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text("That source didn't start. Open Sources and pick another.")));
+    return true;
   }
 
   /// This source failed: the next one, from where it was.
@@ -1126,9 +1140,14 @@ class _PlayerPageState extends State<PlayerPage> {
                 // picked by hand: trusted, shown at once
                 _lenOk = k;
                 _lenChecked.add(k);
+                _picked = k;
                 player.setVolume(_vol);
                 ready = false;
-                _open(_from);
+                // the one playing stopped first, so nothing of it goes on under the new one
+                final from = _from;
+                player.stop().whenComplete(() {
+                  if (mounted && at == k) _open(from);
+                });
                 _close();
               },
               close: _close,
