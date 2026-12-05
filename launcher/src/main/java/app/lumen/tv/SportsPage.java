@@ -274,7 +274,7 @@ final class SportsPage {
 
     // ---- the sports' order: yours (OK held: up, to the top), then the most games first ----------
 
-    private static final String ORDER = "sports_order", HIDDEN_SPORTS = "sports_hidden";
+    static final String ORDER = "sports_order", HIDDEN_SPORTS = "sports_hidden";
 
     /** Sports put away (OK held, Hide): not in the column, their games not shown. */
     private java.util.Set<String> hiddenSports() {

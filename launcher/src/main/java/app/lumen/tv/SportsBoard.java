@@ -122,12 +122,17 @@ final class SportsBoard {
             n.setBackground(PlayHub.pill(0xFFE5304A, 10));
             b.addView(n, PlayHub.lp(-2, -2, 8, 0, 0, 0));
         }
+        final int edge = PlayHub.ringColor(hub);
         final Runnable paint = () -> {
+            // in focus: its own look with an orange edge, so the one picked (white) still shows it's the one in focus
+            // (the owner, 2026-12-05: All, picked and in focus, looked the same as picked)
             boolean has = b.hasFocus() || b.isFocused();
-            if (has) b.setBackground(ring(0xFFFFFFFF, 0));
-            else if (on) b.setBackground(plain ? ring(0x00000000, BLUE) : ring(0xF2FFFFFF, 0));
-            else b.setBackground(plain ? null : ring(0x14FFFFFF, 0x55FFFFFF));
-            t.setTextColor(has || on && !plain ? 0xFF10132A : on ? 0xFFFFFFFF : plain ? 0xCCFFFFFF : PlayHub.INK);
+            GradientDrawable bg;
+            if (on) bg = plain ? ring(0x00000000, BLUE) : ring(0xF2FFFFFF, 0);
+            else bg = plain ? ring(has ? 0x26FFFFFF : 0x00000000, 0) : ring(has ? 0x33FFFFFF : 0x14FFFFFF, 0x55FFFFFF);
+            if (has) bg.setStroke(Ui.dp(3), edge);
+            b.setBackground(bg);
+            t.setTextColor(on && !plain ? 0xFF10132A : on || has ? 0xFFFFFFFF : plain ? 0xCCFFFFFF : PlayHub.INK);
         };
         paint.run();
         b.setFocusable(true);
@@ -198,13 +203,25 @@ final class SportsBoard {
             buildModes();
             render();
         }));
-        for (final String s : Sports.sportsIn(games)) {
-            sportsRow.addView(chip(SportsPage.icon(s) + "  " + SportsPage.nameOf(hub, s), s.equals(sport), () -> {
+        for (final String s : sportOrder()) {
+            View c = chip(SportsPage.icon(s) + "  " + SportsPage.nameOf(hub, s), s.equals(sport), () -> {
                 sport = s;
                 buildSports();
                 buildModes();
                 render();
-            }));
+            });
+            // held: this sport first, here and in the classic page
+            c.setOnLongClickListener(v -> {
+                List<String> o = savedOrder();
+                o.remove(s);
+                o.add(0, s);
+                Prefs.of(hub).edit().putString(SportsPage.ORDER, TextUtils.join(",", o)).apply();
+                buildSports();
+                render();
+                android.widget.Toast.makeText(hub, SportsPage.nameOf(hub, s) + " ↑", android.widget.Toast.LENGTH_SHORT).show();
+                return true;
+            });
+            sportsRow.addView(c);
         }
     }
 
@@ -227,6 +244,27 @@ final class SportsBoard {
     static void switched(PlayHub hub) {
         hub.show(PlayHub.SPORTS);
         hub.main.post(hub::refocus);
+    }
+
+    private List<String> savedOrder() {
+        List<String> out = new ArrayList<>();
+        for (String x : Prefs.of(hub).getString(SportsPage.ORDER, "").split(",")) if (!x.isEmpty()) out.add(x);
+        return out;
+    }
+
+    /** The day's sports: the owner's order first (Soccer first, say), then the most games. */
+    private List<String> sportOrder() {
+        final List<String> mine = savedOrder();
+        final List<String> by = Sports.sportsIn(shownGames());
+        List<String> out = new ArrayList<>(by);
+        java.util.Collections.sort(out, (a, b) -> {
+            int ia = mine.indexOf(a), ib = mine.indexOf(b);
+            if (ia < 0 && ib < 0) return by.indexOf(a) - by.indexOf(b);
+            if (ia < 0) return 1;
+            if (ib < 0) return -1;
+            return ia - ib;
+        });
+        return out;
     }
 
     private void load(boolean again) {
@@ -296,6 +334,21 @@ final class SportsBoard {
         for (Sports.Game g : l) lg.add(g.league);
         list.addView(leaguesBar(lg.size()), PlayHub.lp(-1, -2, 0, 0, 0, 10));
         // live first, then to come, then over
+        // the first sport's games first (Soccer's, when it's first), then the next sport's; the competitions in the
+        // owner's order inside (the owner, 2026-12-05)
+        final List<String> rank = sportOrder();
+        final List<String> leagues = Sports.leagueOrder(hub), lumen = Sports.leaguesInOrder(hub);
+        final List<Sports.Game> was = new ArrayList<>(l);
+        java.util.Collections.sort(l, (a, b) -> {
+            int sa = rank.indexOf(a.sport), sb = rank.indexOf(b.sport);
+            if (sa != sb) return (sa < 0 ? 999 : sa) - (sb < 0 ? 999 : sb);
+            int la = leagues.indexOf(a.league), lb = leagues.indexOf(b.league);
+            if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
+            la = lumen.indexOf(a.league);
+            lb = lumen.indexOf(b.league);
+            if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
+            return was.indexOf(a) - was.indexOf(b);
+        });
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();
         for (Sports.Game g : l) (g.live() ? live : g.state.equals("pre") ? later : over).add(g);
         if (!live.isEmpty()) head(hub.getString(R.string.board_live_now), live.size());
