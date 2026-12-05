@@ -86,7 +86,8 @@ final class GamePage {
         // the owner's layout (2026-12-03): the games on now in a strip at the top; the picture with the score
         // beside it, and the game's tabs (Overview, Stats, Events, Line-ups, Table) under it on the left; the
         // channels down the right, one line each
-        ScrollView scroll = hub.scroller();
+        final ScrollView scroll = hub.scroller();
+        channelScroll = scroll;
         LinearLayout col = hub.column(scroll);
         scroll.removeView(col);
         LinearLayout page = new LinearLayout(hub);
@@ -201,6 +202,10 @@ final class GamePage {
         tools.addView(tool(hub.getString(R.string.game_recheck), this::recheck));
         regionButton = tool(regionLabel(), this::chooseRegion);
         tools.addView(regionButton);
+        // straight to the add-ons' events for this game, under all the channels; shown only when there are some
+        addonsButton = tool(hub.getString(R.string.game_addons_btn), this::toAddons);
+        addonsButton.setVisibility(View.GONE);
+        tools.addView(addonsButton);
         right.addView(toolScroll, PlayHub.lp(-1, -2, 0, 0, 0, 8));
         langScroll = new android.widget.HorizontalScrollView(hub);
         langRow = new LinearLayout(hub);
@@ -262,6 +267,17 @@ final class GamePage {
             return;
         }
         final String u = PlayVideo.backToPreview;
+        // back here before the full screen has handed its player over (it does as it closes, a moment later): asked
+        // again a few times, so the channel goes on in the preview with its sound (the owner, 2026-12-05: it stopped)
+        if (u == null && wentFull && backTries < 12) {
+            backTries++;
+            hub.main.postDelayed(() -> {
+                if (!hub.isDestroyed() && root.isAttachedToWindow()) backFromFull();
+            }, 200);
+            return;
+        }
+        wentFull = false;
+        backTries = 0;
         if (u == null || previewOrder.isEmpty() && shownFeeds == null) return;
         PlayVideo.backToPreview = null;
         List<M3u.Playlist> lists = M3u.lists(hub);
@@ -1027,6 +1043,8 @@ final class GamePage {
             hub.main.post(() -> {
                 if (hub.isDestroyed() || !root.isAttachedToWindow()) return;
                 addonBox.removeAllViews();
+                addonsButton.setText(hub.getString(R.string.game_addons_btn) + "  " + got.size());
+                addonsButton.setVisibility(View.VISIBLE);
                 TextView h = Ui.text(hub, 12, Ui.bold, PlayHub.SOFT);
                 h.setLetterSpacing(0.16f);
                 h.setText(hub.getString(R.string.game_from_addons).toUpperCase(java.util.Locale.getDefault()));
@@ -1459,9 +1477,15 @@ final class GamePage {
             else preview(best, order);
         });
         c.setOnFocusChangeListener((v, has) -> {
-            // no zoom (the owner, 2026-12-05: the card grew and its left corner was cut); the ring says where
+            // no zoom (the owner, 2026-12-05: the card grew and its left corner was cut); an orange edge says where
             GradientDrawable d = (GradientDrawable) v.getBackground();
             d.setColor(has ? 0xFF2A3042 : 0xFF1A1D26);
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                GradientDrawable edge = new GradientDrawable();
+                edge.setCornerRadius(Ui.dpf(12));
+                edge.setStroke(Ui.dp(3), PlayHub.ringColor(hub));
+                v.setForeground(has ? edge : null);
+            }
         });
         feedOf.put(best, f.versions.values());
         // the player's resolution button: this feed's versions
@@ -1803,8 +1827,14 @@ final class GamePage {
      * Full screen on {@code ch}. When the preview is already playing it, its player goes along to
      * the full screen (one connection, not two); any other preview stops first.
      */
+    /** Gone full screen from here: on the way back, the preview takes its player again. */
+    private boolean wentFull;
+    private int backTries;
+
     private void watchFrom(M3u.Channel ch, List<M3u.Channel> order) {
         PlayVideo.game = g;
+        wentFull = true;
+        backTries = 0;
         List<PlayVideo.Item> items = PlayHub.channelItems(hub.getApplicationContext(), order);
         int at = Math.max(0, order.indexOf(ch));
         boolean internal = Prefs.of(hub).getString(PlayHub.PLAYER, "internal").equals("internal");
@@ -1862,7 +1892,18 @@ final class GamePage {
     private List<Sports.Feed> shownFeeds;
     /** The feeds as found, before the sort and the region picked. */
     private List<Sports.Feed> foundFeeds;
-    private TextView regionButton;
+    private TextView regionButton, addonsButton;
+    private ScrollView channelScroll;
+
+    /** Down to the add-ons' events, the first in focus. */
+    private void toAddons() {
+        if (addonBox.getChildCount() < 2) return;
+        View first = addonBox.getChildAt(1);
+        channelScroll.smoothScrollTo(0, Math.max(0, addonBox.getTop() - Ui.dp(8)));
+        ArrayList<View> fs = new ArrayList<>();
+        first.addFocusables(fs, View.FOCUS_DOWN);
+        (fs.isEmpty() ? first : fs.get(0)).requestFocus();
+    }
     /** Sort: 0 best match (as found), 1 best picture, 2 by name. Kept. */
     private static final String FEED_SORT = "game_feed_sort";
     /** A region picked (a country code), "" for all; this visit only. */

@@ -51,7 +51,8 @@ final class SportsBoard {
     SportsBoard(PlayHub hub) {
         this.hub = hub;
         root = new LinearLayout(hub);
-        root.setPadding(Ui.dp(8), Ui.dp(4), Ui.dp(8), 0);
+        // in from the screen's sides a little more (the owner, 2026-12-05: it ran too wide)
+        root.setPadding(Ui.dp(30), Ui.dp(4), Ui.dp(30), 0);
         LinearLayout left = new LinearLayout(hub);
         left.setOrientation(LinearLayout.VERTICAL);
         modes = row(left, 0);
@@ -404,10 +405,13 @@ final class SportsBoard {
             hub.push(new GamePage(hub, g, true).view());
             return true;
         });
-        // in focus: a light blue line round it, a little forward
+        // in focus: an orange line round it, drawn over the teams' colours so it's seen (the owner, 2026-12-05), and
+        // no growing
+        final GradientDrawable edge = new GradientDrawable();
+        edge.setCornerRadius(Ui.dpf(18));
+        edge.setStroke(Ui.dp(3), PlayHub.ringColor(hub));
         outer.setOnFocusChangeListener((v, has) -> {
-            frame.setStroke(Ui.dp(has ? 3 : 1), has ? BLUE : 0x40FFFFFF);
-            v.animate().scaleX(has ? 1.015f : 1f).scaleY(has ? 1.015f : 1f).setDuration(120).start();
+            outer.setForeground(has ? edge : null);
             if (has) showSoon(g);
         });
         return outer;
