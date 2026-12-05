@@ -534,13 +534,31 @@ final class SportsBoard {
         return outer;
     }
 
+    private static final int NAVY = 0xFF1B2150;
+
+    /**
+     * A team's colour fading across into the card's blue: full at the start, half way by the middle, almost
+     * gone at the end (the owner, 2026-12-05: blended more, as theirs, not a solid band).
+     */
+    static GradientDrawable fade(int col) {
+        return new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Ui.mix(col, NAVY, 0.08f), Ui.mix(col, NAVY, 0.5f), Ui.mix(col, NAVY, 0.88f)});
+    }
+
+    /** A table row's background: its team's colour fading across, else its zone's, faint, else plain. */
+    static GradientDrawable band(int color, int zone) {
+        if (color != 0) return fade(color);
+        int base = zone != 0 ? Ui.mix(zone, 0xFF1A2040, 0.75f) : 0xFF1C2140;
+        return new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{base, Ui.mix(base, 0xFF161A2E, 0.6f)});
+    }
+
     /** One side: a band in its colour fading across, the crest, the name and under it the record (and where it plays), the score. */
     private View side(String name, String shortName, String logo, String color, String record, String where, String score, int fallback, int hDp, float size) {
         LinearLayout r = new LinearLayout(hub);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(Ui.dp(12), 0, Ui.dp(16), 0);
         int col = GamePage.team(color, fallback);
-        r.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{Ui.mix(col, 0xFF000000, 0.05f), Ui.mix(col, 0xFF1B2150, 0.6f)}));
+        r.setBackground(fade(col));
         ImageView crest = new ImageView(hub);
         crest.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int cs = Math.round(hDp * 0.6f);
@@ -1084,8 +1102,7 @@ final class SportsBoard {
         row.setPadding(Ui.dp(10), Ui.dp(3), Ui.dp(12), Ui.dp(3));
         boolean head = logo.isEmpty() && rank.isEmpty();
         if (!head) {
-            int base = color != 0 ? Ui.mix(color, 0xFF000000, 0.1f) : zone != 0 ? Ui.mix(zone, 0xFF1A2040, 0.7f) : 0xFF1C2140;
-            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{base, Ui.mix(base, 0xFF161A2E, 0.5f)});
+            GradientDrawable bg = band(color, zone);
             bg.setCornerRadius(Ui.dpf(12));
             if (ours) bg.setStroke(Ui.dp(2), 0xFFFFFFFF);
             row.setBackground(bg);

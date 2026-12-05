@@ -479,6 +479,7 @@ final class GamePage {
         final java.util.Set<String> hiddenSports = new java.util.HashSet<>(Prefs.of(hub).getStringSet(SportsPage.HIDDEN_SPORTS, java.util.Collections.<String>emptySet()));
         final List<String> mine = new ArrayList<>();
         for (String x : Prefs.of(hub).getString(SportsPage.ORDER, "").split(",")) if (!x.isEmpty()) mine.add(x);
+        final List<String> leagues = Sports.leaguesInOrder(hub);
         hub.net.execute(() -> {
             final List<Sports.Game> on = new ArrayList<>();
             List<Sports.Game> liveElse = new ArrayList<>(), over = new ArrayList<>(), soon = new ArrayList<>();
@@ -504,7 +505,10 @@ final class GamePage {
                 int a = by.indexOf(p.sport), b = by.indexOf(q.sport);
                 if (a < 0) a = p.sport.equals(g.sport) ? -1 : 999;
                 if (b < 0) b = q.sport.equals(g.sport) ? -1 : 999;
-                return a - b;
+                if (a != b) return a - b;
+                // the same sport: the owner's order of competitions (Premier League, then LaLiga…)
+                int la = leagues.indexOf(p.league), lb = leagues.indexOf(q.league);
+                return (la < 0 ? 999 : la) - (lb < 0 ? 999 : lb);
             });
             java.util.Collections.sort(over, (p, q) -> Long.compare(q.startMs, p.startMs));
             java.util.Collections.sort(soon, (p, q) -> Long.compare(p.startMs, q.startMs));
@@ -904,79 +908,138 @@ final class GamePage {
         }
     }
 
+    /** The whole table asked for (OK on Full table); short otherwise. */
+    private boolean wholeTable;
+
+    /**
+     * The table as on the board: each team in its colour fading across, the two of this game edged white;
+     * short (the top two and the places round the two sides, about eight rows) so it fits under the
+     * picture, OK on Full table for the rest (the owner, 2026-12-05).
+     */
     private void table() {
         if (info == null || info.table.isEmpty()) {
             quiet(R.string.game_no_table);
             return;
         }
-        if (!info.tableName.isEmpty()) {
-            TextView h = Ui.text(hub, 11, Ui.bold, PlayHub.SOFT);
-            h.setText(info.tableName);
-            tabBody.addView(h, PlayHub.lp(-1, -2, 4, 0, 0, 6));
-        }
-        LinearLayout p = panel();
-        // a column each (W D L when the league gives them), the zones in their colours, the two sides of
-        // this game lit in theirs (the owner, 2026-12-05)
+        LinearLayout top = new LinearLayout(hub);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView h = Ui.text(hub, 11, Ui.bold, PlayHub.SOFT);
+        h.setLetterSpacing(0.1f);
+        h.setText((info.tableName.isEmpty() ? g.league : info.tableName).toUpperCase(java.util.Locale.getDefault()));
+        top.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView more = Ui.text(hub, 11, Ui.bold, GamePage.PLAYING);
+        more.setText(wholeTable ? hub.getString(R.string.game_table_short) : hub.getString(R.string.game_table_full));
+        more.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4));
+        more.setFocusable(true);
+        more.setClickable(true);
+        more.setOnFocusChangeListener((x, has) -> x.setBackground(has ? PlayHub.pill(0x33FFFFFF, 10) : null));
+        more.setOnClickListener(v -> {
+            wholeTable = !wholeTable;
+            showTab();
+            View m = tabBody.findViewWithTag("table:more");
+            if (m != null) m.requestFocus();
+        });
+        more.setTag("table:more");
+        top.addView(more);
+        tabBody.addView(top, PlayHub.lp(-1, -2, 4, 0, 0, 6));
         boolean wdl = false;
         for (MatchInfo.Row r : info.table) if (!r.won.isEmpty()) wdl = true;
-        LinearLayout hr = new LinearLayout(hub);
-        hr.setPadding(Ui.dp(10), 0, Ui.dp(6), 0);
-        hr.addView(cell("#", 26, PlayHub.FAINT, Gravity.START), new LinearLayout.LayoutParams(Ui.dp(26), -2));
-        hr.addView(cell("", 0, PlayHub.FAINT, Gravity.START), new LinearLayout.LayoutParams(0, -2, 1f));
-        hr.addView(cell(hub.getString(R.string.game_col_played), 30, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(30), -2));
-        if (wdl) for (String k : new String[]{"W", "D", "L"}) hr.addView(cell(k, 26, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(26), -2));
-        hr.addView(cell(hub.getString(R.string.game_col_diff), 38, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(38), -2));
-        hr.addView(cell(hub.getString(R.string.game_col_points), 38, PlayHub.FAINT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(38), -2));
-        p.addView(hr, PlayHub.lp(-1, -2, 0, 0, 0, 4));
-        java.util.LinkedHashMap<String, Integer> zones = new java.util.LinkedHashMap<>();
-        for (MatchInfo.Row r : info.table) {
-            boolean home = r.teamId.equals(g.homeId), away = r.teamId.equals(g.awayId);
-            if (!r.zone.isEmpty() && r.zoneColor != 0 && !zones.containsKey(r.zone)) zones.put(r.zone, r.zoneColor);
-            int side = home ? team(g.homeColor, 0xFF4A2440) : away ? team(g.awayColor, 0xFF2A3350) : 0;
-            LinearLayout row = new LinearLayout(hub);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(6), Ui.dp(4));
-            if (side != 0) row.setBackground(PlayHub.pill(Ui.mix(side, 0xFF000000, 0.25f), 10));
-            reach(row);
-            // the zone's colour, a bar at the start
-            View bar = new View(hub);
-            bar.setBackground(PlayHub.pill(r.zoneColor == 0 ? 0x00000000 : r.zoneColor, 2));
-            row.addView(bar, PlayHub.lp(Ui.dp(3), Ui.dp(18), 0, 0, 7, 0));
-            row.addView(cell(r.rank, 26, PlayHub.INK, Gravity.START), new LinearLayout.LayoutParams(Ui.dp(26), -2));
-            ImageView logo = new ImageView(hub);
-            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            row.addView(logo, PlayHub.lp(Ui.dp(18), Ui.dp(18), 0, 0, 8, 0));
-            if (!r.logo.isEmpty()) hub.art.into(logo, r.logo, Ui.dp(36));
-            TextView tn = cell(r.team, 0, PlayHub.INK, Gravity.START);
-            tn.setSingleLine(true);
-            tn.setEllipsize(TextUtils.TruncateAt.END);
-            if (side != 0) tn.setTypeface(Ui.bold);
-            row.addView(tn, new LinearLayout.LayoutParams(0, -2, 1f));
-            row.addView(cell(r.played, 30, PlayHub.SOFT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(30), -2));
-            if (wdl) for (String v : new String[]{r.won, r.drawn, r.lost}) row.addView(cell(v, 26, PlayHub.SOFT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(26), -2));
-            row.addView(cell(r.diff, 38, PlayHub.SOFT, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(38), -2));
-            TextView pts = cell(r.points, 38, PlayHub.INK, Gravity.END);
-            pts.setTypeface(Ui.bold);
-            row.addView(pts, new LinearLayout.LayoutParams(Ui.dp(38), -2));
-            p.addView(row, PlayHub.lp(-1, -2, 0, 1, 0, 1));
-        }
-        // what the colours mean
-        if (!zones.isEmpty()) {
-            LinearLayout key = new LinearLayout(hub);
-            key.setOrientation(LinearLayout.VERTICAL);
-            for (Map.Entry<String, Integer> z : zones.entrySet()) {
-                LinearLayout k = new LinearLayout(hub);
-                k.setGravity(Gravity.CENTER_VERTICAL);
-                View dot = new View(hub);
-                dot.setBackground(PlayHub.pill(z.getValue(), 5));
-                k.addView(dot, PlayHub.lp(Ui.dp(10), Ui.dp(10), 0, 0, 8, 0));
-                TextView t = Ui.text(hub, 11, Ui.regular, PlayHub.SOFT);
-                t.setText(z.getKey());
-                k.addView(t);
-                key.addView(k, PlayHub.lp(-1, -2, 4, 3, 0, 3));
+        LinearLayout p = new LinearLayout(hub);
+        p.setOrientation(LinearLayout.VERTICAL);
+        tabBody.addView(p, new LinearLayout.LayoutParams(-1, -2));
+        p.addView(tableRow(null, wdl, 0, false), PlayHub.lp(-1, -2, 0, 0, 0, 2));
+        List<MatchInfo.Row> rows = info.table;
+        java.util.TreeSet<Integer> keep = new java.util.TreeSet<>();
+        int lo = -1, hi = -1;
+        for (int i = 0; i < rows.size(); i++) {
+            MatchInfo.Row r = rows.get(i);
+            if (r.teamId.equals(g.homeId) || r.teamId.equals(g.awayId)) {
+                if (lo < 0) lo = i;
+                hi = i;
             }
-            tabBody.addView(key, PlayHub.lp(-1, -2, 0, 10, 0, 0));
         }
+        if (wholeTable || lo < 0) {
+            for (int i = 0; i < rows.size() && (wholeTable || i < 8); i++) keep.add(i);
+        } else {
+            for (int k = 0; k < 2 && k < rows.size(); k++) keep.add(k);
+            if (hi - lo <= 4) {
+                for (int k = Math.max(0, lo - 1); k <= Math.min(rows.size() - 1, hi + 1); k++) keep.add(k);
+            } else {
+                for (int i : new int[]{lo, hi}) for (int k = i - 1; k <= i + 1; k++) if (k >= 0 && k < rows.size()) keep.add(k);
+            }
+        }
+        Map<String, String> colors = Sports.colorsKept(g.league);
+        if (colors == null) {
+            // the league's colours not read yet: read, then drawn again in them
+            final String league = g.league;
+            hub.net.execute(() -> {
+                Map<String, String> c = Sports.colors(league);
+                if (c == null || c.isEmpty()) return;
+                hub.main.post(() -> {
+                    if (!hub.isDestroyed() && root.isAttachedToWindow() && tab == TABLE) showTab();
+                });
+            });
+            colors = new java.util.HashMap<>();
+        }
+        int last = -1;
+        for (int i : keep) {
+            if (last >= 0 && i > last + 1) {
+                TextView dots = Ui.text(hub, 11, Ui.bold, PlayHub.FAINT);
+                dots.setText("…");
+                p.addView(dots, PlayHub.lp(-1, -2, 14, 0, 0, 0));
+            }
+            last = i;
+            MatchInfo.Row r = rows.get(i);
+            boolean home = r.teamId.equals(g.homeId), away = r.teamId.equals(g.awayId);
+            String hex = colors.get(r.teamId);
+            int col = home ? team(g.homeColor, 0xFF4A2440) : away ? team(g.awayColor, 0xFF2A3350) : hex != null ? team(hex, 0) : 0;
+            p.addView(tableRow(r, wdl, col, home || away), PlayHub.lp(-1, -2, 0, 2, 0, 2));
+        }
+    }
+
+    /** A row of the table (the heads when {@code r} is null): its colour fading across, its zone a bar at the start. */
+    private View tableRow(MatchInfo.Row r, boolean wdl, int color, boolean ours) {
+        LinearLayout row = new LinearLayout(hub);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Ui.dp(4), Ui.dp(3), Ui.dp(10), Ui.dp(3));
+        boolean head = r == null;
+        final GradientDrawable bg = head ? null : SportsBoard.band(color, r.zoneColor);
+        if (bg != null) {
+            bg.setCornerRadius(Ui.dpf(10));
+            if (ours) bg.setStroke(Ui.dp(2), 0xFFFFFFFF);
+            row.setBackground(bg);
+            // the remote can stop on each row (a long table goes down); in focus, an orange edge
+            row.setFocusable(true);
+            final GradientDrawable edge = new GradientDrawable();
+            edge.setCornerRadius(Ui.dpf(10));
+            edge.setStroke(Ui.dp(2), PlayHub.ringColor(hub));
+            row.setOnFocusChangeListener((x, has) -> x.setForeground(has ? edge : null));
+        }
+        int ink = head ? PlayHub.FAINT : PlayHub.INK, soft = head ? PlayHub.FAINT : PlayHub.SOFT;
+        View bar = new View(hub);
+        bar.setBackground(PlayHub.pill(head || r.zoneColor == 0 ? 0x00000000 : r.zoneColor, 2));
+        row.addView(bar, PlayHub.lp(Ui.dp(3), Ui.dp(16), 0, 0, 6, 0));
+        row.addView(cell(head ? "#" : r.rank, 24, ink, Gravity.START), new LinearLayout.LayoutParams(Ui.dp(24), -2));
+        ImageView logo = new ImageView(hub);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        row.addView(logo, PlayHub.lp(Ui.dp(head ? 0 : 16), Ui.dp(16), 0, 0, head ? 0 : 8, 0));
+        if (!head && !r.logo.isEmpty()) hub.art.into(logo, r.logo, Ui.dp(32));
+        TextView tn = cell(head ? "" : r.team, 0, ink, Gravity.START);
+        tn.setSingleLine(true);
+        tn.setEllipsize(TextUtils.TruncateAt.END);
+        if (!head) tn.setTypeface(Ui.bold);
+        row.addView(tn, new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(cell(head ? hub.getString(R.string.game_col_played) : r.played, 28, soft, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(28), -2));
+        if (wdl) {
+            String[] v = head ? new String[]{"W", "D", "L"} : new String[]{r.won, r.drawn, r.lost};
+            for (String x : v) row.addView(cell(x, 24, soft, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(24), -2));
+        }
+        row.addView(cell(head ? hub.getString(R.string.game_col_diff) : r.diff, 36, soft, Gravity.END), new LinearLayout.LayoutParams(Ui.dp(36), -2));
+        TextView pts = cell(head ? hub.getString(R.string.game_col_points) : r.points, 36, ink, Gravity.END);
+        if (!head) pts.setTypeface(Ui.heavy);
+        row.addView(pts, new LinearLayout.LayoutParams(Ui.dp(36), -2));
+        if (head) for (int i = 0; i < row.getChildCount(); i++) if (row.getChildAt(i) instanceof TextView) ((TextView) row.getChildAt(i)).setTextSize(9.5f);
+        return row;
     }
 
     private TextView cell(String text, int w, int color, int gravity) {

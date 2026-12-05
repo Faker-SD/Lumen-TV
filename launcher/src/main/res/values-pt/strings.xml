@@ -2284,4 +2284,8 @@ Funciona enquanto esta página estiver aberta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="board_playing">▶ TOCANDO</string>
     <string name="game_playing_full">▶  Tocando  ·  ⛶ Tela cheia</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_table_full">OK · Tabela completa ›</string>
+    <string name="game_table_short">OK · Menos ‹</string>
 </resources>
