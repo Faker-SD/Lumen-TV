@@ -451,13 +451,38 @@ final class PlayHub extends android.content.ContextWrapper {
         return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, i))];
     }
 
+    /** Five corners now (Sharp, Subtle, Classic, Rounded, Pill: the owner, 2026-12-05); the three before read into them. */
+    static final String CORNERS5_KEY = "movies_corners5";
+    static final float[] CORNER_DP = {0, 4, 8, 14, 24};
+
+    static int cornerLevel(Context c) {
+        android.content.SharedPreferences sp = Prefs.of(c);
+        if (sp.contains(CORNERS5_KEY)) return Math.max(0, Math.min(4, sp.getInt(CORNERS5_KEY, 2)));
+        int old = sp.getInt(CORNERS_KEY, 1);
+        return old == 0 ? 0 : old == 2 ? 3 : 2;
+    }
+
     static float corners(Context c) {
-        int k = Prefs.of(c).getInt(CORNERS_KEY, 1);
-        return Ui.dpf(k == 0 ? 2 : k == 2 ? 12 : 7);
+        return Ui.dpf(CORNER_DP[cornerLevel(c)]);
+    }
+
+    /** How Movies is laid out: "modern" (the spotlight, then rows), "grid" (the rows as grids, no spotlight) or
+     *  "classic" (rows of wide cards, no spotlight). */
+    static final String VIEW_KEY = "movies_view", LANDSCAPE_KEY = "movies_landscape";
+
+    static String view(Context c) {
+        return Prefs.of(c).getString(VIEW_KEY, "modern");
+    }
+
+    /** Wide cards everywhere: chosen, or the classic view's own. */
+    static boolean landscape(Context c) {
+        return Prefs.of(c).getBoolean(LANDSCAPE_KEY, false) || view(c).equals("classic");
     }
 
     /** "changes" (one after another), "still" (the first only) or "off". */
     static String banner(Context c) {
+        // the grid and classic views have no spotlight
+        if (!view(c).equals("modern")) return "off";
         return Prefs.of(c).getString(BANNER_KEY, "changes");
     }
 
@@ -1480,6 +1505,17 @@ final class PlayHub extends android.content.ContextWrapper {
         View block = f;
         while (block != null && block.getParent() != col) block = block.getParent() instanceof View ? (View) block.getParent() : null;
         if (block == null) return false;
+        // in a grid: the line under or over first, inside it
+        for (View x = f; x != null && x != block; x = x.getParent() instanceof View ? (View) x.getParent() : null) {
+            if (x instanceof PlayerPanels.FlowRow) {
+                View n = android.view.FocusFinder.getInstance().findNextFocus((ViewGroup) x, f, down ? View.FOCUS_DOWN : View.FOCUS_UP);
+                if (n != null) {
+                    n.requestFocus();
+                    return true;
+                }
+                break;
+            }
+        }
         int i = col.indexOfChild(block);
         int[] at = new int[2];
         f.getLocationOnScreen(at);
@@ -2386,20 +2422,28 @@ final class PlayHub extends android.content.ContextWrapper {
         TextView t = rowTitleView();
         t.setText(title);
         block.addView(t, lp(-1, -2, 4, 0, 0, 8));
-        HorizontalScrollView hs = new Smooth.Horizontal(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.setClipToPadding(false);
-        hs.setClipChildren(false);
-        final LinearLayout strip = new LinearLayout(this);
+        // the grid view: the row's titles in lines, two of them, nothing to scroll along (the owner, 2026-12-05)
+        final boolean grid = view(this).equals("grid") && search == null;
+        final ViewGroup strip = grid ? new PlayerPanels.FlowRow(this) : new LinearLayout(this);
         strip.setClipChildren(false);
-        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
+        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(grid ? 4 : 40), Ui.dp(22));
         // a poster growing in focus draws into the padding (its name and time under it were cut)
         strip.setClipToPadding(false);
         TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
         wait.setText(R.string.play_loading);
         strip.addView(wait);
-        hs.addView(strip);
-        block.addView(hs);
+        if (grid) {
+            block.addView(strip, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            HorizontalScrollView hs = new Smooth.Horizontal(this);
+            hs.setHorizontalScrollBarEnabled(false);
+            hs.setClipToPadding(false);
+            hs.setClipChildren(false);
+            hs.addView(strip);
+            block.addView(hs);
+        }
+        final int gridMax = grid ? 2 * Math.max(3, (getResources().getDisplayMetrics().widthPixels - Ui.dp(80))
+                / Ui.dp((landscape(this) ? posterW(this) * 9 / 5 : posterW(this)) + 9)) : Integer.MAX_VALUE;
         col.addView(block, lp(-1, -2, 0, 0, 0, 22));
         final int[] state = {0, 0}; // [loaded count, 1 while loading / 2 at the end]
         final Runnable[] more = new Runnable[1];
@@ -2428,13 +2472,13 @@ final class PlayHub extends android.content.ContextWrapper {
                     final List<Stremio.Preview> held = new ArrayList<>(items);
                     final Runnable[] batch = new Runnable[1];
                     batch[0] = () -> {
-                        int n = Math.min(ROW_BATCH, held.size());
+                        int n = Math.min(Math.min(ROW_BATCH, held.size()), gridMax - strip.getChildCount());
                         for (int j = 0; j < n; j++) {
                             final Stremio.Preview p = held.remove(0);
                             final int index = strip.getChildCount();
                             View card = poster(p, () -> picked(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
                             card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
-                                if (!has || index < strip.getChildCount() - 4) return;
+                                if (!has || grid || index < strip.getChildCount() - 4) return;
                                 if (!held.isEmpty()) batch[0].run();
                                 else if (k.pages()) more[0].run();
                             }));
@@ -2471,8 +2515,12 @@ final class PlayHub extends android.content.ContextWrapper {
     /** A poster; {@code named}: its name and year under it (search), or the cover alone (Movies' rows, as Vesper). */
     View poster(Stremio.Preview p, Runnable click, boolean named) {
         int pw = posterOverride > 0 ? posterOverride : posterW(this);
-        int w = p.shape.equals("landscape") ? pw * 9 / 5 : p.shape.equals("square") ? pw * 108 / 100 : pw;
-        int h = p.shape.equals("landscape") ? pw : p.shape.equals("square") ? pw * 108 / 100 : pw * 3 / 2;
+        // wide cards everywhere (Look → Landscape, or the classic view): the film's backdrop, 16:9
+        String backdrop = p.raw == null ? "" : p.raw.optString("background", "");
+        if (backdrop.isEmpty() && p.id.startsWith("tt")) backdrop = "https://images.metahub.space/background/medium/" + p.id + "/img";
+        boolean wide = p.shape.equals("landscape") || landscape(this) && !backdrop.isEmpty() && posterOverride == 0;
+        int w = wide ? pw * 9 / 5 : p.shape.equals("square") ? pw * 108 / 100 : pw;
+        int h = wide ? pw : p.shape.equals("square") ? pw * 108 / 100 : pw * 3 / 2;
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(2), Ui.dp(4));
@@ -2492,8 +2540,18 @@ final class PlayHub extends android.content.ContextWrapper {
         ImageView img = new ImageView(this);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         frame.addView(img, new FrameLayout.LayoutParams(-1, -1));
-        art.into(img, sharper(p.poster), Ui.dp(w));
+        art.into(img, wide && !p.shape.equals("landscape") ? backdrop : sharper(p.poster), Ui.dp(w));
         card.addView(frame, new LinearLayout.LayoutParams(Ui.dp(w), Ui.dp(h)));
+        if (wide && !p.shape.equals("landscape")) {
+            // its name on the picture, as there's no poster to say it
+            TextView over = Ui.text(this, 11.5f, Ui.bold, INK);
+            over.setText(p.name);
+            over.setSingleLine(true);
+            over.setEllipsize(TextUtils.TruncateAt.END);
+            over.setShadowLayer(Ui.dpf(4), 0, 0, 0xCC000000);
+            over.setPadding(Ui.dp(8), 0, Ui.dp(8), Ui.dp(6));
+            frame.addView(over, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        }
         // the name, and the year under it in grey, as Vesper's rows
         TextView name = Ui.text(this, 12, Ui.semibold, INK);
         name.setSingleLine(true);

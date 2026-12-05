@@ -306,6 +306,13 @@ final class SettingsPanel {
     }
 
     /** A Live TV or Movies settings page, row by row. */
+    /** The place of the value nearest {@code v}. */
+    private static int nearest(int[] all, int v) {
+        int best = 0;
+        for (int i = 1; i < all.length; i++) if (Math.abs(all[i] - v) < Math.abs(all[best] - v)) best = i;
+        return best;
+    }
+
     private void fillWide(String id, WideSettings w) {
         final android.content.SharedPreferences sp = Prefs.of(act);
         final PlayHub hub = host.hub();
@@ -521,6 +528,21 @@ final class SettingsPanel {
                     pv.addView(new LookPreview(act), ll);
                     w.side(pv);
                 }
+                // how Movies is laid out, each choice a little drawing (the owner, 2026-12-05)
+                {
+                    final String[] views = {"modern", "grid", "classic"};
+                    w.pictures(PlayHub.VIEW_KEY, act.getString(R.string.ws_view), act.getString(R.string.ws_view_sub),
+                            new String[]{act.getString(R.string.view_modern), act.getString(R.string.view_grid), act.getString(R.string.view_classic)},
+                            new View[]{new LookPreview.Sketch(act, "modern"), new LookPreview.Sketch(act, "grid"), new LookPreview.Sketch(act, "classic")},
+                            Math.max(0, java.util.Arrays.asList(views).indexOf(PlayHub.view(act))), i -> {
+                                sp.edit().putString(PlayHub.VIEW_KEY, views[i]).apply();
+                                hub.looksChanged();
+                            });
+                    w.toggle(PlayHub.LANDSCAPE_KEY, act.getString(R.string.ws_landscape), act.getString(R.string.ws_landscape_sub), sp.getBoolean(PlayHub.LANDSCAPE_KEY, false), on -> {
+                        sp.edit().putBoolean(PlayHub.LANDSCAPE_KEY, on).apply();
+                        hub.looksChanged();
+                    });
+                }
                 w.dots(PlayHub.ACCENT_KEY, act.getString(R.string.set_accent), act.getString(R.string.ws_accent_sub),
                         new int[]{0xFFFFFFFF, 0xFFE53935, 0xFF1E88E5, 0xFF8E24AA, 0xFF43A047, 0xFFFB8C00, 0xFFD81B60},
                         Math.max(0, Math.min(6, sp.getInt(PlayHub.ACCENT_KEY, 0))), i -> sp.edit().putInt(PlayHub.ACCENT_KEY, i).apply());
@@ -540,25 +562,27 @@ final class SettingsPanel {
                     w.choices(PlayHub.PEEK_MS, act.getString(R.string.ws_peek), act.getString(R.string.ws_peek_sub),
                             new String[]{act.getString(R.string.off), "1 s", "1.5 s", "2 s", "3 s", "5 s", "8 s", "10 s"}, at, i -> sp.edit().putInt(PlayHub.PEEK_MS, ms[i]).apply());
                 }
-                final int[] sizes = {92, 112, 132};
-                w.choices(PlayHub.POSTER_KEY, act.getString(R.string.set_poster_size), null, new String[]{act.getString(R.string.set_small), act.getString(R.string.set_medium), act.getString(R.string.set_large)},
-                        Math.max(0, indexOf(sizes, PlayHub.posterW(act))), i -> {
-                            sp.edit().putInt(PlayHub.POSTER_KEY, sizes[i]).apply();
-                            hub.looksChanged();
-                        });
-                w.choices(PlayHub.CW_POSTER_KEY, act.getString(R.string.set_cw_size), null, new String[]{act.getString(R.string.set_small), act.getString(R.string.set_medium), act.getString(R.string.set_large)},
-                        Math.max(0, indexOf(sizes, PlayHub.cwPosterW(act))), i -> {
-                            sp.edit().putInt(PlayHub.CW_POSTER_KEY, sizes[i]).apply();
-                            hub.looksChanged();
-                        });
+                // six widths, as Nuvio's (the owner, 2026-12-05): Compact to Large
+                final int[] sizes = {84, 96, 112, 124, 138, 152};
+                final String[] widths = {act.getString(R.string.w_compact), act.getString(R.string.w_dense), act.getString(R.string.w_standard),
+                        act.getString(R.string.w_balanced), act.getString(R.string.w_comfort), act.getString(R.string.w_large)};
+                w.choices(PlayHub.POSTER_KEY, act.getString(R.string.set_poster_size), null, widths, nearest(sizes, PlayHub.posterW(act)), i -> {
+                    sp.edit().putInt(PlayHub.POSTER_KEY, sizes[i]).apply();
+                    hub.looksChanged();
+                });
+                w.choices(PlayHub.CW_POSTER_KEY, act.getString(R.string.set_cw_size), null, widths, nearest(sizes, PlayHub.cwPosterW(act)), i -> {
+                    sp.edit().putInt(PlayHub.CW_POSTER_KEY, sizes[i]).apply();
+                    hub.looksChanged();
+                });
                 w.toggle(PlayHub.NAMES_KEY, act.getString(R.string.set_poster_names), null, sp.getBoolean(PlayHub.NAMES_KEY, true), on -> {
                     sp.edit().putBoolean(PlayHub.NAMES_KEY, on).apply();
                     hub.looksChanged();
                 });
-                w.choices(PlayHub.CORNERS_KEY, act.getString(R.string.set_corners), null,
-                        new String[]{act.getString(R.string.corners_square), act.getString(R.string.corners_soft), act.getString(R.string.corners_round)},
-                        Math.max(0, Math.min(2, sp.getInt(PlayHub.CORNERS_KEY, 1))), i -> {
-                            sp.edit().putInt(PlayHub.CORNERS_KEY, i).apply();
+                w.choices(PlayHub.CORNERS5_KEY, act.getString(R.string.set_corners), null,
+                        new String[]{act.getString(R.string.c_sharp), act.getString(R.string.c_subtle), act.getString(R.string.c_classic),
+                                act.getString(R.string.c_rounded), act.getString(R.string.c_pill)},
+                        PlayHub.cornerLevel(act), i -> {
+                            sp.edit().putInt(PlayHub.CORNERS5_KEY, i).apply();
                             hub.looksChanged();
                         });
                 // the outline round the poster in focus, as Nuvio's (owner, 2026-12-01)

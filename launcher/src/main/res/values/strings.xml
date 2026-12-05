@@ -2307,4 +2307,23 @@ This stays open while this page is up.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_preview">How it looks</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_view">Layout</string>
+    <string name="view_modern">Modern</string>
+    <string name="view_grid">Grid</string>
+    <string name="view_classic">Classic</string>
+    <string name="ws_landscape">Wide cards</string>
+    <string name="ws_landscape_sub">Each title as its backdrop, 16:9, its name on it</string>
+    <string name="w_compact">Compact</string>
+    <string name="w_dense">Dense</string>
+    <string name="w_standard">Standard</string>
+    <string name="w_balanced">Balanced</string>
+    <string name="w_comfort">Comfort</string>
+    <string name="w_large">Large</string>
+    <string name="c_sharp">Sharp</string>
+    <string name="c_subtle">Subtle</string>
+    <string name="c_classic">Classic</string>
+    <string name="c_rounded">Rounded</string>
+    <string name="c_pill">Pill</string>
 </resources>

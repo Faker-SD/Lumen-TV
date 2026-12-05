@@ -53,6 +53,8 @@ final class LookPreview extends View {
         k = w / Ui.dpf(960);
         boolean pure = Prefs.of(ctx).getBoolean(PlayHub.PURE_KEY, false);
         String banner = PlayHub.banner(ctx);
+        String view = PlayHub.view(ctx);
+        boolean wideAll = PlayHub.landscape(ctx);
         boolean cwWide = Prefs.of(ctx).getString(PlayHub.CW_KEY, "wide").equals("wide");
         boolean names = Prefs.of(ctx).getBoolean(PlayHub.NAMES_KEY, true);
         float corner = PlayHub.corners(ctx) * k * 1.6f;
@@ -102,14 +104,20 @@ final class LookPreview extends View {
             x += cw + Ui.dpf(8) * k * 2;
         }
         y += ch + (names ? h * 0.07f : h * 0.03f);
-        // a row of posters, their size and corners
-        y = label(c, edge, y, w * 0.16f);
-        x = edge;
-        float ph = pw * 1.5f;
-        for (int i = 0; i < 10 && x < w; i++) {
-            card(c, x, y, pw, ph, corner, 0, 0xFF3A2F4E + i * 0x00080406);
-            if (names) nameLines(c, x, y + ph, pw);
-            x += pw + Ui.dpf(8) * k * 2;
+        // the rows of posters (in lines, in the grid view), their size and corners, wide when chosen
+        float cardW = wideAll ? pw * 1.8f : pw, ph = wideAll ? pw : pw * 1.5f;
+        int lines = view.equals("grid") ? 2 : 1;
+        for (int rowN = 0; rowN < 2 && y < h; rowN++) {
+            y = label(c, edge, y, w * (rowN == 0 ? 0.16f : 0.2f));
+            for (int line = 0; line < lines && y < h; line++) {
+                x = edge;
+                for (int i = 0; i < 12 && x + cardW <= w - edge * 0.3f; i++) {
+                    card(c, x, y, cardW, ph, corner, 0, 0xFF3A2F4E + ((i + rowN * 3) % 8) * 0x00080406);
+                    if (names) nameLines(c, x, y + ph, cardW);
+                    x += cardW + Ui.dpf(8) * k * 2;
+                }
+                y += ph + (names ? h * 0.06f : h * 0.025f);
+            }
         }
         c.restore();
     }
@@ -142,5 +150,41 @@ final class LookPreview extends View {
         float hh = getHeight();
         r.set(x, y + hh * 0.012f, x + w * 0.8f, y + hh * 0.03f);
         c.drawRoundRect(r, 2, 2, p);
+    }
+
+    /** A small drawing of one of Movies' views, for its choice. */
+    static final class Sketch extends View {
+        private final String kind;
+        private final Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF b = new RectF();
+
+        Sketch(Context c, String kind) {
+            super(c);
+            this.kind = kind;
+            q.setColor(0xFFB8BCC8);
+        }
+
+        private void box(Canvas c, float l, float t, float r, float bt) {
+            b.set(l, t, r, bt);
+            c.drawRoundRect(b, 3, 3, q);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), g = w * 0.03f;
+            if (kind.equals("modern")) {
+                box(c, g, g, w - g, h * 0.62f);
+                float cw = (w - g * 5) / 4;
+                for (int i = 0; i < 4; i++) box(c, g + i * (cw + g), h * 0.7f, g + i * (cw + g) + cw, h - g);
+            } else if (kind.equals("grid")) {
+                float cw = (w - g * 6) / 5, ch = (h - g * 4) / 3;
+                for (int r = 0; r < 3; r++) for (int i = 0; i < 5; i++)
+                    box(c, g + i * (cw + g), g + r * (ch + g), g + i * (cw + g) + cw, g + r * (ch + g) + ch * (r == 2 ? 0.6f : 1f));
+            } else {
+                float cw = (w - g * 5) / 4, ch = (h - g * 4) / 3;
+                for (int r = 0; r < 3; r++) for (int i = 0; i < 4; i++)
+                    box(c, g + i * (cw + g), g + r * (ch + g), g + i * (cw + g) + cw, g + r * (ch + g) + ch);
+            }
+        }
     }
 }

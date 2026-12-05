@@ -428,6 +428,62 @@ final class WideSettings {
     }
 
     /** Choices side by side at the row's end (Small · Medium · Large): the chosen one white. */
+    /**
+     * Choices as pictures, each a small drawing of what it gives (Movies' views: the owner, 2026-12-05), its name
+     * under it, a tick on the one chosen.
+     */
+    void pictures(final String tag, String title, String sub, String[] labels, View[] drawings, int chosen, final Choice c) {
+        LinearLayout box = holder();
+        LinearLayout in = new LinearLayout(act);
+        in.setOrientation(LinearLayout.VERTICAL);
+        in.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(12));
+        TextView t = Ui.text(act, 13.5f, Ui.medium, 0xFFFFFFFF);
+        t.setText(title);
+        in.addView(t);
+        if (sub != null && !sub.isEmpty()) {
+            TextView st = Ui.text(act, 11, Ui.regular, SOFT);
+            st.setText(sub);
+            in.addView(st);
+        }
+        LinearLayout cards = new LinearLayout(act);
+        for (int i = 0; i < labels.length; i++) {
+            final int k = i;
+            final boolean on = i == chosen;
+            final LinearLayout card = new LinearLayout(act);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(6));
+            card.setTag(tag + ":" + i);
+            GradientDrawable bg = box(0xFF1A1A1E, 12);
+            if (on) bg.setStroke(Ui.dp(2), 0xFF5CC8FF);
+            card.setBackground(bg);
+            card.addView(drawings[i], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(62)));
+            TextView n = Ui.text(act, 11.5f, on ? Ui.bold : Ui.medium, 0xFFFFFFFF);
+            n.setText((on ? "✓ " : "") + labels[i]);
+            LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nl.topMargin = Ui.dp(6);
+            card.addView(n, nl);
+            card.setFocusable(true);
+            card.setClickable(true);
+            card.setOnClickListener(v -> {
+                c.pick(k);
+                refresh();
+            });
+            card.setOnFocusChangeListener((v, has) -> {
+                GradientDrawable g = box(has ? 0xFF33333A : 0xFF1A1A1E, 12);
+                g.setStroke(Ui.dp(2), has ? 0xFFFF6A3D : on ? 0xFF5CC8FF : 0x00000000);
+                card.setBackground(g);
+            });
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            cl.leftMargin = i == 0 ? 0 : Ui.dp(8);
+            cards.addView(card, cl);
+        }
+        LinearLayout.LayoutParams ccl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ccl.topMargin = Ui.dp(10);
+        in.addView(cards, ccl);
+        box.addView(in);
+    }
+
     void choices(final String tag, String title, String sub, String[] labels, int chosen, final Choice c) {
         LinearLayout pills = new LinearLayout(act);
         pills.setGravity(Gravity.CENTER_VERTICAL);

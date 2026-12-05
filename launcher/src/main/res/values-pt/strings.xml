@@ -2307,4 +2307,23 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_preview">Como fica</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_view">Layout</string>
+    <string name="view_modern">Moderna</string>
+    <string name="view_grid">Grade</string>
+    <string name="view_classic">Clássica</string>
+    <string name="ws_landscape">Cartões largos</string>
+    <string name="ws_landscape_sub">Cada título com sua imagem de fundo, 16:9, com o nome</string>
+    <string name="w_compact">Compacto</string>
+    <string name="w_dense">Denso</string>
+    <string name="w_standard">Padrão</string>
+    <string name="w_balanced">Equilibrado</string>
+    <string name="w_comfort">Confortável</string>
+    <string name="w_large">Grande</string>
+    <string name="c_sharp">Reto</string>
+    <string name="c_subtle">Suave</string>
+    <string name="c_classic">Clássico</string>
+    <string name="c_rounded">Arredondado</string>
+    <string name="c_pill">Pílula</string>
 </resources>
