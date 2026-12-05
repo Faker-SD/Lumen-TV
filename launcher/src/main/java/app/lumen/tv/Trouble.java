@@ -295,6 +295,21 @@ final class Trouble {
         }
 
         /** The first line of what was said: the error itself, without its trace. */
+        /** Where in Lumen it went wrong: its first line of Lumen's own code ("SettingsPanel.showWide:293"), or "". */
+        String place() {
+            for (String l : detail.split("\n")) {
+                int at = l.indexOf("app.lumen.tv.");
+                if (at < 0 || !l.trim().startsWith("at ")) continue;
+                String f = l.substring(at + "app.lumen.tv.".length()).trim();
+                int paren = f.indexOf('(');
+                String method = paren > 0 ? f.substring(0, paren) : f;
+                int colon = f.lastIndexOf(':'), close = f.lastIndexOf(')');
+                String line = colon > 0 && close > colon ? f.substring(colon + 1, close) : "";
+                return method + (line.isEmpty() ? "" : ":" + line);
+            }
+            return "";
+        }
+
         String first() {
             int nl = detail.indexOf('\n');
             return nl < 0 ? detail : detail.substring(0, nl);

@@ -2299,4 +2299,9 @@ This stays open while this page is up.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="board_net_none">Not in your channels</string>
     <string name="board_net_none_long">%1$s isn\'t in your channels.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="leagues_edit_note">OK turns one on or off. Right, then ▲ or ▼, moves it up or down: games show in this order.</string>
+    <string name="leagues_edit_sports">Sports, in your order</string>
+    <string name="leagues_edit_leagues">Leagues, in your order</string>
 </resources>

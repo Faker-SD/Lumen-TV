@@ -94,6 +94,12 @@ final class SportsBoard {
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
+                // back from Sports and leagues: its order and choices shown
+                if (!games.isEmpty()) {
+                    buildSports();
+                    buildModes();
+                    render();
+                }
             }
 
             @Override
@@ -468,7 +474,9 @@ final class SportsBoard {
         b.setFocusable(true);
         b.setClickable(true);
         b.setOnFocusChangeListener((v, has) -> b.setBackground(ring(has ? 0x40FFFFFF : 0x14FFFFFF, has ? 0xFFFFFFFF : 0x33FFFFFF)));
-        b.setOnClickListener(v -> editLeagues());
+        // a page of its own, as the phone's: sports and leagues on or off, ▲ ▼ to put them in order (the owner,
+        // 2026-12-05)
+        b.setOnClickListener(v -> hub.push(new LeagueEditor(hub).view()));
         // beside it, small: read the scores again now (the owner, 2026-12-05: they weren't always up to date)
         LinearLayout row = new LinearLayout(hub);
         row.setGravity(Gravity.CENTER_VERTICAL);

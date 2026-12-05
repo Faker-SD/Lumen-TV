@@ -2074,7 +2074,9 @@ final class SettingsPanel {
             int shown = 0;
             for (Trouble.Item i : troubles) {
                 if (!i.problem || shown == 6) continue;
-                String said = i.first().length() > 110 ? i.first().substring(0, 109) + "…" : i.first();
+                // where in Lumen first, so it shows before the message runs out of room
+                String whole = (i.place().isEmpty() ? "" : i.place() + " · ") + i.first();
+                String said = whole.length() > 140 ? whole.substring(0, 139) + "…" : whole;
                 add(Trouble.title(act, i), i.seen(), "trouble:" + shown++, () -> host.hud(R.drawable.ic_info, said.isEmpty() ? i.kind : said));
             }
             if (!troubles.isEmpty()) add(act.getString(R.string.clear_them), confirmClearTrouble ? act.getString(R.string.press_ok_again) : "", "trouble:clear", () -> {

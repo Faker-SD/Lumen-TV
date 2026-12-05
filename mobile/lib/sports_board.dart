@@ -137,7 +137,11 @@ class _SportsBoardState extends State<SportsBoard> {
         if (sport != 'All' && !sports.contains(sport)) sport = 'All';
         var games = all.where((g) => sport == 'All' || g.sport == sport).toList();
         if (mode == 0) games = games.where(s.follows).toList();
+        // by the sports' order first (Football, then American football…), then the leagues' (the owner, 2026-12-05:
+        // football, then the NBA, then football again)
         int byOrder(Game a, Game b) {
+          final sa = sports.indexOf(a.sport), sb = sports.indexOf(b.sport);
+          if (sa != sb) return (sa < 0 ? 999 : sa) - (sb < 0 ? 999 : sb);
           final r = (rank[a.league] ?? 999) - (rank[b.league] ?? 999);
           return r != 0 ? r : a.startMs - b.startMs;
         }

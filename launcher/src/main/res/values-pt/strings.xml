@@ -2299,4 +2299,9 @@ Funciona enquanto esta página estiver aberta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="board_net_none">Não está nos seus canais</string>
     <string name="board_net_none_long">%1$s não está nos seus canais.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="leagues_edit_note">OK liga ou desliga. Direita, depois ▲ ou ▼, sobe ou desce: os jogos aparecem nesta ordem.</string>
+    <string name="leagues_edit_sports">Esportes, na sua ordem</string>
+    <string name="leagues_edit_leagues">Ligas, na sua ordem</string>
 </resources>
