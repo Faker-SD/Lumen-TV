@@ -779,6 +779,8 @@ final class PlayHub extends android.content.ContextWrapper {
         // the classic page's games (not one left from before the board took its place: focus went nowhere, and Down
         // from the tabs seemed stuck: the owner, 2026-12-05)
         if (section == SPORTS && stack.isEmpty() && sportsPage != null && sportsPage.view().isAttachedToWindow() && sportsPage.focusFirstGame()) return true;
+        // the board: its first game, not the buttons over the list (the owner, 2026-12-05)
+        if (section == SPORTS && stack.isEmpty() && sportsBoard != null && sportsBoard.view().isAttachedToWindow() && sportsBoard.focusFirstGame()) return true;
         View f = firstFocusable(content);
         if (f == null) return false;
         f.requestFocus();

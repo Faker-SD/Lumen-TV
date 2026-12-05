@@ -1034,6 +1034,12 @@ final class SportsBoard {
         }
     }
 
+    /** Focus on the first game in the list; false when there's none yet. */
+    boolean focusFirstGame() {
+        View f = list.findViewWithTag(GAME);
+        return f != null && f.requestFocus();
+    }
+
     /** Back on the board: a game previewing stops (true), else nothing here. */
     boolean backStops() {
         if (previewGame == null) return false;
