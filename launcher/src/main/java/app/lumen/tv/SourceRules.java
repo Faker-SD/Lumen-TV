@@ -118,6 +118,10 @@ final class SourceRules {
         // a TV with no Dolby Vision decoder: those sources last (one showed a green picture), not left out
         final boolean dvLast = !p.contains(NO_DV) && !dvDecoder();
         Collections.sort(out, (a, b) -> {
+            // one locked to premium accounts ("🔒", "upgrade to premium") last, whatever else: it never plays
+            // here, and the live sports add-on put it first every time (the owner, 2026-12-05)
+            boolean pa = locked(text(a)), pb = locked(text(b));
+            if (pa != pb) return pa ? 1 : -1;
             if (dvLast) {
                 boolean da = DV.matcher(text(a)).find(), db = DV.matcher(text(b)).find();
                 if (da != db) return da ? 1 : -1;
@@ -142,6 +146,13 @@ final class SourceRules {
             return order.indexOf(a) - order.indexOf(b);
         });
         return out;
+    }
+
+    private static final java.util.regex.Pattern LOCKED = java.util.regex.Pattern.compile("(?i)🔒|\\bpremium\\b|\\bvip only\\b|members only|\\bupgrade\\b");
+
+    /** A source only premium accounts can play. */
+    static boolean locked(String t) {
+        return LOCKED.matcher(t).find();
     }
 
     private static volatile Boolean dv;

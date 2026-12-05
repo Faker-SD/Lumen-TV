@@ -682,7 +682,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         glints = 0;
         handler.postDelayed(glintTick, 4000);
         if (ccOpen) cc.refresh();
-        else if (getCurrentFocus() == null && !cells.isEmpty()) focusGrid(gridAt);
+        else if (getCurrentFocus() == null && panel != null && panelShown() && panel.refocus()) {
+            // back from a film or a game with focus nowhere: onto Movies' or Sports' page, not out to the apps
+        } else if (getCurrentFocus() == null && !cells.isEmpty()) focusGrid(gridAt);
         else if (awayAt > 0 && zone == SHELF && !cells.isEmpty()) focusGrid(gridAt);
         else if (awayAt > 0 && zone == GRID && rowOf(gridAt) == 0 && !cells.isEmpty()) refreshShelf();
         // have Control Center's toggles and readings current before it's next opened, so opening

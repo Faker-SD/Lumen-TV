@@ -2219,4 +2219,17 @@ Solange diese Seite offen ist.</string>
     <string name="game_recheck">Neu prüfen</string>
     <string name="game_regions_all">Alle Regionen</string>
     <string name="game_rechecking">Sender werden neu geprüft…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="banner_follow">Folgt dem Titel im Fokus</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_audio_lang2">Zweite bevorzugte Sprache</string>
+    <string name="ws_audio_lang2_sub">Wenn der Film die erste nicht hat.</string>
+    <string name="ws_sub_lang2">Zweite bevorzugte Sprache</string>
+    <string name="ws_sub_lang2_sub">Untertitel in dieser, wenn es keine in der ersten gibt.</string>
+    <string name="ws_sub_forced">Erzwungene Untertitel</string>
+    <string name="ws_sub_forced_sub">Ist der Ton schon in der Untertitelsprache: nur erzwungene, sonst keine.</string>
+    <string name="ws_sub_sdh">SDH entfernen</string>
+    <string name="ws_sub_sdh_sub">Geräuschbeschreibungen und Sprechernamen ausblenden.</string>
 </resources>

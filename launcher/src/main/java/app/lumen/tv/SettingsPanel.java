@@ -513,9 +513,9 @@ final class SettingsPanel {
                         Math.max(0, Math.min(6, sp.getInt(PlayHub.ACCENT_KEY, 0))), i -> sp.edit().putInt(PlayHub.ACCENT_KEY, i).apply());
                 w.toggle(PlayHub.PURE_KEY, act.getString(R.string.set_pure_black), act.getString(R.string.ws_pure_sub), sp.getBoolean(PlayHub.PURE_KEY, false),
                         on -> sp.edit().putBoolean(PlayHub.PURE_KEY, on).apply());
-                final String[] banners = {"changes", "still", "off"};
+                final String[] banners = {"changes", "still", "follow", "off"};
                 w.choices(PlayHub.BANNER_KEY, act.getString(R.string.set_banner), act.getString(R.string.ws_banner_sub),
-                        new String[]{act.getString(R.string.banner_changes), act.getString(R.string.banner_still), act.getString(R.string.off)},
+                        new String[]{act.getString(R.string.banner_changes), act.getString(R.string.banner_still), act.getString(R.string.banner_follow), act.getString(R.string.off)},
                         Math.max(0, java.util.Arrays.asList(banners).indexOf(PlayHub.banner(act))), i -> sp.edit().putString(PlayHub.BANNER_KEY, banners[i]).apply());
                 w.choices(PlayHub.CW_KEY, act.getString(R.string.cw_title), act.getString(R.string.ws_cw_sub), new String[]{act.getString(R.string.cw_wide), act.getString(R.string.cw_poster)},
                         sp.getString(PlayHub.CW_KEY, "wide").equals("wide") ? 0 : 1, i -> sp.edit().putString(PlayHub.CW_KEY, i == 0 ? "wide" : "poster").apply());
@@ -782,10 +782,19 @@ final class SettingsPanel {
                 }
                 w.choices(PlayVideo.AUDIO_LANG, act.getString(R.string.ws_audio_lang), act.getString(R.string.ws_audio_lang_sub), names,
                         Math.max(0, java.util.Arrays.asList(codes).indexOf(sp.getString(PlayVideo.AUDIO_LANG, ""))), i -> sp.edit().putString(PlayVideo.AUDIO_LANG, codes[i]).apply());
+                // a second language for each (the owner, 2026-12-05)
+                w.choices(PlayVideo.AUDIO_LANG + "2", act.getString(R.string.ws_audio_lang2), act.getString(R.string.ws_audio_lang2_sub), names,
+                        Math.max(0, java.util.Arrays.asList(codes).indexOf(sp.getString(PlayVideo.AUDIO_LANG + "2", ""))), i -> sp.edit().putString(PlayVideo.AUDIO_LANG + "2", codes[i]).apply());
                 passRow(w, sp, "mpass");
                 w.section(act.getString(R.string.pc_subs));
                 w.choices(PlayVideo.SUB_LANG, act.getString(R.string.ws_sub_lang), act.getString(R.string.ws_sub_lang_sub), names,
                         Math.max(0, java.util.Arrays.asList(codes).indexOf(sp.getString(PlayVideo.SUB_LANG, ""))), i -> sp.edit().putString(PlayVideo.SUB_LANG, codes[i]).apply());
+                w.choices(PlayVideo.SUB_LANG + "2", act.getString(R.string.ws_sub_lang2), act.getString(R.string.ws_sub_lang2_sub), names,
+                        Math.max(0, java.util.Arrays.asList(codes).indexOf(sp.getString(PlayVideo.SUB_LANG + "2", ""))), i -> sp.edit().putString(PlayVideo.SUB_LANG + "2", codes[i]).apply());
+                w.toggle(PlayVideo.SUB_FORCED, act.getString(R.string.ws_sub_forced), act.getString(R.string.ws_sub_forced_sub), sp.getBoolean(PlayVideo.SUB_FORCED, false),
+                        on -> sp.edit().putBoolean(PlayVideo.SUB_FORCED, on).apply());
+                w.toggle(PlayVideo.SUB_SDH, act.getString(R.string.ws_sub_sdh), act.getString(R.string.ws_sub_sdh_sub), sp.getBoolean(PlayVideo.SUB_SDH, false),
+                        on -> sp.edit().putBoolean(PlayVideo.SUB_SDH, on).apply());
                 w.toggle(PlayVideo.SUB_AUTO, act.getString(R.string.ws_sub_auto), act.getString(R.string.ws_sub_auto_sub), sp.getBoolean(PlayVideo.SUB_AUTO, false),
                         on -> sp.edit().putBoolean(PlayVideo.SUB_AUTO, on).apply());
                 final PlayerSubs.Style st = PlayerSubs.style(act);
@@ -1698,8 +1707,8 @@ final class SettingsPanel {
                 build();
                 focusTag(PlayHub.PURE_KEY);
             });
-            final String[] banners = {"changes", "still", "off"};
-            final int[] bannerNames = {R.string.banner_changes, R.string.banner_still, R.string.off};
+            final String[] banners = {"changes", "still", "follow", "off"};
+            final int[] bannerNames = {R.string.banner_changes, R.string.banner_still, R.string.banner_follow, R.string.off};
             final int bi = Math.max(0, java.util.Arrays.asList(banners).indexOf(PlayHub.banner(act)));
             add(act.getString(R.string.set_banner), act.getString(bannerNames[bi]), PlayHub.BANNER_KEY, () -> {
                 mp.edit().putString(PlayHub.BANNER_KEY, banners[(bi + 1) % banners.length]).apply();

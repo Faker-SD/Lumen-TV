@@ -2219,4 +2219,17 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="game_recheck">Verificar de novo</string>
     <string name="game_regions_all">Todas as regiões</string>
     <string name="game_rechecking">Verificando os canais de novo…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="banner_follow">Segue o título em foco</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_audio_lang2">Segundo idioma preferido</string>
+    <string name="ws_audio_lang2_sub">Usado quando o filme não tem o primeiro.</string>
+    <string name="ws_sub_lang2">Segundo idioma preferido</string>
+    <string name="ws_sub_lang2_sub">Legendas neste quando não há no primeiro.</string>
+    <string name="ws_sub_forced">Usar legendas forçadas</string>
+    <string name="ws_sub_forced_sub">Quando o áudio já está no idioma das legendas: só as forçadas, ou nenhuma.</string>
+    <string name="ws_sub_sdh">Remover descrições (SDH)</string>
+    <string name="ws_sub_sdh_sub">Oculta descrições de som e nomes de quem fala.</string>
 </resources>

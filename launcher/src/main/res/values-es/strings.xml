@@ -2219,4 +2219,17 @@ Funciona mientras esta página esté abierta.</string>
     <string name="game_recheck">Revisar otra vez</string>
     <string name="game_regions_all">Todas las regiones</string>
     <string name="game_rechecking">Revisando los canales otra vez…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="banner_follow">Sigue al título en foco</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_audio_lang2">Segundo idioma preferido</string>
+    <string name="ws_audio_lang2_sub">Se usa cuando la película no tiene el primero.</string>
+    <string name="ws_sub_lang2">Segundo idioma preferido</string>
+    <string name="ws_sub_lang2_sub">Subtítulos en este cuando no hay en el primero.</string>
+    <string name="ws_sub_forced">Usar subtítulos forzados</string>
+    <string name="ws_sub_forced_sub">Cuando el audio ya está en el idioma de los subtítulos: solo los forzados (letreros, otros idiomas hablados), o ninguno.</string>
+    <string name="ws_sub_sdh">Quitar descripciones (SDH)</string>
+    <string name="ws_sub_sdh_sub">Oculta descripciones de sonido y nombres de quien habla: [música], (risas), JUAN:</string>
 </resources>

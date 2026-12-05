@@ -612,6 +612,11 @@ final class PlayHub extends android.content.ContextWrapper {
         if (i != null && i.getBooleanExtra(CLEAN_EXTRA, false)) main.post(() -> push(new CleanPage(this).view()));
         String id = i != null ? i.getStringExtra(FILM_ID) : null;
         if (id != null) {
+            // a title's own screen opened again for another: the pages of the last one go first, so Back from this
+            // one closes the screen (it went to a series opened from Continue watching before: owner, 2026-12-05)
+            if (filmOnly) while (pop()) {
+                // each closed
+            }
             try {
                 JSONObject o = new JSONObject().put("id", id).put("type", i.getStringExtra(FILM_TYPE))
                         .put("name", i.getStringExtra(FILM_NAME)).put("poster", i.getStringExtra(FILM_POSTER));
@@ -1215,10 +1220,24 @@ final class PlayHub extends android.content.ContextWrapper {
 
     // ---- Discover ----------------------------------------------------------------------------
 
+    /** "follow": the spotlight stays at the top and shows the title in focus (the owner, 2026-12-05, as Nuvio's). */
+    private FrameLayout followHero;
+    private Stremio.Preview followWhat;
+    private final Runnable followNow = () -> {
+        if (followHero != null && followWhat != null && followHero.isAttachedToWindow()) {
+            List<Stremio.Preview> one = new ArrayList<>();
+            one.add(followWhat);
+            fillHero(followHero, one, 0);
+            followHero.setVisibility(View.VISIBLE);
+        }
+    };
+
     private View discover() {
         ScrollView sv = scroller();
         LinearLayout col = column(sv);
         final Context app = getApplicationContext();
+        final boolean follow = banner(app).equals("follow") && !Shelves.off(app).contains("hero");
+        followHero = follow ? new FrameLayout(this) : null;
         net.execute(() -> {
             List<Stremio.Addon> list = Stremio.installed(app);
             final List<Progress.Entry> going = Progress.shown(app);
@@ -1226,9 +1245,9 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (isDestroyed()) return;
                 int rows = 0;
                 // up top, as Nuvio and Vesper: one title large (its picture, logo, what it is, Play, More info)
-                final FrameLayout heroBox = new FrameLayout(this);
+                final FrameLayout heroBox = follow ? followHero : new FrameLayout(this);
                 // as Nuvio's: the spotlight takes the screen's top three fifths, edge to edge
-                col.addView(heroBox, lp(-1, Ui.dp(heroH()), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 14));
+                if (!follow) col.addView(heroBox, lp(-1, Ui.dp(heroH()), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 14));
                 heroBox.setVisibility(View.GONE);
                 if (!going.isEmpty() && !Shelves.off(app).contains("continue")) continueRow(col, going);
                 // downloads are for the phone and tablet app, not the TV (owner, 2026-11-29)
@@ -1301,6 +1320,16 @@ final class PlayHub extends android.content.ContextWrapper {
                         getString(R.string.play_add_addon), () -> show(ADDONS));
             });
         });
+        if (follow) {
+            // the spotlight fixed at the top, the rows moving under it
+            screenBack = null;
+            topEnd = null;
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.addView(followHero, lp(-1, Ui.dp(Math.round(heroH() * 0.9f)), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 4));
+            page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+            return page;
+        }
         if (!whole) {
             screenBack = null;
             return sv;
@@ -1361,6 +1390,18 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Live TV's search for channels (the list's top row). */
     void findChannels() {
         push(findPage(LIVE));
+    }
+
+    /**
+     * Back from the full screen with focus nowhere (the game page's list made again meanwhile): onto the page on
+     * top, not out to home's apps (the owner, 2026-12-05: Back from a game went to the start of the app).
+     */
+    boolean refocus() {
+        View under = content == null ? null : content.getChildAt(content.getChildCount() - 1);
+        View first = under == null ? null : firstFocusable(under);
+        if (first == null) return false;
+        first.requestFocus();
+        return true;
     }
 
     /** The tab's own page in view (no game, search or list opened over it). */
@@ -2450,6 +2491,12 @@ final class PlayHub extends android.content.ContextWrapper {
         // Continue watching's posters open no film card (owner, 2026-12-01)
         final boolean peeks = !noPeek;
         card.setOnFocusChangeListener((v, has) -> {
+            // the spotlight following the title in focus, a moment after it stops (not each poster passed)
+            if (has && followHero != null && section == DISCOVER) {
+                followWhat = p;
+                main.removeCallbacks(followNow);
+                main.postDelayed(followNow, 280);
+            }
             // resting on a title in Movies' rows: its card opens over it, as Vesper's (owner, 2026-11-29)
             main.removeCallbacks(peekCard);
             // also inside a folder or search pushed over Movies (owner, 2026-12-01)

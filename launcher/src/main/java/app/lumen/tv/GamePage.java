@@ -1343,7 +1343,8 @@ final class GamePage {
             list.addView(c, PlayHub.lp(-1, -2, 0, 0, 0, 6));
             if (top == null) top = c.findViewWithTag("first");
         }
-        if (top != null && (first || had)) top.requestFocus();
+        // also with focus nowhere (the list made again while the full screen was up): Back then left the app's page
+        if (top != null && (first || had || hub.getCurrentFocus() == null)) top.requestFocus();
         paintLooks();
         // the first feed starts in the preview by itself, muted (owner, 2026-11-28, as Vesper's)
         // after a moment on the page: passing through games quickly doesn't open stream after stream;

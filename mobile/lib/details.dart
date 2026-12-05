@@ -54,8 +54,9 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     ),
   );
   final picked = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true));
-  // a source the add-on says is locked (🔒, "Upgrade to Premium") last: it doesn't play
-  bool locked(Source s) => s.text.contains('🔒') || RegExp(r'upgrade to premium|premium only', caseSensitive: false).hasMatch(s.text);
+  // a source the add-on says is locked (🔒, "Premium") last: it doesn't play (the owner, 2026-12-05: the live
+  // sports add-on's first was always one)
+  bool locked(Source s) => s.text.contains('🔒') || RegExp(r'\bpremium\b|\bupgrade\b|vip only|members only', caseSensitive: false).hasMatch(s.text);
   final list = [...picked.where((s) => !locked(s)), ...picked.where(locked)];
   if (!context.mounted) return back();
   Navigator.of(context).pop();
@@ -64,9 +65,10 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
   if (resumed && list.isNotEmpty) {
     // a copy first: when it isn't found the same list comes back, and clearing it emptied both
     final again = List.of(await PlayPrefs.sameAsLast(videoId, list));
+    // last time's a locked one: it isn't put first again (it stayed stuck on it)
     list
       ..clear()
-      ..addAll(again);
+      ..addAll(again.isNotEmpty && locked(again.first) ? [...again.where((s) => !locked(s)), ...again.where(locked)] : again);
     if (!context.mounted) return back();
   }
   if (list.isEmpty) {

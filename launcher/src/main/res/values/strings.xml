@@ -2219,4 +2219,17 @@ This stays open while this page is up.</string>
     <string name="game_recheck">Recheck</string>
     <string name="game_regions_all">All regions</string>
     <string name="game_rechecking">Checking the channels again…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="banner_follow">Follows the title in focus</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_audio_lang2">Secondary preferred language</string>
+    <string name="ws_audio_lang2_sub">Used when the first isn\'t in the film.</string>
+    <string name="ws_sub_lang2">Secondary preferred language</string>
+    <string name="ws_sub_lang2_sub">Subtitles in this one when there are none in the first.</string>
+    <string name="ws_sub_forced">Use forced subtitles</string>
+    <string name="ws_sub_forced_sub">When the sound is already in the subtitle language: only the forced ones (signs, other languages spoken), or none.</string>
+    <string name="ws_sub_sdh">Strip SDH subtitles</string>
+    <string name="ws_sub_sdh_sub">Hide sound descriptions and speaker names: [music], (laughs), JOHN:</string>
 </resources>

@@ -58,6 +58,25 @@ public class PlayVideo extends Activity {
     private static final long SKIP_MS = 10_000;
     /** Settings → Player: how long the controls stay up; the wait before a stream plays; audio and subtitle languages. */
     static final String HIDE_MS = "ctl_hide_ms", BUFFER_MS = "play_buffer_ms", AUDIO_LANG = "audio_lang", SUB_LANG = "sub_lang", SUB_AUTO = "sub_auto";
+    /** Subtitles: forced ones only when the sound is in their language; sound descriptions and speakers taken out. */
+    static final String SUB_FORCED = "sub_forced", SUB_SDH = "sub_sdh";
+
+    private static final java.util.regex.Pattern SDH = java.util.regex.Pattern.compile(
+            "\\[[^\\]]*\\]|\\([^)]*\\)|♪[^♪]*♪|^\\s*[-–]?\\s*[A-ZÀ-Ý][A-ZÀ-Ý0-9 .'’-]{1,24}:\\s*", java.util.regex.Pattern.MULTILINE);
+
+    /** A subtitle without its sound descriptions and speaker names, when asked (empty lines dropped). */
+    private CharSequence plainSub(CharSequence text) {
+        if (text == null || text.length() == 0 || !Prefs.of(this).getBoolean(SUB_SDH, false)) return text;
+        String t = SDH.matcher(text.toString()).replaceAll("");
+        StringBuilder b = new StringBuilder();
+        for (String line : t.split("\n")) {
+            String l = line.trim();
+            if (l.isEmpty() || l.equals("-")) continue;
+            if (b.length() > 0) b.append('\n');
+            b.append(l);
+        }
+        return b.toString();
+    }
 
     private long barMs() {
         int ms = Prefs.of(this).getInt(HIDE_MS, 4000);
@@ -836,7 +855,15 @@ public class PlayVideo extends Activity {
                 }
                 androidx.media3.common.TrackSelectionParameters.Builder tb = player.getTrackSelectionParameters().buildUpon()
                         .setPreferredAudioLanguage(audioAsked = audioWant.get(0));
-                if (Prefs.of(this).getBoolean(SUB_AUTO, false)) tb.setPreferredTextLanguage(sl.isEmpty() ? dev : sl).setSelectUndeterminedTextLanguage(true);
+                String s2 = Prefs.of(this).getString(SUB_LANG + "2", "");
+                String sWant = sl.isEmpty() ? dev : sl;
+                // forced only: the sound already in the subtitles' language: no full subtitles, only forced ones (signs)
+                boolean forcedOnly = Prefs.of(this).getBoolean(SUB_FORCED, false) && PlayerSubs.key(sWant).equals(PlayerSubs.key(audioAsked));
+                if (Prefs.of(this).getBoolean(SUB_AUTO, false) && !forcedOnly) {
+                    if (s2.isEmpty() || s2.equals(sWant)) tb.setPreferredTextLanguage(sWant);
+                    else tb.setPreferredTextLanguages(sWant, s2);
+                    tb.setSelectUndeterminedTextLanguage(true);
+                }
                 player.setTrackSelectionParameters(tb.build());
             } catch (RuntimeException ignored) {
             }
@@ -1926,7 +1953,7 @@ public class PlayVideo extends Activity {
         public void run() {
             if (extLines == null || player == null) return;
             long t = player.getCurrentPosition() - (subStyle != null ? subStyle.delay : 0);
-            String text = PlayerSubs.at(extLines, t);
+            String text = plainSub(PlayerSubs.at(extLines, t)).toString();
             if (!text.contentEquals(subs.getText())) subs.setText(text);
             main.postDelayed(this, 100);
         }
@@ -1961,7 +1988,7 @@ public class PlayVideo extends Activity {
                 else if (cue.text != null) b.append(b.length() > 0 ? "\n" : "").append(cue.text.toString());
             }
         }
-        subs.setText(b);
+        subs.setText(plainSub(b));
     }
 
     /** A picture subtitle where its stream puts it, over the picture as it's shown (whole or filled). */
@@ -2021,15 +2048,21 @@ public class PlayVideo extends Activity {
         if (savedSub() != null) return;
         String want = PlayerSubs.key(Prefs.of(this).getString(SUB_LANG, ""));
         if (want.isEmpty()) want = PlayerSubs.key(Locale.getDefault().getLanguage());
+        // forced only, and the sound is in this language: an add-on's full subtitles aren't wanted
+        if (Prefs.of(this).getBoolean(SUB_FORCED, false) && want.equals(PlayerSubs.key(audioAsked == null ? "" : audioAsked))) return;
         for (androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
             if (g.getType() != C.TRACK_TYPE_TEXT) continue;
             for (int i = 0; i < g.length; i++) if (g.isTrackSelected(i)) return;
         }
-        for (String[] x : extSubs) {
-            String k = PlayerSubs.key(x[1]);
-            if (k.equals(want) || k.startsWith(want) || want.startsWith(k) && !k.isEmpty()) {
-                useExt(x);
-                return;
+        String want2 = PlayerSubs.key(Prefs.of(this).getString(SUB_LANG + "2", ""));
+        for (String w : new String[]{want, want2}) {
+            if (w.isEmpty()) continue;
+            for (String[] x : extSubs) {
+                String k = PlayerSubs.key(x[1]);
+                if (k.equals(w) || k.startsWith(w) || w.startsWith(k) && !k.isEmpty()) {
+                    useExt(x);
+                    return;
+                }
             }
         }
     }
