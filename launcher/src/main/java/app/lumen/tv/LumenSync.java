@@ -572,6 +572,30 @@ final class LumenSync {
             sports.put("sports_blocked", Sync3.array(off));
             bases.put("blocked", Sync3.array(off).toString());
 
+            // the competitions switched off and their order, the same as the phone's "Sports and leagues" (the owner,
+            // 2026-12-05: taken off on one, off on the other). The phone keeps them as sports_hidden and league_order
+            if (mirror) {
+                Set<String> lgOffMine = new java.util.LinkedHashSet<>(Prefs.of(c).getStringSet(SportsPage.OFF_LEAGUES, new HashSet<>()));
+                Set<String> lgOff = rsp == null ? lgOffMine : Sync3.set(Sync3.baseSet(c, "leaguesOff"), lgOffMine, Sync3.strings(sports.opt("sports_hidden")));
+                if (!lgOff.equals(lgOffMine)) Prefs.of(c).edit().putStringSet(SportsPage.OFF_LEAGUES, new HashSet<>(lgOff)).commit();
+                sports.put("sports_hidden", Sync3.array(lgOff));
+                bases.put("leaguesOff", Sync3.array(lgOff).toString());
+                String lgMine = Sync3.array(Sports.leagueOrder(c)).toString();
+                JSONArray theirsArr = sports.optJSONArray("league_order");
+                String lgTheirs = theirsArr == null ? null : theirsArr.toString(), lgBase = Sync3.base(c, "leagueOrder"), lgRes;
+                if (lgTheirs == null) lgRes = lgMine;
+                else if (all) lgRes = lgTheirs;
+                else if (lgBase == null) lgRes = Sports.leagueOrder(c).isEmpty() ? lgTheirs : lgMine;
+                else if (Sync3.same(lgMine, lgBase)) lgRes = lgTheirs;
+                else lgRes = lgMine;
+                if (!Sync3.same(lgRes, lgMine)) {
+                    List<String> l = new ArrayList<>(Sync3.strings(new JSONArray(lgRes)));
+                    Prefs.of(c).edit().putString(Sports.LEAGUE_ORDER, android.text.TextUtils.join("\n", l)).commit();
+                }
+                sports.put("league_order", new JSONArray(lgRes));
+                bases.put("leagueOrder", lgRes);
+            }
+
             Map<String, String> ordWere = new HashMap<>(), ordTheirs = new HashMap<>();
             for (Map.Entry<String, ?> e : Prefs.of(c).getAll().entrySet()) {
                 if (!e.getKey().startsWith(Sports.ORDER) || !(e.getValue() instanceof String)) continue;

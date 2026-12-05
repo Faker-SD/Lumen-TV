@@ -136,11 +136,15 @@ final class Smooth {
 
         /** Whether {@code v} is in a row (another of these). */
         private static boolean inRow(View v) {
+            if (v == null) return false;
             for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p instanceof HorizontalScrollView) return true;
             return false;
         }
 
         private boolean inside(View v) {
+            // focus gone from everything (Settings opening over the page): nothing is inside (it was an error that
+            // left Settings black: the owner, 2026-12-05)
+            if (v == null) return false;
             for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p == this) return true;
             return false;
         }

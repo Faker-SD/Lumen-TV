@@ -43,6 +43,18 @@ final class LeagueEditor {
         for (Sports.League l : Sports.LEAGUES) if (!sports.contains(l.sport)) sports.add(l.sport);
         leagues.addAll(Sports.leaguesInOrder(hub));
         build(null);
+        // left: the choices go to the phone and the other TVs now, not at the next sync
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                final android.content.Context app = hub.getApplicationContext();
+                if (LumenSync.signedIn(app)) new SafeThread(() -> LumenSync.sync(app), "sync-leagues").start();
+            }
+        });
         root.post(() -> {
             View f = PlayHub.firstFocusable(col);
             if (f != null) f.requestFocus();

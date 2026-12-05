@@ -24,6 +24,7 @@ import 'sports_list.dart';
 import 'stall.dart';
 import 'prefs.dart';
 import 'store.dart';
+import 'sync.dart';
 import 'team_page.dart';
 import 'ui.dart';
 
@@ -2250,8 +2251,8 @@ class _ChoosePageState extends State<ChoosePage> {
 
   @override
   void dispose() {
-    Sports.i.setHidden(hidden);
-    if (moved) Sports.i.setOrder([for (final l in order) l.name]);
+    // saved, then sent at once, so the TV takes the same (the owner, 2026-12-05)
+    Future.wait([Sports.i.setHidden(hidden), if (moved) Sports.i.setOrder([for (final l in order) l.name])]).then((_) => Account.i.sync());
     super.dispose();
   }
 
