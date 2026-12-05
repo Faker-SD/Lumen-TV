@@ -1580,16 +1580,21 @@ public class PlayVideo extends Activity {
         final boolean canKeep = Downloads.ON_THIS_DEVICE && watching != null && !item().url.startsWith("file:");
         List<String> names = new ArrayList<>();
         final List<Runnable> does = new ArrayList<>();
+        // icons, not words (the owner, 2026-12-05), each with its name for the screen reader
+        final List<Integer> icons = new ArrayList<>();
         names.add(getString(R.string.ps_size));
+        icons.add(R.drawable.mi_aspect_ratio);
         does.add(() -> {
             aspect = (aspect + 1) % 3;
             fitPicture();
             Toast.makeText(this, getString(aspect == 0 ? R.string.pc_fit : aspect == 1 ? R.string.pc_fill : R.string.pc_stretch), Toast.LENGTH_SHORT).show();
         });
         names.add(getString(R.string.pc_speed));
+        icons.add(R.drawable.mi_speed);
         does.add(panels::speed);
         if (canKeep) {
             names.add(getString(R.string.dl_button));
+            icons.add(R.drawable.mi_download);
             does.add(() -> {
                 try {
                     Downloads.start(this, watching, item());
@@ -1601,6 +1606,7 @@ public class PlayVideo extends Activity {
             });
         }
         names.add(getString(R.string.ps_info));
+        icons.add(R.drawable.mi_info_outline);
         does.add(panels::info);
         // in the bar, where "…" was, as on the phone (the owner, 2026-12-03): its choices side by side, then an X
         // that puts "…" back; no window over the picture
@@ -1617,21 +1623,23 @@ public class PlayVideo extends Activity {
         };
         for (int i = 0; i < names.size(); i++) {
             final Runnable go = does.get(i);
-            TextView c = new TextView(this);
-            c.setText(names.get(i));
-            c.setTextSize(13);
-            c.setTextColor(0xFFFFFFFF);
-            c.setPadding(Ui.dp(12), Ui.dp(4), Ui.dp(12), Ui.dp(4));
-            c.setBackground(chip(false));
+            final ImageView c = new ImageView(this);
+            c.setImageResource(icons.get(i));
+            c.setContentDescription(names.get(i));
+            c.setPadding(Ui.dp(5), Ui.dp(5), Ui.dp(5), Ui.dp(5));
+            c.setColorFilter(0xD9FFFFFF);
             c.setFocusable(true);
             c.setClickable(true);
-            c.setOnFocusChangeListener((v, has) -> v.setBackground(chip(has)));
+            c.setOnFocusChangeListener((v, has) -> {
+                c.setBackground(has ? circle(PlayerPanels.BLUE, 0) : null);
+                c.setColorFilter(has ? 0xFFFFFFFF : 0xD9FFFFFF);
+            });
             c.setOnClickListener(v -> {
                 showBar(true);
                 close.run();
                 go.run();
             });
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, Ui.dp(26));
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30));
             l.rightMargin = Ui.dp(6);
             row.addView(c, l);
         }
