@@ -223,4 +223,42 @@ final class Tmdb {
             return "";
         }
     }
+
+    /** A title's US rating ("PG-13") and its status ("Released", "Ended"), from TMDB; for a TMDB id or an IMDb one. */
+    static String[] rating(Context c, String id, String type) {
+        if (!on(c) || id == null) return null;
+        try {
+            boolean tv = "series".equals(type) || id.startsWith("tmdb:tv:");
+            String tid;
+            if (id.startsWith("tmdb:")) {
+                String[] p = id.split(":");
+                if (p.length < 3) return null;
+                tid = p[2];
+            } else if (id.startsWith("tt")) {
+                Map<String, String> p = new HashMap<>();
+                p.put("external_source", "imdb_id");
+                JSONArray r = get(c, "/find/" + id, p).optJSONArray(tv ? "tv_results" : "movie_results");
+                if (r == null || r.length() == 0) return null;
+                tid = String.valueOf(r.optJSONObject(0).optLong("id"));
+            } else return null;
+            Map<String, String> q = new HashMap<>();
+            q.put("append_to_response", tv ? "content_ratings" : "release_dates");
+            JSONObject d = get(c, "/" + (tv ? "tv" : "movie") + "/" + tid, q);
+            String cert = "";
+            JSONArray rs = tv ? (d.optJSONObject("content_ratings") != null ? d.optJSONObject("content_ratings").optJSONArray("results") : null)
+                    : (d.optJSONObject("release_dates") != null ? d.optJSONObject("release_dates").optJSONArray("results") : null);
+            for (int i = 0; rs != null && i < rs.length() && cert.isEmpty(); i++) {
+                JSONObject r = rs.optJSONObject(i);
+                if (r == null || !"US".equals(r.optString("iso_3166_1"))) continue;
+                if (tv) cert = r.optString("rating", "");
+                else {
+                    JSONArray ds = r.optJSONArray("release_dates");
+                    for (int k = 0; ds != null && k < ds.length() && cert.isEmpty(); k++) cert = ds.optJSONObject(k).optString("certification", "");
+                }
+            }
+            return new String[]{cert, d.optString("status", "")};
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
 }

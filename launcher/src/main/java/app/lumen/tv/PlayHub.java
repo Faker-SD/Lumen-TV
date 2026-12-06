@@ -2419,13 +2419,41 @@ final class PlayHub extends android.content.ContextWrapper {
             heroMeta.put(p.type + ":" + p.id, p.raw);
             final Context app = getApplicationContext();
             net.execute(() -> {
+                // a TMDB title: by its IMDb id for the add-ons' details, its logo and rating from TMDB
+                String id = p.id;
+                String tmdbLogo = "";
+                if (id.startsWith("tmdb:")) {
+                    tmdbLogo = Tmdb.logo(app, id);
+                    try {
+                        String im = Tmdb.imdb(app, id);
+                        if (im != null) id = im;
+                    } catch (IOException | RuntimeException ignored) {
+                    }
+                }
                 Stremio.Meta m = null;
                 try {
-                    m = Stremio.meta(Stremio.installed(app), p.type, p.id);
+                    if (id.startsWith("tt") || !id.startsWith("tmdb:")) m = Stremio.meta(Stremio.installed(app), p.type, id);
                 } catch (RuntimeException ignored) {
                 }
-                if (m == null) return;
-                final JSONObject got = m.raw;
+                JSONObject got0;
+                try {
+                    got0 = new JSONObject((m != null ? m.raw : p.raw).toString());
+                    // what the list had and the details lack (TMDB's description, its rating)
+                    java.util.Iterator<String> it = p.raw.keys();
+                    while (it.hasNext()) {
+                        String k = it.next();
+                        if (got0.optString(k, "").isEmpty()) got0.put(k, p.raw.opt(k));
+                    }
+                    if (got0.optString("logo", "").isEmpty() || !tmdbLogo.isEmpty()) {
+                        if (!tmdbLogo.isEmpty()) got0.put("logo", tmdbLogo);
+                        else if (id.startsWith("tt")) got0.put("logo", "https://images.metahub.space/logo/medium/" + id + "/img");
+                    }
+                    String[] r = Tmdb.rating(app, p.id.startsWith("tmdb:") ? p.id : id, p.type);
+                    if (r != null) got0.put("certification", r[0]).put("status", r[1]);
+                } catch (org.json.JSONException e) {
+                    return;
+                }
+                final JSONObject got = got0;
                 main.post(() -> {
                     heroMeta.put(p.type + ":" + p.id, got);
                     if (followWhat == p && box.isAttachedToWindow()) {
@@ -2443,7 +2471,8 @@ final class PlayHub extends android.content.ContextWrapper {
             lg.setScaleType(ImageView.ScaleType.FIT_START);
             lg.setAdjustViewBounds(true);
             col.addView(lg, new LinearLayout.LayoutParams(Ui.dp(420), Ui.dp(120)));
-            final TextView nameIn = Ui.text(this, 36, Ui.heavy, INK);
+            final TextView nameIn = Ui.text(this, 28, Ui.heavy, INK);
+            nameIn.setMaxLines(2);
             nameIn.setText(p.name);
             nameIn.setVisibility(View.GONE);
             col.addView(nameIn);
@@ -2454,9 +2483,10 @@ final class PlayHub extends android.content.ContextWrapper {
                     lg.setVisibility(View.GONE);
                     nameIn.setVisibility(View.VISIBLE);
                 }
-            }, 2500);
+            }, 4000);
         } else {
-            TextView t = Ui.text(this, 36, Ui.heavy, INK);
+            // the details (and so the logo) still coming: the name smaller, never half the screen
+            TextView t = Ui.text(this, 28, Ui.heavy, INK);
             t.setText(p.name);
             t.setMaxLines(2);
             col.addView(t, lp(Ui.dp(620), -2, 0, 0, 0, 0));
@@ -2479,9 +2509,10 @@ final class PlayHub extends android.content.ContextWrapper {
         LinearLayout chips = new LinearLayout(this);
         chips.setGravity(Gravity.CENTER_VERTICAL);
         String cert = o.optString("certification", o.optString("mpaa", ""));
-        if (!cert.isEmpty()) {
-            TextView c = Ui.text(this, 12.5f, Ui.bold, INK);
-            c.setText(cert);
+        String status = o.optString("status", "").toUpperCase(java.util.Locale.getDefault());
+        if (!cert.isEmpty() || !status.isEmpty()) {
+            TextView c = Ui.text(this, 13.5f, Ui.bold, INK);
+            c.setText(cert.isEmpty() ? status : status.isEmpty() ? cert : cert + "  |  " + status);
             c.setPadding(Ui.dp(9), Ui.dp(3), Ui.dp(9), Ui.dp(3));
             GradientDrawable cb = new GradientDrawable();
             cb.setCornerRadius(Ui.dpf(6));
