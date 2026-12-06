@@ -1,9 +1,9 @@
 {
-  "version": "2.38",
-  "notes": "Game page: hidden scores stay hidden in the games strip, tennis shows both players, the score sits beside the preview, coming-up games under the match.",
+  "version": "2.39",
+  "notes": "Add-on events are found for more games: other names and any word of a team's own name now count.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "7a48813bf050a3a1dceb212be82bfe64f780c2c4f99babf644cf8a9dfbff90e4",
-    "size": 30462846
+    "sha256": "aaec712a94b53c110c68ce7e05733e844c4eb9a9fa550f2005b26b571bbe45e2",
+    "size": 30467088
   }
 }
