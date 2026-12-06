@@ -1,9 +1,9 @@
 {
-  "version": "2.36",
-  "notes": "Sports board: two games a row beside the preview; All shows live and today's finished; highlights for finished games. Game page: TV-style score and a Channels list with sort, languages, Recheck and Add-on. A smaller download pop.",
+  "version": "2.37",
+  "notes": "Sports: the full table beside the board, bigger competition badges, readable pale colours. Finished games open in the TV-style page with highlights, channels and the games on now; drag the strip of games.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "16a7d785fd522caa21ad95a9751e15e70cd4e0d11de6e5bb58ccace26eafdeb3",
-    "size": 30463583
+    "sha256": "504abd90e51d9f142c2285836ea60fa4b9d7ec8757c9a0d3f59617f44e79c634",
+    "size": 30461519
   }
 }
