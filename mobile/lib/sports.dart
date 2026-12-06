@@ -1716,6 +1716,8 @@ class _GamePageState extends State<GamePage> {
   }
 }
 
+bool _realCountry(String c) => c.isNotEmpty && (c.length <= 3 || c == 'ARAB');
+
 class _FeedRow extends StatelessWidget {
   final Feed f;
   final bool on, star;
@@ -1764,12 +1766,10 @@ class _FeedRow extends StatelessWidget {
                   index: at,
                   child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12), child: Icon(Icons.drag_handle_rounded, color: Colors.white38, size: 18)),
                 ),
-                Expanded(
-                  child: Row(children: [
-                    Flexible(child: Text(f.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    if (f.country.isNotEmpty) _Chip(f.country),
-                  ]),
-                ),
+                Expanded(child: Text(f.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                // the country in its own column by the star, the same place on every line (the owner, 2026-12-06);
+                // a group's own word ("NEXT |") isn't a country and isn't shown
+                SizedBox(width: 50, child: Center(child: _realCountry(f.country) ? _Chip(f.country) : null)),
                 // no HD / SD here: the picture shows it (the owner, 2026-12-06)
                 SizedBox(
                   width: 42,

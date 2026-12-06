@@ -34,7 +34,7 @@ class GameScoreCard extends StatelessWidget {
         child: IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
-              child: Column(children: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _side(context, g.homeId, g.home, g.homeLogo, g.homeColor, scores ? g.homeScore : '', const Color(0xFF2A3350)),
                 _side(context, g.awayId, g.away, g.awayLogo, g.awayColor, scores ? g.awayScore : '', const Color(0xFF4A2440)),
               ]),
@@ -78,9 +78,12 @@ class GameScoreCard extends StatelessWidget {
         child: Row(children: [
           TeamBadge(logo, size: 28),
           const SizedBox(width: 10),
-          Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
-          if (followed) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFE6B450))),
-          const Spacer(),
+          Expanded(
+            child: Row(children: [
+              Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+              if (followed) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFE6B450))),
+            ]),
+          ),
           // the same width and figures for both sides, so the two scores sit one over the other
           SizedBox(
             width: 40,
@@ -142,7 +145,7 @@ class MiniGameStrip extends StatelessWidget {
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
-            child: Column(children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               side(g.home, g.homeLogo, g.homeColor, scores ? g.homeScore : '', const Color(0xFF2A3350)),
               side(g.away, g.awayLogo, g.awayColor, scores ? g.awayScore : '', const Color(0xFF4A2440)),
             ]),
