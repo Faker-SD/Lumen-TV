@@ -1479,7 +1479,12 @@ final class PlayHub extends android.content.ContextWrapper {
             // the row in focus always ends at the very foot of the screen, its names at the edge (the owner,
             // 2026-12-05): the spotlight takes the rest, fitted once the first row is laid out
             sv.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                if (fitted != null || !sv.isAttachedToWindow()) return;
+                if (!sv.isAttachedToWindow()) return;
+                // the row fitted grew once its posters came: fitted again (some sat a little high)
+                if (fitted != null) {
+                    if (fitted.getHeight() != fittedH && fitted.getHeight() > 0) fitRow(fitted);
+                    return;
+                }
                 for (int i = 0; i < col.getChildCount(); i++) {
                     View b0 = col.getChildAt(i);
                     java.util.ArrayList<View> fs = new java.util.ArrayList<>();
@@ -1675,6 +1680,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** The row the modern layout last fitted to the foot of the screen. */
     private View fitted;
+    private int fittedH;
 
     /**
      * The modern layout: {@code b} (a row, its name above it when it has one) put at the top of the page under the
@@ -1684,6 +1690,7 @@ final class PlayHub extends android.content.ContextWrapper {
     private void fitRow(final View b) {
         if (followHero == null || !(b.getParent() instanceof ViewGroup) || !(b.getParent().getParent() instanceof ScrollView)) return;
         fitted = b;
+        fittedH = b.getHeight();
         final ViewGroup c = (ViewGroup) b.getParent();
         final ScrollView sv = (ScrollView) c.getParent();
         int i = c.indexOfChild(b);
@@ -2337,6 +2344,13 @@ final class PlayHub extends android.content.ContextWrapper {
         col.setGravity(Gravity.BOTTOM);
         col.setPadding(Ui.dp(48), Ui.dp(60), Ui.dp(40), Ui.dp(30));
         String logo = p.raw.optString("logo", "");
+        final boolean rich = box == followHero;
+        // the title's logo, not its name in letters (the owner, 2026-12-05): metahub's when the add-on gives none
+        if (logo.isEmpty() && rich && p.id.startsWith("tt")) logo = "https://images.metahub.space/logo/medium/" + p.id + "/img";
+        if (rich) {
+            richHero(box, col, p, logo);
+            return;
+        }
         if (!logo.isEmpty()) {
             ImageView lg = new ImageView(this);
             lg.setScaleType(ImageView.ScaleType.FIT_START);
@@ -2388,6 +2402,140 @@ final class PlayHub extends android.content.ContextWrapper {
         dl.setMargins(0, 0, Ui.dp(46), Ui.dp(26));
         // following the title in focus: no turning, so no marks for it (the owner, 2026-12-05)
         if (box != followHero) box.addView(dots, dl);
+    }
+
+    /** Each title's full details, read once for the modern layout's spotlight. */
+    private final java.util.Map<String, JSONObject> heroMeta = new java.util.HashMap<>();
+
+    /**
+     * The modern layout's spotlight, as Nuvio's: the logo large, "Movie • Genre • 2h 25m • July 28, 2026", the
+     * rating and IMDb, and four lines of what it's about (the owner, 2026-12-05); the details read when the list
+     * lacks them, then drawn again.
+     */
+    private void richHero(final FrameLayout box, LinearLayout col, final Stremio.Preview p, String logo) {
+        JSONObject full = heroMeta.get(p.type + ":" + p.id);
+        JSONObject o = full != null ? full : p.raw;
+        if (full == null && !p.id.startsWith("folder:")) {
+            heroMeta.put(p.type + ":" + p.id, p.raw);
+            final Context app = getApplicationContext();
+            net.execute(() -> {
+                Stremio.Meta m = null;
+                try {
+                    m = Stremio.meta(Stremio.installed(app), p.type, p.id);
+                } catch (RuntimeException ignored) {
+                }
+                if (m == null) return;
+                final JSONObject got = m.raw;
+                main.post(() -> {
+                    heroMeta.put(p.type + ":" + p.id, got);
+                    if (followWhat == p && box.isAttachedToWindow()) {
+                        List<Stremio.Preview> one = new ArrayList<>();
+                        one.add(p);
+                        fillHero(box, one, 0);
+                    }
+                });
+            });
+        }
+        if (!o.optString("logo", "").isEmpty()) logo = o.optString("logo");
+        col.setPadding(Ui.dp(48), Ui.dp(50), Ui.dp(40), Ui.dp(16));
+        if (!logo.isEmpty()) {
+            final ImageView lg = new ImageView(this);
+            lg.setScaleType(ImageView.ScaleType.FIT_START);
+            lg.setAdjustViewBounds(true);
+            col.addView(lg, new LinearLayout.LayoutParams(Ui.dp(420), Ui.dp(120)));
+            final TextView nameIn = Ui.text(this, 36, Ui.heavy, INK);
+            nameIn.setText(p.name);
+            nameIn.setVisibility(View.GONE);
+            col.addView(nameIn);
+            art.into(lg, logo, Ui.dp(700));
+            // no logo there after all: the name instead
+            lg.postDelayed(() -> {
+                if (lg.getDrawable() == null) {
+                    lg.setVisibility(View.GONE);
+                    nameIn.setVisibility(View.VISIBLE);
+                }
+            }, 2500);
+        } else {
+            TextView t = Ui.text(this, 36, Ui.heavy, INK);
+            t.setText(p.name);
+            t.setMaxLines(2);
+            col.addView(t, lp(Ui.dp(620), -2, 0, 0, 0, 0));
+        }
+        List<String> bits = new ArrayList<>();
+        bits.add(getString(p.type.equals("series") ? R.string.hero_series : R.string.hero_movie));
+        org.json.JSONArray gs = o.optJSONArray("genres");
+        if (gs == null) gs = o.optJSONArray("genre");
+        if (gs != null && gs.length() > 0) bits.add(gs.optString(0));
+        String rt = runtimeText(o.optString("runtime", ""));
+        if (!rt.isEmpty()) bits.add(rt);
+        String date = dateText(o.optString("released", ""));
+        if (!date.isEmpty() && !p.type.equals("series")) bits.add(date);
+        else if (!o.optString("releaseInfo", "").isEmpty()) bits.add(o.optString("releaseInfo"));
+        else if (!p.year.isEmpty()) bits.add(p.year);
+        TextView w = Ui.text(this, 15, Ui.semibold, 0xF2FFFFFF);
+        w.setText(TextUtils.join("  •  ", bits));
+        w.setShadowLayer(Ui.dpf(6), 0, 0, 0x99000000);
+        col.addView(w, lp(-2, -2, 0, 14, 0, 0));
+        LinearLayout chips = new LinearLayout(this);
+        chips.setGravity(Gravity.CENTER_VERTICAL);
+        String cert = o.optString("certification", o.optString("mpaa", ""));
+        if (!cert.isEmpty()) {
+            TextView c = Ui.text(this, 12.5f, Ui.bold, INK);
+            c.setText(cert);
+            c.setPadding(Ui.dp(9), Ui.dp(3), Ui.dp(9), Ui.dp(3));
+            GradientDrawable cb = new GradientDrawable();
+            cb.setCornerRadius(Ui.dpf(6));
+            cb.setStroke(Ui.dp(2), 0xE6FFFFFF);
+            c.setBackground(cb);
+            chips.addView(c, lp(-2, -2, 0, 0, 10, 0));
+        }
+        String imdb = o.optString("imdbRating", "");
+        if (!imdb.isEmpty()) {
+            TextView badge = Ui.text(this, 10.5f, Ui.heavy, 0xFF111111);
+            badge.setText("IMDb");
+            badge.setPadding(Ui.dp(5), Ui.dp(1), Ui.dp(5), Ui.dp(1));
+            badge.setBackground(pill(0xFFF5C518, 3));
+            chips.addView(badge);
+            TextView r = Ui.text(this, 14.5f, Ui.bold, INK);
+            r.setText(" " + imdb);
+            chips.addView(r);
+        }
+        if (chips.getChildCount() > 0) col.addView(chips, lp(-2, -2, 0, 10, 0, 0));
+        String about = o.optString("description", "");
+        if (!about.isEmpty()) {
+            TextView d = Ui.text(this, 15, Ui.medium, 0xF2FFFFFF);
+            d.setLineSpacing(Ui.dpf(3), 1f);
+            d.setMaxLines(4);
+            d.setEllipsize(TextUtils.TruncateAt.END);
+            d.setShadowLayer(Ui.dpf(6), 0, 0, 0x99000000);
+            d.setText(about);
+            col.addView(d, lp(Ui.dp(520), -2, 0, 12, 0, 0));
+        }
+        box.addView(col, match());
+    }
+
+    /** "145 min" or "2h 25min" as "2h 25m". */
+    private static String runtimeText(String r) {
+        if (r == null || r.isEmpty()) return "";
+        java.util.regex.Matcher h = java.util.regex.Pattern.compile("(\\d+)\\s*h").matcher(r), m = java.util.regex.Pattern.compile("(\\d+)\\s*m").matcher(r);
+        int mins = (h.find() ? Integer.parseInt(h.group(1)) * 60 : 0) + (m.find() ? Integer.parseInt(m.group(1)) : 0);
+        if (mins == 0) {
+            java.util.regex.Matcher n = java.util.regex.Pattern.compile("(\\d+)").matcher(r);
+            if (n.find()) mins = Integer.parseInt(n.group(1));
+        }
+        if (mins <= 0) return "";
+        return mins >= 60 ? (mins / 60) + "h " + (mins % 60) + "m" : mins + "m";
+    }
+
+    /** An ISO date as "July 28, 2026". */
+    private static String dateText(String iso) {
+        if (iso == null || iso.length() < 10) return "";
+        try {
+            java.util.Date d = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(iso.substring(0, 10));
+            return d == null ? "" : java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(d);
+        } catch (java.text.ParseException e) {
+            return "";
+        }
     }
 
     /** Continue watching: what was left part way, newest first, each where it was. */
