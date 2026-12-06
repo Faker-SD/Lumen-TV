@@ -73,7 +73,7 @@ class GameScoreCard extends StatelessWidget {
             },
       child: Container(
         height: 46,
-        padding: const EdgeInsets.only(left: 10, right: 14),
+        padding: const EdgeInsets.only(left: 10, right: 8),
         decoration: BoxDecoration(gradient: fadeOf(teamColor(hex, fallback))),
         child: Row(children: [
           TeamBadge(logo, size: 28),
@@ -81,7 +81,11 @@ class GameScoreCard extends StatelessWidget {
           Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
           if (followed) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFE6B450))),
           const Spacer(),
-          Text(score, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+          // the same width and figures for both sides, so the two scores sit one over the other
+          SizedBox(
+            width: 40,
+            child: Text(score, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
+          ),
         ]),
       ),
     );
@@ -122,7 +126,7 @@ class MiniGameStrip extends StatelessWidget {
               TeamBadge(logo, size: 18),
               const SizedBox(width: 6),
               Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
-              Text(score, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+              SizedBox(width: 22, child: Text(score, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()]))),
             ]),
           ),
         );

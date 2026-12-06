@@ -1770,15 +1770,7 @@ class _FeedRow extends StatelessWidget {
                     if (f.country.isNotEmpty) _Chip(f.country),
                   ]),
                 ),
-                const SizedBox(width: 6),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 140),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    reverse: true,
-                    child: Row(children: [for (var v = 0; v < f.quality.length; v++) Padding(padding: const EdgeInsets.only(left: 4), child: _quality(v))]),
-                  ),
-                ),
+                // no HD / SD here: the picture shows it (the owner, 2026-12-06)
                 SizedBox(
                   width: 42,
                   child: IconButton(

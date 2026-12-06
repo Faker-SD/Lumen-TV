@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'sports_board.dart' show ColorTable;
 import 'sports_brain.dart';
 
 /// What happened in a game, its line-ups and its league table: ESPN's summary of the game.
@@ -187,7 +188,6 @@ Future<MatchInfo?> matchInfo(Game g) async {
 
 // ---- the tabs -----------------------------------------------------------------------------
 
-const _lime = Color(0xFFFF6A3D);
 
 Widget _evIcon(String kind) {
   switch (kind) {
@@ -531,50 +531,11 @@ class TableTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (info.table.isEmpty) return const _Empty('No table for this competition.');
-    final soccer = info.table.any((r) => r.points.isNotEmpty);
-    const head = TextStyle(color: Colors.white54, fontWeight: FontWeight.w700, fontSize: 13);
-    Widget cell(String t, {bool bold = false, TextStyle? style}) =>
-        SizedBox(width: 44, child: Text(t, textAlign: TextAlign.right, style: style ?? TextStyle(fontWeight: bold ? FontWeight.w900 : FontWeight.w500)));
+    // in the teams' colours, as the board's and the PC's (the owner, 2026-12-06)
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (info.tableName.isNotEmpty)
         Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text(info.tableName.toUpperCase(), style: const TextStyle(color: Colors.white54, letterSpacing: 1.3, fontSize: 12, fontWeight: FontWeight.w800))),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Row(children: [
-          const SizedBox(width: 30, child: Text('#', style: head)),
-          const SizedBox(width: 34),
-          const Expanded(child: Text('Club', style: head)),
-          if (soccer) ...[cell('P', style: head), cell('GD', style: head), cell('Pts', style: head)] else ...[cell('W', style: head), cell('L', style: head), cell('PCT', style: head)],
-        ]),
-      ),
-      for (final r in info.table)
-        Builder(builder: (context) {
-          final on = r.id.isNotEmpty && (r.id == g.homeId || r.id == g.awayId);
-          return Container(
-            margin: const EdgeInsets.symmetric(vertical: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(color: on ? const Color(0xFF2A2418) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-            child: Row(children: [
-              SizedBox(width: 30, child: Text(r.rank, style: const TextStyle(color: Colors.white70))),
-              SizedBox(
-                  width: 34,
-                  child: r.logo.isEmpty ? null : Image.network(r.logo, width: 24, height: 24, errorBuilder: (_, __, ___) => const SizedBox(width: 24))),
-              Expanded(
-                child: Row(children: [
-                  Flexible(child: Text(r.team, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: on ? FontWeight.w800 : FontWeight.w500, fontSize: 15.5))),
-                  if (on)
-                    Container(
-                      margin: const EdgeInsets.only(left: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                      decoration: BoxDecoration(color: _lime, borderRadius: BorderRadius.circular(5)),
-                      child: const Text('ON', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 11)),
-                    ),
-                ]),
-              ),
-              if (soccer) ...[cell(r.played), cell(r.diff), cell(r.points, bold: true)] else ...[cell(r.wins), cell(r.losses), cell(r.pct, bold: true)],
-            ]),
-          );
-        }),
+      ColorTable(info.table, g.path, {g.homeId, g.awayId}..remove('')),
     ]);
   }
 }

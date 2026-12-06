@@ -76,6 +76,17 @@ class _SportsBoardState extends State<SportsBoard> {
     }
   }
 
+  void _tablesMode() {
+    setState(() => mode = 2);
+    for (final d in [-1, 1]) {
+      if (!days.containsKey(d)) {
+        Sports.i.dayOf(d).then((g) {
+          if (mounted) setState(() => days[d] = g);
+        });
+      }
+    }
+  }
+
   Future<void> _refresh() async {
     infos.clear();
     if (day == 0) {
@@ -142,7 +153,9 @@ class _SportsBoardState extends State<SportsBoard> {
       listenable: Sports.i,
       builder: (context, _) {
         final s = Sports.i;
-        final all = day == 0 ? s.today : days[day] ?? <Game>[];
+        // Tables: no day (a table doesn't change with it), the competitions of yesterday, today and tomorrow
+        // together (the owner, 2026-12-06)
+        final all = mode == 2 ? [...s.today, ...?days[-1], ...?days[1]] : day == 0 ? s.today : days[day] ?? <Game>[];
         final rank = {for (final e in s.ordered.asMap().entries) e.value.name: e.key};
         final sports = <String>[];
         for (final l in s.ordered) {
@@ -200,10 +213,10 @@ class _SportsBoardState extends State<SportsBoard> {
                 _row([
                   _chip('My Sports', mode == 0, () => setState(() => mode = 0), icon: Icons.star_outline_rounded),
                   _chip('All Events', mode == 1, () => setState(() => mode = 1), icon: Icons.calendar_today_rounded, count: nLive),
-                  _chip('Tables', mode == 2, () => setState(() => mode = 2), icon: Icons.emoji_events_outlined),
+                  _chip('Tables', mode == 2, _tablesMode, icon: Icons.emoji_events_outlined),
                 ]),
                 const SizedBox(height: 4),
-                _row([for (var d = -1; d <= 5; d++) _chip(_dayName(d), day == d, () => _day(d), plain: true, today: true)]),
+                if (mode != 2) _row([for (var d = -1; d <= 5; d++) _chip(_dayName(d), day == d, () => _day(d), plain: true, today: true)]),
                 const SizedBox(height: 4),
                 _row([
                   _chip('All', sport == 'All', () => setState(() => sport = 'All')),
@@ -239,7 +252,7 @@ class _SportsBoardState extends State<SportsBoard> {
                   ]),
                 ),
                 if (s.error != null && day == 0) Padding(padding: const EdgeInsets.all(20), child: Text(s.error!, style: const TextStyle(color: Colors.orangeAccent))),
-                if ((day == 0 ? s.today.isEmpty && s.loading : !days.containsKey(day)))
+                if (mode != 2 && (day == 0 ? s.today.isEmpty && s.loading : !days.containsKey(day)))
                   const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
                 if (mode == 2)
                   ..._tables(games, rank)
@@ -416,7 +429,7 @@ class _SportsBoardState extends State<SportsBoard> {
         Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 6), child: Text(info.tableName.isEmpty ? g.league : info.tableName, style: const TextStyle(fontWeight: FontWeight.w800))),
         // the whole table, as the PC's (the owner, 2026-12-06)
         _tableHead(info.table, inset: 0),
-        for (final r in info.table) _tableRow(r, colors[r.id], r.id == g.homeId || r.id == g.awayId, inset: 0),
+        for (final r in info.table) tableLine(r, colors[r.id], r.id == g.homeId || r.id == g.awayId, _narrow, soccerTable(info.table), inset: 0),
       ],
     ]);
   }
@@ -535,75 +548,119 @@ class _SportsBoardState extends State<SportsBoard> {
         const Padding(padding: EdgeInsets.all(30), child: Text('No table for this competition.', style: TextStyle(color: Ink2.soft)))
       else ...[
         _tableHead(info.table),
-        for (final r in info.table) _tableRow(r, colors[r.id], games.any((g) => g.homeId == r.id || g.awayId == r.id)),
+        for (final r in info.table) tableLine(r, colors[r.id], Sports.i.today.any((g) => g.homeId == r.id || g.awayId == r.id), _narrow, soccerTable(info.table)),
       ],
     ];
   }
 
-  static const _headStyle = TextStyle(fontSize: 11, color: Ink2.faint, fontWeight: FontWeight.w700);
-
-  // Soccer's table (draws said) has W D L, goals and GD; the others W L and the share won.
-  static bool _soccer(List<TableRow> t) => t.any((r) => r.ties.isNotEmpty);
-
-  // a phone's narrow column: the number played, the difference and the points, as before
+  // a phone's narrow column
   bool get _narrow => MediaQuery.sizeOf(context).width < 600;
 
-  List<String> _cols(TableRow? r, bool soccer) => _narrow
-      ? (r == null ? ['P', 'GD', 'PTS'] : [r.played, r.diff, r.points])
-      : soccer
-      ? (r == null ? ['P', 'W', 'D', 'L', '+/-', 'GD', 'PTS'] : [r.played, r.wins, r.ties, r.losses, r.goalsFor.isEmpty ? '' : '${r.goalsFor}-${r.goalsAgainst}', r.diff, r.points])
-      : (r == null ? ['P', 'W', 'L', 'PCT'] : [r.played, r.wins, r.losses, r.pct]);
+  Widget _tableHead(List<TableRow> t, {double inset = 14}) => tableHead(t, _narrow, inset: inset);
 
-  static const _widths = [30.0, 30.0, 30.0, 30.0, 52.0, 40.0, 40.0];
+}
 
-  Widget _tableHead(List<TableRow> t, {double inset = 14}) {
-    final soccer = _soccer(t);
-    final cols = _cols(null, soccer);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(inset + 15, 4, inset + 12, 4),
+const _headStyle = TextStyle(fontSize: 11, color: Ink2.faint, fontWeight: FontWeight.w700);
+
+/// Soccer's table has points (and goals); the NBA's, the NFL's: won, lost and the share won.
+bool soccerTable(List<TableRow> t) => t.any((r) => r.points.isNotEmpty);
+
+List<String> _cols(TableRow? r, bool soccer, bool narrow) => soccer
+    ? (narrow
+        ? (r == null ? ['P', 'GD', 'PTS'] : [r.played, r.diff, r.points])
+        : (r == null ? ['P', 'W', 'D', 'L', '+/-', 'GD', 'PTS'] : [r.played, r.wins, r.ties, r.losses, r.goalsFor.isEmpty ? '' : '${r.goalsFor}-${r.goalsAgainst}', r.diff, r.points]))
+    : (narrow ? (r == null ? ['W', 'L', 'PCT'] : [r.wins, r.losses, r.pct]) : (r == null ? ['P', 'W', 'L', 'PCT'] : [r.played, r.wins, r.losses, r.pct]));
+
+const _widths = [30.0, 30.0, 30.0, 30.0, 52.0, 40.0, 40.0];
+
+double _w(int i, int n, bool soccer, bool narrow) => narrow ? (!soccer && i == n - 1 ? 52 : 40) : (soccer ? _widths[i] : (i == 3 ? 52 : 34));
+
+Widget tableHead(List<TableRow> t, bool narrow, {double inset = 14}) {
+  final soccer = soccerTable(t);
+  final cols = _cols(null, soccer, narrow);
+  return Padding(
+    padding: EdgeInsets.fromLTRB(inset + 15, 4, inset + 12, 4),
+    child: Row(children: [
+      const SizedBox(width: 26, child: Text('#', style: _headStyle)),
+      const Expanded(child: Text('TEAM', style: _headStyle)),
+      for (final (i, c) in cols.indexed) SizedBox(width: _w(i, cols.length, soccer, narrow), child: Text(c, textAlign: TextAlign.center, style: _headStyle)),
+    ]),
+  );
+}
+
+/// A line of the table in its team's colour, strong at the left and fading out to the right, its zone a bar at
+/// its edge, the two sides playing outlined (the owner, 2026-12-06: as the PC's table).
+Widget tableLine(TableRow r, String? hex, bool playing, bool narrow, bool soccer, {double inset = 14}) {
+  final c = hex == null ? null : teamColor(hex, _navy);
+  final zone = int.tryParse(r.zone, radix: 16);
+  final cols = _cols(r, soccer, narrow);
+  return Container(
+    margin: EdgeInsets.fromLTRB(inset, 2, inset, 2),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.05),
+      borderRadius: BorderRadius.circular(8),
+      border: playing ? Border.all(color: Colors.white, width: 1.5) : null,
+    ),
+    foregroundDecoration: zone == null || r.zone.length != 6 ? null : BoxDecoration(border: Border(left: BorderSide(color: Color(0xFF000000 | zone), width: 3))),
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        gradient: c == null
+            ? null
+            : LinearGradient(colors: [c, c.withValues(alpha: 0.75), c.withValues(alpha: 0.25), c.withValues(alpha: 0)], stops: const [0, 0.25, 0.6, 1]),
+      ),
       child: Row(children: [
-        const SizedBox(width: 26, child: Text('#', style: _headStyle)),
-        const Expanded(child: Text('TEAM', style: _headStyle)),
-        for (final (i, c) in cols.indexed) SizedBox(width: _narrow ? 40 : (soccer ? _widths[i] : (i == 3 ? 52 : 34)), child: Text(c, textAlign: TextAlign.center, style: _headStyle)),
+        SizedBox(width: 26, child: Text(r.rank, style: const TextStyle(fontWeight: FontWeight.w800))),
+        TeamBadge(r.logo, size: 22),
+        const SizedBox(width: 8),
+        Expanded(child: Text(r.team, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+        for (final (i, v) in cols.indexed)
+          SizedBox(
+            width: _w(i, cols.length, soccer, narrow),
+            child: Text(v, textAlign: TextAlign.center, style: TextStyle(fontWeight: i == cols.length - 1 ? FontWeight.w900 : FontWeight.w600, color: i == cols.length - 1 ? Colors.white : Colors.white70)),
+          ),
       ]),
-    );
+    ),
+  );
+}
+
+/// A whole table in its teams' colours (the competition's team list, the day's games over it), as the board's: for
+/// a game's Table tab (the owner, 2026-12-06).
+class ColorTable extends StatefulWidget {
+  final List<TableRow> table;
+  final String path;
+  final Set<String> playing;
+  const ColorTable(this.table, this.path, this.playing, {super.key});
+  @override
+  State<ColorTable> createState() => _ColorTableState();
+}
+
+class _ColorTableState extends State<ColorTable> {
+  Map<String, String> colors = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.path.isNotEmpty) {
+      teamColorsOf(widget.path).then((m) {
+        if (mounted) setState(() => colors = m);
+      });
+    }
   }
 
-  /// A line of the table in its team's colour, strong at the left and fading out to the right, its zone a bar at
-  /// its edge, the two sides playing outlined (the owner, 2026-12-06: as the PC's table).
-  Widget _tableRow(TableRow r, String? hex, bool playing, {double inset = 14}) {
-    final c = hex == null ? null : teamColor(hex, _navy);
-    final zone = int.tryParse(r.zone, radix: 16);
-    final soccer = r.ties.isNotEmpty;
-    final cols = _cols(r, soccer);
-    return Container(
-      margin: EdgeInsets.fromLTRB(inset, 2, inset, 2),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(8),
-        border: playing ? Border.all(color: Colors.white, width: 1.5) : null,
-      ),
-      foregroundDecoration: zone == null || r.zone.length != 6 ? null : BoxDecoration(border: Border(left: BorderSide(color: Color(0xFF000000 | zone), width: 3))),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          gradient: c == null
-              ? null
-              : LinearGradient(colors: [c, c.withValues(alpha: 0.75), c.withValues(alpha: 0.25), c.withValues(alpha: 0)], stops: const [0, 0.25, 0.6, 1]),
-        ),
-        child: Row(children: [
-          SizedBox(width: 26, child: Text(r.rank, style: const TextStyle(fontWeight: FontWeight.w800))),
-          TeamBadge(r.logo, size: 22),
-          const SizedBox(width: 8),
-          Expanded(child: Text(r.team, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
-          for (final (i, v) in cols.indexed)
-            SizedBox(
-              width: _narrow ? 40 : (soccer ? _widths[i] : (i == 3 ? 52 : 34)),
-              child: Text(v, textAlign: TextAlign.center, style: TextStyle(fontWeight: i == cols.length - 1 ? FontWeight.w900 : FontWeight.w600, color: i == cols.length - 1 ? Colors.white : Colors.white70)),
-            ),
-        ]),
-      ),
-    );
+  @override
+  Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final soccer = soccerTable(widget.table);
+    final c = <String, String>{...colors};
+    for (final x in Sports.i.today) {
+      if (x.homeColor.isNotEmpty) c[x.homeId] = x.homeColor;
+      if (x.awayColor.isNotEmpty) c[x.awayId] = x.awayColor;
+    }
+    return Column(children: [
+      tableHead(widget.table, narrow, inset: 0),
+      for (final r in widget.table) tableLine(r, c[r.id], widget.playing.contains(r.id), narrow, soccer, inset: 0),
+    ]);
   }
 }
