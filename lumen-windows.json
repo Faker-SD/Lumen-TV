@@ -1,9 +1,9 @@
 {
-  "version": "2.39",
-  "notes": "Add-on events are found for more games: other names and any word of a team's own name now count.",
+  "version": "2.41",
+  "notes": "Sports board: click picks, double click opens, hold to preview. Game page: goals, cards and possession beside the score; match details load sooner; smaller coming-up games.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "aaec712a94b53c110c68ce7e05733e844c4eb9a9fa550f2005b26b571bbe45e2",
-    "size": 30467088
+    "sha256": "1fcdd75b5449bc62d33989b821ff760d0fd94918c4ccbc42a749f67d1252bcae",
+    "size": 30466232
   }
 }
