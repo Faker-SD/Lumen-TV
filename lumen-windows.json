@@ -1,9 +1,9 @@
 {
-  "version": "2.46",
-  "notes": "Game page: team colours in the stats and momentum, crests on events and stats, next games as game cards.",
+  "version": "2.47",
+  "notes": "Game page: scorers inside the score, bigger crests; tables in team colours fading to the right.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "068ff2df8b5d0b88d17aa8c12b0d0f9f26186049df186e683eac20af094152cc",
-    "size": 30470748
+    "sha256": "4c3a74a1cdda701b7437480488001c83b1e1a70c769689c3ac8982fd650c5abb",
+    "size": 30476077
   }
 }
