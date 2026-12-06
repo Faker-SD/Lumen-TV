@@ -12,6 +12,7 @@ import 'looks.dart';
 import 'play_prefs.dart';
 import 'trailer.dart';
 import 'player.dart';
+import 'player_panels.dart' show LastPlayedTag;
 import 'prefs.dart';
 import 'ratings.dart';
 import 'seen.dart';
@@ -84,6 +85,8 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     if (last.isNotEmpty) list.sort((a, b) => (a.addon == last ? 0 : 1) - (b.addon == last ? 0 : 1));
   }
   if (mode == 'ask' && list.length > 1 && context.mounted) {
+    final lastK = await PlayPrefs.lastIndex(title.id, videoId, list);
+    if (!context.mounted) return back();
     final k = await showModalBottomSheet<int>(
       context: context,
       backgroundColor: const Color(0xF2161A24),
@@ -95,7 +98,11 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
             const Padding(padding: EdgeInsets.all(16), child: Text('Sources', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
             for (var i = 0; i < list.length; i++)
               ListTile(
-                title: Text([list[i].qualityLabel, list[i].size].where((x) => x.isNotEmpty).join(' · ')),
+                tileColor: i == lastK ? const Color(0x26FF6A3D) : null,
+                title: Row(children: [
+                  Flexible(child: Text([list[i].qualityLabel, list[i].size].where((x) => x.isNotEmpty).join(' · '))),
+                  if (i == lastK) const LastPlayedTag(),
+                ]),
                 subtitle: Text('${list[i].addon} · ${list[i].title.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis),
                 onTap: () => Navigator.pop(c, i),
               ),
@@ -536,6 +543,7 @@ class _DetailsPageState extends State<DetailsPage> {
 
   Future<void> _chooseSource(Preview t, String videoId, {Episode? ep}) async {
     final list = PlayPrefs.i.pick(await sources(Store.i.addons, t.type, videoId));
+    final lastK = await PlayPrefs.lastIndex(t.id, videoId, list);
     if (!mounted) return;
     final i = await showModalBottomSheet<int>(
       context: context,
@@ -548,7 +556,11 @@ class _DetailsPageState extends State<DetailsPage> {
           if (list.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('No sources.')),
           for (var k = 0; k < list.length; k++)
             ListTile(
-              title: Text([list[k].qualityLabel, list[k].size].where((x) => x.isNotEmpty).join(' · ')),
+              tileColor: k == lastK ? const Color(0x26FF6A3D) : null,
+              title: Row(children: [
+                Flexible(child: Text([list[k].qualityLabel, list[k].size].where((x) => x.isNotEmpty).join(' · '))),
+                if (k == lastK) const LastPlayedTag(),
+              ]),
               subtitle: Text('${list[k].addon} · ${list[k].title.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis),
               onTap: () => Navigator.pop(c, k),
             ),

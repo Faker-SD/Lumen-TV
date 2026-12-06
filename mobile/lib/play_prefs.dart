@@ -126,6 +126,35 @@ class PlayPrefs extends ChangeNotifier {
     await p.setString('last_src', addon);
     // the very source, by its add-on and its name (never its link, which holds a key), for Resume
     if (video.isNotEmpty && source != null) await p.setString('last_file:$video', '${source.addon}\n${source.title}');
+    // and for the whole film or show, so the next episode's list can say which one it was
+    if (source != null) await p.setString('last_show:$metaId', '${source.addon}\n${source.title}');
+  }
+
+  /// Which of [l] played last (the owner, 2026-12-06: "LAST PLAYED" on it in the list): this very film or
+  /// episode's source; for a new episode, last episode's add-on and release ("Silence", "QxR"); -1 when none.
+  static Future<int> lastIndex(String metaId, String video, List<Source> l) async {
+    final p = await SharedPreferences.getInstance();
+    final was = p.getString('last_file:$video');
+    if (was != null) {
+      final k = l.indexWhere((s) => '${s.addon}\n${s.title}' == was);
+      if (k >= 0) return k;
+    }
+    final show = p.getString('last_show:$metaId');
+    if (show == null) return -1;
+    final parts = show.split('\n');
+    final addon = parts.first;
+    final tag = _release(parts.skip(1).join('\n'));
+    if (tag.isEmpty) return -1;
+    return l.indexWhere((s) => s.addon == addon && _release(s.title) == tag);
+  }
+
+  // A release's group: the word after its last dash ("...H265-RIPBatista"), or its last [bracketed] word.
+  static String _release(String title) {
+    final first = title.split('\n').first.trim();
+    final b = RegExp(r'\[([^\]]+)\]\s*$').firstMatch(first);
+    if (b != null) return b.group(1)!.toLowerCase();
+    final d = RegExp(r'-([A-Za-z0-9]+)(\.[a-z0-9]{2,4})?\s*$').firstMatch(first);
+    return d?.group(1)?.toLowerCase() ?? '';
   }
 
   /// The source this film or episode played from last, put first, when it's still among them.

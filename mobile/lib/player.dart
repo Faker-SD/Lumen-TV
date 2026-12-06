@@ -74,9 +74,15 @@ class _PlayerPageState extends State<PlayerPage> {
   /// This player in a watch party (films and episodes, not Live TV).
   PartyLink? _party;
 
+  /// The source played last time, marked in Sources (play_prefs.dart).
+  int _lastSrc = -1;
+
   @override
   void initState() {
     super.initState();
+    if (!widget.live) PlayPrefs.lastIndex(widget.title.id, widget.videoId, widget.sources).then((k) {
+      if (mounted) setState(() => _lastSrc = k);
+    });
     _players++;
     playersOpen++;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -1140,6 +1146,7 @@ class _PlayerPageState extends State<PlayerPage> {
             SourcesPanel(
               sources: widget.sources,
               at: at,
+              last: _lastSrc,
               sub: line.isEmpty ? t.name : line,
               choose: (k) {
                 at = k;

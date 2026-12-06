@@ -121,11 +121,12 @@ Widget panelFrame({required String title, required VoidCallback close, required 
   );
 }
 
-Widget _choice(String text, {String? sub, String? tag, bool on = false, int? count, required VoidCallback tap}) => Padding(
+Widget _choice(String text, {String? sub, String? tag, bool on = false, bool last = false, int? count, required VoidCallback tap}) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: on ? _blue : Colors.white.withValues(alpha: 0.04),
+        color: on ? _blue : (last ? const Color(0x26FF6A3D) : Colors.white.withValues(alpha: 0.04)),
         borderRadius: BorderRadius.circular(16),
+        shape: last && !on ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFFF6A3D), width: 1.5)) : null,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: tap,
@@ -141,7 +142,10 @@ Widget _choice(String text, {String? sub, String? tag, bool on = false, int? cou
                       decoration: BoxDecoration(color: Colors.white.withValues(alpha: on ? 0.2 : 0.08), borderRadius: BorderRadius.circular(20)),
                       child: Text(tag, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                     ),
-                  Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  Row(children: [
+                    Flexible(child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                    if (last) const LastPlayedTag(),
+                  ]),
                   if (sub != null && sub.isNotEmpty) Text(sub, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white70 : Ink2.soft, fontSize: 13)),
                 ]),
               ),
@@ -301,13 +305,28 @@ Widget audioPanel(List<AudioTrack> tracks, String currentId, void Function(Audio
     );
 
 /// Every source, by add-on: the one playing marked; another plays from the same place.
+/// The orange tag on the source played last (the owner, 2026-12-06).
+class LastPlayedTag extends StatelessWidget {
+  const LastPlayedTag({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(left: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(color: const Color(0xFFFF6A3D), borderRadius: BorderRadius.circular(6)),
+        child: const Text('LAST PLAYED', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+      );
+}
+
 class SourcesPanel extends StatefulWidget {
   final List<Source> sources;
   final int at;
+
+  /// The one played last, or -1.
+  final int last;
   final String sub;
   final void Function(int) choose;
   final VoidCallback close;
-  const SourcesPanel({super.key, required this.sources, required this.at, required this.sub, required this.choose, required this.close});
+  const SourcesPanel({super.key, required this.sources, required this.at, this.last = -1, required this.sub, required this.choose, required this.close});
   @override
   State<SourcesPanel> createState() => _SourcesPanelState();
 }
@@ -349,6 +368,7 @@ class _SourcesPanelState extends State<SourcesPanel> {
                     .where((x) => x.isNotEmpty)
                     .join('\n'),
                 on: k == widget.at,
+                last: k == widget.last,
                 tap: () => widget.choose(k),
               ),
           ]),
