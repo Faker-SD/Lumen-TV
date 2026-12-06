@@ -1282,6 +1282,8 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** "follow": the spotlight stays at the top and shows the title in focus (the owner, 2026-12-05, as Nuvio's). */
     private FrameLayout followHero;
+    /** The modern layout's whole-screen place for the trailer of the title in focus. */
+    private FrameLayout followStage;
     private Stremio.Preview followWhat;
     private final Runnable followNow = () -> {
         if (followHero != null && followWhat != null && followHero.isAttachedToWindow()) {
@@ -1400,6 +1402,10 @@ final class PlayHub extends android.content.ContextWrapper {
             screenBack = new ImageView(this);
             screenBack.setScaleType(ImageView.ScaleType.CENTER_CROP);
             full.addView(screenBack, match());
+            // where a title's trailer plays, over its picture, the whole screen (the owner, 2026-12-05, as Nuvio's:
+            // the card opens, the trailer is behind everything)
+            followStage = new FrameLayout(this);
+            full.addView(followStage, match());
             View shade = new View(this);
             shade.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
                     new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0x1A050506, 0x99050506, 0xE6050506}),
@@ -1872,6 +1878,10 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                 }
                 final int[] at = {0};
+                if (box == followHero) {
+                    if (followWhat == null) fillHero(box, picks, 0);
+                    return;
+                }
                 fillHero(box, picks, 0);
                 final Runnable turn = new Runnable() {
                     @Override
@@ -2141,6 +2151,11 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                 }
                 final int[] at = {0};
+                // following the title in focus: that one only, never a turn of others (the owner, 2026-12-05)
+                if (box == followHero) {
+                    if (followWhat == null) fillHero(box, picks, 0);
+                    return;
+                }
                 fillHero(box, picks, 0);
                 Runnable turn = new Runnable() {
                     @Override
@@ -2609,7 +2624,8 @@ final class PlayHub extends android.content.ContextWrapper {
         ring.setColor(Color.TRANSPARENT);
         ring.setStroke(Ui.dp(3), Ui.RING_TOP);
         // Continue watching's posters open no film card (owner, 2026-12-01)
-        final boolean peeks = !noPeek;
+        // Continue watching's too in the modern layout: its trailer behind (the owner, 2026-12-05)
+        final boolean peeks = !noPeek || followHero != null;
         card.setOnFocusChangeListener((v, has) -> {
             // the spotlight following the title in focus, a moment after it stops (not each poster passed)
             if (has && followHero != null && section == DISCOVER) {
@@ -2695,6 +2711,13 @@ final class PlayHub extends android.content.ContextWrapper {
         }, 260);
         peekView = null;
         if (widened != null) unwide(widened);
+        final FrameLayout stage = followStage;
+        if (stage != null && stage.getChildCount() > 0) {
+            for (int i = 0; i < stage.getChildCount(); i++) stage.getChildAt(i).animate().alpha(0f).setDuration(200).start();
+            main.postDelayed(() -> {
+                if (peekPlayer == null) stage.removeAllViews();
+            }, 260);
+        }
     }
 
     /** Its picture across, its name, IMDb, year, length and what it's about; OK still opens its page. */
@@ -3121,10 +3144,15 @@ final class PlayHub extends android.content.ContextWrapper {
     private String peekLang;
 
     private void playPeek(FrameLayout pic, PlayVideo.Item it, androidx.media3.exoplayer.ExoPlayer ready, long fromMs) {
+        // the modern layout: behind everything, the whole screen, not in the card
+        if (followStage != null && followStage.isAttachedToWindow() && followHero != null) {
+            followStage.removeAllViews();
+            pic = followStage;
+        }
         try {
             android.view.TextureView tv = new android.view.TextureView(this);
             tv.setAlpha(0f);
-            pic.addView(tv, 1, new FrameLayout.LayoutParams(-1, -1));
+            pic.addView(tv, Math.min(1, pic.getChildCount()), new FrameLayout.LayoutParams(-1, -1));
             final androidx.media3.exoplayer.ExoPlayer pp = ready != null ? ready : peekPlayer(this);
             peekPlayer = pp;
             pp.setVideoTextureView(tv);
