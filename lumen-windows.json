@@ -1,9 +1,9 @@
 {
-  "version": "2.42",
-  "notes": "Tables load sooner; the board's preview stays off once stopped; more add-on events match their games.",
+  "version": "2.45",
+  "notes": "Game page: table in team colours, momentum beside the preview, both teams' next games, bigger games strip. Sports opens on Today. Lumen asks ESPN far less.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "be3803af4b19d649c854e4978ff6cad5e655a5fb9068ae682f717193e9f34779",
-    "size": 30468780
+    "sha256": "effc5c88fdeb9e060fd8f83e4ec88faa3083a4744fce35c683905b67e74b8d69",
+    "size": 30468745
   }
 }
