@@ -1,9 +1,9 @@
 {
-  "version": "2.35",
-  "notes": "Sports board: a second click opens the game, arrows move between games, drag the list with the mouse, one or two games a row. The game page laid out as on the TV.",
+  "version": "2.36",
+  "notes": "Sports board: two games a row beside the preview; All shows live and today's finished; highlights for finished games. Game page: TV-style score and a Channels list with sort, languages, Recheck and Add-on. A smaller download pop.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "42314f83d144a4145cf97f862d780e4577523219d83b94ccf3067d9e253b97ff",
-    "size": 30460567
+    "sha256": "16a7d785fd522caa21ad95a9751e15e70cd4e0d11de6e5bb58ccace26eafdeb3",
+    "size": 30463583
   }
 }
