@@ -1285,6 +1285,82 @@ final class PlayHub extends android.content.ContextWrapper {
     /** The modern layout's whole-screen place for the trailer of the title in focus. */
     private FrameLayout followStage;
     private Stremio.Preview followWhat;
+    /** A Continue watching title as the spotlight shows it: its picture and logo (IMDb ids), its name, how far. */
+    private Stremio.Preview cwPreview(Progress.Entry e) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("id", e.metaId).put("type", e.type).put("name", e.name).put("poster", e.poster)
+                    .put("releaseInfo", (e.what.isEmpty() ? "" : e.what + " · ") + Progress.left(this, e));
+            if (e.metaId.startsWith("tt")) o.put("background", "https://images.metahub.space/background/medium/" + e.metaId + "/img")
+                    .put("logo", "https://images.metahub.space/logo/medium/" + e.metaId + "/img");
+            else if (!e.poster.isEmpty()) o.put("background", e.poster);
+        } catch (org.json.JSONException ignored) {
+        }
+        return new Stremio.Preview(o, e.type);
+    }
+
+    /** In the modern layout: {@code p} in the spotlight a moment after focus rests, its trailer behind after the wait. */
+    void followTitle(Stremio.Preview p) {
+        if (followHero == null || section != DISCOVER) return;
+        followWhat = p;
+        main.removeCallbacks(followNow);
+        main.postDelayed(followNow, 280);
+        main.removeCallbacks(stageNow);
+        hidePeekCard();
+        long wait = Prefs.of(this).getInt(PEEK_MS, PEEK_DEFAULT);
+        if (wait > 0) main.postDelayed(stageNow, wait);
+    }
+
+    /** The trailer of the title in the spotlight, behind everything (a card that doesn't open: Continue watching's). */
+    private final Runnable stageNow = this::stageTrailer;
+
+    private void stageTrailer() {
+        final Stremio.Preview p = followWhat;
+        if (p == null || followStage == null || !followStage.isAttachedToWindow()) return;
+        hidePeekCard();
+        final int ticket = ++peekTicket;
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            String yt = trailerOf(p.raw);
+            if (yt == null) {
+                try {
+                    Stremio.Meta m = Stremio.meta(Stremio.installed(app), p.type, p.id);
+                    if (m != null) yt = trailerOf(m.raw);
+                } catch (RuntimeException ignored) {
+                }
+            }
+            if (yt == null || ticket != peekTicket) return;
+            final String link = Trailers.videoUrl(yt, () -> ticket != peekTicket);
+            if (link == null) return;
+            final PlayVideo.Item tr = new PlayVideo.Item(p.name, link, "", "", false, Trailers.headers(link));
+            final String snd = Trailers.soundUrl(yt);
+            main.post(() -> {
+                if (ticket != peekTicket || followWhat != p) return;
+                peekSound = snd;
+                playPeek(followStage, tr, null, 0);
+                peekTrailerId = p.id;
+            });
+        });
+    }
+
+    /** In the modern layout: a collection's folder in focus, its own picture the whole screen's, its name over it. */
+    private void followFolder(String cover, String title) {
+        if (followHero == null || section != DISCOVER) return;
+        main.removeCallbacks(followNow);
+        main.removeCallbacks(stageNow);
+        followWhat = null;
+        hidePeekCard();
+        if (screenBack != null && cover != null && !cover.isEmpty()) art.into(screenBack, cover, Math.min(1280, getResources().getDisplayMetrics().widthPixels));
+        followHero.removeAllViews();
+        TextView t = Ui.text(this, 34, Ui.heavy, INK);
+        t.setText(title);
+        t.setShadowLayer(Ui.dpf(8), 0, 0, 0xCC000000);
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+        tl.setMargins(Ui.dp(48), 0, Ui.dp(40), Ui.dp(30));
+        followHero.addView(t, tl);
+        followHero.setVisibility(View.VISIBLE);
+    }
+
     private final Runnable followNow = () -> {
         if (followHero != null && followWhat != null && followHero.isAttachedToWindow()) {
             List<Stremio.Preview> one = new ArrayList<>();
@@ -1399,6 +1475,32 @@ final class PlayHub extends android.content.ContextWrapper {
             // the rows placed by Up and Down alone (a row at a time under the spotlight), never nudged as focus
             // moves along one: that nudge was the names and years going up and down
             if (sv instanceof Smooth.Vertical) ((Smooth.Vertical) sv).manual = true;
+            // the spotlight as tall as leaves the tallest row exactly room at the foot of the screen (the owner,
+            // 2026-12-05: the row sat too high), measured once the rows are laid out
+            final FrameLayout hero = followHero;
+            final int heroMax = Ui.dp(Math.round(heroH() * 0.95f));
+            sv.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                if (!sv.isAttachedToWindow() || col.getChildCount() == 0) return;
+                int tallest = 0;
+                for (int i = 0; i < col.getChildCount(); i++) {
+                    View b = col.getChildAt(i);
+                    if (b.getVisibility() != View.VISIBLE || !(b instanceof ViewGroup) || b == hero) continue;
+                    java.util.ArrayList<View> fs = new java.util.ArrayList<>();
+                    b.addFocusables(fs, View.FOCUS_DOWN);
+                    if (fs.isEmpty()) continue;
+                    int h = b.getHeight();
+                    if (i > 0 && col.getChildAt(i - 1) instanceof TextView) h += col.getChildAt(i - 1).getHeight() + Ui.dp(8);
+                    tallest = Math.max(tallest, h);
+                }
+                if (tallest == 0) return;
+                int pageH = ((View) sv.getParent()).getHeight();
+                ViewGroup.LayoutParams hl = hero.getLayoutParams();
+                int want = Math.max(Ui.dp(180), Math.min(heroMax, pageH - tallest - Ui.dp(26)));
+                if (Math.abs(hl.height - want) > Ui.dp(4)) {
+                    hl.height = want;
+                    hero.setLayoutParams(hl);
+                }
+            });
             page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
             if (!whole) {
                 screenBack = null;
@@ -1690,10 +1792,13 @@ final class PlayHub extends android.content.ContextWrapper {
             // a folder is a door, not a title: it grows in focus (to see where one is), but no title's card
             // opens over it after a while (owner, 2026-12-01)
             final View.OnFocusChangeListener grows = card.getOnFocusChangeListener();
+            final String cover = f.optString("coverImageUrl", ""), fname = f.optString("title");
             card.setOnFocusChangeListener((v, has) -> {
                 if (grows != null) grows.onFocusChange(v, has);
                 main.removeCallbacks(peekCard);
                 dropPre();
+                // the modern layout: its own picture behind everything (the owner, 2026-12-05)
+                if (has) followFolder(cover, fname);
             });
             // its animation in focus, as Nuvio's (Netflix's, HBO Max's…)
             if (f.optBoolean("focusGifEnabled", false) && card instanceof LinearLayout && ((LinearLayout) card).getChildAt(0) instanceof FrameLayout)
@@ -2296,12 +2401,21 @@ final class PlayHub extends android.content.ContextWrapper {
             try {
                 JSONObject o = new JSONObject().put("id", e.metaId).put("type", e.type).put("name", e.name).put("poster", e.poster)
                         .put("releaseInfo", (e.what.isEmpty() ? "" : e.what + " · ") + Progress.left(this, e));
+                if (e.metaId.startsWith("tt")) o.put("background", "https://images.metahub.space/background/medium/" + e.metaId + "/img")
+                        .put("logo", "https://images.metahub.space/logo/medium/" + e.metaId + "/img");
                 Stremio.Preview p = new Stremio.Preview(o, e.type);
                 // Settings → Movies → Continue watching: Wide (the episode's picture, time left, a blue line:
                 // the default now, owner 2026-12-01) or Poster
                 if (Prefs.of(this).getString(CW_KEY, "wide").equals("wide")) {
                     final View wide = ContinueCards.card(this, e, () -> watchOverPage(p, e));
                     wide.setTag("cw:" + e.metaId);
+                    // the modern layout: the spotlight and its trailer behind for this one too (the owner, 2026-12-05)
+                    final View inner = ((FrameLayout) wide).getChildAt(0);
+                    final Stremio.Preview big = cwPreview(e);
+                    inner.setOnFocusChangeListener(chainFocus(inner.getOnFocusChangeListener(), (v, has) -> {
+                        if (has) followTitle(big);
+                        else if (followHero != null) hidePeekCard();
+                    }));
                     ((FrameLayout) wide).getChildAt(0).setOnLongClickListener(v -> {
                         cwMenu(p, e, strip, wide);
                         return true;
@@ -2618,7 +2732,8 @@ final class PlayHub extends android.content.ContextWrapper {
             name.setVisibility(View.GONE);
             year.setVisibility(View.GONE);
         }
-        if (p.year.isEmpty()) year.setVisibility(View.GONE);
+        // the modern layout: no year under the posters, the spotlight says it (the owner, 2026-12-05)
+        if (p.year.isEmpty() || followHero != null && section == DISCOVER && posterOverride == 0) year.setVisibility(View.GONE);
         card.setFocusable(true);
         card.setClickable(true);
         card.setOnClickListener(v -> {
