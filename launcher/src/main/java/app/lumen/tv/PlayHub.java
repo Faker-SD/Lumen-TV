@@ -2902,9 +2902,27 @@ final class PlayHub extends android.content.ContextWrapper {
             final android.animation.ValueAnimator shrink = android.animation.ValueAnimator.ofInt(frame0.getLayoutParams().width, w0);
             shrink.setDuration(240);
             shrink.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            // the row under it moved back by as much as it narrows, so the poster now in focus (after it in the
+            // row) stays where it is, rather than sliding left and back (the owner, 2026-12-05: "va brincando")
+            HorizontalScrollView hsv0 = null;
+            for (android.view.ViewParent vp = cardL.getParent(); vp != null; vp = vp.getParent())
+                if (vp instanceof HorizontalScrollView) {
+                    hsv0 = (HorizontalScrollView) vp;
+                    break;
+                }
+            final HorizontalScrollView hsv = hsv0;
+            final int[] prevW = {frame0.getLayoutParams().width};
             shrink.addUpdateListener(an -> {
-                frame0.getLayoutParams().width = (int) an.getAnimatedValue();
+                int nw = (int) an.getAnimatedValue();
+                int d = prevW[0] - nw;
+                prevW[0] = nw;
+                frame0.getLayoutParams().width = nw;
                 frame0.requestLayout();
+                View f = getCurrentFocus();
+                if (hsv != null && d != 0 && f != null && f != cardL && cardL.getParent() instanceof ViewGroup && f.getParent() == cardL.getParent()) {
+                    ViewGroup strip = (ViewGroup) cardL.getParent();
+                    if (strip.indexOfChild(f) > strip.indexOfChild(cardL)) hsv.scrollBy(-d, 0);
+                }
             });
             shrink.start();
             for (View v : slid) v.animate().translationX(0f).setDuration(240).withEndAction(() -> {
