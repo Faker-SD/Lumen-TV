@@ -120,6 +120,7 @@ final class DetailsPage {
                 @Override
                 public void onViewDetachedFromWindow(View v) {
                     letTrailerGo();
+                    hub.pageBack = null;
                 }
             });
         }
@@ -177,7 +178,14 @@ final class DetailsPage {
             }
             fullCatch.setVisibility(View.VISIBLE);
             fullCatch.requestFocus();
+            // inside home, Back reaches the hub first: it asks here
+            hub.pageBack = () -> {
+                if (fullCatch == null || fullCatch.getVisibility() != View.VISIBLE || !page.isAttachedToWindow()) return false;
+                trailerFull(false);
+                return true;
+            };
         } else if (fullCatch != null) {
+            hub.pageBack = null;
             fullCatch.setVisibility(View.GONE);
             if (buttons.getChildCount() > 0) buttons.getChildAt(0).requestFocus();
         }

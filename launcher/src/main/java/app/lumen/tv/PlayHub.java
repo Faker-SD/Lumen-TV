@@ -1263,7 +1263,12 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Back: the page opened last closes, then focus goes up to the tabs; false when it's time to leave. */
+    /** A page's own Back, asked first (a title's trailer full screen: Back shows its page, the owner, 2026-12-05). */
+    java.util.function.BooleanSupplier pageBack;
+
     boolean back() {
+        java.util.function.BooleanSupplier own = pageBack;
+        if (own != null && own.getAsBoolean()) return true;
         if (filmOnly && stack.size() <= 1) return false;
         if (pop()) return true;
         // the board with a game previewing: Back stops it there, not out to the tabs (the owner, 2026-12-05)
@@ -2508,6 +2513,13 @@ final class PlayHub extends android.content.ContextWrapper {
         String date = dateText(o.optString("released", ""));
         // no date (the owner, 2026-12-05): a series' years only
         if (p.type.equals("series") && !o.optString("releaseInfo", "").isEmpty()) bits.add(o.optString("releaseInfo"));
+        else if (!p.type.equals("series")) {
+            // the year only (the owner, 2026-12-05)
+            String yr = o.optString("year", "");
+            if (yr.isEmpty() && o.optString("released", "").length() >= 4) yr = o.optString("released").substring(0, 4);
+            if (yr.isEmpty() && p.year.length() >= 4) yr = p.year.substring(0, 4);
+            if (!yr.isEmpty()) bits.add(yr);
+        }
         TextView w = Ui.text(this, 12, Ui.semibold, 0xF2FFFFFF);
         w.setText(TextUtils.join("  •  ", bits));
         w.setShadowLayer(Ui.dpf(6), 0, 0, 0x99000000);
@@ -2541,6 +2553,8 @@ final class PlayHub extends android.content.ContextWrapper {
         String about = o.optString("description", "");
         if (!about.isEmpty()) {
             TextView d = Ui.text(this, 12.5f, Ui.regular, 0xF2FFFFFF);
+            // more than one line (a text is one line unless told: it showed a few words only)
+            d.setSingleLine(false);
             d.setLineSpacing(Ui.dpf(2), 1f);
             d.setMaxLines(4);
             d.setMinLines(Math.min(4, 1 + about.length() / 55));
