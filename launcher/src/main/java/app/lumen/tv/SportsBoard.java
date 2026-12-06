@@ -578,8 +578,28 @@ final class SportsBoard {
         LinearLayout teams = new LinearLayout(hub);
         teams.setOrientation(LinearLayout.VERTICAL);
         boolean scores = !g.state.equals("pre") && !g.homeScore.isEmpty();
-        teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, "", scores ? g.awayScore : "", 0xFF2A3350, 40, 13));
-        teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, "", scores ? g.homeScore : "", 0xFF4A2440, 40, 13));
+        if (g.homeId.isEmpty() && g.awayId.isEmpty()) {
+            // a race or a golf week: one line, the competition over the event's name, not two "sides" (the owner,
+            // 2026-12-05: Formula 1 read as a team against "Etihad Airways…")
+            LinearLayout one = new LinearLayout(hub);
+            one.setOrientation(LinearLayout.VERTICAL);
+            one.setGravity(Gravity.CENTER_VERTICAL);
+            one.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(12));
+            one.setBackground(fade(0xFF3A3F6A));
+            TextView lgName = Ui.text(hub, 10.5f, Ui.bold, PlayHub.SOFT);
+            lgName.setText(g.league);
+            one.addView(lgName);
+            TextView ev = Ui.text(hub, 14, Ui.heavy, PlayHub.INK);
+            ev.setText(g.away);
+            ev.setSingleLine(false);
+            ev.setMaxLines(2);
+            ev.setEllipsize(TextUtils.TruncateAt.END);
+            one.addView(ev, PlayHub.lp(-1, -2, 0, 3, 0, 0));
+            teams.addView(one, new LinearLayout.LayoutParams(-1, Ui.dp(80)));
+        } else {
+            teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, "", scores ? g.awayScore : "", 0xFF2A3350, 40, 13));
+            teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, "", scores ? g.homeScore : "", 0xFF4A2440, 40, 13));
+        }
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
         c.addView(clock(g, 10, true), new LinearLayout.LayoutParams(Ui.dp(96), -1));
         outer.addView(c, PlayHub.match());
@@ -822,8 +842,25 @@ final class SportsBoard {
         // soccer reads home first (its first side is the home one), the rest away first
         boolean soccer = "Soccer".equals(g.sport);
         String first = two ? hub.getString(soccer ? R.string.board_home : R.string.board_away) : "", second = two ? hub.getString(soccer ? R.string.board_away : R.string.board_home) : "";
-        teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, first, scores ? g.awayScore : "", 0xFF2A3350, 56, 17));
-        teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, second, scores ? g.homeScore : "", 0xFF4A2440, 56, 17));
+        if (g.homeId.isEmpty() && g.awayId.isEmpty()) {
+            LinearLayout one = new LinearLayout(hub);
+            one.setOrientation(LinearLayout.VERTICAL);
+            one.setGravity(Gravity.CENTER_VERTICAL);
+            one.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
+            one.setBackground(fade(0xFF3A3F6A));
+            TextView lgName = Ui.text(hub, 12, Ui.bold, PlayHub.SOFT);
+            lgName.setText(g.league);
+            one.addView(lgName);
+            TextView ev = Ui.text(hub, 18, Ui.heavy, PlayHub.INK);
+            ev.setText(g.away);
+            ev.setSingleLine(false);
+            ev.setMaxLines(2);
+            one.addView(ev, PlayHub.lp(-1, -2, 0, 4, 0, 0));
+            teams.addView(one, new LinearLayout.LayoutParams(-1, Ui.dp(112)));
+        } else {
+            teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, first, scores ? g.awayScore : "", 0xFF2A3350, 56, 17));
+            teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, second, scores ? g.homeScore : "", 0xFF4A2440, 56, 17));
+        }
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
         c.addView(clock(g, 11, false), new LinearLayout.LayoutParams(Ui.dp(120), -1));
         big.addView(c, PlayHub.match());
