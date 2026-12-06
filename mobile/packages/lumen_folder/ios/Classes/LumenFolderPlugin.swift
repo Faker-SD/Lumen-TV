@@ -25,7 +25,7 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
     case "resolveFile":
       result(resolveFile((call.arguments as? String) ?? ""))
     case "openVideo":
-      openVideo(result)
+      openVideo((call.arguments as? Bool) ?? false, result)
     case "path":
       result(resolve())
     case "name":
@@ -77,14 +77,16 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
   }
 
   /// A film picked on a drive to play there (not copied in).
-  private func openVideo(_ result: @escaping FlutterResult) {
+  private func openVideo(_ copy: Bool, _ result: @escaping FlutterResult) {
     guard let top = LumenFolderPlugin.topController() else {
       result(nil)
       return
     }
     var types: [UTType] = [.movie, .video, .audiovisualContent]
     for e in ["mkv", "mp4", "m4v", "avi", "ts", "webm"] { if let t = UTType(filenameExtension: e) { types.append(t) } }
-    let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
+    // copy: the picker hands Lumen its own copy (what an app signed on the device is given; reading in place did
+    // nothing there: the owner, 2026-12-05)
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: copy)
     picker.delegate = self
     picker.allowsMultipleSelection = false
     current = picker

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:lumen_folder/lumen_folder.dart';
@@ -48,29 +49,32 @@ class DriveCopies extends ChangeNotifier {
   /// Plays it from the drive; when the drive isn't there, says so and offers to find the file on it.
   Future<void> play(BuildContext context, Map<String, dynamic> m) async {
     var path = await LumenFolder.resolveFile('${m['bookmark'] ?? ''}');
+    String? temp;
     if (path == null && context.mounted) {
-      final find = await showDialog<bool>(
+      // the iPad doesn't let Lumen read the drive by itself (signed on the device): the film picked there, and
+      // the picker gives Lumen a copy for while it plays, taken off after (the owner, 2026-12-05)
+      final go = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text("The drive isn't there"),
-          content: const Text('Plug the drive in. If it is, find the file on it once and Lumen keeps it.'),
+          title: const Text('Play from the drive'),
+          content: Text('Tap ${m['file'] ?? 'the film'} on the drive. The iPad copies it for Lumen while you watch '
+              '(a big film takes a moment), and the copy goes when you close the player.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('OK')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Find it on the drive')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Find it')),
           ],
         ),
       );
-      if (find != true) return;
-      final got = await LumenFolder.openVideo();
+      if (go != true) return;
+      final got = await LumenFolder.openVideo(copy: true);
       if (got == null) return;
-      m['bookmark'] = got['bookmark'];
-      await _save();
       path = got['path'];
+      temp = path;
     }
     if (path == null || !context.mounted) return;
     final title = Preview({'id': m['metaId'] ?? '', 'type': m['type'] ?? 'movie', 'name': m['name'] ?? '', 'poster': m['poster'] ?? '', 'background': m['backdrop'] ?? ''});
     final was = Store.i.progress['${m['metaId']}'];
-    Navigator.of(context).push(MaterialPageRoute(
+    await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => PlayerPage(
               title: title,
               videoId: '${m['videoId'] ?? ''}',
@@ -78,6 +82,11 @@ class DriveCopies extends ChangeNotifier {
               sources: [Source('Drive', {'name': 'On your drive', 'title': '${m['quality'] ?? ''}', 'url': path})],
               startMs: was != null && was.videoId == m['videoId'] ? was.posMs : 0,
             )));
+    if (temp != null) {
+      try {
+        await File(temp).delete();
+      } catch (_) {}
+    }
   }
 }
 
@@ -96,7 +105,14 @@ class _DriveSectionState extends State<DriveSection> {
   }
 
   Future<void> _addFromDrive() async {
-    final got = await LumenFolder.openVideo();
+    final got = await LumenFolder.openVideo(copy: true);
+    if (got != null) {
+      // only its name kept: the copy itself isn't needed till it plays
+      try {
+        await File(got['path'] ?? '').delete();
+      } catch (_) {}
+      got['bookmark'] = '';
+    }
     if (got == null) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No film was added. Tap the film on the drive, then Open.')));
       return;

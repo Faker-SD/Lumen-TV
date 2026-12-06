@@ -1941,7 +1941,10 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private int heroH() {
         float screen = getResources().getDisplayMetrics().heightPixels / Ui.dpf(1);
-        return Math.max(280, Math.round(screen * (whole ? 0.62f : 0.55f)));
+        // the classic view: a little lower, so Continue watching sits higher and the picture ends under it, before
+        // the next row (the owner, 2026-12-05, from the TV not updated)
+        float part = whole ? (view(this).equals("classic") ? 0.5f : 0.62f) : 0.55f;
+        return Math.max(260, Math.round(screen * part));
     }
     static final int EDGE_WHOLE = 26;
 

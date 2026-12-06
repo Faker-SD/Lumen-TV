@@ -45,10 +45,10 @@ class LumenFolder {
   }
 
   /// A film picked on the drive, played from there: {bookmark, path, name}, or null.
-  static Future<Map<String, String>?> openVideo() async {
+  static Future<Map<String, String>?> openVideo({bool copy = false}) async {
     if (!Platform.isIOS) return null;
     try {
-      final r = await _ch.invokeMethod<List<dynamic>>('openVideo');
+      final r = await _ch.invokeMethod<List<dynamic>>('openVideo', copy);
       return r == null || r.isEmpty ? null : Map<String, String>.from(r.first as Map);
     } catch (_) {
       return null;
