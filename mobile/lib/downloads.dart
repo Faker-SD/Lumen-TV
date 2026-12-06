@@ -427,7 +427,7 @@ class _TitleRow extends StatelessWidget {
       onTap: () => d.series
           ? Navigator.of(context).push(MaterialPageRoute(builder: (_) => DownloadedTitlePage(metaId: d.metaId)))
           : Downloads.i.play(context, d),
-      onLongPress: d.series ? null : () => _itemMenu(context, d),
+      onLongPress: d.series ? () => _seriesMenu(context, eps) : () => _itemMenu(context, d),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(children: [
@@ -492,6 +492,72 @@ Future<void> _itemMenu(BuildContext context, Dl d) async {
   });
   await Downloads.i.delete(d);
   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${d.line} is on the drive now. It\'s under On your drive.')));
+}
+
+/// Held on a series: all its episodes moved to a drive at once (the owner, 2026-12-05: one by one was slow), or deleted.
+Future<void> _seriesMenu(BuildContext context, List<Dl> eps) async {
+  final d = eps.first;
+  final pick = await showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: const Color(0xFF17171A),
+    builder: (c) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (Platform.isIOS)
+          ListTile(
+              leading: const Icon(Icons.usb_rounded),
+              title: Text('Move all ${eps.length} episodes to a drive'),
+              subtitle: const Text('They leave this device, and stay in Lumen under On your drive'),
+              onTap: () => Navigator.pop(c, 'copy')),
+        ListTile(leading: const Icon(Icons.delete_outline_rounded), title: Text('Delete all ${eps.length} episodes'), onTap: () => Navigator.pop(c, 'delete')),
+      ]),
+    ),
+  );
+  if (!context.mounted || pick == null) return;
+  if (pick == 'delete') {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Delete ${d.name}?'),
+        content: Text('All ${eps.length} episodes go from this device.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (yes == true) for (final e in eps) await Downloads.i.delete(e);
+    return;
+  }
+  final paths = <String>[];
+  final have = <Dl>[];
+  for (final e in eps) {
+    try {
+      paths.add(await (OwnDownloads.i.recs[e.task.taskId]?.path() ?? e.task.filePath()));
+      have.add(e);
+    } catch (_) {}
+  }
+  if (paths.isEmpty) return;
+  final went = await LumenFolder.export(paths);
+  if (!context.mounted || went == null || went.isEmpty) return;
+  for (var k = 0; k < have.length; k++) {
+    final e = have[k];
+    final w = k < went.length ? went[k] : const <String, String>{};
+    await DriveCopies.i.add({
+      'bookmark': w['bookmark'] ?? '',
+      'file': w['name'] ?? '',
+      'metaId': e.metaId,
+      'type': e.type,
+      'name': e.name,
+      'line': e.line,
+      'poster': e.poster,
+      'backdrop': e.backdrop,
+      'videoId': e.videoId,
+      'quality': e.quality,
+      'what': 'S${e.season} E${e.episode}${e.epTitle.isEmpty ? '' : ' · ${e.epTitle}'}',
+    });
+    await Downloads.i.delete(e);
+  }
+  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${d.name}: ${have.length} episodes are on the drive now, under On your drive.')));
 }
 
 Future<void> _deleteOne(BuildContext context, Dl d) async {
