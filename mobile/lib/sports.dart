@@ -1272,6 +1272,44 @@ class _GamePageState extends State<GamePage> {
     return '';
   }
 
+  /// The iPad's tab under the picture: Actions, Line-ups or Table.
+  int side = 1;
+
+  Widget _sideTabs() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(16)),
+          child: Row(children: [
+            for (final t in const [(1, 'Actions'), (2, 'Line-ups'), (3, 'Table')])
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => side = t.$1),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(color: side == t.$1 ? const Color(0xFF353A4A) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                    child: Text(t.$2,
+                        textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: side == t.$1 ? Colors.white : Colors.white54)),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      );
+
+  Widget _infoPart(int t) => info == null
+      ? Padding(
+          padding: const EdgeInsets.all(30),
+          child: Center(
+              child: infoLoaded ? const Text('ESPN has nothing more for this game yet.', style: TextStyle(color: Ink2.soft)) : const CircularProgressIndicator()),
+        )
+      : t == 1
+          ? ActionsTab(info!, g)
+          : t == 2
+              ? LineupsTab(info!, g)
+              : TableTab(info!, g);
+
   /// The playing channel's other qualities, to pick from (only when it has more than one).
   Future<void> _pickQuality() async {
     final f = feeds;
@@ -1467,6 +1505,9 @@ class _GamePageState extends State<GamePage> {
     // a phone: the score as on the TV under the picture, the tabs kept under it, one line a channel, the other
     // games on now as small cards (the owner, 2026-12-06)
     final compact = !wide && size.width < 600;
+    // an iPad on its side: the channels always at the right, the game's tabs under the picture at the left
+    // (the owner, 2026-12-06)
+    final shown = wide ? 0 : tab;
     final teams = g.homeId.isNotEmpty || g.awayId.isNotEmpty;
     final picture = AspectRatio(
             aspectRatio: 16 / 9,
@@ -1597,7 +1638,7 @@ class _GamePageState extends State<GamePage> {
               ]),
             ),
           ),
-          if (tab != 0)
+          if (shown != 0)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: info == null
@@ -1608,13 +1649,13 @@ class _GamePageState extends State<GamePage> {
                               ? const Text('ESPN has nothing more for this game yet.', style: TextStyle(color: Ink2.soft))
                               : const CircularProgressIndicator()),
                     )
-                  : tab == 1
+                  : shown == 1
                       ? ActionsTab(info!, g)
-                      : tab == 2
+                      : shown == 2
                           ? LineupsTab(info!, g)
                           : TableTab(info!, g),
             ),
-          if (tab == 0) ...[
+          if (shown == 0) ...[
           if (g.state == 'post' && AppPrefs.i.youtubeKey.isNotEmpty) Highlights(g),
           if (Store.i.lists.isEmpty)
             const Padding(
@@ -1703,8 +1744,8 @@ class _GamePageState extends State<GamePage> {
             ),
           if (fromAddons.isNotEmpty && !addonsOnly) _addonsBox(),
           ],
-          if (tab == 0 && compact && _onNow.isNotEmpty) MiniGameStrip(_onNow, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
-          if (tab == 0 && !compact && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
+          if (shown == 0 && compact && _onNow.isNotEmpty) MiniGameStrip(_onNow, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
+          if (shown == 0 && !compact && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
 ];
     final back = Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
@@ -1722,12 +1763,21 @@ class _GamePageState extends State<GamePage> {
                   child: Column(children: [
                     back,
                     Padding(padding: const EdgeInsets.only(left: 12), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: picture)),
-                    Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 30), children: head)),
+                    Expanded(
+                      child: ListView(padding: const EdgeInsets.only(left: 12, bottom: 30), children: [
+                        if (teams)
+                          GameScoreCard(g, onLeague: firstLeague(g.league) == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!))))
+                        else
+                          ...head,
+                        _sideTabs(),
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _infoPart(side)),
+                      ]),
+                    ),
                   ]),
                 ),
                 Expanded(
                   flex: 2,
-                  child: ListView(padding: const EdgeInsets.only(top: 50, bottom: 40), children: [tabBar, ...rest]),
+                  child: ListView(padding: const EdgeInsets.only(top: 50, bottom: 40), children: rest),
                 ),
               ])
             : compact && teams

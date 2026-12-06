@@ -132,6 +132,12 @@ MatchInfo? parseSummary(String body, Game g) {
     final logos = _l(t['logos']);
     lineups.add(Lineup(_s(t['id']), _s(t['displayName']), logos.isEmpty ? '' : _s(_m(logos.first)['href']), _s(r['formation']), players));
   }
+  final (table, tableName) = _tableOf(root['standings'], g);
+  final venue = _s(_m(_m(root['gameInfo'])['venue'])['fullName']);
+  return MatchInfo(events, lineups, table, tableName, venue);
+}
+
+(List<TableRow>, String) _tableOf(Object? standings, Game g) {
   // the table: the group with one of the two sides
   final groups = <Map>[];
   void walk(Object? o) {
@@ -145,10 +151,10 @@ MatchInfo? parseSummary(String body, Game g) {
     }
   }
 
-  walk(root['standings']);
+  walk(standings);
   Map? group;
   for (final gr in groups) {
-    final ids = _l(_m(gr['standings'])['entries']).map((e) => _s(_m(e)['id'])).toSet();
+    final ids = _l(_m(gr['standings'])['entries']).map((e) => _s(_m(e)['id'] ?? _m(_m(e)['team'])['id'])).toSet();
     if (ids.contains(g.homeId) || ids.contains(g.awayId)) {
       group = gr;
       break;
@@ -165,14 +171,15 @@ MatchInfo? parseSummary(String body, Game g) {
       final s = _m(y);
       st[_s(s['name'])] = _s(s['displayValue']);
     }
-    final logos = _l(e['logo']);
-    final team = e['team'] is Map ? _s(_m(e['team'])['displayName']) : _s(e['team']);
-    table.add(TableRow(_s(e['id']), team, logos.isEmpty ? '' : _s(_m(logos.first)['href']), st['rank']?.isNotEmpty == true ? st['rank']! : '$k',
+    // the game's summary gives id and logo by the line; the standings list gives them in its team
+    final tm = _m(e['team']);
+    final logos = e['logo'] != null ? _l(e['logo']) : _l(tm['logos']);
+    final team = e['team'] is Map ? _s(tm['displayName']) : _s(e['team']);
+    table.add(TableRow(_s(e['id'] ?? tm['id']), team, logos.isEmpty ? '' : _s(_m(logos.first)['href']), st['rank']?.isNotEmpty == true ? st['rank']! : '$k',
         st['gamesPlayed'] ?? '', st['pointDifferential'] ?? '', st['points'] ?? '', st['wins'] ?? '', st['losses'] ?? '', st['winPercent'] ?? '',
         ties: st['ties'] ?? '', goalsFor: st['pointsFor'] ?? '', goalsAgainst: st['pointsAgainst'] ?? '', zone: _s(_m(e['note'])['color']).replaceFirst('#', '')));
   }
-  final venue = _s(_m(_m(root['gameInfo'])['venue'])['fullName']);
-  return MatchInfo(events, lineups, table, _s(group?['header'] ?? group?['name']), venue);
+  return (table, _s(group?['header'] ?? group?['name']));
 }
 
 Future<MatchInfo?> matchInfo(Game g) async {
@@ -180,7 +187,17 @@ Future<MatchInfo?> matchInfo(Game g) async {
   try {
     final r = await http.get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${g.path}/summary?event=${g.eventId}')).timeout(const Duration(seconds: 15));
     if (r.statusCode != 200) return null;
-    return parseSummary(utf8.decode(r.bodyBytes), g);
+    final m = parseSummary(utf8.decode(r.bodyBytes), g);
+    if (m == null || m.table.isNotEmpty) return m;
+    // no table in the game's summary (the MLS's play-offs): the competition's own standings (the owner, 2026-12-06)
+    try {
+      final t = await http.get(Uri.parse('https://site.api.espn.com/apis/v2/sports/${g.path}/standings')).timeout(const Duration(seconds: 15));
+      if (t.statusCode != 200) return m;
+      final (table, name) = _tableOf(jsonDecode(utf8.decode(t.bodyBytes)), g);
+      return table.isEmpty ? m : MatchInfo(m.events, m.lineups, table, name, m.venue);
+    } catch (_) {
+      return m;
+    }
   } catch (_) {
     return null;
   }
