@@ -1379,6 +1379,7 @@ final class PlayHub extends android.content.ContextWrapper {
         final boolean follow = (banner(app).equals("follow") || view(app).equals("modern") && !banner(app).equals("off"))
                 && !Shelves.off(app).contains("hero");
         followHero = follow ? new FrameLayout(this) : null;
+        fitted = null;
         net.execute(() -> {
             List<Stremio.Addon> list = Stremio.installed(app);
             final List<Progress.Entry> going = Progress.shown(app);
@@ -1475,30 +1476,18 @@ final class PlayHub extends android.content.ContextWrapper {
             // the rows placed by Up and Down alone (a row at a time under the spotlight), never nudged as focus
             // moves along one: that nudge was the names and years going up and down
             if (sv instanceof Smooth.Vertical) ((Smooth.Vertical) sv).manual = true;
-            // the spotlight as tall as leaves the tallest row exactly room at the foot of the screen (the owner,
-            // 2026-12-05: the row sat too high), measured once the rows are laid out
-            final FrameLayout hero = followHero;
-            final int heroMax = Ui.dp(Math.round(heroH() * 0.95f));
+            // the row in focus always ends at the very foot of the screen, its names at the edge (the owner,
+            // 2026-12-05): the spotlight takes the rest, fitted once the first row is laid out
             sv.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                if (!sv.isAttachedToWindow() || col.getChildCount() == 0) return;
-                int tallest = 0;
+                if (fitted != null || !sv.isAttachedToWindow()) return;
                 for (int i = 0; i < col.getChildCount(); i++) {
-                    View b = col.getChildAt(i);
-                    if (b.getVisibility() != View.VISIBLE || !(b instanceof ViewGroup) || b == hero) continue;
+                    View b0 = col.getChildAt(i);
                     java.util.ArrayList<View> fs = new java.util.ArrayList<>();
-                    b.addFocusables(fs, View.FOCUS_DOWN);
-                    if (fs.isEmpty()) continue;
-                    int h = b.getHeight();
-                    if (i > 0 && col.getChildAt(i - 1) instanceof TextView) h += col.getChildAt(i - 1).getHeight() + Ui.dp(8);
-                    tallest = Math.max(tallest, h);
-                }
-                if (tallest == 0) return;
-                int pageH = ((View) sv.getParent()).getHeight();
-                ViewGroup.LayoutParams hl = hero.getLayoutParams();
-                int want = Math.max(Ui.dp(180), Math.min(heroMax, pageH - tallest - Ui.dp(26)));
-                if (Math.abs(hl.height - want) > Ui.dp(4)) {
-                    hl.height = want;
-                    hero.setLayoutParams(hl);
+                    if (b0.getVisibility() == View.VISIBLE && b0 instanceof ViewGroup) b0.addFocusables(fs, View.FOCUS_DOWN);
+                    if (!fs.isEmpty() && b0.getHeight() > 0) {
+                        fitRow(b0);
+                        break;
+                    }
                 }
             });
             page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -1678,14 +1667,47 @@ final class PlayHub extends android.content.ContextWrapper {
             go.requestFocus(down ? View.FOCUS_DOWN : View.FOCUS_UP);
             // the spotlight fixed at the top: the row gone to put right under it, one row at a time (the owner,
             // 2026-12-05, as Nuvio's)
-            if (followHero != null && col.getParent() instanceof ScrollView) {
-                final ScrollView sv = (ScrollView) col.getParent();
-                final View target = b;
-                sv.post(() -> sv.smoothScrollTo(0, Math.max(0, target.getTop() - Ui.dp(6))));
-            }
+            if (followHero != null) fitRow(b);
             return true;
         }
         return false;
+    }
+
+    /** The row the modern layout last fitted to the foot of the screen. */
+    private View fitted;
+
+    /**
+     * The modern layout: {@code b} (a row, its name above it when it has one) put at the top of the page under the
+     * spotlight, and the spotlight as tall as leaves it exactly room, so its posters' names touch the screen's foot
+     * and nothing of the next row shows.
+     */
+    private void fitRow(final View b) {
+        if (followHero == null || !(b.getParent() instanceof ViewGroup) || !(b.getParent().getParent() instanceof ScrollView)) return;
+        fitted = b;
+        final ViewGroup c = (ViewGroup) b.getParent();
+        final ScrollView sv = (ScrollView) c.getParent();
+        int i = c.indexOfChild(b);
+        View top = i > 0 && c.getChildAt(i - 1) instanceof TextView ? c.getChildAt(i - 1) : b;
+        // the room under the last line of the posters' names (the strip's padding) left off
+        int rowH = b.getBottom() - top.getTop() - Ui.dp(18);
+        View page = (View) sv.getParent();
+        int pageH = page.getHeight();
+        ViewGroup.LayoutParams hl = followHero.getLayoutParams();
+        int mt = hl instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) hl).topMargin + ((ViewGroup.MarginLayoutParams) hl).bottomMargin : 0;
+        int want = Math.max(Ui.dp(160), pageH - rowH - mt);
+        if (Math.abs(hl.height - want) > 2) {
+            final int from = hl.height;
+            android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(from, want);
+            va.setDuration(220);
+            va.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            va.addUpdateListener(an -> {
+                followHero.getLayoutParams().height = (int) an.getAnimatedValue();
+                followHero.requestLayout();
+            });
+            va.start();
+        }
+        final int y = top.getTop();
+        sv.post(() -> sv.smoothScrollTo(0, Math.max(0, y)));
     }
 
     /** Movies full screen: the spotlight's picture, behind the whole page. */
@@ -3314,6 +3336,10 @@ final class PlayHub extends android.content.ContextWrapper {
                 @Override
                 public void onRenderedFirstFrame() {
                     if (peekPlayer == pp) tv.animate().alpha(1f).setDuration(300).start();
+                    // black bands baked into the trailer (a wide film in a 16:9 file): zoomed past them, so it fills
+                    // the screen (the owner, 2026-12-05)
+                    tv.postDelayed(() -> cropBands(tv), 1500);
+                    tv.postDelayed(() -> cropBands(tv), 5000);
                 }
 
                 @Override
@@ -3342,6 +3368,30 @@ final class PlayHub extends android.content.ContextWrapper {
             pp.setPlayWhenReady(true);
         } catch (RuntimeException | LinkageError e) {
             Trouble.caught("card preview", e);
+        }
+    }
+
+    /** Zooms {@code tv} past black bands at its top and bottom, judged from a small copy of its picture. */
+    private static void cropBands(android.view.TextureView tv) {
+        try {
+            if (!tv.isAvailable() || tv.getScaleX() > 1.01f) return;
+            android.graphics.Bitmap bm = tv.getBitmap(48, 27);
+            if (bm == null) return;
+            int band = 0;
+            for (int y = 0; y < 27 / 2; y++) {
+                boolean dark = true;
+                for (int x = 0; x < 48 && dark; x += 3) {
+                    int c1 = bm.getPixel(x, y), c2 = bm.getPixel(x, 26 - y);
+                    if (Color.red(c1) + Color.green(c1) + Color.blue(c1) > 54 || Color.red(c2) + Color.green(c2) + Color.blue(c2) > 54) dark = false;
+                }
+                if (!dark) break;
+                band = y + 1;
+            }
+            bm.recycle();
+            if (band < 2 || band > 9) return;
+            float sc = 27f / (27f - 2f * band);
+            tv.animate().scaleX(sc).scaleY(sc).setDuration(300).start();
+        } catch (RuntimeException ignored) {
         }
     }
 
