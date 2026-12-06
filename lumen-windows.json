@@ -1,9 +1,9 @@
 {
-  "version": "2.41",
-  "notes": "Sports board: click picks, double click opens, hold to preview. Game page: goals, cards and possession beside the score; match details load sooner; smaller coming-up games.",
+  "version": "2.42",
+  "notes": "Tables load sooner; the board's preview stays off once stopped; more add-on events match their games.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "1fcdd75b5449bc62d33989b821ff760d0fd94918c4ccbc42a749f67d1252bcae",
-    "size": 30466232
+    "sha256": "be3803af4b19d649c854e4978ff6cad5e655a5fb9068ae682f717193e9f34779",
+    "size": 30468780
   }
 }
