@@ -534,7 +534,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             return;
         }
         if (panel != null) panel.result(request, result);
-        if (request != HomeRole.REQUEST) return;
+        // only an answer to Home's own question: another screen coming back with the same number says nothing here
+        if (request != HomeRole.REQUEST || !HomeRole.asked) return;
+        HomeRole.asked = false;
         if (HomeRole.held(this)) {
             hud(R.drawable.ic_check, getString(R.string.home_now_opens_aura));
         } else if (result == RESULT_OK) {

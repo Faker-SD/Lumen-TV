@@ -1006,7 +1006,9 @@ final class PlayHub extends android.content.ContextWrapper {
 
     // ---- Watch: the first source that plays ---------------------------------------------------
 
-    private static final int REQ_SOURCES = 41;
+    // not 41, which is Home's question (HomeRole.REQUEST): coming back from a film with that number showed
+    // "Press Home on the remote and choose Lumen" out of nowhere (the owner, 2026-12-06)
+    private static final int REQ_SOURCES = 4721;
     private String[] pending;
     /** The title Watch last looked up, for a source then chosen by hand from the list. */
     private Progress.Entry pendingEntry;

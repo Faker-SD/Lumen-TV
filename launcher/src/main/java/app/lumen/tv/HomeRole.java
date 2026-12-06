@@ -27,6 +27,9 @@ import java.util.Set;
  */
 final class HomeRole {
     static final int REQUEST = 41;
+
+    /** Android's question is on screen, so an answer with [REQUEST] is really its answer. */
+    static boolean asked;
     /** Android once answered yes and Home still didn't open Aura (see ignoresChoice). */
     private static final String IGNORED = "home_choice_ignored";
     /** Launchers that keep Home whatever the role says: Google TV's, then Fire TV's. */
@@ -107,6 +110,7 @@ final class HomeRole {
                 try {
                     // for result: Android only answers an app it knows asked, and it knows from this
                     a.startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), REQUEST);
+                    asked = true;
                     return true;
                 } catch (RuntimeException ignored) {
                 }
