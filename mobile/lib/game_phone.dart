@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+
+import 'prefs.dart';
+import 'sports.dart';
+import 'sports_board.dart';
+import 'sports_brain.dart';
+
+/// The game's score as on the TV and the PC, for a phone's game page: the two sides one over the other, each in its
+/// colour fading right, its crest, name and score; the competition's badge and the minute at the right. Hold a
+/// crest to follow its team (the owner, 2026-12-06).
+class GameScoreCard extends StatelessWidget {
+  final Game g;
+  final VoidCallback? onLeague;
+  const GameScoreCard(this.g, {this.onLeague, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scores = g.state != 'pre' && g.homeScore.isNotEmpty && AppPrefs.i.liveScores;
+    final when = g.live
+        ? (g.clock.isEmpty ? 'LIVE' : g.clock)
+        : g.state == 'post'
+            ? (g.clock.isEmpty ? 'FT' : g.clock)
+            : (g.startMs > 0 ? clockOf(g.startMs) : g.clock);
+    return ListenableBuilder(
+      listenable: Sports.i,
+      builder: (context, _) => Container(
+        margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: const Color(0xFF161A2E),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0x8CFFFFFF), width: 1.2),
+        ),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: Column(children: [
+                _side(context, g.homeId, g.home, g.homeLogo, g.homeColor, scores ? g.homeScore : '', const Color(0xFF2A3350)),
+                _side(context, g.awayId, g.away, g.awayLogo, g.awayColor, scores ? g.awayScore : '', const Color(0xFF4A2440)),
+              ]),
+            ),
+            GestureDetector(
+              onTap: onLeague,
+              child: Container(
+                width: 92,
+                color: const Color(0xFF10131F),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  if (g.leagueLogo.isNotEmpty) TeamBadge(g.leagueLogo, size: 26) else const Icon(Icons.emoji_events_outlined, size: 22, color: Colors.white54),
+                  const SizedBox(height: 4),
+                  Text(when,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: g.live ? const Color(0xFFFF5A5F) : Colors.white)),
+                  if (g.live) const Text('LIVE', style: TextStyle(fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800, color: Color(0xFFFF5A5F))),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _side(BuildContext context, String id, String name, String logo, String hex, String score, Color fallback) {
+    final followed = id.isNotEmpty && Sports.i.teams.containsKey(id);
+    return GestureDetector(
+      onLongPress: id.isEmpty
+          ? null
+          : () {
+              Sports.i.follow(id, name, logo, !followed, path: g.path);
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(followed ? 'Not following $name.' : 'Following $name: its games come first.')));
+            },
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.only(left: 10, right: 14),
+        decoration: BoxDecoration(gradient: fadeOf(teamColor(hex, fallback))),
+        child: Row(children: [
+          TeamBadge(logo, size: 28),
+          const SizedBox(width: 10),
+          Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+          if (followed) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFE6B450))),
+          const Spacer(),
+          Text(score, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The other games on now as small cards across, as the strip on the PC's game page.
+class MiniGameStrip extends StatelessWidget {
+  final List<Game> games;
+  final void Function(Game) open;
+  const MiniGameStrip(this.games, this.open, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
+          child: Text('ALSO ON NOW', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+        ),
+        SizedBox(
+          height: 70,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: games.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (c, k) => _mini(games[k]),
+          ),
+        ),
+      ]);
+
+  Widget _mini(Game g) {
+    final scores = g.state != 'pre' && g.homeScore.isNotEmpty && AppPrefs.i.liveScores;
+    Widget side(String name, String logo, String hex, String score, Color fb) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(gradient: fadeOf(teamColor(hex, fb))),
+            child: Row(children: [
+              TeamBadge(logo, size: 18),
+              const SizedBox(width: 6),
+              Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
+              Text(score, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+            ]),
+          ),
+        );
+    return GestureDetector(
+      onTap: () => open(g),
+      child: Container(
+        width: 220,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: const Color(0xFF161A2E),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0x8CFFFFFF), width: 1),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(
+            child: Column(children: [
+              side(g.home, g.homeLogo, g.homeColor, scores ? g.homeScore : '', const Color(0xFF2A3350)),
+              side(g.away, g.awayLogo, g.awayColor, scores ? g.awayScore : '', const Color(0xFF4A2440)),
+            ]),
+          ),
+          Container(
+            width: 52,
+            color: const Color(0xFF10131F),
+            alignment: Alignment.center,
+            child: Text(g.clock, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFFFF5A5F))),
+          ),
+        ]),
+      ),
+    );
+  }
+}

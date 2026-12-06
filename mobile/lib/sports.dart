@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'addon_events.dart';
 import 'addons.dart';
 import 'details.dart';
+import 'game_phone.dart';
 import 'livetv.dart';
 import 'highlights.dart';
 import 'league_page.dart';
@@ -1335,6 +1336,16 @@ class _GamePageState extends State<GamePage> {
     setState(() {});
   }
 
+  /// The other games on now: this competition's first, then the rest in the owner's order of competitions.
+  List<Game> get _onNow {
+    final rank = {for (final e in Sports.i.ordered.asMap().entries) e.value.name: e.key};
+    return Sports.i.today.where((o) => o.live && o.id != g.id).toList()
+      ..sort((a, b) {
+        final sa = a.league == g.league ? -1 : rank[a.league] ?? 999, sb = b.league == g.league ? -1 : rank[b.league] ?? 999;
+        return sa - sb;
+      });
+  }
+
   Future<void> _full() async {
     if (player == null || video == null) return;
     muted = false;
@@ -1418,6 +1429,14 @@ class _GamePageState extends State<GamePage> {
     final f = feeds;
     final cur = f != null && feedAt >= 0 && feedAt < f.length ? f[feedAt] : null;
     final others = Sports.i.today.where((o) => o.league == g.league && o.id != g.id && o.live).toList();
+    final size = MediaQuery.sizeOf(context);
+    // an iPad on its side: the picture and the game at the left, the channels and the tabs beside it at the right,
+    // as on the PC and the TV, so the picture no longer fills the screen (the owner, 2026-12-06)
+    final wide = size.width >= 900 && size.width > size.height;
+    // a phone: the score as on the TV under the picture, the tabs kept under it, one line a channel, the other
+    // games on now as small cards (the owner, 2026-12-06)
+    final compact = !wide && size.width < 600;
+    final teams = g.homeId.isNotEmpty || g.awayId.isNotEmpty;
     final picture = AspectRatio(
             aspectRatio: 16 / 9,
             child: Container(
@@ -1516,13 +1535,13 @@ class _GamePageState extends State<GamePage> {
           ),
 ];
     final rest = <Widget>[          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            padding: EdgeInsets.fromLTRB(16, compact ? 8 : 14, 16, compact ? 6 : 12),
             child: Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(16)),
               child: Row(children: [
                 for (final t in [
-                  [0, 'Watch'],
+                  [0, 'Channels'],
                   [1, 'Actions'],
                   [2, 'Line-ups'],
                   [3, 'Table'],
@@ -1572,6 +1591,7 @@ class _GamePageState extends State<GamePage> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
               child: Column(children: [
+                if (!compact)
                 InkWell(
                   onTap: () => setState(() => open = !open),
                   child: Padding(
@@ -1594,8 +1614,8 @@ class _GamePageState extends State<GamePage> {
                     ]),
                   ),
                 ),
-                if (open) const Divider(height: 1, color: Colors.white10),
-                if (open)
+                if (open && !compact) const Divider(height: 1, color: Colors.white10),
+                if (open || compact)
                   // one button for the language (a list to pick from), Recheck, and Add-ons when they have this game
                   // (the owner, 2026-12-05, as on the TV)
                   SizedBox(
@@ -1610,8 +1630,8 @@ class _GamePageState extends State<GamePage> {
                       if (fromAddons.isNotEmpty) _pill(addonsOnly ? 'Channels' : 'Add-ons  ${fromAddons.length}', addonsOnly, () => setState(() => addonsOnly = !addonsOnly)),
                     ]),
                   ),
-                if (open && addonsOnly) _addonsBox(top: true),
-                if (open && !addonsOnly)
+                if ((open || compact) && addonsOnly) _addonsBox(top: true),
+                if ((open || compact) && !addonsOnly)
                   (() {
                     final shownIdx = [for (var k = 0; k < f.length; k++) if (_wanted.isEmpty || _lang(f[k]) == _wanted || k == feedAt) k];
                     return ReorderableListView(
@@ -1632,6 +1652,7 @@ class _GamePageState extends State<GamePage> {
                             () => _star(f[shownIdx[j]]),
                             () => _menu(f[shownIdx[j]]),
                             j,
+                            compact: compact,
                             key: ValueKey('${f[shownIdx[j]].name}|${f[shownIdx[j]].country}'),
                           ),
                       ],
@@ -1646,16 +1667,14 @@ class _GamePageState extends State<GamePage> {
             ),
           if (fromAddons.isNotEmpty && !addonsOnly) _addonsBox(),
           ],
-          if (tab == 0 && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
+          if (tab == 0 && compact && _onNow.isNotEmpty) MiniGameStrip(_onNow, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
+          if (tab == 0 && !compact && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
 ];
     final back = Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
       child: Row(children: [RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)), const Spacer()]),
     );
-    final size = MediaQuery.sizeOf(context);
-    // an iPad on its side: the picture and the game at the left, the channels and the tabs beside it at the right,
-    // as on the PC and the TV, so the picture no longer fills the screen (the owner, 2026-12-06)
-    final wide = size.width >= 900 && size.width > size.height;
+    final tabBar = rest.removeAt(0);
     return Scaffold(
       backgroundColor: Ink2.bg,
       body: SafeArea(
@@ -1672,14 +1691,25 @@ class _GamePageState extends State<GamePage> {
                 ),
                 Expanded(
                   flex: 2,
-                  child: ListView(padding: const EdgeInsets.only(top: 50, bottom: 40), children: rest),
+                  child: ListView(padding: const EdgeInsets.only(top: 50, bottom: 40), children: [tabBar, ...rest]),
                 ),
+              ])
+            : compact && teams
+            ? Column(children: [
+                // the picture at the top with back on it, the score and the tabs kept under it; the rest scrolls
+                Stack(children: [
+                  picture,
+                  Positioned(left: 8, top: 8, child: RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context), size: 40, dark: true)),
+                ]),
+                GameScoreCard(g, onLeague: firstLeague(g.league) == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!)))),
+                tabBar,
+                Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 40), children: rest)),
               ])
             // the picture stays at the top; only the channels and the rest scroll under it
             : Column(children: [
                 back,
                 picture,
-                Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [...head, ...rest])),
+                Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [...head, tabBar, ...rest])),
               ]),
       ),
     );
@@ -1692,9 +1722,77 @@ class _FeedRow extends StatelessWidget {
   final int version, at;
   final void Function(int) play;
   final VoidCallback onStar, onHold;
-  const _FeedRow(this.f, this.on, this.version, this.star, this.play, this.onStar, this.onHold, this.at, {super.key});
+
+  /// A phone: one line, the name, its country, its qualities and ★ (the owner, 2026-12-06).
+  final bool compact;
+  const _FeedRow(this.f, this.on, this.version, this.star, this.play, this.onStar, this.onHold, this.at, {this.compact = false, super.key});
+
+  Widget _quality(int v) => GestureDetector(
+        onTap: () => play(v),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 3 : 4),
+          decoration: BoxDecoration(
+            color: v == version ? _lime : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: v == version ? _lime : Colors.white30),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(v == version ? Icons.equalizer_rounded : Icons.play_arrow_rounded, size: 14, color: v == version ? Colors.black : Colors.white),
+            const SizedBox(width: 4),
+            Text(f.quality[v].replaceAll('·', '').isEmpty ? (compact ? 'SD' : 'Standard') : f.quality[v].replaceAll('·', ''),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: v == version ? Colors.black : Colors.white)),
+          ]),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (compact) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+        child: Material(
+          color: on ? const Color(0xFF2A2418) : const Color(0xFF1C1C1F),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: on ? const Color(0xFFE6B450) : Colors.transparent, width: 1.5)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => play(0),
+            onLongPress: onHold,
+            child: SizedBox(
+              height: 48,
+              child: Row(children: [
+                ReorderableDragStartListener(
+                  index: at,
+                  child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12), child: Icon(Icons.drag_handle_rounded, color: Colors.white38, size: 18)),
+                ),
+                Expanded(
+                  child: Row(children: [
+                    Flexible(child: Text(f.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    if (f.country.isNotEmpty) _Chip(f.country),
+                  ]),
+                ),
+                const SizedBox(width: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Row(children: [for (var v = 0; v < f.quality.length; v++) Padding(padding: const EdgeInsets.only(left: 4), child: _quality(v))]),
+                  ),
+                ),
+                SizedBox(
+                  width: 42,
+                  child: IconButton(
+                    tooltip: star ? 'One of your channels here' : 'Put first in this competition',
+                    onPressed: onStar,
+                    icon: Icon(star ? Icons.star_rounded : Icons.star_border_rounded, size: 22, color: star ? _lime : Colors.white54),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       child: Material(
@@ -1720,24 +1818,7 @@ class _FeedRow extends StatelessWidget {
                   Text(f.likely, style: const TextStyle(color: Ink2.soft, fontSize: 12)),
                   const SizedBox(height: 5),
                   Wrap(spacing: 6, runSpacing: 4, children: [
-                    for (var v = 0; v < f.quality.length; v++)
-                      GestureDetector(
-                        onTap: () => play(v),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: v == version ? _lime : Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: v == version ? _lime : Colors.white30),
-                          ),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(v == version ? Icons.equalizer_rounded : Icons.play_arrow_rounded, size: 14, color: v == version ? Colors.black : Colors.white),
-                            const SizedBox(width: 4),
-                            Text(f.quality[v].replaceAll('·', '').isEmpty ? 'Standard' : f.quality[v].replaceAll('·', ''),
-                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: v == version ? Colors.black : Colors.white)),
-                          ]),
-                        ),
-                      ),
+                    for (var v = 0; v < f.quality.length; v++) _quality(v),
                   ]),
                 ]),
               ),
@@ -1890,6 +1971,34 @@ class _FullScreenState extends State<_FullScreen> {
   Future<T?> _sheet<T>(String title, List<Widget> Function(BuildContext c) rows) {
     hide?.cancel();
     final upright = MediaQuery.orientationOf(context) == Orientation.portrait;
+    // on its side: a panel in from the right, the picture still seen at the left, as the TV's (the owner, 2026-12-06)
+    if (!upright) {
+      return showGeneralDialog<T>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: title,
+        barrierColor: Colors.black26,
+        transitionDuration: const Duration(milliseconds: 200),
+        transitionBuilder: (c, a, _, child) => SlideTransition(position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
+        pageBuilder: (c, _, __) => Align(
+          alignment: Alignment.centerRight,
+          child: Material(
+            color: const Color(0xF0151821),
+            child: SizedBox(
+              width: (MediaQuery.sizeOf(c).width * 0.42).clamp(300.0, 420.0),
+              height: double.infinity,
+              child: SafeArea(
+                left: false,
+                child: Column(children: [
+                  ListTile(dense: true, title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
+                  Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 16), children: rows(c))),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     // a fixed size, the picture still seen: three or so rows; scrolling moves the rows, not the sheet
     return showModalBottomSheet<T>(
       context: context,
