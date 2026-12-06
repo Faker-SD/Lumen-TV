@@ -1,9 +1,9 @@
 {
-  "version": "2.50",
-  "notes": "Movies' sources: LAST PLAYED on the one played last. Game page: the strip's cards coloured edge to edge, in your order: live, coming today, other sports, finished.",
+  "version": "2.51",
+  "notes": "NFL and NBA: game leaders under the score, both sides' next games where the leaders were; strip cards outlined all round.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "72629db09c819f622ae82495cdd9f705f4e2fb306818162db482e8c8851eaf47",
-    "size": 30475107
+    "sha256": "3996b64ed9918d1dd97feb4e7e763df2f987b6968bd4292a02a21f09168e88db",
+    "size": 30476166
   }
 }
