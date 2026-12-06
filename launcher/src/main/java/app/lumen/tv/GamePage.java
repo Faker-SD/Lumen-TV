@@ -532,9 +532,11 @@ final class GamePage {
             });
             java.util.Collections.sort(over, (p, q) -> Long.compare(q.startMs, p.startMs));
             java.util.Collections.sort(soon, (p, q) -> Long.compare(p.startMs, q.startMs));
-            // this competition's live ones, the others live, then the round's to come and over
-            on.addAll(liveElse);
+            // as the PC's (the owner, 2026-12-06): this sport live, this competition's to come, the other sports
+            // live, then the ones over
+            for (Sports.Game x : liveElse) if (x.sport.equals(g.sport)) on.add(x);
             on.addAll(soon);
+            for (Sports.Game x : liveElse) if (!x.sport.equals(g.sport)) on.add(x);
             on.addAll(over);
             while (on.size() > 16) on.remove(on.size() - 1);
             hub.main.post(() -> {
@@ -544,39 +546,42 @@ final class GamePage {
         });
     }
 
-    /** A game in the strip: its competition and minute, then both sides' short names, badges and score. */
+    /**
+     * A game in the strip as the PC's (the owner, 2026-12-06): the two sides one over the other, each in its colour
+     * fading right with its crest, name and score; the competition's badge and the minute at the right; outlined.
+     */
     private View chip(final Sports.Game x, boolean here) {
         LinearLayout c = new LinearLayout(hub);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(Ui.dp(12), Ui.dp(7), Ui.dp(12), Ui.dp(8));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(here ? 0xFF262C3E : 0xFF171A23);
-        bg.setCornerRadius(Ui.dpf(12));
-        if (here) bg.setStroke(Ui.dp(2), PlayHub.accent(hub));
-        c.setBackground(bg);
-        LinearLayout t = new LinearLayout(hub);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        TextView lg = Ui.text(hub, 9.5f, Ui.semibold, PlayHub.SOFT);
-        lg.setSingleLine(true);
-        lg.setEllipsize(TextUtils.TruncateAt.END);
-        lg.setText(x.league);
-        t.addView(lg, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView ck = Ui.text(hub, 9.5f, Ui.bold, x.live() ? 0xFFFF5A6E : PlayHub.FAINT);
-        ck.setText(x.live() ? "● " + x.clock : x.state.equals("post") ? hub.getString(R.string.game_final)
-                : android.text.format.DateFormat.format("EEE h:mm a", x.startMs).toString());
-        t.addView(ck, PlayHub.lp(-2, -2, 8, 0, 0, 0));
-        c.addView(t, new LinearLayout.LayoutParams(Ui.dp(176), -2));
-        LinearLayout m = new LinearLayout(hub);
-        m.setGravity(Gravity.CENTER_VERTICAL);
-        m.addView(badge(hub, hub.art, x.awayLogo), new LinearLayout.LayoutParams(Ui.dp(22), Ui.dp(22)));
-        TextView sc = Ui.text(hub, 13, Ui.heavy, PlayHub.INK);
-        sc.setSingleLine(true);
+        GradientDrawable edge = new GradientDrawable();
+        edge.setColor(0xFF161A2E);
+        edge.setCornerRadius(Ui.dpf(10));
+        edge.setStroke(Ui.dp(here ? 2 : 1), here ? PlayHub.accent(hub) : 0x8CFFFFFF);
+        c.setBackground(edge);
+        int in = Ui.dp(here ? 2 : 1);
+        c.setPadding(in, in, in, in);
+        c.setClipToOutline(true);
+        LinearLayout sides = new LinearLayout(hub);
+        sides.setOrientation(LinearLayout.VERTICAL);
         boolean scores = !x.state.equals("pre") && !x.homeScore.isEmpty();
-        sc.setText(shortOf(x.away, x.awayShort) + (scores ? "  " + x.awayScore + "–" + x.homeScore + "  " : "  v  ") + shortOf(x.home, x.homeShort));
-        sc.setGravity(Gravity.CENTER);
-        m.addView(sc, new LinearLayout.LayoutParams(0, -2, 1f));
-        m.addView(badge(hub, hub.art, x.homeLogo), new LinearLayout.LayoutParams(Ui.dp(22), Ui.dp(22)));
-        c.addView(m, PlayHub.lp(Ui.dp(176), -2, 0, 5, 0, 0));
+        sides.addView(miniSide(x.home, x.homeLogo, x.homeColor, scores ? x.homeScore : "", 0xFF2A3350), new LinearLayout.LayoutParams(-1, Ui.dp(30)));
+        sides.addView(miniSide(x.away, x.awayLogo, x.awayColor, scores ? x.awayScore : "", 0xFF4A2440), new LinearLayout.LayoutParams(-1, Ui.dp(30)));
+        c.addView(sides, new LinearLayout.LayoutParams(Ui.dp(168), -2));
+        LinearLayout right = new LinearLayout(hub);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.CENTER);
+        right.setBackgroundColor(0xFF10131F);
+        ImageView lg = new ImageView(hub);
+        lg.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        right.addView(lg, new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)));
+        String lgo = Sports.LEAGUE_LOGOS.get(x.league);
+        if (lgo != null && !lgo.isEmpty()) hub.art.into(lg, lgo, Ui.dp(40));
+        TextView ck = Ui.text(hub, 11, Ui.heavy, x.live() ? 0xFFFF5A6E : PlayHub.INK);
+        ck.setSingleLine(true);
+        ck.setGravity(Gravity.CENTER);
+        ck.setText(x.live() ? x.clock : x.state.equals("post") ? hub.getString(R.string.game_final)
+                : android.text.format.DateFormat.format("h:mm a", x.startMs).toString());
+        right.addView(ck, PlayHub.lp(-2, -2, 0, 3, 0, 0));
+        c.addView(right, new LinearLayout.LayoutParams(Ui.dp(64), -1));
         if (here) {
             // this one can be stood on too, so Left all the way reaches it (the owner, 2026-12-05); OK: its picture
             c.setFocusable(true);
@@ -594,6 +599,26 @@ final class GamePage {
             hub.replace(new GamePage(hub, x).view());
         });
         return SportsPage.ringed(c, 12, 1.02f);
+    }
+
+    /** One side of a strip card: its colour fading right, the crest, the name and the score. */
+    private View miniSide(String name, String logo, String color, String score, int fallback) {
+        LinearLayout r = new LinearLayout(hub);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(8), 0, Ui.dp(10), 0);
+        r.setBackground(SportsBoard.fade(team(color, fallback)));
+        r.addView(badge(hub, hub.art, logo), new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)));
+        TextView n = Ui.text(hub, 12.5f, Ui.bold, 0xFFFFFFFF);
+        n.setSingleLine(true);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        n.setText(name);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, -2, 1f);
+        nl.setMargins(Ui.dp(8), 0, Ui.dp(6), 0);
+        r.addView(n, nl);
+        TextView s = Ui.text(hub, 15, Ui.heavy, 0xFFFFFFFF);
+        s.setText(score);
+        r.addView(s, new LinearLayout.LayoutParams(-2, -2));
+        return r;
     }
 
     private static String shortOf(String name, String abbr) {

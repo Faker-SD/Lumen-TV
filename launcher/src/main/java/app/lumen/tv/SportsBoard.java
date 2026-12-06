@@ -187,7 +187,8 @@ final class SportsBoard {
         int n = 0;
         for (Sports.Game g : games) if (sport == null || g.sport.equals(sport)) n++;
         String[] names = {"☆  " + hub.getString(R.string.board_my_sports), "▦  " + hub.getString(R.string.board_all_events),
-                "🏆  " + hub.getString(R.string.board_tables), "📡  " + hub.getString(R.string.board_networks)};
+                "🏆  " + hub.getString(R.string.board_tables)};
+        // League Networks taken off (the owner, 2026-12-06: no use to him)
         for (int i = 0; i < names.length; i++) {
             final int m = i;
             modes.addView(chip(names[i], mode == m, () -> {
