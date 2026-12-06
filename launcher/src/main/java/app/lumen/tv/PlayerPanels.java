@@ -961,9 +961,34 @@ final class PlayerPanels {
             setMeasuredDimension(max, y + line);
         }
 
+        /** Each full line spread across the whole width (Movies' grid: no empty band at the right). */
+        boolean justify;
+
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             int max = r - l, x = 0, y = 0, line = 0, g = Ui.dp(5);
+            if (justify) {
+                int pl = getPaddingLeft(), avail = max - pl - getPaddingRight(), i = 0, yy = getPaddingTop();
+                while (i < getChildCount()) {
+                    int j = i, w = 0, h = 0;
+                    while (j < getChildCount() && (j == i || w + g + getChildAt(j).getMeasuredWidth() <= avail)) {
+                        w += (j == i ? 0 : g) + getChildAt(j).getMeasuredWidth();
+                        h = Math.max(h, getChildAt(j).getMeasuredHeight());
+                        j++;
+                    }
+                    int n = j - i;
+                    float gap = j < getChildCount() && n > 1 ? g + (avail - w) / (float) (n - 1) : g;
+                    float xx = pl;
+                    for (int k = i; k < j; k++) {
+                        View c = getChildAt(k);
+                        c.layout(Math.round(xx), yy, Math.round(xx) + c.getMeasuredWidth(), yy + c.getMeasuredHeight());
+                        xx += c.getMeasuredWidth() + gap;
+                    }
+                    yy += h + g;
+                    i = j;
+                }
+                return;
+            }
             for (int i = 0; i < getChildCount(); i++) {
                 View c = getChildAt(i);
                 if (x > 0 && x + c.getMeasuredWidth() > max) {

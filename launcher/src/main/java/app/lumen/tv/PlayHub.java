@@ -476,13 +476,16 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Wide cards everywhere: chosen, or the classic view's own. */
     static boolean landscape(Context c) {
-        return Prefs.of(c).getBoolean(LANDSCAPE_KEY, false) || view(c).equals("classic");
+        // the classic view: posters as before (its wide cards everywhere made it slow: the owner, 2026-12-05)
+        return Prefs.of(c).getBoolean(LANDSCAPE_KEY, false);
     }
 
     /** "changes" (one after another), "still" (the first only) or "off". */
     static String banner(Context c) {
-        // the grid and classic views have no spotlight
-        if (!view(c).equals("modern")) return "off";
+        // the grid view has none; the classic one, as Movies was before the views: the spotlight fixed at the top
+        // following the title in focus (the owner, 2026-12-05)
+        if (view(c).equals("grid")) return "off";
+        if (view(c).equals("classic")) return "follow";
         return Prefs.of(c).getString(BANNER_KEY, "changes");
     }
 
@@ -1501,7 +1504,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
             });
             page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
-            if (!whole) {
+            if (!whole || !view(this).equals("modern")) {
                 screenBack = null;
                 return page;
             }
@@ -2811,6 +2814,7 @@ final class PlayHub extends android.content.ContextWrapper {
         // the grid view: the row's titles in lines, two of them, nothing to scroll along (the owner, 2026-12-05)
         final boolean grid = view(this).equals("grid") && search == null;
         final ViewGroup strip = grid ? new PlayerPanels.FlowRow(this) : new LinearLayout(this);
+        if (grid) ((PlayerPanels.FlowRow) strip).justify = true;
         strip.setClipChildren(false);
         strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(grid ? 4 : 40), Ui.dp(22));
         // a poster growing in focus draws into the padding (its name and time under it were cut)
