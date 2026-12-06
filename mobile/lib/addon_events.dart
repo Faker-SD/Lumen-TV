@@ -37,32 +37,85 @@ class AddonEvents {
     }();
   }
 
-  /// The add-ons' events that are this game: both teams named in it (their full names, their nicknames or
-  /// their short names), once each.
+  /// The add-ons' events that are this game (eventIsGame: both sides named, not too strictly), once each.
   Future<List<(Addon, Preview)>> forGame(Game g) async {
-    final sides = [_names(g.home, g.homeShort), _names(g.away, g.awayShort)];
-    if (sides.any((s) => s.isEmpty)) return [];
+    if (norm(g.home).isEmpty || norm(g.away).isEmpty) return [];
     final seen = <String>{};
     final out = <(Addon, Preview)>[];
     for (final e in await all()) {
-      final t = ' ${norm('${e.$2.name} ${e.$2.description}')} ';
-      if (!sides.every((s) => s.any((n) => t.contains(' $n ')))) continue;
+      if (!eventIsGame('${e.$2.name} ${e.$2.description}', home: g.home, away: g.away, homeShort: g.homeShort, awayShort: g.awayShort)) continue;
       if (seen.add('${e.$1.url}|${e.$2.id}')) out.add(e);
     }
     return out;
   }
-
-  static List<String> _names(String full, String short) {
-    final f = norm(full);
-    if (f.isEmpty) return [];
-    final words = f.split(' ');
-    return {
-      f,
-      // the nickname ("warriors"), not a word many teams share ("united", "city")
-      if (words.length > 1 && words.last.length >= 4 && !_shared.contains(words.last)) words.last,
-      if (norm(short).length >= 4) norm(short),
-    }.toList();
-  }
 }
+
+/// Whether an addon's event names this game, not too strictly (the owner, 2026-12-06: "Athletic Bilbao vs
+/// Real Madrid" is the game ESPN calls Athletic Club v Real Madrid). A side is named by its full name,
+/// a well-known other name, its short name, or any word of its name that's its own (four letters or more, not
+/// one many clubs share, not in the other side's name), where before only its last word counted. The game is
+/// the event when both sides are named. A word followed by a club word the team doesn't have ("Manchester City"
+/// for Manchester United) doesn't count.
+bool eventIsGame(String event, {required String home, required String away, String homeShort = '', String awayShort = ''}) {
+  final t = ' ${norm(event)} ';
+  final h = norm(home), a = norm(away);
+  if (h.isEmpty || a.isEmpty) return false;
+  final hw = h.split(' ').toSet(), aw = a.split(' ').toSet();
+  final both = hw.intersection(aw);
+  bool named(String full, Set<String> words, String short) {
+    bool hit(String n) {
+      var at = t.indexOf(' $n ');
+      while (at >= 0) {
+        final rest = t.substring(at + n.length + 2).split(' ');
+        final next = rest.isEmpty ? '' : rest.first;
+        // "Manchester City" isn't Manchester United, "Los Angeles Clippers" isn't the Lakers: a word of the
+        // name's start counts when what follows it is the name's next word, a short tag ("BK", "04") or the end
+        final mine = full.split(' ');
+        final i = mine.indexOf(n);
+        final ok = _shared.contains(next) && !words.contains(next)
+            ? false
+            : i < 0 || i == mine.length - 1 || next == mine[i + 1] || next.length <= 3 || _between.contains(next);
+        if (ok) return true;
+        at = t.indexOf(' $n ', at + 1);
+      }
+      return false;
+    }
+
+    final strong = {
+      full,
+      ...?_otherNames[full],
+      if (norm(short).length >= 4) norm(short),
+      for (final w in words)
+        if (w.length >= 4 && !_shared.contains(w) && !_generic.contains(w) && !both.contains(w)) w,
+    };
+    return strong.any(hit);
+  }
+
+  return named(h, hw, homeShort) && named(a, aw, awayShort);
+}
+
+/// Words between the two sides of an event's name.
+const _between = {'vs', 'versus', 'contra', 'live', 'today', 'tonight'};
+
+/// Words in many names that say nothing of which club: never a match on their own.
+const _generic = {'fc', 'cf', 'sc', 'ac', 'afc', 'cd', 'ud', 'sd', 'ss', 'as', 'us', 'de', 'del', 'la', 'le', 'the', 'and', 'club', 'football', 'calcio', 'team'};
+
+/// Other names the addons use for some clubs.
+const _otherNames = {
+  'athletic club': ['bilbao', 'athletic bilbao'],
+  'paris saint germain': ['psg'],
+  'internazionale': ['inter', 'inter milan'],
+  'manchester united': ['man utd', 'man united'],
+  'manchester city': ['man city'],
+  'wolverhampton wanderers': ['wolves'],
+  'tottenham hotspur': ['spurs'],
+  'bayern munich': ['bayern munchen'],
+  'borussia dortmund': ['bvb'],
+  'borussia monchengladbach': ['gladbach'],
+  'atletico madrid': ['atleti'],
+  'sporting cp': ['sporting lisbon'],
+  'nottingham forest': ['forest'],
+  'sheffield wednesday': ['wednesday'],
+};
 
 const _shared = {'united', 'city', 'town', 'county', 'club', 'real', 'athletic', 'sporting', 'rovers', 'wanderers', 'albion', 'state', 'america', 'football'};

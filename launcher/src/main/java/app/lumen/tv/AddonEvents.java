@@ -12,7 +12,7 @@ import java.util.Set;
 /**
  * The live events the add-ons list (a "Live Sports" catalog: "Warriors vs Lakers") that are this game, so its
  * page offers them beside the channels (the owner, 2026-12-04). An event counts when both sides are named in
- * it: their full names, their nicknames or their short names.
+ * it, not too strictly (isGame).
  */
 final class AddonEvents {
     private AddonEvents() {
@@ -35,8 +35,7 @@ final class AddonEvents {
     /** Off the main thread: it asks the add-ons (their live catalogs, kept 2 minutes). */
     static List<Found> forGame(Context c, Sports.Game g) {
         List<Found> out = new ArrayList<>();
-        List<String> home = names(g.home, g.homeShort), away = names(g.away, g.awayShort);
-        if (home.isEmpty() || away.isEmpty()) return out;
+        if (Sports.norm(g.home).isEmpty() || Sports.norm(g.away).isEmpty()) return out;
         Set<String> seen = new HashSet<>();
         for (Stremio.Addon a : Stremio.installed(c)) {
             for (Stremio.Catalog k : a.catalogs) {
@@ -48,29 +47,76 @@ final class AddonEvents {
                     continue;
                 }
                 for (Stremio.Preview p : got) {
-                    String t = " " + Sports.norm(p.name + " " + p.raw.optString("description", "")) + " ";
-                    if (named(t, home) && named(t, away) && seen.add(a.url + "|" + p.id)) out.add(new Found(a.name, p));
+                    String t = p.name + " " + p.raw.optString("description", "");
+                    if (isGame(t, g.home, g.away, g.homeShort, g.awayShort) && seen.add(a.url + "|" + p.id)) out.add(new Found(a.name, p));
                 }
             }
         }
         return out;
     }
 
-    private static boolean named(String text, List<String> side) {
-        for (String n : side) if (text.contains(" " + n + " ")) return true;
-        return false;
+    private static final Set<String> GENERIC = new HashSet<>(Arrays.asList(
+            "fc", "cf", "sc", "ac", "afc", "cd", "ud", "sd", "ss", "as", "us", "de", "del", "la", "le", "the", "and", "club", "football", "calcio", "team"));
+    private static final Set<String> BETWEEN = new HashSet<>(Arrays.asList("vs", "versus", "contra", "live", "today", "tonight"));
+    private static final java.util.Map<String, String[]> OTHER = new java.util.HashMap<>();
+
+    static {
+        OTHER.put("athletic club", new String[]{"bilbao", "athletic bilbao"});
+        OTHER.put("paris saint germain", new String[]{"psg"});
+        OTHER.put("internazionale", new String[]{"inter", "inter milan"});
+        OTHER.put("manchester united", new String[]{"man utd", "man united"});
+        OTHER.put("manchester city", new String[]{"man city"});
+        OTHER.put("wolverhampton wanderers", new String[]{"wolves"});
+        OTHER.put("tottenham hotspur", new String[]{"spurs"});
+        OTHER.put("bayern munich", new String[]{"bayern munchen"});
+        OTHER.put("borussia dortmund", new String[]{"bvb"});
+        OTHER.put("borussia monchengladbach", new String[]{"gladbach"});
+        OTHER.put("atletico madrid", new String[]{"atleti"});
+        OTHER.put("sporting cp", new String[]{"sporting lisbon"});
+        OTHER.put("nottingham forest", new String[]{"forest"});
+        OTHER.put("sheffield wednesday", new String[]{"wednesday"});
     }
 
-    private static List<String> names(String full, String shortName) {
-        String f = Sports.norm(full);
-        if (f.isEmpty()) return new ArrayList<>();
-        Set<String> out = new LinkedHashSet<>();
-        out.add(f);
-        String[] w = f.split(" ");
-        // the nickname ("warriors"), not a word many teams share ("united", "city")
-        if (w.length > 1 && w[w.length - 1].length() >= 4 && !SHARED.contains(w[w.length - 1])) out.add(w[w.length - 1]);
+    /**
+     * Whether an add-on's event names this game, not too strictly (the owner, 2026-12-06: "Athletic Bilbao vs
+     * Real Madrid" is the game ESPN calls Athletic Club v Real Madrid). A side is named by its full name, a
+     * well-known other name, its short name, or any word of its name that's its own (four letters or more, not
+     * one many clubs share, not in the other side's name), where before only its last word counted. A word
+     * followed by a club word the team doesn't have ("Manchester City" for Manchester United) doesn't count.
+     * The same as the phone's and the PC's eventIsGame.
+     */
+    static boolean isGame(String event, String home, String away, String homeShort, String awayShort) {
+        String t = " " + Sports.norm(event) + " ";
+        String h = Sports.norm(home), a = Sports.norm(away);
+        if (h.isEmpty() || a.isEmpty()) return false;
+        Set<String> hw = new HashSet<>(Arrays.asList(h.split(" "))), aw = new HashSet<>(Arrays.asList(a.split(" ")));
+        Set<String> both = new HashSet<>(hw);
+        both.retainAll(aw);
+        return named(t, h, hw, homeShort, both) && named(t, a, aw, awayShort, both);
+    }
+
+    private static boolean named(String t, String full, Set<String> words, String shortName, Set<String> both) {
+        Set<String> strong = new LinkedHashSet<>();
+        strong.add(full);
+        String[] o = OTHER.get(full);
+        if (o != null) strong.addAll(Arrays.asList(o));
         String s = Sports.norm(shortName);
-        if (s.length() >= 4) out.add(s);
-        return new ArrayList<>(out);
+        if (s.length() >= 4) strong.add(s);
+        for (String w : words) if (w.length() >= 4 && !SHARED.contains(w) && !GENERIC.contains(w) && !both.contains(w)) strong.add(w);
+        String[] mine = full.split(" ");
+        for (String n : strong) {
+            int at = t.indexOf(" " + n + " ");
+            while (at >= 0) {
+                String rest = t.substring(at + n.length() + 2);
+                int sp = rest.indexOf(' ');
+                String next = sp < 0 ? rest : rest.substring(0, sp);
+                int i = Arrays.asList(mine).indexOf(n);
+                boolean ok = SHARED.contains(next) && !words.contains(next) ? false
+                        : i < 0 || i == mine.length - 1 || next.equals(mine[i + 1]) || next.length() <= 3 || BETWEEN.contains(next);
+                if (ok) return true;
+                at = t.indexOf(" " + n + " ", at + 1);
+            }
+        }
+        return false;
     }
 }
