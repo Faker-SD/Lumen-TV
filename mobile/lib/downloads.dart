@@ -10,6 +10,7 @@ import 'package:lumen_folder/lumen_folder.dart';
 import 'addons.dart';
 
 import 'own_downloads.dart';
+import 'storage_card.dart';
 import 'details.dart';
 import 'drive_copies.dart';
 import 'player.dart';
@@ -324,6 +325,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                 ]),
                 const SizedBox(height: 6),
                 if (Platform.isIOS) const _SaveTo(),
+                const StorageCard(),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, children: [
                   for (final f in const [['all', 'All'], ['movie', 'Movies'], ['series', 'Series']])
@@ -475,7 +477,9 @@ Future<void> _itemMenu(BuildContext context, Dl d) async {
     return;
   }
   final went = await LumenFolder.export([path]);
-  if (!context.mounted || went == null || went.isEmpty) return;
+  // the move finishes even when this page went away while the iPad copied (the owner, 2026-12-06: a film moved
+  // to the drive stayed on the iPad)
+  if (went == null || went.isEmpty) return;
   // kept in the app, played from the drive (the owner, 2026-12-05), and gone from here at once: it was moved
   await DriveCopies.i.add({
     'bookmark': went.first['bookmark'] ?? '',
@@ -538,7 +542,7 @@ Future<void> _seriesMenu(BuildContext context, List<Dl> eps) async {
   }
   if (paths.isEmpty) return;
   final went = await LumenFolder.export(paths);
-  if (!context.mounted || went == null || went.isEmpty) return;
+  if (went == null || went.isEmpty) return;
   for (var k = 0; k < have.length; k++) {
     final e = have[k];
     final w = k < went.length ? went[k] : const <String, String>{};
