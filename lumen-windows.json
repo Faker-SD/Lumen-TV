@@ -1,9 +1,9 @@
 {
- "version": "2.33",
- "notes": "Customize Home: collections and lists dragged among each other, orange switches. Sports: a new board as on the TV and phone (⇄ in the header), the game picked at the right with Preview, Watch and its table; races as one card.",
+ "version": "2.34",
+ "notes": "Sports board: bigger cards with records and every team's colour, sports moved by right-click, Edit League List to order sports and leagues, the game picked previews at the right by itself.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "cbc6714c871a569ff55c2a8dd96112c6836263d4fbdeb03200f2063caf13233a",
-  "size": 30445417
+  "sha256": "74b1a070af3ec768ea09fec0adb0735ae0c87d968d1e9351e7c24cd4d68f683a",
+  "size": 30456362
  }
 }
