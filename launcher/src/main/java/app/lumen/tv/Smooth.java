@@ -22,8 +22,25 @@ final class Smooth {
             setSmoothScrollingEnabled(true);
         }
 
+        /** The page placed by its own code only (Movies' modern layout: a row at a time), not followed to focus. */
+        boolean manual;
+
+        @Override
+        public boolean requestChildRectangleOnScreen(View child, Rect rect, boolean immediate) {
+            // a card opening out asks to be shown whole: not here, the row stays where it was put
+            if (manual) return false;
+            return super.requestChildRectangleOnScreen(child, rect, immediate);
+        }
+
         @Override
         public void requestChildFocus(View child, View focused) {
+            if (manual) {
+                // no scroll at all: the plain ScrollView would bring the card wholly into view, a few dp each time
+                own = true;
+                super.requestChildFocus(child, focused);
+                own = false;
+                return;
+            }
             own = true;
             super.requestChildFocus(child, focused);
             own = false;

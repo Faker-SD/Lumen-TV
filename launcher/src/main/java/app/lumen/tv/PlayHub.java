@@ -1390,7 +1390,15 @@ final class PlayHub extends android.content.ContextWrapper {
             topEnd = null;
             LinearLayout page = new LinearLayout(this);
             page.setOrientation(LinearLayout.VERTICAL);
-            page.addView(followHero, lp(-1, Ui.dp(Math.round(heroH() * 0.9f)), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 4));
+            // as tall as leaves the row under it room for its posters, their names and years, whole (the owner,
+            // 2026-12-05: Continue watching's lines were cut at the foot of the screen)
+            float screenDp = getResources().getDisplayMetrics().heightPixels / Ui.dpf(1);
+            int rowDp = Math.round(Math.max(posterW(this), cwPosterW(this)) * (landscape(this) ? 1f : 1.5f)) + 128;
+            int heroDp = Math.max(200, Math.min(Math.round(heroH() * 0.9f), Math.round(screenDp - rowDp)));
+            page.addView(followHero, lp(-1, Ui.dp(heroDp), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 4));
+            // the rows placed by Up and Down alone (a row at a time under the spotlight), never nudged as focus
+            // moves along one: that nudge was the names and years going up and down
+            if (sv instanceof Smooth.Vertical) ((Smooth.Vertical) sv).manual = true;
             page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
             if (!whole) {
                 screenBack = null;
@@ -2251,7 +2259,8 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
         dl.setMargins(0, 0, Ui.dp(46), Ui.dp(26));
-        box.addView(dots, dl);
+        // following the title in focus: no turning, so no marks for it (the owner, 2026-12-05)
+        if (box != followHero) box.addView(dots, dl);
     }
 
     /** Continue watching: what was left part way, newest first, each where it was. */
