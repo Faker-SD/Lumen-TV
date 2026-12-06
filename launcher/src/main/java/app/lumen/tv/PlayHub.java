@@ -1385,13 +1385,28 @@ final class PlayHub extends android.content.ContextWrapper {
         });
         if (follow) {
             // the spotlight fixed at the top, the rows moving under it
-            screenBack = null;
             topEnd = null;
             LinearLayout page = new LinearLayout(this);
             page.setOrientation(LinearLayout.VERTICAL);
             page.addView(followHero, lp(-1, Ui.dp(Math.round(heroH() * 0.9f)), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 4));
             page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
-            return page;
+            if (!whole) {
+                screenBack = null;
+                return page;
+            }
+            // over the whole screen, its picture the whole screen's, top to bottom, behind the words and the rows
+            // (the owner, 2026-12-05: in a box it looked cut, theirs is whole), changing with the title in focus
+            FrameLayout full = new FrameLayout(this);
+            screenBack = new ImageView(this);
+            screenBack.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            full.addView(screenBack, match());
+            View shade = new View(this);
+            shade.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                    new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00050506, 0x1A050506, 0x99050506, 0xE6050506}),
+                    new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xD9050506, 0x66050506, 0x00050506})}));
+            full.addView(shade, match());
+            full.addView(page, match());
+            return full;
         }
         if (!whole) {
             screenBack = null;
