@@ -216,7 +216,7 @@ class PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: primary ? Colors.white : Colors.white12,
+      color: primary ? Ink2.accent : Colors.white12,
       borderRadius: BorderRadius.circular(30),
       child: InkWell(
         borderRadius: BorderRadius.circular(30),
@@ -224,9 +224,9 @@ class PillButton extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: primary ? 24 : 16, vertical: primary ? 13 : 10),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 19, color: primary ? Colors.black : Colors.white),
+            Icon(icon, size: 19, color: Colors.white),
             const SizedBox(width: 7),
-            Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: primary ? Colors.black : Colors.white)),
+            Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
           ]),
         ),
       ),

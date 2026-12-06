@@ -1288,7 +1288,7 @@ class _GamePageState extends State<GamePage> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(color: side == t.$1 ? const Color(0xFF353A4A) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: side == t.$1 ? Ink2.accent : Colors.transparent, borderRadius: BorderRadius.circular(12)),
                     child: Text(t.$2,
                         textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: side == t.$1 ? Colors.white : Colors.white54)),
                   ),
@@ -1628,7 +1628,7 @@ class _GamePageState extends State<GamePage> {
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
                         padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(color: tab == t[0] ? const Color(0xFF353A4A) : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                        decoration: BoxDecoration(color: tab == t[0] ? Ink2.accent : Colors.transparent, borderRadius: BorderRadius.circular(12)),
                         child: Text(t[1] as String,
                             textAlign: TextAlign.center,
                             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: tab == t[0] ? Colors.white : Colors.white54)),

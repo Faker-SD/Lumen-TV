@@ -76,7 +76,7 @@ class _TeamPageState extends State<TeamPage> {
             return Padding(
               padding: const EdgeInsets.only(right: 12),
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: on ? Colors.white : const Color(0xFF22252B), foregroundColor: on ? Colors.black : Colors.white),
+                style: FilledButton.styleFrom(backgroundColor: on ? Ink2.accent : const Color(0xFF22252B), foregroundColor: Colors.white),
                 onPressed: () {
                   Sports.i.follow(widget.id, widget.name, widget.logo, !on, path: widget.path);
                   toast(context, on ? 'Not following ${widget.name}' : 'Following ${widget.name}', icon: on ? Icons.star_border_rounded : Icons.star_rounded);

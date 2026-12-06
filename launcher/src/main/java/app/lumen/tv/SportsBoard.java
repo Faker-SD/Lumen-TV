@@ -157,11 +157,12 @@ final class SportsBoard {
             boolean has = b.hasFocus() || b.isFocused();
             GradientDrawable bg;
             // the day picked (Today): orange, as Lumen's own colour (the owner, 2026-12-05)
-            if (on) bg = plain ? ring(0x00000000, edge) : ring(0xF2FFFFFF, 0);
+            // the one picked: orange, not white (the owner, 2026-12-06), a white edge on it in focus
+            if (on) bg = plain ? ring(0x00000000, edge) : ring(0xFFFF6A3D, 0);
             else bg = plain ? ring(has ? 0x26FFFFFF : 0x00000000, 0) : ring(has ? 0x33FFFFFF : 0x14FFFFFF, 0x55FFFFFF);
-            if (has) bg.setStroke(Ui.dp(3), edge);
+            if (has) bg.setStroke(Ui.dp(3), on && !plain ? 0xFFFFFFFF : edge);
             b.setBackground(bg);
-            t.setTextColor(on && !plain ? 0xFF10132A : on || has ? 0xFFFFFFFF : plain ? 0xCCFFFFFF : PlayHub.INK);
+            t.setTextColor(on || has ? 0xFFFFFFFF : plain ? 0xCCFFFFFF : PlayHub.INK);
         };
         paint.run();
         b.setFocusable(true);

@@ -415,7 +415,7 @@ class _ComingRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(d.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
-            LinearProgressIndicator(value: d.progress > 0 ? d.progress : null, minHeight: 3, color: Colors.white, backgroundColor: Colors.white12),
+            LinearProgressIndicator(value: d.progress > 0 ? d.progress : null, minHeight: 3, color: Ink2.accent, backgroundColor: Colors.white12),
             const SizedBox(height: 5),
             Text(bits.join(' · '), style: const TextStyle(color: Ink2.soft, fontSize: 12)),
           ]),

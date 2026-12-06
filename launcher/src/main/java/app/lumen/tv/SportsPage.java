@@ -1046,7 +1046,7 @@ final class SportsPage {
             LinearLayout dots = new LinearLayout(hub);
             for (int i = 0; i < star.size(); i++) {
                 View d = new View(hub);
-                d.setBackground(PlayHub.pill(i == starAt ? 0xFFFFFFFF : 0x55FFFFFF, 3));
+                d.setBackground(PlayHub.pill(i == starAt ? 0xFFFF6A3D : 0x55FFFFFF, 3));
                 dots.addView(d, PlayHub.lp(Ui.dp(i == starAt ? 16 : 6), Ui.dp(6), 0, 0, 5, 0));
             }
             FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);

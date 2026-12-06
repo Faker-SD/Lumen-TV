@@ -191,16 +191,19 @@ final class DetailsPage {
         }
     }
 
-    /** Watch: white, the one button that stands out. */
+    /** Watch: orange, the one button that stands out. */
     private TextView primary(String text, Runnable go) {
         TextView b = hub.button("▶  " + text, false, go);
         // smaller, as Nuvio's (owner, 2026-12-01)
         b.setTextSize(13);
         b.setPadding(Ui.dp(20), Ui.dp(10), Ui.dp(22), Ui.dp(10));
-        b.setBackground(PlayHub.pill(0xF2FFFFFF, 26));
-        b.setTextColor(0xFF111111);
+        // orange, Lumen's own, where it was white (the owner, 2026-12-06); a white edge in focus
+        b.setBackground(PlayHub.pill(0xFFFF6A3D, 26));
+        b.setTextColor(0xFFFFFFFF);
         b.setOnFocusChangeListener((v, has) -> {
-            b.setBackground(PlayHub.pill(has ? Ui.RING_TOP : 0xD9FFFFFF, 26));
+            GradientDrawable d = PlayHub.pill(0xFFFF6A3D, 26);
+            if (has) d.setStroke(Ui.dp(3), 0xFFFFFFFF);
+            b.setBackground(d);
             v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
         });
         return b;

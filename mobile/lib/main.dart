@@ -97,7 +97,8 @@ class LumenApp extends StatelessWidget {
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: Ink2.bg,
-        colorScheme: ColorScheme.dark(primary: Colors.white, secondary: Ink2.accent, surface: Ink2.bg),
+        // orange where it was white: chosen buttons, switches, loading lines (the owner, 2026-12-06)
+        colorScheme: ColorScheme.dark(primary: Ink2.accent, onPrimary: Colors.white, secondary: Ink2.accent, surface: Ink2.bg),
         useMaterial3: true,
         // every other notice the same way: a dark rounded pop above the bar, not a white strip
         snackBarTheme: SnackBarThemeData(

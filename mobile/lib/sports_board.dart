@@ -109,7 +109,7 @@ class _SportsBoardState extends State<SportsBoard> {
   }
 
   Widget _chip(String text, bool on, VoidCallback tap, {IconData? icon, int count = 0, bool plain = false, bool today = false}) {
-    final edge = today && on ? Ink2.accent : (on && !plain ? Colors.white : Colors.white24);
+    final edge = today && on ? Ink2.accent : (on && !plain ? Ink2.accent : Colors.white24);
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: GestureDetector(
@@ -117,17 +117,17 @@ class _SportsBoardState extends State<SportsBoard> {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: plain ? 12 : 14, vertical: 7),
           decoration: BoxDecoration(
-            color: on && !plain ? Colors.white : Colors.transparent,
+            color: on && !plain ? Ink2.accent : Colors.transparent,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: plain && !(today && on) ? Colors.transparent : edge, width: today && on ? 2 : 1),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, size: 16, color: on && !plain ? Colors.black87 : Colors.white70), const SizedBox(width: 6)],
+            if (icon != null) ...[Icon(icon, size: 16, color: Colors.white), const SizedBox(width: 6)],
             Text(text,
                 style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: on ? FontWeight.w800 : FontWeight.w600,
-                    color: on && !plain ? Colors.black : (plain && !on ? Colors.white60 : Colors.white))),
+                    color: plain && !on ? Colors.white60 : Colors.white)),
             if (count > 0) ...[
               const SizedBox(width: 6),
               Container(

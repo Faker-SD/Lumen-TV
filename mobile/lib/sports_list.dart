@@ -142,13 +142,13 @@ class _ScoresPageState extends State<ScoresPage> {
                       onTap: () => setState(() => sport = sp),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(color: sport == sp ? Colors.white : const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
+                        decoration: BoxDecoration(color: sport == sp ? Ink2.accent : const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
                         child: Tooltip(
                           message: sp == 'All' ? 'All' : sportNames[sp] ?? sp,
                           child: Center(
                             child: sp == 'All'
-                                ? Text('All', style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.black : Colors.white70))
-                                : Icon(sportIcons[sp] ?? Icons.sports_rounded, size: 22, color: sport == sp ? Colors.black : Colors.white70),
+                                ? Text('All', style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white70))
+                                : Icon(sportIcons[sp] ?? Icons.sports_rounded, size: 22, color: sport == sp ? Colors.white : Colors.white70),
                           ),
                         ),
                       ),

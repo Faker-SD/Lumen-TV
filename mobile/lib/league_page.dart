@@ -198,7 +198,7 @@ class _LeaguePageState extends State<LeaguePage> {
             return Padding(
               padding: const EdgeInsets.only(right: 12),
               child: FilledButton.tonal(
-                style: FilledButton.styleFrom(backgroundColor: on ? Colors.white : const Color(0xFF22252B), foregroundColor: on ? Colors.black : Colors.white),
+                style: FilledButton.styleFrom(backgroundColor: on ? Ink2.accent : const Color(0xFF22252B), foregroundColor: Colors.white),
                 onPressed: () {
                   final names = [for (final l in Sports.i.ordered) l.name]..remove(widget.l.name);
                   // following puts it first everywhere; letting go puts it back with the rest

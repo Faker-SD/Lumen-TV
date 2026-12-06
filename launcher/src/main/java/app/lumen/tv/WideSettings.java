@@ -416,10 +416,10 @@ final class WideSettings {
     private static android.graphics.drawable.Drawable switchLook(boolean on) {
         GradientDrawable track = new GradientDrawable();
         track.setCornerRadius(Ui.dpf(11));
-        track.setColor(on ? 0xFFFFFFFF : 0xFF3A3A3F);
+        track.setColor(on ? 0xFFFF6A3D : 0xFF3A3A3F);
         GradientDrawable knob = new GradientDrawable();
         knob.setShape(GradientDrawable.OVAL);
-        knob.setColor(on ? 0xFF151517 : 0xFF8A8A90);
+        knob.setColor(on ? 0xFFFFFFFF : 0xFF8A8A90);
         android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{track, knob});
         int pad = Ui.dp(3), size = Ui.dp(16);
         if (on) l.setLayerInset(1, Ui.dp(40) - pad - size, pad, pad, pad);
@@ -490,11 +490,11 @@ final class WideSettings {
         for (int i = 0; i < labels.length; i++) {
             final int k = i;
             final boolean on = i == chosen;
-            final TextView p = Ui.text(act, 11.5f, Ui.medium, on ? 0xFF111111 : 0xFFFFFFFF);
+            final TextView p = Ui.text(act, 11.5f, Ui.medium, 0xFFFFFFFF);
             p.setText(labels[i]);
             p.setSingleLine(true);
             p.setPadding(Ui.dp(11), Ui.dp(6), Ui.dp(11), Ui.dp(6));
-            p.setBackground(box(on ? 0xFFFFFFFF : PILL, 999));
+            p.setBackground(box(on ? 0xFFFF6A3D : PILL, 999));
             p.setTag(tag + ":" + i);
             p.setFocusable(true);
             p.setClickable(true);
@@ -503,8 +503,8 @@ final class WideSettings {
                 refresh();
             });
             p.setOnFocusChangeListener((v, has) -> {
-                GradientDrawable g = box(on ? 0xFFFFFFFF : has ? 0xFF5A5A62 : PILL, 999);
-                if (has) g.setStroke(Ui.dp(2), on ? 0xFFFF6A3D : 0xFFFFFFFF);
+                GradientDrawable g = box(on ? 0xFFFF6A3D : has ? 0xFF5A5A62 : PILL, 999);
+                if (has) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
                 p.setBackground(g);
             });
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

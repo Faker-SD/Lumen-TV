@@ -2428,7 +2428,7 @@ final class PlayHub extends android.content.ContextWrapper {
         LinearLayout dots = new LinearLayout(this);
         for (int i = 0; i < picks.size(); i++) {
             View d = new View(this);
-            d.setBackground(pill(i == at ? 0xFFFFFFFF : 0x55FFFFFF, 2));
+            d.setBackground(pill(i == at ? 0xFFFF6A3D : 0x55FFFFFF, 2));
             dots.addView(d, lp(Ui.dp(i == at ? 18 : 8), Ui.dp(3), 0, 0, 5, 0));
         }
         FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);

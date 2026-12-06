@@ -237,7 +237,7 @@ class _HomeCarouselState extends State<HomeCarousel> {
                 margin: const EdgeInsets.symmetric(horizontal: 3),
                 width: i == at ? 22 : 7,
                 height: 7,
-                decoration: BoxDecoration(color: i == at ? Colors.white : Colors.white38, borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: i == at ? Ink2.accent : Colors.white38, borderRadius: BorderRadius.circular(4)),
               ),
           ]),
         ),

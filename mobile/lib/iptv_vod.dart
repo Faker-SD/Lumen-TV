@@ -366,7 +366,7 @@ class _IptvTitlePageState extends State<IptvTitlePage> {
               Row(children: [
                 Expanded(
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, minimumSize: const Size(0, 50)),
+                    style: FilledButton.styleFrom(backgroundColor: Ink2.accent, foregroundColor: Colors.white, minimumSize: const Size(0, 50)),
                     onPressed: () {
                       final url = IptvVod.i.address(t, ext: ext.isEmpty ? null : ext);
                       if (url != null) _play(t.metaId, url, startMs: left?.posMs ?? 0);
