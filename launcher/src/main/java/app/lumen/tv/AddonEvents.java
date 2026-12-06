@@ -30,7 +30,7 @@ final class AddonEvents {
     }
 
     private static final Set<String> SHARED = new HashSet<>(Arrays.asList(
-            "united", "city", "town", "county", "club", "real", "athletic", "sporting", "rovers", "wanderers", "albion", "state", "america", "football"));
+            "united", "city", "town", "county", "club", "real", "athletic", "sporting", "rovers", "wanderers", "albion", "state", "america", "football", "stade", "olympique", "racing"));
 
     /** Off the main thread: it asks the add-ons (their live catalogs, kept 2 minutes). */
     static List<Found> forGame(Context c, Sports.Game g) {
@@ -104,19 +104,39 @@ final class AddonEvents {
         if (s.length() >= 4) strong.add(s);
         for (String w : words) if (w.length() >= 4 && !SHARED.contains(w) && !GENERIC.contains(w) && !both.contains(w)) strong.add(w);
         String[] mine = full.split(" ");
+        String[] tokens = t.trim().split(" ");
         for (String n : strong) {
-            int at = t.indexOf(" " + n + " ");
-            while (at >= 0) {
-                String rest = t.substring(at + n.length() + 2);
-                int sp = rest.indexOf(' ');
-                String next = sp < 0 ? rest : rest.substring(0, sp);
-                int i = Arrays.asList(mine).indexOf(n);
-                boolean ok = SHARED.contains(next) && !words.contains(next) ? false
-                        : i < 0 || i == mine.length - 1 || next.equals(mine[i + 1]) || next.length() <= 3 || BETWEEN.contains(next);
-                if (ok) return true;
-                at = t.indexOf(" " + n + " ", at + 1);
+            if (n.contains(" ")) {
+                int at = t.indexOf(" " + n + " ");
+                while (at >= 0) {
+                    String rest = t.substring(at + n.length() + 2);
+                    int sp = rest.indexOf(' ');
+                    if (after(n, sp < 0 ? rest : rest.substring(0, sp), mine, words)) return true;
+                    at = t.indexOf(" " + n + " ", at + 1);
+                }
+                continue;
+            }
+            // one word, or one spelled a little apart: "Rennes" for Rennais, "Brest" for Brestois
+            for (int j = 0; j < tokens.length; j++) {
+                if ((tokens[j].equals(n) || near(n, tokens[j])) && after(n, j + 1 < tokens.length ? tokens[j + 1] : "", mine, words)) return true;
             }
         }
         return false;
+    }
+
+    /** A word of the name's start counts when what follows it is the name's next word, a short tag or the end. */
+    private static boolean after(String n, String next, String[] mine, Set<String> words) {
+        if (SHARED.contains(next) && !words.contains(next)) return false;
+        int i = Arrays.asList(mine).indexOf(n);
+        return i < 0 || i == mine.length - 1 || next.equals(mine[i + 1]) || next.length() <= 3 || BETWEEN.contains(next);
+    }
+
+    /** Two spellings of one name: the same start, four letters or more and most of the shorter word. */
+    private static boolean near(String a, String b) {
+        if (a.length() < 4 || b.length() < 4) return false;
+        int k = 0;
+        while (k < a.length() && k < b.length() && a.charAt(k) == b.charAt(k)) k++;
+        int shorter = Math.min(a.length(), b.length());
+        return k >= 4 && k * 10 >= shorter * 6;
     }
 }
