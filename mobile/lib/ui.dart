@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:io' show File;
+
+import 'poster_cache.dart';
 
 /// The app's navigator, for what opens a page from outside one (a notice tapped, a watch party joined).
 final lumenNav = GlobalKey<NavigatorState>();
@@ -105,7 +108,9 @@ class Pic extends StatelessWidget {
   final double width, height, radius;
   /// Written on the box when there's no picture (a library's files have none).
   final String label;
-  const Pic(this.url, {super.key, required this.width, required this.height, this.radius = 10, this.label = ''});
+  /// Kept on the device, for offline (what's downloaded).
+  final bool keep;
+  const Pic(this.url, {super.key, required this.width, required this.height, this.radius = 10, this.label = '', this.keep = false});
   @override
   Widget build(BuildContext context) {
     final box = Container(
@@ -118,10 +123,13 @@ class Pic extends StatelessWidget {
           ? null
           : Text(label, maxLines: 5, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
     );
+    final kept = url.startsWith('/') ? url : keep ? PosterCache.local(url) : null;
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: url.isEmpty
           ? box
+          : kept != null
+          ? Image.file(File(kept), width: width, height: height, fit: BoxFit.cover, cacheWidth: (width * 2).round(), errorBuilder: (_, __, ___) => box)
           : Image.network(url, width: width, height: height, fit: BoxFit.cover, cacheWidth: (width * 2).round(),
               errorBuilder: (_, __, ___) => box, loadingBuilder: (c, w, p) => p == null ? w : box),
     );

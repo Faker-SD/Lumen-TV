@@ -16,6 +16,7 @@ import 'store.dart';
 import 'looks.dart';
 import 'play_prefs.dart';
 import 'sub_look.dart';
+import 'poster_cache.dart';
 import 'ui.dart';
 import 'update.dart';
 import 'collections.dart';
@@ -44,6 +45,7 @@ Future<void> main() async {
   // no internet: every request stops at once (left waiting, they held up reading the downloaded files)
   Net.install();
   startedOffline = !await Net.check();
+  await PosterCache.start();
   await _soon(Store.i.load);
   await _soon(Downloads.i.start);
   await _soon(AppPrefs.i.load);
