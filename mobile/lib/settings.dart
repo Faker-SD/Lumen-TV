@@ -16,6 +16,7 @@ import 'livetv.dart';
 import 'notes.dart';
 import 'party.dart';
 import 'prefs.dart';
+import 'tab_order.dart';
 import 'profiles.dart';
 import 'ratings.dart';
 import 'looks.dart';
@@ -475,6 +476,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Nav(Icons.cloud_sync_rounded, 'Lumen account', Account.i.signedIn ? '${Account.i.username} · ${Account.i.devices.length + 1} devices' : 'Sign in to have the same everything on the phone and the TV',
                     () => _go(const AccountPage())),
                 _Nav(Icons.palette_rounded, 'Appearance and layout', 'Pure black, the glass bar, poster corners, a film\'s page, recent searches', () => _go(const LooksPage())),
+                _Nav(Icons.swap_vert_rounded, 'Bottom bar', 'The buttons\' order: ${[for (final i in p.tabOrder) if (i != 3 || p.showMovies) appTabs[i][1]].join(', ')}', () => showTabOrder(context)),
                 _Nav(Icons.notifications_rounded, 'Notifications', 'New episodes, your teams\' games', () => _go(const NotesPage())),
                 _Nav(Icons.groups_rounded, 'Watch party', Party.i.on ? 'In party ${Party.i.code}' : 'Join someone\'s party by its code', () => partySheet(context)),
                 _Switch('12-hour clock', '9:00 PM instead of 21:00', p.clock12, (v) => p.set('clock12', v)),

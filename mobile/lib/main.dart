@@ -26,6 +26,7 @@ import 'profiles.dart';
 import 'settings.dart';
 import 'sync.dart';
 import 'pair_page.dart';
+import 'tab_order.dart';
 import 'welcome.dart';
 
 /// A step of opening, waited for a few seconds at most: with no internet (aeroplane mode), one that asks the
@@ -193,16 +194,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       if (v != null && mounted) offerUpdate(context, v);
     });
   }
-  // Home first; Settings on the phone from Home's gear (six tabs fit the bar), on the iPad in the rail too
-  static const tabs = [
-    [Icons.home_rounded, 'Home'],
-    [Icons.sports_soccer_rounded, 'Sports'],
-    [Icons.live_tv_rounded, 'Live'],
-    [Icons.movie_creation_rounded, 'Movies'],
-    [Icons.search_rounded, 'Search'],
-    [Icons.download_rounded, 'Downloads'],
-    [Icons.settings_outlined, 'Settings'],
-  ];
+  static const tabs = appTabs;
 
   /// The round Search button: Search and Settings rise above it, so Settings is a tap away from any tab
   /// (owner, 2026-12-01: the bar has enough buttons already).
@@ -261,7 +253,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget _page(int i) {
     switch (i) {
       case 0:
-        return HomeTab(openSettings: _settings, openSports: () => _go(1));
+        return HomeTab(openSettings: _settings, openSports: () => _go(_ids.indexOf(1)));
       case 1:
         return const SportsPage();
       case 2:
@@ -285,9 +277,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       builder: (context, _) {
         final wide = MediaQuery.of(context).size.width > 700;
         // the tabs shown: Movies only when it's on (Settings), Settings in the bar on the iPad only
-        final ids = _ids = [0, 1, 2, if (AppPrefs.i.showMovies) 3, 4, 5, if (wide) 6];
-        if (at >= ids.length) at = 0;
-        final body = IndexedStack(index: at, children: [for (final i in ids) _page(i)]);
+        // in the owner's order (AppPrefs.tabOrder); the tab on stays on as the order changes
+        final was = at < _ids.length ? _ids[at] : -1;
+        final ids = _ids = [for (final i in AppPrefs.i.tabOrder) if (i != 3 || AppPrefs.i.showMovies) i, 4, if (wide) 6];
+        at = ids.contains(was) ? ids.indexOf(was) : (at >= ids.length ? 0 : at);
+        final body = IndexedStack(index: at, children: [for (final i in ids) KeyedSubtree(key: ValueKey('tab$i'), child: _page(i))]);
         // a floating glass bar (Home, Sports, Live TV, Movies, Downloads; Settings too on the iPad) and Search round
         // beside it; the iPad has it at the bottom as the phone does (owner, 2026-12-01: not down the left side)
         final bar = [for (final i in ids) if (i != 4) i];
@@ -306,6 +300,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
               child: Row(children: [
                 Expanded(
+                  // a long press on the bar: its buttons dragged into another order (the owner, 2026-12-06)
+                  child: GestureDetector(
+                  onLongPress: () => showTabOrder(context),
                   child: _Glass(
                     radius: 36,
                     child: Padding(
@@ -315,6 +312,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                           Expanded(child: _Tab(tabs[i][0] as IconData, tabs[i][1] as String, ids.indexOf(i) == at, () => _go(ids.indexOf(i)))),
                       ]),
                     ),
+                  ),
                   ),
                 ),
                 const SizedBox(width: 10),

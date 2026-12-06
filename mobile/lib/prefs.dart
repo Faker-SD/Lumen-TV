@@ -23,6 +23,17 @@ class AppPrefs extends ChangeNotifier {
   bool iptvMovies = false;
   /// The next episode plays by itself when one ends.
   bool autoNext = true;
+  /// The bottom bar's buttons in the owner's order, by tab number (0 Home, 1 Sports, 2 Live, 3 Movies, 5 Downloads);
+  /// dragged in Settings → The app → Bottom bar, or with a long press on the bar (the owner, 2026-12-06).
+  static const defaultTabOrder = [0, 1, 3, 2, 5];
+  List<int> tabOrder = defaultTabOrder;
+
+  Future<void> setTabOrder(List<int> order) async {
+    tabOrder = [...order];
+    await (_p ?? await SharedPreferences.getInstance()).setStringList('tab_order', [for (final i in tabOrder) '$i']);
+    notifyListeners();
+  }
+
   /// Home's rows in the owner's order (Settings → Home, dragged).
   List<String> homeOrder = const ['continue', 'mylist', 'games', 'top_movies', 'top_series'];
   /// The film's sound and subtitles chosen by themselves when they're there ("Spanish"; '' as the file has it / off).
@@ -42,6 +53,8 @@ class AppPrefs extends ChangeNotifier {
     subLang = p.getString('sub_lang') ?? '';
     audioLang2 = p.getString('audio_lang2') ?? '';
     audioLang3 = p.getString('audio_lang3') ?? '';
+    final to = [for (final x in p.getStringList('tab_order') ?? const <String>[]) int.tryParse(x) ?? -1].where(defaultTabOrder.contains).toList();
+    tabOrder = [...to, ...defaultTabOrder.where((i) => !to.contains(i))];
     final ho = p.getStringList('home_order');
     if (ho != null) homeOrder = [...ho.where((r) => homeRows.contains(r) || isAddedRow(r)), ...homeRows.where((r) => !ho.contains(r))];
     youtubeKey = p.getString('youtube_key') ?? '';
