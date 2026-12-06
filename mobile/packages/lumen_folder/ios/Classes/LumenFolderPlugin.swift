@@ -39,14 +39,28 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
       result(nil)
       return
     }
-    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.folder])
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.folder], asCopy: false)
     picker.delegate = self
     picker.allowsMultipleSelection = false
+    // the whole screen, and the picker kept here till it answers (Open did nothing in the sheet on an iPad: the
+    // owner, 2026-12-05)
+    picker.modalPresentationStyle = .fullScreen
+    current = picker
     pending = result
     top.present(picker, animated: true)
   }
 
+  private var current: UIDocumentPickerViewController?
+
+  /// The older answer, which some iPadOS versions still send for a folder.
+  public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentAt url: URL) {
+    documentPicker(controller, didPickDocumentsAt: [url])
+  }
+
   public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    current = nil
+    if pending == nil { return }
+    controller.dismiss(animated: true)
     guard let url = urls.first else {
       pending?(nil)
       pending = nil
@@ -55,19 +69,26 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
     let ok = url.startAccessingSecurityScopedResource()
     defer { if ok { url.stopAccessingSecurityScopedResource() } }
     do {
-      let data = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+      // a drive's own format (exFAT) can refuse the usual kind of bookmark: the smallest one then
+      var data: Data
+      do {
+        data = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+      } catch {
+        data = try url.bookmarkData(options: [.minimalBookmark], includingResourceValuesForKeys: nil, relativeTo: nil)
+      }
       UserDefaults.standard.set(data, forKey: LumenFolderPlugin.key)
       UserDefaults.standard.set(url.lastPathComponent, forKey: LumenFolderPlugin.key + "_name")
       open?.stopAccessingSecurityScopedResource()
       open = nil
       pending?(url.lastPathComponent)
     } catch {
-      pending?(nil)
+      pending?(FlutterError(code: "bookmark", message: "The iPad wouldn't let Lumen keep this folder.", details: nil))
     }
     pending = nil
   }
 
   public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    current = nil
     pending?(nil)
     pending = nil
   }

@@ -11,12 +11,19 @@ class LumenFolder {
   /// The picker: the folder's name, or null when none was picked.
   static Future<String?> pick() async {
     if (!Platform.isIOS) return null;
+    lastError = null;
     try {
       return await _ch.invokeMethod<String>('pick');
+    } on PlatformException catch (e) {
+      lastError = e.message;
+      return null;
     } catch (_) {
       return null;
     }
   }
+
+  /// Why the last pick kept no folder, in plain words; null when it was only cancelled.
+  static String? lastError;
 
   /// The folder picked, by its name; null when none is set.
   static Future<String?> name() async {

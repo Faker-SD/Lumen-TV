@@ -821,7 +821,7 @@ class _SaveToState extends State<_SaveTo> {
       if (go == true) {
         final got = await LumenFolder.pick();
         if (got == null && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No folder was chosen. Go into the folder, then tap Open at the top right.')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(LumenFolder.lastError ?? 'No folder was chosen. Go into the folder, then tap Open at the top right.')));
         }
       }
     }
