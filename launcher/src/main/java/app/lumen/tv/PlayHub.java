@@ -1701,7 +1701,8 @@ final class PlayHub extends android.content.ContextWrapper {
         int pageH = page.getHeight();
         ViewGroup.LayoutParams hl = followHero.getLayoutParams();
         int mt = hl instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) hl).topMargin + ((ViewGroup.MarginLayoutParams) hl).bottomMargin : 0;
-        int want = Math.max(Ui.dp(160), pageH - rowH - mt);
+        // never so short that what it's about loses its lines
+        int want = Math.max(Ui.dp(250), pageH - rowH - mt);
         if (Math.abs(hl.height - want) > 2) {
             final int from = hl.height;
             android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(from, want);
@@ -2465,15 +2466,17 @@ final class PlayHub extends android.content.ContextWrapper {
             });
         }
         if (!o.optString("logo", "").isEmpty()) logo = o.optString("logo");
-        col.setPadding(Ui.dp(48), Ui.dp(40), Ui.dp(40), Ui.dp(12));
+        col.setPadding(Ui.dp(48), Ui.dp(24), Ui.dp(40), Ui.dp(10));
         if (!logo.isEmpty()) {
             final ImageView lg = new ImageView(this);
             lg.setScaleType(ImageView.ScaleType.FIT_START);
             lg.setAdjustViewBounds(true);
             // small, in the corner, as Nuvio's (the owner, 2026-12-05: it took half the screen), so what it's about
             // has room for its lines
-            lg.setMaxHeight(Ui.dp(64));
-            lg.setMaxWidth(Ui.dp(240));
+            // a little bigger, so a round or square one isn't tiny (the owner, 2026-12-05)
+            lg.setMaxHeight(Ui.dp(84));
+            lg.setMaxWidth(Ui.dp(280));
+            lg.setMinimumHeight(Ui.dp(60));
             col.addView(lg, new LinearLayout.LayoutParams(-2, -2));
             final TextView nameIn = Ui.text(this, 24, Ui.heavy, INK);
             nameIn.setMaxLines(2);
@@ -2503,21 +2506,20 @@ final class PlayHub extends android.content.ContextWrapper {
         String rt = runtimeText(o.optString("runtime", ""));
         if (!rt.isEmpty()) bits.add(rt);
         String date = dateText(o.optString("released", ""));
-        if (!date.isEmpty() && !p.type.equals("series")) bits.add(date);
-        else if (!o.optString("releaseInfo", "").isEmpty()) bits.add(o.optString("releaseInfo"));
-        else if (!p.year.isEmpty()) bits.add(p.year);
-        TextView w = Ui.text(this, 15, Ui.semibold, 0xF2FFFFFF);
+        // no date (the owner, 2026-12-05): a series' years only
+        if (p.type.equals("series") && !o.optString("releaseInfo", "").isEmpty()) bits.add(o.optString("releaseInfo"));
+        TextView w = Ui.text(this, 12, Ui.semibold, 0xF2FFFFFF);
         w.setText(TextUtils.join("  •  ", bits));
         w.setShadowLayer(Ui.dpf(6), 0, 0, 0x99000000);
-        col.addView(w, lp(-2, -2, 0, 14, 0, 0));
+        col.addView(w, lp(-2, -2, 0, 8, 0, 0));
         LinearLayout chips = new LinearLayout(this);
         chips.setGravity(Gravity.CENTER_VERTICAL);
         String cert = o.optString("certification", o.optString("mpaa", ""));
         String status = o.optString("status", "").toUpperCase(java.util.Locale.getDefault());
         if (!cert.isEmpty() || !status.isEmpty()) {
-            TextView c = Ui.text(this, 13.5f, Ui.bold, INK);
+            TextView c = Ui.text(this, 11, Ui.bold, INK);
             c.setText(cert.isEmpty() ? status : status.isEmpty() ? cert : cert + "  |  " + status);
-            c.setPadding(Ui.dp(9), Ui.dp(3), Ui.dp(9), Ui.dp(3));
+            c.setPadding(Ui.dp(7), Ui.dp(2), Ui.dp(7), Ui.dp(2));
             GradientDrawable cb = new GradientDrawable();
             cb.setCornerRadius(Ui.dpf(6));
             cb.setStroke(Ui.dp(2), 0xE6FFFFFF);
@@ -2526,26 +2528,27 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         String imdb = o.optString("imdbRating", "");
         if (!imdb.isEmpty()) {
-            TextView badge = Ui.text(this, 10.5f, Ui.heavy, 0xFF111111);
+            TextView badge = Ui.text(this, 9.5f, Ui.heavy, 0xFF111111);
             badge.setText("IMDb");
             badge.setPadding(Ui.dp(5), Ui.dp(1), Ui.dp(5), Ui.dp(1));
             badge.setBackground(pill(0xFFF5C518, 3));
             chips.addView(badge);
-            TextView r = Ui.text(this, 14.5f, Ui.bold, INK);
+            TextView r = Ui.text(this, 12, Ui.bold, INK);
             r.setText(" " + imdb);
             chips.addView(r);
         }
-        if (chips.getChildCount() > 0) col.addView(chips, lp(-2, -2, 0, 10, 0, 0));
+        if (chips.getChildCount() > 0) col.addView(chips, lp(-2, -2, 0, 7, 0, 0));
         String about = o.optString("description", "");
         if (!about.isEmpty()) {
-            TextView d = Ui.text(this, 14, Ui.medium, 0xF2FFFFFF);
+            TextView d = Ui.text(this, 12.5f, Ui.regular, 0xF2FFFFFF);
             d.setLineSpacing(Ui.dpf(2), 1f);
             d.setMaxLines(4);
-            d.setMinLines(Math.min(4, 1 + about.length() / 70));
+            d.setMinLines(Math.min(4, 1 + about.length() / 55));
             d.setEllipsize(TextUtils.TruncateAt.END);
             d.setShadowLayer(Ui.dpf(6), 0, 0, 0x99000000);
             d.setText(about);
-            col.addView(d, lp(Ui.dp(480), -2, 0, 10, 0, 0));
+            // on the left only, a third of the screen (the owner, 2026-12-05: it ran to the middle)
+            col.addView(d, lp(Ui.dp(360), -2, 0, 8, 0, 0));
         }
         box.addView(col, match());
     }
