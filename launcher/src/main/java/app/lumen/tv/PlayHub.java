@@ -485,7 +485,12 @@ final class PlayHub extends android.content.ContextWrapper {
         // the grid view has none; the classic one, as Movies was before the views: the spotlight fixed at the top
         // following the title in focus (the owner, 2026-12-05)
         if (view(c).equals("grid")) return "off";
-        if (view(c).equals("classic")) return "follow";
+        // the classic view: as Movies first was, the spotlight turning by itself at the top, gone as you go down
+        // (the owner, 2026-12-05)
+        if (view(c).equals("classic")) {
+            String b = Prefs.of(c).getString(BANNER_KEY, "changes");
+            return b.equals("follow") ? "changes" : b;
+        }
         return Prefs.of(c).getString(BANNER_KEY, "changes");
     }
 
@@ -1726,6 +1731,20 @@ final class PlayHub extends android.content.ContextWrapper {
         sv.post(() -> sv.smoothScrollTo(0, Math.max(0, y)));
     }
 
+    /**
+     * Left / Right in Movies' grid: the title before or after in the catalog, across the end of a line onto the
+     * next (the owner, 2026-12-05: Right at a line's end jumped about); at the very first or last, it stays.
+     */
+    boolean gridStep(View f, boolean right) {
+        if (f == null || !(f.getParent() instanceof PlayerPanels.FlowRow)) return false;
+        PlayerPanels.FlowRow g = (PlayerPanels.FlowRow) f.getParent();
+        if (!g.justify) return false;
+        int i = g.indexOfChild(f) + (right ? 1 : -1);
+        if (i >= 0 && i < g.getChildCount()) g.getChildAt(i).requestFocus(right ? View.FOCUS_RIGHT : View.FOCUS_LEFT);
+        // at the first, Left still opens the menu
+        return i >= 0 || right;
+    }
+
     /** Movies full screen: the spotlight's picture, behind the whole page. */
     private ImageView screenBack;
     private View topEnd;
@@ -2832,8 +2851,8 @@ final class PlayHub extends android.content.ContextWrapper {
             hs.addView(strip);
             block.addView(hs);
         }
-        final int gridMax = grid ? 2 * Math.max(3, (getResources().getDisplayMetrics().widthPixels - Ui.dp(80))
-                / Ui.dp((landscape(this) ? posterW(this) * 9 / 5 : posterW(this)) + 9)) : Integer.MAX_VALUE;
+        // the grid: every title of the catalog in lines, more as you reach the last line (the owner, 2026-12-05)
+        final int gridMax = Integer.MAX_VALUE;
         col.addView(block, lp(-1, -2, 0, 0, 0, 22));
         final int[] state = {0, 0}; // [loaded count, 1 while loading / 2 at the end]
         final Runnable[] more = new Runnable[1];
@@ -2868,7 +2887,7 @@ final class PlayHub extends android.content.ContextWrapper {
                             final int index = strip.getChildCount();
                             View card = poster(p, () -> picked(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
                             card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
-                                if (!has || grid || index < strip.getChildCount() - 4) return;
+                                if (!has || index < strip.getChildCount() - (grid ? 10 : 4)) return;
                                 if (!held.isEmpty()) batch[0].run();
                                 else if (k.pages()) more[0].run();
                             }));
