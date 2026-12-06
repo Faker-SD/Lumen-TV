@@ -1418,17 +1418,7 @@ class _GamePageState extends State<GamePage> {
     final f = feeds;
     final cur = f != null && feedAt >= 0 && feedAt < f.length ? f[feedAt] : null;
     final others = Sports.i.today.where((o) => o.league == g.league && o.id != g.id && o.live).toList();
-    return Scaffold(
-      backgroundColor: Ink2.bg,
-      body: SafeArea(
-        bottom: false,
-        // the picture stays at the top; only the channels and the rest scroll under it
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-            child: Row(children: [RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)), const Spacer()]),
-          ),
-          AspectRatio(
+    final picture = AspectRatio(
             aspectRatio: 16 / 9,
             child: Container(
               color: Colors.black,
@@ -1470,9 +1460,8 @@ class _GamePageState extends State<GamePage> {
                       ),
                     ]),
             ),
-          ),
-          Expanded(
-            child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+          );
+    final head = <Widget>[
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
             child: Text('${g.home} v ${g.away}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
@@ -1525,7 +1514,8 @@ class _GamePageState extends State<GamePage> {
               ]),
             ),
           ),
-          Padding(
+];
+    final rest = <Widget>[          Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: Container(
               padding: const EdgeInsets.all(4),
@@ -1657,9 +1647,40 @@ class _GamePageState extends State<GamePage> {
           if (fromAddons.isNotEmpty && !addonsOnly) _addonsBox(),
           ],
           if (tab == 0 && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
-        ]),
-          ),
-        ]),
+];
+    final back = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+      child: Row(children: [RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)), const Spacer()]),
+    );
+    final size = MediaQuery.sizeOf(context);
+    // an iPad on its side: the picture and the game at the left, the channels and the tabs beside it at the right,
+    // as on the PC and the TV, so the picture no longer fills the screen (the owner, 2026-12-06)
+    final wide = size.width >= 900 && size.width > size.height;
+    return Scaffold(
+      backgroundColor: Ink2.bg,
+      body: SafeArea(
+        bottom: false,
+        child: wide
+            ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  flex: 3,
+                  child: Column(children: [
+                    back,
+                    Padding(padding: const EdgeInsets.only(left: 12), child: ClipRRect(borderRadius: BorderRadius.circular(14), child: picture)),
+                    Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 30), children: head)),
+                  ]),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: ListView(padding: const EdgeInsets.only(top: 50, bottom: 40), children: rest),
+                ),
+              ])
+            // the picture stays at the top; only the channels and the rest scroll under it
+            : Column(children: [
+                back,
+                picture,
+                Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [...head, ...rest])),
+              ]),
       ),
     );
   }
