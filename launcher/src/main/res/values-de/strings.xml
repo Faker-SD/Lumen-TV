@@ -2326,4 +2326,8 @@ Solange diese Seite offen ist.</string>
     <string name="c_classic">Klassisch</string>
     <string name="c_rounded">Abgerundet</string>
     <string name="c_pill">Pille</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_leaders">Spielbeste</string>
+    <string name="game_next_games">Nächste Spiele</string>
 </resources>

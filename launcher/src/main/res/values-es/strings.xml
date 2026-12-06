@@ -2326,4 +2326,8 @@ Funciona mientras esta página esté abierta.</string>
     <string name="c_classic">Clásico</string>
     <string name="c_rounded">Redondeado</string>
     <string name="c_pill">Píldora</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_leaders">Líderes del partido</string>
+    <string name="game_next_games">Próximos partidos</string>
 </resources>

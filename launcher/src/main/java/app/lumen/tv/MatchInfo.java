@@ -72,6 +72,8 @@ final class MatchInfo {
     /** The two teams' numbers side by side: label, away's, home's. */
     final List<String[]> stats = new ArrayList<>();
     final List<Row> table = new ArrayList<>();
+    /** NFL, NBA and the like: each side's leader by category ({teamId, category, name, value}). */
+    final List<String[]> leaders = new ArrayList<>();
     String tableName = "", venue = "";
 
     private MatchInfo() { }
@@ -245,6 +247,23 @@ final class MatchInfo {
         JSONObject gi = root.optJSONObject("gameInfo");
         JSONObject venue = gi == null ? null : gi.optJSONObject("venue");
         if (venue != null) m.venue = venue.optString("fullName");
+        // the game's leaders (passing, rushing, receiving yards; points, rebounds, assists), each side's first
+        JSONArray lt = root.optJSONArray("leaders");
+        for (int i = 0; lt != null && i < lt.length(); i++) {
+            JSONObject side = lt.optJSONObject(i);
+            if (side == null) continue;
+            JSONObject team = side.optJSONObject("team");
+            String teamId = team == null ? "" : team.optString("id");
+            JSONArray cats = side.optJSONArray("leaders");
+            for (int k = 0; cats != null && k < cats.length(); k++) {
+                JSONObject c = cats.optJSONObject(k);
+                JSONArray top = c == null ? null : c.optJSONArray("leaders");
+                JSONObject first = top == null || top.length() == 0 ? null : top.optJSONObject(0);
+                JSONObject ath = first == null ? null : first.optJSONObject("athlete");
+                if (ath == null) continue;
+                m.leaders.add(new String[]{teamId, c.optString("displayName", c.optString("name")), ath.optString("displayName"), first.optString("displayValue")});
+            }
+        }
         return m;
     }
 

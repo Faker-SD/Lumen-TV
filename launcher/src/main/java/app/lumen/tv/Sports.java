@@ -417,6 +417,23 @@ final class Sports {
         return g.live() ? 0 : g.state.equals("pre") ? 1 : 2;
     }
 
+    /** A competition's games over the next two weeks, one ask (a game page's next games). Off the main thread. */
+    static List<Game> ahead(String leagueName) {
+        for (League l : LEAGUES) {
+            if (!l.name.equals(leagueName)) continue;
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyyMMdd", Locale.US);
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            String from = f.format(cal.getTime());
+            cal.add(java.util.Calendar.DAY_OF_YEAR, 14);
+            try {
+                return league(l, from + "-" + f.format(cal.getTime()));
+            } catch (IOException | RuntimeException e) {
+                return new ArrayList<>();
+            }
+        }
+        return new ArrayList<>();
+    }
+
     private static List<Game> league(League l, String date) throws IOException {
         String url = "https://site.api.espn.com/apis/site/v2/sports/" + l.path + "/scoreboard?limit=300&dates=" + date;
         try {

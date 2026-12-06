@@ -766,6 +766,8 @@ final class GamePage {
     private void overview() {
         // over: its highlights first, played here (owner, 2026-12-01: not out to YouTube)
         if (g.state.equals("post") && !g.clips.isEmpty()) tabBody.addView(highlights(), PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        // NFL, NBA: the game's leaders first, each side under its crest (the owner, 2026-12-06)
+        if (info != null && !info.leaders.isEmpty()) leaders();
         List<MatchInfo.Ev> goals = new ArrayList<>();
         if (info != null) for (MatchInfo.Ev e : info.events) if (e.kind.equals("goal") || e.kind.equals("pen") || e.kind.equals("own")) goals.add(e);
         if (!goals.isEmpty()) {
@@ -787,6 +789,86 @@ final class GamePage {
             if (r.teamId.equals(g.homeId) || r.teamId.equals(g.awayId))
                 p.addView(line(r.rank + ".  " + r.team + "   ·   " + r.points + " " + hub.getString(R.string.game_pts) + "   ·   " + r.played + " " + hub.getString(R.string.game_played)));
         }
+        nextGames();
+    }
+
+    /** Each side's next game, as the board's cards, side by side (the owner, 2026-12-06), from its competition's two weeks ahead. */
+    private void nextGames() {
+        if (g.home.isEmpty() || g.away.isEmpty()) return;
+        final LinearLayout body = tabBody;
+        hub.net.execute(() -> {
+            Sports.Game[] next = new Sports.Game[2];
+            String[] sides = {g.away, g.home};
+            // this competition's next two weeks, one ask
+            List<Sports.Game> ahead = Sports.ahead(g.league);
+            java.util.Collections.sort(ahead, (a, b) -> Long.compare(a.startMs, b.startMs));
+            for (Sports.Game x : ahead) {
+                if (x.id.equals(g.id) || !x.state.equals("pre")) continue;
+                for (int i = 0; i < 2; i++) {
+                    if (next[i] == null && (x.home.equals(sides[i]) || x.away.equals(sides[i])) && x.startMs > g.startMs) next[i] = x;
+                }
+            }
+            hub.main.post(() -> {
+                if (body != tabBody || tab != OVERVIEW || (next[0] == null && next[1] == null)) return;
+                head(R.string.game_next_games);
+                LinearLayout row = new LinearLayout(hub);
+                for (int i = 0; i < 2; i++) {
+                    if (next[i] == null) continue;
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(120), 1f);
+                    if (row.getChildCount() > 0) lp.leftMargin = Ui.dp(10);
+                    row.addView(mini(next[i]), lp);
+                }
+                if (row.getChildCount() == 1) row.addView(new View(hub), new LinearLayout.LayoutParams(0, 1, 1f));
+                tabBody.addView(row, PlayHub.lp(-1, -2, 0, 0, 0, 8));
+            });
+        });
+    }
+
+    /** The leaders, category by category: away's at the left under its crest, home's at the right under its. */
+    private void leaders() {
+        head(R.string.game_leaders);
+        LinearLayout p = panel();
+        LinearLayout crests = new LinearLayout(hub);
+        crests.setGravity(Gravity.CENTER_VERTICAL);
+        crests.addView(badge(hub, hub.art, g.awayLogo), new LinearLayout.LayoutParams(Ui.dp(36), Ui.dp(36)));
+        crests.addView(new View(hub), new LinearLayout.LayoutParams(0, 1, 1f));
+        crests.addView(badge(hub, hub.art, g.homeLogo), new LinearLayout.LayoutParams(Ui.dp(36), Ui.dp(36)));
+        p.addView(crests, PlayHub.lp(-1, -2, 0, 0, 0, 6));
+        List<String> cats = new ArrayList<>();
+        for (String[] l : info.leaders) if (!cats.contains(l[1])) cats.add(l[1]);
+        for (String cat : cats) {
+            String[] a = null, h = null;
+            for (String[] l : info.leaders) {
+                if (!l[1].equals(cat)) continue;
+                if (l[0].equals(g.awayId)) a = l;
+                else if (l[0].equals(g.homeId)) h = l;
+            }
+            LinearLayout r = new LinearLayout(hub);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.addView(leader(a, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView lb = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
+            lb.setText(cat);
+            lb.setGravity(Gravity.CENTER);
+            r.addView(lb, new LinearLayout.LayoutParams(Ui.dp(110), -2));
+            r.addView(leader(h, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            p.addView(reach(r), PlayHub.lp(-1, -2, 0, 4, 0, 4));
+        }
+    }
+
+    private View leader(String[] l, boolean right) {
+        LinearLayout c = new LinearLayout(hub);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(right ? Gravity.END : Gravity.START);
+        if (l == null) return c;
+        TextView n = Ui.text(hub, 12.5f, Ui.bold, PlayHub.INK);
+        n.setText(l[2]);
+        n.setGravity(right ? Gravity.END : Gravity.START);
+        TextView v = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
+        v.setText(l[3]);
+        v.setGravity(right ? Gravity.END : Gravity.START);
+        c.addView(n);
+        c.addView(v);
+        return c;
     }
 
     private TextView line(String text) {
