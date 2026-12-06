@@ -1264,6 +1264,37 @@ class _GamePageState extends State<GamePage> {
 
   Channel _channel(int index) => Finder.i.channels[index];
 
+  /// A feed's logo: the first of its copies that has one.
+  String _logoOf(Feed f) {
+    for (final i in f.index) {
+      if (i < Finder.i.channels.length && Finder.i.channels[i].logo.isNotEmpty) return Finder.i.channels[i].logo;
+    }
+    return '';
+  }
+
+  /// The playing channel's other qualities, to pick from (only when it has more than one).
+  Future<void> _pickQuality() async {
+    final f = feeds;
+    if (f == null || feedAt < 0 || f[feedAt].quality.length < 2) return;
+    final cur = f[feedAt];
+    final v = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const ListTile(title: Text('Quality', style: TextStyle(fontWeight: FontWeight.w800))),
+          for (var k = 0; k < cur.quality.length; k++)
+            ListTile(
+              title: Text(cur.quality[k].replaceAll('·', '').isEmpty ? 'Standard' : cur.quality[k].replaceAll('·', '')),
+              trailing: k == versionAt ? const Icon(Icons.check_rounded) : null,
+              onTap: () => Navigator.pop(c, k),
+            ),
+        ]),
+      ),
+    );
+    if (v != null && mounted) _play(feedAt, v);
+  }
+
   void _play(int feed, int version, {bool asHls = false}) {
     final f = feeds![feed];
     final c = _channel(f.index[version]);
@@ -1470,6 +1501,10 @@ class _GamePageState extends State<GamePage> {
                         right: 10,
                         bottom: 10,
                         child: Row(children: [
+                          if (cur != null && cur.quality.length > 1) ...[
+                            RoundIcon(Icons.hd_outlined, _pickQuality, size: 40, tip: 'Quality', dark: true),
+                            const SizedBox(width: 8),
+                          ],
                           RoundIcon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, _sound, size: 40, tip: muted ? 'Sound on' : 'Sound off', dark: true),
                           const SizedBox(width: 8),
                           RoundIcon(Icons.refresh_rounded, _reset, size: 40, tip: 'Start the channel again', dark: true),
@@ -1604,7 +1639,6 @@ class _GamePageState extends State<GamePage> {
                           Row(children: [
                             Flexible(child: Text(cur?.name ?? '—', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
                             if (cur != null && cur.country.isNotEmpty) _Chip(cur.country),
-                            if (cur != null && cur.quality[versionAt].isNotEmpty) _Chip(cur.quality[versionAt].replaceAll('·', ''), lime: true),
                           ]),
                           if (cur != null) Text(cur.likely, style: const TextStyle(color: Ink2.soft)),
                         ]),
@@ -1652,7 +1686,9 @@ class _GamePageState extends State<GamePage> {
                             () => _star(f[shownIdx[j]]),
                             () => _menu(f[shownIdx[j]]),
                             j,
-                            compact: compact,
+                            // one line a channel everywhere, its logo, no HD / SD (the owner, 2026-12-06)
+                            compact: true,
+                            logo: _logoOf(f[shownIdx[j]]),
                             key: ValueKey('${f[shownIdx[j]].name}|${f[shownIdx[j]].country}'),
                           ),
                       ],
@@ -1727,7 +1763,8 @@ class _FeedRow extends StatelessWidget {
 
   /// A phone: one line, the name, its country, its qualities and ★ (the owner, 2026-12-06).
   final bool compact;
-  const _FeedRow(this.f, this.on, this.version, this.star, this.play, this.onStar, this.onHold, this.at, {this.compact = false, super.key});
+  final String logo;
+  const _FeedRow(this.f, this.on, this.version, this.star, this.play, this.onStar, this.onHold, this.at, {this.compact = false, this.logo = '', super.key});
 
   Widget _quality(int v) => GestureDetector(
         onTap: () => play(v),
@@ -1760,11 +1797,22 @@ class _FeedRow extends StatelessWidget {
             onTap: () => play(0),
             onLongPress: onHold,
             child: SizedBox(
-              height: 48,
+              height: 52,
               child: Row(children: [
                 ReorderableDragStartListener(
                   index: at,
                   child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12), child: Icon(Icons.drag_handle_rounded, color: Colors.white38, size: 18)),
+                ),
+                // the channel's logo, small, as on the TV
+                Container(
+                  width: 44,
+                  height: 30,
+                  margin: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(6)),
+                  child: logo.isEmpty
+                      ? const Icon(Icons.tv_rounded, size: 16, color: Colors.white38)
+                      : Image.network(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, size: 16, color: Colors.white38)),
                 ),
                 Expanded(child: Text(f.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 // the country in its own column by the star, the same place on every line (the owner, 2026-12-06);
