@@ -104,6 +104,10 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
     }
     let urls = paths.map { URL(fileURLWithPath: $0) }
     let picker = UIDocumentPickerViewController(forExporting: urls, asCopy: true)
+    // opens where the last move went (the drive's folder), so it's one tap on Move (the owner, 2026-12-06)
+    if let last = UserDefaults.standard.string(forKey: LumenFolderPlugin.key + "_lastExport") {
+      picker.directoryURL = URL(fileURLWithPath: last, isDirectory: true)
+    }
     picker.delegate = self
     current = picker
     exporting = true
@@ -134,6 +138,9 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
         }
         if finding && ok { files[bm] = u } else if ok { u.stopAccessingSecurityScopedResource() }
         out.append(["bookmark": bm, "path": u.path, "name": u.lastPathComponent])
+      }
+      if !finding, let first = urls.first {
+        UserDefaults.standard.set(first.deletingLastPathComponent().path, forKey: LumenFolderPlugin.key + "_lastExport")
       }
       pending?(out)
       pending = nil

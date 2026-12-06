@@ -323,6 +323,17 @@ class _DownloadsPageState extends State<DownloadsPage> {
                     Padding(padding: const EdgeInsets.only(right: 6), child: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.of(context).pop())),
                   const Text('Downloads', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
                   const Spacer(),
+                  // everything downloaded to the drive at once, one picker (the owner, 2026-12-06)
+                  if (Platform.isIOS && all.any((d) => d.done))
+                    TextButton.icon(
+                      onPressed: () {
+                        final done = all.where((d) => d.done).toList();
+                        moveToDrive(context, done, done: done.length == 1 ? '${done.first.line} is' : '${done.length} downloads are');
+                      },
+                      style: TextButton.styleFrom(foregroundColor: Colors.white),
+                      icon: const Icon(Icons.usb_rounded, size: 20),
+                      label: const Text('Move all', style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
                   // leftover film files freed from here (the owner, 2026-12-06); downloads always go to this device,
                   // so the Save to choice is gone
                   const FreeSpaceButton(),
@@ -533,36 +544,7 @@ Future<void> _seriesMenu(BuildContext context, List<Dl> eps) async {
     if (yes == true) for (final e in eps) await Downloads.i.delete(e);
     return;
   }
-  final paths = <String>[];
-  final have = <Dl>[];
-  for (final e in eps) {
-    try {
-      paths.add(await (OwnDownloads.i.recs[e.task.taskId]?.path() ?? e.task.filePath()));
-      have.add(e);
-    } catch (_) {}
-  }
-  if (paths.isEmpty) return;
-  final went = await LumenFolder.export(paths);
-  if (went == null || went.isEmpty) return;
-  for (var k = 0; k < have.length; k++) {
-    final e = have[k];
-    final w = k < went.length ? went[k] : const <String, String>{};
-    await DriveCopies.i.add({
-      'bookmark': w['bookmark'] ?? '',
-      'file': w['name'] ?? '',
-      'metaId': e.metaId,
-      'type': e.type,
-      'name': e.name,
-      'line': e.line,
-      'poster': e.poster,
-      'backdrop': e.backdrop,
-      'videoId': e.videoId,
-      'quality': e.quality,
-      'what': 'S${e.season} E${e.episode}${e.epTitle.isEmpty ? '' : ' · ${e.epTitle}'}',
-    });
-    await Downloads.i.delete(e);
-  }
-  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${d.name}: ${have.length} episodes are on the drive now, under On your drive.')));
+  await moveToDrive(context, eps, done: '${d.name}: ${eps.length} episodes');
 }
 
 Future<void> _deleteOne(BuildContext context, Dl d) async {
@@ -960,4 +942,39 @@ class _SaveToState extends State<_SaveTo> {
       onTap: _choose,
     );
   }
+}
+
+/// Downloads moved to a drive with one picker for all (the owner, 2026-12-06: fewer steps): each kept under
+/// On your drive and gone from this device. [done] names them in the word after.
+Future<void> moveToDrive(BuildContext context, List<Dl> eps, {required String done}) async {
+  final paths = <String>[];
+  final have = <Dl>[];
+  for (final e in eps) {
+    try {
+      paths.add(await (OwnDownloads.i.recs[e.task.taskId]?.path() ?? e.task.filePath()));
+      have.add(e);
+    } catch (_) {}
+  }
+  if (paths.isEmpty) return;
+  final went = await LumenFolder.export(paths);
+  if (went == null || went.isEmpty) return;
+  for (var k = 0; k < have.length; k++) {
+    final e = have[k];
+    final w = k < went.length ? went[k] : const <String, String>{};
+    await DriveCopies.i.add({
+      'bookmark': w['bookmark'] ?? '',
+      'file': w['name'] ?? '',
+      'metaId': e.metaId,
+      'type': e.type,
+      'name': e.name,
+      'line': e.line,
+      'poster': e.poster,
+      'backdrop': e.backdrop,
+      'videoId': e.videoId,
+      'quality': e.quality,
+      'what': e.series ? 'S${e.season} E${e.episode}${e.epTitle.isEmpty ? '' : ' · ${e.epTitle}'}' : '',
+    });
+    await Downloads.i.delete(e);
+  }
+  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$done on the drive now, under On your drive.')));
 }
