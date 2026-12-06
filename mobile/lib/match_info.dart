@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-import 'sports_board.dart' show ColorTable;
+import 'sports_board.dart' show ColorTable, teamColor;
 import 'sports_brain.dart';
 
 /// What happened in a game, its line-ups and its league table: ESPN's summary of the game.
@@ -202,46 +202,149 @@ Widget _evIcon(String kind) {
   }
 }
 
-/// Goals, cards and changes, home side at the left, the other at the right, a line down the middle.
+/// Goals, cards and changes as FotMob's (the owner, 2026-12-06): the home side's at the left (minute, sign, player),
+/// the other side's mirrored at the right, each line washed softly from its edge in its team's colour; a goal with
+/// the score it made, a change with who came on (green) and off (red); a line at half time with its score.
 class ActionsTab extends StatelessWidget {
   final MatchInfo info;
   final Game g;
   const ActionsTab(this.info, this.g, {super.key});
+
+  static int _base(String minute) => int.tryParse(RegExp(r'\d+').firstMatch(minute)?.group(0) ?? '') ?? 0;
+
+  // first half: up to 45, its added time ("45'+2") too
+  static bool _firstHalf(String minute) => _base(minute) <= 45;
+
   @override
   Widget build(BuildContext context) {
     if (info.events.isEmpty) return const _Empty('Nothing yet: goals, cards and changes show here as they happen.');
-    return Column(children: [
-      for (final e in info.events) _EvRow(e, e.teamId == g.homeId || (e.teamId != g.awayId && e.teamId.isEmpty)),
-    ]);
+    bool home(Ev e) => e.teamId == g.homeId || (e.teamId != g.awayId && e.teamId.isEmpty);
+    // the score each goal made, oldest first; an own goal counted for the side its line names, or the other if
+    // that doesn't come to the score now
+    final oldest = info.events.reversed.toList();
+    Map<Ev, String> run(bool ownForOther) {
+      var h = 0, a = 0;
+      final out = <Ev, String>{};
+      for (final e in oldest) {
+        if (e.kind != 'goal' && e.kind != 'pen' && e.kind != 'own') continue;
+        final forHome = e.kind == 'own' && ownForOther ? !home(e) : home(e);
+        if (forHome) {
+          h++;
+        } else {
+          a++;
+        }
+        out[e] = '$h - $a';
+      }
+      out[Ev('', '', '', '', '', -1)] = '$h - $a';
+      return out;
+    }
+
+    final now = '${g.homeScore} - ${g.awayScore}';
+    var scores = run(false);
+    if (scores.values.last != now && run(true).values.last == now) scores = run(true);
+    // half time: once the game is past it
+    final past = g.state == 'post' || oldest.any((e) => !_firstHalf(e.minute)) || g.clock.toUpperCase().contains('HT');
+    var ht = '';
+    if (past) {
+      String last = '0 - 0';
+      for (final e in oldest) {
+        if (!_firstHalf(e.minute)) break;
+        if (scores[e] != null) last = scores[e]!;
+      }
+      ht = last;
+    }
+    final hc = teamColor(g.homeColor, const Color(0xFF2A3350)), ac = teamColor(g.awayColor, const Color(0xFF4A2440));
+    final rows = <Widget>[];
+    var htShown = false;
+    for (final e in info.events) {
+      if (past && !htShown && _firstHalf(e.minute)) {
+        rows.add(_HalfLine(ht));
+        htShown = true;
+      }
+      final h = home(e);
+      rows.add(_EvRow(e, h, h ? hc : ac, scores[e]));
+    }
+    if (past && !htShown) rows.add(_HalfLine(ht));
+    return Column(children: rows);
   }
+}
+
+class _HalfLine extends StatelessWidget {
+  final String score;
+  const _HalfLine(this.score);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(children: [
+          const Expanded(child: Divider(color: Colors.white24)),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white38, width: 1.5)),
+            child: Text('HT  $score', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+          ),
+          const Expanded(child: Divider(color: Colors.white24)),
+        ]),
+      );
 }
 
 class _EvRow extends StatelessWidget {
   final Ev e;
   final bool left;
-  const _EvRow(this.e, this.left);
+  final Color color;
+  final String? score;
+  const _EvRow(this.e, this.left, this.color, this.score);
+
+  static const _on = Color(0xFF4ADE80), _off = Color(0xFFF87171);
+
+  Widget _arrow(bool on) => Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(color: on ? _on : _off, shape: BoxShape.circle),
+        child: Icon(on == left ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, size: 13, color: Colors.white),
+      );
+
   @override
   Widget build(BuildContext context) {
     final sub = e.kind == 'sub';
-    final who = Column(crossAxisAlignment: left ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
-      Text(e.name, textAlign: left ? TextAlign.right : TextAlign.left, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: sub ? const Color(0xFF4ADE80) : Colors.white)),
-      if (e.second.isNotEmpty)
-        Text(e.second, textAlign: left ? TextAlign.right : TextAlign.left, style: TextStyle(color: sub ? const Color(0xFFF87171) : Colors.white60, fontSize: 13.5)),
+    final align = left ? CrossAxisAlignment.start : CrossAxisAlignment.end;
+    final ta = left ? TextAlign.left : TextAlign.right;
+    final second = sub ? e.second.replaceAll(RegExp(r'\s*because of an injury', caseSensitive: false), ' (injury)') : e.second;
+    final who = Column(crossAxisAlignment: align, mainAxisSize: MainAxisSize.min, children: [
+      Text.rich(
+        TextSpan(text: e.name, children: [
+          if (score != null) TextSpan(text: '  ($score)', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white70)),
+        ]),
+        textAlign: ta,
+        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: sub ? _on : Colors.white),
+      ),
+      if (second.isNotEmpty) Text(second, textAlign: ta, style: TextStyle(color: sub ? _off : Colors.white60, fontSize: 13)),
     ]);
-    final minute = Text(e.minute, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800));
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(children: [
-        Expanded(child: Align(alignment: Alignment.centerRight, child: left ? who : minute)),
-        Container(
-          width: 46,
-          height: 46,
-          margin: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: const BoxDecoration(color: Color(0xFF1E2230), shape: BoxShape.circle),
-          child: Center(child: _evIcon(e.kind)),
+    final sign = SizedBox(
+      width: 30,
+      child: Center(
+        child: sub ? Column(mainAxisSize: MainAxisSize.min, children: [_arrow(true), const SizedBox(height: 4), _arrow(false)]) : _evIcon(e.kind),
+      ),
+    );
+    final minute = SizedBox(
+      width: 44,
+      child: Text(e.minute, textAlign: left ? TextAlign.left : TextAlign.right, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+    );
+    final parts = <Widget>[minute, sign, const SizedBox(width: 10), Expanded(child: Align(alignment: left ? Alignment.centerLeft : Alignment.centerRight, child: who))];
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        // the side's colour, soft, from its own edge
+        gradient: LinearGradient(
+          begin: left ? Alignment.centerLeft : Alignment.centerRight,
+          end: left ? Alignment.centerRight : Alignment.centerLeft,
+          colors: [color.withValues(alpha: 0.38), color.withValues(alpha: 0.12), color.withValues(alpha: 0)],
+          stops: const [0, 0.35, 0.75],
         ),
-        Expanded(child: Align(alignment: Alignment.centerLeft, child: left ? minute : who)),
-      ]),
+      ),
+      child: Row(children: left ? parts : parts.reversed.toList()),
     );
   }
 }
