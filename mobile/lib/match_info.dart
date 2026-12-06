@@ -28,7 +28,11 @@ class Lineup {
 
 class TableRow {
   final String id, team, logo, rank, played, diff, points, wins, losses, pct;
-  TableRow(this.id, this.team, this.logo, this.rank, this.played, this.diff, this.points, this.wins, this.losses, this.pct);
+
+  /// Draws, goals for and against (soccer), and the place's zone colour ('81D6AC'), '' when not said.
+  final String ties, goalsFor, goalsAgainst, zone;
+  TableRow(this.id, this.team, this.logo, this.rank, this.played, this.diff, this.points, this.wins, this.losses, this.pct,
+      {this.ties = '', this.goalsFor = '', this.goalsAgainst = '', this.zone = ''});
 }
 
 class MatchInfo {
@@ -163,7 +167,8 @@ MatchInfo? parseSummary(String body, Game g) {
     final logos = _l(e['logo']);
     final team = e['team'] is Map ? _s(_m(e['team'])['displayName']) : _s(e['team']);
     table.add(TableRow(_s(e['id']), team, logos.isEmpty ? '' : _s(_m(logos.first)['href']), st['rank']?.isNotEmpty == true ? st['rank']! : '$k',
-        st['gamesPlayed'] ?? '', st['pointDifferential'] ?? '', st['points'] ?? '', st['wins'] ?? '', st['losses'] ?? '', st['winPercent'] ?? ''));
+        st['gamesPlayed'] ?? '', st['pointDifferential'] ?? '', st['points'] ?? '', st['wins'] ?? '', st['losses'] ?? '', st['winPercent'] ?? '',
+        ties: st['ties'] ?? '', goalsFor: st['pointsFor'] ?? '', goalsAgainst: st['pointsAgainst'] ?? '', zone: _s(_m(e['note'])['color']).replaceFirst('#', '')));
   }
   final venue = _s(_m(_m(root['gameInfo'])['venue'])['fullName']);
   return MatchInfo(events, lineups, table, _s(group?['header'] ?? group?['name']), venue);
@@ -609,3 +614,28 @@ class Scorers extends StatelessWidget {
     );
   }
 }
+
+/// Every team's colour in a competition, by its id, from ESPN's team list: kept for the app's life, one ask per
+/// competition (the table's lines in their colours, the owner, 2026-12-06).
+final _teamColors = <String, Future<Map<String, String>>>{};
+
+Future<Map<String, String>> teamColorsOf(String path) => _teamColors[path] ??= () async {
+      try {
+        final r = await http.get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/$path/teams')).timeout(const Duration(seconds: 15));
+        if (r.statusCode != 200) return <String, String>{};
+        final out = <String, String>{};
+        for (final sp in _l(_m(jsonDecode(utf8.decode(r.bodyBytes)))['sports'])) {
+          for (final lg in _l(_m(sp)['leagues'])) {
+            for (final t in _l(_m(lg)['teams'])) {
+              final team = _m(_m(t)['team']);
+              final c = _s(team['color']);
+              if (c.length == 6) out[_s(team['id'])] = c;
+            }
+          }
+        }
+        return out;
+      } catch (_) {
+        _teamColors.remove(path);
+        return <String, String>{};
+      }
+    }();
