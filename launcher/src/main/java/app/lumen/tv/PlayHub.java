@@ -1296,7 +1296,10 @@ final class PlayHub extends android.content.ContextWrapper {
         ScrollView sv = scroller();
         LinearLayout col = column(sv);
         final Context app = getApplicationContext();
-        final boolean follow = banner(app).equals("follow") && !Shelves.off(app).contains("hero");
+        // the modern view: the spotlight fixed at the top showing the title in focus, the rows moving under it
+        // (the owner, 2026-12-05, as Nuvio's); or as chosen under the banner
+        final boolean follow = (banner(app).equals("follow") || view(app).equals("modern") && !banner(app).equals("off"))
+                && !Shelves.off(app).contains("hero");
         followHero = follow ? new FrameLayout(this) : null;
         net.execute(() -> {
             List<Stremio.Addon> list = Stremio.installed(app);
@@ -1542,6 +1545,13 @@ final class PlayHub extends android.content.ContextWrapper {
             }
             View go = best != null ? best : firstShown != null ? firstShown : all.get(0);
             go.requestFocus(down ? View.FOCUS_DOWN : View.FOCUS_UP);
+            // the spotlight fixed at the top: the row gone to put right under it, one row at a time (the owner,
+            // 2026-12-05, as Nuvio's)
+            if (followHero != null && col.getParent() instanceof ScrollView) {
+                final ScrollView sv = (ScrollView) col.getParent();
+                final View target = b;
+                sv.post(() -> sv.smoothScrollTo(0, Math.max(0, target.getTop() - Ui.dp(6))));
+            }
             return true;
         }
         return false;
