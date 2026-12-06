@@ -802,7 +802,29 @@ class _SaveToState extends State<_SaveTo> {
       ),
     );
     if (pick == 'here') await LumenFolder.clear();
-    if (pick == 'drive') await LumenFolder.pick();
+    if (pick == 'drive' && mounted) {
+      // how Files picks a folder: tapping one goes into it; Open (top right) chooses the one you're in (the owner,
+      // 2026-12-05, couldn't choose one)
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Choosing the folder'),
+          content: const Text('In the window that opens, tap the drive under Locations, then go into the folder you want '
+              '(or stay at the top of the drive). Then tap Open, at the top right, to choose the folder you\'re in.\n\n'
+              'Tapping a folder only opens it; Open is what chooses it. You can make a new folder there first.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Got it')),
+          ],
+        ),
+      );
+      if (go == true) {
+        final got = await LumenFolder.pick();
+        if (got == null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No folder was chosen. Go into the folder, then tap Open at the top right.')));
+        }
+      }
+    }
     await _read();
   }
 

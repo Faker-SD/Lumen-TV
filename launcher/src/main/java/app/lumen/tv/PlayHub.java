@@ -2465,13 +2465,17 @@ final class PlayHub extends android.content.ContextWrapper {
             });
         }
         if (!o.optString("logo", "").isEmpty()) logo = o.optString("logo");
-        col.setPadding(Ui.dp(48), Ui.dp(50), Ui.dp(40), Ui.dp(16));
+        col.setPadding(Ui.dp(48), Ui.dp(40), Ui.dp(40), Ui.dp(12));
         if (!logo.isEmpty()) {
             final ImageView lg = new ImageView(this);
             lg.setScaleType(ImageView.ScaleType.FIT_START);
             lg.setAdjustViewBounds(true);
-            col.addView(lg, new LinearLayout.LayoutParams(Ui.dp(420), Ui.dp(120)));
-            final TextView nameIn = Ui.text(this, 28, Ui.heavy, INK);
+            // small, in the corner, as Nuvio's (the owner, 2026-12-05: it took half the screen), so what it's about
+            // has room for its lines
+            lg.setMaxHeight(Ui.dp(64));
+            lg.setMaxWidth(Ui.dp(240));
+            col.addView(lg, new LinearLayout.LayoutParams(-2, -2));
+            final TextView nameIn = Ui.text(this, 24, Ui.heavy, INK);
             nameIn.setMaxLines(2);
             nameIn.setText(p.name);
             nameIn.setVisibility(View.GONE);
@@ -2486,7 +2490,7 @@ final class PlayHub extends android.content.ContextWrapper {
             }, 4000);
         } else {
             // the details (and so the logo) still coming: the name smaller, never half the screen
-            TextView t = Ui.text(this, 28, Ui.heavy, INK);
+            TextView t = Ui.text(this, 24, Ui.heavy, INK);
             t.setText(p.name);
             t.setMaxLines(2);
             col.addView(t, lp(Ui.dp(620), -2, 0, 0, 0, 0));
@@ -2534,13 +2538,14 @@ final class PlayHub extends android.content.ContextWrapper {
         if (chips.getChildCount() > 0) col.addView(chips, lp(-2, -2, 0, 10, 0, 0));
         String about = o.optString("description", "");
         if (!about.isEmpty()) {
-            TextView d = Ui.text(this, 15, Ui.medium, 0xF2FFFFFF);
-            d.setLineSpacing(Ui.dpf(3), 1f);
+            TextView d = Ui.text(this, 14, Ui.medium, 0xF2FFFFFF);
+            d.setLineSpacing(Ui.dpf(2), 1f);
             d.setMaxLines(4);
+            d.setMinLines(Math.min(4, 1 + about.length() / 70));
             d.setEllipsize(TextUtils.TruncateAt.END);
             d.setShadowLayer(Ui.dpf(6), 0, 0, 0x99000000);
             d.setText(about);
-            col.addView(d, lp(Ui.dp(520), -2, 0, 12, 0, 0));
+            col.addView(d, lp(Ui.dp(480), -2, 0, 10, 0, 0));
         }
         box.addView(col, match());
     }
