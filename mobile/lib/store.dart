@@ -52,6 +52,21 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The add-ons that didn't answer (opened with no internet) read again: with them, sources come again without
+  /// closing the app (the owner, 2026-12-05).
+  Future<void> readQuietAgain() async {
+    var any = false;
+    for (var k = 0; k < every.length; k++) {
+      if (!every[k].quietNow) continue;
+      final a = await readAddon(every[k].url);
+      if (a != null && k < every.length) {
+        every[k] = a;
+        any = true;
+      }
+    }
+    if (any) notifyListeners();
+  }
+
   Future<String?> addAddon(String url) async {
     final a = await readAddon(url);
     if (a == null) return 'That address didn\'t answer as an add-on.';

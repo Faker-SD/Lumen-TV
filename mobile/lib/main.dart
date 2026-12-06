@@ -66,6 +66,13 @@ Future<void> main() async {
     await _soon(Guides.i.load);
     await _soon(Collections.i.load);
   }
+  // back online after opening without it: the add-ons and the rest read again, no restart needed
+  Net.onBack.add(() {
+    unawaited(Store.i.readQuietAgain().catchError((_) {}));
+    unawaited(Sports.i.load(force: true).catchError((_) {}));
+    unawaited(Guides.i.load().catchError((_) {}));
+    unawaited(Collections.i.load().catchError((_) {}));
+  });
   Live.i.follow();
   // the notices this phone sets itself (Settings → The app → Notifications)
   unawaited(Notes.i.load());

@@ -11,13 +11,24 @@ class Net {
   static Timer? _again;
 
   /// Asked without a name lookup: a connection to a numbered address, nothing sent over it.
+  /// Run when the internet comes back after none (what was read while offline is read again).
+  static final List<void Function()> onBack = [];
+
   static Future<bool> check() async {
     for (final ip in const ['1.1.1.1', '8.8.8.8']) {
       try {
         final s = await Socket.connect(ip, 443, timeout: const Duration(milliseconds: 1500));
         s.destroy();
+        final was = offline;
         offline = false;
         _every();
+        if (was) {
+          for (final f in [...onBack]) {
+            try {
+              f();
+            } catch (_) {}
+          }
+        }
         return true;
       } catch (_) {}
     }
