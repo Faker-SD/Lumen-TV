@@ -19,6 +19,9 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
     switch call.method {
     case "pick":
       pick(result)
+    case "export":
+      let paths = (call.arguments as? [String]) ?? []
+      export(paths, result)
     case "path":
       result(resolve())
     case "name":
@@ -51,6 +54,24 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
   }
 
   private var current: UIDocumentPickerViewController?
+  /// Copying files out (to a drive): true once the picker put them there.
+  private var exporting = false
+
+  /// Files copied where the owner chooses (a USB drive): the picker itself writes them, which works where an app
+  /// signed on the device can't be given a folder of its own (the owner, 2026-12-05: Open did nothing).
+  private func export(_ paths: [String], _ result: @escaping FlutterResult) {
+    guard let top = LumenFolderPlugin.topController(), !paths.isEmpty else {
+      result(false)
+      return
+    }
+    let urls = paths.map { URL(fileURLWithPath: $0) }
+    let picker = UIDocumentPickerViewController(forExporting: urls, asCopy: true)
+    picker.delegate = self
+    current = picker
+    exporting = true
+    pending = result
+    top.present(picker, animated: true)
+  }
 
   /// The older answer, which some iPadOS versions still send for a folder.
   public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentAt url: URL) {
@@ -60,6 +81,12 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
   public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
     current = nil
     if pending == nil { return }
+    if exporting {
+      exporting = false
+      pending?(true)
+      pending = nil
+      return
+    }
     controller.dismiss(animated: true)
     guard let url = urls.first else {
       pending?(nil)
@@ -89,6 +116,12 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
 
   public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
     current = nil
+    if exporting {
+      exporting = false
+      pending?(false)
+      pending = nil
+      return
+    }
     pending?(nil)
     pending = nil
   }

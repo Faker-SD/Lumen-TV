@@ -22,6 +22,16 @@ class LumenFolder {
     }
   }
 
+  /// Files copied to where the owner chooses (a drive), by the picker itself; true once they're there.
+  static Future<bool> export(List<String> paths) async {
+    if (!Platform.isIOS || paths.isEmpty) return false;
+    try {
+      return await _ch.invokeMethod<bool>('export', paths) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Why the last pick kept no folder, in plain words; null when it was only cancelled.
   static String? lastError;
 

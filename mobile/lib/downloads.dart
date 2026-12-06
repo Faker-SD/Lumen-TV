@@ -425,7 +425,7 @@ class _TitleRow extends StatelessWidget {
       onTap: () => d.series
           ? Navigator.of(context).push(MaterialPageRoute(builder: (_) => DownloadedTitlePage(metaId: d.metaId)))
           : Downloads.i.play(context, d),
-      onLongPress: d.series ? null : () => _deleteOne(context, d),
+      onLongPress: d.series ? null : () => _itemMenu(context, d),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(children: [
@@ -443,6 +443,50 @@ class _TitleRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Held on a download: copy it to a drive (the picker writes it there), or delete it.
+Future<void> _itemMenu(BuildContext context, Dl d) async {
+  final pick = await showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: const Color(0xFF17171A),
+    builder: (c) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (Platform.isIOS)
+          ListTile(
+              leading: const Icon(Icons.usb_rounded),
+              title: const Text('Copy to a drive'),
+              subtitle: const Text('Choose the drive and a folder, then tap Save'),
+              onTap: () => Navigator.pop(c, 'copy')),
+        ListTile(leading: const Icon(Icons.delete_outline_rounded), title: const Text('Delete'), onTap: () => Navigator.pop(c, 'delete')),
+      ]),
+    ),
+  );
+  if (!context.mounted) return;
+  if (pick == 'delete') return _deleteOne(context, d);
+  if (pick != 'copy') return;
+  String path;
+  try {
+    path = await (OwnDownloads.i.recs[d.task.taskId]?.path() ?? d.task.filePath());
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("This download's file isn't here.")));
+    return;
+  }
+  final ok = await LumenFolder.export([path]);
+  if (!context.mounted || !ok) return;
+  // copied: keep it here too, or free the room
+  final free = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Copied to the drive'),
+      content: const Text('Delete it from this iPad to free the room? You can watch the copy from the Files app.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it here too')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete from iPad')),
+      ],
+    ),
+  );
+  if (free == true) await Downloads.i.delete(d);
 }
 
 Future<void> _deleteOne(BuildContext context, Dl d) async {
@@ -558,7 +602,7 @@ class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
                     trailing: [
                       RoundIcon(Icons.play_arrow_rounded, () => Downloads.i.play(context, x)),
                       const SizedBox(width: 6),
-                      RoundIcon(Icons.delete_outline_rounded, () => _deleteOne(context, x)),
+                      RoundIcon(Icons.more_horiz_rounded, () => _itemMenu(context, x)),
                     ],
                   ),
               ] else
