@@ -1,9 +1,9 @@
 {
-  "version": "2.47",
-  "notes": "Game page: scorers inside the score, bigger crests; tables in team colours fading to the right.",
+  "version": "2.48",
+  "notes": "Game page: the other games at the top as small board cards. Sports board: click a picked game again to open it.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "4c3a74a1cdda701b7437480488001c83b1e1a70c769689c3ac8982fd650c5abb",
-    "size": 30476077
+    "sha256": "1b05fb6dc35ea9d821477831d9fec8b514238facdef97d413cdb48d555b5e0a4",
+    "size": 30475172
   }
 }
