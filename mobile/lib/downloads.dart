@@ -322,10 +322,11 @@ class _DownloadsPageState extends State<DownloadsPage> {
                   if (Navigator.of(context).canPop())
                     Padding(padding: const EdgeInsets.only(right: 6), child: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.of(context).pop())),
                   const Text('Downloads', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+                  const Spacer(),
+                  // leftover film files freed from here (the owner, 2026-12-06); downloads always go to this device,
+                  // so the Save to choice is gone
+                  const FreeSpaceButton(),
                 ]),
-                const SizedBox(height: 6),
-                if (Platform.isIOS) const _SaveTo(),
-                const StorageCard(),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, children: [
                   for (final f in const [['all', 'All'], ['movie', 'Movies'], ['series', 'Series']])

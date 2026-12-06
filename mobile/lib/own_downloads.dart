@@ -67,8 +67,8 @@ class OwnDownloads with WidgetsBindingObserver {
 
   Future<void> add(DownloadTask t, Map<String, String> headers) async {
     final r = OwnRec(t, headers);
-    // the folder picked on a drive, when it's plugged in: there, without asking
-    r.ext = await LumenFolder.path() != null;
+    // always this device: a drive can't take a download as it comes (the owner, 2026-12-06); moved after
+    r.ext = false;
     recs[t.taskId] = r;
     await _keep();
     _go(r);

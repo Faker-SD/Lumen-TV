@@ -10,10 +10,10 @@ import 'own_downloads.dart';
 /// the drive stayed on the iPad, and Lumen took 33 GB with little in Downloads). Leftovers are film files no
 /// download in the list owns: a move cut short, an old download whose entry is gone, copies the file picker
 /// made to play from a drive. Nothing is taken while a download is under way.
-class StorageCard extends StatefulWidget {
-  const StorageCard({super.key});
+class FreeSpaceButton extends StatefulWidget {
+  const FreeSpaceButton({super.key});
   @override
-  State<StorageCard> createState() => _StorageCardState();
+  State<FreeSpaceButton> createState() => _FreeSpaceButtonState();
 }
 
 const _film = {'mkv', 'mp4', 'm4v', 'mov', 'avi', 'ts', 'webm', 'm2ts', 'mpg', 'mpeg', 'wmv', 'flv'};
@@ -72,9 +72,22 @@ Future<_Scan> _scan() async {
   return _Scan(kept, left);
 }
 
+/// The copies the iPad's file picker made to play a film from a drive go by themselves once they're half an
+/// hour old: playing ended, or Lumen was closed while it played and couldn't take its copy away then.
+Future<void> clearPickerCopies() async {
+  try {
+    final tmp = await getTemporaryDirectory();
+    await for (final e in tmp.list(recursive: true, followLinks: false).handleError((_) {})) {
+      if (e is! File || !e.path.contains('-Inbox/') || !_filmLike(e.path)) continue;
+      if (DateTime.now().difference(await e.lastModified()).inMinutes < 30) continue;
+      await e.delete();
+    }
+  } catch (_) {}
+}
+
 String _gb(int b) => b >= 1 << 30 ? '${(b / (1 << 30)).toStringAsFixed(1)} GB' : '${(b / (1 << 20)).toStringAsFixed(0)} MB';
 
-class _StorageCardState extends State<StorageCard> {
+class _FreeSpaceButtonState extends State<FreeSpaceButton> {
   _Scan? _got;
   bool _busy = false;
 
@@ -119,32 +132,19 @@ class _StorageCardState extends State<StorageCard> {
   @override
   Widget build(BuildContext context) {
     final s = _got;
-    if (s == null) return const SizedBox.shrink();
+    final left = s?.leftBytes ?? 0;
     final going = Downloads.i.all.any((d) => d.coming);
-    final left = s.leftBytes;
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(16)),
-      child: Row(children: [
-        const Icon(Icons.sd_storage_rounded, size: 22),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Downloads on this device: ${_gb(s.kept)}', style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(
-              left == 0 ? 'No leftovers' : (going ? 'Leftovers: ${_gb(left)} · free them once your downloads finish' : 'Leftovers: ${_gb(left)} no download owns'),
-              style: const TextStyle(color: Colors.white60, fontSize: 13),
-            ),
-          ]),
-        ),
-        if (left > 0)
-          FilledButton(
-            onPressed: _busy || going ? null : _free,
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF6A3D)),
-            child: Text(_busy ? 'Freeing…' : 'Free up'),
-          ),
-      ]),
+    return TextButton.icon(
+      onPressed: s == null || _busy
+          ? null
+          : left == 0
+              ? () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nothing to free: downloads here take ${_gb(s.kept)}, and nothing is left over.')))
+              : going
+                  ? () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Leftovers can go once your downloads finish.')))
+                  : _free,
+      style: TextButton.styleFrom(foregroundColor: const Color(0xFFFF6A3D)),
+      icon: const Icon(Icons.cleaning_services_rounded, size: 20),
+      label: Text(_busy ? 'Freeing…' : (left > 0 ? 'Free ${_gb(left)}' : 'Free space'), style: const TextStyle(fontWeight: FontWeight.w700)),
     );
   }
 }

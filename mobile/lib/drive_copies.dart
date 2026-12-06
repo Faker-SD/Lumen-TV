@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
 import 'player.dart';
+import 'storage_card.dart' show clearPickerCopies;
 import 'store.dart';
 import 'ui.dart';
 
@@ -167,6 +168,7 @@ class _DriveSectionState extends State<DriveSection> {
   void initState() {
     super.initState();
     DriveCopies.i.load().then((_) => _tidy());
+    clearPickerCopies();
   }
 
   /// Names read from the files, and posters found, once each.
