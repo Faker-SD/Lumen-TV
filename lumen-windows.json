@@ -1,9 +1,9 @@
 {
- "version": "2.31",
- "notes": "Add-ons: Keep out of Continue watching, the buttons in one More list; a game's page lists your add-ons' live events; live rows refresh by themselves.",
+ "version": "2.33",
+ "notes": "Customize Home: collections and lists dragged among each other, orange switches. Sports: a new board as on the TV and phone (⇄ in the header), the game picked at the right with Preview, Watch and its table; races as one card.",
  "windows": {
   "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "c051b9eb9fd87a53ded347f3edee7abd702da139d6220028e895b0d2c228f88f",
-  "size": 30432810
+  "sha256": "cbc6714c871a569ff55c2a8dd96112c6836263d4fbdeb03200f2063caf13233a",
+  "size": 30445417
  }
 }
