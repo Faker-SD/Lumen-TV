@@ -1,9 +1,9 @@
 {
- "version": "2.34",
- "notes": "Sports board: bigger cards with records and every team's colour, sports moved by right-click, Edit League List to order sports and leagues, the game picked previews at the right by itself.",
- "windows": {
-  "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-  "sha256": "74b1a070af3ec768ea09fec0adb0735ae0c87d968d1e9351e7c24cd4d68f683a",
-  "size": 30456362
- }
+  "version": "2.35",
+  "notes": "Sports board: a second click opens the game, arrows move between games, drag the list with the mouse, one or two games a row. The game page laid out as on the TV.",
+  "windows": {
+    "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
+    "sha256": "42314f83d144a4145cf97f862d780e4577523219d83b94ccf3067d9e253b97ff",
+    "size": 30460567
+  }
 }
