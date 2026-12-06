@@ -1,9 +1,9 @@
 {
-  "version": "2.37",
-  "notes": "Sports: the full table beside the board, bigger competition badges, readable pale colours. Finished games open in the TV-style page with highlights, channels and the games on now; drag the strip of games.",
+  "version": "2.38",
+  "notes": "Game page: hidden scores stay hidden in the games strip, tennis shows both players, the score sits beside the preview, coming-up games under the match.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "504abd90e51d9f142c2285836ea60fa4b9d7ec8757c9a0d3f59617f44e79c634",
-    "size": 30461519
+    "sha256": "7a48813bf050a3a1dceb212be82bfe64f780c2c4f99babf644cf8a9dfbff90e4",
+    "size": 30462846
   }
 }
