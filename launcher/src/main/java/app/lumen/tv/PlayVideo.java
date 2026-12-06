@@ -184,6 +184,31 @@ public class PlayVideo extends Activity {
     /** What's playing, for Continue watching (a film or an episode; null for a channel), and where it starts. */
     static Progress.Entry watching;
 
+    /**
+     * The source played last (the owner, 2026-12-06: "LAST PLAYED" on it in Sources): this very film's or
+     * episode's, or for a new episode the same release (season pack) the last one played from.
+     */
+    static boolean playedLast(android.content.Context c, String videoId, String metaId, String addon, String desc, String pack) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        String file = videoId == null ? null : p.getString("last_file:" + videoId, null);
+        if (file != null) return file.equals(addon + "\n" + desc);
+        String pk = metaId == null ? null : p.getString("pack:" + metaId, null);
+        return pk != null && pack != null && !pack.isEmpty() && pk.equals(addon + "\n" + pack);
+    }
+
+    /** [s] with an orange LAST PLAYED tag after it. */
+    static CharSequence lastTag(CharSequence s) {
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(s);
+        b.append("   ");
+        int from = b.length();
+        b.append(" LAST PLAYED ");
+        b.setSpan(new android.text.style.BackgroundColorSpan(0xFFFF6A3D), from, b.length(), 0);
+        b.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), from, b.length(), 0);
+        b.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), from, b.length(), 0);
+        b.setSpan(new android.text.style.RelativeSizeSpan(0.8f), from, b.length(), 0);
+        return b;
+    }
+
     /** A film's sources: the first that plays, trying the next when one won't; NONE_PLAYED back when none did. */
     static void startSources(Activity a, List<Item> items, int request) {
         startSources(a, items, request, null);

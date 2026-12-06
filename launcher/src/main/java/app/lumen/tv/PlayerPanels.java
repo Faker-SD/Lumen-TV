@@ -851,7 +851,9 @@ final class PlayerPanels {
             card.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(10));
             TextView n = t(13, Ui.bold, 0xFFFFFFFF);
             String nm = it.name.isEmpty() ? it.kicker : it.name.replace('\n', ' ');
-            n.setText(nm);
+            Progress.Entry w = PlayVideo.watching;
+            boolean last = w != null && PlayVideo.playedLast(pv, w.videoId, w.metaId, it.addon, it.desc, it.pack);
+            n.setText(last ? PlayVideo.lastTag(nm) : nm);
             n.setMaxLines(2);
             n.setEllipsize(TextUtils.TruncateAt.END);
             card.addView(n, fill());

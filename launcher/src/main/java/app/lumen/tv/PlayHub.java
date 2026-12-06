@@ -4233,7 +4233,12 @@ final class PlayHub extends android.content.ContextWrapper {
                         for (Stremio.Stream s : streams) {
                             String tag = s.torrent() ? "TORRENT" : !s.ytId.isEmpty() ? "YOUTUBE" : !s.externalUrl.isEmpty() ? "WEB" : "";
                             String head = s.name.replace('\n', ' ') + (tag.isEmpty() ? "" : "   ·   " + tag);
-                            list.addView(listRow(head, s.title + (s.addon.equals(s.name) ? "" : "\n" + s.addon), "", () -> playStream(s, title, poster, type, id)));
+                            String metaId = id.contains(":") ? id.substring(0, id.indexOf(':')) : id;
+                            boolean last = PlayVideo.playedLast(app, id, metaId, s.addon, s.title, packOf(s));
+                            View row = listRow(last ? PlayVideo.lastTag(head) : head, s.title + (s.addon.equals(s.name) ? "" : "\n" + s.addon), "", () -> playStream(s, title, poster, type, id));
+                            // the one played last, first (the owner, 2026-12-06)
+                            if (last) list.addView(row, 0);
+                            else list.addView(row);
                         }
                         found.addAndGet(streams.size());
                         int n = left.decrementAndGet();
@@ -5410,7 +5415,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** A row in a list: an optional picture, a title and a few lines under it. */
-    View listRow(String title, String sub, String image, Runnable click) {
+    View listRow(CharSequence title, String sub, String image, Runnable click) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(14), Ui.dp(12));
