@@ -22,6 +22,10 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
     case "export":
       let paths = (call.arguments as? [String]) ?? []
       export(paths, result)
+    case "resolveFile":
+      result(resolveFile((call.arguments as? String) ?? ""))
+    case "openVideo":
+      openVideo(result)
     case "path":
       result(resolve())
     case "name":
@@ -56,6 +60,38 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
   private var current: UIDocumentPickerViewController?
   /// Copying files out (to a drive): true once the picker put them there.
   private var exporting = false
+  private var findingVideo = false
+  /// Films on a drive opened for playing, by their bookmark.
+  private var files: [String: URL] = [:]
+
+  /// A film kept on a drive, by its bookmark: its path, opened for reading; nil when the drive isn't there.
+  private func resolveFile(_ b64: String) -> String? {
+    if let u = files[b64], FileManager.default.fileExists(atPath: u.path) { return u.path }
+    guard let data = Data(base64Encoded: b64) else { return nil }
+    var stale = false
+    guard let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
+    _ = url.startAccessingSecurityScopedResource()
+    guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+    files[b64] = url
+    return url.path
+  }
+
+  /// A film picked on a drive to play there (not copied in).
+  private func openVideo(_ result: @escaping FlutterResult) {
+    guard let top = LumenFolderPlugin.topController() else {
+      result(nil)
+      return
+    }
+    var types: [UTType] = [.movie, .video, .audiovisualContent]
+    for e in ["mkv", "mp4", "m4v", "avi", "ts", "webm"] { if let t = UTType(filenameExtension: e) { types.append(t) } }
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
+    picker.delegate = self
+    picker.allowsMultipleSelection = false
+    current = picker
+    findingVideo = true
+    pending = result
+    top.present(picker, animated: true)
+  }
 
   /// Files copied where the owner chooses (a USB drive): the picker itself writes them, which works where an app
   /// signed on the device can't be given a folder of its own (the owner, 2026-12-05: Open did nothing).
@@ -81,9 +117,23 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
   public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
     current = nil
     if pending == nil { return }
-    if exporting {
+    if exporting || findingVideo {
+      // where each copy went (or the film found), kept so Lumen can play it from there later
+      let finding = findingVideo
       exporting = false
-      pending?(true)
+      findingVideo = false
+      var out: [[String: String]] = []
+      for u in urls {
+        let ok = u.startAccessingSecurityScopedResource()
+        var bm = ""
+        if let d = (try? u.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil))
+            ?? (try? u.bookmarkData(options: [.minimalBookmark], includingResourceValuesForKeys: nil, relativeTo: nil)) {
+          bm = d.base64EncodedString()
+        }
+        if finding && ok { files[bm] = u } else if ok { u.stopAccessingSecurityScopedResource() }
+        out.append(["bookmark": bm, "path": u.path, "name": u.lastPathComponent])
+      }
+      pending?(out)
       pending = nil
       return
     }
@@ -116,9 +166,10 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
 
   public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
     current = nil
-    if exporting {
+    if exporting || findingVideo {
       exporting = false
-      pending?(false)
+      findingVideo = false
+      pending?(nil)
       pending = nil
       return
     }

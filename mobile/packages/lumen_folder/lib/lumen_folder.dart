@@ -22,13 +22,36 @@ class LumenFolder {
     }
   }
 
-  /// Files copied to where the owner chooses (a drive), by the picker itself; true once they're there.
-  static Future<bool> export(List<String> paths) async {
-    if (!Platform.isIOS || paths.isEmpty) return false;
+  /// Files copied to where the owner chooses (a drive), by the picker itself: where each went ({bookmark, path,
+  /// name}), or null when cancelled.
+  static Future<List<Map<String, String>>?> export(List<String> paths) async {
+    if (!Platform.isIOS || paths.isEmpty) return null;
     try {
-      return await _ch.invokeMethod<bool>('export', paths) ?? false;
+      final r = await _ch.invokeMethod<List<dynamic>>('export', paths);
+      return r?.map((e) => Map<String, String>.from(e as Map)).toList();
     } catch (_) {
-      return false;
+      return null;
+    }
+  }
+
+  /// A film kept on a drive: its path to play, or null when the drive isn't plugged in.
+  static Future<String?> resolveFile(String bookmark) async {
+    if (!Platform.isIOS || bookmark.isEmpty) return null;
+    try {
+      return await _ch.invokeMethod<String>('resolveFile', bookmark);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A film picked on the drive, played from there: {bookmark, path, name}, or null.
+  static Future<Map<String, String>?> openVideo() async {
+    if (!Platform.isIOS) return null;
+    try {
+      final r = await _ch.invokeMethod<List<dynamic>>('openVideo');
+      return r == null || r.isEmpty ? null : Map<String, String>.from(r.first as Map);
+    } catch (_) {
+      return null;
     }
   }
 

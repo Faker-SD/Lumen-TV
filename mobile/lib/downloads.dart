@@ -11,6 +11,7 @@ import 'addons.dart';
 
 import 'own_downloads.dart';
 import 'details.dart';
+import 'drive_copies.dart';
 import 'player.dart';
 import 'prefs.dart';
 import 'store.dart';
@@ -328,7 +329,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                   for (final f in const [['all', 'All'], ['movie', 'Movies'], ['series', 'Series']])
                     ChoiceChip(label: Text(f[1]), selected: filter == f[0], onSelected: (_) => setState(() => filter = f[0])),
                 ]),
-                if (all.isEmpty)
+                if (all.isEmpty && DriveCopies.i.items.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: 60),
                     child: Text('Nothing downloaded yet. On a film or an episode, tap the download button.', style: TextStyle(color: Ink2.soft)),
@@ -362,6 +363,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                       ]),
                     ),
                 ],
+                if (Platform.isIOS) const DriveSection(),
                 if (byTitle.isNotEmpty) ...[
                   const SizedBox(height: 22),
                   const Text('Downloaded', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -455,8 +457,8 @@ Future<void> _itemMenu(BuildContext context, Dl d) async {
         if (Platform.isIOS)
           ListTile(
               leading: const Icon(Icons.usb_rounded),
-              title: const Text('Copy to a drive'),
-              subtitle: const Text('Choose the drive and a folder, then tap Save'),
+              title: const Text('Move to a drive'),
+              subtitle: const Text('Moved: it leaves this device, and stays in Lumen under On your drive'),
               onTap: () => Navigator.pop(c, 'copy')),
         ListTile(leading: const Icon(Icons.delete_outline_rounded), title: const Text('Delete'), onTap: () => Navigator.pop(c, 'delete')),
       ]),
@@ -472,21 +474,24 @@ Future<void> _itemMenu(BuildContext context, Dl d) async {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("This download's file isn't here.")));
     return;
   }
-  final ok = await LumenFolder.export([path]);
-  if (!context.mounted || !ok) return;
-  // copied: keep it here too, or free the room
-  final free = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: const Text('Copied to the drive'),
-      content: const Text('Delete it from this iPad to free the room? You can watch the copy from the Files app.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it here too')),
-        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete from iPad')),
-      ],
-    ),
-  );
-  if (free == true) await Downloads.i.delete(d);
+  final went = await LumenFolder.export([path]);
+  if (!context.mounted || went == null || went.isEmpty) return;
+  // kept in the app, played from the drive (the owner, 2026-12-05), and gone from here at once: it was moved
+  await DriveCopies.i.add({
+    'bookmark': went.first['bookmark'] ?? '',
+    'file': went.first['name'] ?? '',
+    'metaId': d.metaId,
+    'type': d.type,
+    'name': d.name,
+    'line': d.line,
+    'poster': d.poster,
+    'backdrop': d.backdrop,
+    'videoId': d.videoId,
+    'quality': d.quality,
+    'what': d.series ? 'S${d.season} E${d.episode}${d.epTitle.isEmpty ? '' : ' · ${d.epTitle}'}' : '',
+  });
+  await Downloads.i.delete(d);
+  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${d.line} is on the drive now. It\'s under On your drive.')));
 }
 
 Future<void> _deleteOne(BuildContext context, Dl d) async {
