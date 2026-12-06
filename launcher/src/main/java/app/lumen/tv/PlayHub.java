@@ -2796,9 +2796,20 @@ final class PlayHub extends android.content.ContextWrapper {
         frame0.addView(pic, new FrameLayout.LayoutParams(-1, -1));
         pic.animate().alpha(1f).setDuration(220).start();
         // what it is, and what it's about, under it in place of its name and year
+        // the card keeps its height, so the row never moves up or down as it opens (the owner, 2026-12-05: the
+        // year under the posters went full and short): the lines under it only take the room its name and year
+        // had; none had any (names off), or the spotlight already says it all: they stay as they are
+        int keepH = 0;
+        for (int i = 1; i < cardL.getChildCount(); i++) {
+            View c = cardL.getChildAt(i);
+            if (c.getVisibility() != View.VISIBLE) continue;
+            keepH += c.getHeight();
+            if (c.getLayoutParams() instanceof LinearLayout.LayoutParams) keepH += ((LinearLayout.LayoutParams) c.getLayoutParams()).topMargin;
+        }
+        final boolean words = keepH > 0 && followHero == null;
         final java.util.List<View> lines = new ArrayList<>();
         final java.util.List<Integer> was = new ArrayList<>();
-        for (int i = 1; i < cardL.getChildCount(); i++) {
+        if (words) for (int i = 1; i < cardL.getChildCount(); i++) {
             View c = cardL.getChildAt(i);
             lines.add(c);
             was.add(c.getVisibility());
@@ -2826,7 +2837,7 @@ final class PlayHub extends android.content.ContextWrapper {
         info.addView(ab, new LinearLayout.LayoutParams(w1, -2));
         ((LinearLayout.LayoutParams) meta.getLayoutParams()).topMargin = Ui.dp(8);
         ((LinearLayout.LayoutParams) ab.getLayoutParams()).topMargin = Ui.dp(3);
-        cardL.addView(info);
+        if (words) cardL.addView(info, new LinearLayout.LayoutParams(-2, keepH));
         if (about.isEmpty()) {
             final String mt = p.type, mid = p.id;
             final Context ctx = getApplicationContext();

@@ -5264,6 +5264,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (stickyTopScrim != null) {
             // Even without category tabs, a soft top scrim cushions scrolling tiles below the edge.
             float a = homeTabs != null && homeTabs.getVisibility() == View.VISIBLE ? dockFrac : dockFrac * 0.72f;
+            // over Movies across the whole screen: none, its picture runs right to the top (the owner, 2026-12-05:
+            // a black band behind the tabs)
+            if (fullPanel && panelShown()) a = 0f;
             if (stickyTopScrim.getAlpha() != a) stickyTopScrim.setAlpha(a);
             if (Ui.light) {
                 int vis = a > 0f ? View.VISIBLE : View.INVISIBLE;
