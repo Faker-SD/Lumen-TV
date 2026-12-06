@@ -1,9 +1,9 @@
 {
-  "version": "2.45",
-  "notes": "Game page: table in team colours, momentum beside the preview, both teams' next games, bigger games strip. Sports opens on Today. Lumen asks ESPN far less.",
+  "version": "2.46",
+  "notes": "Game page: team colours in the stats and momentum, crests on events and stats, next games as game cards.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "effc5c88fdeb9e060fd8f83e4ec88faa3083a4744fce35c683905b67e74b8d69",
-    "size": 30468745
+    "sha256": "068ff2df8b5d0b88d17aa8c12b0d0f9f26186049df186e683eac20af094152cc",
+    "size": 30470748
   }
 }
