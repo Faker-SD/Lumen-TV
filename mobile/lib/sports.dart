@@ -1228,12 +1228,16 @@ class _GamePageState extends State<GamePage> {
     if (Multi.i.showing && feedAt >= 0 && _beforeMulti < 0) {
       _beforeMulti = feedAt;
       _beforeMultiV = versionAt;
+      away = true;
       stall?.userPaused = true;
       player?.stop();
     } else if (!Multi.i.showing && _beforeMulti >= 0) {
       final k = _beforeMulti;
       _beforeMulti = -1;
-      if (feeds != null && k < feeds!.length) _play(k, _beforeMultiV);
+      _whenBack(() {
+        away = false;
+        if (feeds != null && k < feeds!.length) _play(k, _beforeMultiV);
+      });
     }
   }
 
@@ -1278,11 +1282,36 @@ class _GamePageState extends State<GamePage> {
     // streams at once, and the add-on's stalled): it closes its link; back here, it opens again
     // and the page's stall watch told it was the owner's: it opened it again after 3 s, behind the add-on's game
     final at = feedAt, v = versionAt;
+    away = true;
     stall?.userPaused = true;
     await player?.stop();
     if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(p)));
-    if (mounted && at >= 0 && feeds != null && at < feeds!.length) _play(at, v);
+    // the event's page hands over to its player (in its place): that ends the wait above while the add-on's game
+    // still plays (the owner, 2026-12-06: the channel came back on behind it); it plays again only once this page
+    // is the one in front again
+    _whenBack(() {
+      if (Multi.i.showing) return;
+      away = false;
+      if (at >= 0 && feeds != null && at < feeds!.length) _play(at, v);
+    });
+  }
+
+  Timer? _back;
+
+  /// An add-on's game or Multi is in front: this page's picture stays stopped till it's shown again.
+  bool away = false;
+
+  /// [then] once this page is the one shown again.
+  void _whenBack(void Function() then) {
+    _back?.cancel();
+    _back = Timer.periodic(const Duration(milliseconds: 400), (t) {
+      if (!mounted) return t.cancel();
+      if (ModalRoute.of(context)?.isCurrent ?? false) {
+        t.cancel();
+        then();
+      }
+    });
   }
 
   Future<void> _info() async {
@@ -1430,6 +1459,8 @@ class _GamePageState extends State<GamePage> {
   }
 
   void _play(int feed, int version, {bool asHls = false}) {
+    // nothing plays here while an add-on's game or Multi is in front (its stall watch, a retry, a refresh)
+    if (away) return;
     final f = feeds![feed];
     final c = _channel(f.index[version]);
     player ??= Player();
@@ -1577,6 +1608,7 @@ class _GamePageState extends State<GamePage> {
     playersOpen--;
     Sports.i.removeListener(_scores);
     Multi.i.removeListener(_multi);
+    _back?.cancel();
     stall?.stop();
     err?.cancel();
     shows?.cancel();
