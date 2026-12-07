@@ -1,9 +1,9 @@
 {
-  "version": "2.57",
-  "notes": "Skip intro under open panels; calmer Multi key.",
+  "version": "2.58",
+  "notes": "Are you still watching? is on by default: after an episode that started by itself with nothing pressed, Lumen stops and asks. Change it in Settings \u2192 Playback \u2192 Episodes.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "b7f6a71cee372377dda10fd72150d44c8dfe77ef2f627ba1073d9c8506be3cb4",
-    "size": 30490298
+    "sha256": "07af0e57f6d45515e4cb5fbb6633b96f588c26b73a9389224680fd6e0d909541",
+    "size": 30490756
   }
 }
