@@ -2330,4 +2330,18 @@ This stays open while this page is up.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_leaders">Game leaders</string>
     <string name="game_next_games">Next games</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="multi">Multi</string>
+    <string name="multi_add">Add a game</string>
+    <string name="multi_add_title">Add a game on now</string>
+    <string name="multi_hint">OK: its sound · Hold OK: big, reload or take out</string>
+    <string name="multi_big">Big</string>
+    <string name="multi_all">Back to all</string>
+    <string name="multi_reload">Reload</string>
+    <string name="multi_out">Take out of Multi</string>
+    <string name="multi_none_on">No game on right now.</string>
+    <string name="multi_finding">Finding %1$s in your add-ons…</string>
+    <string name="multi_nothing">Your add-ons have nothing for %1$s.</string>
+    <string name="multi_cant_play">%1$s won\'t play.</string>
 </resources>

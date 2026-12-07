@@ -198,6 +198,18 @@ final class SportsBoard {
                 render();
             }, i == 1 ? live() : 0, false));
         }
+        // Multi for the add-ons' games, as the phone's (the owner, 2026-12-06): orange, opens two places to fill
+        View multi = chip("⊞  " + hub.getString(R.string.multi), false, () -> {
+            stopPreview();
+            hub.startActivity(new android.content.Intent(hub, MultiActivity.class));
+        }, 0, false);
+        multi.setBackground(ring(0xFFFF6A3D, 0));
+        multi.setOnFocusChangeListener((v, has) -> {
+            GradientDrawable d = ring(0xFFFF6A3D, 0);
+            if (has) d.setStroke(Ui.dp(3), 0xFFFFFFFF);
+            v.setBackground(d);
+        });
+        modes.addView(multi);
         // back to the classic page, to compare: the sign alone
         modes.addView(chip("⇄", false, () -> {
             Prefs.of(hub).edit().putString(LOOK, "classic").apply();
