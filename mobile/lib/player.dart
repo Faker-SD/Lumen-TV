@@ -767,6 +767,7 @@ class _PlayerPageState extends State<PlayerPage> {
     final r = ModalRoute.of(context);
     _stall?.userPaused = true;
     player.stop();
+    Multi.i.closedAt = DateTime.now();
     if (r != null && r.isActive) Navigator.of(context).removeRoute(r);
   }
 

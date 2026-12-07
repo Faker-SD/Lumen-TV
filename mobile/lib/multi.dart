@@ -33,6 +33,12 @@ class Multi extends ChangeNotifier {
   /// The Multi page is up: the player and the game page's picture behind it stop (two streams for nothing).
   bool showing = false;
 
+  /// When a stream last closed (a player under Multi, a game taken out). An add-on that allows only so many at once
+  /// still counts it for a moment, and a game opened right then stayed black until Multi was opened again (the
+  /// owner's phone, 2026-12-07): a new one waits for it.
+  DateTime closedAt = DateTime(2000);
+  static const settle = Duration(milliseconds: 1200);
+
   /// Four on an iPad, two on a phone.
   static int maxFor(BuildContext c) => MediaQuery.sizeOf(c).shortestSide < 600 ? 2 : 4;
 
@@ -213,11 +219,19 @@ class _Tile {
 
   void open() => player.open(Media(item.source.url, httpHeaders: bare ? const {} : item.source.headers));
 
+  /// Opened once a stream closed just before has let go.
+  Future<void> openSoon() async {
+    final wait = Multi.settle - DateTime.now().difference(Multi.i.closedAt);
+    if (wait > Duration.zero) await Future<void>.delayed(wait);
+    open();
+  }
+
   /// Reload or another source: this one closed first and a moment given, so an add-on that allows only so many at
   /// once doesn't cut the other games (the owner's phone, 2026-12-07: Reload on one stopped the other too).
   Future<void> again() async {
     stall?.stop();
     await player.stop();
+    Multi.i.closedAt = DateTime.now();
     await Future<void>.delayed(const Duration(milliseconds: 900));
     bare = false;
     open();
@@ -263,7 +277,9 @@ class _MultiPageState extends State<MultiPage> {
     for (final t in [...tiles]) {
       if (!want.contains(t.item)) {
         t.stall?.stop();
-        t.player.dispose();
+        // closed first, so the add-on lets go of it before another opens
+        t.player.stop().whenComplete(t.player.dispose);
+        Multi.i.closedAt = DateTime.now();
         tiles.remove(t);
       }
     }
@@ -272,9 +288,9 @@ class _MultiPageState extends State<MultiPage> {
       // every one on the video chip: the thin line was the tile given no height, not the chip
       final t = _Tile(it);
       tiles.add(t);
-      t.open();
-      // a still picture opens again by itself, as a live channel's
-      t.stall = StallWatch(t.player, t.open)..start();
+      t.openSoon();
+      // a still picture opens again by itself, as a live channel's: the old one let go of first
+      t.stall = StallWatch(t.player, () => t.again())..start();
       // one that won't open with its add-on's headers is asked once more without them, as the player does
       t.player.stream.error.listen((_) {
         if (!t.bare) {
