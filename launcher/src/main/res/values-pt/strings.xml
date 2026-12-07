@@ -2347,4 +2347,12 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="multi_watch">Ver em tela cheia</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_sort">Ordenar jogos</string>
+    <string name="sort_mine">Sua ordem</string>
+    <string name="sort_time">Por horário (mais cedo primeiro)</string>
+    <string name="sort_late">Mais tarde primeiro</string>
+    <string name="sort_league">Por competição (A a Z)</string>
+    <string name="sort_teams">Seus times primeiro</string>
 </resources>

@@ -991,6 +991,8 @@ public class PlayVideo extends Activity {
             public void onTracksChanged(androidx.media3.common.Tracks t) {
                 subTrackBack();
                 audioFirstWanted(t);
+                // the film's own tracks known now: an add-on's subtitles were waiting on them
+                if (extSubs != null) autoSub();
             }
 
             @Override
@@ -2088,11 +2090,34 @@ public class PlayVideo extends Activity {
         if (want.isEmpty()) want = PlayerSubs.key(Locale.getDefault().getLanguage());
         // forced only, and the sound is in this language: an add-on's full subtitles aren't wanted
         if (Prefs.of(this).getBoolean(SUB_FORCED, false) && want.equals(PlayerSubs.key(audioAsked == null ? "" : audioAsked))) return;
+        // the film's own tracks not known yet: wait for them (the add-ons' often answer first, and theirs won over
+        // the film's own, built-in ones, always the good ones: the owner, 2026-12-07)
+        if (player.getCurrentTracks().getGroups().isEmpty()) return;
         for (androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
             if (g.getType() != C.TRACK_TYPE_TEXT) continue;
             for (int i = 0; i < g.length; i++) if (g.isTrackSelected(i)) return;
         }
         String want2 = PlayerSubs.key(Prefs.of(this).getString(SUB_LANG + "2", ""));
+        // the film's own in the language, not picked by itself (its tag says another way): that one, before any add-on's
+        for (String w : new String[]{want, want2}) {
+            if (w.isEmpty()) continue;
+            for (androidx.media3.common.Tracks.Group g : player.getCurrentTracks().getGroups()) {
+                if (g.getType() != C.TRACK_TYPE_TEXT) continue;
+                for (int i = 0; i < g.length; i++) {
+                    androidx.media3.common.Format f = g.getTrackFormat(i);
+                    String k = PlayerSubs.key(f.language == null ? "" : f.language);
+                    String label = f.label == null ? "" : f.label.toLowerCase(Locale.ROOT);
+                    boolean named = k.isEmpty() && !label.isEmpty() && PlayerSubs.key(label).equals(w);
+                    if (!k.isEmpty() && (k.equals(w) || k.startsWith(w) || w.startsWith(k)) || named) {
+                        if (label.contains("forced")) continue;
+                        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                                .setOverrideForType(new androidx.media3.common.TrackSelectionOverride(g.getMediaTrackGroup(), i)).build());
+                        return;
+                    }
+                }
+            }
+        }
         for (String w : new String[]{want, want2}) {
             if (w.isEmpty()) continue;
             for (String[] x : extSubs) {

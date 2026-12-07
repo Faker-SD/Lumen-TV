@@ -128,6 +128,9 @@ final class SportsBoard {
     private static final int BLUE = 0xFF5CC8FF;
     /** A game's card in the list (the first is where focus comes in). */
     private static final String GAME = "board:game";
+    /** How the board's games are put (the owner, 2026-12-07), and Sort's key to be stood on again after. */
+    static final String SORT = "board_sort";
+    private boolean focusSort;
 
     /** A pill: outlined at rest, white when it's the one picked, lit in focus; a red number after it when given. */
     private View chip(String text, boolean on, Runnable pick) {
@@ -441,6 +444,24 @@ final class SportsBoard {
             if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
             return was.indexOf(a) - was.indexOf(b);
         });
+        // the owner's own sort over it (Sort beside ↻, the owner, 2026-12-07): by time, latest first, by
+        // competition, his teams first; "mine" leaves it as above
+        final String by = Prefs.of(hub).getString(SORT, "mine");
+        if (!by.equals("mine")) {
+            final java.util.Set<Sports.Game> his = by.equals("teams") ? new java.util.HashSet<>(Teams.games(hub, l)) : java.util.Collections.<Sports.Game>emptySet();
+            java.util.Collections.sort(l, (a, b) -> {
+                switch (by) {
+                    case "time": return Long.compare(a.startMs, b.startMs);
+                    case "late": return Long.compare(b.startMs, a.startMs);
+                    case "league": {
+                        int c = a.league.compareToIgnoreCase(b.league);
+                        return c != 0 ? c : Long.compare(a.startMs, b.startMs);
+                    }
+                    case "teams": return Boolean.compare(his.contains(b), his.contains(a));
+                    default: return 0;
+                }
+            });
+        }
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();
         for (Sports.Game g : l) (g.live() ? live : g.state.equals("pre") ? later : over).add(g);
         if (!live.isEmpty()) head(hub.getString(R.string.board_live_now), live.size());
@@ -516,6 +537,32 @@ final class SportsBoard {
             r.post(r::requestFocus);
         }
         row.addView(r, PlayHub.lp(Ui.dp(40), Ui.dp(40), 8, 0, 0, 0));
+        // Sort: orange when not the owner's own order
+        final boolean sorted = !Prefs.of(hub).getString(SORT, "mine").equals("mine");
+        final TextView so = Ui.text(hub, 16, Ui.bold, sorted ? 0xFFFF6A3D : PlayHub.INK);
+        so.setText("⇅");
+        so.setGravity(Gravity.CENTER);
+        so.setContentDescription(hub.getString(R.string.board_sort));
+        so.setBackground(ring(sorted ? 0x2EFF6A3D : 0x14FFFFFF, sorted ? 0xFFFF6A3D : 0x33FFFFFF));
+        so.setFocusable(true);
+        so.setClickable(true);
+        so.setOnFocusChangeListener((v, has) -> so.setBackground(ring(has ? 0x40FFFFFF : sorted ? 0x2EFF6A3D : 0x14FFFFFF, has ? 0xFFFFFFFF : sorted ? 0xFFFF6A3D : 0x33FFFFFF)));
+        so.setOnClickListener(v -> {
+            final String[] keys = {"mine", "time", "late", "league", "teams"};
+            final String[] names = {hub.getString(R.string.sort_mine), hub.getString(R.string.sort_time), hub.getString(R.string.sort_late), hub.getString(R.string.sort_league), hub.getString(R.string.sort_teams)};
+            int at = java.util.Arrays.asList(keys).indexOf(Prefs.of(hub).getString(SORT, "mine"));
+            new android.app.AlertDialog.Builder(hub).setTitle(R.string.board_sort).setSingleChoiceItems(names, Math.max(0, at), (d, w) -> {
+                Prefs.of(hub).edit().putString(SORT, keys[w]).apply();
+                d.dismiss();
+                focusSort = true;
+                render();
+            }).show();
+        });
+        if (focusSort) {
+            focusSort = false;
+            so.post(so::requestFocus);
+        }
+        row.addView(so, PlayHub.lp(Ui.dp(40), Ui.dp(40), 8, 0, 0, 0));
         return row;
     }
 
