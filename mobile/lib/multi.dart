@@ -157,10 +157,16 @@ class _Tile {
   // a fixed picture size (the owner's iPad, 2026-12-06: only the sound, the picture a thin line: the stream's size
   // never reached the picture, left 1 pixel tall), made before it opens
   late final VideoController video;
+  final bool chip;
   StallWatch? stall;
   bool bare = false;
-  _Tile(this.item) {
-    video = VideoController(player, configuration: const VideoControllerConfiguration(width: 1280, height: 720));
+  // the first with the iPad's video chip, the others drawn by the processor: two on the chip at once gave the
+  // thin line again (the owner's iPad, 2026-12-06: one played, two didn't)
+  _Tile(this.item, {this.chip = true}) {
+    video = VideoController(player,
+        configuration: chip
+            ? const VideoControllerConfiguration(width: 1280, height: 720)
+            : const VideoControllerConfiguration(width: 1280, height: 720, enableHardwareAcceleration: false));
   }
 
   void open() => player.open(Media(item.source.url, httpHeaders: bare ? const {} : item.source.headers));
@@ -206,7 +212,7 @@ class _MultiPageState extends State<MultiPage> {
     }
     for (final it in want) {
       if (tiles.any((t) => t.item == it)) continue;
-      final t = _Tile(it);
+      final t = _Tile(it, chip: !tiles.any((x) => x.chip));
       tiles.add(t);
       t.open();
       // a still picture opens again by itself, as a live channel's
