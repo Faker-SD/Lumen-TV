@@ -47,6 +47,7 @@ public class MultiActivity extends Activity {
         super.onCreate(b);
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
+        root.setBackgroundColor(0xFF000000);
         setContentView(root);
         layout();
         main.postDelayed(watch, 2000);
@@ -175,8 +176,9 @@ public class MultiActivity extends Activity {
         ll.setMargins(Ui.dp(10), Ui.dp(10), 0, 0);
         v.addView(lab, ll);
         final Runnable paint = () -> {
+            // the edge only: a black fill here lay over the picture (the owner's TV, 2026-12-07: sound, no picture)
             GradientDrawable d = new GradientDrawable();
-            d.setColor(0xFF000000);
+            d.setColor(0x00000000);
             boolean has = v.hasFocus();
             d.setStroke(Ui.dp(3), has ? 0xFFFFFFFF : k == sound && tiles.size() > 1 ? ORANGE : 0x00000000);
             v.setForeground(d);
@@ -220,12 +222,20 @@ public class MultiActivity extends Activity {
 
     private void menu(final int k) {
         if (k >= tiles.size()) return;
-        String[] items = {getString(big >= 0 ? R.string.multi_all : R.string.multi_big), getString(R.string.multi_reload), getString(R.string.multi_out)};
+        String[] items = {getString(R.string.multi_watch), getString(big >= 0 ? R.string.multi_all : R.string.multi_big), getString(R.string.multi_reload), getString(R.string.multi_out)};
         new AlertDialog.Builder(this).setTitle(tiles.get(k).label).setItems(items, (d, w) -> {
             if (k >= tiles.size()) return;
-            if (w == 0) big = big >= 0 ? -1 : k;
-            if (w == 1) open(tiles.get(k));
-            if (w == 2) {
+            // its own player, full screen, with its buttons below; Multi closes (its streams let go)
+            if (w == 0) {
+                Tile t = tiles.get(k);
+                PlayVideo.Item it = new PlayVideo.Item(t.label, t.url, "", "", true, t.headers);
+                finish();
+                PlayVideo.start(this, java.util.Collections.singletonList(it), 0);
+                return;
+            }
+            if (w == 1) big = big >= 0 ? -1 : k;
+            if (w == 2) open(tiles.get(k));
+            if (w == 3) {
                 release(tiles.remove(k));
                 if (sound >= tiles.size()) sound = 0;
                 big = -1;

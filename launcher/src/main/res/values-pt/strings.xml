@@ -2335,7 +2335,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="multi">Multi</string>
     <string name="multi_add">Adicionar um jogo</string>
     <string name="multi_add_title">Adicionar um jogo ao vivo</string>
-    <string name="multi_hint">OK: o som dele · Segure OK: grande, recarregar ou tirar</string>
+    <string name="multi_hint">OK: o som dele · Segure OK: tela cheia, grande, recarregar ou tirar</string>
     <string name="multi_big">Grande</string>
     <string name="multi_all">Voltar a todos</string>
     <string name="multi_reload">Recarregar</string>
@@ -2344,4 +2344,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="multi_finding">Procurando %1$s nos seus add-ons…</string>
     <string name="multi_nothing">Seus add-ons não têm nada para %1$s.</string>
     <string name="multi_cant_play">%1$s não toca.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="multi_watch">Ver em tela cheia</string>
 </resources>
