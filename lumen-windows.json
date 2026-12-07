@@ -1,9 +1,9 @@
 {
-  "version": "2.55",
-  "notes": "Built-in subtitles in your language first; Sort on the board.",
+  "version": "2.56",
+  "notes": "Multi: one game once, two stay two, side by side or one above the other.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "00ff7fbeb6777e85c1f2eed4132f8edef66722f812b7b6c5703d665fc41a8aed",
-    "size": 30487371
+    "sha256": "52924559060202ebd77930b1f087dbabf94a67bc6f4b98a53b72328349799b17",
+    "size": 30488716
   }
 }
