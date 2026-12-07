@@ -1,9 +1,9 @@
 {
-  "version": "2.53",
-  "notes": "Game page channels as the phone: THIS GAME and CHANNELS, logos, short names, the one previewing in orange.",
+  "version": "2.54",
+  "notes": "Multi for the addons games: the orange key on Sports, two places to add games on now.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "5ed3ce66b58fbcd10ad8f3ed48bfe630d11ee41af00ecffab2dd68ed06e31a11",
-    "size": 30478809
+    "sha256": "e5e06e89795c784b8a58d259f2a3037572600e5d7e8ed7872a8633156e5b1e79",
+    "size": 30485631
   }
 }
