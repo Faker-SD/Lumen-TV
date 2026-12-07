@@ -192,8 +192,10 @@ final class SportsBoard {
         for (Sports.Game g : games) if (sport == null || g.sport.equals(sport)) n++;
         String[] names = {"☆  " + hub.getString(R.string.board_my_sports), "▦  " + hub.getString(R.string.board_all_events),
                 "🏆  " + hub.getString(R.string.board_tables)};
-        // League Networks taken off (the owner, 2026-12-06: no use to him)
-        for (int i = 0; i < names.length; i++) {
+        // League Networks taken off (the owner, 2026-12-06: no use to him); My Sports too (the owner, 2026-12-07):
+        // a team followed shows first in All Events, and on Home
+        if (mode == 0) mode = 1;
+        for (int i = 1; i < names.length; i++) {
             final int m = i;
             modes.addView(chip(names[i], mode == m, () -> {
                 mode = m;
@@ -475,6 +477,15 @@ final class SportsBoard {
                     case "teams": return Boolean.compare(his.contains(b), his.contains(a));
                     default: return 0;
                 }
+            });
+        }
+        // a team followed: its games first (the owner, 2026-12-07); none followed, nothing changes
+        final java.util.Set<Sports.Game> mine = new java.util.HashSet<>(Teams.games(hub, l));
+        if (!mine.isEmpty()) {
+            final List<Sports.Game> was2 = new ArrayList<>(l);
+            java.util.Collections.sort(l, (a, b) -> {
+                int c = Boolean.compare(mine.contains(b), mine.contains(a));
+                return c != 0 ? c : was2.indexOf(a) - was2.indexOf(b);
             });
         }
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();

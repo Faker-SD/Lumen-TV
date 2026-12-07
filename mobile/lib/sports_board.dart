@@ -213,13 +213,15 @@ class _SportsBoardState extends State<SportsBoard> {
           final r = (rank[a.league] ?? 999) - (rank[b.league] ?? 999);
           return r != 0 ? r : a.startMs - b.startMs;
         }
-        int sorter(Game a, Game b) => switch (sortBy) {
+        int bySort(Game a, Game b) => switch (sortBy) {
               'time' => a.startMs != b.startMs ? a.startMs - b.startMs : byOrder(a, b),
               'late' => a.startMs != b.startMs ? b.startMs - a.startMs : byOrder(a, b),
               'league' => a.league != b.league ? a.league.toLowerCase().compareTo(b.league.toLowerCase()) : a.startMs - b.startMs,
               'teams' => s.follows(a) != s.follows(b) ? (s.follows(a) ? -1 : 1) : byOrder(a, b),
               _ => byOrder(a, b),
             };
+        // a team followed: its games first, whatever the sort (the owner, 2026-12-07: My Sports taken off)
+        int sorter(Game a, Game b) => s.follows(a) != s.follows(b) ? (s.follows(a) ? -1 : 1) : bySort(a, b);
         final live = games.where((g) => g.live).toList()..sort(sorter);
         final later = games.where((g) => g.state == 'pre').toList()..sort(sorter);
         final over = games.where((g) => g.state == 'post').toList()..sort(sorter);
@@ -263,7 +265,6 @@ class _SportsBoardState extends State<SportsBoard> {
                   ]),
                 ),
                 _row([
-                  _chip('My Sports', mode == 0, () => setState(() => mode = 0), icon: Icons.star_outline_rounded),
                   _chip('All Events', mode == 1, () => setState(() => mode = 1), icon: Icons.calendar_today_rounded, count: nLive),
                   _chip('Tables', mode == 2, _tablesMode, icon: Icons.emoji_events_outlined),
                 ]),
