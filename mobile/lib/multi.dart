@@ -5,7 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import 'addon_events.dart';
 import 'addons.dart';
+import 'sports.dart' show Sports;
+import 'sports_brain.dart' show Game;
+import 'store.dart';
 import 'stall.dart';
 import 'ui.dart';
 
@@ -181,7 +185,6 @@ class _MultiPageState extends State<MultiPage> {
   bool chrome = true;
   Timer? _hide;
   bool phone = false;
-  Timer? _tick;
 
   @override
   void initState() {
@@ -199,9 +202,7 @@ class _MultiPageState extends State<MultiPage> {
     _sync();
     Multi.i.addListener(_sync);
     _wake();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && chrome) setState(() {});
-    });
+
   }
 
   /// The tiles as the list is: new ones opened, those taken out closed.
@@ -216,7 +217,8 @@ class _MultiPageState extends State<MultiPage> {
     }
     for (final it in want) {
       if (tiles.any((t) => t.item == it)) continue;
-      final t = _Tile(it, chip: !tiles.any((x) => x.chip));
+      // every one on the video chip: the thin line was the tile given no height, not the chip
+      final t = _Tile(it);
       tiles.add(t);
       t.open();
       // a still picture opens again by itself, as a live channel's
@@ -256,7 +258,6 @@ class _MultiPageState extends State<MultiPage> {
   @override
   void dispose() {
     _hide?.cancel();
-    _tick?.cancel();
     Multi.i.removeListener(_sync);
     for (final t in tiles) {
       t.stall?.stop();
@@ -288,7 +289,9 @@ class _MultiPageState extends State<MultiPage> {
           color: Colors.black,
           border: Border.all(color: on && tiles.length > 1 ? Ink2.accent : Colors.transparent, width: 3),
         ),
-        child: Stack(children: [
+        // filling its place: in a row it was given no height of its own, and drew as a thin line (the owner's
+        // iPad, 2026-12-06)
+        child: Stack(fit: StackFit.expand, children: [
           Positioned.fill(child: Video(controller: t.video, controls: NoVideoControls, fit: BoxFit.contain)),
           if (chrome || on)
             Positioned(
@@ -307,9 +310,6 @@ class _MultiPageState extends State<MultiPage> {
                         constraints: const BoxConstraints(maxWidth: 260),
                         child: Text(t.item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                       ),
-                      // what the picture reports, for a screenshot when it shows a line (to be taken off once it works)
-                      const SizedBox(width: 8),
-                      Text(_said(t), style: const TextStyle(fontSize: 11, color: Colors.white54)),
                     ],
                   ]),
                 ),
@@ -325,10 +325,71 @@ class _MultiPageState extends State<MultiPage> {
     );
   }
 
-  String _said(_Tile t) {
-    final st = t.player.state;
-    final r = t.video.notifier.value?.rect.value;
-    return '${t.chip ? 'chip' : 'cpu'} · ${st.width ?? 0}×${st.height ?? 0} · ${r == null ? '-' : '${r.width.round()}×${r.height.round()}'}${st.playing ? ' · ▶' : ''}';
+  /// An empty place: + another game on now, its add-on's best source straight in (the owner, 2026-12-06).
+  Widget _addTile() {
+    if (tiles.length >= Multi.maxFor(context)) return const SizedBox.shrink();
+    return GestureDetector(
+      onTap: _addGame,
+      child: Container(
+        margin: const EdgeInsets.all(2),
+        decoration: BoxDecoration(color: const Color(0xFF111114), border: Border.all(color: Colors.white12)),
+        child: const Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.add_circle_outline_rounded, size: 40, color: Ink2.accent),
+            SizedBox(height: 8),
+            Text('Add a game', style: TextStyle(fontWeight: FontWeight.w800)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// The games on now; one tapped: its add-on's best source not in yet goes in.
+  Future<void> _addGame() async {
+    final games = Sports.i.today.where((g) => g.live).toList();
+    final g = await showModalBottomSheet<Game>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
+          child: ListView(shrinkWrap: true, children: [
+            const ListTile(title: Text('Add a game on now', style: TextStyle(fontWeight: FontWeight.w800))),
+            if (games.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('No game on right now.')),
+            for (final x in games)
+              ListTile(
+                title: Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text('${x.league} · ${x.clock}', style: const TextStyle(color: Ink2.soft)),
+                trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
+                onTap: () => Navigator.pop(c, x),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (g == null || !mounted) return;
+    final m = ScaffoldMessenger.of(context);
+    m.showSnackBar(const SnackBar(content: Text('Finding it in your add-ons…'), duration: Duration(seconds: 3)));
+    final evs = await AddonEvents.i.forGame(g);
+    Source? pick;
+    for (final e in evs) {
+      final l = await sources(Store.i.addons, e.$2.type, e.$2.id);
+      for (final x in l) {
+        if (!x.unplayable && !Multi.i.has(x)) {
+          pick = x;
+          break;
+        }
+      }
+      if (pick != null) break;
+    }
+    if (!mounted) return;
+    m.hideCurrentSnackBar();
+    if (pick == null) {
+      m.showSnackBar(SnackBar(content: Text('Your add-ons have nothing for ${g.home} v ${g.away}.')));
+      return;
+    }
+    Multi.i.toggle(pick, '${g.home} v ${g.away}', Multi.maxFor(context));
   }
 
   Future<void> _tileMenu(int k) async {
@@ -357,14 +418,15 @@ class _MultiPageState extends State<MultiPage> {
     } else if (big != null) {
       grid = _tile(big!);
     } else if (n == 1) {
-      grid = _tile(0);
+      final side = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+      grid = Flex(direction: side ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(0)), Expanded(child: _addTile())]);
     } else if (n == 2) {
       final side = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-      grid = Flex(direction: side ? Axis.horizontal : Axis.vertical, children: [Expanded(child: _tile(0)), Expanded(child: _tile(1))]);
+      grid = Flex(direction: side ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(0)), Expanded(child: _tile(1))]);
     } else {
-      grid = Column(children: [
-        Expanded(child: Row(children: [Expanded(child: _tile(0)), Expanded(child: _tile(1))])),
-        Expanded(child: Row(children: [Expanded(child: _tile(2)), Expanded(child: n > 3 ? _tile(3) : const SizedBox.shrink())])),
+      grid = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(0)), Expanded(child: _tile(1))])),
+        Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(2)), Expanded(child: n > 3 ? _tile(3) : _addTile())])),
       ]);
     }
     return Scaffold(
