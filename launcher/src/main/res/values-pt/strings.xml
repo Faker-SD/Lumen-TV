@@ -2380,4 +2380,10 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="vpn_on">VPN ligada</string>
     <string name="vpn_off">VPN desligada</string>
     <string name="vpn_pick">Qual app é a sua VPN?</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_movie_rows">Linhas de Filmes</string>
+    <string name="set_movie_rows_sub">Quais catálogos aparecem em Filmes. Um novo de um add-on chega oculto.</string>
+    <string name="rows_shown">%1$d de %2$d visíveis</string>
+    <string name="rows_open_movies">Abra Filmes uma vez e as linhas aparecem aqui.</string>
 </resources>

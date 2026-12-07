@@ -2380,4 +2380,10 @@ This stays open while this page is up.</string>
     <string name="vpn_on">VPN on</string>
     <string name="vpn_off">VPN off</string>
     <string name="vpn_pick">Which app is your VPN?</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_movie_rows">Movies rows</string>
+    <string name="set_movie_rows_sub">Which catalogs show in Movies. A new one from an add-on comes in hidden.</string>
+    <string name="rows_shown">%1$d of %2$d shown</string>
+    <string name="rows_open_movies">Open Movies once, then the rows are listed here.</string>
 </resources>

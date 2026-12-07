@@ -33,6 +33,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
@@ -1441,11 +1442,14 @@ final class PlayHub extends android.content.ContextWrapper {
                 boolean tmdb = Tmdb.on(app);
                 final List<String> keys = new ArrayList<>();
                 final java.util.Map<String, Runnable> build = new java.util.HashMap<>();
+                // each row's name, kept for Settings → Movies → Movies rows (the owner, 2026-12-07)
+                final java.util.Map<String, String> names = new java.util.LinkedHashMap<>();
                 if (tmdb) {
                     if (!banner(app).equals("off") && !Shelves.off(app).contains("hero")) tmdbHero(heroBox);
                     for (final Tmdb.List_ r : Tmdb.ROWS) {
                         final String key = "tmdb:" + getResources().getResourceEntryName(r.title);
                         keys.add(key);
+                        names.put(key, named(key, getString(r.title)));
                         build.put(key, () -> tmdbRow(col, r, key));
                     }
                     more.addAll(0, leadRows);
@@ -1455,6 +1459,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     final Stremio.Catalog k = (Stremio.Catalog) r[1];
                     final String key = ((Stremio.Addon) r[0]).url + "|" + k.type + "|" + k.id;
                     keys.add(key);
+                    names.put(key, named(key, rowTitle(k)) + "  ·  " + ((Stremio.Addon) r[0]).name);
                     build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, named(key, rowTitle(k)), key));
                 }
                 for (final Object[] r : more) {
@@ -1462,6 +1467,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     final String key = ((Stremio.Addon) r[0]).url + "|" + k.type + "|" + k.id;
                     if (keys.contains(key)) continue;
                     keys.add(key);
+                    names.put(key, named(key, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name));
                     build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, named(key, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name), key));
                 }
                 // the phone's collections, each a row of folders, where its order puts them
@@ -1469,15 +1475,18 @@ final class PlayHub extends android.content.ContextWrapper {
                     final String key = "col:" + cl.optString("id");
                     if (keys.contains(key)) continue;
                     keys.add(key);
+                    names.put(key, named(key, cl.optString("title", "").replace("\u200e", "").trim()));
                     build.put(key, () -> collectionRow(col, cl, key));
                 }
                 // the IPTV's own movies and series, when chosen in Settings → Movies (owner, 2026-12-01)
                 if (IptvVod.on(app)) {
                     for (final String key : new String[]{"iptv:movies", "iptv:series"}) {
                         keys.add(key);
+                        names.put(key, getString(key.endsWith("series") ? R.string.iptv_row_series : R.string.iptv_row_movies));
                         build.put(key, () -> iptvRow(col, key.endsWith("series"), key));
                     }
                 }
+                keepRowNames(names);
                 rowKeys = orderRows(keys);
                 for (String key : rowKeys) {
                     if (rows++ >= ROWS_MAX * 3) break;
@@ -1766,7 +1775,91 @@ final class PlayHub extends android.content.ContextWrapper {
     private static final String ROW_ORDER = "movies_row_order", ROW_HIDDEN = "movies_row_hidden";
     private List<String> rowKeys = new ArrayList<>();
 
+    private static final String ROW_NAMES = "movies_row_names", ROW_KNOWN = "movies_row_known";
+
+    /** Every row's name as Movies last had them, for Settings → Movies → Movies rows. */
+    private void keepRowNames(java.util.Map<String, String> names) {
+        JSONObject o = new JSONObject();
+        try {
+            for (java.util.Map.Entry<String, String> e : names.entrySet()) o.put(e.getKey(), e.getValue());
+        } catch (JSONException ignored) {
+        }
+        Prefs.of(this).edit().putString(ROW_NAMES, o.toString()).apply();
+    }
+
+    /**
+     * An add-on's catalog not seen before comes in hidden, to be switched on in Settings → Movies → Movies rows (the
+     * owner, 2026-12-07: rows he never put there). The first time, every row there is known and stays as it is.
+     */
+    private void hideNewRows(List<String> keys) {
+        android.content.SharedPreferences sp = Prefs.of(this);
+        java.util.Set<String> known = new java.util.HashSet<>(sp.getStringSet(ROW_KNOWN, java.util.Collections.<String>emptySet()));
+        java.util.Set<String> hidden = new java.util.HashSet<>(sp.getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet()));
+        boolean first = known.isEmpty(), changed = false;
+        List<String> phone = Shelves.layout(this);
+        for (String k : keys) {
+            if (known.add(k)) {
+                changed = true;
+                // an add-on's catalog only; one the phone's layout already places is left to it
+                boolean placed = false;
+                for (String x : phone) if (k.equals(Shelves.mine(x, keys))) placed = true;
+                if (!first && k.contains("|") && !placed) hidden.add(k);
+            }
+        }
+        if (changed) sp.edit().putStringSet(ROW_KNOWN, known).putStringSet(ROW_HIDDEN, hidden).apply();
+    }
+
+    /** Settings → Movies → Movies rows: each row, ✓ shown; one picked is switched, and the list comes back. */
+    void rowsChooser(final Runnable after) {
+        rowsChooser(after, -1);
+    }
+
+    private void rowsChooser(final Runnable after, int at) {
+        final List<String> ks = new ArrayList<>();
+        final List<String> ns = new ArrayList<>();
+        try {
+            JSONObject o = new JSONObject(Prefs.of(this).getString(ROW_NAMES, "{}"));
+            java.util.Iterator<String> it = o.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                ks.add(k);
+                ns.add(o.optString(k, k));
+            }
+        } catch (JSONException ignored) {
+        }
+        if (ks.isEmpty()) {
+            toast(getString(R.string.rows_open_movies));
+            return;
+        }
+        final java.util.Set<String> hidden = new java.util.HashSet<>(Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet()));
+        String[] items = new String[ks.size()];
+        for (int i = 0; i < items.length; i++) items[i] = (hidden.contains(ks.get(i)) ? "○   " : "●   ") + ns.get(i);
+        TvPicker.show(act, getString(R.string.set_movie_rows), items, -1, at, w -> {
+            String k = ks.get(w);
+            if (!hidden.remove(k)) hidden.add(k);
+            Prefs.of(this).edit().putStringSet(ROW_HIDDEN, hidden).apply();
+            looksChanged();
+            if (after != null) after.run();
+            rowsChooser(after, w);
+        });
+    }
+
+    /** How many rows show, of all there are, for Settings. */
+    String rowsShown() {
+        try {
+            JSONObject o = new JSONObject(Prefs.of(this).getString(ROW_NAMES, "{}"));
+            java.util.Set<String> hidden = Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet());
+            int all = o.length(), on = 0;
+            java.util.Iterator<String> it = o.keys();
+            while (it.hasNext()) if (!hidden.contains(it.next())) on++;
+            return all == 0 ? "" : getString(R.string.rows_shown, on, all);
+        } catch (JSONException e) {
+            return "";
+        }
+    }
+
     private List<String> orderRows(List<String> keys) {
+        hideNewRows(keys);
         java.util.Set<String> hidden = new java.util.HashSet<>(Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet()));
         List<String> out = new ArrayList<>();
         // the phone's order and the rows it took off, when it has set them (Lumen sync)

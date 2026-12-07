@@ -594,6 +594,9 @@ final class SettingsPanel {
                         });
                 w.toggle(PlayHub.SOON_KEY, act.getString(R.string.set_hide_soon), act.getString(R.string.ws_soon_sub), sp.getBoolean(PlayHub.SOON_KEY, true),
                         on -> sp.edit().putBoolean(PlayHub.SOON_KEY, on).apply());
+                // every row of Movies, shown or not, and an add-on's new ones come in hidden (the owner, 2026-12-07)
+                if (hub != null) w.button("mrows", act.getString(R.string.set_movie_rows), act.getString(R.string.set_movie_rows_sub), hub.rowsShown(),
+                        act.getString(R.string.ws_manage), () -> hub.rowsChooser(w::refresh));
                 // the IPTV's own movies and series as rows (owner, 2026-12-01), as the phone offers it
                 w.toggle(IptvVod.ON, act.getString(R.string.set_iptv_movies), act.getString(R.string.set_iptv_movies_sub), sp.getBoolean(IptvVod.ON, false),
                         on -> {

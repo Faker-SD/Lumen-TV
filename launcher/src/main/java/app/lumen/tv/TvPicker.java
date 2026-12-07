@@ -25,6 +25,11 @@ final class TvPicker {
     }
 
     static Dialog show(Activity a, String title, String[] items, int checked, Pick pick) {
+        return show(a, title, items, checked, checked, pick);
+    }
+
+    /** The same, with the item {@code focusAt} in focus as it opens (a list opened again where it was). */
+    static Dialog show(Activity a, String title, String[] items, int checked, int focusAt, Pick pick) {
         final Dialog d = new Dialog(a, android.R.style.Theme_Translucent_NoTitleBar);
         FrameLayout dim = new FrameLayout(a);
         dim.setBackgroundColor(0x99000000);
@@ -76,7 +81,7 @@ final class TvPicker {
                 pick.picked(w);
             });
             list.addView(row, PlayHub.lp(-1, -2, 0, 0, 0, 3));
-            if (first == null || i == checked) first = row;
+            if (first == null || i == focusAt) first = row;
         }
         ScrollView sv = new ScrollView(a);
         sv.addView(list);
