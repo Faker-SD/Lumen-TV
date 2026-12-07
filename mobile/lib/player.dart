@@ -110,6 +110,8 @@ class _PlayerPageState extends State<PlayerPage> {
     }));
     subs.add(player.stream.duration.listen((d) {
       setState(() => dur = d);
+      // a live window's tiny length: a live game the add-on calls a film; watched for stalls from now
+      if (_liveLike) _watchStalls();
       _shortClip(d);
     }));
     subs.add(player.stream.buffer.listen((b) => buffered = b));
@@ -158,7 +160,9 @@ class _PlayerPageState extends State<PlayerPage> {
       _next();
     }));
     _open(widget.startMs);
-    if (widget.live) _stall = StallWatch(player, () => _open(0))..start();
+    // a live thing, an add-on's live game too (the owner's iPad, 2026-12-06: an add-on's game stopped on a still
+    // picture until moved on or paused and played): a still picture opens again by itself, as Reload does
+    if (_liveLike) _watchStalls();
     _later();
     _extras();
     // the intro, recap and outro, when known (Settings → Movies → Player → Skip)
@@ -695,6 +699,11 @@ class _PlayerPageState extends State<PlayerPage> {
   Timer? _nextTick;
   /// A live channel's picture that stopped opens again by itself (stall.dart).
   StallWatch? _stall;
+
+  void _watchStalls() {
+    if (_stall != null || !mounted) return;
+    _stall = StallWatch(player, () => _open(0))..start();
+  }
 
   void _askNext(Episode e) {
     _nextTick?.cancel();
