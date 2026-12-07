@@ -1,9 +1,9 @@
 {
-  "version": "2.58",
-  "notes": "Are you still watching? is on by default: after an episode that started by itself with nothing pressed, Lumen stops and asks. Change it in Settings \u2192 Playback \u2192 Episodes.",
+  "version": "2.59",
+  "notes": "Multi: no frame. Only the game with the sound is edged in orange, and the edges, names and keys go 3 seconds after the last mouse move or key.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "07af0e57f6d45515e4cb5fbb6633b96f588c26b73a9389224680fd6e0d909541",
-    "size": 30490756
+    "sha256": "1e4b3072b942d9da5fba8b028b6c49157aca7bb89fc4ed74b60610c35e0b324e",
+    "size": 30489617
   }
 }
