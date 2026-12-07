@@ -1,9 +1,9 @@
 {
-  "version": "2.51",
-  "notes": "NFL and NBA: game leaders under the score, both sides' next games where the leaders were; strip cards outlined all round.",
+  "version": "2.52",
+  "notes": "Orange where it was white: chosen chips, filters and the main buttons.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "3996b64ed9918d1dd97feb4e7e763df2f987b6968bd4292a02a21f09168e88db",
-    "size": 30476166
+    "sha256": "f54c361491a756ee1271ce2100fbac3b863c9795fe5935574bbab8fa13e63662",
+    "size": 30477647
   }
 }
