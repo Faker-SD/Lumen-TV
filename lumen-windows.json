@@ -1,9 +1,9 @@
 {
-  "version": "2.59",
-  "notes": "Multi: no frame. Only the game with the sound is edged in orange, and the edges, names and keys go 3 seconds after the last mouse move or key.",
+  "version": "2.60",
+  "notes": "Multi: a Multi key on each game's source and on the player's bar; right click a game in Multi for Other sources.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "1e4b3072b942d9da5fba8b028b6c49157aca7bb89fc4ed74b60610c35e0b324e",
-    "size": 30489617
+    "sha256": "bbe9f1204ddd250db0ee0be94bbba0f5ebdd8d54fd52256e4a895751e1caad20",
+    "size": 30490583
   }
 }
