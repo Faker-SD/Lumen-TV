@@ -181,6 +181,7 @@ class _MultiPageState extends State<MultiPage> {
   bool chrome = true;
   Timer? _hide;
   bool phone = false;
+  Timer? _tick;
 
   @override
   void initState() {
@@ -198,6 +199,9 @@ class _MultiPageState extends State<MultiPage> {
     _sync();
     Multi.i.addListener(_sync);
     _wake();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && chrome) setState(() {});
+    });
   }
 
   /// The tiles as the list is: new ones opened, those taken out closed.
@@ -252,6 +256,7 @@ class _MultiPageState extends State<MultiPage> {
   @override
   void dispose() {
     _hide?.cancel();
+    _tick?.cancel();
     Multi.i.removeListener(_sync);
     for (final t in tiles) {
       t.stall?.stop();
@@ -302,6 +307,9 @@ class _MultiPageState extends State<MultiPage> {
                         constraints: const BoxConstraints(maxWidth: 260),
                         child: Text(t.item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                       ),
+                      // what the picture reports, for a screenshot when it shows a line (to be taken off once it works)
+                      const SizedBox(width: 8),
+                      Text(_said(t), style: const TextStyle(fontSize: 11, color: Colors.white54)),
                     ],
                   ]),
                 ),
@@ -315,6 +323,12 @@ class _MultiPageState extends State<MultiPage> {
         ]),
       ),
     );
+  }
+
+  String _said(_Tile t) {
+    final st = t.player.state;
+    final r = t.video.notifier.value?.rect.value;
+    return '${t.chip ? 'chip' : 'cpu'} · ${st.width ?? 0}×${st.height ?? 0} · ${r == null ? '-' : '${r.width.round()}×${r.height.round()}'}${st.playing ? ' · ▶' : ''}';
   }
 
   Future<void> _tileMenu(int k) async {

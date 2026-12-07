@@ -1150,6 +1150,8 @@ class _GamePageState extends State<GamePage> {
                       const Icon(Icons.play_arrow_rounded),
                     ]),
                     onTap: () => _openEvent(e.$2),
+                    // hold: straight into Multi, its best source; held again, its next one (the owner, 2026-12-06)
+                    onLongPress: () => _multiQuick(e.$2),
                   ),
                 const SizedBox(height: 6),
               ]),
@@ -1239,6 +1241,26 @@ class _GamePageState extends State<GamePage> {
         if (feeds != null && k < feeds!.length) _play(k, _beforeMultiV);
       });
     }
+  }
+
+  /// Held: the event's best source not in Multi yet goes in.
+  Future<void> _multiQuick(Preview p) async {
+    final m = ScaffoldMessenger.of(context);
+    final max = Multi.maxFor(context);
+    if (Multi.i.items.length >= max) {
+      m.showSnackBar(SnackBar(content: Text('Multi holds $max at once. Take one out first.')));
+      return;
+    }
+    m.showSnackBar(const SnackBar(content: Text('Finding a source…'), duration: Duration(seconds: 2)));
+    final l = [for (final x in await sources(Store.i.addons, p.type, p.id)) if (!x.unplayable && !Multi.i.has(x)) x];
+    if (!mounted) return;
+    m.hideCurrentSnackBar();
+    if (l.isEmpty) {
+      m.showSnackBar(const SnackBar(content: Text('No other source plays for this one.')));
+      return;
+    }
+    Multi.i.toggle(l.first, p.name, max);
+    m.showSnackBar(SnackBar(content: Text('In Multi (${Multi.i.items.length}). Hold again for another of its sources.')));
   }
 
   /// An add-on's event's sources, each with + Multi.
