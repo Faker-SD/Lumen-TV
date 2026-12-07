@@ -2362,4 +2362,13 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="multi_sources">Andere Quellen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="still_ask">Schaust du noch?</string>
+    <string name="still_yes">Weiterschauen</string>
+    <string name="set_still">Schaust du noch?</string>
+    <string name="set_still_sub">Folgen ohne Tastendruck: es hält an und fragt, falls jemand einschläft</string>
+    <string name="set_still_1">Nach 1 Folge</string>
+    <string name="set_still_2">Nach 2 Folgen</string>
+    <string name="set_still_3">Nach 3 Folgen</string>
 </resources>

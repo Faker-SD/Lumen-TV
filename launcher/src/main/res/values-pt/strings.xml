@@ -2362,4 +2362,13 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="multi_sources">Outras fontes</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="still_ask">Você ainda está assistindo?</string>
+    <string name="still_yes">Continuar assistindo</string>
+    <string name="set_still">Ainda está assistindo?</string>
+    <string name="set_still_sub">Episódios seguidos sem tocar em nada: para e pergunta, caso alguém durma</string>
+    <string name="set_still_1">Depois de 1 episódio</string>
+    <string name="set_still_2">Depois de 2 episódios</string>
+    <string name="set_still_3">Depois de 3 episódios</string>
 </resources>

@@ -609,6 +609,10 @@ final class SettingsPanel {
                 w.choices(PlayVideo.NEXT_MODE, act.getString(R.string.set_next_mode), null,
                         new String[]{act.getString(R.string.set_next_auto), act.getString(R.string.set_next_ask_c), act.getString(R.string.set_next_off)},
                         Math.max(0, Math.min(2, sp.getInt(PlayVideo.NEXT_MODE, 0))), i -> sp.edit().putInt(PlayVideo.NEXT_MODE, i).apply());
+                // asleep: after episodes on their own, it stops and asks (the owner, 2026-12-07); on by default
+                w.choices(PlayVideo.STILL_AFTER, act.getString(R.string.set_still), act.getString(R.string.set_still_sub),
+                        new String[]{act.getString(R.string.set_next_off), act.getString(R.string.set_still_1), act.getString(R.string.set_still_2), act.getString(R.string.set_still_3)},
+                        Math.max(0, Math.min(3, sp.getInt(PlayVideo.STILL_AFTER, 1))), i -> sp.edit().putInt(PlayVideo.STILL_AFTER, i).apply());
                 // the intro, recap and outro of an episode (IntroDB, as Nuvio): a Skip button, skipped by itself, or nothing
                 w.choices(Segments.MODE, act.getString(R.string.set_skip_mode), act.getString(R.string.set_skip_mode_sub),
                         new String[]{act.getString(R.string.set_skip_button), act.getString(R.string.set_skip_auto), act.getString(R.string.set_next_off)},

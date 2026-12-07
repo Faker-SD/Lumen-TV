@@ -952,7 +952,7 @@ public class PlayVideo extends Activity {
                     if (item().live) retry("ended");
                     else if (nextUp != null && Prefs.of(PlayVideo.this).getInt(NEXT_MODE, 0) != 2) {
                         remember();
-                        endCard(Prefs.of(PlayVideo.this).getInt(NEXT_MODE, 0) == 1 || autoInRow >= 3);
+                        endCard(Prefs.of(PlayVideo.this).getInt(NEXT_MODE, 0) == 1 || stillAsk(PlayVideo.this));
                     } else finish();
                 }
             }
@@ -2160,6 +2160,17 @@ public class PlayVideo extends Activity {
     static final String NEXT_MODE = "next_mode";
     /** Episodes started by themselves in a row, no key pressed: after three, asked whether still watching. */
     private static int autoInRow;
+
+    /**
+     * Settings → Movies: after how many episodes started by themselves, no key pressed, it stops and asks "Are you
+     * still watching?" (someone asleep: the owner, 2026-12-07); 0 never. On by default, after one.
+     */
+    static final String STILL_AFTER = "still_after";
+
+    private static boolean stillAsk(Context c) {
+        int n = Prefs.of(c).getInt(STILL_AFTER, 1);
+        return n > 0 && autoInRow >= n;
+    }
     private FrameLayout endCard;
     private int endLeft;
 
@@ -2191,7 +2202,8 @@ public class PlayVideo extends Activity {
         bg.setCornerRadius(Ui.dpf(20));
         box.setBackground(bg);
         endCount = Ui.text(this, 13, Ui.bold, 0xB3FFFFFF);
-        endCount.setText(ask ? getString(R.string.next_ask) : getString(R.string.next_in, 10));
+        final boolean still = stillAsk(this);
+        endCount.setText(still ? getString(R.string.still_ask) : ask ? getString(R.string.next_ask) : getString(R.string.next_in, 10));
         box.addView(endCount);
         TextView what = Ui.text(this, 18, Ui.heavy, 0xFFFFFFFF);
         what.setText(nextUp.what + (nextUp.name.isEmpty() ? "" : "  ·  " + nextUp.name));
@@ -2199,7 +2211,7 @@ public class PlayVideo extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setPadding(0, Ui.dp(14), 0, 0);
         // asked: OK or No, and it waits for the answer (owner, 2026-12-02); counting down: Play next or Back
-        TextView play = endButton(getString(ask ? R.string.next_ok : R.string.next_play), () -> {
+        TextView play = endButton(getString(still ? R.string.still_yes : ask ? R.string.next_ok : R.string.next_play), () -> {
             autoInRow = 0;
             playNext();
         });

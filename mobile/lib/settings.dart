@@ -464,6 +464,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 _head('Playback'),
                 _Card([
                   _Switch('Next episode by itself', 'When an episode ends, the next one starts', p.autoNext, (v) => p.set('auto_next', v)),
+                  // asleep: it stops and asks (the owner, 2026-12-07); a tap goes to the next choice
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                    title: const Text('Are you still watching?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    subtitle: const Text('Episodes on their own, nothing touched: it stops and asks, for when someone falls asleep', style: TextStyle(color: Ink2.soft)),
+                    trailing: Text(p.stillAfter == 0 ? 'Off' : 'After ${p.stillAfter}', style: const TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800)),
+                    onTap: () => p.setStill((p.stillAfter + 1) % 4),
+                  ),
                   _Nav(
                       Icons.smart_display_rounded, 'Player', 'Stream selection, up next, skip, logo, buttons', () => _go(const PlayerSettingsPage())),
                   _Nav(

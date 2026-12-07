@@ -23,6 +23,10 @@ class AppPrefs extends ChangeNotifier {
   bool iptvMovies = false;
   /// The next episode plays by itself when one ends.
   bool autoNext = true;
+
+  /// After how many episodes started by themselves, nothing touched, it stops and asks "Are you still watching?"
+  /// (someone asleep: the owner, 2026-12-07); 0 never. On by default, after one.
+  int stillAfter = 1;
   /// The bottom bar's buttons in the owner's order, by tab number (0 Home, 1 Sports, 2 Live, 3 Movies, 5 Downloads);
   /// dragged in Settings → The app → Bottom bar, or with a long press on the bar (the owner, 2026-12-06).
   static const defaultTabOrder = [0, 1, 3, 2, 5];
@@ -49,6 +53,7 @@ class AppPrefs extends ChangeNotifier {
     resumeAtOnce = p.getBool('resume_at_once') ?? false;
     iptvMovies = p.getBool('iptv_movies') ?? false;
     autoNext = p.getBool('auto_next') ?? true;
+    stillAfter = p.getInt('still_after') ?? 1;
     audioLang = p.getString('audio_lang') ?? '';
     subLang = p.getString('sub_lang') ?? '';
     audioLang2 = p.getString('audio_lang2') ?? '';
@@ -194,6 +199,12 @@ class AppPrefs extends ChangeNotifier {
     await (_p ?? await SharedPreferences.getInstance()).setBool(key, v);
     notifyListeners();
   }
+  Future<void> setStill(int n) async {
+    stillAfter = n;
+    await (_p ?? await SharedPreferences.getInstance()).setInt('still_after', n);
+    notifyListeners();
+  }
+
 }
 
 /// "9:00 PM", or "21:00" with the 24-hour clock.

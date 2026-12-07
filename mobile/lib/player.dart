@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
@@ -128,8 +129,17 @@ class _PlayerPageState extends State<PlayerPage> {
     // the end: the next episode, when set so (Settings → Movies)
     subs.add(player.stream.completed.listen((done) {
       final n = _nextEp;
-      if (done && mounted && AppPrefs.i.autoNext && n != null) _play(n);
+      if (!done || !mounted || !AppPrefs.i.autoNext || n == null) return;
+      // episodes on their own with nothing touched: stopped here, asked (someone asleep: the owner, 2026-12-07)
+      final after = AppPrefs.i.stillAfter;
+      if (after > 0 && _inRow >= after) {
+        setState(() => stillNext = n);
+        return;
+      }
+      _inRow++;
+      _play(n);
     }));
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_touched);
     // "Loading" till a picture shows (a channel opened, a resolution changed), and while it waits for more
     subs.add(player.stream.buffering.listen((b) {
       if (mounted) setState(() => buffering = b);
@@ -512,6 +522,7 @@ class _PlayerPageState extends State<PlayerPage> {
       s.cancel();
     }
     Multi.i.removeListener(_multi);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_touched);
     player.dispose();
     _players--;
     playersOpen--;
@@ -716,6 +727,15 @@ class _PlayerPageState extends State<PlayerPage> {
   // ---- the next episode asked for: a card for 5 s, Cancel stays on this one -------------------------
 
   Episode? asking;
+
+  /// Episodes started by themselves in a row, nothing touched (across the players); and the one waiting on
+  /// "Are you still watching?".
+  static int _inRow = 0;
+  Episode? stillNext;
+
+  void _touched(PointerEvent e) {
+    if (e is PointerDownEvent) _inRow = 0;
+  }
   int askLeft = 5;
   Timer? _nextTick;
   /// A live channel's picture that stopped opens again by itself (stall.dart).
@@ -1120,6 +1140,45 @@ class _PlayerPageState extends State<PlayerPage> {
               ),
             ),
           // Next episode pressed: its card, 5 s, Cancel stays on this one (a press by mistake)
+          if (stillNext != null)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black54,
+                alignment: Alignment.center,
+                child: Container(
+                  width: 340,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(color: const Color(0xF2141820), borderRadius: BorderRadius.circular(20), border: Border.all(color: Ink2.accent.withValues(alpha: 0.5))),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Text('Are you still watching?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 6),
+                    Text('Next: S${stillNext!.season} E${stillNext!.episode}${stillNext!.title.isEmpty ? '' : ' · ${stillNext!.title}'}',
+                        textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+                    const SizedBox(height: 16),
+                    Row(children: [
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () {
+                            final n = stillNext!;
+                            _inRow = 0;
+                            setState(() => stillNext = null);
+                            _play(n);
+                          },
+                          child: const Text('Keep watching', style: TextStyle(fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          child: const Text('Stop', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    ]),
+                  ]),
+                ),
+              ),
+            ),
           if (asking != null)
             Positioned(
               right: 20,

@@ -2362,4 +2362,13 @@ This stays open while this page is up.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="multi_sources">Other sources</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="still_ask">Are you still watching?</string>
+    <string name="still_yes">Keep watching</string>
+    <string name="set_still">Are you still watching?</string>
+    <string name="set_still_sub">Episodes playing on their own, no button pressed: it stops and asks, for when someone falls asleep</string>
+    <string name="set_still_1">After 1 episode</string>
+    <string name="set_still_2">After 2 episodes</string>
+    <string name="set_still_3">After 3 episodes</string>
 </resources>
