@@ -1529,6 +1529,14 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                 }
             });
+            // whatever way focus reaches a row (Up from a collection went by Android's own search, the row left
+            // where the collection had put it: the owner, 2026-12-07), that row is fitted to the foot
+            sv.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> {
+                if (now == null || !sv.isAttachedToWindow() || !isInside(now, col)) return;
+                View row = now;
+                while (row.getParent() instanceof View && row.getParent() != col) row = (View) row.getParent();
+                if (row.getParent() == col && row != fitted) fitRow(row);
+            });
             page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
             if (!whole || !view(this).equals("modern")) {
                 screenBack = null;
