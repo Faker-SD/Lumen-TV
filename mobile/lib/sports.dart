@@ -1301,6 +1301,11 @@ class _GamePageState extends State<GamePage> {
       m.showSnackBar(SnackBar(content: Text('Multi holds $max at once. Take one out first.')));
       return;
     }
+    // one game once (the owner, 2026-12-07)
+    if (Multi.i.hasGame(p.name)) {
+      m.showSnackBar(const SnackBar(content: Text('This game is in Multi already.')));
+      return;
+    }
     m.showSnackBar(const SnackBar(content: Text('Finding a source…'), duration: Duration(seconds: 2)));
     final l = [
       for (final x in await sources(Store.i.addons, p.type, p.id))
@@ -1313,7 +1318,7 @@ class _GamePageState extends State<GamePage> {
       return;
     }
     Multi.i.toggle(l.first, p.name, max);
-    m.showSnackBar(SnackBar(content: Text('In Multi (${Multi.i.items.length}). Hold again for another of its sources.')));
+    m.showSnackBar(SnackBar(content: Text('In Multi (${Multi.i.items.length}).')));
   }
 
   /// An add-on's event's sources, each with + Multi.

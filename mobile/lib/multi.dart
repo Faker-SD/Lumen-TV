@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import 'addon_events.dart';
@@ -33,13 +34,20 @@ class Multi extends ChangeNotifier {
 
   bool has(Source s) => items.any((e) => e.source.url == s.url);
 
-  /// Added, or taken out if it's in already; false when it's full.
+  /// The same game is in already (by its name): one game once (the owner, 2026-12-07).
+  bool hasGame(String label) => items.any((e) => _same(e.label, label));
+  static bool _same(String a, String b) => a.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '') == b.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+  /// Two at once: one above the other rather than side by side (the owner, 2026-12-07). Kept.
+  bool stacked = false;
+
+  /// Added, or taken out if it's in already; false when it's full or the game is in already.
   bool toggle(Source s, String label, int max) {
     final k = items.indexWhere((e) => e.source.url == s.url);
     if (k >= 0) {
       items.removeAt(k);
     } else {
-      if (items.length >= max) return false;
+      if (items.length >= max || hasGame(label)) return false;
       items.add(MultiItem(s, label));
     }
     notifyListeners();
@@ -86,8 +94,10 @@ class MultiAddButton extends StatelessWidget {
             child: GestureDetector(
               onTap: () {
                 final max = Multi.maxFor(context);
+                final twice = !Multi.i.has(source) && Multi.i.hasGame(label);
                 if (!Multi.i.toggle(source, label, max)) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Multi holds $max at once. Take one out first.')));
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(twice ? 'This game is in Multi already.' : 'Multi holds $max at once. Take one out first.')));
                 }
               },
               child: Container(
@@ -222,6 +232,9 @@ class _MultiPageState extends State<MultiPage> {
     });
     _sync();
     Multi.i.addListener(_sync);
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => Multi.i.stacked = p.getBool('multi_stacked') ?? false);
+    });
     _wake();
 
   }
@@ -363,7 +376,8 @@ class _MultiPageState extends State<MultiPage> {
 
   /// The games on now; one tapped: its add-on's best source not in yet goes in.
   Future<void> _addGame() async {
-    final games = Sports.i.today.where((g) => g.live).toList();
+    // a game in already isn't offered again
+    final games = Sports.i.today.where((g) => g.live && !Multi.i.hasGame('${g.home} v ${g.away}')).toList();
     final g = await showModalBottomSheet<Game>(
       context: context,
       backgroundColor: const Color(0xFF141416),
@@ -409,6 +423,23 @@ class _MultiPageState extends State<MultiPage> {
     Multi.i.toggle(pick, '${g.home} v ${g.away}', Multi.maxFor(context));
   }
 
+  Widget _key(IconData i, String text, VoidCallback tap) => Material(
+        color: const Color(0xCC000000),
+        shape: StadiumBorder(side: BorderSide(color: Ink2.accent.withValues(alpha: 0.7))),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: tap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(i, size: 16, color: Ink2.accent),
+              const SizedBox(width: 6),
+              Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        ),
+      );
+
   Future<void> _tileMenu(int k) async {
     final t = tiles[k];
     final pick = await showModalBottomSheet<String>(
@@ -430,23 +461,14 @@ class _MultiPageState extends State<MultiPage> {
   Widget build(BuildContext context) {
     final n = tiles.length;
     Widget grid;
-    if (n == 0) {
-      final side = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-      grid = Flex(direction: side ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _addTile()), Expanded(child: _addTile())]);
-    } else if (big != null) {
+    // two places: side by side, or one above the other (the owner, 2026-12-07); a third or fourth: + Add a game
+    // at the top, then two by two
+    final across = !Multi.i.stacked;
+    Widget two(Widget a, Widget b) => Flex(direction: across ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: a), Expanded(child: b)]);
+    if (big != null && big! < n) {
       grid = _tile(big!);
-    } else if (n == 1) {
-      final side = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-      grid = Flex(direction: side ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(0)), Expanded(child: _addTile())]);
-    } else if (n == 2 && Multi.maxFor(context) > 2) {
-      // two in, room for four: the other two places say + Add a game
-      grid = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(0)), Expanded(child: _tile(1))])),
-        Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _addTile()), Expanded(child: _addTile())])),
-      ]);
-    } else if (n == 2) {
-      final side = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-      grid = Flex(direction: side ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(0)), Expanded(child: _tile(1))]);
+    } else if (n <= 2) {
+      grid = two(n > 0 ? _tile(0) : _addTile(), n > 1 ? _tile(1) : _addTile());
     } else {
       grid = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(0)), Expanded(child: _tile(1))])),
@@ -465,10 +487,28 @@ class _MultiPageState extends State<MultiPage> {
               top: MediaQuery.paddingOf(context).top + 8,
               child: RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context), size: 40, dark: true),
             ),
+          if (chrome && big == null)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 8,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (n >= 2 && n < Multi.maxFor(context)) _key(Icons.add_rounded, 'Add a game', _addGame),
+                  if (n <= 2) ...[
+                    const SizedBox(width: 8),
+                    _key(Multi.i.stacked ? Icons.view_column_rounded : Icons.view_agenda_rounded, Multi.i.stacked ? 'Side by side' : 'One above the other', () {
+                      setState(() => Multi.i.stacked = !Multi.i.stacked);
+                      SharedPreferences.getInstance().then((p) => p.setBool('multi_stacked', Multi.i.stacked));
+                    }),
+                  ],
+                ]),
+              ),
+            ),
           if (chrome)
             Positioned(
               right: 12,
-              top: MediaQuery.paddingOf(context).top + 8,
+              bottom: 12,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(18)),
