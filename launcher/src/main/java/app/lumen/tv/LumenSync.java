@@ -375,6 +375,9 @@ final class LumenSync {
     }
 
     /** Both ways, as on the phone; null when done, else why not. Off the main thread. */
+    /** Told when a sync changed Continue watching here (home's and Play's pages read their row again). */
+    static final java.util.Set<Runnable> progressHeard = new java.util.concurrent.CopyOnWriteArraySet<>();
+
     static synchronized String sync(Context c) {
         String t = token(c);
         if (t == null) return signedIn(c) ? "Sign in again on the TV: the session ended." : null;
@@ -452,7 +455,10 @@ final class LumenSync {
                 JSONObject m = mineP.get(o.optString("meta"));
                 if (m == null || m.optLong("at") != o.optLong("at")) progressChanged = true;
             }
-            if (progressChanged) Progress.replace(c, merged);
+            if (progressChanged) {
+                Progress.replace(c, merged);
+                for (Runnable heard : progressHeard) heard.run();
+            }
             JSONArray asText = new JSONArray();
             JSONObject newBaseP = new JSONObject();
             for (JSONObject o : merged) {

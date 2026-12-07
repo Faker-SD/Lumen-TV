@@ -570,6 +570,7 @@ final class PlayHub extends android.content.ContextWrapper {
         act = a;
         host = h;
         embedded = overPhoto;
+        LumenSync.progressHeard.add(syncedProgress);
         Ui.init(a);
         if (Posters.dir == null) Posters.dir = new java.io.File(a.getCacheDir(), "posters");
         art = new Posters();
@@ -679,7 +680,16 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Gone for good: its threads end and its pictures go. */
+    /**
+     * The account brought another device's Continue watching (the owner, 2026-12-07: episodes on the phone, the
+     * TV still on the one before): its row read again in place, without the page made again.
+     */
+    private final Runnable syncedProgress = () -> main.post(() -> {
+        if (!isDestroyed()) refreshContinue();
+    });
+
     void release() {
+        LumenSync.progressHeard.remove(syncedProgress);
         // the film moment's players too: left playing, each kept a video decoder the TV has few of
         try {
             androidx.media3.exoplayer.ExoPlayer pp = peekPlayer;
