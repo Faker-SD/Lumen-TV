@@ -52,7 +52,10 @@ class _PlayerPageState extends State<PlayerPage> {
   final List<String> _said = [];
   /// How far a downloaded file got, with the time of each step.
   final List<String> _steps = [];
-  late final VideoController video = VideoController(player);
+  // something live: a fixed picture size (the owner's iPad, 2026-12-06: an add-on's game gave only its sound, the
+  // picture a thin line, its size never reaching the picture); a film keeps its own
+  late final VideoController video = VideoController(player,
+      configuration: _liveLike ? const VideoControllerConfiguration(width: 1920, height: 1080) : const VideoControllerConfiguration());
   int at = 0;
   /// Why a downloaded file won't play, in plain words, shown in place of Loading.
   String? _why;

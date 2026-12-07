@@ -154,10 +154,14 @@ class MultiPage extends StatefulWidget {
 class _Tile {
   final MultiItem item;
   final Player player = Player(configuration: const PlayerConfiguration(bufferSize: 32 * 1024 * 1024));
-  late final VideoController video = VideoController(player);
+  // a fixed picture size (the owner's iPad, 2026-12-06: only the sound, the picture a thin line: the stream's size
+  // never reached the picture, left 1 pixel tall), made before it opens
+  late final VideoController video;
   StallWatch? stall;
   bool bare = false;
-  _Tile(this.item);
+  _Tile(this.item) {
+    video = VideoController(player, configuration: const VideoControllerConfiguration(width: 1280, height: 720));
+  }
 
   void open() => player.open(Media(item.source.url, httpHeaders: bare ? const {} : item.source.headers));
 }
