@@ -211,6 +211,23 @@ final class SportsBoard {
             if (has) v.setBackground(ring(0xFFFF6A3D, 0xFFFFFFFF));
         }));
         modes.addView(multi);
+        // whether a VPN is on, and a press opens the VPN app picked (held: pick another); to try (the owner, 2026-12-07)
+        final View vpn = chip(VpnKey.label(hub), false, () -> VpnKey.open(hub.act), 0, false);
+        vpn.setOnLongClickListener(v -> {
+            VpnKey.pick(hub.act, false);
+            return true;
+        });
+        final TextView vpnText = (TextView) ((LinearLayout) vpn).getChildAt(0);
+        vpn.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!vpn.isAttachedToWindow()) return;
+                vpnText.setText(VpnKey.label(hub));
+                vpnText.setTextColor(VpnKey.on(hub) ? 0xFF4ADE80 : vpn.hasFocus() ? 0xFFFFFFFF : PlayHub.INK);
+                vpn.postDelayed(this, 3000);
+            }
+        });
+        modes.addView(vpn);
         // back to the classic page, to compare: the sign alone
         modes.addView(chip("⇄", false, () -> {
             Prefs.of(hub).edit().putString(LOOK, "classic").apply();

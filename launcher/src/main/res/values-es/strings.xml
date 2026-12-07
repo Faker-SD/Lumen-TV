@@ -2375,4 +2375,9 @@ Funciona mientras esta página esté abierta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="multi_no_other">No hay otra fuente para este partido.</string>
     <string name="multi_hold_hint">Mantén OK en una fuente para verla en Multi</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="vpn_on">VPN activa</string>
+    <string name="vpn_off">VPN apagada</string>
+    <string name="vpn_pick">¿Cuál app es tu VPN?</string>
 </resources>
