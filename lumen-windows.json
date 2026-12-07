@@ -1,9 +1,9 @@
 {
-  "version": "2.60",
-  "notes": "Multi: a Multi key on each game's source and on the player's bar; right click a game in Multi for Other sources.",
+  "version": "2.61",
+  "notes": "Multi: a spinner while a game opens or after Other sources, and a word when a source won't play.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "bbe9f1204ddd250db0ee0be94bbba0f5ebdd8d54fd52256e4a895751e1caad20",
-    "size": 30490583
+    "sha256": "3b194dec7568d1eb09b3f07ac799ce72ec827f9b09f2e04e08ac70cd88532787",
+    "size": 30491051
   }
 }
