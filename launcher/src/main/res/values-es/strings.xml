@@ -2335,7 +2335,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="multi">Multi</string>
     <string name="multi_add">Añadir un partido</string>
     <string name="multi_add_title">Añadir un partido en vivo</string>
-    <string name="multi_hint">OK: su sonido · Mantén OK: pantalla completa, grande, recargar o quitar</string>
+    <string name="multi_hint">OK: su sonido · Mantén OK: más (pantalla completa, añadir, uno arriba del otro…)</string>
     <string name="multi_big">Grande</string>
     <string name="multi_all">Volver a todos</string>
     <string name="multi_reload">Recargar</string>
@@ -2355,4 +2355,8 @@ Funciona mientras esta página esté abierta.</string>
     <string name="sort_late">Más tarde primero</string>
     <string name="sort_league">Por competición (A a la Z)</string>
     <string name="sort_teams">Tus equipos primero</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="multi_side">Uno al lado del otro</string>
+    <string name="multi_stacked">Uno arriba del otro</string>
 </resources>

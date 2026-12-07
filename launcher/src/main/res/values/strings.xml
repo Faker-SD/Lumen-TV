@@ -2335,7 +2335,7 @@ This stays open while this page is up.</string>
     <string name="multi">Multi</string>
     <string name="multi_add">Add a game</string>
     <string name="multi_add_title">Add a game on now</string>
-    <string name="multi_hint">OK: its sound · Hold OK: full screen, big, reload or take out</string>
+    <string name="multi_hint">OK: its sound · Hold OK: more (full screen, add a game, one above the other…)</string>
     <string name="multi_big">Big</string>
     <string name="multi_all">Back to all</string>
     <string name="multi_reload">Reload</string>
@@ -2355,4 +2355,8 @@ This stays open while this page is up.</string>
     <string name="sort_late">Latest first</string>
     <string name="sort_league">By competition (A to Z)</string>
     <string name="sort_teams">Your teams first</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="multi_side">Side by side</string>
+    <string name="multi_stacked">One above the other</string>
 </resources>

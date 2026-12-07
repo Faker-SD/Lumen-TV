@@ -22,6 +22,7 @@ import java.util.List;
  */
 public class MultiActivity extends Activity {
     private static final int ORANGE = 0xFFFF6A3D, MOST = 4;
+    private static final String STACKED = "multi_stacked";
 
     private static final class Tile {
         final String label, url;
@@ -121,12 +122,20 @@ public class MultiActivity extends Activity {
         if (big >= 0 && big < n) {
             places.add(tileView(big));
             col.addView(places.get(0), new LinearLayout.LayoutParams(-1, 0, 1f));
+        } else if (n <= 2) {
+            // two places: side by side, or one above the other (the owner, 2026-12-07); a third from the menu
+            boolean stacked = Prefs.of(this).getBoolean(STACKED, false);
+            LinearLayout two = new LinearLayout(this);
+            two.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+            two.addView(n > 0 ? tileView(0) : addView(), stacked ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(0, -1, 1f));
+            two.addView(n > 1 ? tileView(1) : addView(), stacked ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(0, -1, 1f));
+            col.addView(two, new LinearLayout.LayoutParams(-1, 0, 1f));
         } else {
             LinearLayout top = new LinearLayout(this);
-            top.addView(n > 0 ? tileView(0) : addView(), new LinearLayout.LayoutParams(0, -1, 1f));
-            top.addView(n > 1 ? tileView(1) : addView(), new LinearLayout.LayoutParams(0, -1, 1f));
+            top.addView(tileView(0), new LinearLayout.LayoutParams(0, -1, 1f));
+            top.addView(tileView(1), new LinearLayout.LayoutParams(0, -1, 1f));
             col.addView(top, new LinearLayout.LayoutParams(-1, 0, 1f));
-            if (n >= 2) {
+            {
                 LinearLayout low = new LinearLayout(this);
                 low.addView(n > 2 ? tileView(2) : addView(), new LinearLayout.LayoutParams(0, -1, 1f));
                 low.addView(n > 3 ? tileView(3) : addView(), new LinearLayout.LayoutParams(0, -1, 1f));
@@ -222,9 +231,22 @@ public class MultiActivity extends Activity {
 
     private void menu(final int k) {
         if (k >= tiles.size()) return;
-        String[] items = {getString(R.string.multi_watch), getString(big >= 0 ? R.string.multi_all : R.string.multi_big), getString(R.string.multi_reload), getString(R.string.multi_out)};
-        new AlertDialog.Builder(this).setTitle(tiles.get(k).label).setItems(items, (d, w) -> {
+        final boolean stacked = Prefs.of(this).getBoolean(STACKED, false);
+        final List<String> items = new ArrayList<>(java.util.Arrays.asList(getString(R.string.multi_watch), getString(big >= 0 ? R.string.multi_all : R.string.multi_big),
+                getString(R.string.multi_reload), getString(R.string.multi_out)));
+        final boolean canAdd = tiles.size() >= 2 && tiles.size() < MOST, canTurn = tiles.size() <= 2;
+        if (canAdd) items.add(getString(R.string.multi_add));
+        if (canTurn) items.add(getString(stacked ? R.string.multi_side : R.string.multi_stacked));
+        new AlertDialog.Builder(this).setTitle(tiles.get(k).label).setItems(items.toArray(new String[0]), (d, w) -> {
             if (k >= tiles.size()) return;
+            if (w >= 4) {
+                if (canAdd && w == 4) addGame();
+                else {
+                    Prefs.of(this).edit().putBoolean(STACKED, !stacked).apply();
+                    layout();
+                }
+                return;
+            }
             // its own player, full screen, with its buttons below; Multi closes (its streams let go)
             if (w == 0) {
                 Tile t = tiles.get(k);
@@ -248,7 +270,13 @@ public class MultiActivity extends Activity {
     /** The games on now; one picked: its add-on's best source not in yet. */
     private void addGame() {
         final List<Sports.Game> live = new ArrayList<>();
-        for (Sports.Game g : Sports.today()) if (g.live()) live.add(g);
+        // a game in already isn't offered again (the owner, 2026-12-07)
+        for (Sports.Game g : Sports.today()) {
+            if (!g.live()) continue;
+            boolean in = false;
+            for (Tile t : tiles) if (t.label.equals(g.home + " v " + g.away)) in = true;
+            if (!in) live.add(g);
+        }
         if (live.isEmpty()) {
             say(getString(R.string.multi_none_on));
             return;
@@ -292,6 +320,7 @@ public class MultiActivity extends Activity {
                     return;
                 }
                 if (tiles.size() >= MOST) return;
+                for (Tile x : tiles) if (x.label.equals(name)) return;
                 Tile t = new Tile(name, got.url, got.headers);
                 tiles.add(t);
                 if (tiles.size() == 1) sound = 0;
