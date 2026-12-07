@@ -378,6 +378,8 @@ public class PlayVideo extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // home's tab is gone back to after this (the owner, 2026-12-07: Back always gave All apps)
+        Prefs.device(this).edit().putLong(HomeActivity.PLAYER_AT, System.currentTimeMillis()).apply();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Ui.init(this);
         if (queue == null || queue.isEmpty()) {

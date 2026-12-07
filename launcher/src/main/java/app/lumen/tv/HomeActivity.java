@@ -647,6 +647,10 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             new SafeThread(() -> LumenSync.sync(syncNow), "sync").start();
         // still stepped back for an app that never hid home (one drawn over it, or one that didn't come)
         comeForward(true);
+        // back from the player with home's tab closed meanwhile: that tab again
+        handler.postDelayed(() -> {
+            if (!homeTabIds.isEmpty()) backToTab();
+        }, 300);
         // home is up: the cover over a slow Home on older Fire TVs goes (see HomeCover)
         HomeCover.hide(true);
         // while home is on show, a freeze is caught in the act (see Problem reports)
@@ -793,6 +797,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     @Override
     protected void onStop() {
         super.onStop();
+        // the tab on show (Sports, Movies…) kept, for the way back from the player: home may be closed by Android
+        // while a film plays, and opened again on its first tab, All apps (the owner, 2026-12-07)
+        Prefs.device(this).edit().putString(BACK_TAB, panelShown() && homeTab != null ? homeTab : "").apply();
         if (panel != null) panel.quiet();
         leftApp = true;
         started = false;
@@ -3448,8 +3455,25 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         homeTabs.pickNow();
     }
 
+    static final String PLAYER_AT = "player_opened_at", BACK_TAB = "home_back_tab";
+
+    /** Back from the player (in the last 6 hours): the tab it was opened from, not the first. */
+    private boolean backToTab() {
+        android.content.SharedPreferences d = Prefs.device(this);
+        long at = d.getLong(PLAYER_AT, 0);
+        String id = d.getString(BACK_TAB, "");
+        if (at == 0 || System.currentTimeMillis() - at > 6 * 3_600_000L || id.isEmpty()) return false;
+        d.edit().remove(PLAYER_AT).apply();
+        if (panelShown() || !homeTabIds.contains(id) || !HomeFeeds.isTab(id)) return false;
+        homeTab = id;
+        homeTabs.choose(homeTabIds.indexOf(id), false);
+        showPanel(playSection(id));
+        return true;
+    }
+
     private void openFirstTab() {
         if (homeTabIds.isEmpty() || panelShown()) return;
+        if (backToTab()) return;
         String id = homeTabIds.get(0);
         if (!HomeFeeds.isTab(id)) {
             // All apps first: focus on its tab, not on the side menu (which then stays away)
