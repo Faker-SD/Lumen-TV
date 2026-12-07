@@ -226,15 +226,22 @@ Widget panelFrame(
       left: rightWidth == 0,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(title, style: TextStyle(fontSize: rightWidth > 0 ? 20 : 26, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(title, style: TextStyle(fontSize: rightWidth > 0 ? 16 : 26, fontWeight: FontWeight.w800))),
           TextButton(
-            style: TextButton.styleFrom(backgroundColor: Colors.white10, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10)),
+            // the side panel's head small (the owner, 2026-12-07)
+            style: TextButton.styleFrom(
+                backgroundColor: Colors.white10,
+                visualDensity: rightWidth > 0 ? VisualDensity.compact : null,
+                padding: rightWidth > 0 ? const EdgeInsets.symmetric(horizontal: 12, vertical: 4) : const EdgeInsets.symmetric(horizontal: 18, vertical: 10)),
             onPressed: close,
             child: const Text('Close', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ]),
-        if (sub != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(sub, style: const TextStyle(color: Ink2.soft))),
-        const SizedBox(height: 12),
+        if (sub != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(sub, maxLines: rightWidth > 0 ? 1 : 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: Ink2.soft, fontSize: rightWidth > 0 ? 12 : 14))),
+        SizedBox(height: rightWidth > 0 ? 8 : 12),
         Expanded(child: child),
       ]),
     ),
@@ -504,16 +511,24 @@ class _SourcesPanelState extends State<SourcesPanel> {
       close: widget.close,
       child: Column(children: [
         SizedBox(
-          height: 44,
+          height: 30,
           child: ListView(scrollDirection: Axis.horizontal, children: [
             for (final a in ['', ...addons])
               Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(label: Text(a.isEmpty ? 'All' : a), selected: addon == a, onSelected: (_) => setState(() => addon = a)),
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  label: Text(a.isEmpty ? 'All' : a, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  selected: addon == a,
+                  showCheckmark: false,
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  onSelected: (_) => setState(() => addon = a),
+                ),
               ),
           ]),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Expanded(
           child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
             for (final k in idx)

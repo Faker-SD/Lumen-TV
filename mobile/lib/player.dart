@@ -424,7 +424,7 @@ class _PlayerPageState extends State<PlayerPage> {
   bool _handPicked() {
     if (_picked != at || !mounted) return false;
     _picked = -1;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text("That source didn't start. Open Sources and pick another.")));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(_small(Text("That source didn't start. Open Sources and pick another.")));
     return true;
   }
 
@@ -721,6 +721,14 @@ class _PlayerPageState extends State<PlayerPage> {
   /// A live channel's picture that stopped opens again by itself (stall.dart).
   StallWatch? _stall;
 
+  /// A notice over the player, small (the owner, 2026-12-07: "Opening S2 E33…" was too big).
+  static SnackBar _small(Text t, {Duration duration = const Duration(seconds: 3)}) => SnackBar(
+        content: DefaultTextStyle.merge(style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600), child: t),
+        duration: duration,
+        width: 320,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      );
+
   /// Multi opened over it: this player closes, its stream not left going on behind (the owner, 2026-12-06).
   void _multi() {
     if (!Multi.i.showing || !mounted) return;
@@ -765,11 +773,11 @@ class _PlayerPageState extends State<PlayerPage> {
     asking = null;
     setState(() => panel = _Panel.none);
     final m = ScaffoldMessenger.of(context);
-    m.showSnackBar(SnackBar(content: Text('Opening S${e.season} E${e.episode}…'), duration: const Duration(seconds: 2)));
+    m.showSnackBar(_small(Text('Opening S${e.season} E${e.episode}…'), duration: const Duration(seconds: 2)));
     final list = PlayPrefs.i.pick(await sources(Store.i.addons, 'series', e.id));
     if (!mounted) return;
     if (list.isEmpty) {
-      m.showSnackBar(const SnackBar(content: Text('No source plays that episode.')));
+      m.showSnackBar(_small(Text('No source plays that episode.')));
       return;
     }
     // the same season pack first (no picking it again: owner, 2026-12-01), then the same add-on
@@ -875,7 +883,7 @@ class _PlayerPageState extends State<PlayerPage> {
       if (p.shows('download'))
         (Icons.download_rounded, 'Download', () {
           Downloads.i.get(title: widget.title, videoId: widget.videoId, ep: widget.ep).then((err) {
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Downloading ${widget.title.name}')));
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(_small(Text(err ?? 'Downloading ${widget.title.name}')));
           });
         }),
     ];
