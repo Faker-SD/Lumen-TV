@@ -2359,4 +2359,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="multi_side">Lado a lado</string>
     <string name="multi_stacked">Um acima do outro</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="multi_sources">Outras fontes</string>
 </resources>

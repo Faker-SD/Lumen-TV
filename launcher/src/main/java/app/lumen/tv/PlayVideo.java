@@ -681,6 +681,11 @@ public class PlayVideo extends Activity {
 
     private void paintSkip() {
         if (skipPill == null || skipPill.getVisibility() != View.VISIBLE) return;
+        // a panel open (Subtitles, Sources, Episodes): Skip waits under it, not on it (the owner, 2026-12-07)
+        if (panels != null && panels.isOpen()) {
+            skipPill.setAlpha(0f);
+            return;
+        }
         boolean ours = !controlsFocused();
         GradientDrawable g = new GradientDrawable();
         g.setColor(ours ? 0xFFFF6A3D : 0x99141820);
@@ -697,7 +702,7 @@ public class PlayVideo extends Activity {
 
     /** OK while the Skip button shows: past that part. */
     private boolean skipNow() {
-        if (skipShown == null || skipPill == null || skipPill.getVisibility() != View.VISIBLE || player == null) return false;
+        if (skipShown == null || skipPill == null || skipPill.getVisibility() != View.VISIBLE || player == null || panels != null && panels.isOpen()) return false;
         player.seekTo(skipShown.to);
         hideSkip();
         return true;

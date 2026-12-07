@@ -206,12 +206,10 @@ final class SportsBoard {
             stopPreview();
             hub.startActivity(new android.content.Intent(hub, MultiActivity.class));
         }, 0, false);
-        multi.setBackground(ring(0xFFFF6A3D, 0));
-        multi.setOnFocusChangeListener((v, has) -> {
-            GradientDrawable d = ring(0xFFFF6A3D, 0);
-            if (has) d.setStroke(Ui.dp(3), 0xFFFFFFFF);
-            v.setBackground(d);
-        });
+        // as the other keys at rest, orange only in focus (the owner, 2026-12-07: too strong)
+        multi.setOnFocusChangeListener(PlayHub.chainFocus(multi.getOnFocusChangeListener(), (v, has) -> {
+            if (has) v.setBackground(ring(0xFFFF6A3D, 0xFFFFFFFF));
+        }));
         modes.addView(multi);
         // back to the classic page, to compare: the sign alone
         modes.addView(chip("⇄", false, () -> {
@@ -551,12 +549,11 @@ final class SportsBoard {
             final String[] keys = {"mine", "time", "late", "league", "teams"};
             final String[] names = {hub.getString(R.string.sort_mine), hub.getString(R.string.sort_time), hub.getString(R.string.sort_late), hub.getString(R.string.sort_league), hub.getString(R.string.sort_teams)};
             int at = java.util.Arrays.asList(keys).indexOf(Prefs.of(hub).getString(SORT, "mine"));
-            new android.app.AlertDialog.Builder(hub).setTitle(R.string.board_sort).setSingleChoiceItems(names, Math.max(0, at), (d, w) -> {
+            TvPicker.show(hub.act, hub.getString(R.string.board_sort), names, Math.max(0, at), w -> {
                 Prefs.of(hub).edit().putString(SORT, keys[w]).apply();
-                d.dismiss();
                 focusSort = true;
                 render();
-            }).show();
+            });
         });
         if (focusSort) {
             focusSort = false;

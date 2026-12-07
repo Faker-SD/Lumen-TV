@@ -1,0 +1,95 @@
+package app.lumen.tv;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/**
+ * A choice in Lumen's own look, dark with the one in focus orange, in place of Android's grey dialog (the owner,
+ * 2026-12-07: "no me gusta ese menú"). The one chosen now has a ✓; OK picks, Back closes.
+ */
+final class TvPicker {
+    private TvPicker() {
+    }
+
+    interface Pick {
+        void picked(int which);
+    }
+
+    static Dialog show(Activity a, String title, String[] items, int checked, Pick pick) {
+        final Dialog d = new Dialog(a, android.R.style.Theme_Translucent_NoTitleBar);
+        FrameLayout dim = new FrameLayout(a);
+        dim.setBackgroundColor(0x99000000);
+        dim.setOnClickListener(v -> d.dismiss());
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(18), Ui.dp(16), Ui.dp(18), Ui.dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xF5161922);
+        bg.setCornerRadius(Ui.dpf(22));
+        bg.setStroke(Ui.dp(1), 0x33FFFFFF);
+        box.setBackground(bg);
+        box.setClickable(true);
+        if (title != null && !title.isEmpty()) {
+            TextView t = Ui.text(a, 15, Ui.bold, 0xFFFFFFFF);
+            t.setText(title);
+            t.setPadding(Ui.dp(8), 0, Ui.dp(8), Ui.dp(10));
+            box.addView(t);
+        }
+        LinearLayout list = new LinearLayout(a);
+        list.setOrientation(LinearLayout.VERTICAL);
+        View first = null;
+        for (int i = 0; i < items.length; i++) {
+            final int w = i;
+            final LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9));
+            row.setFocusable(true);
+            row.setClickable(true);
+            final TextView name = Ui.text(a, 13.5f, Ui.semibold, 0xFFE8EAF0);
+            name.setText(items[i]);
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+            final TextView tick = Ui.text(a, 14, Ui.bold, 0xFFFF6A3D);
+            tick.setText(i == checked ? "✓" : "");
+            row.addView(tick);
+            final Runnable paint = () -> {
+                boolean has = row.hasFocus();
+                GradientDrawable p = new GradientDrawable();
+                p.setCornerRadius(Ui.dpf(14));
+                p.setColor(has ? 0xFFFF6A3D : w == checked ? 0x24FF6A3D : 0x00000000);
+                row.setBackground(p);
+                name.setTextColor(has ? 0xFFFFFFFF : w == checked ? 0xFFFF8A63 : 0xFFE8EAF0);
+                tick.setTextColor(has ? 0xFFFFFFFF : 0xFFFF6A3D);
+            };
+            paint.run();
+            row.setOnFocusChangeListener((v, has) -> paint.run());
+            row.setOnClickListener(v -> {
+                d.dismiss();
+                pick.picked(w);
+            });
+            list.addView(row, PlayHub.lp(-1, -2, 0, 0, 0, 3));
+            if (first == null || i == checked) first = row;
+        }
+        ScrollView sv = new ScrollView(a);
+        sv.addView(list);
+        box.addView(sv, new LinearLayout.LayoutParams(-1, -2));
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(380), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        dim.addView(box, bl);
+        d.setContentView(dim);
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
+        final View focus = first;
+        d.setOnShowListener(x -> {
+            if (focus != null) focus.requestFocus();
+        });
+        d.show();
+        return d;
+    }
+}
