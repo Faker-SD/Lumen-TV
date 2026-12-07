@@ -1152,18 +1152,21 @@ class _GamePageState extends State<GamePage> {
     }
   }
 
-  Widget _pill(String text, bool on, VoidCallback? tap) => Padding(
+  Widget _pill(String text, bool on, VoidCallback? tap, {IconData? icon}) => Padding(
         padding: const EdgeInsets.only(right: 8),
         child: GestureDetector(
           onTap: tap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: on ? Ink2.accent : Colors.white.withValues(alpha: 0.08),
+              color: on ? Ink2.accent.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: on ? Ink2.accent : Colors.white24),
+              border: Border.all(color: on ? Ink2.accent : Colors.white24, width: on ? 1.5 : 1),
             ),
-            child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: tap == null ? Colors.white54 : Colors.white)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (icon != null) ...[Icon(icon, size: 16, color: Colors.white), const SizedBox(width: 6)],
+              Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: tap == null ? Colors.white54 : Colors.white)),
+            ]),
           ),
         ),
       );
@@ -1263,6 +1266,26 @@ class _GamePageState extends State<GamePage> {
   }
 
   Channel _channel(int index) => Finder.i.channels[index];
+
+  /// A stream of this game itself (its name says the two sides, or "vs"), not a channel.
+  bool _isGameFeed(Feed f) {
+    final n = ' ${f.name.toLowerCase()} ';
+    if (RegExp(r' (vs\.?|v|x|at|@|-) ').hasMatch(n)) return true;
+    bool has(String team) {
+      final w = team.toLowerCase().split(RegExp(r'\s+')).where((e) => e.length >= 4 && !const {'city', 'united', 'real', 'club', 'sporting', 'atlético', 'atletico'}.contains(e));
+      return w.any(n.contains);
+    }
+
+    return has(g.home) && has(g.away);
+  }
+
+  /// A feed's category in the list.
+  String _groupOf(Feed f) {
+    for (final i in f.index) {
+      if (i < Finder.i.channels.length && Finder.i.channels[i].group.isNotEmpty) return Finder.i.channels[i].group;
+    }
+    return '';
+  }
 
   /// A feed's logo: the first of its copies that has one.
   String _logoOf(Feed f) {
@@ -1701,46 +1724,64 @@ class _GamePageState extends State<GamePage> {
                             '${_wanted.isEmpty ? 'All languages' : feedLangs[_wanted] ?? _wanted}  ▾',
                             _wanted.isNotEmpty,
                             () => _pickLang(f.length)),
-                      _pill(rechecking ? 'Checking…' : 'Recheck', false, rechecking ? null : _recheck),
-                      if (fromAddons.isNotEmpty) _pill(addonsOnly ? 'Channels' : 'Add-ons  ${fromAddons.length}', addonsOnly, () => setState(() => addonsOnly = !addonsOnly)),
+                      _pill(rechecking ? 'Checking…' : 'Recheck', false, rechecking ? null : _recheck, icon: Icons.refresh_rounded),
+                      if (fromAddons.isNotEmpty) _pill(addonsOnly ? 'Channels' : 'Add-ons  ${fromAddons.length}', addonsOnly, () => setState(() => addonsOnly = !addonsOnly), icon: Icons.extension_rounded),
                     ]),
                   ),
                 if ((open || compact) && addonsOnly) _addonsBox(top: true),
                 if ((open || compact) && !addonsOnly)
                   (() {
                     final shownIdx = [for (var k = 0; k < f.length; k++) if (_wanted.isEmpty || _lang(f[k]) == _wanted || k == feedAt) k];
-                    return ReorderableListView(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      buildDefaultDragHandles: false,
-                      padding: const EdgeInsets.only(bottom: 8),
-                      onReorder: (a, b) => _moved(shownIdx, a, b),
-                      children: [
-                        for (var j = 0; j < shownIdx.length; j++)
-                          _FeedRow(
-                            f[shownIdx[j]],
-                            shownIdx[j] == feedAt,
-                            shownIdx[j] == feedAt ? versionAt : -1,
-                            starred.contains(f[shownIdx[j]]) || f[shownIdx[j]].score >= 1500,
-                            // a channel chosen by hand plays in the picture at the top (full screen from there)
-                            (v) => _play(shownIdx[j], v),
-                            () => _star(f[shownIdx[j]]),
-                            () => _menu(f[shownIdx[j]]),
-                            j,
-                            // one line a channel everywhere, its logo, no HD / SD (the owner, 2026-12-06)
-                            compact: true,
-                            logo: _logoOf(f[shownIdx[j]]),
-                            key: ValueKey('${f[shownIdx[j]].name}|${f[shownIdx[j]].country}'),
-                          ),
-                      ],
-                    );
+                    // two groups (the owner, 2026-12-06): the game's own streams, then the channels
+                    final game = [for (final k in shownIdx) if (_isGameFeed(f[k])) k];
+                    final chans = [for (final k in shownIdx) if (!_isGameFeed(f[k])) k];
+                    Widget list(List<int> idx) => ReorderableListView(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          buildDefaultDragHandles: false,
+                          padding: const EdgeInsets.only(bottom: 4),
+                          onReorder: (a, b) => _moved(idx, a, b),
+                          proxyDecorator: (child, _, __) => Material(color: Colors.transparent, child: child),
+                          children: [
+                            for (var j = 0; j < idx.length; j++)
+                              _FeedRow(
+                                f[idx[j]],
+                                idx[j] == feedAt,
+                                idx[j] == feedAt ? versionAt : -1,
+                                starred.contains(f[idx[j]]) || f[idx[j]].score >= 1500,
+                                // a channel chosen by hand plays in the picture at the top (full screen from there)
+                                (v) => _play(idx[j], v),
+                                () => _star(f[idx[j]]),
+                                () => _menu(f[idx[j]]),
+                                j,
+                                // one line a channel everywhere, its logo, no HD / SD (the owner, 2026-12-06)
+                                compact: true,
+                                logo: _logoOf(f[idx[j]]),
+                                group: _groupOf(f[idx[j]]),
+                                key: ValueKey('${f[idx[j]].name}|${f[idx[j]].country}'),
+                              ),
+                          ],
+                        );
+                    Widget head(String t, int n) => Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+                          child: Row(children: [
+                            Text(t, style: const TextStyle(color: Ink2.accent, fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
+                            const SizedBox(width: 8),
+                            Text('$n', style: const TextStyle(color: Colors.white38, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                          ]),
+                        );
+                    return Column(children: [
+                      if (game.isNotEmpty) ...[head('THIS GAME', game.length), list(game)],
+                      if (chans.isNotEmpty) ...[head('CHANNELS', chans.length), list(chans)],
+                      const SizedBox(height: 4),
+                    ]);
                   })(),
               ]),
             ),
           if (f != null && f.isNotEmpty)
             const Padding(
               padding: EdgeInsets.fromLTRB(22, 10, 22, 0),
-              child: Text('★ marks your channels for this competition (pinned or put first); tap it to put one first. Drag ☰ to put them in your order, hold one to set its language or remove it.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
+              child: Text('★ marks your channels for this competition; tap it to put one first, hold it to set its language or remove it. Hold a channel and drag it to put them in your order.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
             ),
           if (fromAddons.isNotEmpty && !addonsOnly) _addonsBox(),
           ],
@@ -1804,6 +1845,57 @@ class _GamePageState extends State<GamePage> {
 
 bool _realCountry(String c) => c.isNotEmpty && (c.length <= 3 || c == 'ARAB');
 
+/// A channel's short name and where it comes from: "US (ESPN+ 132) | Soccer: Atlético Madrid vs. Real Betis" is
+/// "Atlético Madrid vs. Real Betis" from "US (ESPN+ 132)"; a channel's own name stays, its category under it.
+(String, String) _feedTitle(String name, String group) {
+  final cat = group.replaceFirst(RegExp(r'^\s*[A-Za-z]{2,5}\s*[|:\-–]\s*'), '').trim();
+  final parts = name.split('|').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+  if (parts.length < 2) return (name.trim(), cat);
+  // the longest part is the game; the others say where it's from
+  // the part that says the two sides ("vs", "x", "at"), else the longest
+  final vs = RegExp(r' (vs\.?|v|x|at|@|-) ', caseSensitive: false);
+  var at = parts.indexWhere((e) => vs.hasMatch(' $e '));
+  if (at < 0) {
+    at = 0;
+    for (var k = 1; k < parts.length; k++) {
+      if (parts[k].length > parts[at].length) at = k;
+    }
+  }
+  final title = parts[at].replaceFirst(RegExp(r'^[A-Za-z ]{2,14}:\s*'), '');
+  final rest = [for (var k = 0; k < parts.length; k++) if (k != at && !RegExp(r'^[\d\-./: ]+$').hasMatch(parts[k])) parts[k]];
+  return (title, [...rest, if (cat.isNotEmpty && !rest.contains(cat)) cat].join(' · '));
+}
+
+/// The moving bars by the channel playing.
+class _Playing extends StatefulWidget {
+  const _Playing();
+  @override
+  State<_Playing> createState() => _PlayingState();
+}
+
+class _PlayingState extends State<_Playing> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: c,
+        builder: (_, __) => Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (final (k, ph) in const [(0, 0.0), (1, 0.45), (2, 0.8)].indexed)
+            Container(
+              width: 3,
+              height: 4 + 10 * ((c.value + ph.$2) % 1.0),
+              margin: EdgeInsets.only(left: k == 0 ? 0 : 2),
+              decoration: BoxDecoration(color: Ink2.accent, borderRadius: BorderRadius.circular(1.5)),
+            ),
+        ]),
+      );
+}
+
 class _FeedRow extends StatelessWidget {
   final Feed f;
   final bool on, star;
@@ -1814,7 +1906,11 @@ class _FeedRow extends StatelessWidget {
   /// A phone: one line, the name, its country, its qualities and ★ (the owner, 2026-12-06).
   final bool compact;
   final String logo;
-  const _FeedRow(this.f, this.on, this.version, this.star, this.play, this.onStar, this.onHold, this.at, {this.compact = false, this.logo = '', super.key});
+
+  /// The channel's category in the list ("US| ESPN+"), said under its name.
+  final String group;
+  const _FeedRow(this.f, this.on, this.version, this.star, this.play, this.onStar, this.onHold, this.at,
+      {this.compact = false, this.logo = '', this.group = '', super.key});
 
   Widget _quality(int v) => GestureDetector(
         onTap: () => play(v),
@@ -1837,48 +1933,70 @@ class _FeedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (compact) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-        child: Material(
-          color: on ? const Color(0xFF2A2418) : const Color(0xFF1C1C1F),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: on ? const Color(0xFFE6B450) : Colors.transparent, width: 1.5)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => play(0),
-            onLongPress: onHold,
-            child: SizedBox(
-              height: 52,
-              child: Row(children: [
-                ReorderableDragStartListener(
-                  index: at,
-                  child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12), child: Icon(Icons.drag_handle_rounded, color: Colors.white38, size: 18)),
-                ),
-                // the channel's logo, small, as on the TV
-                Container(
-                  width: 44,
-                  height: 30,
-                  margin: const EdgeInsets.only(right: 10),
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(6)),
-                  child: logo.isEmpty
-                      ? const Icon(Icons.tv_rounded, size: 16, color: Colors.white38)
-                      : Image.network(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, size: 16, color: Colors.white38)),
-                ),
-                Expanded(child: Text(f.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                // the country in its own column by the star, the same place on every line (the owner, 2026-12-06);
-                // a group's own word ("NEXT |") isn't a country and isn't shown
-                SizedBox(width: 50, child: Center(child: _realCountry(f.country) ? _Chip(f.country) : null)),
-                // no HD / SD here: the picture shows it (the owner, 2026-12-06)
-                SizedBox(
-                  width: 42,
-                  child: IconButton(
-                    tooltip: star ? 'One of your channels here' : 'Put first in this competition',
-                    onPressed: onStar,
-                    icon: Icon(star ? Icons.star_rounded : Icons.star_border_rounded, size: 22, color: star ? _lime : Colors.white54),
+      final (title, from) = _feedTitle(f.name, group);
+      // hold and drag to put it in your order; the star: tap to put first, hold for its language or to remove it
+      return ReorderableDelayedDragStartListener(
+        index: at,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Material(
+            // the one playing: a soft orange, a bar at its edge and moving bars (the owner, 2026-12-06)
+            color: on ? const Color(0x24FF6A3D) : const Color(0xFF1A1A1D),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? const Color(0x66FF6A3D) : Colors.transparent)),
+            child: InkWell(
+              onTap: () => play(0),
+              child: Container(
+                height: 60,
+                decoration: BoxDecoration(border: Border(left: BorderSide(color: on ? Ink2.accent : Colors.transparent, width: 4))),
+                padding: const EdgeInsets.only(left: 8),
+                child: Row(children: [
+                  // the channel's logo in a dark rounded square, all the same size
+                  Container(
+                    width: 42,
+                    height: 42,
+                    margin: const EdgeInsets.only(right: 12),
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(color: const Color(0xFF0E0E10), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white10)),
+                    child: logo.isEmpty
+                        ? const Icon(Icons.tv_rounded, size: 18, color: Colors.white38)
+                        : Image.network(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, size: 18, color: Colors.white38)),
                   ),
-                ),
-              ]),
+                  Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Flexible(
+                          child: Text(title,
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: on ? Ink2.accent : Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                        if (on) const Padding(padding: EdgeInsets.only(left: 8), child: _Playing()),
+                      ]),
+                      if (from.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(from, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white54, fontWeight: FontWeight.w600)),
+                        ),
+                    ]),
+                  ),
+                  // the country in its own column by the star, the same place on every line (the owner, 2026-12-06);
+                  // a group's own word ("NEXT |") isn't a country and isn't shown
+                  SizedBox(width: 50, child: Center(child: _realCountry(f.country) ? _Chip(f.country) : null)),
+                  GestureDetector(
+                    onLongPress: onHold,
+                    child: SizedBox(
+                      width: 44,
+                      child: IconButton(
+                        tooltip: star ? 'One of your channels here' : 'Put first in this competition',
+                        onPressed: onStar,
+                        icon: Icon(star ? Icons.star_rounded : Icons.star_border_rounded, size: 22, color: star ? Ink2.accent : Colors.white54),
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
             ),
+          ),
           ),
         ),
       );
