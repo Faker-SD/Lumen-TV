@@ -1,9 +1,9 @@
 {
-  "version": "2.52",
-  "notes": "Orange where it was white: chosen chips, filters and the main buttons.",
+  "version": "2.53",
+  "notes": "Game page channels as the phone: THIS GAME and CHANNELS, logos, short names, the one previewing in orange.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "f54c361491a756ee1271ce2100fbac3b863c9795fe5935574bbab8fa13e63662",
-    "size": 30477647
+    "sha256": "5ed3ce66b58fbcd10ad8f3ed48bfe630d11ee41af00ecffab2dd68ed06e31a11",
+    "size": 30478809
   }
 }
