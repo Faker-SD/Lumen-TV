@@ -1,9 +1,9 @@
 {
-  "version": "2.54",
-  "notes": "Multi for the addons games: the orange key on Sports, two places to add games on now.",
+  "version": "2.55",
+  "notes": "Built-in subtitles in your language first; Sort on the board.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "e5e06e89795c784b8a58d259f2a3037572600e5d7e8ed7872a8633156e5b1e79",
-    "size": 30485631
+    "sha256": "00ff7fbeb6777e85c1f2eed4132f8edef66722f812b7b6c5703d665fc41a8aed",
+    "size": 30487371
   }
 }
