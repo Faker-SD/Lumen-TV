@@ -17,9 +17,13 @@ import 'ui.dart';
 /// Multi: up to four add-on sources at once (two on a phone), one with sound (the owner, 2026-12-06). Sources are
 /// added with + Multi in a Sources list; an orange Multi button then opens them side by side.
 class MultiItem {
-  final Source source;
+  /// Changed in place by Other sources, its place kept (the owner, 2026-12-07).
+  Source source;
   final String label;
-  MultiItem(this.source, this.label);
+
+  /// The game's other sources, to change to when this one is bad.
+  final List<Source> alts;
+  MultiItem(this.source, this.label, [this.alts = const []]);
 }
 
 class Multi extends ChangeNotifier {
@@ -42,13 +46,13 @@ class Multi extends ChangeNotifier {
   bool stacked = false;
 
   /// Added, or taken out if it's in already; false when it's full or the game is in already.
-  bool toggle(Source s, String label, int max) {
+  bool toggle(Source s, String label, int max, {List<Source> alts = const []}) {
     final k = items.indexWhere((e) => e.source.url == s.url);
     if (k >= 0) {
       items.removeAt(k);
     } else {
       if (items.length >= max || hasGame(label)) return false;
-      items.add(MultiItem(s, label));
+      items.add(MultiItem(s, label, [for (final x in alts) if (!x.unplayable) x]));
     }
     notifyListeners();
     return true;
@@ -82,7 +86,10 @@ class Multi extends ChangeNotifier {
 class MultiAddButton extends StatelessWidget {
   final Source source;
   final String label;
-  const MultiAddButton(this.source, this.label, {super.key});
+
+  /// The game's other sources, for Other sources in Multi.
+  final List<Source> alts;
+  const MultiAddButton(this.source, this.label, {this.alts = const [], super.key});
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -95,7 +102,7 @@ class MultiAddButton extends StatelessWidget {
               onTap: () {
                 final max = Multi.maxFor(context);
                 final twice = !Multi.i.has(source) && Multi.i.hasGame(label);
-                if (!Multi.i.toggle(source, label, max)) {
+                if (!Multi.i.toggle(source, label, max, alts: alts)) {
                   ScaffoldMessenger.of(context)
                       .showSnackBar(SnackBar(content: Text(twice ? 'This game is in Multi already.' : 'Multi holds $max at once. Take one out first.')));
                 }
@@ -205,6 +212,17 @@ class _Tile {
   }
 
   void open() => player.open(Media(item.source.url, httpHeaders: bare ? const {} : item.source.headers));
+
+  /// Reload or another source: this one closed first and a moment given, so an add-on that allows only so many at
+  /// once doesn't cut the other games (the owner's phone, 2026-12-07: Reload on one stopped the other too).
+  Future<void> again() async {
+    stall?.stop();
+    await player.stop();
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    bare = false;
+    open();
+    stall?.start();
+  }
 }
 
 class _MultiPageState extends State<MultiPage> {
@@ -404,25 +422,15 @@ class _MultiPageState extends State<MultiPage> {
     if (g == null || !mounted) return;
     final m = ScaffoldMessenger.of(context);
     m.showSnackBar(const SnackBar(content: Text('Finding it in your add-ons…'), duration: Duration(seconds: 3)));
-    final evs = await AddonEvents.i.forGame(g);
-    Source? pick;
-    for (final e in evs) {
-      final l = await sources(Store.i.addons, e.$2.type, e.$2.id);
-      for (final x in l) {
-        if (!x.unplayable && !Multi.i.has(x)) {
-          pick = x;
-          break;
-        }
-      }
-      if (pick != null) break;
-    }
+    final all = await _sourcesFor('${g.home} v ${g.away}');
+    final pick = all.where((x) => !x.unplayable && !Multi.i.has(x)).firstOrNull;
     if (!mounted) return;
     m.hideCurrentSnackBar();
     if (pick == null) {
       m.showSnackBar(SnackBar(content: Text('Your add-ons have nothing for ${g.home} v ${g.away}.')));
       return;
     }
-    Multi.i.toggle(pick, '${g.home} v ${g.away}', Multi.maxFor(context));
+    Multi.i.toggle(pick, '${g.home} v ${g.away}', Multi.maxFor(context), alts: all);
   }
 
   Widget _key(IconData i, String text, VoidCallback tap) => Material(
@@ -450,13 +458,70 @@ class _MultiPageState extends State<MultiPage> {
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(title: Text(t.item.label, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(leading: const Icon(Icons.swap_horiz_rounded), title: const Text('Other sources'), onTap: () => Navigator.pop(c, 'sources')),
           ListTile(leading: const Icon(Icons.refresh_rounded), title: const Text('Reload'), onTap: () => Navigator.pop(c, 'reload')),
           ListTile(leading: const Icon(Icons.close_rounded), title: const Text('Take out of Multi'), onTap: () => Navigator.pop(c, 'out')),
         ]),
       ),
     );
-    if (pick == 'reload') t.open();
+    if (pick == 'reload') await t.again();
+    if (pick == 'sources') await _otherSources(t);
     if (pick == 'out') Multi.i.removeAt(Multi.i.items.indexOf(t.item));
+  }
+
+  /// The game's other sources: the one picked plays in its place (the owner, 2026-12-07: a bad one couldn't be
+  /// changed).
+  Future<void> _otherSources(_Tile t) async {
+    var alts = t.item.alts;
+    if (alts.isEmpty) {
+      // added before sources were kept with it: its game looked up again
+      final m = ScaffoldMessenger.of(context);
+      m.showSnackBar(const SnackBar(content: Text('Finding its sources…'), duration: Duration(seconds: 2)));
+      alts = await _sourcesFor(t.item.label);
+      if (!mounted) return;
+      m.hideCurrentSnackBar();
+    }
+    final l = [
+      for (final x in alts)
+        if (!x.unplayable && x.url != t.item.source.url && !Multi.i.has(x)) x
+    ];
+    if (l.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No other source for this game.')));
+      return;
+    }
+    final x = await showModalBottomSheet<Source>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
+          child: ListView(shrinkWrap: true, children: [
+            ListTile(title: Text('Other sources · ${t.item.label}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+            for (final x in l)
+              ListTile(
+                title: Text(x.name.replaceAll('\n', ' ').trim().isEmpty ? x.addon : x.name.replaceAll('\n', ' '), maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(x.title.replaceAll('\n', ' '), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
+                onTap: () => Navigator.pop(c, x),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (x == null || !mounted || !tiles.contains(t)) return;
+    t.item.source = x;
+    await t.again();
+  }
+
+  /// A game's sources from the add-ons, by its name as Sports has it on now.
+  Future<List<Source>> _sourcesFor(String label) async {
+    final g = Sports.i.today.where((g) => Multi._same('${g.home} v ${g.away}', label)).firstOrNull;
+    if (g == null) return const [];
+    final all = <Source>[];
+    for (final e in await AddonEvents.i.forGame(g)) {
+      all.addAll(await sources(Store.i.addons, e.$2.type, e.$2.id));
+    }
+    return all;
   }
 
   @override

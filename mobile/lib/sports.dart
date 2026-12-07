@@ -1307,8 +1307,9 @@ class _GamePageState extends State<GamePage> {
       return;
     }
     m.showSnackBar(const SnackBar(content: Text('Finding a source…'), duration: Duration(seconds: 2)));
+    final all = await sources(Store.i.addons, p.type, p.id);
     final l = [
-      for (final x in await sources(Store.i.addons, p.type, p.id))
+      for (final x in all)
         if (!x.unplayable && !Multi.i.has(x)) x
     ];
     if (!mounted) return;
@@ -1317,7 +1318,7 @@ class _GamePageState extends State<GamePage> {
       m.showSnackBar(const SnackBar(content: Text('No other source plays for this one.')));
       return;
     }
-    Multi.i.toggle(l.first, p.name, max);
+    Multi.i.toggle(l.first, p.name, max, alts: all);
     m.showSnackBar(SnackBar(content: Text('In Multi (${Multi.i.items.length}).')));
   }
 
@@ -1354,7 +1355,7 @@ class _GamePageState extends State<GamePage> {
                         maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle:
                         Text(x.title.replaceAll('\n', ' '), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft)),
-                    trailing: MultiAddButton(x, p.name),
+                    trailing: MultiAddButton(x, p.name, alts: l),
                   ),
               ]);
             },

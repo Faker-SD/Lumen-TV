@@ -106,7 +106,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
                 ]),
                 subtitle: Text('${list[i].addon} · ${list[i].title.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis),
                 // something live: + Multi by each source (the owner, 2026-12-06)
-                trailing: _live(title) && !list[i].unplayable ? MultiAddButton(list[i], title.name) : null,
+                trailing: _live(title) && !list[i].unplayable ? MultiAddButton(list[i], title.name, alts: list) : null,
                 onTap: () => Navigator.pop(c, i),
               ),
           ]),
@@ -565,7 +565,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 if (k == lastK) const LastPlayedTag(),
               ]),
               subtitle: Text('${list[k].addon} · ${list[k].title.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis),
-              trailing: _live(t) && !list[k].unplayable ? MultiAddButton(list[k], t.name) : null,
+              trailing: _live(t) && !list[k].unplayable ? MultiAddButton(list[k], t.name, alts: list) : null,
               onTap: () => Navigator.pop(c, k),
             ),
         ]),

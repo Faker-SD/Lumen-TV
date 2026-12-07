@@ -749,6 +749,18 @@ class _PlayerPageState extends State<PlayerPage> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       );
 
+  /// This one into Multi, with its other sources to change to there, and Multi opened: this player closes then.
+  void _toMulti(String label) {
+    final s = widget.sources[at];
+    if (!Multi.i.has(s) && !Multi.i.hasGame(label)) {
+      if (!Multi.i.toggle(s, label, Multi.maxFor(context), alts: widget.sources)) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Multi holds ${Multi.maxFor(context)} at once. Take one out first.')));
+        return;
+      }
+    }
+    Multi.i.open();
+  }
+
   /// Multi opened over it: this player closes, its stream not left going on behind (the owner, 2026-12-06).
   void _multi() {
     if (!Multi.i.showing || !mounted) return;
@@ -1106,6 +1118,8 @@ class _PlayerPageState extends State<PlayerPage> {
                                 if (PlayPrefs.i.shows('audio')) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
                                 if (widget.sources.length > 1 && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
                                 if (info != null && info!.episodes.isNotEmpty && PlayPrefs.i.shows('episodes')) _btn(Icons.filter_none_rounded, 'Episodes', () => _show(_Panel.episodes)),
+                                // a game from an add-on: Multi right on the bar, as in Sources (the owner, 2026-12-07)
+                                if (_liveLike && !_local) _btn(Icons.grid_view_rounded, 'Multi', () => _toMulti(line.isEmpty ? t.name : line)),
                                 // "…": the rest in one list, as on the PC and the TV
                                 if (_moreOpen) for (final m in _more) _btn(m.$1, m.$2, m.$3),
                                 if (_more.isNotEmpty) _btn(_moreOpen ? Icons.close_rounded : Icons.more_horiz_rounded, _moreOpen ? 'Fewer' : 'More', () => setState(() => _moreOpen = !_moreOpen)),

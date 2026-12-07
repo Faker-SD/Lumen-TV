@@ -541,7 +541,7 @@ class _SourcesPanelState extends State<SourcesPanel> {
                 ].where((x) => x.isNotEmpty).join('\n'),
                 on: k == widget.at,
                 last: k == widget.last,
-                trailing: widget.multi && !widget.sources[k].unplayable ? MultiAddButton(widget.sources[k], widget.sub) : null,
+                trailing: widget.multi && !widget.sources[k].unplayable ? MultiAddButton(widget.sources[k], widget.sub, alts: widget.sources) : null,
                 tap: () => widget.choose(k),
               ),
           ]),
