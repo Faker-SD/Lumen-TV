@@ -2386,4 +2386,10 @@ This stays open while this page is up.</string>
     <string name="set_movie_rows_sub">Which catalogs show in Movies. A new one from an add-on comes in hidden.</string>
     <string name="rows_shown">%1$d of %2$d shown</string>
     <string name="rows_open_movies">Open Movies once, then the rows are listed here.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="rows_how">On / Off at the right shows or hides a row; ▲ ▼ move it.</string>
+    <string name="rows_no_name">A collection with no name</string>
+    <string name="rows_films">Films</string>
+    <string name="rows_series">Series</string>
 </resources>

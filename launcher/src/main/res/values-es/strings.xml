@@ -2386,4 +2386,10 @@ Funciona mientras esta página esté abierta.</string>
     <string name="set_movie_rows_sub">Qué catálogos salen en Movies. Uno nuevo de un add-on llega oculto.</string>
     <string name="rows_shown">%1$d de %2$d visibles</string>
     <string name="rows_open_movies">Abre Movies una vez y aquí salen las filas.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="rows_how">On / Off a la derecha muestra u oculta la fila; ▲ ▼ la mueven.</string>
+    <string name="rows_no_name">Una colección sin nombre</string>
+    <string name="rows_films">Películas</string>
+    <string name="rows_series">Series</string>
 </resources>

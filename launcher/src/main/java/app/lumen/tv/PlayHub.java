@@ -1459,7 +1459,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     final Stremio.Catalog k = (Stremio.Catalog) r[1];
                     final String key = ((Stremio.Addon) r[0]).url + "|" + k.type + "|" + k.id;
                     keys.add(key);
-                    names.put(key, named(key, rowTitle(k)) + "  ·  " + ((Stremio.Addon) r[0]).name);
+                    names.put(key, named(key, rowTitle(k)) + "  ·  " + ((Stremio.Addon) r[0]).name + kindName(k.type));
                     build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, named(key, rowTitle(k)), key));
                 }
                 for (final Object[] r : more) {
@@ -1467,7 +1467,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     final String key = ((Stremio.Addon) r[0]).url + "|" + k.type + "|" + k.id;
                     if (keys.contains(key)) continue;
                     keys.add(key);
-                    names.put(key, named(key, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name));
+                    names.put(key, named(key, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name) + kindName(k.type));
                     build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, named(key, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name), key));
                 }
                 // the phone's collections, each a row of folders, where its order puts them
@@ -1788,6 +1788,11 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private static final String ROW_NAMES = "movies_row_names", ROW_KNOWN = "movies_row_known";
 
+    /** A catalog's kind after its name, so two of the same name (films, series) tell apart. */
+    private String kindName(String type) {
+        return type.equals("movie") ? "  ·  " + getString(R.string.rows_films) : type.equals("series") ? "  ·  " + getString(R.string.rows_series) : "";
+    }
+
     /** Every row's name as Movies last had them, for Settings → Movies → Movies rows. */
     private void keepRowNames(java.util.Map<String, String> names) {
         JSONObject o = new JSONObject();
@@ -1820,38 +1825,30 @@ final class PlayHub extends android.content.ContextWrapper {
         if (changed) sp.edit().putStringSet(ROW_KNOWN, known).putStringSet(ROW_HIDDEN, hidden).apply();
     }
 
-    /** Settings → Movies → Movies rows: each row, ✓ shown; one picked is switched, and the list comes back. */
+    /** Settings → Movies → Movies rows: each row with its switch, and ▲ ▼ to move it, in a list that stays open. */
     void rowsChooser(final Runnable after) {
-        rowsChooser(after, -1);
-    }
-
-    private void rowsChooser(final Runnable after, int at) {
-        final List<String> ks = new ArrayList<>();
-        final List<String> ns = new ArrayList<>();
+        final java.util.Map<String, String> names = new java.util.LinkedHashMap<>();
         try {
             JSONObject o = new JSONObject(Prefs.of(this).getString(ROW_NAMES, "{}"));
             java.util.Iterator<String> it = o.keys();
             while (it.hasNext()) {
                 String k = it.next();
-                ks.add(k);
-                ns.add(o.optString(k, k));
+                names.put(k, o.optString(k, ""));
             }
         } catch (JSONException ignored) {
         }
-        if (ks.isEmpty()) {
+        if (names.isEmpty()) {
             toast(getString(R.string.rows_open_movies));
             return;
         }
         final java.util.Set<String> hidden = new java.util.HashSet<>(Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet()));
-        String[] items = new String[ks.size()];
-        for (int i = 0; i < items.length; i++) items[i] = (hidden.contains(ks.get(i)) ? "○   " : "●   ") + ns.get(i);
-        TvPicker.show(act, getString(R.string.set_movie_rows), items, -1, at, w -> {
-            String k = ks.get(w);
-            if (!hidden.remove(k)) hidden.add(k);
-            Prefs.of(this).edit().putStringSet(ROW_HIDDEN, hidden).apply();
+        List<String> order = fullOrder(new ArrayList<>(names.keySet()), hidden);
+        RowsChooser.show(act, getString(R.string.set_movie_rows), order, names, hidden, (o, h) -> {
+            // the order here is the TV's own from now on, before the phone's
+            Prefs.of(this).edit().putString(ROW_ORDER, android.text.TextUtils.join("\n", o)).putBoolean(ROW_OWN, true)
+                    .putStringSet(ROW_HIDDEN, new java.util.HashSet<>(h)).apply();
             looksChanged();
             if (after != null) after.run();
-            rowsChooser(after, w);
         });
     }
 
@@ -1869,10 +1866,15 @@ final class PlayHub extends android.content.ContextWrapper {
         }
     }
 
-    private List<String> orderRows(List<String> keys) {
-        hideNewRows(keys);
-        java.util.Set<String> hidden = new java.util.HashSet<>(Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet()));
+    /** Set once the rows were ordered in Settings → Movies → Movies rows: the TV's order goes before the phone's. */
+    private static final String ROW_OWN = "movies_row_order_own";
+
+    /** Every row in order, the hidden ones too; {@code hidden} gets the ones the phone took off. */
+    private List<String> fullOrder(List<String> keys, java.util.Set<String> hidden) {
         List<String> out = new ArrayList<>();
+        String[] mine = Prefs.of(this).getString(ROW_ORDER, "").split("\n");
+        boolean own = Prefs.of(this).getBoolean(ROW_OWN, false);
+        if (own) for (String k : mine) if (keys.contains(k) && !out.contains(k)) out.add(k);
         // the phone's order and the rows it took off, when it has set them (Lumen sync)
         List<String> phone = Shelves.layout(this);
         if (!phone.isEmpty()) {
@@ -1880,15 +1882,22 @@ final class PlayHub extends android.content.ContextWrapper {
             // /manifest.json, its ?…), and a row taken off there stayed here (the owner, 2026-12-03)
             for (String k : Shelves.off(this)) {
                 String t = Shelves.mine(k, keys);
-                if (t != null) hidden.add(t);
+                if (t != null && !own) hidden.add(t);
             }
             for (String k : phone) {
                 String t = Shelves.mine(k, keys);
                 if (t != null && !out.contains(t)) out.add(t);
             }
         }
-        for (String k : Prefs.of(this).getString(ROW_ORDER, "").split("\n")) if (keys.contains(k) && !out.contains(k)) out.add(k);
+        for (String k : mine) if (keys.contains(k) && !out.contains(k)) out.add(k);
         for (String k : keys) if (!out.contains(k)) out.add(k);
+        return out;
+    }
+
+    private List<String> orderRows(List<String> keys) {
+        hideNewRows(keys);
+        java.util.Set<String> hidden = new java.util.HashSet<>(Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet()));
+        List<String> out = fullOrder(keys, hidden);
         out.removeAll(hidden);
         // a TV's memory holds this many rows of posters at most: a layout from another device with every
         // list on (the PC's 89, owner 2026-12-03: "ran out of memory") keeps its first ones
