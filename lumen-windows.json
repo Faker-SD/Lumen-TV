@@ -1,9 +1,9 @@
 {
-  "version": "2.62",
-  "notes": "Multi: right click a game for Its own window, to drag to another screen; click it twice to fill that screen. Details in the player says HTTPS or HTTP, the server and the format.",
+  "version": "2.63",
+  "notes": "Sports: My Sports is gone; a team you follow shows first in All Events.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "11af31c3a4184ede245d7f763c3eac6e875a99310ac69b23993f95b957a4ed1c",
-    "size": 30494019
+    "sha256": "b6a46741dfc389d3e18016a021f0b34261ebadf396740805bf85896d37bfb2fa",
+    "size": 30495119
   }
 }
