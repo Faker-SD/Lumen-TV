@@ -189,7 +189,7 @@ class Store extends ChangeNotifier {
       final i = x.lastIndexOf('|');
       if (i > 0) off[x.substring(0, i)] = int.tryParse(x.substring(i + 1)) ?? 0;
     }
-    final l = progress.values.where((p) => !p.finished && !(off.containsKey(p.metaId) && p.at <= off[p.metaId]!)).toList()..sort((a, b) => b.at.compareTo(a.at));
+    final l = progress.values.where((p) => !p.gone && !(off.containsKey(p.metaId) && p.at <= off[p.metaId]!)).toList()..sort((a, b) => b.at.compareTo(a.at));
     return l;
   }
 
@@ -255,10 +255,15 @@ class Progress {
       : at = at ?? DateTime.now().millisecondsSinceEpoch;
 
   bool get finished => durMs > 0 && posMs > durMs * 0.92;
+
+  /// Done, and off Continue watching: a film. A series stays, its page offering the next episode: one finished with
+  /// no next episode known yet (left in the credits) had gone from the row (the owner, 2026-12-07: Friends, Boy
+  /// Meets World).
+  bool get gone => finished && type != 'series' && type != 'anime';
   double get done => durMs > 0 ? (posMs / durMs).clamp(0, 1).toDouble() : 0;
 
   String get left {
-    if (durMs <= 0) return 'Up next';
+    if (durMs <= 0 || finished) return 'Up next';
     final m = ((durMs - posMs) / 60000).round();
     return m >= 60 ? '${m ~/ 60}h ${m % 60}m left' : '${m}m left';
   }

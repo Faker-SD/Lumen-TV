@@ -271,7 +271,7 @@ final class DetailsPage {
             final Stremio.Video after = Seen.next(hub, m);
             final Stremio.Video next = after != null ? after : firstEpisode(m);
             final Progress.Entry left = Progress.of(hub, p.id);
-            View w = left != null && left.type.equals(m.type)
+            View w = left != null && left.type.equals(m.type) && !Progress.finished(left)
                     ? primary(hub.getString(R.string.cw_resume) + "  " + left.what + "  ·  " + Progress.left(hub, left), () -> hub.watch(left))
                     : primary(hub.getString(R.string.play_watch_episode, next.season, next.episode), () -> hub.watch(entry(m.type, next.id, title, "S" + next.season + " E" + next.episode, poster)));
             buttons.addView(w, 0);

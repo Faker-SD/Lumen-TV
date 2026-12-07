@@ -522,12 +522,29 @@ class _DetailsPageState extends State<DetailsPage> {
 
   Widget _name(Preview t) => Text(t.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900));
 
+  /// The episode after a finished one, from the series' list.
+  Episode? _after(Progress was) {
+    final l = m?.episodes ?? const <Episode>[];
+    final k = l.indexWhere((e) => e.id == was.videoId);
+    return k < 0 ? null : l.skip(k + 1).where((e) => e.season > 0).firstOrNull;
+  }
+
   String _playLabel(Preview t, Progress? was) {
+    if (was != null && was.finished && t.type != 'movie') {
+      final n = _after(was);
+      if (n != null) return 'Play S${n.season} E${n.episode}';
+    }
     if (was != null) return was.what.isEmpty ? 'Resume' : 'Resume ${was.what.split(' ·').first}';
     return t.type == 'series' ? 'Play S1 E1' : 'Play';
   }
 
   void _play(Preview t, Progress? was) {
+    // finished: the next episode, from its start
+    final n = was != null && was.finished && t.type != 'movie' ? _after(was) : null;
+    if (n != null) {
+      watch(context, t, n.id, what: 'S${n.season} E${n.episode}', ep: n);
+      return;
+    }
     if (was != null) {
       final mm = m;
       final ep = mm == null ? null : firstOr(mm.episodes, (Episode e) => e.id == was.videoId);

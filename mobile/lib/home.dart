@@ -480,7 +480,8 @@ void resumeTitle(BuildContext context, Progress p) {
   }
   final t = Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster});
   // its page first, Resume on it (owner, 2026-11-30); straight into the film when set so in Settings → Home
-  if (!AppPrefs.i.resumeAtOnce) {
+  // an episode finished, the next not known when it was left: its page, which offers the next one
+  if (!AppPrefs.i.resumeAtOnce || p.finished) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
     return;
   }

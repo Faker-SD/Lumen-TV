@@ -106,13 +106,27 @@ final class Progress {
         return false;
     }
 
-    /** Where {@code e} is now: first in the list; past 92 % it's done and goes. */
+    /** Past 92 %: that episode or film is done. */
+    static boolean finished(Entry e) {
+        return e.dur > 0 && e.pos > e.dur * 0.92f;
+    }
+
+    /**
+     * Done, and gone from the row: a film. A series stays, its page offering the next episode: one finished with
+     * no next episode known yet (left in the credits) had gone from the row (the owner, 2026-12-07: Friends, Boy
+     * Meets World).
+     */
+    private static boolean goes(String type, long pos, long dur) {
+        boolean done = dur > 0 && pos > dur * 0.92f;
+        return done && !(type.equals("series") || type.equals("anime"));
+    }
+
+    /** Where {@code e} is now: first in the list; past 92 % a film is done and goes. */
     static synchronized void save(Context c, Entry e) {
         if (e.metaId.isEmpty() || e.pos < minMs(c)) return;
         List<Entry> list = all(c);
         for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).metaId.equals(e.metaId)) list.remove(i);
-        boolean finished = e.dur > 0 && e.pos > e.dur * 0.92f;
-        if (!finished) {
+        if (!goes(e.type, e.pos, e.dur)) {
             e.at = System.currentTimeMillis();
             list.add(0, e);
         }
@@ -131,8 +145,7 @@ final class Progress {
     static synchronized void replace(Context c, List<JSONObject> entries) {
         JSONArray a = new JSONArray();
         for (JSONObject o : entries) {
-            boolean finished = o.optLong("dur") > 0 && o.optLong("pos") > o.optLong("dur") * 0.92f;
-            if (!finished && a.length() < MAX) a.put(o);
+            if (!goes(o.optString("type"), o.optLong("pos"), o.optLong("dur")) && a.length() < MAX) a.put(o);
         }
         Prefs.of(c).edit().putString(KEY, a.toString()).apply();
     }
@@ -181,7 +194,7 @@ final class Progress {
 
     /** "1h 35m left", "19m left"; "Up next" for an episode not begun. */
     static String left(Context c, Entry e) {
-        if (e.dur <= 0) return c.getString(R.string.cw_up_next);
+        if (e.dur <= 0 || finished(e)) return c.getString(R.string.cw_up_next);
         long m = Math.max(1, e.left() / 60_000);
         String t = m >= 60 ? (m / 60) + "h " + (m % 60) + "m" : m + "m";
         return c.getString(R.string.cw_left, t);

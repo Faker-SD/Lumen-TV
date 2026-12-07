@@ -3987,6 +3987,11 @@ final class PlayHub extends android.content.ContextWrapper {
     void watchOverPage(Stremio.Preview p, Progress.Entry e) {
         hidePeekCard();
         dropPre();
+        // an episode finished, the next not known when it was left: the series' page, with its next episode
+        if (Progress.finished(e)) {
+            details(p);
+            return;
+        }
         // it plays at once either way, over the title's page, so Back from the player lands on the page with its
         // episodes, not on Movies (the owner, 2026-12-03: "plays at once" had played with no page under it)
         if (embedded) {
