@@ -280,7 +280,8 @@ class _MultiPageState extends State<MultiPage> {
   void _wake() {
     _hide?.cancel();
     if (!chrome) setState(() => chrome = true);
-    _hide = Timer(const Duration(seconds: 4), () {
+    // edges, names and keys away 3 s after the last touch, as on the TV (the owner, 2026-12-07)
+    _hide = Timer(const Duration(seconds: 3), () {
       if (mounted) setState(() => chrome = false);
     });
   }
@@ -317,13 +318,14 @@ class _MultiPageState extends State<MultiPage> {
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: Colors.black,
-          border: Border.all(color: on && tiles.length > 1 ? Ink2.accent : Colors.transparent, width: 3),
+          // no frame: only the one with the sound in orange, and only while the keys show (the owner, 2026-12-07)
+          border: Border.all(color: chrome && on && tiles.length > 1 ? Ink2.accent : Colors.transparent, width: 3),
         ),
         // filling its place: in a row it was given no height of its own, and drew as a thin line (the owner's
         // iPad, 2026-12-06)
         child: Stack(fit: StackFit.expand, children: [
           Positioned.fill(child: Video(controller: t.video, controls: NoVideoControls, fit: BoxFit.contain)),
-          if (chrome || on)
+          if (chrome)
             Positioned(
               left: 8,
               top: 8,
@@ -334,7 +336,7 @@ class _MultiPageState extends State<MultiPage> {
                   decoration: BoxDecoration(color: const Color(0xB3000000), borderRadius: BorderRadius.circular(8)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded, size: 14, color: on ? Ink2.accent : Colors.white70),
-                    if (chrome) ...[
+                    ...[
                       const SizedBox(width: 6),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 260),
@@ -362,7 +364,7 @@ class _MultiPageState extends State<MultiPage> {
       onTap: _addGame,
       child: Container(
         margin: const EdgeInsets.all(2),
-        decoration: BoxDecoration(color: const Color(0xFF111114), border: Border.all(color: Colors.white12)),
+        decoration: const BoxDecoration(color: Color(0xFF111114)),
         child: const Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.add_circle_outline_rounded, size: 40, color: Ink2.accent),
