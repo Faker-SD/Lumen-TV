@@ -6,6 +6,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'sync.dart';
 import 'multi.dart';
 import 'addons.dart';
 import 'downloads.dart';
@@ -514,6 +515,10 @@ class _PlayerPageState extends State<PlayerPage> {
     player.dispose();
     _players--;
     playersOpen--;
+    // where it was left goes to the account now (the owner, 2026-12-07: a dozen episodes on the phone, the TV two
+    // behind): episodes back to back kept the player open, when the phone never synced, and going to the background
+    // the phone may stop before its sync is done
+    Future.delayed(const Duration(seconds: 2), () => Account.i.sync());
     // Multi open over it keeps its own way of turning
     if (_players == 0 && playersOpen == 0) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
