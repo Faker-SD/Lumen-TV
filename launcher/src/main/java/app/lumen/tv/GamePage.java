@@ -1580,6 +1580,14 @@ final class GamePage {
                 }
             }
         }
+        // two groups, as the phone's (the owner, 2026-12-06): the game's own streams, then the channels
+        {
+            List<Sports.Feed> game = new ArrayList<>(), chans = new ArrayList<>();
+            for (Sports.Feed f : feeds) (isGameFeed(f.name) ? game : chans).add(f);
+            gameCount = game.size();
+            feeds = new ArrayList<>(game);
+            feeds.addAll(chans);
+        }
         final List<Sports.Feed> all = feeds;
         // the languages live in the player now (owner, 2026-11-29): the page shows every source
         langScroll.setVisibility(View.GONE);
@@ -1587,6 +1595,7 @@ final class GamePage {
         boolean had = list.hasFocus() || langRow.hasFocus();
         list.removeAllViews();
         looks.clear();
+        names.clear();
         feedOf.clear();
         qualChips.clear();
         cardOf.clear();
@@ -1599,7 +1608,10 @@ final class GamePage {
         final List<M3u.Channel> order = new ArrayList<>();
         for (Sports.Feed f : feeds) order.addAll(f.versions.values());
         View top = null;
-        for (Sports.Feed f : feeds) {
+        for (int k = 0; k < feeds.size(); k++) {
+            Sports.Feed f = feeds.get(k);
+            if (k == 0 && gameCount > 0) list.addView(groupHead("THIS GAME", gameCount), PlayHub.lp(-1, -2, 0, 4, 0, 6));
+            if (k == gameCount) list.addView(groupHead("CHANNELS", feeds.size() - gameCount), PlayHub.lp(-1, -2, 0, k == 0 ? 4 : 10, 0, 6));
             View c = card(f, order);
             list.addView(c, PlayHub.lp(-1, -2, 0, 0, 0, 6));
             if (top == null) top = c.findViewWithTag("first");
@@ -1649,23 +1661,28 @@ final class GamePage {
         c.setBackground(bg);
         c.setFocusable(true);
         c.setClickable(true);
-        c.setTag(list.getChildCount() == 0 ? "first" : null);
+        c.setTag(cardOf.isEmpty() ? "first" : null);
+        // the logo in a dark rounded square, all the same size (the owner, 2026-12-06, as the phone's)
         FrameLayout lg = new FrameLayout(hub);
-        lg.setBackground(PlayHub.pill(0x14FFFFFF, 8));
+        GradientDrawable lb = PlayHub.pill(0xFF0E0E10, 9);
+        lb.setStroke(Ui.dp(1), 0x1AFFFFFF);
+        lg.setBackground(lb);
         lg.setClipToOutline(true);
         ImageView logo = new ImageView(hub);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
+        logo.setPadding(Ui.dp(5), Ui.dp(5), Ui.dp(5), Ui.dp(5));
         lg.addView(logo, PlayHub.match());
         if (best.logo != null && !best.logo.isEmpty()) hub.art.into(logo, best.logo, Ui.dp(72));
-        c.addView(lg, new LinearLayout.LayoutParams(Ui.dp(46), Ui.dp(36)));
+        c.addView(lg, new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(40)));
+        final String[] tf = feedTitle(f.name);
         LinearLayout mid = new LinearLayout(hub);
         mid.setOrientation(LinearLayout.VERTICAL);
         TextView n = Ui.text(hub, 12.5f, Ui.bold, PlayHub.INK);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
-        n.setText(f.name);
+        n.setText(tf[0]);
         mid.addView(n);
+        names.put(best, n);
         TextView sure = Ui.text(hub, 10, Ui.regular, f.score >= 10 ? 0xFF7BE495 : PlayHub.FAINT);
         String said = hub.getString(f.score >= 10 ? R.string.game_very_likely : f.score >= 5 ? R.string.game_likely : R.string.game_maybe);
         // the competition's usual network (Usual): said so, rather than as sure as a listed game
@@ -1676,7 +1693,11 @@ final class GamePage {
         }
         sure.setSingleLine(true);
         sure.setEllipsize(TextUtils.TruncateAt.END);
-        sure.setText(f.country.isEmpty() ? said : said + "  ·  " + f.country);
+        // under the name: where it comes from ("US (ESPN+ 132)"), else its category in the list, else how likely
+        String from = tf[1].isEmpty() ? best.group.replaceFirst("^\\s*[A-Za-z]{2,5}\\s*[|:\\-–]\\s*", "").trim() : tf[1];
+        sure.setTextColor(from.isEmpty() ? sure.getCurrentTextColor() : PlayHub.SOFT);
+        String said2 = from.isEmpty() ? said : from;
+        sure.setText(f.country.isEmpty() ? said2 : said2 + "  ·  " + f.country);
         mid.addView(sure);
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, -2, 1f);
         ml.leftMargin = Ui.dp(10);
@@ -1689,18 +1710,7 @@ final class GamePage {
         lp.setBackground(PlayHub.pill(0x1AFFFFFF, 6));
         c.addView(lp, PlayHub.lp(-2, -2, 6, 0, 0, 0));
         langPill.put(f, lp);
-        // the best copy, said small (the rest are a hold of OK away)
-        String q = f.versions.keySet().iterator().next().replace("·", "").trim();
-        if (!q.isEmpty() || f.versions.size() > 1) {
-            TextView qb = Ui.text(hub, 9.5f, Ui.heavy, PlayHub.accent(hub));
-            qb.setText(q.isEmpty() ? "+" + (f.versions.size() - 1) : f.versions.size() > 1 ? q + " +" + (f.versions.size() - 1) : q);
-            qb.setPadding(Ui.dp(6), Ui.dp(2), Ui.dp(6), Ui.dp(2));
-            GradientDrawable qo = new GradientDrawable();
-            qo.setCornerRadius(Ui.dpf(6));
-            qo.setStroke(Ui.dp(1), PlayHub.accent(hub));
-            qb.setBackground(qo);
-            c.addView(qb, PlayHub.lp(-2, -2, 6, 0, 0, 0));
-        }
+        // no HD / SD on the line (the owner, 2026-12-06): the player's own button picks the copy
         // what OK does: Preview, or on the one previewing, Full screen (painted by paintLooks)
         TextView look = Ui.text(hub, 10, Ui.semibold, PlayHub.SOFT);
         look.setText("◱  " + hub.getString(R.string.game_preview));
@@ -1717,7 +1727,8 @@ final class GamePage {
         c.setOnFocusChangeListener((v, has) -> {
             // no zoom (the owner, 2026-12-05: the card grew and its left corner was cut); an orange edge says where
             GradientDrawable d = (GradientDrawable) v.getBackground();
-            d.setColor(has ? 0xFF2A3042 : 0xFF1A1D26);
+            boolean on = previewing != null && (best == previewing || f.versions.containsValue(previewing));
+            d.setColor(on ? (has ? 0xFF4A2E22 : 0xFF2E2019) : has ? 0xFF2A3042 : 0xFF1A1D26);
             if (android.os.Build.VERSION.SDK_INT >= 23) {
                 GradientDrawable edge = new GradientDrawable();
                 edge.setCornerRadius(Ui.dpf(12));
@@ -1741,6 +1752,55 @@ final class GamePage {
             return true;
         });
         return c;
+    }
+
+    /** Each card's name (orange while it plays); how many lead the list under THIS GAME. */
+    private final Map<M3u.Channel, TextView> names = new java.util.HashMap<>();
+    private int gameCount;
+
+    private TextView groupHead(String t, int n) {
+        TextView h = Ui.text(hub, 10.5f, Ui.heavy, 0xFFFF6A3D);
+        h.setLetterSpacing(0.14f);
+        h.setText(t + "   " + n);
+        h.setPadding(Ui.dp(4), 0, 0, 0);
+        return h;
+    }
+
+    private static final java.util.regex.Pattern VS = java.util.regex.Pattern.compile(" (vs\\.?|v|x|at|@|-) ", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** "US (ESPN+ 132) | Soccer: A vs. B" is {"A vs. B", "US (ESPN+ 132)"}; a channel's own name stays, nothing under it. */
+    static String[] feedTitle(String name) {
+        List<String> parts = new ArrayList<>();
+        for (String p : name.split("\\|")) if (!p.trim().isEmpty()) parts.add(p.trim());
+        if (parts.size() < 2) return new String[]{name.trim(), ""};
+        int at = -1;
+        for (int k = 0; k < parts.size() && at < 0; k++) if (VS.matcher(" " + parts.get(k) + " ").find()) at = k;
+        if (at < 0) {
+            at = 0;
+            for (int k = 1; k < parts.size(); k++) if (parts.get(k).length() > parts.get(at).length()) at = k;
+        }
+        String title = parts.get(at).replaceFirst("^[A-Za-z ]{2,14}:\\s*", "");
+        StringBuilder rest = new StringBuilder();
+        for (int k = 0; k < parts.size(); k++) {
+            if (k == at || parts.get(k).matches("[\\d\\-./: ]+")) continue;
+            if (rest.length() > 0) rest.append(" · ");
+            rest.append(parts.get(k));
+        }
+        return new String[]{title, rest.toString()};
+    }
+
+    /** A stream of the game itself (its name says "vs", or both sides), not a channel. */
+    private boolean isGameFeed(String name) {
+        String n = " " + name.toLowerCase(java.util.Locale.ROOT) + " ";
+        if (VS.matcher(n).find()) return true;
+        return hasTeam(n, g.home) && hasTeam(n, g.away);
+    }
+
+    private static boolean hasTeam(String n, String team) {
+        if (team == null) return false;
+        java.util.Set<String> skip = new java.util.HashSet<>(java.util.Arrays.asList("city", "united", "real", "club", "sporting", "atlético", "atletico"));
+        for (String w : team.toLowerCase(java.util.Locale.ROOT).split("\\s+")) if (w.length() >= 4 && !skip.contains(w) && n.contains(w)) return true;
+        return false;
     }
 
     /** A feed's versions, by its first (the Preview button's); each version's own chip; a card's chips being made. */
@@ -2307,7 +2367,7 @@ final class GamePage {
     private final java.util.Map<M3u.Channel, TextView> looks = new java.util.HashMap<>();
 
     /** The one previewing: blue (focus is orange). */
-    static final int PLAYING = 0xFF5CC8FF;
+    static final int PLAYING = 0xFFFF6A3D;
 
     private void paintLooks() {
         for (java.util.Map.Entry<M3u.Channel, TextView> e : looks.entrySet()) {
@@ -2329,7 +2389,13 @@ final class GamePage {
             java.util.Collection<M3u.Channel> vs = feedOf.get(e.getKey());
             boolean on = previewing != null && (e.getKey() == previewing || vs != null && vs.contains(previewing));
             android.graphics.drawable.Drawable d = e.getValue().getBackground();
-            if (d instanceof GradientDrawable) ((GradientDrawable) d).setStroke(on ? Ui.dp(3) : 0, PLAYING);
+            // the one playing: a soft orange, an orange edge, its name in orange (the owner, 2026-12-06)
+            if (d instanceof GradientDrawable) {
+                ((GradientDrawable) d).setStroke(on ? Ui.dp(2) : 0, PLAYING);
+                ((GradientDrawable) d).setColor(on ? (e.getValue().hasFocus() ? 0xFF4A2E22 : 0xFF2E2019) : e.getValue().hasFocus() ? 0xFF2A3042 : 0xFF1A1D26);
+            }
+            TextView nm = names.get(e.getKey());
+            if (nm != null) nm.setTextColor(on ? PLAYING : PlayHub.INK);
         }
     }
 }
