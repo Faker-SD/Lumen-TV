@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import 'multi.dart';
 import 'downloads.dart';
 import 'net.dart';
 import 'home.dart';
@@ -110,6 +111,8 @@ class LumenApp extends StatelessWidget {
           insetPadding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
         ),
       ),
+      // the orange Multi button over every page while sources wait in it
+      builder: (c, child) => Stack(children: [child ?? const SizedBox.shrink(), const Positioned.fill(child: MultiPill())]),
       home: const Shell(),
       // lumen://lumen/pair?tv=…: the TV's account code, opened by the phone's camera
       onGenerateRoute: (st) {

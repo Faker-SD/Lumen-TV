@@ -7,6 +7,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'multi.dart';
 import 'addons.dart';
 import 'downloads.dart';
 import 'party.dart';
@@ -96,6 +97,7 @@ class _PlayerPageState extends State<PlayerPage> {
       }
     });
     info = widget.meta;
+    Multi.i.addListener(_multi);
     subs.add(player.stream.position.listen((p) {
       pos = p;
       _checkSkip(p);
@@ -506,10 +508,12 @@ class _PlayerPageState extends State<PlayerPage> {
     for (final s in subs) {
       s.cancel();
     }
+    Multi.i.removeListener(_multi);
     player.dispose();
     _players--;
     playersOpen--;
-    if (_players == 0) {
+    // Multi open over it keeps its own way of turning
+    if (_players == 0 && playersOpen == 0) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       // back upright on a phone, and kept so (it turned twice: upright, then free and sideways again);
       // an iPad turns as it's held
@@ -699,6 +703,15 @@ class _PlayerPageState extends State<PlayerPage> {
   Timer? _nextTick;
   /// A live channel's picture that stopped opens again by itself (stall.dart).
   StallWatch? _stall;
+
+  /// Multi opened over it: this player closes, its stream not left going on behind (the owner, 2026-12-06).
+  void _multi() {
+    if (!Multi.i.showing || !mounted) return;
+    final r = ModalRoute.of(context);
+    _stall?.userPaused = true;
+    player.stop();
+    if (r != null && r.isActive) Navigator.of(context).removeRoute(r);
+  }
 
   void _watchStalls() {
     if (_stall != null || !mounted) return;
@@ -1157,6 +1170,7 @@ class _PlayerPageState extends State<PlayerPage> {
               at: at,
               last: _lastSrc,
               sub: line.isEmpty ? t.name : line,
+              multi: _liveLike,
               choose: (k) {
                 at = k;
                 // picked by hand: trusted, shown at once

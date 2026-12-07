@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 
+import 'multi.dart';
 import 'addons.dart';
 import 'seen.dart';
 import 'ui.dart';
@@ -121,7 +122,7 @@ Widget panelFrame({required String title, required VoidCallback close, required 
   );
 }
 
-Widget _choice(String text, {String? sub, String? tag, bool on = false, bool last = false, int? count, required VoidCallback tap}) => Padding(
+Widget _choice(String text, {String? sub, String? tag, bool on = false, bool last = false, int? count, Widget? trailing, required VoidCallback tap}) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: on ? _blue : (last ? const Color(0x26FF6A3D) : Colors.white.withValues(alpha: 0.04)),
@@ -156,6 +157,7 @@ Widget _choice(String text, {String? sub, String? tag, bool on = false, bool las
                   child: Text('$count', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                 ),
               if (on && count == null) const Icon(Icons.check_rounded),
+              if (trailing != null) trailing,
             ]),
           ),
         ),
@@ -326,7 +328,10 @@ class SourcesPanel extends StatefulWidget {
   final String sub;
   final void Function(int) choose;
   final VoidCallback close;
-  const SourcesPanel({super.key, required this.sources, required this.at, this.last = -1, required this.sub, required this.choose, required this.close});
+
+  /// Something live: each source can go into Multi.
+  final bool multi;
+  const SourcesPanel({super.key, required this.sources, required this.at, this.last = -1, required this.sub, required this.choose, required this.close, this.multi = false});
   @override
   State<SourcesPanel> createState() => _SourcesPanelState();
 }
@@ -369,6 +374,7 @@ class _SourcesPanelState extends State<SourcesPanel> {
                     .join('\n'),
                 on: k == widget.at,
                 last: k == widget.last,
+                trailing: widget.multi && !widget.sources[k].unplayable ? MultiAddButton(widget.sources[k], widget.sub) : null,
                 tap: () => widget.choose(k),
               ),
           ]),

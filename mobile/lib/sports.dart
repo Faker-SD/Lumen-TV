@@ -11,6 +11,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'multi.dart';
 import 'addon_events.dart';
 import 'addons.dart';
 import 'details.dart';
@@ -1099,6 +1100,7 @@ class _GamePageState extends State<GamePage> {
     _info();
     _addonEvents();
     Sports.i.addListener(_scores);
+    Multi.i.addListener(_multi);
     // what happens in a game on: read again every minute
     fresh = Timer.periodic(const Duration(seconds: 60), (_) {
       if (g.live) _info();
@@ -1130,7 +1132,23 @@ class _GamePageState extends State<GamePage> {
                     ),
                     title: Text(e.$2.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(e.$1.name, style: const TextStyle(color: Ink2.soft)),
-                    trailing: const Icon(Icons.play_arrow_rounded),
+                    // Multi: its sources to put in, two or four at once (the owner, 2026-12-06)
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      GestureDetector(
+                        onTap: () => _multiPick(e.$2),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Ink2.accent, width: 1.5)),
+                          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.grid_view_rounded, size: 14, color: Colors.white),
+                            SizedBox(width: 5),
+                            Text('Multi', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.play_arrow_rounded),
+                    ]),
                     onTap: () => _openEvent(e.$2),
                   ),
                 const SizedBox(height: 6),
@@ -1201,6 +1219,57 @@ class _GamePageState extends State<GamePage> {
   Future<void> _addonEvents() async {
     final l = await AddonEvents.i.forGame(g);
     if (mounted) setState(() => fromAddons = l);
+  }
+
+  /// Multi up: the picture here stops (two streams for nothing); Multi closed: it plays again.
+  int _beforeMulti = -1, _beforeMultiV = 0;
+  void _multi() {
+    if (!mounted) return;
+    if (Multi.i.showing && feedAt >= 0 && _beforeMulti < 0) {
+      _beforeMulti = feedAt;
+      _beforeMultiV = versionAt;
+      stall?.userPaused = true;
+      player?.stop();
+    } else if (!Multi.i.showing && _beforeMulti >= 0) {
+      final k = _beforeMulti;
+      _beforeMulti = -1;
+      if (feeds != null && k < feeds!.length) _play(k, _beforeMultiV);
+    }
+  }
+
+  /// An add-on's event's sources, each with + Multi.
+  Future<void> _multiPick(Preview p) async {
+    final got = sources(Store.i.addons, p.type, p.id);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
+          child: FutureBuilder<List<Source>>(
+            future: got,
+            builder: (c, snap) {
+              final l = [for (final x in snap.data ?? const <Source>[]) if (!x.unplayable) x];
+              return ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
+                ListTile(
+                  title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text('Put up to ${Multi.maxFor(c)} in Multi, then press the orange Multi button.', style: const TextStyle(color: Ink2.soft)),
+                ),
+                if (snap.connectionState != ConnectionState.done) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+                if (snap.connectionState == ConnectionState.done && l.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('No source plays for this one.')),
+                for (final x in l)
+                  ListTile(
+                    title: Text(x.name.replaceAll('\n', ' ').trim().isEmpty ? x.addon : x.name.replaceAll('\n', ' '), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(x.title.replaceAll('\n', ' '), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft)),
+                    trailing: MultiAddButton(x, p.name),
+                  ),
+              ]);
+            },
+          ),
+        ),
+      ),
+    );
   }
 
   /// An add-on's event: its page, where its links are (the preview at the top stops first).
@@ -1507,6 +1576,7 @@ class _GamePageState extends State<GamePage> {
     fresh?.cancel();
     playersOpen--;
     Sports.i.removeListener(_scores);
+    Multi.i.removeListener(_multi);
     stall?.stop();
     err?.cancel();
     shows?.cancel();

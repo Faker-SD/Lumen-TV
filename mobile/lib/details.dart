@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'multi.dart';
 import 'actor_page.dart';
 import 'addons.dart';
 import 'downloads.dart';
@@ -104,6 +105,8 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
                   if (i == lastK) const LastPlayedTag(),
                 ]),
                 subtitle: Text('${list[i].addon} · ${list[i].title.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                // something live: + Multi by each source (the owner, 2026-12-06)
+                trailing: _live(title) && !list[i].unplayable ? MultiAddButton(list[i], title.name) : null,
                 onTap: () => Navigator.pop(c, i),
               ),
           ]),
@@ -562,6 +565,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 if (k == lastK) const LastPlayedTag(),
               ]),
               subtitle: Text('${list[k].addon} · ${list[k].title.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis),
+              trailing: _live(t) && !list[k].unplayable ? MultiAddButton(list[k], t.name) : null,
               onTap: () => Navigator.pop(c, k),
             ),
         ]),
@@ -716,3 +720,6 @@ class _Score extends StatelessWidget {
         ]),
       );
 }
+
+/// Something live (an add-on's game, a channel), not a film or a series: its sources can go into Multi.
+bool _live(Preview t) => t.looksLive || !const {'movie', 'series', 'anime'}.contains(t.type);
