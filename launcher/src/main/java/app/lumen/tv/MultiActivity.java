@@ -71,6 +71,7 @@ public class MultiActivity extends Activity {
         root.addView(note, nl);
         root.post(this::layout);
         main.postDelayed(watch, 2000);
+        main.postDelayed(quiet, 3000);
     }
 
     @Override
@@ -217,14 +218,39 @@ public class MultiActivity extends Activity {
         });
     }
 
-    /** Its edge (white in focus, orange with the sound) and its name: the edge only, the picture under it. */
+    /**
+     * Its edge and its name (the owner, 2026-12-07): orange round the one stood on, nothing round the others; 3 s
+     * after the last key, no edge and no names at all, the games alone.
+     */
     private void paint(Tile t, int k) {
         if (t.view == null) return;
         GradientDrawable d = new GradientDrawable();
         d.setColor(0x00000000);
-        d.setStroke(Ui.dp(3), t.view.hasFocus() ? 0xFFFFFFFF : k == sound && tiles.size() > 1 ? ORANGE : 0x00000000);
+        d.setStroke(Ui.dp(3), chrome && t.view.hasFocus() ? ORANGE : 0x00000000);
         t.view.setForeground(d);
         t.lab.setText((k == sound ? "🔊  " : "🔇  ") + t.label);
+        t.lab.animate().alpha(chrome ? 1f : 0f).setDuration(250).start();
+    }
+
+    private boolean chrome = true;
+    private final Runnable quiet = () -> {
+        chrome = false;
+        for (int k = 0; k < tiles.size(); k++) paint(tiles.get(k), k);
+    };
+
+    /** A key: the edge and names back, for 3 s more. */
+    private void wake() {
+        main.removeCallbacks(quiet);
+        main.postDelayed(quiet, 3000);
+        if (chrome) return;
+        chrome = true;
+        for (int k = 0; k < tiles.size(); k++) paint(tiles.get(k), k);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) wake();
+        return super.dispatchKeyEvent(e);
     }
 
     private View addView(int tag) {
