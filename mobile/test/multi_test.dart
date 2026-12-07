@@ -21,4 +21,16 @@ void main() {
     await t.pump();
     expect(find.text('Multi (1)'), findsNothing);
   });
+
+  testWidgets('Multi from Sports opens with two places to add a game', (t) async {
+    t.view.physicalSize = const Size(1366 * 2, 1024 * 2);
+    t.view.devicePixelRatio = 2;
+    Multi.i.clear();
+    await t.pumpWidget(const MaterialApp(home: MultiPage()));
+    await t.pump();
+    expect(find.text('Add a game'), findsNWidgets(2));
+    final a = t.getSize(find.text('Add a game').first.evaluate().first.findAncestorWidgetOfExactType<GestureDetector>() == null ? find.text('Add a game').first : find.ancestor(of: find.text('Add a game').first, matching: find.byType(GestureDetector)).first);
+    expect(a.height, greaterThan(200), reason: 'each place fills its half, not a thin line');
+    await t.pumpWidget(const SizedBox());
+  });
 }

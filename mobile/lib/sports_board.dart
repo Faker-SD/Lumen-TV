@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide TableRow;
 
+import 'multi.dart';
 import 'match_info.dart';
 import 'sports.dart';
 import 'sports_brain.dart';
@@ -202,6 +203,8 @@ class _SportsBoardState extends State<SportsBoard> {
                   child: Row(children: [
                     const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
                     if (s.loading) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    // Multi straight from Sports: two places to fill, + Add a game in each (the owner, 2026-12-06)
+                    const MultiCircle(),
                     IconButton(
                         tooltip: 'Find a team or a competition',
                         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsSearchPage())),

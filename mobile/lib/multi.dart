@@ -62,10 +62,10 @@ class Multi extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The Multi page, over whatever is open.
+  /// The Multi page, over whatever is open; empty, its places say + Add a game.
   Future<void> open() async {
     final nav = lumenNav.currentState;
-    if (nav == null || showing || items.isEmpty) return;
+    if (nav == null || showing) return;
     await nav.push(MaterialPageRoute(builder: (_) => const MultiPage()));
   }
 }
@@ -107,6 +107,27 @@ class MultiAddButton extends StatelessWidget {
             ),
           );
         },
+      );
+}
+
+/// Multi's round button at the top of Sports: Multi opens, its places to fill with games on now.
+class MultiCircle extends StatelessWidget {
+  const MultiCircle({super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Tooltip(
+          message: 'Multi: several games at once',
+          child: Material(
+            color: Ink2.accent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: Multi.i.open,
+              child: const SizedBox(width: 40, height: 40, child: Icon(Icons.grid_view_rounded, size: 20, color: Colors.white)),
+            ),
+          ),
+        ),
       );
 }
 
@@ -234,10 +255,6 @@ class _MultiPageState extends State<MultiPage> {
     if (sound >= tiles.length) sound = 0;
     if (big != null && big! >= tiles.length) big = null;
     _volumes();
-    if (tiles.isEmpty && mounted) {
-      Navigator.of(context).maybePop();
-      return;
-    }
     if (mounted) setState(() {});
   }
 
@@ -414,12 +431,19 @@ class _MultiPageState extends State<MultiPage> {
     final n = tiles.length;
     Widget grid;
     if (n == 0) {
-      grid = const SizedBox.shrink();
+      final side = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+      grid = Flex(direction: side ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _addTile()), Expanded(child: _addTile())]);
     } else if (big != null) {
       grid = _tile(big!);
     } else if (n == 1) {
       final side = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
       grid = Flex(direction: side ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(0)), Expanded(child: _addTile())]);
+    } else if (n == 2 && Multi.maxFor(context) > 2) {
+      // two in, room for four: the other two places say + Add a game
+      grid = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(0)), Expanded(child: _tile(1))])),
+        Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _addTile()), Expanded(child: _addTile())])),
+      ]);
     } else if (n == 2) {
       final side = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
       grid = Flex(direction: side ? Axis.horizontal : Axis.vertical, crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: _tile(0)), Expanded(child: _tile(1))]);
