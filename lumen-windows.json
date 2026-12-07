@@ -1,9 +1,9 @@
 {
-  "version": "2.61",
-  "notes": "Multi: a spinner while a game opens or after Other sources, and a word when a source won't play.",
+  "version": "2.62",
+  "notes": "Multi: right click a game for Its own window, to drag to another screen; click it twice to fill that screen. Details in the player says HTTPS or HTTP, the server and the format.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "3b194dec7568d1eb09b3f07ac799ce72ec827f9b09f2e04e08ac70cd88532787",
-    "size": 30491051
+    "sha256": "11af31c3a4184ede245d7f763c3eac6e875a99310ac69b23993f95b957a4ed1c",
+    "size": 30494019
   }
 }
