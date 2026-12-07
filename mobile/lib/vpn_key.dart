@@ -1,19 +1,72 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Sports' VPN key (the owner, 2026-12-07, to try): a press runs the person's own shortcut "VPN on" from Apple's
-/// Shortcuts app. iOS lets no app switch on another's VPN, but a shortcut the person made can. Lumen names,
-/// recommends and sets up none.
+/// Sports' VPN key (the owner, 2026-12-07, to try): green when a VPN carries Lumen's traffic now, and a press runs
+/// the person's own shortcut "VPN on" from Apple's Shortcuts app. iOS lets no app switch on another's VPN, but a
+/// shortcut the person made can. Lumen names, recommends and sets up none.
 class VpnKey extends StatefulWidget {
   const VpnKey({super.key});
   @override
   State<VpnKey> createState() => _VpnKeyState();
 }
 
-class _VpnKeyState extends State<VpnKey> {
-  /// The shortcut the key runs: the person's own, made once in Apple's Shortcuts app with their VPN app's Connect
-  /// action. Fixed, nothing to name or set here (the owner, 2026-12-07).
+/// Whether a VPN carries the traffic now. A tunnel being there isn't enough: a VPN app that keeps its tunnel up
+/// while not connected looked on always (the owner's iPhone, 2026-12-07). So a connection is opened to the scores
+/// server Sports reads anyway, and closed at once: when it leaves from a tunnel's own address, the VPN carries it.
+Future<bool> vpnCarries() async {
+  try {
+    final tunnels = <String>{
+      for (final i in await NetworkInterface.list(includeLoopback: false, type: InternetAddressType.IPv4))
+        if (RegExp(r'^(utun|ipsec|tun|ppp|wg)').hasMatch(i.name))
+          for (final a in i.addresses) a.address,
+    };
+    if (tunnels.isEmpty) return false;
+    final s = await Socket.connect('site.api.espn.com', 443, timeout: const Duration(seconds: 4));
+    final from = s.address.address;
+    s.destroy();
+    return tunnels.contains(from);
+  } catch (_) {
+    return false;
+  }
+}
+
+class _VpnKeyState extends State<VpnKey> with WidgetsBindingObserver {
+  /// The shortcut the key runs: the person's own, made once in Apple's Shortcuts app. Fixed, nothing to set here.
   static const shortcut = 'VPN on';
+  bool on = false;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _look();
+    _t = Timer.periodic(const Duration(seconds: 10), (_) => _look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _t?.cancel();
+    super.dispose();
+  }
+
+  // back from the Shortcuts app: looked at again at once
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) {
+      _look();
+      Future.delayed(const Duration(seconds: 3), _look);
+    }
+  }
+
+  Future<void> _look() async {
+    final v = await vpnCarries();
+    if (mounted && v != on) setState(() => on = v);
+  }
 
   Future<void> _press() async {
     final ok = await launchUrl(Uri.parse('shortcuts://run-shortcut?name=${Uri.encodeComponent(shortcut)}'), mode: LaunchMode.externalApplication);
@@ -22,13 +75,14 @@ class _VpnKeyState extends State<VpnKey> {
     }
   }
 
-  // No "on" or "off": a VPN app that keeps its tunnel up while not connected looked on always (the owner's
-  // iPhone, 2026-12-07).
   @override
-  Widget build(BuildContext context) => TextButton.icon(
-        onPressed: _press,
-        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36)),
-        icon: const Icon(Icons.shield_outlined, size: 18, color: Colors.white70),
-        label: const Text('VPN', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white70)),
-      );
+  Widget build(BuildContext context) {
+    final c = on ? const Color(0xFF4ADE80) : Colors.white70;
+    return TextButton.icon(
+      onPressed: _press,
+      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36)),
+      icon: Icon(on ? Icons.shield_rounded : Icons.shield_outlined, size: 18, color: c),
+      label: Text(on ? 'VPN on' : 'VPN', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
+    );
+  }
 }

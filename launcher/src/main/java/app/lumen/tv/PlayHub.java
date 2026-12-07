@@ -1733,6 +1733,9 @@ final class PlayHub extends android.content.ContextWrapper {
         int rowH = b.getBottom() - top.getTop() - Ui.dp(18);
         View page = (View) sv.getParent();
         int pageH = page.getHeight();
+        // room below the last rows, so they too go up under the spotlight: the collections, last, couldn't, and the
+        // row before them showed over the spotlight (the owner, 2026-12-07)
+        if (c.getPaddingBottom() < pageH) c.setPadding(c.getPaddingLeft(), c.getPaddingTop(), c.getPaddingRight(), pageH);
         ViewGroup.LayoutParams hl = followHero.getLayoutParams();
         int mt = hl instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) hl).topMargin + ((ViewGroup.MarginLayoutParams) hl).bottomMargin : 0;
         // never so short that what it's about loses its lines
@@ -3651,8 +3654,10 @@ final class PlayHub extends android.content.ContextWrapper {
     private String peekLang;
 
     private void playPeek(FrameLayout pic, PlayVideo.Item it, androidx.media3.exoplayer.ExoPlayer ready, long fromMs) {
-        // the modern layout: behind everything, the whole screen, not in the card
-        if (followStage != null && followStage.isAttachedToWindow() && followHero != null) {
+        // the modern layout: behind everything, the whole screen, not in the card; a collection's folder opened over
+        // Movies plays it in the card, where it's seen (the owner, 2026-12-07: it played behind the folder)
+        if (followStage != null && followStage.isAttachedToWindow() && followHero != null
+                && followHero.getParent() instanceof View && isInside(pic, (View) followHero.getParent())) {
             followStage.removeAllViews();
             pic = followStage;
         }
