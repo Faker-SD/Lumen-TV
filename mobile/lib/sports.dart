@@ -45,6 +45,7 @@ class Sports extends ChangeNotifier {
   static final Sports i = Sports._();
 
   List<Game> today = [], tomorrow = [];
+
   /// The competitions the owner took out of Sports (Edit): not asked for, not shown.
   Set<String> hidden = {};
   bool _hiddenRead = false;
@@ -123,6 +124,7 @@ class Sports extends ChangeNotifier {
 
   /// Each followed team's next game, from its own schedule (Home shows one per team, even a week away).
   final Map<String, Game> nextOf = {};
+
   /// The competitions each followed team plays in (ESPN paths, "soccer/esp.1"), found once and kept.
   Map<String, List<String>> _teamPaths = {};
   bool _pathsRead = false;
@@ -228,7 +230,8 @@ class Sports extends ChangeNotifier {
     } else {
       teams.remove(id);
     }
-    await (await SharedPreferences.getInstance()).setStringList('sports_teams', [for (final e in teams.entries) '${e.key}\t${e.value[0]}\t${e.value[1]}']);
+    await (await SharedPreferences.getInstance())
+        .setStringList('sports_teams', [for (final e in teams.entries) '${e.key}\t${e.value[0]}\t${e.value[1]}']);
     notifyListeners();
   }
 
@@ -293,7 +296,10 @@ class Sports extends ChangeNotifier {
     final day = DateTime.now().add(Duration(days: offset));
     final date = _date(day);
     final all = <Game>[];
-    final wanted = [for (var k = 0; k < leagues.length; k++) if (!hidden.contains(leagues[k].name)) k];
+    final wanted = [
+      for (var k = 0; k < leagues.length; k++)
+        if (!hidden.contains(leagues[k].name)) k
+    ];
     var next = 0;
     Future<void> worker() async {
       while (next < wanted.length) {
@@ -371,7 +377,10 @@ class Finder {
     }
     // the channels pinned to this competition and not yet moved: first, above the ones moved (the owner,
     // 2026-12-03: pinned from Live TV, they came far down)
-    final lead = [for (final e in pins.entries) if (e.value.contains('league:${g.league}') && !moved.contains(e.key)) e.key];
+    final lead = [
+      for (final e in pins.entries)
+        if (e.value.contains('league:${g.league}') && !moved.contains(e.key)) e.key
+    ];
     final job = FindJob(g, x, [...lead, ...moved], gone, pins);
     final got = await compute(findFeeds, job);
     _found[g.id] = got;
@@ -389,7 +398,10 @@ class Finder {
     // taken out of first: a pin for this competition goes too, or its star stays lit
     if (!on) {
       final pins = p.getStringList('sports_pins') ?? <String>[];
-      final left = [for (final e in pins) if (!mine.any((k) => e == '$k\tleague:${g.league}')) e];
+      final left = [
+        for (final e in pins)
+          if (!mine.any((k) => e == '$k\tleague:${g.league}')) e
+      ];
       if (left.length != pins.length) await p.setStringList('sports_pins', left);
     }
     _found.removeWhere((k, _) => k.startsWith('${g.league}:'));
@@ -467,7 +479,8 @@ class TeamBadge extends StatelessWidget {
         height: size,
         child: url.isEmpty
             ? Icon(Icons.shield_outlined, size: size * 0.7, color: Colors.white38)
-            : Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(Icons.shield_outlined, size: size * 0.7, color: Colors.white38)),
+            : Image.network(url,
+                fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(Icons.shield_outlined, size: size * 0.7, color: Colors.white38)),
       );
 }
 
@@ -520,6 +533,7 @@ const sportNames = <String, String>{'Soccer': 'Football', 'Football': 'American 
 
 class _SportsPageState extends State<SportsPage> {
   String league = 'All', sport = 'All';
+
   /// The day shown: 0 today, -1 yesterday, 1 tomorrow…
   int day = 0;
   final Map<int, List<Game>> days = {};
@@ -541,7 +555,8 @@ class _SportsPageState extends State<SportsPage> {
     if (d == -1) return 'Yesterday';
     if (d == 1) return 'Tomorrow';
     final t = DateTime.now().add(Duration(days: d));
-    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return '${wd[t.weekday - 1]} ${mo[t.month - 1]} ${t.day}';
   }
 
@@ -601,6 +616,7 @@ class _SportsPageState extends State<SportsPage> {
           }
           return out;
         }
+
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: SafeArea(
@@ -641,15 +657,21 @@ class _SportsPageState extends State<SportsPage> {
                           }),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14),
-                            decoration: BoxDecoration(color: sport == sp ? const Color(0xFF2A2F3E) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
+                            decoration: BoxDecoration(
+                                color: sport == sp ? const Color(0xFF2A2F3E) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
                             // the sports by their picture only, so more fit (owner, 2026-11-30)
                             child: Tooltip(
-                              message: sp == 'Live' ? 'Live' : sp == 'All' ? 'All' : sportNames[sp] ?? sp,
+                              message: sp == 'Live'
+                                  ? 'Live'
+                                  : sp == 'All'
+                                      ? 'All'
+                                      : sportNames[sp] ?? sp,
                               child: Row(children: [
                                 if (sp == 'Live') ...[
                                   const Icon(Icons.circle, size: 10, color: Color(0xFFE5262B)),
                                   const SizedBox(width: 6),
-                                  Text('Live $nLive', style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white60)),
+                                  Text('Live $nLive',
+                                      style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white60)),
                                 ] else if (sp == 'All')
                                   Text('All', style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white60))
                                 else
@@ -664,15 +686,19 @@ class _SportsPageState extends State<SportsPage> {
                 // the days, where the competitions were: yesterday, today, tomorrow and the week ahead; the one chosen in the middle
                 if (!liveOnly) DayStrip(from: -1, to: 6, day: day, name: dayName, pick: _day),
                 const SizedBox(height: 10),
-                if (s.error != null) Padding(padding: const EdgeInsets.all(20), child: Text(s.error!, style: const TextStyle(color: Colors.orangeAccent))),
+                if (s.error != null)
+                  Padding(padding: const EdgeInsets.all(20), child: Text(s.error!, style: const TextStyle(color: Colors.orangeAccent))),
                 if (s.today.isEmpty && s.loading) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
-                if (shownDay != 0 && !days.containsKey(shownDay)) const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
+                if (shownDay != 0 && !days.containsKey(shownDay))
+                  const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
                 if (hero != null && shownDay == 0) _Heroes(heroes, _open),
                 // your teams' next games: all of them under All, only that sport's under a sport
                 if (!liveOnly && shownDay == 0 && s.mine.where(sportOk).isNotEmpty) _Row('Your teams', s.mine.where(sportOk).toList(), _open),
                 ...byLeague(games),
                 if (next.isNotEmpty) ...[
-                  const Padding(padding: EdgeInsets.fromLTRB(20, 34, 20, 0), child: Text('Tomorrow', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800))),
+                  const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 34, 20, 0),
+                      child: Text('Tomorrow', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800))),
                   ...byLeague(next),
                 ],
                 if (!s.loading && games.isEmpty && next.isEmpty && s.error == null)
@@ -714,9 +740,11 @@ class _HeroesState extends State<_Heroes> {
           itemBuilder: (context, k) => SingleChildScrollView(
             physics: const NeverScrollableScrollPhysics(),
             child: _Measured(
-              onHeight: k == at ? (v) {
-                if ((v - h).abs() > 1) setState(() => h = v);
-              } : null,
+              onHeight: k == at
+                  ? (v) {
+                      if ((v - h).abs() > 1) setState(() => h = v);
+                    }
+                  : null,
               child: _Hero(gs[k], () => widget.open(gs[k])),
             ),
           ),
@@ -802,7 +830,9 @@ class _HeroState extends State<_Hero> {
             Row(children: [
               _When(g),
               const SizedBox(width: 12),
-              Expanded(child: Text(g.league, style: const TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+              Expanded(
+                  child: Text(g.league,
+                      style: const TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
             ]),
             const SizedBox(height: 22),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -810,20 +840,23 @@ class _HeroState extends State<_Hero> {
               Padding(
                 padding: const EdgeInsets.only(top: 18),
                 child: Text(g.state == 'pre' ? 'vs' : scoreOf(g),
-                    style: TextStyle(fontSize: g.state == 'pre' ? 26 : 46, fontWeight: FontWeight.w900, color: g.state == 'pre' ? Colors.white70 : Colors.white)),
+                    style: TextStyle(
+                        fontSize: g.state == 'pre' ? 26 : 46, fontWeight: FontWeight.w900, color: g.state == 'pre' ? Colors.white70 : Colors.white)),
               ),
               Expanded(child: _Side(g.awayLogo, g.away)),
             ]),
             const SizedBox(height: 22),
             Row(children: [
               FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: _lime, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14)),
+                style: FilledButton.styleFrom(
+                    backgroundColor: _lime, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14)),
                 onPressed: widget.onTap,
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: Text(g.live ? 'Watch live' : 'Open', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
               ),
               const SizedBox(width: 14),
-              if (feeds != null) Text('${feeds!.length} stream${feeds!.length == 1 ? '' : 's'}', style: const TextStyle(color: Colors.white70, fontSize: 16)),
+              if (feeds != null)
+                Text('${feeds!.length} stream${feeds!.length == 1 ? '' : 's'}', style: const TextStyle(color: Colors.white70, fontSize: 16)),
             ]),
             // its room kept even before the best stream is known, so every card is the same height
             const SizedBox(height: 12),
@@ -833,7 +866,8 @@ class _HeroState extends State<_Hero> {
                   ? null
                   : Row(children: [
                       const Text('Best stream: ', style: TextStyle(color: Colors.white60)),
-                      Flexible(child: Text(best.name, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
+                      Flexible(
+                          child: Text(best.name, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
                       if (best.country.isNotEmpty) _Chip(best.country),
                       if (best.quality.first.isNotEmpty) _Chip(best.quality.first, lime: true),
                     ]),
@@ -869,7 +903,11 @@ class _Side extends StatelessWidget {
         // always two lines' room: a long name (Portland Trail Blazers) no longer makes the card taller (owner, 2026-12-01)
         SizedBox(
           height: 46,
-          child: Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.25)),
+          child: Text(name,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.25)),
         ),
       ]);
 }
@@ -898,19 +936,21 @@ class _Row extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 26, 20, 12),
           child: GestureDetector(
-           // a competition's name opens its page (table, games)
-           onTap: firstLeague(title) == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(title)!))),
-           child: Row(children: [
-            Flexible(child: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
-            if (live > 0) ...[
-              const SizedBox(width: 10),
-              const Icon(Icons.circle, size: 8, color: Color(0xFFE5262B)),
-              Text(' $live live', style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w600)),
-            ],
-            const SizedBox(width: 8),
-            Text('${games.length}', style: const TextStyle(color: Colors.white38)),
-            if (firstLeague(title) != null) const Icon(Icons.chevron_right_rounded, color: Colors.white38),
-          ]),
+            // a competition's name opens its page (table, games)
+            onTap: firstLeague(title) == null
+                ? null
+                : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(title)!))),
+            child: Row(children: [
+              Flexible(child: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
+              if (live > 0) ...[
+                const SizedBox(width: 10),
+                const Icon(Icons.circle, size: 8, color: Color(0xFFE5262B)),
+                Text(' $live live', style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w600)),
+              ],
+              const SizedBox(width: 8),
+              Text('${games.length}', style: const TextStyle(color: Colors.white38)),
+              if (firstLeague(title) != null) const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+            ]),
           ),
         ),
         SizedBox(
@@ -986,6 +1026,7 @@ class GameCard extends StatelessWidget {
 
 class GamePage extends StatefulWidget {
   final Game g;
+
   /// Opened from another game's full screen: its best channel goes full screen at once, the same way up.
   final bool full;
   const GamePage(this.g, {super.key, this.full = false});
@@ -1002,18 +1043,22 @@ class _GamePageState extends State<GamePage> {
   VideoController? video;
   int feedAt = -1, versionAt = 0;
   bool hls = false, muted = true, open = true, failed = false;
+
   /// The preview waiting for its picture (a channel tapped, started again).
   bool waiting = false;
   StreamSubscription? shows;
   StreamSubscription? err;
+
   /// A picture that stopped with no "loading" opens the channel again by itself (the reload button's way).
   StallWatch? stall;
   MatchInfo? info;
   bool infoLoaded = false;
+
   /// This game in the add-ons' live events (a "Live Sports" add-on), offered beside the channels.
   List<(Addon, Preview)> fromAddons = const [];
   int tab = 0;
   Timer? fresh;
+
   /// The language chosen last ("" every one), and the channels' languages the owner set ("key\tlang").
   String want = '';
   Map<String, String> langOver = {};
@@ -1087,7 +1132,8 @@ class _GamePageState extends State<GamePage> {
     await _langs();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(pick.isEmpty ? 'Lumen tells ${f.name}\'s language again.' : '${f.name} is in ${feedLangs[pick]} from now on, in every game.')));
+          content:
+              Text(pick.isEmpty ? 'Lumen tells ${f.name}\'s language again.' : '${f.name} is in ${feedLangs[pick]} from now on, in every game.')));
     }
   }
 
@@ -1112,52 +1158,53 @@ class _GamePageState extends State<GamePage> {
   /// The add-ons' events for this game; [top]: in place of the channels (Add-ons pressed).
   Widget _addonsBox({bool top = false}) {
     return Container(
-              margin: top ? const EdgeInsets.fromLTRB(12, 4, 12, 8) : const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(18, 14, 18, 6),
-                  child: Text('FROM YOUR ADD-ONS', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+      margin: top ? const EdgeInsets.fromLTRB(12, 4, 12, 8) : const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(18, 14, 18, 6),
+          child: Text('FROM YOUR ADD-ONS', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+        ),
+        for (final e in fromAddons)
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+            leading: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                width: 64,
+                height: 36,
+                child: (e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo).startsWith('http')
+                    ? Image.network(e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo,
+                        fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.live_tv_rounded))
+                    : const Icon(Icons.live_tv_rounded),
+              ),
+            ),
+            title: Text(e.$2.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(e.$1.name, style: const TextStyle(color: Ink2.soft)),
+            // Multi: its sources to put in, two or four at once (the owner, 2026-12-06)
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              GestureDetector(
+                onTap: () => _multiPick(e.$2),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Ink2.accent, width: 1.5)),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.grid_view_rounded, size: 14, color: Colors.white),
+                    SizedBox(width: 5),
+                    Text('Multi', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  ]),
                 ),
-                for (final e in fromAddons)
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: SizedBox(
-                        width: 64,
-                        height: 36,
-                        child: (e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo).startsWith('http')
-                            ? Image.network(e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.live_tv_rounded))
-                            : const Icon(Icons.live_tv_rounded),
-                      ),
-                    ),
-                    title: Text(e.$2.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(e.$1.name, style: const TextStyle(color: Ink2.soft)),
-                    // Multi: its sources to put in, two or four at once (the owner, 2026-12-06)
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      GestureDetector(
-                        onTap: () => _multiPick(e.$2),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Ink2.accent, width: 1.5)),
-                          child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.grid_view_rounded, size: 14, color: Colors.white),
-                            SizedBox(width: 5),
-                            Text('Multi', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
-                          ]),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.play_arrow_rounded),
-                    ]),
-                    onTap: () => _openEvent(e.$2),
-                    // hold: straight into Multi, its best source; held again, its next one (the owner, 2026-12-06)
-                    onLongPress: () => _multiQuick(e.$2),
-                  ),
-                const SizedBox(height: 6),
-              ]),
-            );
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.play_arrow_rounded),
+            ]),
+            onTap: () => _openEvent(e.$2),
+            // hold: straight into Multi, its best source; held again, its next one (the owner, 2026-12-06)
+            onLongPress: () => _multiQuick(e.$2),
+          ),
+        const SizedBox(height: 6),
+      ]),
+    );
   }
 
   /// Add-ons pressed: their events in place of the channels.
@@ -1200,7 +1247,8 @@ class _GamePageState extends State<GamePage> {
       backgroundColor: const Color(0xFF17171A),
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
-          const Padding(padding: EdgeInsets.fromLTRB(20, 16, 20, 6), child: Text('Language', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          const Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 6), child: Text('Language', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
           ListTile(
             title: const Text('All languages'),
             trailing: Text('$total', style: const TextStyle(color: Ink2.soft)),
@@ -1254,7 +1302,10 @@ class _GamePageState extends State<GamePage> {
       return;
     }
     m.showSnackBar(const SnackBar(content: Text('Finding a source…'), duration: Duration(seconds: 2)));
-    final l = [for (final x in await sources(Store.i.addons, p.type, p.id)) if (!x.unplayable && !Multi.i.has(x)) x];
+    final l = [
+      for (final x in await sources(Store.i.addons, p.type, p.id))
+        if (!x.unplayable && !Multi.i.has(x)) x
+    ];
     if (!mounted) return;
     m.hideCurrentSnackBar();
     if (l.isEmpty) {
@@ -1278,18 +1329,26 @@ class _GamePageState extends State<GamePage> {
           child: FutureBuilder<List<Source>>(
             future: got,
             builder: (c, snap) {
-              final l = [for (final x in snap.data ?? const <Source>[]) if (!x.unplayable) x];
+              final l = [
+                for (final x in snap.data ?? const <Source>[])
+                  if (!x.unplayable) x
+              ];
               return ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
                 ListTile(
                   title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text('Put up to ${Multi.maxFor(c)} in Multi, then press the orange Multi button.', style: const TextStyle(color: Ink2.soft)),
+                  subtitle:
+                      Text('Put up to ${Multi.maxFor(c)} in Multi, then press the orange Multi button.', style: const TextStyle(color: Ink2.soft)),
                 ),
-                if (snap.connectionState != ConnectionState.done) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
-                if (snap.connectionState == ConnectionState.done && l.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('No source plays for this one.')),
+                if (snap.connectionState != ConnectionState.done)
+                  const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+                if (snap.connectionState == ConnectionState.done && l.isEmpty)
+                  const Padding(padding: EdgeInsets.all(20), child: Text('No source plays for this one.')),
                 for (final x in l)
                   ListTile(
-                    title: Text(x.name.replaceAll('\n', ' ').trim().isEmpty ? x.addon : x.name.replaceAll('\n', ' '), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(x.title.replaceAll('\n', ' '), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft)),
+                    title: Text(x.name.replaceAll('\n', ' ').trim().isEmpty ? x.addon : x.name.replaceAll('\n', ' '),
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle:
+                        Text(x.title.replaceAll('\n', ' '), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft)),
                     trailing: MultiAddButton(x, p.name),
                   ),
               ]);
@@ -1398,7 +1457,10 @@ class _GamePageState extends State<GamePage> {
     final n = ' ${f.name.toLowerCase()} ';
     if (RegExp(r' (vs\.?|v|x|at|@|-) ').hasMatch(n)) return true;
     bool has(String team) {
-      final w = team.toLowerCase().split(RegExp(r'\s+')).where((e) => e.length >= 4 && !const {'city', 'united', 'real', 'club', 'sporting', 'atlético', 'atletico'}.contains(e));
+      final w = team
+          .toLowerCase()
+          .split(RegExp(r'\s+'))
+          .where((e) => e.length >= 4 && !const {'city', 'united', 'real', 'club', 'sporting', 'atlético', 'atletico'}.contains(e));
       return w.any(n.contains);
     }
 
@@ -1439,7 +1501,8 @@ class _GamePageState extends State<GamePage> {
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     decoration: BoxDecoration(color: side == t.$1 ? Ink2.accent : Colors.transparent, borderRadius: BorderRadius.circular(12)),
                     child: Text(t.$2,
-                        textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: side == t.$1 ? Colors.white : Colors.white54)),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: side == t.$1 ? Colors.white : Colors.white54)),
                   ),
                 ),
               ),
@@ -1451,7 +1514,9 @@ class _GamePageState extends State<GamePage> {
       ? Padding(
           padding: const EdgeInsets.all(30),
           child: Center(
-              child: infoLoaded ? const Text('ESPN has nothing more for this game yet.', style: TextStyle(color: Ink2.soft)) : const CircularProgressIndicator()),
+              child: infoLoaded
+                  ? const Text('ESPN has nothing more for this game yet.', style: TextStyle(color: Ink2.soft))
+                  : const CircularProgressIndicator()),
         )
       : t == 1
           ? ActionsTab(info!, g)
@@ -1524,15 +1589,6 @@ class _GamePageState extends State<GamePage> {
     _play(feedAt, versionAt, asHls: hls);
   }
 
-  /// The first channel in [l], and [l] kept as the language chosen.
-  void _toLang(String l) {
-    _want(l);
-    final f = feeds;
-    if (f == null) return;
-    final k = l.isEmpty ? 0 : f.indexWhere((e) => _lang(e) == l);
-    if (k >= 0 && k != feedAt) _play(k, 0);
-  }
-
   /// Dragged: the channels shown, in their new order, first in this competition.
   Future<void> _moved(List<int> shownIdx, int from, int to) async {
     final ix = x;
@@ -1588,10 +1644,15 @@ class _GamePageState extends State<GamePage> {
           ListTile(
             leading: const Icon(Icons.translate_rounded),
             title: const Text('Language'),
-            subtitle: Text(_lang(f).isEmpty ? 'Not known: set it' : '${feedLangs[_lang(f)] ?? _lang(f)}${langOver.keys.any((k) => f.keys(ix).contains(k)) ? ' (set by you)' : ' (as Lumen tells)'}'),
+            subtitle: Text(_lang(f).isEmpty
+                ? 'Not known: set it'
+                : '${feedLangs[_lang(f)] ?? _lang(f)}${langOver.keys.any((k) => f.keys(ix).contains(k)) ? ' (set by you)' : ' (as Lumen tells)'}'),
             onTap: () => Navigator.pop(c, 'lang'),
           ),
-          ListTile(leading: const Icon(Icons.remove_circle_outline), title: Text('Remove from ${g.league} games'), onTap: () => Navigator.pop(c, 'league')),
+          ListTile(
+              leading: const Icon(Icons.remove_circle_outline),
+              title: Text('Remove from ${g.league} games'),
+              onTap: () => Navigator.pop(c, 'league')),
           ListTile(leading: const Icon(Icons.block), title: const Text('Remove from every game'), onTap: () => Navigator.pop(c, 'all')),
         ]),
       ),
@@ -1600,7 +1661,8 @@ class _GamePageState extends State<GamePage> {
     if (pick == 'lang') return _setLang(f);
     await Finder.i.remove(g, f, ix, everywhere: pick == 'all');
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${f.name} won\'t come up ${pick == 'all' ? 'in any game' : 'in ${g.league} games'}.')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('${f.name} won\'t come up ${pick == 'all' ? 'in any game' : 'in ${g.league} games'}.')));
     final playing = feedAt >= 0 && feeds![feedAt] == f;
     if (playing) {
       player?.stop();
@@ -1663,164 +1725,172 @@ class _GamePageState extends State<GamePage> {
     final shown = wide ? 0 : tab;
     final teams = g.homeId.isNotEmpty || g.awayId.isNotEmpty;
     final picture = AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Container(
-              color: Colors.black,
-              child: video == null && g.state == 'post'
-                  ? HighlightBox(g)
-                  : video == null
-                  ? Center(
-                      child: f == null
-                          ? const Column(mainAxisSize: MainAxisSize.min, children: [
-                              CircularProgressIndicator(),
-                              SizedBox(height: 12),
-                              Text('Finding channels…', style: TextStyle(color: Ink2.soft)),
-                            ])
-                          : Text(f.isEmpty ? 'No channel found for this game.' : 'Pick a channel below.', style: const TextStyle(color: Ink2.soft)),
-                    )
-                  : Stack(children: [
-                      Positioned.fill(child: GestureDetector(onTap: _full, child: TurnedVideo(Video(controller: video!, controls: NoVideoControls)))),
-                      if (failed) const Center(child: Text('None of these channels would play right now.', style: TextStyle(color: Ink2.soft))),
-                      if (waiting && !failed)
-                        IgnorePointer(
-                          child: Center(
-                            child: Column(mainAxisSize: MainAxisSize.min, children: [
-                              const CircularProgressIndicator(color: Colors.white),
-                              const SizedBox(height: 10),
-                              Text('Loading ${feedAt >= 0 && feeds != null ? feeds![feedAt].name : ''}…', style: const TextStyle(shadows: [Shadow(blurRadius: 6)])),
-                            ]),
-                          ),
+      aspectRatio: 16 / 9,
+      child: Container(
+        color: Colors.black,
+        child: video == null && g.state == 'post'
+            ? HighlightBox(g)
+            : video == null
+                ? Center(
+                    child: f == null
+                        ? const Column(mainAxisSize: MainAxisSize.min, children: [
+                            CircularProgressIndicator(),
+                            SizedBox(height: 12),
+                            Text('Finding channels…', style: TextStyle(color: Ink2.soft)),
+                          ])
+                        : Text(f.isEmpty ? 'No channel found for this game.' : 'Pick a channel below.', style: const TextStyle(color: Ink2.soft)),
+                  )
+                : Stack(children: [
+                    Positioned.fill(child: GestureDetector(onTap: _full, child: TurnedVideo(Video(controller: video!, controls: NoVideoControls)))),
+                    if (failed) const Center(child: Text('None of these channels would play right now.', style: TextStyle(color: Ink2.soft))),
+                    if (waiting && !failed)
+                      IgnorePointer(
+                        child: Center(
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            const CircularProgressIndicator(color: Colors.white),
+                            const SizedBox(height: 10),
+                            Text('Loading ${feedAt >= 0 && feeds != null ? feeds![feedAt].name : ''}…',
+                                style: const TextStyle(shadows: [Shadow(blurRadius: 6)])),
+                          ]),
                         ),
-                      Positioned(
-                        right: 10,
-                        bottom: 10,
-                        child: Row(children: [
-                          if (cur != null && cur.quality.length > 1) ...[
-                            RoundIcon(Icons.hd_outlined, _pickQuality, size: 40, tip: 'Quality', dark: true),
-                            const SizedBox(width: 8),
-                          ],
-                          RoundIcon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, _sound, size: 40, tip: muted ? 'Sound on' : 'Sound off', dark: true),
-                          const SizedBox(width: 8),
-                          RoundIcon(Icons.refresh_rounded, _reset, size: 40, tip: 'Start the channel again', dark: true),
-                          const SizedBox(width: 8),
-                          RoundIcon(Icons.fullscreen_rounded, _full, size: 40, tip: 'Full screen', dark: true),
-                        ]),
                       ),
-                    ]),
-            ),
-          );
+                    Positioned(
+                      right: 10,
+                      bottom: 10,
+                      child: Row(children: [
+                        if (cur != null && cur.quality.length > 1) ...[
+                          RoundIcon(Icons.hd_outlined, _pickQuality, size: 40, tip: 'Quality', dark: true),
+                          const SizedBox(width: 8),
+                        ],
+                        RoundIcon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, _sound,
+                            size: 40, tip: muted ? 'Sound on' : 'Sound off', dark: true),
+                        const SizedBox(width: 8),
+                        RoundIcon(Icons.refresh_rounded, _reset, size: 40, tip: 'Start the channel again', dark: true),
+                        const SizedBox(width: 8),
+                        RoundIcon(Icons.fullscreen_rounded, _full, size: 40, tip: 'Full screen', dark: true),
+                      ]),
+                    ),
+                  ]),
+      ),
+    );
     final head = <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
-            child: Text('${g.home} v ${g.away}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-            child: Row(children: [
-              TeamBadge(g.homeLogo, size: 40),
-              TeamBadge(g.awayLogo, size: 40),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  // the competition's page (its table, Form, Fixtures) from its name
-                  GestureDetector(
-                    onTap: firstLeague(g.league) == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!))),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Flexible(child: Text(g.league, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
-                      if (firstLeague(g.league) != null) const Icon(Icons.chevron_right_rounded, color: Ink2.soft),
-                    ]),
-                  ),
-                  Text(
-                      [
-                        if (g.state != 'pre') scoreOf(g),
-                        whenOf(g),
-                        if (g.startMs > 0) 'Kick-off ${clockOf(g.startMs)}',
-                      ].join(' · '),
-                      style: TextStyle(color: g.live ? const Color(0xFFFF5A5F) : Ink2.soft)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+        child: Text('${g.home} v ${g.away}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
+        child: Row(children: [
+          TeamBadge(g.homeLogo, size: 40),
+          TeamBadge(g.awayLogo, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // the competition's page (its table, Form, Fixtures) from its name
+              GestureDetector(
+                onTap: firstLeague(g.league) == null
+                    ? null
+                    : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!))),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(child: Text(g.league, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+                  if (firstLeague(g.league) != null) const Icon(Icons.chevron_right_rounded, color: Ink2.soft),
                 ]),
               ),
+              Text(
+                  [
+                    if (g.state != 'pre') scoreOf(g),
+                    whenOf(g),
+                    if (g.startMs > 0) 'Kick-off ${clockOf(g.startMs)}',
+                  ].join(' · '),
+                  style: TextStyle(color: g.live ? const Color(0xFFFF5A5F) : Ink2.soft)),
             ]),
           ),
-          // follow either side: its games first in Sports and on Home
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: ListenableBuilder(
-              listenable: Sports.i,
-              builder: (context, _) => Wrap(spacing: 8, children: [
-                for (final t in [
-                  [g.homeId, g.home, g.homeLogo],
-                  [g.awayId, g.away, g.awayLogo],
-                ])
-                  if (t[0].isNotEmpty)
-                    ActionChip(
-                      avatar: Icon(Sports.i.teams.containsKey(t[0]) ? Icons.star_rounded : Icons.star_border_rounded, size: 18, color: Sports.i.teams.containsKey(t[0]) ? _lime : Colors.white70),
-                      label: Text(t[1]),
-                      shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
-                      backgroundColor: Colors.transparent,
-                      onPressed: () => Sports.i.follow(t[0], t[1], t[2], !Sports.i.teams.containsKey(t[0]), path: g.path),
-                    ),
-              ]),
-            ),
-          ),
-];
-    final rest = <Widget>[          Padding(
-            padding: EdgeInsets.fromLTRB(16, compact ? 8 : 14, 16, compact ? 6 : 12),
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(16)),
-              child: Row(children: [
-                for (final t in [
-                  [0, 'Channels'],
-                  [1, 'Actions'],
-                  [2, 'Line-ups'],
-                  [3, 'Table'],
-                ])
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => tab = t[0] as int),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(color: tab == t[0] ? Ink2.accent : Colors.transparent, borderRadius: BorderRadius.circular(12)),
-                        child: Text(t[1] as String,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: tab == t[0] ? Colors.white : Colors.white54)),
-                      ),
-                    ),
+        ]),
+      ),
+      // follow either side: its games first in Sports and on Home
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+        child: ListenableBuilder(
+          listenable: Sports.i,
+          builder: (context, _) => Wrap(spacing: 8, children: [
+            for (final t in [
+              [g.homeId, g.home, g.homeLogo],
+              [g.awayId, g.away, g.awayLogo],
+            ])
+              if (t[0].isNotEmpty)
+                ActionChip(
+                  avatar: Icon(Sports.i.teams.containsKey(t[0]) ? Icons.star_rounded : Icons.star_border_rounded,
+                      size: 18, color: Sports.i.teams.containsKey(t[0]) ? _lime : Colors.white70),
+                  label: Text(t[1]),
+                  shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
+                  backgroundColor: Colors.transparent,
+                  onPressed: () => Sports.i.follow(t[0], t[1], t[2], !Sports.i.teams.containsKey(t[0]), path: g.path),
+                ),
+          ]),
+        ),
+      ),
+    ];
+    final rest = <Widget>[
+      Padding(
+        padding: EdgeInsets.fromLTRB(16, compact ? 8 : 14, 16, compact ? 6 : 12),
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(16)),
+          child: Row(children: [
+            for (final t in [
+              [0, 'Channels'],
+              [1, 'Actions'],
+              [2, 'Line-ups'],
+              [3, 'Table'],
+            ])
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => tab = t[0] as int),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(color: tab == t[0] ? Ink2.accent : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                    child: Text(t[1] as String,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: tab == t[0] ? Colors.white : Colors.white54)),
                   ),
-              ]),
-            ),
+                ),
+              ),
+          ]),
+        ),
+      ),
+      if (shown != 0)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: info == null
+              ? Padding(
+                  padding: const EdgeInsets.all(30),
+                  child: Center(
+                      child: infoLoaded
+                          ? const Text('ESPN has nothing more for this game yet.', style: TextStyle(color: Ink2.soft))
+                          : const CircularProgressIndicator()),
+                )
+              : shown == 1
+                  ? ActionsTab(info!, g)
+                  : shown == 2
+                      ? LineupsTab(info!, g)
+                      : TableTab(info!, g),
+        ),
+      if (shown == 0) ...[
+        if (g.state == 'post' && AppPrefs.i.youtubeKey.isNotEmpty) Highlights(g),
+        if (Store.i.lists.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(20),
+            child: Text('No Live TV list here yet. Add one in Settings → Live TV → Your lists, or sign in to your Lumen account.',
+                style: TextStyle(color: Ink2.soft)),
           ),
-          if (shown != 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: info == null
-                  ? Padding(
-                      padding: const EdgeInsets.all(30),
-                      child: Center(
-                          child: infoLoaded
-                              ? const Text('ESPN has nothing more for this game yet.', style: TextStyle(color: Ink2.soft))
-                              : const CircularProgressIndicator()),
-                    )
-                  : shown == 1
-                      ? ActionsTab(info!, g)
-                      : shown == 2
-                          ? LineupsTab(info!, g)
-                          : TableTab(info!, g),
-            ),
-          if (shown == 0) ...[
-          if (g.state == 'post' && AppPrefs.i.youtubeKey.isNotEmpty) Highlights(g),
-          if (Store.i.lists.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(20),
-              child: Text('No Live TV list here yet. Add one in Settings → Live TV → Your lists, or sign in to your Lumen account.', style: TextStyle(color: Ink2.soft)),
-            ),
-          if (f != null && f.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
-              child: Column(children: [
-                if (!compact)
+        if (f != null && f.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            decoration:
+                BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
+            child: Column(children: [
+              if (!compact)
                 InkWell(
                   onTap: () => setState(() => open = !open),
                   child: Padding(
@@ -1828,10 +1898,13 @@ class _GamePageState extends State<GamePage> {
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('WATCHING ON', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+                          const Text('WATCHING ON',
+                              style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 4),
                           Row(children: [
-                            Flexible(child: Text(cur?.name ?? '—', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
+                            Flexible(
+                                child: Text(cur?.name ?? '—',
+                                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
                             if (cur != null && cur.country.isNotEmpty) _Chip(cur.country),
                           ]),
                           if (cur != null) Text(cur.likely, style: const TextStyle(color: Ink2.soft)),
@@ -1842,82 +1915,94 @@ class _GamePageState extends State<GamePage> {
                     ]),
                   ),
                 ),
-                if (open && !compact) const Divider(height: 1, color: Colors.white10),
-                if (open || compact)
-                  // one button for the language (a list to pick from), Recheck, and Add-ons when they have this game
-                  // (the owner, 2026-12-05, as on the TV)
-                  SizedBox(
-                    height: 52,
-                    child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), children: [
-                      if (_counts.length > 1)
-                        _pill(
-                            '${_wanted.isEmpty ? 'All languages' : feedLangs[_wanted] ?? _wanted}  ▾',
-                            _wanted.isNotEmpty,
-                            () => _pickLang(f.length)),
-                      _pill(rechecking ? 'Checking…' : 'Recheck', false, rechecking ? null : _recheck, icon: Icons.refresh_rounded),
-                      if (fromAddons.isNotEmpty) _pill(addonsOnly ? 'Channels' : 'Add-ons  ${fromAddons.length}', addonsOnly, () => setState(() => addonsOnly = !addonsOnly), icon: Icons.extension_rounded),
-                    ]),
-                  ),
-                if ((open || compact) && addonsOnly) _addonsBox(top: true),
-                if ((open || compact) && !addonsOnly)
-                  (() {
-                    final shownIdx = [for (var k = 0; k < f.length; k++) if (_wanted.isEmpty || _lang(f[k]) == _wanted || k == feedAt) k];
-                    // two groups (the owner, 2026-12-06): the game's own streams, then the channels
-                    final game = [for (final k in shownIdx) if (_isGameFeed(f[k])) k];
-                    final chans = [for (final k in shownIdx) if (!_isGameFeed(f[k])) k];
-                    Widget list(List<int> idx) => ReorderableListView(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          buildDefaultDragHandles: false,
-                          padding: const EdgeInsets.only(bottom: 4),
-                          onReorder: (a, b) => _moved(idx, a, b),
-                          proxyDecorator: (child, _, __) => Material(color: Colors.transparent, child: child),
-                          children: [
-                            for (var j = 0; j < idx.length; j++)
-                              _FeedRow(
-                                f[idx[j]],
-                                idx[j] == feedAt,
-                                idx[j] == feedAt ? versionAt : -1,
-                                starred.contains(f[idx[j]]) || f[idx[j]].score >= 1500,
-                                // a channel chosen by hand plays in the picture at the top (full screen from there)
-                                (v) => _play(idx[j], v),
-                                () => _star(f[idx[j]]),
-                                () => _menu(f[idx[j]]),
-                                j,
-                                // one line a channel everywhere, its logo, no HD / SD (the owner, 2026-12-06)
-                                compact: true,
-                                logo: _logoOf(f[idx[j]]),
-                                group: _groupOf(f[idx[j]]),
-                                key: ValueKey('${f[idx[j]].name}|${f[idx[j]].country}'),
-                              ),
-                          ],
-                        );
-                    Widget head(String t, int n) => Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
-                          child: Row(children: [
-                            Text(t, style: const TextStyle(color: Ink2.accent, fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
-                            const SizedBox(width: 8),
-                            Text('$n', style: const TextStyle(color: Colors.white38, fontSize: 11.5, fontWeight: FontWeight.w800)),
-                          ]),
-                        );
-                    return Column(children: [
-                      if (game.isNotEmpty) ...[head('THIS GAME', game.length), list(game)],
-                      if (chans.isNotEmpty) ...[head('CHANNELS', chans.length), list(chans)],
-                      const SizedBox(height: 4),
-                    ]);
-                  })(),
-              ]),
-            ),
-          if (f != null && f.isNotEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(22, 10, 22, 0),
-              child: Text('★ marks your channels for this competition; tap it to put one first, hold it to set its language or remove it. Hold a channel and drag it to put them in your order.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
-            ),
-          if (fromAddons.isNotEmpty && !addonsOnly) _addonsBox(),
-          ],
-          if (shown == 0 && compact && _onNow.isNotEmpty) MiniGameStrip(_onNow, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
-          if (shown == 0 && !compact && others.isNotEmpty) _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
-];
+              if (open && !compact) const Divider(height: 1, color: Colors.white10),
+              if (open || compact)
+                // one button for the language (a list to pick from), Recheck, and Add-ons when they have this game
+                // (the owner, 2026-12-05, as on the TV)
+                SizedBox(
+                  height: 52,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), children: [
+                    if (_counts.length > 1)
+                      _pill('${_wanted.isEmpty ? 'All languages' : feedLangs[_wanted] ?? _wanted}  ▾', _wanted.isNotEmpty, () => _pickLang(f.length)),
+                    _pill(rechecking ? 'Checking…' : 'Recheck', false, rechecking ? null : _recheck, icon: Icons.refresh_rounded),
+                    if (fromAddons.isNotEmpty)
+                      _pill(addonsOnly ? 'Channels' : 'Add-ons  ${fromAddons.length}', addonsOnly, () => setState(() => addonsOnly = !addonsOnly),
+                          icon: Icons.extension_rounded),
+                  ]),
+                ),
+              if ((open || compact) && addonsOnly) _addonsBox(top: true),
+              if ((open || compact) && !addonsOnly)
+                (() {
+                  final shownIdx = [
+                    for (var k = 0; k < f.length; k++)
+                      if (_wanted.isEmpty || _lang(f[k]) == _wanted || k == feedAt) k
+                  ];
+                  // two groups (the owner, 2026-12-06): the game's own streams, then the channels
+                  final game = [
+                    for (final k in shownIdx)
+                      if (_isGameFeed(f[k])) k
+                  ];
+                  final chans = [
+                    for (final k in shownIdx)
+                      if (!_isGameFeed(f[k])) k
+                  ];
+                  Widget list(List<int> idx) => ReorderableListView(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        buildDefaultDragHandles: false,
+                        padding: const EdgeInsets.only(bottom: 4),
+                        onReorder: (a, b) => _moved(idx, a, b),
+                        proxyDecorator: (child, _, __) => Material(color: Colors.transparent, child: child),
+                        children: [
+                          for (var j = 0; j < idx.length; j++)
+                            _FeedRow(
+                              f[idx[j]],
+                              idx[j] == feedAt,
+                              idx[j] == feedAt ? versionAt : -1,
+                              starred.contains(f[idx[j]]) || f[idx[j]].score >= 1500,
+                              // a channel chosen by hand plays in the picture at the top (full screen from there)
+                              (v) => _play(idx[j], v),
+                              () => _star(f[idx[j]]),
+                              () => _menu(f[idx[j]]),
+                              j,
+                              // one line a channel everywhere, its logo, no HD / SD (the owner, 2026-12-06)
+                              compact: true,
+                              logo: _logoOf(f[idx[j]]),
+                              group: _groupOf(f[idx[j]]),
+                              key: ValueKey('${f[idx[j]].name}|${f[idx[j]].country}'),
+                            ),
+                        ],
+                      );
+                  Widget head(String t, int n) => Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+                        child: Row(children: [
+                          Text(t, style: const TextStyle(color: Ink2.accent, fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
+                          const SizedBox(width: 8),
+                          Text('$n', style: const TextStyle(color: Colors.white38, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                        ]),
+                      );
+                  return Column(children: [
+                    if (game.isNotEmpty) ...[head('THIS GAME', game.length), list(game)],
+                    if (chans.isNotEmpty) ...[head('CHANNELS', chans.length), list(chans)],
+                    const SizedBox(height: 4),
+                  ]);
+                })(),
+            ]),
+          ),
+        if (f != null && f.isNotEmpty)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(22, 10, 22, 0),
+            child: Text(
+                '★ marks your channels for this competition; tap it to put one first, hold it to set its language or remove it. Hold a channel and drag it to put them in your order.',
+                style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
+          ),
+        if (fromAddons.isNotEmpty && !addonsOnly) _addonsBox(),
+      ],
+      if (shown == 0 && compact && _onNow.isNotEmpty)
+        MiniGameStrip(_onNow, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
+      if (shown == 0 && !compact && others.isNotEmpty)
+        _Row('Live in ${g.league}', others, (o) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => GamePage(o)))),
+    ];
     final back = Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
       child: Row(children: [RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)), const Spacer()]),
@@ -1937,7 +2022,10 @@ class _GamePageState extends State<GamePage> {
                     Expanded(
                       child: ListView(padding: const EdgeInsets.only(left: 12, bottom: 30), children: [
                         if (teams)
-                          GameScoreCard(g, onLeague: firstLeague(g.league) == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!))))
+                          GameScoreCard(g,
+                              onLeague: firstLeague(g.league) == null
+                                  ? null
+                                  : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!))))
                         else
                           ...head,
                         _sideTabs(),
@@ -1952,22 +2040,26 @@ class _GamePageState extends State<GamePage> {
                 ),
               ])
             : compact && teams
-            ? Column(children: [
-                // the picture at the top with back on it, the score and the tabs kept under it; the rest scrolls
-                Stack(children: [
-                  picture,
-                  Positioned(left: 8, top: 8, child: RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context), size: 40, dark: true)),
-                ]),
-                GameScoreCard(g, onLeague: firstLeague(g.league) == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!)))),
-                tabBar,
-                Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 40), children: rest)),
-              ])
-            // the picture stays at the top; only the channels and the rest scroll under it
-            : Column(children: [
-                back,
-                picture,
-                Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [...head, tabBar, ...rest])),
-              ]),
+                ? Column(children: [
+                    // the picture at the top with back on it, the score and the tabs kept under it; the rest scrolls
+                    Stack(children: [
+                      picture,
+                      Positioned(
+                          left: 8, top: 8, child: RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context), size: 40, dark: true)),
+                    ]),
+                    GameScoreCard(g,
+                        onLeague: firstLeague(g.league) == null
+                            ? null
+                            : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!)))),
+                    tabBar,
+                    Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 40), children: rest)),
+                  ])
+                // the picture stays at the top; only the channels and the rest scroll under it
+                : Column(children: [
+                    back,
+                    picture,
+                    Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 40), children: [...head, tabBar, ...rest])),
+                  ]),
       ),
     );
   }
@@ -1992,7 +2084,10 @@ bool _realCountry(String c) => c.isNotEmpty && (c.length <= 3 || c == 'ARAB');
     }
   }
   final title = parts[at].replaceFirst(RegExp(r'^[A-Za-z ]{2,14}:\s*'), '');
-  final rest = [for (var k = 0; k < parts.length; k++) if (k != at && !RegExp(r'^[\d\-./: ]+$').hasMatch(parts[k])) parts[k]];
+  final rest = [
+    for (var k = 0; k < parts.length; k++)
+      if (k != at && !RegExp(r'^[\d\-./: ]+$').hasMatch(parts[k])) parts[k]
+  ];
   return (title, [...rest, if (cat.isNotEmpty && !rest.contains(cat)) cat].join(' · '));
 }
 
@@ -2072,61 +2167,69 @@ class _FeedRow extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Material(
-            // the one playing: a soft orange, a bar at its edge and moving bars (the owner, 2026-12-06)
-            color: on ? const Color(0x24FF6A3D) : const Color(0xFF1A1A1D),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? const Color(0x66FF6A3D) : Colors.transparent)),
-            child: InkWell(
-              onTap: () => play(0),
-              child: Container(
-                height: 60,
-                decoration: BoxDecoration(border: Border(left: BorderSide(color: on ? Ink2.accent : Colors.transparent, width: 4))),
-                padding: const EdgeInsets.only(left: 8),
-                child: Row(children: [
-                  // the channel's logo in a dark rounded square, all the same size
-                  Container(
-                    width: 42,
-                    height: 42,
-                    margin: const EdgeInsets.only(right: 12),
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(color: const Color(0xFF0E0E10), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white10)),
-                    child: logo.isEmpty
-                        ? const Icon(Icons.tv_rounded, size: 18, color: Colors.white38)
-                        : Image.network(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, size: 18, color: Colors.white38)),
-                  ),
-                  Expanded(
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Flexible(
-                          child: Text(title,
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: on ? Ink2.accent : Colors.white), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        ),
-                        if (on) const Padding(padding: EdgeInsets.only(left: 8), child: _Playing()),
+              // the one playing: a soft orange, a bar at its edge and moving bars (the owner, 2026-12-06)
+              color: on ? const Color(0x24FF6A3D) : const Color(0xFF1A1A1D),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? const Color(0x66FF6A3D) : Colors.transparent)),
+              child: InkWell(
+                onTap: () => play(0),
+                child: Container(
+                  height: 60,
+                  decoration: BoxDecoration(border: Border(left: BorderSide(color: on ? Ink2.accent : Colors.transparent, width: 4))),
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Row(children: [
+                    // the channel's logo in a dark rounded square, all the same size
+                    Container(
+                      width: 42,
+                      height: 42,
+                      margin: const EdgeInsets.only(right: 12),
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                          color: const Color(0xFF0E0E10), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white10)),
+                      child: logo.isEmpty
+                          ? const Icon(Icons.tv_rounded, size: 18, color: Colors.white38)
+                          : Image.network(logo,
+                              fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, size: 18, color: Colors.white38)),
+                    ),
+                    Expanded(
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Flexible(
+                            child: Text(title,
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: on ? Ink2.accent : Colors.white),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis),
+                          ),
+                          if (on) const Padding(padding: EdgeInsets.only(left: 8), child: _Playing()),
+                        ]),
+                        if (from.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(from,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12.5, color: Colors.white54, fontWeight: FontWeight.w600)),
+                          ),
                       ]),
-                      if (from.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(from, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white54, fontWeight: FontWeight.w600)),
+                    ),
+                    // the country in its own column by the star, the same place on every line (the owner, 2026-12-06);
+                    // a group's own word ("NEXT |") isn't a country and isn't shown
+                    SizedBox(width: 50, child: Center(child: _realCountry(f.country) ? _Chip(f.country) : null)),
+                    GestureDetector(
+                      onLongPress: onHold,
+                      child: SizedBox(
+                        width: 44,
+                        child: IconButton(
+                          tooltip: star ? 'One of your channels here' : 'Put first in this competition',
+                          onPressed: onStar,
+                          icon: Icon(star ? Icons.star_rounded : Icons.star_border_rounded, size: 22, color: star ? Ink2.accent : Colors.white54),
                         ),
-                    ]),
-                  ),
-                  // the country in its own column by the star, the same place on every line (the owner, 2026-12-06);
-                  // a group's own word ("NEXT |") isn't a country and isn't shown
-                  SizedBox(width: 50, child: Center(child: _realCountry(f.country) ? _Chip(f.country) : null)),
-                  GestureDetector(
-                    onLongPress: onHold,
-                    child: SizedBox(
-                      width: 44,
-                      child: IconButton(
-                        tooltip: star ? 'One of your channels here' : 'Put first in this competition',
-                        onPressed: onStar,
-                        icon: Icon(star ? Icons.star_rounded : Icons.star_border_rounded, size: 22, color: star ? Ink2.accent : Colors.white54),
                       ),
                     ),
-                  ),
-                ]),
+                  ]),
+                ),
               ),
             ),
-          ),
           ),
         ),
       );
@@ -2135,7 +2238,8 @@ class _FeedRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       child: Material(
         color: on ? const Color(0xFF2A2418) : const Color(0xFF1C1C1F),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? const Color(0x99E6B450) : Colors.transparent)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? const Color(0x99E6B450) : Colors.transparent)),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () => play(0),
@@ -2145,12 +2249,16 @@ class _FeedRow extends StatelessWidget {
             child: Row(children: [
               ReorderableDragStartListener(
                 index: at,
-                child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10), child: Icon(Icons.drag_handle_rounded, color: Colors.white38, size: 20)),
+                child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                    child: Icon(Icons.drag_handle_rounded, color: Colors.white38, size: 20)),
               ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Flexible(child: Text(f.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Flexible(
+                        child: Text(f.name,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
                     if (f.country.isNotEmpty) _Chip(f.country),
                   ]),
                   Text(f.likely, style: const TextStyle(color: Ink2.soft, fontSize: 12)),
@@ -2231,23 +2339,27 @@ class _DayStripState extends State<DayStrip> {
           return false;
         },
         child: ListView(
-        controller: sc,
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: (screen - w) / 2),
-        children: [
-          for (var d = widget.from; d <= widget.to; d++)
-            GestureDetector(
-              onTap: () => widget.pick(d),
-              child: SizedBox(
-                width: w,
-                child: Center(
-                  child: Text(widget.name(d),
-                      maxLines: 1, style: TextStyle(fontSize: d == widget.day ? 19 : 16, fontWeight: FontWeight.w800, color: d == widget.day ? Colors.white : Colors.white38)),
+          controller: sc,
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: (screen - w) / 2),
+          children: [
+            for (var d = widget.from; d <= widget.to; d++)
+              GestureDetector(
+                onTap: () => widget.pick(d),
+                child: SizedBox(
+                  width: w,
+                  child: Center(
+                    child: Text(widget.name(d),
+                        maxLines: 1,
+                        style: TextStyle(
+                            fontSize: d == widget.day ? 19 : 16,
+                            fontWeight: FontWeight.w800,
+                            color: d == widget.day ? Colors.white : Colors.white38)),
+                  ),
                 ),
               ),
-            ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -2317,7 +2429,9 @@ class _FullScreenState extends State<_FullScreen> {
         barrierLabel: title,
         barrierColor: Colors.black26,
         transitionDuration: const Duration(milliseconds: 200),
-        transitionBuilder: (c, a, _, child) => SlideTransition(position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
+        transitionBuilder: (c, a, _, child) => SlideTransition(
+            position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+            child: child),
         pageBuilder: (c, _, __) => Align(
           alignment: Alignment.centerRight,
           child: Material(
@@ -2346,7 +2460,12 @@ class _FullScreenState extends State<_FullScreen> {
       builder: (c) => SizedBox(
         height: MediaQuery.sizeOf(c).height * (upright ? 0.3 : 0.5),
         child: Column(children: [
-          Center(child: Container(margin: const EdgeInsets.only(top: 8), width: 36, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
+          Center(
+              child: Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
           ListTile(dense: true, title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
           Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 16), children: rows(c))),
         ]),
@@ -2357,16 +2476,18 @@ class _FullScreenState extends State<_FullScreen> {
   Future<void> _language() async {
     final l = p._counts;
     final w = p._wanted;
-    final pick = await _sheet<String>('Language of the broadcast', (c) => [
-          ListTile(title: const Text('Any'), trailing: w.isEmpty ? const Icon(Icons.check_rounded) : null, onTap: () => Navigator.pop(c, '')),
-          for (final e in l.entries)
-            ListTile(
-              title: Text(feedLangs[e.key] ?? e.key),
-              subtitle: Text('${e.value} channel${e.value == 1 ? '' : 's'}'),
-              trailing: w == e.key ? const Icon(Icons.check_rounded) : null,
-              onTap: () => Navigator.pop(c, e.key),
-            ),
-        ]);
+    final pick = await _sheet<String>(
+        'Language of the broadcast',
+        (c) => [
+              ListTile(title: const Text('Any'), trailing: w.isEmpty ? const Icon(Icons.check_rounded) : null, onTap: () => Navigator.pop(c, '')),
+              for (final e in l.entries)
+                ListTile(
+                  title: Text(feedLangs[e.key] ?? e.key),
+                  subtitle: Text('${e.value} channel${e.value == 1 ? '' : 's'}'),
+                  trailing: w == e.key ? const Icon(Icons.check_rounded) : null,
+                  onTap: () => Navigator.pop(c, e.key),
+                ),
+            ]);
     if (pick != null) {
       // the language kept; its channels offered, and the picture stays till one is tapped (owner, 2026-11-30)
       p._want(pick);
@@ -2390,7 +2511,6 @@ class _FullScreenState extends State<_FullScreen> {
 
   /// Swiped up: the other games across the bottom, as cards to slide through (as YouTube's).
   bool others = false;
-
 
   /// Another game: straight into its full screen, the screen kept as it is (it doesn't stand up between).
   bool onward = false;
@@ -2437,11 +2557,17 @@ class _FullScreenState extends State<_FullScreen> {
         onVerticalDragUpdate: _drag,
         onVerticalDragEnd: _let,
         child: Container(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xEE000000), Color(0x00000000)])),
+          decoration: const BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xEE000000), Color(0x00000000)])),
           child: SafeArea(
             top: false,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Center(child: Container(margin: const EdgeInsets.only(top: 6, bottom: 6), width: 38, height: 4, decoration: BoxDecoration(color: Colors.white38, borderRadius: BorderRadius.circular(2)))),
+              Center(
+                  child: Container(
+                      margin: const EdgeInsets.only(top: 6, bottom: 6),
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(color: Colors.white38, borderRadius: BorderRadius.circular(2)))),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
                 child: Text(l.isEmpty ? 'No other game on now' : 'More games', style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -2500,7 +2626,8 @@ class _FullScreenState extends State<_FullScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
+            Text('${x.home} v ${x.away}',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
           ]),
         ),
       );
@@ -2509,18 +2636,20 @@ class _FullScreenState extends State<_FullScreen> {
   Future<void> _channels({String only = ''}) async {
     final f = _feeds;
     final w = only;
-    final k = await _sheet<int>(w.isEmpty ? 'Channels for this game' : 'Channels in ${feedLangs[w] ?? w}', (c) => [
-          for (var i = 0; i < f.length; i++)
-            if (w.isEmpty || p._lang(f[i]) == w)
-            ListTile(
-              dense: true,
-              leading: Icon(i == p.feedAt ? Icons.equalizer_rounded : Icons.play_arrow_rounded, color: i == p.feedAt ? _lime : Colors.white54),
-              title: Text(f[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text([f[i].country, feedLangs[p._lang(f[i])] ?? '', f[i].likely].where((x) => x.isNotEmpty).join(' · ')),
-              trailing: (p.starred.contains(f[i]) || f[i].score >= 1500) ? const Icon(Icons.star_rounded, color: _lime, size: 18) : null,
-              onTap: () => Navigator.pop(c, i),
-            ),
-        ]);
+    final k = await _sheet<int>(
+        w.isEmpty ? 'Channels for this game' : 'Channels in ${feedLangs[w] ?? w}',
+        (c) => [
+              for (var i = 0; i < f.length; i++)
+                if (w.isEmpty || p._lang(f[i]) == w)
+                  ListTile(
+                    dense: true,
+                    leading: Icon(i == p.feedAt ? Icons.equalizer_rounded : Icons.play_arrow_rounded, color: i == p.feedAt ? _lime : Colors.white54),
+                    title: Text(f[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text([f[i].country, feedLangs[p._lang(f[i])] ?? '', f[i].likely].where((x) => x.isNotEmpty).join(' · ')),
+                    trailing: (p.starred.contains(f[i]) || f[i].score >= 1500) ? const Icon(Icons.star_rounded, color: _lime, size: 18) : null,
+                    onTap: () => Navigator.pop(c, i),
+                  ),
+            ]);
     if (k != null) p._play(k, 0);
     if (mounted) setState(() {});
     _later();
@@ -2544,7 +2673,8 @@ class _FullScreenState extends State<_FullScreen> {
           filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: round ? 0 : 6, vertical: round ? 0 : 2),
-            decoration: BoxDecoration(color: const Color(0x66262A36), borderRadius: BorderRadius.circular(40), border: Border.all(color: Colors.white24)),
+            decoration:
+                BoxDecoration(color: const Color(0x66262A36), borderRadius: BorderRadius.circular(40), border: Border.all(color: Colors.white24)),
             child: child,
           ),
         ),
@@ -2555,14 +2685,16 @@ class _FullScreenState extends State<_FullScreen> {
   Future<void> _quality() async {
     final f = _now;
     if (f == null || f.quality.length < 2) return;
-    final v = await _sheet<int>('Quality', (c) => [
-          for (var k = 0; k < f.quality.length; k++)
-            ListTile(
-              title: Text(f.quality[k].replaceAll('·', '').isEmpty ? 'Standard' : f.quality[k].replaceAll('·', '')),
-              trailing: k == p.versionAt ? const Icon(Icons.check_rounded) : null,
-              onTap: () => Navigator.pop(c, k),
-            ),
-        ]);
+    final v = await _sheet<int>(
+        'Quality',
+        (c) => [
+              for (var k = 0; k < f.quality.length; k++)
+                ListTile(
+                  title: Text(f.quality[k].replaceAll('·', '').isEmpty ? 'Standard' : f.quality[k].replaceAll('·', '')),
+                  trailing: k == p.versionAt ? const Icon(Icons.check_rounded) : null,
+                  onTap: () => Navigator.pop(c, k),
+                ),
+            ]);
     if (v != null) p._play(p.feedAt, v);
     if (mounted) setState(() {});
     _later();
@@ -2659,18 +2791,26 @@ class _FullScreenState extends State<_FullScreen> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                         Text((f?.name ?? widget.name).toUpperCase(),
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 0.6)),
-                        Text('${g.home} v ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 0.6)),
+                        Text('${g.home} v ${g.away}',
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
                         Text([if (g.state != 'pre') scoreOf(g), g.league].join(' · '), style: const TextStyle(color: Colors.white60, fontSize: 13)),
                       ]),
                     ),
-                    _glass(_i(on ? Icons.pause_rounded : Icons.play_arrow_rounded, on ? 'Pause' : 'Play', () => p.stall != null ? p.stall!.toggle() : p.player?.playOrPause()), round: true),
+                    _glass(
+                        _i(on ? Icons.pause_rounded : Icons.play_arrow_rounded, on ? 'Pause' : 'Play',
+                            () => p.stall != null ? p.stall!.toggle() : p.player?.playOrPause()),
+                        round: true),
                     const SizedBox(width: 10),
                     _glass(Row(mainAxisSize: MainAxisSize.min, children: [
                       _i(Icons.refresh_rounded, 'Start the channel again', p._reset),
                       if (p._counts.length > 1) _i(Icons.translate_rounded, 'Language', _language),
                       _i(Icons.format_list_bulleted_rounded, 'Channels', _channels),
-                      if (f != null) _i(star ? Icons.star_rounded : Icons.star_border_rounded, 'Put first in this competition', () => p._star(f), color: star ? _lime : null),
+                      if (f != null)
+                        _i(star ? Icons.star_rounded : Icons.star_border_rounded, 'Put first in this competition', () => p._star(f),
+                            color: star ? _lime : null),
                     ])),
                   ]),
                   const SizedBox(height: 12),
@@ -2704,7 +2844,6 @@ class _FullScreenState extends State<_FullScreen> {
   }
 }
 
-
 /// Which sports and competitions Sports shows, and in what order: on or off, and dragged into place.
 class ChoosePage extends StatefulWidget {
   const ChoosePage({super.key});
@@ -2720,7 +2859,10 @@ class _ChoosePageState extends State<ChoosePage> {
   @override
   void dispose() {
     // saved, then sent at once, so the TV takes the same (the owner, 2026-12-05)
-    Future.wait([Sports.i.setHidden(hidden), if (moved) Sports.i.setOrder([for (final l in order) l.name])]).then((_) => Account.i.sync());
+    Future.wait([
+      Sports.i.setHidden(hidden),
+      if (moved) Sports.i.setOrder([for (final l in order) l.name])
+    ]).then((_) => Account.i.sync());
     super.dispose();
   }
 
@@ -2740,10 +2882,13 @@ class _ChoosePageState extends State<ChoosePage> {
         header: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 4, 20, 6),
-            child: Text('Turn off what you don\'t follow: those games don\'t show, and Sports loads quicker. Hold a league and drag it to put it higher or lower.',
+            child: Text(
+                'Turn off what you don\'t follow: those games don\'t show, and Sports loads quicker. Hold a league and drag it to put it higher or lower.',
                 style: TextStyle(color: Ink2.soft)),
           ),
-          const Padding(padding: EdgeInsets.fromLTRB(20, 14, 20, 4), child: Text('SPORTS', style: TextStyle(color: Colors.white54, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 12))),
+          const Padding(
+              padding: EdgeInsets.fromLTRB(20, 14, 20, 4),
+              child: Text('SPORTS', style: TextStyle(color: Colors.white54, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 12))),
           for (final sp in sports)
             SwitchListTile(
               secondary: Icon(sportIcons[sp] ?? Icons.sports_rounded, color: _lime),
@@ -2756,7 +2901,10 @@ class _ChoosePageState extends State<ChoosePage> {
                 }
               }),
             ),
-          const Padding(padding: EdgeInsets.fromLTRB(20, 18, 20, 4), child: Text('LEAGUES, IN YOUR ORDER', style: TextStyle(color: Colors.white54, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 12))),
+          const Padding(
+              padding: EdgeInsets.fromLTRB(20, 18, 20, 4),
+              child: Text('LEAGUES, IN YOUR ORDER',
+                  style: TextStyle(color: Colors.white54, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 12))),
         ]),
         itemCount: order.length,
         onReorder: (from, to) => setState(() {
@@ -2776,7 +2924,8 @@ class _ChoosePageState extends State<ChoosePage> {
                 activeTrackColor: _lime,
                 onChanged: (on) => setState(() => on ? hidden.remove(l.name) : hidden.add(l.name)),
               ),
-              ReorderableDragStartListener(index: k, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_handle_rounded, color: Colors.white54))),
+              ReorderableDragStartListener(
+                  index: k, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_handle_rounded, color: Colors.white54))),
             ]),
           );
         },
@@ -2797,14 +2946,16 @@ class TeamsPage extends StatelessWidget {
           body: Sports.i.teams.isEmpty
               ? const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Text('None yet. In a game, tap ☆ beside a team to follow it: its games come first in Sports and on Home.', style: TextStyle(color: Ink2.soft)),
+                  child: Text('None yet. In a game, tap ☆ beside a team to follow it: its games come first in Sports and on Home.',
+                      style: TextStyle(color: Ink2.soft)),
                 )
               : ListView(children: [
                   for (final e in Sports.i.teams.entries)
                     ListTile(
                       leading: TeamBadge(e.value[1], size: 34),
                       title: Text(e.value[0]),
-                      trailing: IconButton(icon: const Icon(Icons.star_rounded, color: _lime), onPressed: () => Sports.i.follow(e.key, e.value[0], e.value[1], false)),
+                      trailing: IconButton(
+                          icon: const Icon(Icons.star_rounded, color: _lime), onPressed: () => Sports.i.follow(e.key, e.value[0], e.value[1], false)),
                     ),
                 ]),
         ),

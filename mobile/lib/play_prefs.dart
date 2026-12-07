@@ -143,10 +143,20 @@ class PlayPrefs extends ChangeNotifier {
     if (show == null) return -1;
     final parts = show.split('\n');
     final addon = parts.first;
-    final tag = _release(parts.skip(1).join('\n'));
-    if (tag.isEmpty) return -1;
-    return l.indexWhere((s) => s.addon == addon && _release(s.title) == tag);
+    final title = parts.skip(1).join('\n');
+    final tag = _release(title);
+    if (tag.isNotEmpty) {
+      final k = l.indexWhere((s) => s.addon == addon && _release(s.title) == tag);
+      if (k >= 0) return k;
+    }
+    // no group's word ("Yu Yu Hakusho E56 ❖ 1.04 / 107 GB ✓ EN · JA"): the same title once its numbers are taken
+    // out (the owner, 2026-12-07: no LAST PLAYED on the next episode)
+    final shape = _shape(title);
+    if (shape.length < 6) return -1;
+    return l.indexWhere((s) => s.addon == addon && _shape(s.title) == shape);
   }
+
+  static String _shape(String title) => title.split('\n').first.toLowerCase().replaceAll(RegExp(r'[\d.,/]+|\b[gmk]b\b'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
 
   // A release's group: the word after its last dash ("...H265-RIPBatista"), or its last [bracketed] word.
   static String _release(String title) {

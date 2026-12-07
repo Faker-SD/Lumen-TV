@@ -13,28 +13,147 @@ const _blue = Color(0xFFFF6A3D);
 const _panel = Color(0xF0151821);
 
 const _langs = {
-  'en': 'English', 'eng': 'English', 'es': 'Spanish', 'spa': 'Spanish', 'es-419': 'Spanish (Latin America)', 'spl': 'Spanish (Latin America)', 'ea': 'Spanish (Latin America)',
-  'pt': 'Portuguese', 'por': 'Portuguese', 'pob': 'Portuguese (Brazil)', 'pt-br': 'Portuguese (Brazil)', 'pb': 'Portuguese (Brazil)',
-  'est': 'Estonian', 'et': 'Estonian', 'ice': 'Icelandic', 'isl': 'Icelandic', 'is': 'Icelandic', 'lav': 'Latvian', 'lv': 'Latvian',
-  'lit': 'Lithuanian', 'lt': 'Lithuanian', 'nob': 'Norwegian', 'nno': 'Norwegian', 'nb': 'Norwegian', 'nn': 'Norwegian', 'gle': 'Irish', 'ga': 'Irish',
-  'mac': 'Macedonian', 'mkd': 'Macedonian', 'mk': 'Macedonian', 'alb': 'Albanian', 'sqi': 'Albanian', 'sq': 'Albanian', 'bos': 'Bosnian', 'bs': 'Bosnian',
-  'fil': 'Filipino', 'tl': 'Filipino', 'tgl': 'Filipino', 'kur': 'Kurdish', 'ku': 'Kurdish', 'urd': 'Urdu', 'ur': 'Urdu', 'swa': 'Swahili', 'sw': 'Swahili',
-  'fr': 'French', 'fre': 'French', 'fra': 'French', 'de': 'German', 'ger': 'German', 'deu': 'German', 'it': 'Italian', 'ita': 'Italian',
-  'ja': 'Japanese', 'jpn': 'Japanese', 'ko': 'Korean', 'kor': 'Korean', 'zh': 'Chinese', 'chi': 'Chinese', 'zho': 'Chinese', 'ze': 'Chinese',
-  'ar': 'Arabic', 'ara': 'Arabic', 'ru': 'Russian', 'rus': 'Russian', 'nl': 'Dutch', 'dut': 'Dutch', 'nld': 'Dutch', 'pl': 'Polish', 'pol': 'Polish',
-  'tr': 'Turkish', 'tur': 'Turkish', 'el': 'Greek', 'gre': 'Greek', 'ell': 'Greek', 'bn': 'Bengali', 'ben': 'Bengali', 'hi': 'Hindi', 'hin': 'Hindi',
-  'sv': 'Swedish', 'swe': 'Swedish', 'no': 'Norwegian', 'nor': 'Norwegian', 'da': 'Danish', 'dan': 'Danish', 'fi': 'Finnish', 'fin': 'Finnish',
-  'he': 'Hebrew', 'heb': 'Hebrew', 'id': 'Indonesian', 'ind': 'Indonesian', 'ms': 'Malay', 'may': 'Malay', 'msa': 'Malay', 'th': 'Thai', 'tha': 'Thai',
-  'vi': 'Vietnamese', 'vie': 'Vietnamese', 'ro': 'Romanian', 'rum': 'Romanian', 'ron': 'Romanian', 'hu': 'Hungarian', 'hun': 'Hungarian',
-  'cs': 'Czech', 'cze': 'Czech', 'ces': 'Czech', 'uk': 'Ukrainian', 'ukr': 'Ukrainian', 'hr': 'Croatian', 'hrv': 'Croatian', 'sr': 'Serbian', 'srp': 'Serbian',
-  'bg': 'Bulgarian', 'bul': 'Bulgarian', 'sk': 'Slovak', 'slo': 'Slovak', 'slk': 'Slovak', 'sl': 'Slovenian', 'slv': 'Slovenian', 'fa': 'Persian', 'per': 'Persian', 'fas': 'Persian',
-  'ta': 'Tamil', 'tam': 'Tamil', 'te': 'Telugu', 'tel': 'Telugu', 'ml': 'Malayalam', 'mal': 'Malayalam', 'ca': 'Catalan', 'cat': 'Catalan', 'eu': 'Basque', 'baq': 'Basque',
+  'en': 'English',
+  'eng': 'English',
+  'es': 'Spanish',
+  'spa': 'Spanish',
+  'es-419': 'Spanish (Latin America)',
+  'spl': 'Spanish (Latin America)',
+  'ea': 'Spanish (Latin America)',
+  'pt': 'Portuguese',
+  'por': 'Portuguese',
+  'pob': 'Portuguese (Brazil)',
+  'pt-br': 'Portuguese (Brazil)',
+  'pb': 'Portuguese (Brazil)',
+  'est': 'Estonian',
+  'et': 'Estonian',
+  'ice': 'Icelandic',
+  'isl': 'Icelandic',
+  'is': 'Icelandic',
+  'lav': 'Latvian',
+  'lv': 'Latvian',
+  'lit': 'Lithuanian',
+  'lt': 'Lithuanian',
+  'nob': 'Norwegian',
+  'nno': 'Norwegian',
+  'nb': 'Norwegian',
+  'nn': 'Norwegian',
+  'gle': 'Irish',
+  'ga': 'Irish',
+  'mac': 'Macedonian',
+  'mkd': 'Macedonian',
+  'mk': 'Macedonian',
+  'alb': 'Albanian',
+  'sqi': 'Albanian',
+  'sq': 'Albanian',
+  'bos': 'Bosnian',
+  'bs': 'Bosnian',
+  'fil': 'Filipino',
+  'tl': 'Filipino',
+  'tgl': 'Filipino',
+  'kur': 'Kurdish',
+  'ku': 'Kurdish',
+  'urd': 'Urdu',
+  'ur': 'Urdu',
+  'swa': 'Swahili',
+  'sw': 'Swahili',
+  'fr': 'French',
+  'fre': 'French',
+  'fra': 'French',
+  'de': 'German',
+  'ger': 'German',
+  'deu': 'German',
+  'it': 'Italian',
+  'ita': 'Italian',
+  'ja': 'Japanese',
+  'jpn': 'Japanese',
+  'ko': 'Korean',
+  'kor': 'Korean',
+  'zh': 'Chinese',
+  'chi': 'Chinese',
+  'zho': 'Chinese',
+  'ze': 'Chinese',
+  'ar': 'Arabic',
+  'ara': 'Arabic',
+  'ru': 'Russian',
+  'rus': 'Russian',
+  'nl': 'Dutch',
+  'dut': 'Dutch',
+  'nld': 'Dutch',
+  'pl': 'Polish',
+  'pol': 'Polish',
+  'tr': 'Turkish',
+  'tur': 'Turkish',
+  'el': 'Greek',
+  'gre': 'Greek',
+  'ell': 'Greek',
+  'bn': 'Bengali',
+  'ben': 'Bengali',
+  'hi': 'Hindi',
+  'hin': 'Hindi',
+  'sv': 'Swedish',
+  'swe': 'Swedish',
+  'no': 'Norwegian',
+  'nor': 'Norwegian',
+  'da': 'Danish',
+  'dan': 'Danish',
+  'fi': 'Finnish',
+  'fin': 'Finnish',
+  'he': 'Hebrew',
+  'heb': 'Hebrew',
+  'id': 'Indonesian',
+  'ind': 'Indonesian',
+  'ms': 'Malay',
+  'may': 'Malay',
+  'msa': 'Malay',
+  'th': 'Thai',
+  'tha': 'Thai',
+  'vi': 'Vietnamese',
+  'vie': 'Vietnamese',
+  'ro': 'Romanian',
+  'rum': 'Romanian',
+  'ron': 'Romanian',
+  'hu': 'Hungarian',
+  'hun': 'Hungarian',
+  'cs': 'Czech',
+  'cze': 'Czech',
+  'ces': 'Czech',
+  'uk': 'Ukrainian',
+  'ukr': 'Ukrainian',
+  'hr': 'Croatian',
+  'hrv': 'Croatian',
+  'sr': 'Serbian',
+  'srp': 'Serbian',
+  'bg': 'Bulgarian',
+  'bul': 'Bulgarian',
+  'sk': 'Slovak',
+  'slo': 'Slovak',
+  'slk': 'Slovak',
+  'sl': 'Slovenian',
+  'slv': 'Slovenian',
+  'fa': 'Persian',
+  'per': 'Persian',
+  'fas': 'Persian',
+  'ta': 'Tamil',
+  'tam': 'Tamil',
+  'te': 'Telugu',
+  'tel': 'Telugu',
+  'ml': 'Malayalam',
+  'mal': 'Malayalam',
+  'ca': 'Catalan',
+  'cat': 'Catalan',
+  'eu': 'Basque',
+  'baq': 'Basque',
 };
 
 /// A language's codes as files name it ("English" → en, eng), its regional kinds too, for mpv's alang.
 List<String> langCodes(String name) {
   final base = name.split(' (').first;
-  return [for (final e in _langs.entries) if (e.value == name || e.value.split(' (').first == base) e.key, base.toLowerCase()];
+  return [
+    for (final e in _langs.entries)
+      if (e.value == name || e.value.split(' (').first == base) e.key,
+    base.toLowerCase()
+  ];
 }
 
 /// Every language name there is, A to Z (to take some off the Subtitles panel).
@@ -59,7 +178,13 @@ class SubPick {
 /// A panel's frame: its title, Close, and what's in it; across the screen or on the right.
 /// A small panel over the film, the rest of the screen still showing (a tap outside closes it): Audio at the
 /// bottom right, Speed along the bottom.
-Widget popFrame({required String title, required VoidCallback close, required Widget child, Alignment at = Alignment.bottomRight, double width = 320, double maxHeight = 0.6}) =>
+Widget popFrame(
+        {required String title,
+        required VoidCallback close,
+        required Widget child,
+        Alignment at = Alignment.bottomRight,
+        double width = 320,
+        double maxHeight = 0.6}) =>
     Positioned.fill(
       child: Stack(children: [
         Positioned.fill(child: GestureDetector(onTap: close, child: Container(color: Colors.black26))),
@@ -73,7 +198,8 @@ Widget popFrame({required String title, required VoidCallback close, required Wi
                   width: width,
                   constraints: BoxConstraints(maxHeight: box.maxHeight * maxHeight),
                   padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-                  decoration: BoxDecoration(color: const Color(0xF2151821), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white12)),
+                  decoration: BoxDecoration(
+                      color: const Color(0xF2151821), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white12)),
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
@@ -89,7 +215,8 @@ Widget popFrame({required String title, required VoidCallback close, required Wi
       ]),
     );
 
-Widget panelFrame({required String title, required VoidCallback close, required Widget child, bool right = false, String? sub, double rightWidth = 0}) {
+Widget panelFrame(
+    {required String title, required VoidCallback close, required Widget child, bool right = false, String? sub, double rightWidth = 0}) {
   final body = Container(
     color: right ? _panel : const Color(0xE0101218),
     // the narrow one at the right: close to its edges (owner, 2026-11-30)
@@ -112,7 +239,8 @@ Widget panelFrame({required String title, required VoidCallback close, required 
       ]),
     ),
   );
-  if (!right) return Positioned.fill(child: body);
+  // a tap on nothing in it (not a choice) closes it (the owner, 2026-12-07: Subtitles stayed open)
+  if (!right) return Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: close, child: body));
   final side = ClipRRect(borderRadius: const BorderRadius.horizontal(left: Radius.circular(24)), child: body);
   return Positioned.fill(
     child: Row(children: [
@@ -122,32 +250,40 @@ Widget panelFrame({required String title, required VoidCallback close, required 
   );
 }
 
-Widget _choice(String text, {String? sub, String? tag, bool on = false, bool last = false, int? count, Widget? trailing, required VoidCallback tap}) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+Widget _choice(String text,
+        {String? sub, String? tag, bool on = false, bool last = false, int? count, Widget? trailing, required VoidCallback tap}) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 6),
       child: Material(
         color: on ? _blue : (last ? const Color(0x26FF6A3D) : Colors.white.withValues(alpha: 0.04)),
-        borderRadius: BorderRadius.circular(16),
-        shape: last && !on ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFFF6A3D), width: 1.5)) : null,
+        borderRadius: BorderRadius.circular(12),
+        shape: last && !on
+            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFFF6A3D), width: 1.5))
+            : null,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           onTap: tap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            // smaller (the owner, 2026-12-07: Sources took too much of the phone)
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (tag != null && tag.isNotEmpty)
                     Container(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      margin: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: Colors.white.withValues(alpha: on ? 0.2 : 0.08), borderRadius: BorderRadius.circular(20)),
-                      child: Text(tag, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      child: Text(tag, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
                     ),
                   Row(children: [
-                    Flexible(child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                    Flexible(
+                        child: Text(text,
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
                     if (last) const LastPlayedTag(),
                   ]),
-                  if (sub != null && sub.isNotEmpty) Text(sub, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white70 : Ink2.soft, fontSize: 13)),
+                  if (sub != null && sub.isNotEmpty)
+                    Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white70 : Ink2.soft, fontSize: 11.5)),
                 ]),
               ),
               if (count != null)
@@ -164,7 +300,8 @@ Widget _choice(String text, {String? sub, String? tag, bool on = false, bool las
       ),
     );
 
-Widget _head(String s) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w700)));
+Widget _head(String s) =>
+    Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w700)));
 
 /// A smaller choice, for the Subtitles panel.
 Widget _small(String text, {String? sub, String? tag, bool on = false, int? count, required VoidCallback tap}) => Padding(
@@ -180,9 +317,11 @@ Widget _small(String text, {String? sub, String? tag, bool on = false, int? coun
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (tag != null && tag.isNotEmpty) Text(tag, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: on ? Colors.white70 : Ink2.soft)),
+                  if (tag != null && tag.isNotEmpty)
+                    Text(tag, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: on ? Colors.white70 : Ink2.soft)),
                   Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                  if (sub != null && sub.isNotEmpty) Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white70 : Ink2.soft, fontSize: 12)),
+                  if (sub != null && sub.isNotEmpty)
+                    Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white70 : Ink2.soft, fontSize: 12)),
                 ]),
               ),
               if (count != null)
@@ -206,6 +345,7 @@ class SubtitlesPanel extends StatefulWidget {
   final int size;
   final bool searching;
   final void Function(SubPick? p) choose;
+
   /// Delay, set at the top of the screen with the film playing.
   final VoidCallback delayOverFilm;
   final void Function(int s) setSize;
@@ -272,25 +412,24 @@ class _SubtitlesPanelState extends State<SubtitlesPanel> {
           width: 190,
           child: ListView(children: [
             _head('Style'),
-            _small('Subtitle delay', sub: '${widget.delay >= 0 ? '+' : ''}${widget.delay.toStringAsFixed(2)}s · set it over the film', tap: widget.delayOverFilm),
+            _small('Subtitle delay',
+                sub: '${widget.delay >= 0 ? '+' : ''}${widget.delay.toStringAsFixed(2)}s · set it over the film', tap: widget.delayOverFilm),
             const SizedBox(height: 10),
             const Text('Size', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
             const SizedBox(height: 8),
             Wrap(spacing: 6, children: [
               for (final e in const ['Small', 'Medium', 'Large'].asMap().entries)
-                ChoiceChip(label: Text(e.value, style: const TextStyle(fontSize: 12)), visualDensity: VisualDensity.compact, selected: widget.size == e.key, onSelected: (_) => widget.setSize(e.key)),
+                ChoiceChip(
+                    label: Text(e.value, style: const TextStyle(fontSize: 12)),
+                    visualDensity: VisualDensity.compact,
+                    selected: widget.size == e.key,
+                    onSelected: (_) => widget.setSize(e.key)),
             ]),
           ]),
         ),
       ]),
     );
   }
-
-  Widget _square(IconData i, VoidCallback tap) => Material(
-        color: Colors.white10,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(borderRadius: BorderRadius.circular(14), onTap: tap, child: SizedBox(width: 48, height: 44, child: Icon(i))),
-      );
 }
 
 /// The film's sound tracks: each with its language.
@@ -331,7 +470,15 @@ class SourcesPanel extends StatefulWidget {
 
   /// Something live: each source can go into Multi.
   final bool multi;
-  const SourcesPanel({super.key, required this.sources, required this.at, this.last = -1, required this.sub, required this.choose, required this.close, this.multi = false});
+  const SourcesPanel(
+      {super.key,
+      required this.sources,
+      required this.at,
+      this.last = -1,
+      required this.sub,
+      required this.choose,
+      required this.close,
+      this.multi = false});
   @override
   State<SourcesPanel> createState() => _SourcesPanelState();
 }
@@ -344,12 +491,16 @@ class _SourcesPanelState extends State<SourcesPanel> {
     for (final s in widget.sources) {
       if (!addons.contains(s.addon)) addons.add(s.addon);
     }
-    final idx = [for (var k = 0; k < widget.sources.length; k++) if (addon.isEmpty || widget.sources[k].addon == addon) k];
+    final idx = [
+      for (var k = 0; k < widget.sources.length; k++)
+        if (addon.isEmpty || widget.sources[k].addon == addon) k
+    ];
     return panelFrame(
       title: 'Sources',
       sub: widget.sub,
       right: true,
-      rightWidth: 400,
+      // a phone: narrower (the owner, 2026-12-07)
+      rightWidth: MediaQuery.sizeOf(context).shortestSide < 600 ? 300 : 400,
       close: widget.close,
       child: Column(children: [
         SizedBox(
@@ -369,9 +520,10 @@ class _SourcesPanelState extends State<SourcesPanel> {
               _choice(
                 widget.sources[k].name.replaceAll('\n', ' ').trim().isEmpty ? widget.sources[k].addon : widget.sources[k].name.replaceAll('\n', ' '),
                 tag: widget.sources[k].addon,
-                sub: [widget.sources[k].title.replaceAll('\n', ' '), [widget.sources[k].qualityLabel, widget.sources[k].size].where((x) => x.isNotEmpty).join(' · ')]
-                    .where((x) => x.isNotEmpty)
-                    .join('\n'),
+                sub: [
+                  widget.sources[k].title.replaceAll('\n', ' '),
+                  [widget.sources[k].qualityLabel, widget.sources[k].size].where((x) => x.isNotEmpty).join(' · ')
+                ].where((x) => x.isNotEmpty).join('\n'),
                 on: k == widget.at,
                 last: k == widget.last,
                 trailing: widget.multi && !widget.sources[k].unplayable ? MultiAddButton(widget.sources[k], widget.sub) : null,
@@ -478,13 +630,23 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                               ),
                               // watched: ✓; begun: a blue line as far as it went (as on the TV)
                               if (Seen.i.watched(widget.meta.id, e, widget.meta.episodes))
-                                Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: on ? Colors.black87 : _blue, child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),
+                                Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: CircleAvatar(
+                                        radius: 10,
+                                        backgroundColor: on ? Colors.black87 : _blue,
+                                        child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),
                               if (Seen.i.of(e.id) != null)
                                 Positioned(
                                   left: 0,
                                   right: 0,
                                   bottom: 0,
-                                  child: LinearProgressIndicator(value: Seen.i.of(e.id)!.clamp(0.04, 1.0).toDouble(), minHeight: 3, color: _blue, backgroundColor: Colors.black45),
+                                  child: LinearProgressIndicator(
+                                      value: Seen.i.of(e.id)!.clamp(0.04, 1.0).toDouble(),
+                                      minHeight: 3,
+                                      color: _blue,
+                                      backgroundColor: Colors.black45),
                                 ),
                             ]),
                           ),
@@ -492,11 +654,13 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(e.title.isEmpty ? 'Episode ${e.episode}' : '${e.episode}. ${e.title}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                            Text(e.title.isEmpty ? 'Episode ${e.episode}' : '${e.episode}. ${e.title}',
+                                maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                             if (on) const Text('Playing', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                             if (!on && _date(e.released).isNotEmpty) Text(_date(e.released), style: const TextStyle(color: Ink2.faint, fontSize: 12)),
                             const SizedBox(height: 4),
-                            Text(e.overview, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white : Ink2.soft, fontSize: 12)),
+                            Text(e.overview,
+                                maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white : Ink2.soft, fontSize: 12)),
                           ]),
                         ),
                       ]),
@@ -524,7 +688,11 @@ Widget speedPanel(double rate, void Function(double) choose, VoidCallback close)
           for (final r in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
             Padding(
               padding: const EdgeInsets.only(right: 6, bottom: 4),
-              child: ChoiceChip(visualDensity: VisualDensity.compact, label: Text(r == 1.0 ? 'Normal' : '${r}x'), selected: (rate - r).abs() < 0.01, onSelected: (_) => choose(r)),
+              child: ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(r == 1.0 ? 'Normal' : '${r}x'),
+                  selected: (rate - r).abs() < 0.01,
+                  onSelected: (_) => choose(r)),
             ),
         ]),
       ),

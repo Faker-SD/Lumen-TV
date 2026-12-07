@@ -187,7 +187,7 @@ class _Tile {
   bool bare = false;
   // the first with the iPad's video chip, the others drawn by the processor: two on the chip at once gave the
   // thin line again (the owner's iPad, 2026-12-06: one played, two didn't)
-  _Tile(this.item, {this.chip = true}) {
+  _Tile(this.item) : chip = true {
     video = VideoController(player,
         configuration: chip
             ? const VideoControllerConfiguration(width: 1280, height: 720)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide TableRow;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'multi.dart';
 import 'match_info.dart';
@@ -54,6 +55,40 @@ class _SportsBoardState extends State<SportsBoard> {
   int mode = 1;
   int day = 0;
   String sport = 'All';
+
+  /// How the games are put (the owner, 2026-12-07): yours (your sports and leagues' order), by time, latest first,
+  /// by competition, your teams first. Kept.
+  String sortBy = 'mine';
+  static const _sorts = {
+    'mine': ('Your order', 'Your sports, then your leagues, as in Edit League List', Icons.star_outline_rounded),
+    'time': ('By time', 'Earliest first, whatever the sport', Icons.schedule_rounded),
+    'late': ('Latest first', 'The last to start at the top', Icons.history_rounded),
+    'league': ('By competition', 'Competitions A to Z, each by time', Icons.sort_by_alpha_rounded),
+    'teams': ('Your teams first', 'The teams you follow at the top, then your order', Icons.favorite_border_rounded),
+  };
+
+  Future<void> _pickSort() async {
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const ListTile(title: Text('Sort games', style: TextStyle(fontWeight: FontWeight.w800))),
+          for (final e in _sorts.entries)
+            ListTile(
+              leading: Icon(e.value.$3, color: sortBy == e.key ? Ink2.accent : Colors.white70),
+              title: Text(e.value.$1, style: TextStyle(fontWeight: FontWeight.w700, color: sortBy == e.key ? Ink2.accent : Colors.white)),
+              subtitle: Text(e.value.$2, style: const TextStyle(color: Ink2.soft)),
+              trailing: sortBy == e.key ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
+              onTap: () => Navigator.pop(c, e.key),
+            ),
+        ]),
+      ),
+    );
+    if (v == null || !mounted) return;
+    setState(() => sortBy = v);
+    (await SharedPreferences.getInstance()).setString('board_sort', v);
+  }
   final Map<int, List<Game>> days = {};
   String? tableLeague;
   final Map<String, MatchInfo?> infos = {};
@@ -66,6 +101,10 @@ class _SportsBoardState extends State<SportsBoard> {
     super.initState();
     Sports.i.load();
     Sports.i.keepFresh();
+    SharedPreferences.getInstance().then((p) {
+      final v = p.getString('board_sort');
+      if (mounted && v != null && _sorts.containsKey(v)) setState(() => sortBy = v);
+    });
   }
 
   void _day(int d) {
@@ -173,9 +212,16 @@ class _SportsBoardState extends State<SportsBoard> {
           final r = (rank[a.league] ?? 999) - (rank[b.league] ?? 999);
           return r != 0 ? r : a.startMs - b.startMs;
         }
-        final live = games.where((g) => g.live).toList()..sort(byOrder);
-        final later = games.where((g) => g.state == 'pre').toList()..sort(byOrder);
-        final over = games.where((g) => g.state == 'post').toList()..sort(byOrder);
+        int sorter(Game a, Game b) => switch (sortBy) {
+              'time' => a.startMs != b.startMs ? a.startMs - b.startMs : byOrder(a, b),
+              'late' => a.startMs != b.startMs ? b.startMs - a.startMs : byOrder(a, b),
+              'league' => a.league != b.league ? a.league.toLowerCase().compareTo(b.league.toLowerCase()) : a.startMs - b.startMs,
+              'teams' => s.follows(a) != s.follows(b) ? (s.follows(a) ? -1 : 1) : byOrder(a, b),
+              _ => byOrder(a, b),
+            };
+        final live = games.where((g) => g.live).toList()..sort(sorter);
+        final later = games.where((g) => g.state == 'pre').toList()..sort(sorter);
+        final over = games.where((g) => g.state == 'post').toList()..sort(sorter);
         final leaguesShown = {for (final g in all) g.league}.length;
         final nLive = all.where((g) => g.live).length;
         // an iPad on its side: the list at the left, the game picked at the right, as on the TV (the owner,
@@ -239,6 +285,21 @@ class _SportsBoardState extends State<SportsBoard> {
                             const Text('Edit League List ›', style: TextStyle(color: _blue, fontWeight: FontWeight.w800, fontSize: 13)),
                           ]),
                         ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // how they're put: orange when not your own order
+                    GestureDetector(
+                      onTap: _pickSort,
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: sortBy == 'mine' ? Colors.white.withValues(alpha: 0.06) : Ink2.accent.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: sortBy == 'mine' ? Colors.white24 : Ink2.accent),
+                        ),
+                        child: Icon(sortBy == 'mine' ? Icons.sort_rounded : _sorts[sortBy]!.$3, size: 22, color: sortBy == 'mine' ? Colors.white : Ink2.accent),
                       ),
                     ),
                     const SizedBox(width: 8),

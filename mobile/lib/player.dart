@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -580,6 +579,9 @@ class _PlayerPageState extends State<PlayerPage> {
   /// The sound and subtitles in the languages chosen in Settings, once each, when the film has them.
   bool _audioSet = false, _subsSet = false, _audioChecked = false;
 
+  /// An add-on's subtitles put on while the film's own weren't known yet.
+  bool _subsFromFile = false;
+
   void _prefer() {
     final a = AppPrefs.i.audioLang, t = AppPrefs.i.subLang;
     final audios = player.state.tracks.audio.where((x) => x.id != 'auto' && x.id != 'no').toList();
@@ -614,7 +616,12 @@ class _PlayerPageState extends State<PlayerPage> {
       }
     }
     if (!_subsSet && t.isNotEmpty) {
-      final subsIn = player.state.tracks.subtitle.where((x) => x.id != 'auto' && x.id != 'no' && langName(x.language) == t).toList();
+      // the film's own (built in) first, always (the owner, 2026-12-07): a track saying the language, or naming it
+      // in its title when it doesn't say
+      final tl = t.split(' (').first.toLowerCase();
+      final subsIn = player.state.tracks.subtitle
+          .where((x) => x.id != 'auto' && x.id != 'no' && !x.uri && (langName(x.language) == t || ((x.language ?? '').isEmpty || x.language == 'und') && (x.title ?? '').toLowerCase().contains(tl)))
+          .toList();
       final soundIn = langName(player.state.track.audio.language) == t;
       bool isForced(SubtitleTrack x) => '${x.title ?? ''}'.toLowerCase().contains('forced');
       // the sound already in that language: only the forced ones (signs, other tongues), when set so
@@ -628,10 +635,12 @@ class _PlayerPageState extends State<PlayerPage> {
       if (m != null) {
         _subsSet = true;
         player.setSubtitleTrack(m);
-      } else {
+      } else if (!_subsFromFile) {
+        // none built in (yet: the add-ons' often answer before the film says its own): an add-on's for now; a
+        // built-in one found after still takes its place
         final f = files.where((x) => langName(x.lang) == t).firstOrNull;
         if (f != null) {
-          _subsSet = true;
+          _subsFromFile = true;
           player.setSubtitleTrack(SubtitleTrack.uri(f.url, title: '${f.addon} · $t', language: f.lang));
         }
       }

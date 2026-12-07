@@ -198,6 +198,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       if (v != null && mounted) offerUpdate(context, v);
     });
   }
+
   static const tabs = appTabs;
 
   /// The round Search button: Search and Settings rise above it, so Settings is a tap away from any tab
@@ -218,7 +219,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   go();
                 },
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600, decoration: TextDecoration.none)),
+                  Text(label,
+                      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600, decoration: TextDecoration.none)),
                   const SizedBox(width: 12),
                   _Glass(radius: 30, child: SizedBox(width: 60, height: 60, child: Icon(icon, size: 28, color: Colors.white))),
                 ]),
@@ -283,12 +285,20 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         // the tabs shown: Movies only when it's on (Settings), Settings in the bar on the iPad only
         // in the owner's order (AppPrefs.tabOrder); the tab on stays on as the order changes
         final was = at < _ids.length ? _ids[at] : -1;
-        final ids = _ids = [for (final i in AppPrefs.i.tabOrder) if (i != 3 || AppPrefs.i.showMovies) i, 4, if (wide) 6];
+        final ids = _ids = [
+          for (final i in AppPrefs.i.tabOrder)
+            if (i != 3 || AppPrefs.i.showMovies) i,
+          4,
+          if (wide) 6
+        ];
         at = ids.contains(was) ? ids.indexOf(was) : (at >= ids.length ? 0 : at);
         final body = IndexedStack(index: at, children: [for (final i in ids) KeyedSubtree(key: ValueKey('tab$i'), child: _page(i))]);
         // a floating glass bar (Home, Sports, Live TV, Movies, Downloads; Settings too on the iPad) and Search round
         // beside it; the iPad has it at the bottom as the phone does (owner, 2026-12-01: not down the left side)
-        final bar = [for (final i in ids) if (i != 4) i];
+        final bar = [
+          for (final i in ids)
+            if (i != 4) i
+        ];
         final searchAt = ids.indexOf(4);
         return Scaffold(
           // the pages end above the bar, so nothing is ever under it
@@ -297,39 +307,40 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           bottomNavigationBar: SafeArea(
             minimum: const EdgeInsets.only(bottom: 6),
             child: Center(
-             heightFactor: 1,
-             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
-              child: Row(children: [
-                Expanded(
-                  // a long press on the bar: its buttons dragged into another order (the owner, 2026-12-06)
-                  child: GestureDetector(
-                  onLongPress: () => showTabOrder(context),
-                  child: _Glass(
-                    radius: 36,
-                    child: Padding(
-                      padding: const EdgeInsets.all(5),
-                      child: Row(children: [
-                        for (final i in bar)
-                          Expanded(child: _Tab(tabs[i][0] as IconData, tabs[i][1] as String, ids.indexOf(i) == at, () => _go(ids.indexOf(i)))),
-                      ]),
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
+                  child: Row(children: [
+                    Expanded(
+                      // a long press on the bar: its buttons dragged into another order (the owner, 2026-12-06)
+                      child: GestureDetector(
+                        onLongPress: () => showTabOrder(context),
+                        child: _Glass(
+                          radius: 36,
+                          child: Padding(
+                            padding: const EdgeInsets.all(5),
+                            child: Row(children: [
+                              for (final i in bar)
+                                Expanded(child: _Tab(tabs[i][0] as IconData, tabs[i][1] as String, ids.indexOf(i) == at, () => _go(ids.indexOf(i)))),
+                            ]),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  ),
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      onTap: () => _searchOrSettings(searchAt),
+                      child: _Glass(
+                        radius: 34,
+                        child: SizedBox(
+                            width: 66, height: 66, child: Icon(Icons.search_rounded, size: 32, color: at == searchAt ? _Tab.on : Colors.white)),
+                      ),
+                    ),
+                  ]),
                 ),
-                const SizedBox(width: 10),
-                GestureDetector(
-                  onTap: () => _searchOrSettings(searchAt),
-                  child: _Glass(
-                    radius: 34,
-                    child: SizedBox(width: 66, height: 66, child: Icon(Icons.search_rounded, size: 32, color: at == searchAt ? _Tab.on : Colors.white)),
-                  ),
-                ),
-              ]),
-            ),
-            ),
+              ),
             ),
           ),
         );
@@ -348,35 +359,6 @@ class SetupPage extends StatefulWidget {
 class _SetupPageState extends State<SetupPage> {
   final field = TextEditingController(), tv = TextEditingController();
   bool busy = false, bringing = false, checking = false;
-
-  Future<void> _bring() async {
-    setState(() => bringing = true);
-    final err = await Store.i.bringFromTv(tv.text);
-    if (!mounted) return;
-    setState(() => bringing = false);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(err ?? 'Here now: ${Store.i.lists.length} Live TV list${Store.i.lists.length == 1 ? '' : 's'}, ${Store.i.addons.length} add-ons and Continue watching.')));
-  }
-
-  /// The TV's QR code ("lumen-tv:192.168.1.20:8686/abc123") read with the camera.
-  Future<void> _scan() async {
-    final got = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const _Scanner()));
-    if (got == null || !mounted) return;
-    tv.text = got.replaceFirst('lumen-tv:', '');
-    await _bring();
-  }
-
-  Future<void> _check() async {
-    setState(() => checking = true);
-    final v = await checkForUpdate();
-    if (!mounted) return;
-    setState(() => checking = false);
-    if (v != null) {
-      offerUpdate(context, v);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This is the newest Lumen Mobile.')));
-    }
-  }
 
   Future<void> _add() async {
     if (field.text.trim().isEmpty) return;
@@ -400,10 +382,15 @@ class _SetupPageState extends State<SetupPage> {
             const SizedBox(height: 18),
             const Text('Add-ons', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            const Text('Where the rows, the details and the sources come from. Paste an add-on\'s address (…/manifest.json).', style: TextStyle(color: Ink2.soft)),
+            const Text('Where the rows, the details and the sources come from. Paste an add-on\'s address (…/manifest.json).',
+                style: TextStyle(color: Ink2.soft)),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: TextField(controller: field, decoration: const InputDecoration(hintText: 'https://…/manifest.json', filled: true), onSubmitted: (_) => _add())),
+              Expanded(
+                  child: TextField(
+                      controller: field,
+                      decoration: const InputDecoration(hintText: 'https://…/manifest.json', filled: true),
+                      onSubmitted: (_) => _add())),
               const SizedBox(width: 10),
               busy ? const CircularProgressIndicator() : FilledButton(onPressed: _add, child: const Text('Add')),
             ]),
@@ -453,7 +440,6 @@ class _ScannerState extends State<_Scanner> {
   }
 }
 
-
 /// Frosted glass, rounded: the bar's look.
 class _Glass extends StatelessWidget {
   final Widget child;
@@ -495,7 +481,10 @@ class _Tab extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 27, color: chosen ? on : Colors.white),
             const SizedBox(height: 2),
-            Text(label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false,
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.fade,
+                softWrap: false,
                 style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: chosen ? on : Colors.white)),
           ]),
         ),
