@@ -33,4 +33,12 @@ void main() {
     expect(a.height, greaterThan(200), reason: 'each place fills its half, not a thin line');
     await t.pumpWidget(const SizedBox());
   });
+
+  test('Multi starts a game on a source that plays, passing over one at under 1 Mbps', () {
+    Multi.i.clear();
+    final dead = Source('Sports', {'name': 'Leaf', 'description': 'UK: PREMIER SPORT 1\n1920x1080 · ~0.2 Mbps', 'url': 'https://x/dead.m3u8'});
+    final good = Source('Sports', {'name': 'Leaf', 'description': 'VIP: PREMIER SPORT 1\n1920x1080 · ~11.5 Mbps', 'url': 'https://x/good.m3u8'});
+    expect(multiPick([dead, good])!.url, 'https://x/good.m3u8');
+    expect(multiPick([dead])!.url, 'https://x/dead.m3u8', reason: 'only one: it is still tried');
+  });
 }

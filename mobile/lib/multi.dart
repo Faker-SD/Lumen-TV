@@ -16,6 +16,21 @@ import 'ui.dart';
 
 /// Multi: up to four add-on sources at once (two on a phone), one with sound (the owner, 2026-12-06). Sources are
 /// added with + Multi in a Sources list; an orange Multi button then opens them side by side.
+/// The source Multi starts a game on: the add-on's order, but one it says runs at under 1 Mbps passed over: that
+/// was its "Stream Interrupted" picture (~0.2 Mbps, the owner's phone, 2026-12-07) while others played.
+Source? multiPick(Iterable<Source> l) {
+  final ok = [
+    for (final x in l)
+      if (!x.unplayable && !Multi.i.has(x)) x
+  ];
+  for (final x in ok) {
+    final m = RegExp(r'([\d.]+)\s*Mbps', caseSensitive: false).firstMatch(x.text);
+    final mbps = m == null ? null : double.tryParse(m.group(1)!);
+    if (mbps == null || mbps >= 1) return x;
+  }
+  return ok.firstOrNull;
+}
+
 class MultiItem {
   /// Changed in place by Other sources, its place kept (the owner, 2026-12-07).
   Source source;
@@ -439,7 +454,7 @@ class _MultiPageState extends State<MultiPage> {
     final m = ScaffoldMessenger.of(context);
     m.showSnackBar(const SnackBar(content: Text('Finding it in your add-ons…'), duration: Duration(seconds: 3)));
     final all = await _sourcesFor('${g.home} v ${g.away}');
-    final pick = all.where((x) => !x.unplayable && !Multi.i.has(x)).firstOrNull;
+    final pick = multiPick(all);
     if (!mounted) return;
     m.hideCurrentSnackBar();
     if (pick == null) {

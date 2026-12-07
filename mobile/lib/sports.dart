@@ -1308,10 +1308,8 @@ class _GamePageState extends State<GamePage> {
     }
     m.showSnackBar(const SnackBar(content: Text('Finding a source…'), duration: Duration(seconds: 2)));
     final all = await sources(Store.i.addons, p.type, p.id);
-    final l = [
-      for (final x in all)
-        if (!x.unplayable && !Multi.i.has(x)) x
-    ];
+    final first = multiPick(all);
+    final l = [if (first != null) first];
     if (!mounted) return;
     m.hideCurrentSnackBar();
     if (l.isEmpty) {

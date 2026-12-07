@@ -419,7 +419,7 @@ public class MultiActivity extends Activity {
         say(getString(R.string.multi_finding, name));
         final android.content.Context app = getApplicationContext();
         new SafeThread(() -> {
-            Stremio.Stream pick = null;
+            Stremio.Stream pick = null, first = null;
             final List<PlayVideo.Item> all = new ArrayList<>();
             for (AddonEvents.Found f : AddonEvents.forGame(app, g)) {
                 for (Stremio.Addon a : Stremio.installed(app)) {
@@ -431,14 +431,17 @@ public class MultiActivity extends Activity {
                             for (Tile t : tiles) if (t.url.equals(s.url)) had = true;
                             if (!had) {
                                 all.add(item(name, s));
-                                if (pick == null) pick = s;
+                                // one the add-on says runs under 1 Mbps was its "Stream Interrupted" picture (the
+                                // owner's phone, 2026-12-07): passed over while another plays
+                                if (pick == null && !slow(s)) pick = s;
+                                if (first == null) first = s;
                             }
                         }
                     } catch (java.io.IOException | RuntimeException ignored) {
                     }
                 }
             }
-            final Stremio.Stream got = pick;
+            final Stremio.Stream got = pick != null ? pick : first;
             main.post(() -> {
                 if (isDestroyed()) return;
                 if (got == null) {
@@ -461,6 +464,18 @@ public class MultiActivity extends Activity {
     private static boolean playable(Stremio.Stream s) {
         String txt = s.name + " " + s.title;
         return !s.url.isEmpty() && !txt.contains("🔒") && !txt.toLowerCase(java.util.Locale.ROOT).matches("(?s).*(premium|upgrade|external player|\\btip\\b).*");
+    }
+
+    private static final java.util.regex.Pattern MBPS = java.util.regex.Pattern.compile("([\\d.]+)\\s*Mbps", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    private static boolean slow(Stremio.Stream s) {
+        java.util.regex.Matcher m = MBPS.matcher(s.name + " " + s.title);
+        if (!m.find()) return false;
+        try {
+            return Double.parseDouble(m.group(1)) < 1;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     private static PlayVideo.Item item(String label, Stremio.Stream s) {
