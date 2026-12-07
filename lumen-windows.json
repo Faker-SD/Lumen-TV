@@ -1,9 +1,9 @@
 {
-  "version": "2.56",
-  "notes": "Multi: one game once, two stay two, side by side or one above the other.",
+  "version": "2.57",
+  "notes": "Skip intro under open panels; calmer Multi key.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "52924559060202ebd77930b1f087dbabf94a67bc6f4b98a53b72328349799b17",
-    "size": 30488716
+    "sha256": "b7f6a71cee372377dda10fd72150d44c8dfe77ef2f627ba1073d9c8506be3cb4",
+    "size": 30490298
   }
 }
