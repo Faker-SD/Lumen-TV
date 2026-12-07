@@ -2371,4 +2371,8 @@ Funciona mientras esta página esté abierta.</string>
     <string name="set_still_1">Después de 1 episodio</string>
     <string name="set_still_2">Después de 2 episodios</string>
     <string name="set_still_3">Después de 3 episodios</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="multi_no_other">No hay otra fuente para este partido.</string>
+    <string name="multi_hold_hint">Mantén OK en una fuente para verla en Multi</string>
 </resources>

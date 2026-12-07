@@ -840,6 +840,11 @@ final class PlayerPanels {
             hs.addView(chips);
             s.addView(hs, gap(fill(), 0, 12));
         }
+        if (pv.gameLike()) {
+            TextView hold = t(10.5f, Ui.semibold, 0xFFFF6A3D);
+            hold.setText(R.string.multi_hold_hint);
+            s.addView(hold, gap(fill(), 0, 10));
+        }
         LinearLayout cards = column();
         View first = null;
         for (int i = 0; i < q.size(); i++) {
@@ -875,6 +880,12 @@ final class PlayerPanels {
             clickable(card, () -> {
                 close();
                 pv.switchSource(k);
+            });
+            // a game: hold OK on a source to watch it in Multi (the owner, 2026-12-07)
+            if (pv.gameLike()) card.setOnLongClickListener(v -> {
+                close();
+                pv.toMulti(k);
+                return true;
             });
             card.setOnFocusChangeListener((v, has) -> paintCard(card, current, has));
             cards.addView(card, gap(fill(), 0, cards.getChildCount() == 0 ? 0 : 7));

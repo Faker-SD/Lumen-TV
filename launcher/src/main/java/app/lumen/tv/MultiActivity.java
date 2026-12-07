@@ -26,7 +26,9 @@ public class MultiActivity extends Activity {
         String label, url;
         java.util.Map<String, String> headers;
         /** Its game's other sources, to change to (hold OK → Other sources). */
-        final List<Stremio.Stream> alts = new ArrayList<>();
+        final List<PlayVideo.Item> alts = new ArrayList<>();
+        /** The add-on title it came from, so its sources can be asked for when none came with it. */
+        String type = "", id = "";
         androidx.media3.exoplayer.ExoPlayer player;
         long lastPos = -1, stillSince;
         /** Made once and only moved after: made again, its picture was lost (black or still, the owner, 2026-12-07). */
@@ -46,6 +48,20 @@ public class MultiActivity extends Activity {
     private FrameLayout root;
     private TextView note, hint;
     private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** Handed over by a player's Multi key: that game goes in first (the owner, 2026-12-07). */
+    private static Tile handed;
+
+    /** From the player: Multi opens with this game in, + Add a game beside it. */
+    static void start(android.app.Activity a, PlayVideo.Item now, List<PlayVideo.Item> alts, String type, String id) {
+        String label = now.title.contains("  ·  ") ? now.title.substring(0, now.title.indexOf("  ·  ")) : now.title;
+        Tile t = new Tile(label, now.url, now.headers);
+        for (PlayVideo.Item x : alts) if (!x.url.isEmpty()) t.alts.add(x);
+        t.type = type == null ? "" : type;
+        t.id = id == null ? "" : id;
+        handed = t;
+        a.startActivity(new android.content.Intent(a, MultiActivity.class));
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -69,6 +85,12 @@ public class MultiActivity extends Activity {
         FrameLayout.LayoutParams nl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         nl.bottomMargin = Ui.dp(40);
         root.addView(note, nl);
+        if (handed != null) {
+            Tile t = handed;
+            handed = null;
+            tiles.add(t);
+            open(t);
+        }
         root.post(this::layout);
         main.postDelayed(watch, 2000);
         main.postDelayed(quiet, 3000);
@@ -291,7 +313,7 @@ public class MultiActivity extends Activity {
             PlayVideo.start(this, java.util.Collections.singletonList(it), 0);
         });
         // another of its sources, when this one doesn't play (the owner, 2026-12-07)
-        if (tile.alts.size() > 1) {
+        if (tile.alts.size() > 1 || !tile.id.isEmpty()) {
             items.add(getString(R.string.multi_sources));
             acts.add(() -> sources(tile));
         }
@@ -330,16 +352,42 @@ public class MultiActivity extends Activity {
 
     /** Its game's sources: the one picked plays in its place. */
     private void sources(final Tile t) {
+        if (t.alts.size() <= 1 && !t.id.isEmpty()) {
+            // only the one came with it: its add-ons asked now
+            say(getString(R.string.multi_finding, t.label));
+            final android.content.Context app = getApplicationContext();
+            new SafeThread(() -> {
+                final List<PlayVideo.Item> got = new ArrayList<>();
+                for (Stremio.Addon a : Stremio.installed(app)) {
+                    if (!a.serves("stream", t.type, t.id)) continue;
+                    try {
+                        for (Stremio.Stream s : Stremio.streams(a, t.type, t.id)) if (playable(s)) got.add(item(t.label, s));
+                    } catch (java.io.IOException | RuntimeException ignored) {
+                    }
+                }
+                main.post(() -> {
+                    if (isDestroyed()) return;
+                    if (got.size() <= 1) {
+                        say(getString(R.string.multi_no_other));
+                        return;
+                    }
+                    t.alts.clear();
+                    t.alts.addAll(got);
+                    sources(t);
+                });
+            }, "multi-sources").start();
+            return;
+        }
         String[] names = new String[t.alts.size()];
         int now = -1;
         for (int i = 0; i < names.length; i++) {
-            Stremio.Stream s = t.alts.get(i);
-            String line = (s.name + "  ·  " + s.title).replace('\n', ' ').trim();
+            PlayVideo.Item s = t.alts.get(i);
+            String line = (s.name + "  ·  " + s.desc).replace('\n', ' ').trim();
             names[i] = line.length() > 70 ? line.substring(0, 69) + "…" : line;
             if (s.url.equals(t.url)) now = i;
         }
         TvPicker.show(this, getString(R.string.multi_sources), names, now, w -> {
-            Stremio.Stream s = t.alts.get(w);
+            PlayVideo.Item s = t.alts.get(w);
             t.url = s.url;
             t.headers = s.headers;
             t.stillSince = android.os.SystemClock.elapsedRealtime();
@@ -372,18 +420,17 @@ public class MultiActivity extends Activity {
         final android.content.Context app = getApplicationContext();
         new SafeThread(() -> {
             Stremio.Stream pick = null;
-            final List<Stremio.Stream> all = new ArrayList<>();
+            final List<PlayVideo.Item> all = new ArrayList<>();
             for (AddonEvents.Found f : AddonEvents.forGame(app, g)) {
                 for (Stremio.Addon a : Stremio.installed(app)) {
                     if (!a.serves("stream", f.event.type, f.event.id)) continue;
                     try {
                         for (Stremio.Stream s : Stremio.streams(a, f.event.type, f.event.id)) {
-                            String txt = s.name + " " + s.title;
-                            if (s.url.isEmpty() || txt.contains("🔒") || txt.toLowerCase(java.util.Locale.ROOT).matches("(?s).*(premium|upgrade|external player|\\btip\\b).*")) continue;
+                            if (!playable(s)) continue;
                             boolean had = false;
                             for (Tile t : tiles) if (t.url.equals(s.url)) had = true;
                             if (!had) {
-                                all.add(s);
+                                all.add(item(name, s));
                                 if (pick == null) pick = s;
                             }
                         }
@@ -408,6 +455,20 @@ public class MultiActivity extends Activity {
                 layout();
             });
         }, "multi-find").start();
+    }
+
+    /** One that can play here: not locked, not a tip or an upgrade notice. */
+    private static boolean playable(Stremio.Stream s) {
+        String txt = s.name + " " + s.title;
+        return !s.url.isEmpty() && !txt.contains("🔒") && !txt.toLowerCase(java.util.Locale.ROOT).matches("(?s).*(premium|upgrade|external player|\\btip\\b).*");
+    }
+
+    private static PlayVideo.Item item(String label, Stremio.Stream s) {
+        PlayVideo.Item it = new PlayVideo.Item(label, s.url, "", s.addon, true, s.headers);
+        it.addon = s.addon;
+        it.name = s.name;
+        it.desc = s.title;
+        return it;
     }
 
     private void say(String s) {

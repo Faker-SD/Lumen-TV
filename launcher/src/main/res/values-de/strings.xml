@@ -2371,4 +2371,8 @@ Solange diese Seite offen ist.</string>
     <string name="set_still_1">Nach 1 Folge</string>
     <string name="set_still_2">Nach 2 Folgen</string>
     <string name="set_still_3">Nach 3 Folgen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="multi_no_other">Keine andere Quelle für dieses Spiel.</string>
+    <string name="multi_hold_hint">OK auf einer Quelle halten: im Multi ansehen</string>
 </resources>

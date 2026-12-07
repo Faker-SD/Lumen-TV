@@ -1606,10 +1606,28 @@ public class PlayVideo extends Activity {
         button(R.drawable.mi_audiotrack, panels::audio);
         if (queue.size() > 1) button(R.drawable.mi_cloud_queue, panels::sources);
         if (series != null && !series.isEmpty()) button(R.drawable.mi_filter_none, panels::episodes);
+        // a game from an add-on: Multi right on the bar, with this one in (the owner, 2026-12-07)
+        if (gameLike()) button(R.drawable.mi_dashboard, () -> toMulti(at));
         button(R.drawable.mi_more_horiz, this::moreMenu);
     }
 
     /** "…": the picture's size, the speed, this source kept on the TV, and the title's details. */
+    /** A game or something live from an add-on (not a film or a series): Multi is offered. */
+    boolean gameLike() {
+        if (options) return true;
+        Item it = item();
+        if (it.addon.isEmpty() || it.url.startsWith("file:")) return false;
+        return watching == null || !(watching.type.equals("movie") || watching.type.equals("series") || watching.type.equals("anime"));
+    }
+
+    /** Source {@code k} into Multi, its other sources with it; this player closes. */
+    void toMulti(int k) {
+        if (k < 0 || k >= queue.size()) return;
+        Progress.Entry w = watching;
+        MultiActivity.start(this, queue.get(k), new ArrayList<>(queue), w == null ? "" : w.type, w == null ? "" : w.videoId);
+        finish();
+    }
+
     private void moreMenu() {
         final boolean canKeep = Downloads.ON_THIS_DEVICE && watching != null && !item().url.startsWith("file:");
         List<String> names = new ArrayList<>();

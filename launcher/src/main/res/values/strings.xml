@@ -2371,4 +2371,8 @@ This stays open while this page is up.</string>
     <string name="set_still_1">After 1 episode</string>
     <string name="set_still_2">After 2 episodes</string>
     <string name="set_still_3">After 3 episodes</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="multi_no_other">No other source for this game.</string>
+    <string name="multi_hold_hint">Hold OK on a source to watch it in Multi</string>
 </resources>
