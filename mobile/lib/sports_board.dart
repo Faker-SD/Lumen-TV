@@ -9,6 +9,7 @@ import 'match_info.dart';
 import 'sports.dart';
 import 'sports_board_cards.dart';
 import 'sports_board_classic.dart';
+import 'sports_board_live.dart';
 import 'sports_board_look.dart';
 import 'sports_brain.dart';
 import 'team_page.dart';
@@ -85,7 +86,7 @@ class _SportsBoardState extends State<SportsBoard> {
 
   /// Which look (the owner, 2026-12-07): 'cards', every game a card in its teams' colours (his second picture),
   /// or 'featured', the game that matters large at the top (his first). Both kept, chosen in the settings key.
-  String look = 'cards';
+  String look = 'hub';
 
   @override
   void initState() {
@@ -98,7 +99,14 @@ class _SportsBoardState extends State<SportsBoard> {
       if (mounted) {
         setState(() {
           grid = p.getBool('board_grid') ?? false;
-          look = p.getString('board_look') ?? 'cards';
+          look = p.getString('board_look') ?? 'hub';
+          // the Live hub shown once to everyone on its arrival (the owner, 2026-12-07: "ponme este ahora"); their
+          // own choice after that is kept
+          if (p.getBool('board_hub_shown') != true) {
+            look = 'hub';
+            p.setBool('board_hub_shown', true);
+            p.setString('board_look', 'hub');
+          }
         });
       }
     });
@@ -136,12 +144,13 @@ class _SportsBoardState extends State<SportsBoard> {
             const Divider(color: Colors.white12),
             const ListTile(title: Text('Look', style: TextStyle(fontWeight: FontWeight.w800))),
             for (final l in const [
+              ('hub', 'Live hub', 'The live games as circles at the top, big cards with the score and who leads'),
               ('cards', 'Live cards', 'Every game a card in its teams\' colours'),
               ('featured', 'Featured', 'The game that matters most large at the top'),
               ('board', 'Board', 'Each game\'s sides in their colours, the score and the minute at the right'),
             ])
               ListTile(
-                leading: Icon(l.$1 == 'cards' ? Icons.view_day_rounded : l.$1 == 'board' ? Icons.view_list_rounded : Icons.star_rounded, color: look == l.$1 ? Ink2.accent : Colors.white70),
+                leading: Icon(l.$1 == 'hub' ? Icons.radio_button_checked_rounded : l.$1 == 'cards' ? Icons.view_day_rounded : l.$1 == 'board' ? Icons.view_list_rounded : Icons.star_rounded, color: look == l.$1 ? Ink2.accent : Colors.white70),
                 title: Text(l.$2, style: TextStyle(fontWeight: FontWeight.w700, color: look == l.$1 ? Ink2.accent : Colors.white)),
                 subtitle: Text(l.$3, style: const TextStyle(color: Ink2.soft)),
                 trailing: look == l.$1 ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
@@ -369,6 +378,7 @@ class _SportsBoardState extends State<SportsBoard> {
         // the large game: a team followed, else the ones that matter most by turns (the owner, 2026-12-07)
         if (look == 'board') return ClassicBoard(options: _options);
         if (look == 'cards') return _cardsLook(s, games, all, sports, rank, sorter);
+        if (look == 'hub') return _hubLook(s, games, all, sports, rank, sorter);
         final choices = mode == 2 ? <Game>[] : featuredChoices(games, s.follows);
         final feat = choices.isEmpty ? null : choices[_featAt % choices.length];
         final mine = feat != null && s.follows(feat);
@@ -482,6 +492,210 @@ class _SportsBoardState extends State<SportsBoard> {
           ),
         );
       },
+    );
+  }
+
+  /// The finished games of the day (else yesterday's), to pick one and see its highlights on its page.
+  Future<void> _highlights(List<Game> today) async {
+    final over = today.where((g) => g.state == 'post').toList();
+    if (over.isEmpty && !days.containsKey(-1)) days[-1] = await Sports.i.dayOf(-1);
+    if (!mounted) return;
+    final pick = over.isNotEmpty ? over : (days[-1] ?? const <Game>[]).where((g) => g.state == 'post').toList();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.75),
+          child: ListView(shrinkWrap: true, children: [
+            const ListTile(
+              title: Text('Highlights', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              subtitle: Text('Pick a finished game to see its best plays', style: TextStyle(color: Ink2.soft)),
+            ),
+            if (pick.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('No finished games yet today.', style: TextStyle(color: Ink2.soft))),
+            for (final g in pick)
+              ListTile(
+                leading: TeamBadge(g.homeLogo, size: 28),
+                title: Text('${g.home} ${g.homeScore} – ${g.awayScore} ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(g.league, style: const TextStyle(color: Ink2.soft)),
+                trailing: const Icon(Icons.play_circle_outline_rounded),
+                onTap: () {
+                  Navigator.pop(c);
+                  _open(g);
+                },
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// The "Live hub" look, as the owner's picture (2026-12-07), with the keys the others have kept.
+  Widget _hubLook(Sports s, List<Game> games, List<Game> all, List<String> sports, Map<String, int> rank, int Function(Game, Game) sorter) {
+    final live = games.where((g) => g.live).toList()..sort(sorter);
+    final later = games.where((g) => g.state == 'pre').toList()..sort(sorter);
+    final over = games.where((g) => g.state == 'post').toList()..sort(sorter);
+    // the circles: every live game of the day whatever the sport; none live, the next ones to start
+    final ring = all.where((g) => g.live && !_field(g)).toList()..sort(sorter);
+    if (ring.isEmpty) ring.addAll((all.where((g) => g.state == 'pre' && !_field(g)).toList()..sort((a, b) => a.startMs - b.startMs)).take(8));
+    final nLive = all.where((g) => g.live).length;
+    final when = DateTime.now().add(Duration(days: day));
+    final badge = mode == 2 ? 'Tables' : [if (nLive > 0) '$nLive Live ${nLive == 1 ? 'Game' : 'Games'}', '${_months[when.month - 1]} ${when.day}'].join(' · ');
+    Widget circle(IconData i, VoidCallback tap, String tip) => Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Tooltip(
+            message: tip,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: tap,
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.06), border: Border.all(color: Colors.white24)),
+                child: Icon(i, size: 20),
+              ),
+            ),
+          ),
+        );
+    Widget chip(String text, bool on, VoidCallback tap, {String? emoji}) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: GestureDetector(
+            onTap: tap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: on ? orangeHub : Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: on ? orangeHub : Colors.white24),
+                boxShadow: on ? [BoxShadow(color: orangeHub.withValues(alpha: 0.35), blurRadius: 8)] : null,
+              ),
+              child: Text(emoji == null ? text : '$emoji $text', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? Colors.white : Colors.white.withValues(alpha: 0.9))),
+            ),
+          ),
+        );
+    Widget box(Widget child, VoidCallback tap, {EdgeInsets pad = const EdgeInsets.symmetric(horizontal: 14, vertical: 10)}) => GestureDetector(
+          onTap: tap,
+          child: Container(
+            padding: pad,
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.03), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white24)),
+            child: child,
+          ),
+        );
+    Widget head(String t, int n, {bool dot = false, bool fold = false}) => InkWell(
+          onTap: fold ? () => setState(() => showOver = !showOver) : null,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            child: Row(children: [
+              if (dot) ...[
+                Container(width: 11, height: 11, decoration: BoxDecoration(color: _red, shape: BoxShape.circle, boxShadow: [BoxShadow(color: _red.withValues(alpha: 0.7), blurRadius: 7)])),
+                const SizedBox(width: 10),
+              ],
+              Expanded(child: Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 0.6))),
+              Text('$n ${n == 1 ? 'game' : 'games'}', style: const TextStyle(fontSize: 13, color: Colors.white54)),
+              if (fold) ...[const SizedBox(width: 6), Icon(showOver ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Colors.white60)],
+            ]),
+          ),
+        );
+    Widget card(Game g) => _field(g) ? _eventCard(g) : HubCard(g, open: () => _open(g));
+    return Scaffold(
+      backgroundColor: const Color(0xFF09090C),
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(controller: tabScrolls[1], padding: const EdgeInsets.only(bottom: 30), children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 12, 6),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                    const SizedBox(height: 2),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(color: orangeHub, borderRadius: BorderRadius.circular(5)),
+                      child: Text(badge, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    ),
+                  ]),
+                ),
+                const VpnKey(),
+                const MultiCircle(size: 40),
+                circle(Icons.tune_rounded, _options, 'Sort, look and more'),
+                circle(Icons.search_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsSearchPage())), 'Find a team or a competition'),
+              ]),
+            ),
+            if (mode != 2 && ring.isNotEmpty)
+              SizedBox(
+                height: 150,
+                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(10, 10, 10, 0), children: [
+                  for (var k = 0; k < ring.length; k++)
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: LiveBubble(ring[k], mark: k == 0, open: () => _open(ring[k]))),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: HighlightsBubble(open: () => _highlights(all))),
+                ]),
+              ),
+            const SizedBox(height: 8),
+            _row([
+              chip('All', sport == 'All', () => setState(() => sport = 'All')),
+              for (final sp in sports) chip(sportNames[sp] == 'American football' ? 'American Football' : sportNames[sp] ?? sp, sport == sp, () => setState(() => sport = sp), emoji: sportEmoji[sp] ?? '🏅'),
+            ]),
+            const SizedBox(height: 4),
+            _row([
+              for (var d = -1; d <= 5; d++)
+                chip(d == 0 && nLive > 0 ? 'Today · Live ($nLive)' : _dayName(d), day == d && mode != 2, () {
+                  if (mode == 2) setState(() => mode = 1);
+                  _day(d);
+                }),
+            ]),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+              child: Row(children: [
+                Flexible(
+                  child: box(
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(child: Text('Showing ${{for (final g in all) g.league}.length} leagues  ·  ', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: Colors.white60))),
+                      const Text('Edit', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                      const SizedBox(width: 5),
+                      const Icon(Icons.edit_outlined, size: 15),
+                    ]),
+                    () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChoosePage())),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                box(
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(mode == 2 ? Icons.calendar_today_rounded : Icons.emoji_events_outlined, size: 17, color: mode == 2 ? orangeHub : Colors.white),
+                    const SizedBox(width: 6),
+                    Text(mode == 2 ? 'Games' : 'Tables', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                  ]),
+                  () => mode == 2 ? setState(() => mode = 1) : _tablesMode(),
+                ),
+                const SizedBox(width: 8),
+                box(
+                  s.loading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh_rounded, size: 18),
+                  _refresh,
+                  pad: const EdgeInsets.all(10),
+                ),
+              ]),
+            ),
+            if (s.error != null && day == 0) Padding(padding: const EdgeInsets.all(20), child: Text(s.error!, style: const TextStyle(color: Colors.orangeAccent))),
+            if (mode != 2 && (day == 0 ? s.today.isEmpty && s.loading : !days.containsKey(day)))
+              const Padding(padding: EdgeInsets.all(60), child: Center(child: CircularProgressIndicator())),
+            if (mode == 2)
+              ..._tables(games, rank)
+            else ...[
+              if (live.isNotEmpty) head('LIVE NOW', live.length, dot: true),
+              for (final g in live) card(g),
+              if (later.isNotEmpty) head(day == 0 ? 'LATER' : 'GAMES', later.length),
+              for (final g in later) card(g),
+              if (over.isNotEmpty) head('FINISHED', over.length, fold: true),
+              if (showOver)
+                for (final g in over) card(g),
+              if (games.isEmpty && !s.loading) const Padding(padding: EdgeInsets.all(30), child: Text('No games here.', style: TextStyle(color: Ink2.soft))),
+            ],
+          ]),
+        ),
+      ),
     );
   }
 

@@ -118,6 +118,10 @@ class Game {
   String state = 'pre';
   int startMs = 0;
   List<String> networks = [];
+  /// Where in the season ("Regular Season", "Week 14"), '' when not said.
+  String stage = '';
+  /// Each side's best player so far ("Siakam: 28 PTS, 8 AST"), '' when the scoreboard doesn't say.
+  String homeLead = '', awayLead = '';
 
   bool get live => state == 'in';
   String get title => '$home v $away';
@@ -236,11 +240,22 @@ List<Game> parseBoard(List<String> a) {
         if (n.isNotEmpty) nets.add(n);
       }
       g.networks = nets.toList();
+      g.stage = _stage(m(e['season']), m(e['week']), l.sport);
+      g.homeLead = _lead(m, li, s, h);
+      g.awayLead = _lead(m, li, s, aw);
+      // American football: the game's own leaders (passing, receiving), each on its side
+      if (g.homeLead.isEmpty && g.awayLead.isEmpty) {
+        final both = _gameLeads(m, li, s, c, s(m(h['team'])['id']), s(m(aw['team'])['id']));
+        g.homeLead = both.$1;
+        g.awayLead = both.$2;
+      }
       // golf weeks and races: one card, the event's name and the league; ESPN lists the away side first
       if (!field && l.sport != 'Soccer') {
         // US sports read "away at home": kept as the TV has them, home side named first for soccer only
-        final t = [g.home, g.homeShort, g.homeScore, g.homeColor, g.homeLogo, g.homeId, g.homeRecord];
+        final t = [g.home, g.homeShort, g.homeScore, g.homeColor, g.homeLogo, g.homeId, g.homeRecord, g.homeLead];
         g
+          ..homeLead = g.awayLead
+          ..awayLead = t[7]
           ..home = g.away
           ..homeShort = g.awayShort
           ..homeScore = g.awayScore
@@ -260,6 +275,72 @@ List<Game> parseBoard(List<String> a) {
     }
   }
   return out;
+}
+
+/// "Regular Season", or "Week 14" in American football; '' for anything else (a soccer season's long name).
+String _stage(Map season, Map week, String sport) {
+  final n = week['number'];
+  if (sport == 'Football' && n != null) return 'Week $n';
+  const kinds = {
+    'regular-season': 'Regular Season',
+    'preseason': 'Preseason',
+    'pre-season': 'Preseason',
+    'postseason': 'Playoffs',
+    'post-season': 'Playoffs',
+    'play-in-tournament': 'Play-In',
+  };
+  return kinds['${season['slug'] ?? ''}'] ?? '';
+}
+
+/// "S. Curry" → "Curry".
+String _surname(String n) => n.trim().split(' ').last;
+
+/// A side's leader from the scoreboard: its "rating" line ("28 PTS, 8 REB, 5 AST", the first two kept), else its
+/// top scorer. '' when none is given.
+String _lead(Map Function(Object?) m, List Function(Object?) li, String Function(Object?) s, Map side) {
+  String? pts;
+  for (final cat0 in li(side['leaders'])) {
+    final cat = m(cat0);
+    final top = li(cat['leaders']);
+    if (top.isEmpty) continue;
+    final who = _surname(s(m(m(top[0])['athlete'])['shortName']).isNotEmpty ? s(m(m(top[0])['athlete'])['shortName']) : s(m(m(top[0])['athlete'])['displayName']));
+    final v = s(m(top[0])['displayValue']);
+    if (who.isEmpty || v.isEmpty) continue;
+    if (cat['name'] == 'rating') return '$who: ${v.split(',').take(2).map((x) => x.trim()).join(', ')}';
+    if (cat['name'] == 'points') pts ??= '$who: $v PTS';
+  }
+  return pts ?? '';
+}
+
+/// American football: the passing and receiving leaders, put on their own team's side; yards and touchdowns only.
+(String, String) _gameLeads(Map Function(Object?) m, List Function(Object?) li, String Function(Object?) s, Map c, String homeId, String awayId) {
+  var hl = '', al = '';
+  for (final want in const ['passingYards', 'rushingYards', 'receivingYards']) {
+    for (final cat0 in li(c['leaders'])) {
+      final cat = m(cat0);
+      if (cat['name'] != want) continue;
+      final top = li(cat['leaders']);
+      if (top.isEmpty) continue;
+      final t = m(top[0]);
+      final who = _surname(s(m(t['athlete'])['shortName']));
+      final v = s(t['displayValue']).split(',').map((x) => x.trim()).where((x) => x.contains('YDS') || x.contains('TD')).join(', ');
+      if (who.isEmpty || v.isEmpty) continue;
+      final team = s(m(t['team'])['id']).isNotEmpty ? s(m(t['team'])['id']) : s(m(m(t['athlete'])['team'])['id']);
+      final line = '$who: $v';
+      if (team == homeId && hl.isEmpty) {
+        hl = line;
+      } else if (team == awayId && al.isEmpty) {
+        al = line;
+      } else if (team.isEmpty) {
+        if (hl.isEmpty) {
+          hl = line;
+        } else if (al.isEmpty) {
+          al = line;
+        }
+      }
+    }
+  }
+  return (hl, al);
 }
 
 // ---- words ------------------------------------------------------------------------------
