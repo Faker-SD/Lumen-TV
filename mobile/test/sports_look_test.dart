@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lumen_mobile/sports_board_cards.dart';
 import 'package:lumen_mobile/sports_board_look.dart';
 import 'package:lumen_mobile/sports_brain.dart';
 
@@ -40,12 +41,15 @@ void main() {
           Padding(padding: const EdgeInsets.all(14), child: FeaturedCard(g, open: () {})),
           GameRowCard(g, open: () {}),
           SizedBox(width: 180, child: GameTile(g, open: () {})),
+          LiveCard(g, open: () {}),
+          LiveCard(game('9', 'NFL', 'in', hs: '10', as: '30', home: 'Dallas Cowboys', away: 'Seattle Seahawks')..sport = 'Football', open: () {}),
         ]),
       ),
     ));
     await t.pump();
     expect(find.text('WATCH LIVE NOW'), findsOneWidget);
     expect(find.text('Watch'), findsOneWidget);
+    expect(find.text('WATCH LIVE'), findsNWidgets(2));
     expect(t.takeException(), isNull);
   });
 }
