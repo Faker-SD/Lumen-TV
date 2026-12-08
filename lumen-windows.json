@@ -1,9 +1,9 @@
 {
-  "version": "2.64",
-  "notes": "Home: a smaller spotlight that turns game, film, game, film; today's games as the phone's cards. Larger side menu, a ball for Sports. Multi lets you pick a game by hand. A game in a sports catalog plays at once.",
+  "version": "2.65",
+  "notes": "Home: the spotlight a quarter taller; its game as a banner, each side's colour and crest at its edge, a large score and the minute.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "62ee722633de363a40e27bd5f64c6f26719036e07ee7a5defc7e678d982dc8ed",
-    "size": 30503241
+    "sha256": "58fc0d2bce9d7d7d90b818c5289b97451f9fcbed39e07b807149e1c5c2c1c424",
+    "size": 30503164
   }
 }
