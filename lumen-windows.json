@@ -1,9 +1,9 @@
 {
-  "version": "2.63",
-  "notes": "Sports: My Sports is gone; a team you follow shows first in All Events.",
+  "version": "2.64",
+  "notes": "Home: a smaller spotlight that turns game, film, game, film; today's games as the phone's cards. Larger side menu, a ball for Sports. Multi lets you pick a game by hand. A game in a sports catalog plays at once.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "b6a46741dfc389d3e18016a021f0b34261ebadf396740805bf85896d37bfb2fa",
-    "size": 30495119
+    "sha256": "62ee722633de363a40e27bd5f64c6f26719036e07ee7a5defc7e678d982dc8ed",
+    "size": 30503241
   }
 }
