@@ -81,7 +81,7 @@ class HomeHub extends StatelessWidget {
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: ListView(controller: tabScrolls[0], padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 10, bottom: 110), children: [
-            // the greeting and the profile; its sheet holds Settings
+            // the greeting, Settings and the profile
             Padding(
               padding: const EdgeInsets.fromLTRB(15, 4, 15, 10),
               child: Row(children: [
@@ -93,8 +93,10 @@ class HomeHub extends StatelessWidget {
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: Colors.white60)),
                   ]),
                 ),
+                RoundIcon(Icons.settings_rounded, openSettings, tip: 'Settings', size: 38),
+                const SizedBox(width: 10),
                 GestureDetector(
-                  onTap: () => showProfiles(context, settings: openSettings),
+                  onTap: () => showProfiles(context),
                   child: Container(
                     padding: const EdgeInsets.all(2.5),
                     decoration: BoxDecoration(
@@ -128,7 +130,7 @@ class HomeHub extends StatelessWidget {
             if (going.isNotEmpty) ...[
               _heading('Continue Watching', more: 'See All (${going.length})', onMore: () => openTab(3)),
               SizedBox(
-                height: 104,
+                height: 128,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -141,7 +143,7 @@ class HomeHub extends StatelessWidget {
             if (games.isNotEmpty) ...[
               _heading(live.isNotEmpty ? 'Live Sports Now' : 'Sports Today', mark: '⚽', more: 'Schedule', onMore: () => openTab(1)),
               SizedBox(
-                height: 76,
+                height: 94,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -445,20 +447,20 @@ class _Going extends StatelessWidget {
       onTap: () => resumeTitle(context, p),
       onLongPress: () => forgetTitle(context, p),
       child: SizedBox(
-        width: 98,
+        width: 132,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(10),
             child: SizedBox(
-              height: 57,
+              height: 76,
               child: Stack(fit: StackFit.expand, children: [
                 pic.isEmpty ? Container(color: Ink2.card) : Image.network(sharp(pic), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
                 Center(
                   child: Container(
-                    width: 22,
-                    height: 22,
+                    width: 26,
+                    height: 26,
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.5), shape: BoxShape.circle),
-                    child: const Icon(Icons.play_arrow_rounded, size: 16),
+                    child: const Icon(Icons.play_arrow_rounded, size: 18),
                   ),
                 ),
                 Positioned(
@@ -480,8 +482,8 @@ class _Going extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 5),
-          Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-          Text('${p.left} remaining', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white54)),
+          Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          Text(p.left.contains('left') ? p.left : '${p.left} left', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white54)),
         ]),
       ),
     );
@@ -503,43 +505,48 @@ class _LiveCardState extends State<_LiveCard> with _Channel<_LiveCard> {
     final g = widget.g;
     final on = channelOf(g);
     final scores = g.state != 'pre' && g.homeScore.isNotEmpty;
-    String short(String n) => n.split(' ').last;
+    // "Viking FK" → "Viking", "Blackburn Rovers" stays whole (cut with … if long)
+    String short(String n) {
+      const drop = {'FC', 'FK', 'CF', 'SC', 'AFC', 'AC', 'SK', 'BK', 'IF', 'SV', 'CD', 'UD', 'RC', 'CA', 'FBC', 'SSC', 'AS'};
+      final w = n.split(' ').where((x) => !drop.contains(x.replaceAll('.', ''))).toList();
+      return w.isEmpty ? n : w.join(' ');
+    }
     return GestureDetector(
       onTap: widget.open,
       child: Container(
-        width: 124,
-        padding: const EdgeInsets.fromLTRB(7, 6, 7, 4),
+        width: 156,
+        padding: const EdgeInsets.fromLTRB(9, 7, 9, 5),
         decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            leagueMark(g, size: 10),
+            leagueMark(g, size: 13),
             const SizedBox(width: 4),
-            Expanded(child: Text(g.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8.5, color: Colors.white70))),
+            Expanded(child: Text(g.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white70))),
             if (g.live)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 3.5, vertical: 0.5),
                 decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(4)),
-                child: const Text('● LIVE', style: TextStyle(fontSize: 6.5, fontWeight: FontWeight.w800)),
+                child: const Text('● LIVE', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800)),
               ),
           ]),
           const SizedBox(height: 4),
           Row(children: [
-            Expanded(child: Text(short(g.home), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700))),
-            Text(scores ? ' ${g.homeScore} — ${g.awayScore} ' : ' vs ', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800)),
+            Expanded(child: Text(short(g.home), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700))),
+            Text(scores ? ' ${g.homeScore} — ${g.awayScore} ' : ' vs ', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
             Expanded(
-              child: Text(short(g.away), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700)),
+              child: Text(short(g.away), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
             ),
           ]),
           const SizedBox(height: 2),
           Row(children: [
             Expanded(
               child: Text(g.live ? clockOf(g).replaceAll(' • ', ' · ') : timeOf(g),
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8, color: Colors.white54)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
             ),
             if (on.isNotEmpty)
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 58),
-                child: Text(on, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 7.5, fontWeight: FontWeight.w700, color: Colors.white70)),
+                constraints: const BoxConstraints(maxWidth: 74),
+                child: Text(on, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white70)),
               ),
           ]),
           const Spacer(),
@@ -547,9 +554,9 @@ class _LiveCardState extends State<_LiveCard> with _Channel<_LiveCard> {
           const SizedBox(height: 3),
           Center(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.play_arrow_rounded, size: 11, color: _orange),
+              const Icon(Icons.play_arrow_rounded, size: 13, color: _orange),
               const SizedBox(width: 2),
-              Text(g.live ? 'Watch Live' : 'Open', style: const TextStyle(fontSize: 8.5, color: _orange, fontWeight: FontWeight.w700)),
+              Text(g.live ? 'Watch Live' : 'Open', style: const TextStyle(fontSize: 10.5, color: _orange, fontWeight: FontWeight.w700)),
             ]),
           ),
         ]),
