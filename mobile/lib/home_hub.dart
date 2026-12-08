@@ -1,27 +1,29 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'addons.dart';
 import 'details.dart';
 import 'home.dart';
-import 'home_tab.dart' show HomeCarousel;
+import 'live_more.dart';
 import 'livetv.dart';
-import 'looks.dart';
 import 'prefs.dart' hide timeOf;
 import 'profiles.dart';
 import 'sports.dart' hide clockOf;
 import 'sports_board.dart' show teamColor;
-import 'sports_board_look.dart' show clockOf, timeOf, leagueMark;
+import 'sports_board_look.dart' show clockOf, timeOf, leagueMark, gameWeight;
 import 'sports_brain.dart';
 import 'store.dart';
 import 'ui.dart';
 
-// Home's "Hub" look (the owner, 2026-12-08, from his picture): a greeting with only the profile and Settings at
-// the top; the game of a team he follows large when it plays that day (else the films turning, as before);
-// shortcuts; Continue watching; the live games; popular movies. The "Classic" Home stays, chosen in Settings → Home.
+// Home's "Hub" look, as the owner's picture (2026-12-08) and at its sizes: a greeting with only the profile at the
+// top (Settings is in its sheet; Search stays in the bar below); a spotlight turning between a game and a film, a
+// game and a film; Continue watching; Live sports now; Browse by country in Live TV's order; Trending movies.
+// The "Classic" Home stays, chosen in Settings → Home.
 
 const _orange = Color(0xFFFF6A2C);
 const _red = Color(0xFFE5304A);
-const _tile = Color(0xFF14151B);
+const _tile = Color(0xFF15161C);
 
 class HomeHub extends StatelessWidget {
   final Future<List<Preview>>? movies, series;
@@ -33,28 +35,26 @@ class HomeHub extends StatelessWidget {
 
   void _game(BuildContext context, Game g) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(g)));
 
-  /// The followed team's game of the day: the one on now, else the next to start, else the one just over.
-  static Game? yourGame(List<Game> today) {
-    final l = today.where(Sports.i.follows).toList();
-    if (l.isEmpty) return null;
-    Game? pick(bool Function(Game) f) {
-      final m = l.where(f).toList()..sort((a, b) => a.startMs - b.startMs);
-      return m.isEmpty ? null : m.first;
-    }
-
-    return pick((g) => g.live) ?? pick((g) => g.state == 'pre') ?? (l..sort((a, b) => b.startMs - a.startMs)).first;
+  /// The games for the spotlight: a followed team's first, then the live ones by weight, then the next to start.
+  List<Game> _spotGames() {
+    final mine = today.where((g) => Sports.i.follows(g) && g.state != 'post').toList();
+    final live = today.where((g) => g.live && !mine.contains(g)).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
+    final soon = today.where((g) => g.state == 'pre' && !mine.contains(g)).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
+    return [...mine, ...live, ...soon].take(4).toList();
   }
 
-  Widget _heading(String t, {String? more, VoidCallback? onMore}) => Padding(
-        padding: const EdgeInsets.fromLTRB(18, 22, 12, 10),
+  Widget _heading(String t, {String? more, VoidCallback? onMore, String? mark}) => Padding(
+        padding: const EdgeInsets.fromLTRB(15, 20, 12, 8),
         child: Row(children: [
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
+          if (mark != null) ...[Text(mark, style: const TextStyle(fontSize: 15)), const SizedBox(width: 6)],
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
           if (more != null)
             GestureDetector(
               onTap: onMore,
+              behavior: HitTestBehavior.opaque,
               child: Row(children: [
-                Text(more, style: const TextStyle(fontSize: 13.5, color: Colors.white60, fontWeight: FontWeight.w500)),
-                const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.white60),
+                Text(more, style: const TextStyle(fontSize: 13, color: _orange, fontWeight: FontWeight.w600)),
+                const Icon(Icons.chevron_right_rounded, size: 18, color: _orange),
               ]),
             ),
         ]),
@@ -63,110 +63,117 @@ class HomeHub extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Profiles.i, Live.i]),
+      listenable: Listenable.merge([Profiles.i, Live.i, ChannelPrefs.i]),
       builder: (context, _) {
         final me = Profiles.i.me;
-        final mine = yourGame(today);
-        final live = today.where((g) => g.live).toList()..sort((a, b) => Sports.i.follows(a) != Sports.i.follows(b) ? (Sports.i.follows(a) ? -1 : 1) : 0);
+        final films = AppPrefs.i.showMovies;
+        final live = today.where((g) => g.live).toList()
+          ..sort((a, b) => Sports.i.follows(a) != Sports.i.follows(b) ? (Sports.i.follows(a) ? -1 : 1) : gameWeight(b) - gameWeight(a));
         final soon = today.where((g) => g.state == 'pre').toList()..sort((a, b) => a.startMs - b.startMs);
         final games = live.isNotEmpty ? live : soon;
-        final n = Live.i.all.length;
-        final count = n >= 1000 ? ' (${(n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)}K)' : n > 0 ? ' ($n)' : '';
-        final films = AppPrefs.i.showMovies;
+        // the countries as Live TV has them: most channels first, then the owner's own order
+        final byCountry = <String, int>{};
+        for (final g in Live.i.groups) {
+          byCountry[g.code] = (byCountry[g.code] ?? 0) + g.channels.length;
+        }
+        final countries = ChannelPrefs.i.sortCountries(byCountry.keys.toList()..sort((a, b) => byCountry[b]! - byCountry[a]!));
+        final name = me['name'] ?? '';
         return Scaffold(
           backgroundColor: Ink2.bg,
-          body: ListView(controller: tabScrolls[0], padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 8, bottom: 110), children: [
-            // the greeting, Settings and the profile
+          body: ListView(controller: tabScrolls[0], padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 10, bottom: 110), children: [
+            // the greeting and the profile; its sheet holds Settings
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 14, 12),
+              padding: const EdgeInsets.fromLTRB(15, 4, 15, 10),
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Home', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-                    Text(me['name'] == null || me['name'] == 'Me' ? 'Welcome back' : 'Welcome back, ${me['name']}',
+                    const Text('Home', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.1)),
+                    const SizedBox(height: 2),
+                    Text(name.isEmpty || name == 'Me' ? 'Welcome back' : 'Hi, $name! Welcome back',
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: Colors.white60)),
                   ]),
                 ),
-                RoundIcon(Icons.settings_rounded, openSettings, tip: 'Settings', size: 40),
-                const SizedBox(width: 10),
                 GestureDetector(
-                  onTap: () => showProfiles(context),
+                  onTap: () => showProfiles(context, settings: openSettings),
                   child: Container(
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white24, width: 1.5)),
-                    child: ProfileFace(me, size: 42),
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _orange, width: 2),
+                      boxShadow: [BoxShadow(color: _orange.withValues(alpha: 0.45), blurRadius: 10)],
+                    ),
+                    child: ProfileFace(me, size: 30),
                   ),
                 ),
               ]),
             ),
-            // your team's game large when it plays today; else the films, as before
+            // the spotlight: a game, a film, a game, a film
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: mine != null
-                  ? TeamSpotlight(mine, open: () => _game(context, mine))
-                  : ClipRRect(borderRadius: BorderRadius.circular(18), child: HomeCarousel(movies, series, compact: true)),
-            ),
-            // shortcuts
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
-              child: LayoutBuilder(builder: (context, c) {
-                final w = (c.maxWidth - 16) / 3;
-                Widget tile(IconData i, String t, int tab) => SizedBox(
-                      width: w,
-                      child: Material(
-                        color: _tile,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => openTab(tab),
-                          child: Container(
-                            height: 46,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white12)),
-                            child: Row(children: [
-                              Icon(i, size: 19, color: Colors.white70),
-                              const SizedBox(width: 8),
-                              Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600))),
-                            ]),
-                          ),
-                        ),
-                      ),
-                    );
-                return Wrap(spacing: 8, runSpacing: 8, children: [
-                  tile(Icons.live_tv_rounded, 'Channels$count', 2),
-                  tile(Icons.sports_soccer_rounded, 'Sports', 1),
-                  if (films) tile(Icons.movie_creation_outlined, 'Movies', 3),
-                  if (films) tile(Icons.tv_rounded, 'Series', 3),
-                  tile(Icons.public_rounded, 'Countries', 2),
-                  tile(Icons.star_rounded, 'Favorites', 2),
-                ]);
-              }),
+              child: FutureBuilder<List<Preview>>(
+                future: films ? movies : null,
+                builder: (context, s) {
+                  final gs = _spotGames();
+                  final fs = (s.data ?? const <Preview>[]).where((p) => p.backdrop.isNotEmpty).take(4).toList();
+                  final slides = <Widget>[];
+                  for (var k = 0; k < (gs.length > fs.length ? gs.length : fs.length); k++) {
+                    if (k < gs.length) slides.add(_GameSlide(gs[k], open: () => _game(context, gs[k])));
+                    if (k < fs.length) slides.add(_FilmSlide(fs[k]));
+                  }
+                  if (slides.isEmpty) return const SizedBox(height: 8);
+                  return _Spot(slides);
+                },
+              ),
             ),
             if (going.isNotEmpty) ...[
-              _heading('Continue Watching'),
+              _heading('Continue Watching', more: 'See All (${going.length})', onMore: () => openTab(3)),
               SizedBox(
-                height: Looks.i.cwRowH,
-                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 13), children: [
-                  for (final p in going) continueCard(context, p, () => resumeTitle(context, p)),
-                ]),
+                height: 104,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  itemCount: going.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (c, k) => _Going(going[k]),
+                ),
               ),
             ],
             if (games.isNotEmpty) ...[
-              _heading(live.isNotEmpty ? 'Live Sports Now' : 'Sports Today', more: 'Full Schedule', onMore: () => openTab(1)),
+              _heading(live.isNotEmpty ? 'Live Sports Now' : 'Sports Today', mark: '⚽', more: 'Schedule', onMore: () => openTab(1)),
               SizedBox(
-                height: 142,
+                height: 76,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   itemCount: games.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
-                  itemBuilder: (c, k) => LiveSportCard(games[k], open: () => _game(context, games[k])),
+                  separatorBuilder: (_, __) => const SizedBox(width: 7),
+                  itemBuilder: (c, k) => _LiveCard(games[k], open: () => _game(context, games[k])),
+                ),
+              ),
+            ],
+            if (countries.isNotEmpty) ...[
+              _heading('Browse by Country', more: 'See ${countries.length} Countries', onMore: () => openTab(2)),
+              SizedBox(
+                height: 60,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  itemCount: countries.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (c, k) {
+                    final code = countries[k];
+                    return _Country(code, byCountry[code] ?? 0, () {
+                      Live.i.openCountry(code);
+                      openTab(2);
+                    });
+                  },
                 ),
               ),
             ],
             if (films && movies != null) ...[
-              _heading('Popular Movies', more: 'See More', onMore: () => openTab(3)),
+              _heading('Trending Movies', more: 'See More', onMore: () => openTab(3)),
               SizedBox(
-                height: 200,
+                height: 162,
                 child: FutureBuilder<List<Preview>>(
                   future: movies,
                   builder: (context, s) {
@@ -176,7 +183,7 @@ class HomeHub extends StatelessWidget {
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       itemCount: l.length > 20 ? 20 : l.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 10),
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
                       itemBuilder: (c, k) => _Poster(l[k]),
                     );
                   },
@@ -190,32 +197,110 @@ class HomeHub extends StatelessWidget {
   }
 }
 
-/// A film's poster with its rating in the corner.
-class _Poster extends StatelessWidget {
-  final Preview t;
-  const _Poster(this.t);
+/// The spotlight's slides one at a time, dragged sideways or moving on by themselves every 7 s.
+class _Spot extends StatefulWidget {
+  final List<Widget> slides;
+  const _Spot(this.slides);
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))),
-        child: Stack(children: [
-          Pic(t.poster, width: 128, height: 192, radius: 12, label: t.name),
-          if (t.rating.isNotEmpty)
-            Positioned(
-              top: 6,
-              right: 6,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(8)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(t.rating, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-                  const SizedBox(width: 2),
-                  const Icon(Icons.star_rounded, size: 13, color: _orange),
-                ]),
-              ),
-            ),
-        ]),
-      );
+  State<_Spot> createState() => _SpotState();
 }
+
+class _SpotState extends State<_Spot> {
+  final _pages = PageController();
+  Timer? _turn;
+  int _at = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _turn = Timer.periodic(const Duration(seconds: 7), (_) {
+      final n = widget.slides.length;
+      if (n < 2 || !_pages.hasClients || !mounted) return;
+      final next = (_at + 1) % n;
+      if (next == 0) {
+        _pages.jumpToPage(0);
+      } else {
+        _pages.animateToPage(next, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _turn?.cancel();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.slides.length;
+    if (_at >= n) _at = 0;
+    return Column(children: [
+      SizedBox(
+        height: 144,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: PageView(controller: _pages, onPageChanged: (i) => setState(() => _at = i), children: widget.slides),
+        ),
+      ),
+      if (n > 1)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 0; i < n; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: i == _at ? 14 : 5,
+                height: 5,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: BoxDecoration(color: i == _at ? _orange : Colors.white24, borderRadius: BorderRadius.circular(3)),
+              ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+/// A slide's frame: its picture or colours behind, dark from the left, the words on the left.
+Widget _frame({required Widget back, required List<Widget> words}) => Container(
+      decoration: BoxDecoration(border: Border.all(color: Colors.white12), borderRadius: BorderRadius.circular(18)),
+      child: Stack(fit: StackFit.expand, children: [
+        back,
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [Color(0xF20B0B0F), Color(0xB30B0B0F), Color(0x000B0B0F)], stops: [0, 0.5, 0.95]),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: words),
+        ),
+      ]),
+    );
+
+Widget _pill(List<InlineSpan> t, {Color edge = _red}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(12), border: Border.all(color: edge.withValues(alpha: 0.8))),
+      child: Text.rich(TextSpan(children: t), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+    );
+
+Widget _button(IconData i, String t, VoidCallback tap, {bool main = false}) => Material(
+      color: main ? _orange : Colors.black.withValues(alpha: 0.35),
+      shape: StadiumBorder(side: main ? BorderSide.none : const BorderSide(color: Colors.white24)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: tap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(i, size: 15),
+            const SizedBox(width: 5),
+            Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      ),
+    );
 
 /// Where a game is on, as found in the owner's lists ("beIN SPORTS 1 · FHD"), kept per game.
 final Map<String, String> _onKept = {};
@@ -236,103 +321,235 @@ mixin _Channel<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// A followed team's game, large: both sides' colours with their crests faded at the edges, the competition at the
-/// top, the score in the middle and the minute under it in orange, where it's on, Watch now.
-class TeamSpotlight extends StatefulWidget {
+/// A game in the spotlight: LIVE and the competition, "City vs Arsenal", the crests either side of the score and
+/// the minute, where it's on, Watch live.
+class _GameSlide extends StatefulWidget {
   final Game g;
   final VoidCallback open;
-  const TeamSpotlight(this.g, {required this.open, super.key});
+  const _GameSlide(this.g, {required this.open});
   @override
-  State<TeamSpotlight> createState() => _TeamSpotlightState();
+  State<_GameSlide> createState() => _GameSlideState();
 }
 
-class _TeamSpotlightState extends State<TeamSpotlight> with _Channel<TeamSpotlight> {
+class _GameSlideState extends State<_GameSlide> with _Channel<_GameSlide> {
   @override
   Widget build(BuildContext context) {
     final g = widget.g;
     final on = channelOf(g);
     final hc = teamColor(g.homeColor, const Color(0xFF2A3A6A)), ac = teamColor(g.awayColor, const Color(0xFF6A2A3A));
     final scores = g.state != 'pre' && g.homeScore.isNotEmpty;
-    final post = g.state == 'post';
-    Widget side(String name, String logo) => Expanded(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TeamBadge(logo, size: 58),
-            const SizedBox(height: 6),
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+    final when = g.live ? clockOf(g).replaceAll(' • ', ' · ') : timeOf(g);
+    return GestureDetector(
+      onTap: widget.open,
+      child: _frame(
+        back: Container(
+          decoration: BoxDecoration(gradient: LinearGradient(colors: [Color.lerp(hc, Ink2.bg, 0.55)!, Color.lerp(ac, Ink2.bg, 0.2)!])),
+          child: Stack(children: [
+            Positioned(right: 70, top: -12, child: Opacity(opacity: 0.22, child: TeamBadge(g.homeLogo, size: 120))),
+            Positioned(right: -24, top: 30, child: Opacity(opacity: 0.32, child: TeamBadge(g.awayLogo, size: 130))),
           ]),
+        ),
+        words: [
+          _pill([
+            if (g.live) const TextSpan(text: '● LIVE  •  ', style: TextStyle(color: _red)),
+            TextSpan(text: g.league.toUpperCase()),
+          ], edge: g.live ? _red : Colors.white38),
+          Text('${g.home} vs ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+          Row(children: [
+            TeamBadge(g.homeLogo, size: 20),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(scores ? '${g.homeScore} — ${g.awayScore}  •  $when' : when,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(width: 8),
+            TeamBadge(g.awayLogo, size: 20),
+          ]),
+          if (on.isNotEmpty)
+            Row(children: [
+              const Icon(Icons.desktop_windows_outlined, size: 12, color: Colors.white60),
+              const SizedBox(width: 5),
+              Flexible(child: Text(g.live ? '$on  |  Live now' : on, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Colors.white70))),
+            ]),
+          Row(children: [
+            _button(Icons.play_arrow_rounded, g.live ? 'Watch live' : 'Open the game', widget.open, main: true),
+            const SizedBox(width: 8),
+            _button(Icons.bar_chart_rounded, 'Details', widget.open),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+/// A film in the spotlight: its picture, MOVIE and its year, its name, rating and genres, Play and My list.
+class _FilmSlide extends StatelessWidget {
+  final Preview t;
+  const _FilmSlide(this.t);
+  @override
+  Widget build(BuildContext context) {
+    void open() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
+    return ListenableBuilder(
+      listenable: Store.i,
+      builder: (context, _) {
+        final kept = Store.i.kept(t.id);
+        return GestureDetector(
+          onTap: open,
+          child: _frame(
+            back: Image.network(sharp(t.backdrop), fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+            words: [
+              _pill([
+                const TextSpan(text: 'MOVIE', style: TextStyle(color: _orange)),
+                if (t.year.isNotEmpty) TextSpan(text: '  •  ${t.year}'),
+              ], edge: _orange),
+              Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+              Row(children: [
+                if (t.rating.isNotEmpty) ...[
+                  const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFC53D)),
+                  const SizedBox(width: 3),
+                  Text(t.rating, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text([...t.genres.take(2), t.runtime].where((x) => x.isNotEmpty).join('  •  '),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white70)),
+                ),
+              ]),
+              if (t.description.isNotEmpty)
+                Text(t.description, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Colors.white60)),
+              Row(children: [
+                _button(Icons.play_arrow_rounded, 'Play', () => watch(context, t, t.id), main: true),
+                const SizedBox(width: 8),
+                _button(kept ? Icons.check_rounded : Icons.add_rounded, 'My list', () {
+                  Store.i.keep(t.raw, !kept);
+                  toast(context, kept ? 'Taken off My list' : 'Saved to My list', icon: kept ? Icons.bookmark_remove_rounded : Icons.bookmark_added_rounded);
+                }),
+              ]),
+            ],
+          ),
         );
+      },
+    );
+  }
+}
+
+/// A title being watched: its wide picture with a play key and how far in, its name and time left.
+class _Going extends StatelessWidget {
+  final Progress p;
+  const _Going(this.p);
+  @override
+  Widget build(BuildContext context) {
+    final pic = p.metaId.startsWith('tt') ? 'https://images.metahub.space/background/medium/${p.metaId}/img' : p.poster;
+    final pct = (p.done * 100).round();
+    return GestureDetector(
+      onTap: () => resumeTitle(context, p),
+      onLongPress: () => forgetTitle(context, p),
+      child: SizedBox(
+        width: 98,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: SizedBox(
+              height: 57,
+              child: Stack(fit: StackFit.expand, children: [
+                pic.isEmpty ? Container(color: Ink2.card) : Image.network(sharp(pic), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                Center(
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.5), shape: BoxShape.circle),
+                    child: const Icon(Icons.play_arrow_rounded, size: 16),
+                  ),
+                ),
+                Positioned(
+                  left: 5,
+                  right: 5,
+                  bottom: 4,
+                  child: Row(children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(value: p.done, minHeight: 2.5, color: _orange, backgroundColor: Colors.white24),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text('$pct%', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          Text('${p.left} remaining', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white54)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A live game, small: the competition and LIVE, "Lakers 112 — 108 Celtics", the clock and where it's on, Watch Live.
+class _LiveCard extends StatefulWidget {
+  final Game g;
+  final VoidCallback open;
+  const _LiveCard(this.g, {required this.open});
+  @override
+  State<_LiveCard> createState() => _LiveCardState();
+}
+
+class _LiveCardState extends State<_LiveCard> with _Channel<_LiveCard> {
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.g;
+    final on = channelOf(g);
+    final scores = g.state != 'pre' && g.homeScore.isNotEmpty;
+    String short(String n) => n.split(' ').last;
     return GestureDetector(
       onTap: widget.open,
       child: Container(
-        height: 250,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-          gradient: LinearGradient(colors: [
-            Color.lerp(hc, Ink2.bg, 0.35)!,
-            Color.lerp(hc, Ink2.bg, 0.8)!,
-            Color.lerp(ac, Ink2.bg, 0.8)!,
-            Color.lerp(ac, Ink2.bg, 0.35)!,
-          ], stops: const [0, 0.38, 0.62, 1]),
-        ),
-        child: Stack(children: [
-          // each crest large and faded at its own edge, like a flag
-          Positioned(left: -46, top: 52, child: Opacity(opacity: 0.18, child: TeamBadge(g.homeLogo, size: 150))),
-          Positioned(right: -46, top: 52, child: Opacity(opacity: 0.18, child: TeamBadge(g.awayLogo, size: 150))),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(children: [
+        width: 124,
+        padding: const EdgeInsets.fromLTRB(7, 6, 7, 4),
+        decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            leagueMark(g, size: 10),
+            const SizedBox(width: 4),
+            Expanded(child: Text(g.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8.5, color: Colors.white70))),
+            if (g.live)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white24)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  leagueMark(g, size: 16),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: Text(g.league.toUpperCase(),
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4)),
-                  ),
-                  const SizedBox(width: 7),
-                  Text(g.live ? '● LIVE' : post ? 'FINAL' : 'TODAY',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: g.live ? _red : Colors.white70)),
-                ]),
+                padding: const EdgeInsets.symmetric(horizontal: 3.5, vertical: 0.5),
+                decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(4)),
+                child: const Text('● LIVE', style: TextStyle(fontSize: 6.5, fontWeight: FontWeight.w800)),
               ),
-              const SizedBox(height: 12),
-              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                side(g.home, g.homeLogo),
-                Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(scores ? '${g.homeScore} — ${g.awayScore}' : 'VS',
-                      style: TextStyle(fontSize: scores ? 42 : 30, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: scores ? Colors.white : Colors.white70)),
-                  Text(g.live ? clockOf(g).replaceAll(' • ', ' · ') : post ? 'Final' : timeOf(g),
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _orange)),
-                ]),
-                side(g.away, g.awayLogo),
-              ]),
-              const Spacer(),
-              if (on.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(g.live ? '$on  |  Live now' : on, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Colors.white70)),
-                ),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Material(
-                  color: _orange,
-                  borderRadius: BorderRadius.circular(22),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(22),
-                    onTap: widget.open,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(post ? Icons.bar_chart_rounded : Icons.play_arrow_rounded, size: 19),
-                        const SizedBox(width: 6),
-                        Text(g.live ? 'Watch now' : post ? 'See the game' : 'Open the game', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
-                      ]),
-                    ),
-                  ),
-                ),
-              ]),
+          ]),
+          const SizedBox(height: 4),
+          Row(children: [
+            Expanded(child: Text(short(g.home), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700))),
+            Text(scores ? ' ${g.homeScore} — ${g.awayScore} ' : ' vs ', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800)),
+            Expanded(
+              child: Text(short(g.away), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700)),
+            ),
+          ]),
+          const SizedBox(height: 2),
+          Row(children: [
+            Expanded(
+              child: Text(g.live ? clockOf(g).replaceAll(' • ', ' · ') : timeOf(g),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8, color: Colors.white54)),
+            ),
+            if (on.isNotEmpty)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 58),
+                child: Text(on, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 7.5, fontWeight: FontWeight.w700, color: Colors.white70)),
+              ),
+          ]),
+          const Spacer(),
+          Container(height: 0.6, color: Colors.white12),
+          const SizedBox(height: 3),
+          Center(
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.play_arrow_rounded, size: 11, color: _orange),
+              const SizedBox(width: 2),
+              Text(g.live ? 'Watch Live' : 'Open', style: const TextStyle(fontSize: 8.5, color: _orange, fontWeight: FontWeight.w700)),
             ]),
           ),
         ]),
@@ -341,84 +558,70 @@ class _TeamSpotlightState extends State<TeamSpotlight> with _Channel<TeamSpotlig
   }
 }
 
-/// A live game, small: the competition and LIVE, both crests either side of the score, the minute, where it's
-/// on and Watch.
-class LiveSportCard extends StatefulWidget {
-  final Game g;
-  final VoidCallback open;
-  const LiveSportCard(this.g, {required this.open, super.key});
-  @override
-  State<LiveSportCard> createState() => _LiveSportCardState();
-}
-
-class _LiveSportCardState extends State<LiveSportCard> with _Channel<LiveSportCard> {
+/// A country of the owner's lists: its flag, its name and how many channels.
+class _Country extends StatelessWidget {
+  final String code;
+  final int n;
+  final VoidCallback tap;
+  const _Country(this.code, this.n, this.tap);
   @override
   Widget build(BuildContext context) {
-    final g = widget.g;
-    final on = channelOf(g);
-    final scores = g.state != 'pre' && g.homeScore.isNotEmpty;
-    Widget side(String name, String logo) => SizedBox(
-          width: 66,
-          child: Column(children: [
-            TeamBadge(logo, size: 30),
-            const SizedBox(height: 4),
-            Text(name.split(' ').last, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Colors.white70)),
-          ]),
-        );
+    final flag = flagUrl(code);
     return GestureDetector(
-      onTap: widget.open,
+      onTap: tap,
       child: Container(
-        width: 250,
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-        decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white12)),
-        child: Column(children: [
-          Row(children: [
-            leagueMark(g, size: 16),
-            const SizedBox(width: 6),
-            Expanded(child: Text(g.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white70, fontWeight: FontWeight.w600))),
-            if (g.live)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(5)),
-                child: const Text('● LIVE', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800)),
-              ),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            side(g.home, g.homeLogo),
-            Expanded(
-              child: Column(children: [
-                Text(scores ? '${g.homeScore} — ${g.awayScore}' : 'VS', maxLines: 1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                Text(g.live ? clockOf(g).replaceAll(' • ', ' · ') : timeOf(g),
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white60)),
-              ]),
-            ),
-            side(g.away, g.awayLogo),
-          ]),
-          const Spacer(),
-          Container(height: 1, color: Colors.white10),
-          const SizedBox(height: 6),
-          Row(children: [
-            Expanded(child: Text(on, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700))),
-            Material(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: widget.open,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.play_arrow_rounded, size: 15),
-                    SizedBox(width: 3),
-                    Text('Watch', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                  ]),
-                ),
-              ),
-            ),
-          ]),
+        width: 72,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white12)),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          SizedBox(
+            width: 25,
+            height: 18,
+            child: flag.isEmpty
+                ? const Icon(Icons.public_rounded, size: 17, color: Colors.white60)
+                : ClipRRect(borderRadius: BorderRadius.circular(2), child: Image.network(flag, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.public_rounded, size: 17))),
+          ),
+          const SizedBox(height: 5),
+          Text(countryName(code), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+          Text('$n channels', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8.5, color: Colors.white54)),
         ]),
       ),
     );
   }
+}
+
+/// A trending film: its poster with the rating in the corner, its name, rating and genre under it.
+class _Poster extends StatelessWidget {
+  final Preview t;
+  const _Poster(this.t);
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))),
+        child: SizedBox(
+          width: 84,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Stack(children: [
+              Pic(t.poster, width: 84, height: 124, radius: 9, label: t.name),
+              if (t.rating.isNotEmpty)
+                Positioned(
+                  top: 4,
+                  left: 4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(5)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.star_rounded, size: 9, color: Color(0xFFFFC53D)),
+                      const SizedBox(width: 1),
+                      Text(t.rating, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 4),
+            Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+            Text([if (t.rating.isNotEmpty) '${t.rating} ★', if (t.genres.isNotEmpty) t.genres.first].join(' · '),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, color: Colors.white54)),
+          ]),
+        ),
+      );
 }

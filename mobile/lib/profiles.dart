@@ -107,7 +107,8 @@ class ProfileFace extends StatelessWidget {
 }
 
 /// Who's watching: change to another, edit this one's name and picture, or add one.
-Future<void> showProfiles(BuildContext context) => showModalBottomSheet(
+/// [settings]: a Settings line under the profiles, for a Home with no Settings key of its own (the Hub).
+Future<void> showProfiles(BuildContext context, {VoidCallback? settings}) => showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF141416),
@@ -129,6 +130,16 @@ Future<void> showProfiles(BuildContext context) => showModalBottomSheet(
                     trailing: k == s.at ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
                     onTap: () => s.use(k),
                     onLongPress: () => _edit(c, k),
+                  ),
+                if (settings != null)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(radius: 22, backgroundColor: Colors.white12, child: Icon(Icons.settings_rounded, color: Colors.white)),
+                    title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.w700)),
+                    onTap: () {
+                      Navigator.pop(c);
+                      settings();
+                    },
                   ),
                 const SizedBox(height: 6),
                 Wrap(spacing: 10, children: [

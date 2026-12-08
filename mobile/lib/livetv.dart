@@ -221,6 +221,13 @@ class Live extends ChangeNotifier {
   Live._();
   static final Live i = Live._();
 
+  /// A country asked for from somewhere else (Home's countries): Live TV opens on it, then forgets it.
+  String? want;
+  void openCountry(String code) {
+    want = code;
+    notifyListeners();
+  }
+
   /// The tab left: the preview stops (set by Live TV's page).
   static VoidCallback leftTab = () {};
 
@@ -907,6 +914,14 @@ class _LivePageState extends State<LivePage> {
         if (Live.i.all.isEmpty && !Live.i.loading && Live.i.error == null && Live.i.triedFor != Live.keyNow) Live.i.load();
         _index();
         final cs = _countries;
+        final asked = Live.i.want;
+        if (asked != null) {
+          Live.i.want = null;
+          country = asked;
+          topic = 'All topics';
+          seg = 0;
+          SharedPreferences.getInstance().then((p) => p.setString('live_country', asked));
+        }
         if (cs.isNotEmpty && country != _all && country != _favs && country != _recent && !byCountry.containsKey(country)) {
           country = ChannelPrefs.i.countryOrder.isEmpty && cs.contains('MX') ? 'MX' : cs.first;
         }
