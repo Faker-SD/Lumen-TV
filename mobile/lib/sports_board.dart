@@ -118,6 +118,10 @@ class _SportsBoardState extends State<SportsBoard> {
       context: context,
       backgroundColor: const Color(0xFF141416),
       isScrollControlled: true,
+      // clear of the clock and the island (the owner, 2026-12-08: Edit League List sat under them)
+      useSafeArea: true,
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.86),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (c) => SafeArea(
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [

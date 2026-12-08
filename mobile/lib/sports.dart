@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
+import 'dart:ui' as ui show Clip;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -90,10 +91,55 @@ class Sports extends ChangeNotifier {
     hidden = (p.getStringList('sports_hidden') ?? []).toSet();
     style = p.getString('sports_style') ?? 'cards';
     leagueOrder = p.getStringList('league_order') ?? [];
+    try {
+      logos = Map<String, String>.from(jsonDecode(p.getString('league_logos') ?? '{}') as Map);
+    } catch (_) {}
     for (final t in p.getStringList('sports_teams') ?? <String>[]) {
       final f = t.split('\t');
       if (f.length >= 3) teams[f[0]] = [f[1], f[2]];
     }
+  }
+
+  /// Each competition's badge (its name → the picture made for dark backgrounds), kept on the phone.
+  Map<String, String> logos = {};
+  final Set<String> _asking = {};
+  bool _logosDirty = false;
+
+  /// The badge from a scoreboard's answer, when there isn't one yet.
+  void keepLogo(String name, String body) {
+    if (logos.containsKey(name)) return;
+    try {
+      final j = jsonDecode(body);
+      final lg = (j is Map && j['leagues'] is List && (j['leagues'] as List).isNotEmpty) ? (j['leagues'] as List).first : null;
+      final l = lg is Map && lg['logos'] is List ? lg['logos'] as List : const [];
+      String pick = '';
+      for (final x in l) {
+        if (x is! Map) continue;
+        final rel = x['rel'] is List ? x['rel'] as List : const [];
+        if (pick.isEmpty || rel.contains('dark')) pick = '${x['href'] ?? ''}';
+      }
+      logos[name] = pick;
+      _logosDirty = true;
+    } catch (_) {}
+  }
+
+  Future<void> saveLogos() async {
+    if (!_logosDirty) return;
+    _logosDirty = false;
+    await (await SharedPreferences.getInstance()).setString('league_logos', jsonEncode(logos));
+    notifyListeners();
+  }
+
+  /// A competition's badge asked for once (Sports and leagues shows them all, the turned-off ones too).
+  Future<void> logoFor(League l) async {
+    if (logos.containsKey(l.name) || !_asking.add(l.name)) return;
+    try {
+      final r = await http.get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${l.path}/scoreboard')).timeout(const Duration(seconds: 12));
+      if (r.statusCode == 200) {
+        keepLogo(l.name, r.body);
+        await saveLogos();
+      }
+    } catch (_) {}
   }
 
   /// The competitions in the owner's order (Sports and leagues, dragged), the rest after as Lumen has them.
@@ -310,6 +356,7 @@ class Sports extends ChangeNotifier {
               .timeout(const Duration(seconds: 12));
           if (r.statusCode != 200) continue;
           final body = r.body;
+          if (!logos.containsKey(leagues[k].name)) keepLogo(leagues[k].name, body);
           all.addAll(body.length > 300000 ? await compute(parseBoard, ['$k', body]) : parseBoard(['$k', body]));
         } catch (_) {
           // that league stays out this time
@@ -318,6 +365,7 @@ class Sports extends ChangeNotifier {
     }
 
     await Future.wait(List.generate(8, (_) => worker()));
+    unawaited(saveLogos());
     // one game in two competitions' feeds once
     final one = <String, Game>{};
     for (final g in all) {
@@ -2855,13 +2903,20 @@ class ChoosePage extends StatefulWidget {
   State<ChoosePage> createState() => _ChoosePageState();
 }
 
+// Sports and leagues, in the look of the rest of the app (the owner, 2026-12-08): a search at the top to find a
+// competition and turn it on or off, the sports in a card, each league with its badge.
 class _ChoosePageState extends State<ChoosePage> {
   late Set<String> hidden = Set.of(Sports.i.hidden);
   late List<League> order = Sports.i.ordered;
   bool moved = false;
+  String q = '';
+  final _find = TextEditingController();
+
+  static const _card = Color(0xFF1C1D22);
 
   @override
   void dispose() {
+    _find.dispose();
     // saved, then sent at once, so the TV takes the same (the owner, 2026-12-05)
     Future.wait([
       Sports.i.setHidden(hidden),
@@ -2870,69 +2925,163 @@ class _ChoosePageState extends State<ChoosePage> {
     super.dispose();
   }
 
+  Widget _badge(League l, {double size = 28}) {
+    final url = Sports.i.logos[l.name];
+    if (url == null) Sports.i.logoFor(l);
+    final mark = Icon(sportIcons[l.sport] ?? Icons.sports_rounded, size: size * 0.75, color: Colors.white54);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: url == null || url.isEmpty ? Center(child: mark) : Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: mark)),
+    );
+  }
+
+  Widget _heading(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+        child: Text(t, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      );
+
+  Widget _row(League l, int k, {required bool drag}) {
+    final on = !hidden.contains(l.name);
+    return Padding(
+      key: ValueKey(l.name),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+      child: Material(
+        color: _card,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => on ? hidden.add(l.name) : hidden.remove(l.name)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+            child: Row(children: [
+              Opacity(opacity: on ? 1 : 0.4, child: _badge(l)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? Colors.white : Colors.white38)),
+                  Text(sportNames[l.sport] ?? l.sport, style: const TextStyle(fontSize: 12.5, color: Colors.white38)),
+                ]),
+              ),
+              Switch(value: on, activeTrackColor: _lime, onChanged: (v) => setState(() => v ? hidden.remove(l.name) : hidden.add(l.name))),
+              if (drag)
+                ReorderableDragStartListener(index: k, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_handle_rounded, color: Colors.white38)))
+              else
+                const SizedBox(width: 8),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sports = <String>[];
     for (final l in order) {
       if (!sports.contains(l.sport)) sports.add(l.sport);
     }
-    return Scaffold(
-      backgroundColor: Ink2.bg,
-      appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Sports and leagues'), actions: [
-        TextButton(onPressed: () => setState(() => hidden.clear()), child: const Text('All on')),
-      ]),
-      body: ReorderableListView.builder(
-        padding: const EdgeInsets.only(bottom: 40),
-        header: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 4, 20, 6),
-            child: Text(
-                'Turn off what you don\'t follow: those games don\'t show, and Sports loads quicker. Hold a league and drag it to put it higher or lower.',
-                style: TextStyle(color: Ink2.soft)),
+    final words = q.trim().toLowerCase();
+    final found = words.isEmpty ? order : order.where((l) => l.name.toLowerCase().contains(words) || (sportNames[l.sport] ?? l.sport).toLowerCase().contains(words)).toList();
+    final onCount = order.where((l) => !hidden.contains(l.name)).length;
+    final header = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      // the search, first
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+        child: TextField(
+          controller: _find,
+          onChanged: (v) => setState(() => q = v),
+          autocorrect: false,
+          decoration: InputDecoration(
+            hintText: 'Find a league or a cup',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: q.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => setState(() {
+                      q = '';
+                      _find.clear();
+                    })),
+            filled: true,
+            fillColor: _card,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
           ),
-          const Padding(
-              padding: EdgeInsets.fromLTRB(20, 14, 20, 4),
-              child: Text('SPORTS', style: TextStyle(color: Colors.white54, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 12))),
-          for (final sp in sports)
-            SwitchListTile(
-              secondary: Icon(sportIcons[sp] ?? Icons.sports_rounded, color: _lime),
-              title: Text(sportNames[sp] ?? sp, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              value: order.any((l) => l.sport == sp && !hidden.contains(l.name)),
-              activeTrackColor: _lime,
-              onChanged: (on) => setState(() {
-                for (final l in order.where((l) => l.sport == sp)) {
-                  on ? hidden.remove(l.name) : hidden.add(l.name);
-                }
-              }),
-            ),
-          const Padding(
-              padding: EdgeInsets.fromLTRB(20, 18, 20, 4),
-              child: Text('LEAGUES, IN YOUR ORDER',
-                  style: TextStyle(color: Colors.white54, letterSpacing: 1.6, fontWeight: FontWeight.w800, fontSize: 12))),
-        ]),
-        itemCount: order.length,
-        onReorder: (from, to) => setState(() {
-          if (to > from) to--;
-          order.insert(to, order.removeAt(from));
-          moved = true;
-        }),
-        itemBuilder: (c, k) {
-          final l = order[k];
-          return ListTile(
-            key: ValueKey(l.name),
-            leading: Icon(sportIcons[l.sport] ?? Icons.sports_rounded, size: 20, color: hidden.contains(l.name) ? Colors.white24 : Colors.white70),
-            title: Text(l.name, style: TextStyle(color: hidden.contains(l.name) ? Colors.white38 : Colors.white)),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              Switch(
-                value: !hidden.contains(l.name),
+        ),
+      ),
+      if (words.isEmpty) ...[
+        _heading('Sports'),
+        // rounded by a Material (this file has its own Clip, a highlight's)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Material(
+          color: _card,
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: ui.Clip.antiAlias,
+          child: Column(children: [
+            for (var k = 0; k < sports.length; k++) ...[
+              if (k > 0) const Divider(height: 1, indent: 60, color: Colors.white10),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.fromLTRB(16, 2, 10, 2),
+                secondary: Icon(sportIcons[sports[k]] ?? Icons.sports_rounded, color: _lime),
+                title: Text(sportNames[sports[k]] ?? sports[k], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                value: order.any((l) => l.sport == sports[k] && !hidden.contains(l.name)),
                 activeTrackColor: _lime,
-                onChanged: (on) => setState(() => on ? hidden.remove(l.name) : hidden.add(l.name)),
+                onChanged: (on) => setState(() {
+                  for (final l in order.where((l) => l.sport == sports[k])) {
+                    on ? hidden.remove(l.name) : hidden.add(l.name);
+                  }
+                }),
               ),
-              ReorderableDragStartListener(
-                  index: k, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_handle_rounded, color: Colors.white54))),
-            ]),
-          );
-        },
+            ],
+          ]),
+        ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 2),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            const Expanded(child: Text('Leagues', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+            Text('$onCount of ${order.length} on', style: const TextStyle(color: Colors.white38, fontSize: 13)),
+          ]),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 2, 20, 10),
+          child: Text('Turned off, their games don\'t show and Sports loads quicker. Hold ☰ and drag to change the order.',
+              style: TextStyle(color: Colors.white38, fontSize: 12.5)),
+        ),
+      ] else
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+          child: Text(found.isEmpty ? 'No league or cup by that name.' : '${found.length} found', style: const TextStyle(color: Colors.white54)),
+        ),
+    ]);
+    return ListenableBuilder(
+      listenable: Sports.i,
+      builder: (context, _) => Scaffold(
+        backgroundColor: Ink2.bg,
+        appBar: AppBar(
+          backgroundColor: Ink2.bg,
+          title: const Text('Sports and leagues', style: TextStyle(fontWeight: FontWeight.w800)),
+          actions: [TextButton(onPressed: () => setState(() => hidden.clear()), child: const Text('All on'))],
+        ),
+        body: words.isEmpty
+            ? ReorderableListView.builder(
+                padding: const EdgeInsets.only(bottom: 40),
+                buildDefaultDragHandles: false,
+                header: header,
+                itemCount: order.length,
+                onReorder: (from, to) => setState(() {
+                  if (to > from) to--;
+                  order.insert(to, order.removeAt(from));
+                  moved = true;
+                }),
+                itemBuilder: (c, k) => _row(order[k], k, drag: true),
+              )
+            : ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+                header,
+                for (var k = 0; k < found.length; k++) _row(found[k], k, drag: false),
+              ]),
       ),
     );
   }
