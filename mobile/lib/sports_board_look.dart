@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'sports.dart';
@@ -64,7 +66,9 @@ List<Game> featuredChoices(List<Game> games, bool Function(Game) follows) {
   final live = games.where((g) => g.live && g.homeId.isNotEmpty).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
   if (live.isNotEmpty) return live.take(6).toList();
   final next = games.where((g) => g.state == 'pre' && g.homeId.isNotEmpty).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
-  return next.take(3).toList();
+  if (next.isNotEmpty) return next.take(6).toList();
+  // the day over: every result, the big competitions first (the owner, 2026-12-07)
+  return games.where((g) => g.state == 'post' && g.homeId.isNotEmpty).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
 }
 
 /// The clock as the picture has it: "4th • 5:19" rather than "5:19 - 4th".
@@ -86,16 +90,6 @@ Widget liveBadge({double size = 10}) => Container(
       child: Text('LIVE', style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
     );
 
-Widget _network(Game g, {double size = 11.5}) => g.networks.isEmpty
-    ? const SizedBox()
-    : Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.desktop_windows_outlined, size: size + 1, color: Colors.white54),
-        const SizedBox(width: 4),
-        Flexible(
-            child: Text(g.networks.first,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: size, color: Colors.white60, fontWeight: FontWeight.w500))),
-      ]);
-
 /// How far a live game is, 0–1.
 double progressOf(Game g) {
   final m = RegExp(r"^(\d+)'").firstMatch(g.clock);
@@ -105,6 +99,98 @@ double progressOf(Game g) {
   final q = RegExp(r'(\d)(st|nd|rd|th)').firstMatch(c);
   if (q != null) return (int.parse(q.group(1)!) / 4).clamp(0.1, 1.0);
   return 0.5;
+}
+
+/// The competition's badge (Champions League, Premier League…); its sport's mark when the scoreboard has none.
+Widget leagueMark(Game g, {double size = 16}) {
+  final mark = Icon(sportIcons[g.sport] ?? Icons.sports_rounded, size: size * 0.8, color: Ink2.accent);
+  return SizedBox(
+    width: size,
+    height: size,
+    child: g.leagueLogo.isEmpty ? Center(child: mark) : Image.network(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: mark)),
+  );
+}
+
+/// The large games, one at a time: dragged sideways to see the next, and moving on by itself every 8 s until a
+/// finger moves them (the owner, 2026-12-07). The games stay in the lists under it too.
+class Spotlight extends StatefulWidget {
+  final List<Game> games;
+  final void Function(Game) open;
+  final bool Function(Game) mine;
+  const Spotlight(this.games, {required this.open, required this.mine, super.key});
+  @override
+  State<Spotlight> createState() => _SpotlightState();
+}
+
+class _SpotlightState extends State<Spotlight> {
+  final _pages = PageController();
+  Timer? _turn;
+  int _at = 0;
+  bool _held = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _turn = Timer.periodic(const Duration(seconds: 8), (_) {
+      final n = widget.games.length;
+      if (_held || n < 2 || !_pages.hasClients || !mounted) return;
+      final next = (_at + 1) % n;
+      if (next == 0) {
+        _pages.jumpToPage(0);
+      } else {
+        _pages.animateToPage(next, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _turn?.cancel();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = widget.games;
+    if (_at >= l.length) _at = 0;
+    return Column(children: [
+      SizedBox(
+        height: 190,
+        child: NotificationListener<ScrollStartNotification>(
+          onNotification: (n) {
+            if (n.dragDetails != null) _held = true;
+            return false;
+          },
+          child: PageView.builder(
+            controller: _pages,
+            itemCount: l.length,
+            onPageChanged: (i) => setState(() => _at = i),
+            itemBuilder: (_, i) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Align(alignment: Alignment.topCenter, child: FeaturedCard(l[i], mine: widget.mine(l[i]), open: () => widget.open(l[i]))),
+            ),
+          ),
+        ),
+      ),
+      if (l.length > 1)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: l.length <= 10
+              ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (var i = 0; i < l.length; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: i == _at ? 16 : 6,
+                      height: 6,
+                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                      decoration: BoxDecoration(color: i == _at ? Ink2.accent : Colors.white24, borderRadius: BorderRadius.circular(3)),
+                    ),
+                ])
+              : Text('${_at + 1} / ${l.length}', style: const TextStyle(fontSize: 11.5, color: Colors.white54, fontWeight: FontWeight.w600)),
+        ),
+    ]);
+  }
 }
 
 /// The large game: both crests, the score large between them, and Watch.
@@ -154,21 +240,13 @@ class FeaturedCard extends StatelessWidget {
         ),
         child: Column(children: [
           Row(children: [
-            Icon(sportIcons[g.sport] ?? Icons.sports_rounded, size: 13, color: Ink2.accent),
-            const SizedBox(width: 5),
+            leagueMark(g, size: 18),
+            const SizedBox(width: 6),
             Flexible(
                 child: Text(top,
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white70))),
             if (g.live) ...[const SizedBox(width: 6), liveBadge(size: 9.5)],
             if (mine) ...[const SizedBox(width: 6), const Icon(Icons.star_rounded, size: 14, color: Ink2.accent)],
-            const Spacer(),
-            if (g.networks.isNotEmpty)
-              Container(
-                constraints: const BoxConstraints(maxWidth: 130),
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.white24)),
-                child: _network(g, size: 10.5),
-              ),
           ]),
           const SizedBox(height: 8),
           Row(children: [
@@ -326,13 +404,14 @@ class GameRowCard extends StatelessWidget {
                         if (g.live) ...[const SizedBox(width: 5), liveBadge(size: 8.5)],
                       ]),
                       const SizedBox(height: 3),
-                      if (g.networks.isNotEmpty)
-                        _network(g, size: 10.5)
-                      else
-                        Text(g.league,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 10, color: Colors.white38, fontWeight: FontWeight.w600)),
+                      Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                        leagueMark(g, size: 16),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(g.league,
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white60, fontWeight: FontWeight.w600)),
+                        ),
+                      ]),
                       const SizedBox(height: 6),
                       OutlinedButton.icon(
                         onPressed: open,
@@ -395,6 +474,8 @@ class GameTile extends StatelessWidget {
           _line(g.awayShort.isNotEmpty ? g.awayShort : g.away, g.awayLogo, scores ? g.awayScore : '', teamColor(g.awayColor, const Color(0xFF4A2440))),
           const SizedBox(height: 10),
           Row(children: [
+            leagueMark(g, size: 15),
+            const SizedBox(width: 6),
             if (g.live) ...[liveBadge(size: 9.5), const SizedBox(width: 6)],
             Expanded(
               child: Text(

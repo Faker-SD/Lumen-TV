@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart' hide TableRow;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -76,9 +74,6 @@ class _SportsBoardState extends State<SportsBoard> {
   final Map<int, List<Game>> days = {};
   String? tableLeague;
   final Map<String, MatchInfo?> infos = {};
-  /// The large game's turn among its choices (they change every 12 s when no team followed plays).
-  int _featAt = 0;
-  Timer? _turn;
 
   /// The other games as cards (false) or small tiles (true), kept; and the finished ones unfolded.
   bool grid = false;
@@ -110,15 +105,6 @@ class _SportsBoardState extends State<SportsBoard> {
         });
       }
     });
-    _turn = Timer.periodic(const Duration(seconds: 12), (_) {
-      if (mounted) setState(() => _featAt++);
-    });
-  }
-
-  @override
-  void dispose() {
-    _turn?.cancel();
-    super.dispose();
   }
 
   Future<void> _setGrid(bool v) async {
@@ -380,11 +366,13 @@ class _SportsBoardState extends State<SportsBoard> {
         if (look == 'cards') return _cardsLook(s, games, all, sports, rank, sorter);
         if (look == 'hub') return _hubLook(s, games, all, sports, rank, sorter);
         final choices = mode == 2 ? <Game>[] : featuredChoices(games, s.follows);
-        final feat = choices.isEmpty ? null : choices[_featAt % choices.length];
+        // the large games stay in the lists too (the owner, 2026-12-07)
+        final feat = choices.isEmpty ? null : choices.first;
         final mine = feat != null && s.follows(feat);
-        final live = games.where((g) => g.live && g != feat).toList()..sort(sorter);
-        final later = games.where((g) => g.state == 'pre' && g != feat).toList()..sort(sorter);
-        final over = games.where((g) => g.state == 'post' && g != feat).toList()..sort(sorter);
+        final results = feat != null && choices.every((g) => g.state == 'post');
+        final live = games.where((g) => g.live).toList()..sort(sorter);
+        final later = games.where((g) => g.state == 'pre').toList()..sort(sorter);
+        final over = games.where((g) => g.state == 'post').toList()..sort(sorter);
         final nLive = all.where((g) => g.live).length;
         final wide = MediaQuery.of(context).size.width >= 700;
         final when = DateTime.now().add(Duration(days: day));
@@ -395,7 +383,15 @@ class _SportsBoardState extends State<SportsBoard> {
           backgroundColor: Ink2.bg,
           body: SafeArea(
             bottom: false,
-            child: RefreshIndicator(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: (d) {
+                final v = d.primaryVelocity ?? 0;
+                if (mode == 2 || v.abs() < 300) return;
+                final to = (day + (v > 0 ? 1 : -1)).clamp(-1, 5);
+                if (to != day) _day(to);
+              },
+              child: RefreshIndicator(
               onRefresh: _refresh,
               child: ListView(controller: tabScrolls[1], padding: const EdgeInsets.only(bottom: 30), children: [
                 Padding(
@@ -437,17 +433,17 @@ class _SportsBoardState extends State<SportsBoard> {
                   ..._tables(games, rank)
                 else ...[
                   if (feat != null) ...[
-                    _section(mine ? 'YOUR TEAM' : feat.live ? 'FEATURED LIVE GAME' : 'FEATURED GAME'),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 450),
-                        child: FeaturedCard(feat, key: ValueKey(feat.id), mine: mine, open: () => _open(feat)),
-                      ),
-                    ),
+                    _section(mine
+                        ? 'YOUR TEAM'
+                        : results
+                            ? 'THE DAY\'S RESULTS'
+                            : feat.live
+                                ? 'FEATURED LIVE GAMES'
+                                : 'FEATURED GAMES'),
+                    Spotlight(choices, key: ValueKey('$day:$sport'), open: _open, mine: s.follows),
                   ],
                   if (live.isNotEmpty) ...[
-                    _section(feat != null && feat.live ? 'OTHER LIVE GAMES' : 'LIVE GAMES'),
+                    _section('LIVE GAMES'),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 14, 10),
                       child: Row(children: [
@@ -488,6 +484,7 @@ class _SportsBoardState extends State<SportsBoard> {
                     const Padding(padding: EdgeInsets.all(30), child: Text('No games here.', style: TextStyle(color: Ink2.soft))),
                 ],
               ]),
+            ),
             ),
           ),
         );
