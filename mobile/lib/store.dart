@@ -27,10 +27,9 @@ class Store extends ChangeNotifier {
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
     final urls = _p.getStringList('addons') ?? [cinemeta];
-    // one that doesn't answer now stays (it went missing at the next start, and the sync took it off
-    // everywhere); it's asked once more, then kept by its address till it answers
-    final got = await Future.wait(urls.map((u) async => await readAddon(u) ?? await readAddon(u)));
-    every = [for (var k = 0; k < urls.length; k++) got[k] ?? Addon.quiet(urls[k])];
+    // each kept by its address at once, read below as it answers: everything waited on the slowest add-on before
+    // (the owner's phone, 2026-12-07: nothing in Home, Live TV or Movies while they took their time)
+    every = [for (final u in urls) Addon.quiet(u)];
     off = (_p.getStringList('addons_off') ?? []).toSet();
     try {
       final raw = await _keys.read(key: 'lists');
@@ -50,6 +49,16 @@ class Store extends ChangeNotifier {
       } catch (_) {}
     }
     notifyListeners();
+    // one that doesn't answer now stays (it went missing at the next start, and the sync took it off
+    // everywhere); it's asked once more, then kept by its address till it answers
+    await Future.wait(urls.map((u) async {
+      final a = await readAddon(u) ?? await readAddon(u);
+      if (a == null) return;
+      final k = every.indexWhere((x) => x.url == u && x.quietNow);
+      if (k < 0) return;
+      every[k] = a;
+      notifyListeners();
+    }));
   }
 
   /// The add-ons that didn't answer (opened with no internet) read again: with them, sources come again without
