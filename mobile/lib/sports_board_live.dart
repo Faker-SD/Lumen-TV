@@ -244,8 +244,8 @@ class _HubCardState extends State<HubCard> {
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
               child: Row(children: [
                 SizedBox(
-                  width: 18,
-                  height: 18,
+                  width: 26,
+                  height: 26,
                   child: g.leagueLogo.isEmpty
                       ? Center(child: Text(sportEmoji[g.sport] ?? '', style: const TextStyle(fontSize: 12)))
                       : Image.network(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: Text(sportEmoji[g.sport] ?? '', style: const TextStyle(fontSize: 12)))),

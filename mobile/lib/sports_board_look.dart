@@ -240,7 +240,7 @@ class FeaturedCard extends StatelessWidget {
         ),
         child: Column(children: [
           Row(children: [
-            leagueMark(g, size: 18),
+            leagueMark(g, size: 28),
             const SizedBox(width: 6),
             Flexible(
                 child: Text(top,
@@ -405,7 +405,7 @@ class GameRowCard extends StatelessWidget {
                       ]),
                       const SizedBox(height: 3),
                       Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                        leagueMark(g, size: 16),
+                        leagueMark(g, size: 24),
                         const SizedBox(width: 5),
                         Flexible(
                           child: Text(g.league,
@@ -474,7 +474,7 @@ class GameTile extends StatelessWidget {
           _line(g.awayShort.isNotEmpty ? g.awayShort : g.away, g.awayLogo, scores ? g.awayScore : '', teamColor(g.awayColor, const Color(0xFF4A2440))),
           const SizedBox(height: 10),
           Row(children: [
-            leagueMark(g, size: 15),
+            leagueMark(g, size: 22),
             const SizedBox(width: 6),
             if (g.live) ...[liveBadge(size: 9.5), const SizedBox(width: 6)],
             Expanded(

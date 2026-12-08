@@ -535,7 +535,7 @@ class _LiveCardState extends State<_LiveCard> with _Channel<_LiveCard> {
         decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white12)),
         child: Column(children: [
           Row(children: [
-            leagueMark(g, size: 14),
+            leagueMark(g, size: 20),
             const SizedBox(width: 5),
             Expanded(child: Text(g.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white70))),
             if (g.live)
