@@ -84,11 +84,39 @@ class _VpnKeyState extends State<VpnKey> with WidgetsBindingObserver {
     }
   }
 
+  /// Held: what the phone shows, to see why the key is green or grey (the owner's iPhone, 2026-12-07: grey while
+  /// connected). On this screen only; nothing is sent anywhere.
+  Future<void> _why() async {
+    final lines = <String>[];
+    try {
+      for (final i in await NetworkInterface.list(includeLoopback: false, type: InternetAddressType.any)) {
+        lines.add('${i.name}: ${i.addresses.map((a) => a.address).join(', ')}');
+      }
+      final s = await Socket.connect('site.api.espn.com', 443, timeout: const Duration(seconds: 4));
+      lines.add('');
+      lines.add('Left from: ${s.address.address}');
+      s.destroy();
+    } catch (_) {
+      lines.add('The check could not connect.');
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: const Color(0xFF141416),
+        title: Text(on ? 'VPN on' : 'VPN', style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: SingleChildScrollView(child: SelectableText(lines.join('\n'), style: const TextStyle(fontSize: 12.5, fontFamily: 'Courier'))),
+        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Close'))],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = on ? const Color(0xFF4ADE80) : Colors.white70;
     return TextButton.icon(
       onPressed: _press,
+      onLongPress: _why,
       style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36)),
       icon: Icon(on ? Icons.shield_rounded : Icons.shield_outlined, size: 18, color: c),
       label: Text(on ? 'VPN on' : 'VPN', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
