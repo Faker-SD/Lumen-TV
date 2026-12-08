@@ -19,20 +19,20 @@ class VpnKey extends StatefulWidget {
 Future<bool> vpnCarries() async {
   try {
     final all = await NetworkInterface.list(includeLoopback: false, type: InternetAddressType.any);
-    bool tunnel(NetworkInterface i) => RegExp(r'^(utun|ipsec|tun|ppp|wg)').hasMatch(i.name);
-    // Wi-Fi's and the phone network's own addresses: a connection leaving from one of these goes round the VPN
-    final plain = <String>{
+    // a tunnel's own addresses, IPv4 and IPv6, link-local ones left out (every tunnel has one, connected or not)
+    final tunnel = <String>{
       for (final i in all)
-        if (!tunnel(i))
-          for (final a in i.addresses) a.address,
+        if (RegExp(r'^(utun|ipsec|tun|ppp|wg)').hasMatch(i.name))
+          for (final a in i.addresses)
+            if (!a.isLinkLocal) a.address,
     };
-    if (!all.any(tunnel)) return false;
+    if (tunnel.isEmpty) return false;
     final s = await Socket.connect('site.api.espn.com', 443, timeout: const Duration(seconds: 4));
     final from = s.address.address;
     s.destroy();
-    // from a tunnel, in IPv4 or IPv6 (the IPv4 check alone missed a VPN carrying it by IPv6: the owner's iPhone,
-    // 2026-12-07)
-    return !plain.contains(from);
+    // on only when it left from one of them: "not Wi-Fi's" stayed green with the VPN turned off (the owner's
+    // iPhone, 2026-12-07), and "a tunnel's IPv4" missed it connected by IPv6
+    return tunnel.contains(from);
   } catch (_) {
     return false;
   }
@@ -65,7 +65,9 @@ class _VpnKeyState extends State<VpnKey> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
       _look();
+      // a VPN takes a moment to come up or go: looked at again as it does
       Future.delayed(const Duration(seconds: 3), _look);
+      Future.delayed(const Duration(seconds: 8), _look);
     }
   }
 
