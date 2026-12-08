@@ -552,11 +552,19 @@ final class GamePage {
      */
     private View chip(final Sports.Game x, boolean here) {
         LinearLayout c = new LinearLayout(hub);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(0xFF161A2E);
+        fill.setCornerRadius(Ui.dpf(10));
+        c.setBackground(fill);
+        // the edge drawn over the two sides, so their colours no longer cover it at the corners (the owner,
+        // 2026-12-07: the white frame was missing there)
         GradientDrawable edge = new GradientDrawable();
-        edge.setColor(0xFF161A2E);
+        edge.setColor(0x00000000);
         edge.setCornerRadius(Ui.dpf(10));
-        edge.setStroke(Ui.dp(here ? 2 : 1), here ? PlayHub.accent(hub) : 0x8CFFFFFF);
-        c.setBackground(edge);
+        edge.setStroke(Ui.dp(here ? 2 : 1), here ? 0xFFFF6A3D : 0x66FFFFFF);
+        // over the sides where Android draws a layout's foreground (6.0 on); before, the edge stays behind them
+        if (android.os.Build.VERSION.SDK_INT >= 23) c.setForeground(edge);
+        else fill.setStroke(Ui.dp(here ? 2 : 1), here ? 0xFFFF6A3D : 0x66FFFFFF);
         int in = Ui.dp(here ? 2 : 1);
         c.setPadding(in, in, in, in);
         c.setClipToOutline(true);
@@ -1271,10 +1279,18 @@ final class GamePage {
                 addonBox.addView(h, PlayHub.lp(-1, -2, 4, 14, 0, 6));
                 for (final AddonEvents.Found f : got) {
                     String pic = f.event.poster.isEmpty() ? f.event.raw.optString("logo", "") : f.event.poster;
-                    addonBox.addView(hub.listRow(f.event.name, f.addon, pic, () -> {
+                    View r = hub.listRow(f.event.name, f.addon, pic, () -> {
                         stopPreview();
                         hub.details(f.event);
-                    }), PlayHub.lp(-1, -2, 0, 0, 0, 6));
+                    });
+                    // the one stood on, orange, as the rest of the page (the owner, 2026-12-07: it didn't show)
+                    r.setOnFocusChangeListener(PlayHub.chainFocus(r.getOnFocusChangeListener(), (v, has) -> {
+                        GradientDrawable g = new GradientDrawable();
+                        g.setCornerRadius(Ui.dpf(14));
+                        g.setColor(has ? 0xFFFF6A3D : 0x00000000);
+                        v.setBackground(g);
+                    }));
+                    addonBox.addView(r, PlayHub.lp(-1, -2, 0, 0, 0, 6));
                 }
             });
         }, "addon-events").start();
@@ -2221,9 +2237,21 @@ final class GamePage {
     private String region = "";
 
     private TextView tool(String label, Runnable click) {
-        TextView b = hub.button(label, false, click);
+        final TextView b = hub.button(label, false, click);
         b.setTextSize(11);
         b.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
+        // dark with a light edge at rest, orange in focus (the owner, 2026-12-07: prettier, orange)
+        final Runnable paint = () -> {
+            boolean has = b.hasFocus();
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(Ui.dpf(22));
+            g.setColor(has ? 0xFFFF6A3D : 0x1FFFFFFF);
+            if (!has) g.setStroke(Ui.dp(1), 0x40FFFFFF);
+            b.setBackground(g);
+            b.setTextColor(0xFFFFFFFF);
+        };
+        paint.run();
+        b.setOnFocusChangeListener((v, has) -> paint.run());
         ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(8);
         return b;
     }
