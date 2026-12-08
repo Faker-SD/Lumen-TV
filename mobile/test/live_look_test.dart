@@ -20,6 +20,9 @@ void main() {
               CountryTile(mark: const Icon(Icons.flag), name: 'Arabic', count: 538, on: true, tap: () {}),
             ]),
           ),
+          LiveTabs(0, (_) {}),
+          SizedBox(height: 92, child: ListView(scrollDirection: Axis.horizontal, children: [CountryCard(name: 'Arabic', count: 538, on: true, tap: () {})])),
+          ChannelLine(a, [a, b], tap: () {}, hold: () {}),
           Expanded(
             child: GridView.count(
               crossAxisCount: 2,
@@ -34,7 +37,8 @@ void main() {
       ),
     ));
     await t.pump();
-    expect(find.text('FHD'), findsOneWidget);
+    expect(find.text('FHD'), findsNWidgets(2));
+    expect(find.text('538 channels'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

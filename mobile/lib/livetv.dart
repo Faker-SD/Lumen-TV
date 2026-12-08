@@ -792,8 +792,57 @@ class _LivePageState extends State<LivePage> {
   List<Channel>? _for;
   Map<String, List<Channel>> byCountry = {};
 
-  /// The channels as cards (the owner's picture, 2026-12-07) or as the list by folders; kept.
+  /// The channels as cards (the owner's picture, 2026-12-07) or as lines; kept.
   bool grid = true;
+
+  /// The tab at the top: 0 Countries, 1 Categories (every country), 2 Favorites.
+  int seg = 0;
+
+  /// Sorted by quality (4K, FHD, HD…) rather than the list's own order.
+  bool byQuality = false;
+
+  /// Every country, to pick from (See all).
+  Future<void> _allCountries(List<String> cs) async {
+    final got = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      builder: (c) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.7,
+        builder: (c, sc) => ListView(controller: sc, children: [
+          const Padding(padding: EdgeInsets.all(18), child: Text('Countries', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+          ListTile(
+            leading: const SizedBox(width: 30, child: Icon(Icons.public_rounded)),
+            title: const Text('All countries'),
+            trailing: Text(thousands(Live.i.all.length), style: const TextStyle(color: Ink2.faint)),
+            selected: country == _all,
+            onTap: () => Navigator.pop(c, _all),
+          ),
+          if (ChannelPrefs.i.recent.isNotEmpty)
+            ListTile(
+              leading: const SizedBox(width: 30, child: Icon(Icons.history_rounded)),
+              title: const Text('Recent'),
+              trailing: Text('${ChannelPrefs.i.recent.length}', style: const TextStyle(color: Ink2.faint)),
+              selected: country == _recent,
+              onTap: () => Navigator.pop(c, _recent),
+            ),
+          for (final k in cs)
+            ListTile(
+              leading: SizedBox(width: 30, child: _Flag(k)),
+              title: Text(_name(k)),
+              trailing: Text(thousands(byCountry[k]!.length), style: const TextStyle(color: Ink2.faint)),
+              selected: country == k,
+              onTap: () => Navigator.pop(c, k),
+            ),
+        ]),
+      ),
+    );
+    if (got != null) {
+      setState(() => seg = 0);
+      _setCountry(got);
+    }
+  }
 
   Future<void> _setCountry(String v) async {
     setState(() {
@@ -812,6 +861,7 @@ class _LivePageState extends State<LivePage> {
         setState(() {
           country = p.getString('live_country') ?? '';
           grid = p.getBool('live_grid') ?? true;
+          seg = country == _favs ? 2 : country == _all ? 1 : 0;
         });
       }
     });
@@ -863,7 +913,7 @@ class _LivePageState extends State<LivePage> {
         final favs = Live.i.all.where(ChannelPrefs.i.fav).toList();
         final mine = country == _all ? Live.i.all : country == _favs ? favs : country == _recent ? _recents : byCountry[country] ?? const <Channel>[];
         final here = [if (favs.isNotEmpty) '★ Favorites', ...topics.where((t) => t == 'All topics' || mine.any((c) => topicOf(c) == t))];
-        if (!here.contains(topic)) topic = 'All topics';
+        if (!here.contains(topic) || topic == '★ Favorites') topic = 'All topics';
         final list = q.length >= 2
             ? Live.i.searchable.where((c) => c.name.toLowerCase().contains(q)).take(300).toList()
             : topic == '★ Favorites'
@@ -891,11 +941,12 @@ class _LivePageState extends State<LivePage> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         const Text('Channels', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-                        const SizedBox(width: 8),
+                        const Spacer(),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white24)),
-                          child: Text(Live.i.loading ? 'Loading…' : '${thousands(Live.i.all.length)} channels', style: const TextStyle(fontSize: 11.5, color: Colors.white70)),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(color: const Color(0xFFFF6A3D).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
+                          child: Text(Live.i.loading ? 'Loading…' : '${thousands(Live.i.all.length)} channels',
+                              style: const TextStyle(fontSize: 12, color: Color(0xFFFF6A3D), fontWeight: FontWeight.w600)),
                         ),
                         const Spacer(),
                         IconButton(
@@ -933,73 +984,101 @@ class _LivePageState extends State<LivePage> {
                   ),
                 ),
                 if (q.length < 2 && cs.isNotEmpty) ...[
-                  // the countries as tiles: their flags and how many channels (the owner's picture, 2026-12-07)
+                  // Countries, Categories, Favorites (the owner's picture, 2026-12-07)
                   SliverToBoxAdapter(
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 6),
-                      color: const Color(0xFF121318),
-                      height: 92,
-                      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), children: [
-                        CountryTile(mark: const Icon(Icons.public_rounded, size: 24, color: Color(0xFF7CC4FF)), name: 'All countries', on: country == _all, tap: () => _setCountry(_all)),
-                        if (favs.isNotEmpty)
-                          CountryTile(mark: const Icon(Icons.star_rounded, size: 24, color: Color(0xFFFFC24A)), name: 'Favorites', count: favs.length, on: country == _favs, tap: () => _setCountry(_favs)),
-                        if (ChannelPrefs.i.recent.isNotEmpty)
-                          CountryTile(mark: const Icon(Icons.history_rounded, size: 24), name: 'Recent', count: ChannelPrefs.i.recent.length, on: country == _recent, tap: () => _setCountry(_recent)),
-                        for (final k in cs) CountryTile(mark: _Flag(k, size: 18), name: _name(k), count: byCountry[k]!.length, on: country == k, tap: () => _setCountry(k)),
-                      ]),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+                      child: LiveTabs(seg, (k) {
+                        setState(() => seg = k);
+                        if (k == 1 && (country == _favs || country == _recent)) _setCountry(_all);
+                        if (k == 2) _setCountry(_favs);
+                        if (k == 0 && (country == _favs || country == _all)) _setCountry(cs.first);
+                      }),
                     ),
                   ),
+                  if (seg == 0) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 12, 6),
+                        child: Row(children: [
+                          const Expanded(child: Text('Select a country', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                          GestureDetector(
+                            onTap: () => _allCountries(cs),
+                            child: Text('See all (${cs.length})  →', style: const TextStyle(fontSize: 12.5, color: Colors.white60)),
+                          ),
+                        ]),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 92,
+                        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
+                          for (final k in cs) CountryCard(flag: flagUrl(k), name: _name(k), count: byCountry[k]!.length, on: country == k, tap: () => _setCountry(k)),
+                        ]),
+                      ),
+                    ),
+                  ],
                   SliverToBoxAdapter(
                     child: SizedBox(
                       height: 46,
                       child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(14, 8, 14, 6), children: [
-                        for (final t in here) topicPill(t == 'All topics' ? 'All' : t == '★ Favorites' ? '★ Favorites' : t == 'General' ? 'Entertainment' : t, topicEmoji[t] ?? '', t == topic, () => setState(() => topic = t)),
+                        for (final t in here.where((t) => t != '★ Favorites'))
+                          topicPill(t == 'All topics' ? 'All' : t == 'General' ? 'Entertainment' : t, topicEmoji[t] ?? '', t == topic, () => setState(() => topic = t)),
                       ]),
                     ),
                   ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 14, 10),
-                      child: Row(children: [
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Row(children: [
                               Flexible(
                                 child: Text(
-                                    '${topic == 'All topics' ? 'ALL CHANNELS' : topic == '★ Favorites' ? 'FAVORITES' : 'LIVE ${(topic == 'General' ? 'Entertainment' : topic).toUpperCase()}'} • ${_name(country).toUpperCase()}',
+                                    '${topic == 'All topics' ? 'ALL CHANNELS' : 'LIVE ${(topic == 'General' ? 'Entertainment' : topic).toUpperCase()}'} • ${_name(country).toUpperCase()}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, letterSpacing: 0.2)),
                               ),
                               if (country != _all && country != _favs && country != _recent) ...[const SizedBox(width: 6), _Flag(country, size: 11)],
                             ]),
-                            Text('${thousands(list.length)} channels${topic == 'All topics' ? '' : ' • Filtered by ${topic == 'General' ? 'Entertainment' : topic.replaceAll('★ ', '')}'}',
-                                style: const TextStyle(fontSize: 11.5, color: Colors.white54)),
+                            Text('${thousands(list.length)} channels • ${list.where((c) => Epg.i.now(c) != null).length} live now', style: const TextStyle(fontSize: 11.5, color: Colors.white54)),
                           ]),
                         ),
-                        // the list by folders, or the cards
-                        Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white12)),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            for (final g in [false, true])
-                              GestureDetector(
-                                onTap: () async {
-                                  setState(() => grid = g);
-                                  (await SharedPreferences.getInstance()).setBool('live_grid', g);
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(color: grid == g ? const Color(0xFFFF6A3D) : Colors.transparent, borderRadius: BorderRadius.circular(8)),
-                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                    Icon(g ? Icons.grid_view_rounded : Icons.format_list_bulleted_rounded, size: 13, color: grid == g ? Colors.white : Colors.white60),
-                                    const SizedBox(width: 4),
-                                    Text(g ? 'Grid' : 'List', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: grid == g ? Colors.white : Colors.white60)),
-                                  ]),
+                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white12)),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              for (final g in [false, true])
+                                GestureDetector(
+                                  onTap: () async {
+                                    setState(() => grid = g);
+                                    (await SharedPreferences.getInstance()).setBool('live_grid', g);
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(color: grid == g ? Colors.white.withValues(alpha: 0.14) : Colors.transparent, borderRadius: BorderRadius.circular(8)),
+                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                      Icon(g ? Icons.grid_view_rounded : Icons.format_list_bulleted_rounded, size: 13, color: grid == g ? Colors.white : Colors.white60),
+                                      const SizedBox(width: 4),
+                                      Text(g ? 'Grid' : 'List', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: grid == g ? Colors.white : Colors.white60)),
+                                    ]),
+                                  ),
                                 ),
-                              ),
-                          ]),
-                        ),
+                            ]),
+                          ),
+                          const SizedBox(height: 6),
+                          GestureDetector(
+                            onTap: () => setState(() => byQuality = !byQuality),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.swap_vert_rounded, size: 15, color: byQuality ? const Color(0xFFFF6A3D) : Colors.white60),
+                              const SizedBox(width: 3),
+                              Text('Quality', style: TextStyle(fontSize: 12, color: byQuality ? const Color(0xFFFF6A3D) : Colors.white60)),
+                            ]),
+                          ),
+                        ]),
                       ]),
                     ),
                   ),
@@ -1014,10 +1093,25 @@ class _LivePageState extends State<LivePage> {
                       ]),
                     ),
                   ),
-                if (grid && q.length < 2)
-                  // the cards, two across (more on an iPad)
+                if (q.length >= 2)
+                  SliverList.builder(itemCount: flat.length, itemBuilder: (c, k) => ChannelRow(flat[k].first, copies: flat[k]))
+                else
                   (() {
                     final cards = copiesOf(list);
+                    if (byQuality) {
+                      final at = {for (final e in cards.asMap().entries) e.value: e.key};
+                      cards.sort((a, b) {
+                        final r = qualityRank(a) - qualityRank(b);
+                        return r != 0 ? r : at[a]! - at[b]!;
+                      });
+                    }
+                    if (!grid) {
+                      // the lines, as the owner's picture (2026-12-07)
+                      return SliverList.builder(
+                          itemCount: cards.length,
+                          itemBuilder: (c, k) => ChannelLine(cards[k].first, cards[k], tap: () => _tap(cards[k].first, cards[k]), hold: () => channelMenu(context, cards[k].first)));
+                    }
+                    // the cards, two across (more on an iPad)
                     final w = MediaQuery.sizeOf(context).width;
                     return SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -1028,12 +1122,7 @@ class _LivePageState extends State<LivePage> {
                         itemBuilder: (c, k) => ChannelCard(cards[k].first, cards[k], tap: () => _tap(cards[k].first, cards[k]), hold: () => channelMenu(context, cards[k].first)),
                       ),
                     );
-                  })()
-                else if (q.length >= 2 || topic == '★ Favorites')
-                  SliverList.builder(itemCount: flat.length, itemBuilder: (c, k) => ChannelRow(flat[k].first, copies: flat[k], number: q.length >= 2 ? null : k + 1))
-                else
-                  // each folder together, as on the TV: all the sports, then the comedy…
-                  ..._byFolder(list),
+                  })(),
                 const SliverToBoxAdapter(child: SizedBox(height: 30)),
               ]),
             ),
@@ -1042,65 +1131,6 @@ class _LivePageState extends State<LivePage> {
           ),
         );
       },
-    );
-  }
-}
-
-/// The channels under their folder's name, each folder folded open or shut with a tap.
-final Set<String> _shut = {};
-
-List<Widget> _byFolder(List<Channel> list) {
-  final rows = <Object>[];
-  String? at;
-  final counts = <String, int>{};
-  // one row for a channel's copies (FHD, HD, SD), as on the TV
-  for (final g in copiesOf(list)) {
-    final c = g.first;
-    counts[c.group] = (counts[c.group] ?? 0) + 1;
-    if (c.group != at) {
-      at = c.group;
-      rows.add(c.group);
-    }
-    if (!_shut.contains(c.group)) rows.add(g);
-  }
-  return [
-    SliverList.builder(
-      itemCount: rows.length,
-      itemBuilder: (context, k) {
-        final r = rows[k];
-        if (r is String) return _FolderHead(r, counts[r] ?? 0);
-        final g = r as List<Channel>;
-        return ChannelRow(g.first, copies: g);
-      },
-    ),
-  ];
-}
-
-class _FolderHead extends StatefulWidget {
-  final String group;
-  final int count;
-  const _FolderHead(this.group, this.count);
-  @override
-  State<_FolderHead> createState() => _FolderHeadState();
-}
-
-class _FolderHeadState extends State<_FolderHead> {
-  @override
-  Widget build(BuildContext context) {
-    final shut = _shut.contains(widget.group);
-    return InkWell(
-      onTap: () {
-        shut ? _shut.remove(widget.group) : _shut.add(widget.group);
-        Live.i.refilter();
-      },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 14, 8),
-        child: Row(children: [
-          Expanded(child: Text(folderLabel(widget.group), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
-          Text('${widget.count}', style: const TextStyle(color: Ink2.faint)),
-          Icon(shut ? Icons.expand_more_rounded : Icons.expand_less_rounded, color: Ink2.faint),
-        ]),
-      ),
     );
   }
 }

@@ -109,8 +109,7 @@ class ChannelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final quals = [for (final x in copies) if (x.qual.isNotEmpty) x.qual];
-    final best = quals.contains('4K') ? '4K' : quals.contains('FHD') ? 'FHD' : quals.contains('HD') ? 'HD' : quals.isEmpty ? '' : quals.first;
+    final best = bestQuality(copies);
     final code = countryOf(c.group);
     final flag = flagUrl(code);
     return GestureDetector(
@@ -212,3 +211,174 @@ class ChannelCard extends StatelessWidget {
     );
   }
 }
+
+/// A country as a card: its flag round, its name, how many channels; edged orange when picked.
+class CountryCard extends StatelessWidget {
+  final String flag;
+  final Widget? mark;
+  final String name;
+  final int count;
+  final bool on;
+  final VoidCallback tap;
+  const CountryCard({this.flag = '', this.mark, required this.name, required this.count, required this.on, required this.tap, super.key});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: tap,
+        child: Container(
+          width: 86,
+          margin: const EdgeInsets.only(right: 7),
+          padding: const EdgeInsets.fromLTRB(4, 9, 4, 8),
+          decoration: BoxDecoration(
+            color: on ? const Color(0xFF2A1A14) : _cardBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: on ? _orange : Colors.white12, width: on ? 1.5 : 1),
+            boxShadow: on ? [BoxShadow(color: _orange.withValues(alpha: 0.3), blurRadius: 10)] : null,
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ClipOval(
+              child: SizedBox(
+                width: 30,
+                height: 30,
+                child: flag.isNotEmpty
+                    ? Image.network(flag, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.public_rounded, size: 26, color: Colors.white54))
+                    : Center(child: mark ?? const Icon(Icons.public_rounded, size: 26, color: Color(0xFF7CC4FF))),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            Text('${_thousands(count)} channels', maxLines: 1, style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
+          ]),
+        ),
+      );
+}
+
+/// The three tabs at the top: Countries, Categories, Favorites.
+class LiveTabs extends StatelessWidget {
+  final int at;
+  final ValueChanged<int> pick;
+  const LiveTabs(this.at, this.pick, {super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white12)),
+        child: Row(children: [
+          for (final (k, e, t) in const [(0, '🌍', 'Countries'), (1, '⚽', 'Categories'), (2, '⭐', 'Favorites')])
+            Expanded(
+              child: GestureDetector(
+                onTap: () => pick(k),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  decoration: BoxDecoration(
+                    color: at == k ? const Color(0xFF3A2218) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(9),
+                    border: at == k ? Border.all(color: _orange.withValues(alpha: 0.5)) : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text('$e  $t', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: at == k ? Colors.white : Colors.white60)),
+                ),
+              ),
+            ),
+        ]),
+      );
+}
+
+/// A channel as a line: its logo, its name with LIVE, what's on now, a line that fills with how far, its
+/// quality, a star.
+class ChannelLine extends StatelessWidget {
+  final Channel c;
+  final List<Channel> copies;
+  final VoidCallback tap, hold;
+  const ChannelLine(this.c, this.copies, {required this.tap, required this.hold, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final best = bestQuality(copies);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      child: GestureDetector(
+        onTap: tap,
+        onLongPress: hold,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(8, 8, 6, 8),
+          decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
+          child: ListenableBuilder(
+            listenable: Listenable.merge([Epg.i, Guides.i, ChannelPrefs.i]),
+            builder: (context, _) {
+              final s = Epg.i.now(c);
+              final n = DateTime.now().millisecondsSinceEpoch;
+              final fav = ChannelPrefs.i.fav(c);
+              final pct = s == null ? null : ((n - s.start) / (s.end - s.start)).clamp(0.0, 1.0);
+              return Row(children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: const Color(0xFF22232B), borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white12)),
+                  padding: const EdgeInsets.all(4),
+                  child: c.logo.isEmpty
+                      ? const Icon(Icons.tv_rounded, color: Colors.white38, size: 20)
+                      : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Colors.white38, size: 20)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Flexible(child: Text(copies.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+                      if (s != null) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          decoration: BoxDecoration(color: _orange.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4)),
+                          child: const Text('● LIVE', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: _orange)),
+                        ),
+                      ],
+                    ]),
+                    const SizedBox(height: 2),
+                    Text(s?.title ?? folderLabel(c.group), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white60)),
+                    if (pct != null) ...[
+                      const SizedBox(height: 5),
+                      Row(children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(2),
+                            child: LinearProgressIndicator(value: pct, minHeight: 2.5, color: _orange, backgroundColor: Colors.white12),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text('${(pct * 100).round()}%', style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
+                      ]),
+                    ],
+                  ]),
+                ),
+                const SizedBox(width: 8),
+                if (best.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(5)),
+                    child: Text(best, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800)),
+                  ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => ChannelPrefs.i.setFav(c, !fav),
+                  icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded, size: 22, color: fav ? const Color(0xFFFFB020) : Colors.white38),
+                ),
+              ]);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The best of a channel's copies: 4K, FHD, HD, or whatever its name says.
+String bestQuality(List<Channel> copies) {
+  final quals = [for (final x in copies) if (x.qual.isNotEmpty) x.qual];
+  for (final q in ['4K', 'UHD', 'FHD', 'HD']) {
+    if (quals.contains(q)) return q;
+  }
+  return quals.isEmpty ? '' : quals.first;
+}
+
+/// How good, for sorting by quality: 4K first.
+int qualityRank(List<Channel> copies) => switch (bestQuality(copies)) { '4K' || 'UHD' => 0, 'FHD' => 1, 'HD' => 2, '' => 4, _ => 3 };
