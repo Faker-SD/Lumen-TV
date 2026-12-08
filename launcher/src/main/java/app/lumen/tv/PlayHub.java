@@ -1825,6 +1825,11 @@ final class PlayHub extends android.content.ContextWrapper {
         if (changed) sp.edit().putStringSet(ROW_KNOWN, known).putStringSet(ROW_HIDDEN, hidden).apply();
     }
 
+    /** Synced from a phone: its rows win, what was set here forgotten. */
+    static void phoneRowsWin(Context c) {
+        Prefs.of(c).edit().remove(ROW_ORDER).remove(ROW_HIDDEN).remove(ROW_OWN).apply();
+    }
+
     /** Settings → Movies → Movies rows: each row with its switch, and ▲ ▼ to move it, in a list that stays open. */
     void rowsChooser(final Runnable after) {
         final java.util.Map<String, String> names = new java.util.LinkedHashMap<>();
@@ -1884,10 +1889,15 @@ final class PlayHub extends android.content.ContextWrapper {
                 String t = Shelves.mine(k, keys);
                 if (t != null && !own) hidden.add(t);
             }
+            java.util.Set<String> his = new java.util.HashSet<>();
             for (String k : phone) {
                 String t = Shelves.mine(k, keys);
+                if (t != null) his.add(t);
                 if (t != null && !out.contains(t)) out.add(t);
             }
+            // the phone's rows and no others (the owner, 2026-12-07: synced from the iPhone, the TV kept every other
+            // row on): one the phone hasn't got (the TV's own, an add-on only here) hidden, until set on here
+            if (!own) for (String k : keys) if (!his.contains(k)) hidden.add(k);
         }
         for (String k : mine) if (keys.contains(k) && !out.contains(k)) out.add(k);
         for (String k : keys) if (!out.contains(k)) out.add(k);

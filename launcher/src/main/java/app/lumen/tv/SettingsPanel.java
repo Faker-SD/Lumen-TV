@@ -2648,6 +2648,7 @@ final class SettingsPanel {
                                     final String err = LumenSync.takeFrom(app, pick[0]);
                                     act.runOnUiThread(() -> {
                                         // a TV's settings came too: Movies made again with them
+                                        if (err == null) PlayHub.phoneRowsWin(app);
                                         if (err == null && host.hub() != null) host.hub().looksChanged();
                                         host.hud(err == null ? R.drawable.ic_check : R.drawable.ic_info, err == null ? act.getString(R.string.ls_took, pick[1]) : err);
                                         if (isOpen() && "lumen".equals(page)) build();
