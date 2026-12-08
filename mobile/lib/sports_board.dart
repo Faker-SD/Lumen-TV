@@ -388,7 +388,7 @@ class _SportsBoardState extends State<SportsBoard> {
               onHorizontalDragEnd: (d) {
                 final v = d.primaryVelocity ?? 0;
                 if (mode == 2 || v.abs() < 300) return;
-                final to = (day + (v > 0 ? 1 : -1)).clamp(-1, 5);
+                final to = (day + (v < 0 ? 1 : -1)).clamp(-1, 5);
                 if (to != day) _day(to);
               },
               child: RefreshIndicator(
