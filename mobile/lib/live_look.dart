@@ -1,0 +1,214 @@
+import 'package:flutter/material.dart';
+
+import 'live_edit.dart' show folderLabel;
+import 'live_more.dart';
+import 'livetv.dart';
+
+// Live TV's new look (the owner, 2026-12-07, from his picture): the countries as tiles with their flags and
+// counts, the topics as pills, and the channels as cards: the logo large, LIVE, the quality, a star, the name,
+// what's on now and a line that fills as it goes.
+
+const _orange = Color(0xFFFF6A2C);
+const _cardBg = Color(0xFF16171E);
+
+/// A country tile: its flag (or a sign), its name, how many channels; orange with a tick when picked.
+class CountryTile extends StatelessWidget {
+  final Widget mark;
+  final String name;
+  final int? count;
+  final bool on;
+  final VoidCallback tap;
+  const CountryTile({required this.mark, required this.name, this.count, required this.on, required this.tap, super.key});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: tap,
+        child: Container(
+          width: 74,
+          margin: const EdgeInsets.only(right: 6),
+          padding: const EdgeInsets.fromLTRB(4, 7, 4, 6),
+          decoration: BoxDecoration(
+            color: on ? _orange : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: on ? [BoxShadow(color: _orange.withValues(alpha: 0.35), blurRadius: 10)] : null,
+          ),
+          child: Stack(clipBehavior: Clip.none, children: [
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(height: 22, child: Center(child: mark)),
+              const SizedBox(height: 5),
+              Text(name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, height: 1.15, fontWeight: FontWeight.w600)),
+              if (count != null) Text('(${_thousands(count!)})', style: TextStyle(fontSize: 10, color: on ? Colors.white70 : Colors.white54)),
+            ]),
+            if (on)
+              Positioned(
+                right: 0,
+                top: -2,
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  child: const Icon(Icons.check_rounded, size: 11, color: _orange),
+                ),
+              ),
+          ]),
+        ),
+      );
+}
+
+String _thousands(int n) {
+  final s = '$n';
+  final out = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) out.write(',');
+    out.write(s[i]);
+  }
+  return out.toString();
+}
+
+String thousands(int n) => _thousands(n);
+
+/// A topic's pill, its small picture before it.
+Widget topicPill(String text, String emoji, bool on, VoidCallback tap) => Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: GestureDetector(
+        onTap: tap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
+            color: on ? _orange : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: on ? _orange : Colors.white24),
+          ),
+          child: Text(emoji.isEmpty ? text : '$emoji  $text', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+        ),
+      ),
+    );
+
+const topicEmoji = {
+  'Sports': '⚽',
+  'Movies & Series': '🎬',
+  'News': '📰',
+  'General': '📺',
+  'Kids': '🧸',
+  'Documentary & Science': '🔭',
+  'Music': '🎵',
+  '★ Favorites': '',
+};
+
+/// A channel as a card: the logo large over a dark field, LIVE, its quality, a star; under it the logo small,
+/// its name, what's on now, its country, and how far the programme is.
+class ChannelCard extends StatelessWidget {
+  final Channel c;
+  final List<Channel> copies;
+  final VoidCallback tap, hold;
+  const ChannelCard(this.c, this.copies, {required this.tap, required this.hold, super.key});
+
+  Widget _logo(double pad) => c.logo.isEmpty
+      ? const Icon(Icons.tv_rounded, color: Colors.white38)
+      : Padding(padding: EdgeInsets.all(pad), child: Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Colors.white38)));
+
+  @override
+  Widget build(BuildContext context) {
+    final quals = [for (final x in copies) if (x.qual.isNotEmpty) x.qual];
+    final best = quals.contains('4K') ? '4K' : quals.contains('FHD') ? 'FHD' : quals.contains('HD') ? 'HD' : quals.isEmpty ? '' : quals.first;
+    final code = countryOf(c.group);
+    final flag = flagUrl(code);
+    return GestureDetector(
+      onTap: tap,
+      onLongPress: hold,
+      child: Container(
+        decoration: BoxDecoration(color: _cardBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
+        clipBehavior: Clip.antiAlias,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([Epg.i, Guides.i, ChannelPrefs.i]),
+          builder: (context, _) {
+            final s = Epg.i.now(c);
+            final n = DateTime.now().millisecondsSinceEpoch;
+            final fav = ChannelPrefs.i.fav(c);
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // the top: the logo large on a dark field
+              AspectRatio(
+                aspectRatio: 16 / 7.2,
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: Container(
+                      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A2440), Color(0xFF15161E)])),
+                      padding: const EdgeInsets.fromLTRB(40, 18, 40, 10),
+                      child: _logo(0),
+                    ),
+                  ),
+                  Positioned(
+                    left: 6,
+                    top: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                      decoration: BoxDecoration(color: const Color(0xFFE5304A), borderRadius: BorderRadius.circular(5)),
+                      child: const Text('● LIVE', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                  Positioned(
+                    right: 4,
+                    top: 2,
+                    child: Row(children: [
+                      if (best.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                          decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(4)),
+                          child: Text(best, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800)),
+                        ),
+                      GestureDetector(
+                        onTap: () => ChannelPrefs.i.setFav(c, !fav),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded, size: 18, color: fav ? _orange : Colors.white),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(5)),
+                      child: _logo(2),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(copies.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(s?.title ?? folderLabel(c.group), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 1),
+                  Row(children: [
+                    Expanded(
+                      child: Text(s == null ? topicOf(c) : 'until ${hm(s.end)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white54)),
+                    ),
+                    if (flag.isNotEmpty) ...[
+                      ClipRRect(borderRadius: BorderRadius.circular(2), child: Image.network(flag, width: 13, height: 9, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())),
+                      const SizedBox(width: 4),
+                    ],
+                    Flexible(child: Text(countryName(code), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white54))),
+                  ]),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      value: s == null ? 0 : ((n - s.start) / (s.end - s.start)).clamp(0.0, 1.0),
+                      minHeight: 2.5,
+                      color: Colors.white70,
+                      backgroundColor: Colors.white12,
+                    ),
+                  ),
+                ]),
+              ),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
+}
