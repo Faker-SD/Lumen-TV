@@ -153,7 +153,12 @@ List<Game> parseBoard(List<String> a) {
   // the competition's badge, for its games' cards
   final lgs = li(root0['leagues']);
   final lgLogos = lgs.isEmpty ? const [] : li(m(lgs[0])['logos']);
-  final leagueLogo = lgLogos.isEmpty ? '' : _small(s(m(lgLogos[0])['href']));
+  // the badge made for dark backgrounds when there is one (a dark badge vanishes on the cards)
+  var pickLogo = lgLogos.isEmpty ? null : lgLogos[0];
+  for (final x in lgLogos) {
+    if (li(m(x)['rel']).contains('dark')) pickLogo = x;
+  }
+  final leagueLogo = pickLogo == null ? '' : _small(s(m(pickLogo)['href']));
   for (final e0 in li(root0['events'])) {
     final e = m(e0);
     final all = <Map>[];
