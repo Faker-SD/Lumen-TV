@@ -8,6 +8,7 @@ import 'multi.dart';
 import 'match_info.dart';
 import 'sports.dart';
 import 'sports_board_cards.dart';
+import 'sports_board_classic.dart';
 import 'sports_board_look.dart';
 import 'sports_brain.dart';
 import 'team_page.dart';
@@ -134,9 +135,13 @@ class _SportsBoardState extends State<SportsBoard> {
             ListTile(leading: const Icon(Icons.refresh_rounded), title: const Text('Read the scores again', style: TextStyle(fontWeight: FontWeight.w700)), onTap: () => Navigator.pop(c, '_refresh')),
             const Divider(color: Colors.white12),
             const ListTile(title: Text('Look', style: TextStyle(fontWeight: FontWeight.w800))),
-            for (final l in const [('cards', 'Live cards', 'Every game a card in its teams\' colours'), ('featured', 'Featured', 'The game that matters most large at the top')])
+            for (final l in const [
+              ('cards', 'Live cards', 'Every game a card in its teams\' colours'),
+              ('featured', 'Featured', 'The game that matters most large at the top'),
+              ('board', 'Board', 'Each game\'s sides in their colours, the score and the minute at the right'),
+            ])
               ListTile(
-                leading: Icon(l.$1 == 'cards' ? Icons.view_day_rounded : Icons.star_rounded, color: look == l.$1 ? Ink2.accent : Colors.white70),
+                leading: Icon(l.$1 == 'cards' ? Icons.view_day_rounded : l.$1 == 'board' ? Icons.view_list_rounded : Icons.star_rounded, color: look == l.$1 ? Ink2.accent : Colors.white70),
                 title: Text(l.$2, style: TextStyle(fontWeight: FontWeight.w700, color: look == l.$1 ? Ink2.accent : Colors.white)),
                 subtitle: Text(l.$3, style: const TextStyle(color: Ink2.soft)),
                 trailing: look == l.$1 ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
@@ -362,6 +367,7 @@ class _SportsBoardState extends State<SportsBoard> {
         // a team followed: its games first, whatever the sort (the owner, 2026-12-07: My Sports taken off)
         int sorter(Game a, Game b) => s.follows(a) != s.follows(b) ? (s.follows(a) ? -1 : 1) : bySort(a, b);
         // the large game: a team followed, else the ones that matter most by turns (the owner, 2026-12-07)
+        if (look == 'board') return ClassicBoard(options: _options);
         if (look == 'cards') return _cardsLook(s, games, all, sports, rank, sorter);
         final choices = mode == 2 ? <Game>[] : featuredChoices(games, s.follows);
         final feat = choices.isEmpty ? null : choices[_featAt % choices.length];
