@@ -1,9 +1,9 @@
 {
-  "version": "2.67",
-  "notes": "Home: a film's words in the dark and its picture whole beside them; competition badges in the banner and on today's games; today's games dragged with the mouse; only your sports and competitions.",
+  "version": "2.68",
+  "notes": "Home: a film's picture large again, its words kept to the left; the NBA's and other leagues' badges on today's games.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "b01ac648ccd0a3226a785ad2cc8cd9d2aceb6a39f54b66734c1301e2e9fec8bd",
-    "size": 30503012
+    "sha256": "971f01971e8239588e9dcddb241ecf377f099b44633a602a0c889eb93b347e61",
+    "size": 30501951
   }
 }
