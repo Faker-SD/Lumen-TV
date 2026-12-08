@@ -39,8 +39,9 @@ Future<bool> vpnCarries() async {
 }
 
 class _VpnKeyState extends State<VpnKey> with WidgetsBindingObserver {
-  /// The shortcut the key runs: the person's own, made once in Apple's Shortcuts app. Fixed, nothing to set here.
-  static const shortcut = 'VPN on';
+  /// The shortcuts the key runs: the person's own, made once in Apple's Shortcuts app. Fixed, nothing to set here.
+  /// Green (connected): "VPN off"; else "VPN on" (the owner, 2026-12-07: one key to turn it on and off).
+  static const shortcutOn = 'VPN on', shortcutOff = 'VPN off';
   bool on = false;
   Timer? _t;
 
@@ -74,7 +75,8 @@ class _VpnKeyState extends State<VpnKey> with WidgetsBindingObserver {
   }
 
   Future<void> _press() async {
-    final ok = await launchUrl(Uri.parse('shortcuts://run-shortcut?name=${Uri.encodeComponent(shortcut)}'), mode: LaunchMode.externalApplication);
+    final name = on ? shortcutOff : shortcutOn;
+    final ok = await launchUrl(Uri.parse('shortcuts://run-shortcut?name=${Uri.encodeComponent(name)}'), mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The Shortcuts app would not open.')));
     }
