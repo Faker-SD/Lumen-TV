@@ -18,16 +18,21 @@ class VpnKey extends StatefulWidget {
 /// server Sports reads anyway, and closed at once: when it leaves from a tunnel's own address, the VPN carries it.
 Future<bool> vpnCarries() async {
   try {
-    final tunnels = <String>{
-      for (final i in await NetworkInterface.list(includeLoopback: false, type: InternetAddressType.IPv4))
-        if (RegExp(r'^(utun|ipsec|tun|ppp|wg)').hasMatch(i.name))
+    final all = await NetworkInterface.list(includeLoopback: false, type: InternetAddressType.any);
+    bool tunnel(NetworkInterface i) => RegExp(r'^(utun|ipsec|tun|ppp|wg)').hasMatch(i.name);
+    // Wi-Fi's and the phone network's own addresses: a connection leaving from one of these goes round the VPN
+    final plain = <String>{
+      for (final i in all)
+        if (!tunnel(i))
           for (final a in i.addresses) a.address,
     };
-    if (tunnels.isEmpty) return false;
+    if (!all.any(tunnel)) return false;
     final s = await Socket.connect('site.api.espn.com', 443, timeout: const Duration(seconds: 4));
     final from = s.address.address;
     s.destroy();
-    return tunnels.contains(from);
+    // from a tunnel, in IPv4 or IPv6 (the IPv4 check alone missed a VPN carrying it by IPv6: the owner's iPhone,
+    // 2026-12-07)
+    return !plain.contains(from);
   } catch (_) {
     return false;
   }

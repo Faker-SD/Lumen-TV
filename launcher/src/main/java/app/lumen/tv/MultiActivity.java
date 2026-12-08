@@ -66,6 +66,8 @@ public class MultiActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // games playing: the screen stays on, no screensaver over them (the owner, 2026-12-07), as the player has it
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
         setContentView(root);
