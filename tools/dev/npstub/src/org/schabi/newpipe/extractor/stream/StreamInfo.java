@@ -1,0 +1,2 @@
+package org.schabi.newpipe.extractor.stream;
+public class StreamInfo { public static StreamInfo getInfo(String url) throws java.io.IOException, org.schabi.newpipe.extractor.exceptions.ExtractionException {return null;} public java.util.List<VideoStream> getVideoOnlyStreams(){return null;} public java.util.List<VideoStream> getVideoStreams(){return null;} public java.util.List<AudioStream> getAudioStreams(){return null;} }

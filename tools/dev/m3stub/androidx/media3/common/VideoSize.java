@@ -1,0 +1,1 @@
+package androidx.media3.common; public final class VideoSize { public int width, height; public float pixelWidthHeightRatio; }

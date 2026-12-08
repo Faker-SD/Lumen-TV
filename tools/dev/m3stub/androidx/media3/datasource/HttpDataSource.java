@@ -1,0 +1,1 @@
+package androidx.media3.datasource; public interface HttpDataSource extends DataSource { class HttpDataSourceException extends java.io.IOException { } final class InvalidResponseCodeException extends HttpDataSourceException { public final int responseCode = 0; } }

@@ -1,0 +1,1 @@
+package androidx.media3.exoplayer.audio; public final class DefaultAudioSink implements AudioSink { public static final class Builder { public Builder(android.content.Context c){} public Builder setAudioCapabilities(AudioCapabilities a){return this;} public DefaultAudioSink build(){return null;} } }

@@ -1,0 +1,13 @@
+./org/schabi/newpipe/extractor/MediaFormat.java
+./org/schabi/newpipe/extractor/NewPipe.java
+./org/schabi/newpipe/extractor/downloader/Response.java
+./org/schabi/newpipe/extractor/downloader/Downloader.java
+./org/schabi/newpipe/extractor/downloader/Request.java
+./org/schabi/newpipe/extractor/localization/Localization.java
+./org/schabi/newpipe/extractor/services/youtube/YoutubeParsingHelper.java
+./org/schabi/newpipe/extractor/exceptions/ExtractionException.java
+./org/schabi/newpipe/extractor/exceptions/ReCaptchaException.java
+./org/schabi/newpipe/extractor/stream/AudioStream.java
+./org/schabi/newpipe/extractor/stream/StreamInfo.java
+./org/schabi/newpipe/extractor/stream/DeliveryMethod.java
+./org/schabi/newpipe/extractor/stream/VideoStream.java

@@ -1,0 +1,1 @@
+package androidx.media3.exoplayer.source; public final class ProgressiveMediaSource implements MediaSource { public static final class Factory { public Factory(androidx.media3.datasource.DataSource.Factory f){} public ProgressiveMediaSource createMediaSource(androidx.media3.common.MediaItem m){return null;} } }

@@ -1,0 +1,1 @@
+package androidx.media3.common; public final class Format { public static final int NO_VALUE = -1; public final String id = null, language = null, label = null, sampleMimeType = null, codecs = null; public final int channelCount = 0, width = 0, height = 0, bitrate = 0, sampleRate = 0, roleFlags = 0, selectionFlags = 0; public final float frameRate = 0; }

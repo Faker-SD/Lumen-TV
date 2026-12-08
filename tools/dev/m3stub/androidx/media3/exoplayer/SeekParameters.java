@@ -1,0 +1,1 @@
+package androidx.media3.exoplayer; public final class SeekParameters { public static final SeekParameters EXACT = new SeekParameters(), CLOSEST_SYNC = new SeekParameters(), PREVIOUS_SYNC = new SeekParameters(), NEXT_SYNC = new SeekParameters(), DEFAULT = EXACT; }
