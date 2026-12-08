@@ -62,15 +62,23 @@ class _HomeTabState extends State<HomeTab> {
         final rank = {for (final e in Sports.i.ordered.asMap().entries) e.value.name: e.key};
         final liveNow = Sports.i.today.where((g) => g.live && !mine.contains(g)).toList()..sort((a, b) => (rank[a.league] ?? 999) - (rank[b.league] ?? 999));
         final games = [...mine, ...liveNow];
+        // every game of the day: live first, then the next to start, then the finished, the big leagues first in each
+        int stateRank(Game g) => g.live ? 0 : g.state == 'pre' ? 1 : 2;
+        final today = Sports.i.today.where((g) => g.homeId.isNotEmpty).toList()
+          ..sort((a, b) => stateRank(a) != stateRank(b)
+              ? stateRank(a) - stateRank(b)
+              : (rank[a.league] ?? 999) != (rank[b.league] ?? 999)
+                  ? (rank[a.league] ?? 999) - (rank[b.league] ?? 999)
+                  : a.startMs - b.startMs);
         final names = AppPrefs.i.homeNames;
-        Widget gameRow(String title, List<Game> l) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Widget gameRow(String title, List<Game> l, {int max = 20}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _heading(title, onMore: widget.openSports),
               SizedBox(
                 height: 196,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: l.length > 20 ? 20 : l.length,
+                  itemCount: l.length > max ? max : l.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 12),
                   itemBuilder: (c, k) => GameCard(l[k], () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(l[k])))),
                 ),
@@ -85,7 +93,7 @@ class _HomeTabState extends State<HomeTab> {
             },
             child: ListView(controller: tabScrolls[0], padding: EdgeInsets.zero, children: [
               Stack(children: [
-                if (off.contains('featured')) SizedBox(height: MediaQuery.of(context).padding.top + 64) else HomeCarousel(movies, series),
+                if (off.contains('featured')) SizedBox(height: MediaQuery.of(context).padding.top + 64) else HomeCarousel(movies, series, compact: true),
                 Positioned(
                   top: MediaQuery.of(context).padding.top + 8,
                   right: 14,
@@ -135,6 +143,7 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               ],
                 ],
+                'sports_today' => [if (today.isNotEmpty && !off.contains('sports_today')) gameRow(names['sports_today'] ?? 'Sports · Today', today, max: 999)],
                 'top_movies' => [
                   if (movies != null && !off.contains('top_movies')) _TopTen(names['top_movies'] ?? 'Top 10 movies', movies!),
                 ],
@@ -171,7 +180,10 @@ Widget _heading(String s, {VoidCallback? onMore}) => s.isEmpty ? const SizedBox(
 /// Popular movies and series in turn, large, moving on every seven seconds.
 class HomeCarousel extends StatefulWidget {
   final Future<List<Preview>>? movies, series;
-  const HomeCarousel(this.movies, this.series);
+  /// Home's: about half as tall, the wide picture, the title, a line and the keys (the owner, 2026-12-08: Home's
+  /// spotlight looked like Movies'). Movies keeps the tall one.
+  final bool compact;
+  const HomeCarousel(this.movies, this.series, {this.compact = false});
   @override
   State<HomeCarousel> createState() => _HomeCarouselState();
 }
@@ -215,7 +227,7 @@ class _HomeCarouselState extends State<HomeCarousel> {
       forLists = key;
       _load();
     }
-    final h = MediaQuery.of(context).size.height * 0.62;
+    final h = MediaQuery.of(context).size.height * (widget.compact ? 0.36 : 0.62);
     if (items.isEmpty) return SizedBox(height: h, child: const Center(child: CircularProgressIndicator()));
     return SizedBox(
       height: h,
@@ -224,12 +236,12 @@ class _HomeCarouselState extends State<HomeCarousel> {
           controller: page,
           itemCount: items.length,
           onPageChanged: (i) => setState(() => at = i),
-          itemBuilder: (c, i) => _Slide(items[i]),
+          itemBuilder: (c, i) => _Slide(items[i], compact: widget.compact),
         ),
         Positioned(
           left: 0,
           right: 0,
-          bottom: 10,
+          bottom: widget.compact ? 4 : 10,
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (var i = 0; i < items.length; i++)
               AnimatedContainer(
@@ -248,10 +260,12 @@ class _HomeCarouselState extends State<HomeCarousel> {
 
 class _Slide extends StatelessWidget {
   final Preview t;
-  const _Slide(this.t);
+  final bool compact;
+  const _Slide(this.t, {this.compact = false});
   @override
   Widget build(BuildContext context) {
     final open = () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
+    if (compact) return _small(context, open);
     final poster = MediaQuery.of(context).size.width < 700 && t.poster.isNotEmpty;
     return GestureDetector(
       onTap: open,
@@ -290,7 +304,49 @@ class _Slide extends StatelessWidget {
     );
   }
 
-  Widget _name(Preview t) => Text(t.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900));
+  /// Home's short one: the wide picture (a poster cut this short only shows a face), the title, year and genres
+  /// with the rating, Play and More info.
+  Widget _small(BuildContext context, VoidCallback open) {
+    final pic = t.backdrop.isNotEmpty ? t.backdrop : t.poster;
+    return GestureDetector(
+      onTap: open,
+      child: Stack(fit: StackFit.expand, children: [
+        Image.network(sharp(pic), fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0xB30B0B0D), const Color(0x000B0B0D)], stops: const [0, 0.45, 0.85]),
+          ),
+        ),
+        Positioned(
+          left: 20,
+          right: 20,
+          bottom: 18,
+          child: Column(children: [
+            if (t.logo.isNotEmpty)
+              Image.network(t.logo, height: 46, errorBuilder: (_, __, ___) => _name(t, size: 24))
+            else
+              _name(t, size: 24),
+            const SizedBox(height: 6),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Flexible(
+                child: Text([t.year, ...t.genres.take(2)].where((x) => x.isNotEmpty).join('  ·  '),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+              ),
+              if (t.rating.isNotEmpty) ...[const SizedBox(width: 10), Rating(t.rating)],
+            ]),
+            const SizedBox(height: 10),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              PillButton(Icons.play_arrow_rounded, 'Play', () => watch(context, t, t.id), primary: true),
+              const SizedBox(width: 10),
+              PillButton(Icons.info_outline_rounded, 'More info', open),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _name(Preview t, {double size = 32}) => Text(t.name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: size, fontWeight: FontWeight.w900));
 }
 
 /// The first ten, with their place large beside them.

@@ -146,6 +146,7 @@ class _SettingsPageState extends State<SettingsPage> {
       'games': 'Your teams and live games',
       'teams': 'Your teams',
       'live': 'Live now',
+      'sports_today': 'Sports today',
       'top_movies': 'Top 10 movies',
       'top_series': 'Top 10 series'
     };

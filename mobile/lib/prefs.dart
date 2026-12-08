@@ -39,7 +39,7 @@ class AppPrefs extends ChangeNotifier {
   }
 
   /// Home's rows in the owner's order (Settings → Home, dragged).
-  List<String> homeOrder = const ['continue', 'mylist', 'games', 'top_movies', 'top_series'];
+  List<String> homeOrder = const ['continue', 'mylist', 'games', 'sports_today', 'top_movies', 'top_series'];
   /// The film's sound and subtitles chosen by themselves when they're there ("Spanish"; '' as the file has it / off).
   String audioLang = '', subLang = '', audioLang2 = '', audioLang3 = '';
 
@@ -61,7 +61,15 @@ class AppPrefs extends ChangeNotifier {
     final to = [for (final x in p.getStringList('tab_order') ?? const <String>[]) int.tryParse(x) ?? -1].where(defaultTabOrder.contains).toList();
     tabOrder = [...to, ...defaultTabOrder.where((i) => !to.contains(i))];
     final ho = p.getStringList('home_order');
-    if (ho != null) homeOrder = [...ho.where((r) => homeRows.contains(r) || isAddedRow(r)), ...homeRows.where((r) => !ho.contains(r))];
+    if (ho != null) {
+      final kept = [...ho.where((r) => homeRows.contains(r) || isAddedRow(r))];
+      // "Sports today" (the owner, 2026-12-08) comes in under the games row, not at the bottom
+      if (!kept.contains('sports_today')) {
+        final at = kept.indexOf('games');
+        kept.insert(at < 0 ? (kept.length < 2 ? kept.length : 2) : at + 1, 'sports_today');
+      }
+      homeOrder = [...kept, ...homeRows.where((r) => !kept.contains(r))];
+    }
     youtubeKey = p.getString('youtube_key') ?? '';
     mdblistKey = p.getString('mdblist_key') ?? '';
     tmdbKey = p.getString('tmdb_key') ?? '';
@@ -88,7 +96,7 @@ class AppPrefs extends ChangeNotifier {
     notifyListeners();
   }
 
-  static const homeRows = ['continue', 'mylist', 'games', 'teams', 'live', 'top_movies', 'top_series'];
+  static const homeRows = ['continue', 'mylist', 'games', 'teams', 'live', 'sports_today', 'top_movies', 'top_series'];
 
   /// Home rows given another name by the owner (Settings → Home → the pencil).
   Map<String, String> homeNames = {};
