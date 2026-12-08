@@ -459,10 +459,76 @@ class _MultiPageState extends State<MultiPage> {
     if (!mounted) return;
     m.hideCurrentSnackBar();
     if (pick == null) {
-      m.showSnackBar(SnackBar(content: Text('Your add-ons have nothing for ${g.home} v ${g.away}.')));
+      // not found by its names: picked by hand from what the add-ons have on (the owner, 2026-12-08)
+      final hand = await _byHand('${g.home} v ${g.away}');
+      if (hand == null || !mounted) return;
+      Multi.i.toggle(hand.$1, '${g.home} v ${g.away}', Multi.maxFor(context), alts: hand.$2);
       return;
     }
     Multi.i.toggle(pick, '${g.home} v ${g.away}', Multi.maxFor(context), alts: all);
+  }
+
+  /// The add-ons' live events to pick the game from, with a box to find it; then one of its sources.
+  Future<(Source, List<Source>)?> _byHand(String game) async {
+    final events = await AddonEvents.i.all();
+    if (!mounted) return null;
+    final e = await showModalBottomSheet<(Addon, Preview)>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (c) {
+        var q = '';
+        return StatefulBuilder(builder: (c, set) {
+          final w = q.trim().toLowerCase();
+          final l = w.isEmpty ? events : events.where((e) => '${e.$2.name} ${e.$2.description} ${e.$1.name}'.toLowerCase().contains(w)).toList();
+          return SizedBox(
+            height: MediaQuery.sizeOf(c).height * 0.8,
+            child: Column(children: [
+              ListTile(
+                title: Text('Which one is $game?', style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: const Text('Lumen didn\'t find it by its names. Pick it from what your add-ons have on.', style: TextStyle(color: Ink2.soft)),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  onChanged: (v) => set(() => q = v),
+                  decoration: InputDecoration(
+                    hintText: 'Find a team or a league',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    filled: true,
+                    fillColor: Colors.white.withValues(alpha: 0.06),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: l.isEmpty
+                    ? Center(child: Text(events.isEmpty ? 'Your add-ons have nothing on right now.' : 'Nothing by that name.', style: const TextStyle(color: Ink2.soft)))
+                    : ListView(children: [
+                        for (final x in l)
+                          ListTile(
+                            title: Text(x.$2.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text(x.$1.name, style: const TextStyle(color: Ink2.soft)),
+                            trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
+                            onTap: () => Navigator.pop(c, x),
+                          ),
+                      ]),
+              ),
+            ]),
+          );
+        });
+      },
+    );
+    if (e == null || !mounted) return null;
+    final all = await sources(Store.i.addons, e.$2.type, e.$2.id);
+    if (!mounted) return null;
+    if (all.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${e.$2.name} has no source that plays here.')));
+      return null;
+    }
+    final best = multiPick(all) ?? all.first;
+    return (best, all);
   }
 
   Widget _key(IconData i, String text, VoidCallback tap) => Material(
