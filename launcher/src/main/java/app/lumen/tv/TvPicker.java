@@ -8,6 +8,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -30,6 +31,11 @@ final class TvPicker {
 
     /** The same, with the item {@code focusAt} in focus as it opens (a list opened again where it was). */
     static Dialog show(Activity a, String title, String[] items, int checked, int focusAt, Pick pick) {
+        return show(a, title, items, null, null, checked, focusAt, pick);
+    }
+
+    /** The same, each row with its pictures before it (both crests of a game: the owner, 2026-12-08). */
+    static Dialog show(Activity a, String title, String[] items, String[][] pics, Posters art, int checked, int focusAt, Pick pick) {
         final Dialog d = new Dialog(a, android.R.style.Theme_Translucent_NoTitleBar);
         FrameLayout dim = new FrameLayout(a);
         dim.setBackgroundColor(0x99000000);
@@ -59,6 +65,15 @@ final class TvPicker {
             row.setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9));
             row.setFocusable(true);
             row.setClickable(true);
+            if (pics != null && art != null && i < pics.length && pics[i] != null) {
+                for (String u : pics[i]) {
+                    ImageView img = new ImageView(a);
+                    img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    row.addView(img, PlayHub.lp(Ui.dp(26), Ui.dp(26), 0, 0, Ui.dp(6), 0));
+                    if (u != null && !u.isEmpty()) art.into(img, u, Ui.dp(52));
+                }
+                row.addView(new View(a), new LinearLayout.LayoutParams(Ui.dp(6), 1));
+            }
             final TextView name = Ui.text(a, 13.5f, Ui.semibold, 0xFFE8EAF0);
             name.setText(items[i]);
             row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -86,7 +101,7 @@ final class TvPicker {
         ScrollView sv = new ScrollView(a);
         sv.addView(list);
         box.addView(sv, new LinearLayout.LayoutParams(-1, -2));
-        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(380), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(pics != null ? 460 : 380), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         dim.addView(box, bl);
         d.setContentView(dim);
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new ColorDrawable(0));

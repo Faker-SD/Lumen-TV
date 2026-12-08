@@ -8,7 +8,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import 'addon_events.dart';
 import 'addons.dart';
-import 'sports.dart' show Sports;
+import 'sports.dart' show Sports, TeamBadge;
 import 'sports_brain.dart' show Game;
 import 'store.dart';
 import 'stall.dart';
@@ -442,6 +442,11 @@ class _MultiPageState extends State<MultiPage> {
             if (games.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('No game on right now.')),
             for (final x in games)
               ListTile(
+                // both crests, to see the game at a glance (the owner, 2026-12-08)
+                leading: SizedBox(
+                  width: 62,
+                  child: Row(children: [TeamBadge(x.homeLogo, size: 28), const SizedBox(width: 6), TeamBadge(x.awayLogo, size: 28)]),
+                ),
                 title: Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text('${x.league} · ${x.clock}', style: const TextStyle(color: Ink2.soft)),
                 trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
@@ -615,11 +620,9 @@ class _MultiPageState extends State<MultiPage> {
   Future<List<Source>> _sourcesFor(String label) async {
     final g = Sports.i.today.where((g) => Multi._same('${g.home} v ${g.away}', label)).firstOrNull;
     if (g == null) return const [];
-    final all = <Source>[];
-    for (final e in await AddonEvents.i.forGame(g)) {
-      all.addAll(await sources(Store.i.addons, e.$2.type, e.$2.id));
-    }
-    return all;
+    // every matching event asked at once, not one after another
+    final l = await Future.wait([for (final e in await AddonEvents.i.forGame(g)) sources(Store.i.addons, e.$2.type, e.$2.id)]);
+    return [for (final x in l) ...x];
   }
 
   @override

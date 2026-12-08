@@ -398,6 +398,9 @@ public class MultiActivity extends Activity {
     }
 
     /** The games on now; one picked: its add-on's best source not in yet. */
+    /** The crests in the list of games to add. */
+    private Posters crestArt;
+
     private void addGame() {
         final List<Sports.Game> live = new ArrayList<>();
         // a game in already isn't offered again (the owner, 2026-12-07)
@@ -412,8 +415,14 @@ public class MultiActivity extends Activity {
             return;
         }
         String[] names = new String[live.size()];
-        for (int i = 0; i < names.length; i++) names[i] = live.get(i).home + " v " + live.get(i).away + "   ·   " + live.get(i).league;
-        TvPicker.show(this, getString(R.string.multi_add_title), names, -1, w -> find(live.get(w)));
+        String[][] crests = new String[live.size()][];
+        for (int i = 0; i < names.length; i++) {
+            Sports.Game g = live.get(i);
+            names[i] = g.home + " v " + g.away + "   ·   " + g.league;
+            crests[i] = new String[] {g.homeLogo, g.awayLogo};
+        }
+        if (crestArt == null) crestArt = new Posters();
+        TvPicker.show(this, getString(R.string.multi_add_title), names, crests, crestArt, -1, -1, w -> find(live.get(w)));
     }
 
     private void find(final Sports.Game g) {
