@@ -259,7 +259,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget _page(int i) {
     switch (i) {
       case 0:
-        return HomeTab(openSettings: _settings, openSports: () => _go(_ids.indexOf(1)));
+        return HomeTab(openSettings: _settings, openSports: () => _go(_ids.indexOf(1)), openTab: (t) {
+          final k = _ids.indexOf(t);
+          if (k >= 0) _go(k);
+        });
       case 1:
         return const SportsPage();
       case 2:

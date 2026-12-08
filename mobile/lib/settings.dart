@@ -313,6 +313,20 @@ class _SettingsPageState extends State<SettingsPage> {
               if (widget.section == null)
                 ..._menu(p)
               else if (widget.section == 'home') ...[
+                _head('Look'),
+                _Card([
+                  for (final l in const [
+                    ('hub', 'Hub', 'Your team\'s game large when it plays, shortcuts, live games and popular movies'),
+                    ('classic', 'Classic', 'The large title turning by itself, then the rows below in your order'),
+                  ])
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                      title: Text(l.$2, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: p.homeLook == l.$1 ? _lime : Colors.white)),
+                      subtitle: Text(l.$3, style: const TextStyle(color: Ink2.soft)),
+                      trailing: p.homeLook == l.$1 ? const Icon(Icons.check_rounded, color: _lime) : null,
+                      onTap: () => p.setHomeLook(l.$1),
+                    ),
+                ]),
                 _head('Rows'),
                 _Card([
                   _Switch(

@@ -7,6 +7,7 @@ import 'collections.dart';
 import 'addons.dart';
 import 'details.dart';
 import 'home.dart';
+import 'home_hub.dart';
 import 'looks.dart';
 import 'prefs.dart';
 import 'sports.dart';
@@ -17,7 +18,9 @@ import 'ui.dart';
 /// Home: what's popular large and turning by itself, Continue watching, today's games, the top ten.
 class HomeTab extends StatefulWidget {
   final VoidCallback openSettings, openSports;
-  const HomeTab({super.key, required this.openSettings, required this.openSports});
+  /// Opens a tab by its number (1 Sports, 2 Live TV, 3 Movies), for the Hub's shortcuts.
+  final void Function(int) openTab;
+  const HomeTab({super.key, required this.openSettings, required this.openSports, required this.openTab});
   @override
   State<HomeTab> createState() => _HomeTabState();
 }
@@ -71,6 +74,9 @@ class _HomeTabState extends State<HomeTab> {
                   ? (rank[a.league] ?? 999) - (rank[b.league] ?? 999)
                   : a.startMs - b.startMs);
         final names = AppPrefs.i.homeNames;
+        if (AppPrefs.i.homeLook == 'hub') {
+          return HomeHub(movies: movies, series: series, going: going, today: today, openSettings: widget.openSettings, openTab: widget.openTab);
+        }
         Widget gameRow(String title, List<Game> l, {int max = 20}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _heading(title, onMore: widget.openSports),
               SizedBox(

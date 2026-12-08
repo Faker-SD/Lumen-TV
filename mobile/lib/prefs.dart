@@ -75,6 +75,13 @@ class AppPrefs extends ChangeNotifier {
     tmdbKey = p.getString('tmdb_key') ?? '';
     debrid = p.getString('debrid') ?? 'any';
     homeOff = (p.getStringList('home_off') ?? []).toSet();
+    homeLook = p.getString('home_look') ?? 'hub';
+    // the new Home shown once on its arrival; the owner's own choice after that is kept
+    if (p.getBool('home_hub_shown') != true) {
+      homeLook = 'hub';
+      await p.setString('home_look', 'hub');
+      await p.setBool('home_hub_shown', true);
+    }
     // "Your teams" and "Live now" on their own (2026-12-01): off at first, the mixed row stays as it was
     if (p.getBool('home_rows_split') != true) {
       homeOff.addAll(['teams', 'live']);
@@ -93,6 +100,16 @@ class AppPrefs extends ChangeNotifier {
   Future<void> setHome(String row, bool on) async {
     on ? homeOff.remove(row) : homeOff.add(row);
     await (_p ?? await SharedPreferences.getInstance()).setStringList('home_off', homeOff.toList());
+    notifyListeners();
+  }
+
+  /// Home's look (the owner, 2026-12-08): 'hub', his picture (greeting, your team's game large, shortcuts, live
+  /// games, popular movies), or 'classic', the rows in his order. Both kept, chosen in Settings → Home.
+  String homeLook = 'hub';
+
+  Future<void> setHomeLook(String v) async {
+    homeLook = v;
+    await (_p ?? await SharedPreferences.getInstance()).setString('home_look', v);
     notifyListeners();
   }
 
