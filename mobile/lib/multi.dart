@@ -150,7 +150,8 @@ class MultiAddButton extends StatelessWidget {
 
 /// Multi's round button at the top of Sports: Multi opens, its places to fill with games on now.
 class MultiCircle extends StatelessWidget {
-  const MultiCircle({super.key});
+  final double size;
+  const MultiCircle({this.size = 40, super.key});
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -162,7 +163,7 @@ class MultiCircle extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: Multi.i.open,
-              child: const SizedBox(width: 40, height: 40, child: Icon(Icons.grid_view_rounded, size: 20, color: Colors.white)),
+              child: SizedBox(width: size, height: size, child: Icon(Icons.grid_view_rounded, size: size / 2, color: Colors.white)),
             ),
           ),
         ),

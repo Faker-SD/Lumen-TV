@@ -54,12 +54,24 @@ class _VpnKeyState extends State<VpnKey> {
   @override
   Widget build(BuildContext context) {
     final c = on ? const Color(0xFF4ADE80) : Colors.white70;
-    return TextButton.icon(
-      onPressed: _press,
+    // a pill, as in the owner's picture (2026-12-07)
+    return GestureDetector(
+      onTap: _press,
       onLongPress: _flip,
-      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36)),
-      icon: Icon(on ? Icons.shield_rounded : Icons.shield_outlined, size: 18, color: c),
-      label: Text(on ? 'VPN on' : 'VPN', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
+      child: Container(
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 11),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.04),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: on ? c.withValues(alpha: 0.7) : Colors.white24),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(on ? Icons.shield_rounded : Icons.shield_outlined, size: 15, color: c),
+          const SizedBox(width: 6),
+          Text(on ? 'VPN on' : 'VPN', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c)),
+        ]),
+      ),
     );
   }
 }

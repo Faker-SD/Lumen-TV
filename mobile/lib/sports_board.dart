@@ -176,46 +176,53 @@ class _SportsBoardState extends State<SportsBoard> {
   }
 
   Widget _pill(String text, bool on, VoidCallback tap, {IconData? icon, bool hot = false}) => Padding(
-        padding: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.only(right: 6),
         child: GestureDetector(
           onTap: tap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            padding: EdgeInsets.symmetric(horizontal: icon == null ? 14 : 12, vertical: 8),
+            padding: EdgeInsets.symmetric(horizontal: icon == null ? 11 : 10, vertical: 5),
             decoration: BoxDecoration(
               color: on ? (hot ? Colors.transparent : Ink2.accent) : Colors.white.withValues(alpha: 0.04),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: on ? Ink2.accent : Colors.white24, width: on && hot ? 2 : 1),
-              boxShadow: on && hot ? [BoxShadow(color: Ink2.accent.withValues(alpha: 0.35), blurRadius: 10)] : null,
+              boxShadow: on && hot ? [BoxShadow(color: Ink2.accent.withValues(alpha: 0.3), blurRadius: 8)] : null,
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[Icon(icon, size: 17, color: Colors.white), const SizedBox(width: 6)],
-              Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: on && !hot ? Colors.white : Colors.white.withValues(alpha: on ? 1 : 0.85))),
+              if (icon != null) ...[Icon(icon, size: 13, color: Colors.white), const SizedBox(width: 5)],
+              // "Today · Live (4)": the live part orange, as in the picture
+              if (text.contains(' · '))
+                Text.rich(TextSpan(children: [
+                  TextSpan(text: text.split(' · ').first),
+                  TextSpan(text: ' · ${text.split(' · ').last}', style: const TextStyle(color: Ink2.accent)),
+                ]), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: -0.1))
+              else
+                Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: -0.1, color: on && !hot ? Colors.white : Colors.white.withValues(alpha: on ? 1 : 0.8))),
             ]),
           ),
         ),
       );
 
   Widget _round(IconData i, VoidCallback tap, {String? tip}) => Padding(
-        padding: const EdgeInsets.only(left: 8),
+        padding: const EdgeInsets.only(left: 6),
         child: Tooltip(
           message: tip ?? '',
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: tap,
             child: Container(
-              width: 46,
-              height: 46,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.05), border: Border.all(color: Colors.white24)),
-              child: Icon(i, size: 22),
+              child: Icon(i, size: 17),
             ),
           ),
         ),
       );
 
   Widget _section(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-        child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Colors.white60)),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 9),
+        child: Text(t, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.3, color: Colors.white54)),
       );
 
   void _day(int d) {
@@ -352,18 +359,21 @@ class _SportsBoardState extends State<SportsBoard> {
               onRefresh: _refresh,
               child: ListView(controller: tabScrolls[1], padding: const EdgeInsets.only(bottom: 30), children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 14, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
                   child: Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
-                        Text(sub, style: const TextStyle(fontSize: 14, color: Ink2.accent, fontWeight: FontWeight.w600)),
+                        const Text('Sports', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Ink2.accent, fontWeight: FontWeight.w500)),
                       ]),
                     ),
-                    if (s.loading) const Padding(padding: EdgeInsets.only(right: 8), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))),
                     const VpnKey(),
-                    const MultiCircle(),
+                    const MultiCircle(size: 34),
                     _round(Icons.tune_rounded, _options, tip: 'Sort, leagues and more'),
+                    // read the scores again; turning while they come
+                    s.loading
+                        ? const Padding(padding: EdgeInsets.only(left: 6), child: SizedBox(width: 34, height: 34, child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2))))
+                        : _round(Icons.refresh_rounded, _refresh, tip: 'Read the scores again'),
                     _round(Icons.search_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsSearchPage())), tip: 'Find a team or a competition'),
                   ]),
                 ),
@@ -371,12 +381,12 @@ class _SportsBoardState extends State<SportsBoard> {
                   _pill('All', sport == 'All', () => setState(() => sport = 'All')),
                   for (final sp in sports) _pill(sportNames[sp] ?? sp, sport == sp, () => setState(() => sport = sp), icon: sportIcons[sp] ?? Icons.sports_rounded),
                 ]),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 _row([
                   if (mode != 2)
                     for (var d = -1; d <= 5; d++) _pill(d == 0 && nLive > 0 && day == 0 ? 'Today · Live ($nLive)' : _dayName(d), day == d, () => _day(d), hot: true),
                   if (mode != 2) Container(width: 1, height: 26, margin: const EdgeInsets.only(right: 10, left: 2), color: Colors.white24),
-                  _pill(mode == 2 ? 'Games' : 'Tables', mode == 2, () => mode == 2 ? setState(() => mode = 1) : _tablesMode(), icon: mode == 2 ? Icons.calendar_today_rounded : Icons.emoji_events_outlined),
+                  _pill(mode == 2 ? 'Games' : 'Tables  ▾', mode == 2, () => mode == 2 ? setState(() => mode = 1) : _tablesMode(), icon: mode == 2 ? Icons.calendar_today_rounded : Icons.emoji_events_outlined),
                 ]),
                 const SizedBox(height: 6),
                 const Divider(color: Colors.white10, height: 1),
@@ -399,11 +409,11 @@ class _SportsBoardState extends State<SportsBoard> {
                   if (live.isNotEmpty) ...[
                     _section(feat != null && feat.live ? 'OTHER LIVE GAMES' : 'LIVE GAMES'),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 0, 14, 12),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 14, 10),
                       child: Row(children: [
-                        const Icon(Icons.circle, size: 12, color: Ink2.accent),
-                        const SizedBox(width: 10),
-                        Expanded(child: Text('Live Games Now (${live.length})', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+                        const Icon(Icons.circle, size: 9, color: Ink2.accent),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text('Live Games Now (${live.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
                         _layoutKeys(),
                       ]),
                     ),
@@ -413,7 +423,7 @@ class _SportsBoardState extends State<SportsBoard> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(18, 16, 14, 10),
                       child: Row(children: [
-                        Expanded(child: Text(day == 0 ? 'LATER (${later.length})' : 'GAMES (${later.length})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Colors.white60))),
+                        Expanded(child: Text(day == 0 ? 'LATER (${later.length})' : 'GAMES (${later.length})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.3, color: Colors.white54))),
                         if (live.isEmpty) _layoutKeys(),
                       ]),
                     ),
@@ -425,9 +435,9 @@ class _SportsBoardState extends State<SportsBoard> {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
                         child: Row(children: [
-                          const Icon(Icons.check_rounded, size: 20, color: Colors.white60),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text('FINISHED GAMES (${over.length})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Colors.white60))),
+                          const Icon(Icons.check_rounded, size: 15, color: Colors.white54),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text('FINISHED GAMES (${over.length})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.3, color: Colors.white54))),
                           Icon(showOver ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Colors.white60),
                         ]),
                       ),
@@ -447,16 +457,16 @@ class _SportsBoardState extends State<SportsBoard> {
 
   /// List or grid, for the games' cards.
   Widget _layoutKeys() => Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(10)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (final g in [false, true])
             GestureDetector(
               onTap: () => _setGrid(g),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: grid == g ? Colors.white.withValues(alpha: 0.14) : Colors.transparent, borderRadius: BorderRadius.circular(9)),
-                child: Icon(g ? Icons.grid_view_rounded : Icons.view_agenda_outlined, size: 20, color: grid == g ? Colors.white : Colors.white54),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(color: grid == g ? Colors.white.withValues(alpha: 0.14) : Colors.transparent, borderRadius: BorderRadius.circular(8)),
+                child: Icon(g ? Icons.grid_view_rounded : Icons.format_list_bulleted_rounded, size: 16, color: grid == g ? Colors.white : Colors.white54),
               ),
             ),
         ]),

@@ -55,12 +55,22 @@ int gameWeight(Game g) {
 /// by weight, by turns; else the next ones by weight.
 List<Game> featuredChoices(List<Game> games, bool Function(Game) follows) {
   final mine = games.where(follows).toList()
-    ..sort((a, b) => a.live != b.live ? (a.live ? -1 : 1) : (a.state == 'post') != (b.state == 'post') ? (a.state == 'post' ? 1 : -1) : a.startMs - b.startMs);
+    ..sort((a, b) => a.live != b.live
+        ? (a.live ? -1 : 1)
+        : (a.state == 'post') != (b.state == 'post')
+            ? (a.state == 'post' ? 1 : -1)
+            : a.startMs - b.startMs);
   if (mine.isNotEmpty) return [mine.first];
   final live = games.where((g) => g.live && g.homeId.isNotEmpty).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
   if (live.isNotEmpty) return live.take(6).toList();
   final next = games.where((g) => g.state == 'pre' && g.homeId.isNotEmpty).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
   return next.take(3).toList();
+}
+
+/// The clock as the picture has it: "4th • 5:19" rather than "5:19 - 4th".
+String clockOf(Game g) {
+  final p = g.clock.split(' - ');
+  return p.length == 2 ? '${p[1]} • ${p[0]}' : g.clock;
 }
 
 String timeOf(Game g) {
@@ -70,18 +80,20 @@ String timeOf(Game g) {
   return '$h:${'${t.minute}'.padLeft(2, '0')} ${t.hour < 12 ? 'AM' : 'PM'}';
 }
 
-Widget liveBadge({double size = 11}) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(7)),
-      child: Text('LIVE', style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
+Widget liveBadge({double size = 10}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+      decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(5)),
+      child: Text('LIVE', style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
     );
 
-Widget _network(Game g, {double size = 13}) => g.networks.isEmpty
+Widget _network(Game g, {double size = 11.5}) => g.networks.isEmpty
     ? const SizedBox()
     : Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.tv_rounded, size: size + 2, color: Colors.white54),
-        const SizedBox(width: 5),
-        Flexible(child: Text(g.networks.first, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: size, color: Colors.white70, fontWeight: FontWeight.w600))),
+        Icon(Icons.desktop_windows_outlined, size: size + 1, color: Colors.white54),
+        const SizedBox(width: 4),
+        Flexible(
+            child: Text(g.networks.first,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: size, color: Colors.white60, fontWeight: FontWeight.w500))),
       ]);
 
 /// How far a live game is, 0–1.
@@ -103,11 +115,11 @@ class FeaturedCard extends StatelessWidget {
   const FeaturedCard(this.g, {required this.open, this.mine = false, super.key});
 
   Widget _team(String name, String short, String logo, String record) => Column(mainAxisSize: MainAxisSize.min, children: [
-        TeamBadge(logo, size: 64),
-        const SizedBox(height: 8),
-        Text(short.isNotEmpty && name.length > 14 ? short : name.split(' ').last,
-            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-        if (record.isNotEmpty) Text(record, style: const TextStyle(fontSize: 13, color: Colors.white60, fontWeight: FontWeight.w600)),
+        TeamBadge(logo, size: 44),
+        const SizedBox(height: 5),
+        Text(name.split(' ').last,
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.1)),
+        if (record.isNotEmpty) Text(record, style: const TextStyle(fontSize: 11, color: Colors.white54, fontWeight: FontWeight.w500)),
       ]);
 
   @override
@@ -117,94 +129,120 @@ class FeaturedCard extends StatelessWidget {
     final hc = teamColor(g.homeColor, const Color(0xFF1F6F8B)), ac = teamColor(g.awayColor, const Color(0xFF8B1F3A));
     final top = [
       g.league,
-      if (g.live && g.clock.isNotEmpty) g.clock,
+      if (g.live && g.clock.isNotEmpty) clockOf(g),
       if (g.state == 'pre') timeOf(g),
       if (g.state == 'post') 'Final',
     ].join(' • ');
     return GestureDetector(
       onTap: open,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 12)],
+          // each side's colour from its edge, as in the picture
           gradient: LinearGradient(colors: [
-            Color.lerp(hc, Colors.black, 0.55)!,
-            const Color(0xFF14151C),
-            Color.lerp(ac, Colors.black, 0.55)!,
-          ], stops: const [0, 0.5, 1]),
+            Color.lerp(hc, const Color(0xFF14151C), 0.45)!,
+            const Color(0xFF17181F),
+            Color.lerp(ac, const Color(0xFF14151C), 0.45)!,
+          ], stops: const [
+            0,
+            0.5,
+            1
+          ]),
         ),
         child: Column(children: [
           Row(children: [
-            Icon(sportIcons[g.sport] ?? Icons.sports_rounded, size: 18, color: Ink2.accent),
-            const SizedBox(width: 6),
-            Flexible(child: Text(top, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white70))),
-            if (g.live) ...[const SizedBox(width: 8), liveBadge()],
-            if (mine) ...[const SizedBox(width: 8), const Icon(Icons.star_rounded, size: 18, color: Ink2.accent)],
+            Icon(sportIcons[g.sport] ?? Icons.sports_rounded, size: 13, color: Ink2.accent),
+            const SizedBox(width: 5),
+            Flexible(
+                child: Text(top,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white70))),
+            if (g.live) ...[const SizedBox(width: 6), liveBadge(size: 9.5)],
+            if (mine) ...[const SizedBox(width: 6), const Icon(Icons.star_rounded, size: 14, color: Ink2.accent)],
             const Spacer(),
             if (g.networks.isNotEmpty)
               Container(
-                constraints: const BoxConstraints(maxWidth: 150),
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white24)),
-                child: _network(g, size: 12),
+                constraints: const BoxConstraints(maxWidth: 130),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.white24)),
+                child: _network(g, size: 10.5),
               ),
           ]),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           Row(children: [
             Expanded(child: _team(g.home, g.homeShort, g.homeLogo, g.homeRecord)),
-            Text(scores ? g.homeScore : '', style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: scores && h < a ? Colors.white60 : Colors.white)),
+            Text(scores ? g.homeScore : '',
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: scores && h < a ? Colors.white60 : Colors.white)),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Column(children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 26,
+                  height: 26,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
-                  child: const Text('VS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white60)),
+                  child: const Text('VS', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: Colors.white54)),
                 ),
                 if (g.live) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   SizedBox(
-                    width: 50,
+                    width: 34,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(value: progressOf(g), minHeight: 5, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation(Ink2.accent)),
+                      borderRadius: BorderRadius.circular(2),
+                      child: LinearProgressIndicator(
+                          value: progressOf(g), minHeight: 3, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation(Ink2.accent)),
                     ),
                   ),
                 ],
               ]),
             ),
-            Text(scores ? g.awayScore : '', style: TextStyle(fontSize: 42, fontWeight: FontWeight.w900, color: scores && a < h ? Colors.white60 : Colors.white)),
+            Text(scores ? g.awayScore : '',
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: scores && a < h ? Colors.white60 : Colors.white)),
             Expanded(child: _team(g.away, g.awayShort, g.awayLogo, g.awayRecord)),
           ]),
-          const SizedBox(height: 16),
-          Material(
-            color: Ink2.accent,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: open,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                child: Row(children: [
-                  Icon(g.live ? Icons.live_tv_rounded : Icons.play_arrow_rounded, size: 22),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(g.live ? 'WATCH LIVE NOW' : g.state == 'pre' ? 'STARTS ${timeOf(g)}' : 'SEE THE GAME',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 0.4)),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
-                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.bar_chart_rounded, size: 16),
-                      SizedBox(width: 4),
-                      Text('Stats', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                    ]),
-                  ),
-                ]),
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              gradient: const LinearGradient(colors: [Color(0xFFFF7A3D), Color(0xFFFF5A1F)]),
+              boxShadow: [BoxShadow(color: Ink2.accent.withValues(alpha: 0.35), blurRadius: 10)],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(11),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(11),
+                onTap: open,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(children: [
+                    Icon(g.live ? Icons.desktop_windows_outlined : Icons.play_arrow_rounded, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                          g.live
+                              ? 'WATCH LIVE NOW'
+                              : g.state == 'pre'
+                                  ? 'STARTS ${timeOf(g)}'
+                                  : 'SEE THE GAME',
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.3))),
+                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.bar_chart_rounded, size: 12),
+                        SizedBox(width: 3),
+                        Text('Stats', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                      ]),
+                    ),
+                  ]),
+                ),
               ),
             ),
           ),
@@ -222,17 +260,19 @@ class GameRowCard extends StatelessWidget {
   const GameRowCard(this.g, {required this.open, super.key});
 
   Widget _side(String name, String logo, String record, String score, bool dim) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
-          TeamBadge(logo, size: 34),
-          const SizedBox(width: 12),
+          TeamBadge(logo, size: 24),
+          const SizedBox(width: 9),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              if (record.isNotEmpty) Text(record, style: const TextStyle(fontSize: 12.5, color: Colors.white54, fontWeight: FontWeight.w600)),
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.1)),
+              if (record.isNotEmpty) Text(record, style: const TextStyle(fontSize: 10.5, color: Colors.white54, fontWeight: FontWeight.w500)),
             ]),
           ),
-          Text(score, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: dim ? Colors.white60 : Colors.white, fontFeatures: const [FontFeature.tabularFigures()])),
+          Text(score,
+              style: TextStyle(
+                  fontSize: 19, fontWeight: FontWeight.w700, color: dim ? Colors.white60 : Colors.white, fontFeatures: const [FontFeature.tabularFigures()])),
         ]),
       );
 
@@ -242,57 +282,76 @@ class GameRowCard extends StatelessWidget {
     final h = int.tryParse(g.homeScore) ?? 0, a = int.tryParse(g.awayScore) ?? 0;
     final post = g.state == 'post';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 9),
       child: GestureDetector(
         onTap: open,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(14),
           child: Container(
-            decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
+            decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Column(children: [
-                  Expanded(child: Container(width: 5, color: teamColor(g.homeColor, const Color(0xFF2A3350)))),
-                  Expanded(child: Container(width: 5, color: teamColor(g.awayColor, const Color(0xFF4A2440)))),
+                  Expanded(child: Container(width: 3, color: teamColor(g.homeColor, const Color(0xFF2A3350)))),
+                  Expanded(child: Container(width: 3, color: teamColor(g.awayColor, const Color(0xFF4A2440)))),
                 ]),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                    padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       _side(g.home, g.homeLogo, g.homeRecord, scores ? g.homeScore : '', post && h < a),
                       _side(g.away, g.awayLogo, g.awayRecord, scores ? g.awayScore : '', post && a < h),
                     ]),
                   ),
                 ),
-                Container(width: 1, margin: const EdgeInsets.symmetric(vertical: 14), color: Colors.white12),
+                Container(width: 1, margin: const EdgeInsets.symmetric(vertical: 10), color: Colors.white12),
                 SizedBox(
-                  width: 128,
+                  width: 112,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 12, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
                     child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                         Flexible(
-                          child: Text(g.live ? g.clock : post ? 'Final' : timeOf(g),
-                              maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                          child: Text(
+                              g.live
+                                  ? clockOf(g)
+                                  : post
+                                      ? 'Final'
+                                      : timeOf(g),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
                         ),
-                        if (g.live) ...[const SizedBox(width: 6), liveBadge(size: 10)],
+                        if (g.live) ...[const SizedBox(width: 5), liveBadge(size: 8.5)],
                       ]),
-                      const SizedBox(height: 4),
-                      Text(g.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white38, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      _network(g, size: 12),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 3),
+                      if (g.networks.isNotEmpty)
+                        _network(g, size: 10.5)
+                      else
+                        Text(g.league,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10, color: Colors.white38, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
                       OutlinedButton.icon(
                         onPressed: open,
-                        icon: Icon(post ? Icons.bar_chart_rounded : Icons.play_arrow_rounded, size: 18),
-                        label: Text(post ? 'Details' : g.live ? 'Watch' : 'Open', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        icon: Icon(post ? Icons.bar_chart_rounded : Icons.play_arrow_rounded, size: 14),
+                        label: Text(
+                            post
+                                ? 'Details'
+                                : g.live
+                                    ? 'Watch'
+                                    : 'Open',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
                           backgroundColor: Colors.white.withValues(alpha: 0.04),
                           side: const BorderSide(color: Colors.white24),
-                          minimumSize: const Size(double.infinity, 38),
+                          minimumSize: const Size(double.infinity, 27),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
                       ),
                     ]),
@@ -314,12 +373,12 @@ class GameTile extends StatelessWidget {
   const GameTile(this.g, {required this.open, super.key});
 
   Widget _line(String name, String logo, String score, Color c) => Row(children: [
-        Container(width: 4, height: 26, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2))),
-        const SizedBox(width: 8),
-        TeamBadge(logo, size: 24),
-        const SizedBox(width: 8),
-        Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800))),
-        Text(score, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        Container(width: 3, height: 20, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2))),
+        const SizedBox(width: 7),
+        TeamBadge(logo, size: 20),
+        const SizedBox(width: 7),
+        Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
+        Text(score, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
       ]);
 
   @override
@@ -328,8 +387,8 @@ class GameTile extends StatelessWidget {
     return GestureDetector(
       onTap: open,
       child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _line(g.homeShort.isNotEmpty ? g.homeShort : g.home, g.homeLogo, scores ? g.homeScore : '', teamColor(g.homeColor, const Color(0xFF2A3350))),
           const SizedBox(height: 8),
@@ -338,8 +397,15 @@ class GameTile extends StatelessWidget {
           Row(children: [
             if (g.live) ...[liveBadge(size: 9.5), const SizedBox(width: 6)],
             Expanded(
-              child: Text(g.live ? g.clock : g.state == 'post' ? 'Final' : timeOf(g),
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white70)),
+              child: Text(
+                  g.live
+                      ? clockOf(g)
+                      : g.state == 'post'
+                          ? 'Final'
+                          : timeOf(g),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white70)),
             ),
           ]),
         ]),
