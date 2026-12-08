@@ -1,9 +1,9 @@
 {
-  "version": "2.65",
-  "notes": "Home: the spotlight a quarter taller; its game as a banner, each side's colour and crest at its edge, a large score and the minute.",
+  "version": "2.66",
+  "notes": "Multi finds a game's sources faster, and the list to add a game shows both crests.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "58fc0d2bce9d7d7d90b818c5289b97451f9fcbed39e07b807149e1c5c2c1c424",
-    "size": 30503164
+    "sha256": "3f3238a5652694195c2e56011c18d594bdaa3be7d1d3d3903e599ec595909917",
+    "size": 30505142
   }
 }
