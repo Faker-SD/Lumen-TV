@@ -81,7 +81,7 @@ class _SportsBoardState extends State<SportsBoard> {
 
   /// The other games as cards (false) or small tiles (true), kept; and the finished ones unfolded.
   bool grid = false;
-  bool showOver = false;
+  bool showOver = true; // finished games open on arrival (owner, 2026-12-07)
 
   /// Which look (the owner, 2026-12-07): 'cards', every game a card in its teams' colours (his second picture),
   /// or 'featured', the game that matters large at the top (his first). Both kept, chosen in the settings key.
