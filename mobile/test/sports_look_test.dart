@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lumen_mobile/sports_board_look.dart';
+import 'package:lumen_mobile/sports_brain.dart';
+
+Game game(String id, String league, String state, {String hs = '', String as = '', String home = 'Charlotte Hornets', String away = 'Toronto Raptors'}) => Game()
+  ..id = id
+  ..league = league
+  ..sport = 'Basketball'
+  ..home = home
+  ..away = away
+  ..homeId = 'h$id'
+  ..awayId = 'a$id'
+  ..state = state
+  ..homeScore = hs
+  ..awayScore = as
+  ..clock = state == 'in' ? '5:19 - 4th Quarter' : ''
+  ..homeRecord = '5-15'
+  ..awayRecord = '8-13'
+  ..networks = ['ESPN'];
+
+void main() {
+  test('the large game: a team followed first, else the live ones by how much they matter', () {
+    final nba = game('1', 'NBA', 'in', hs: '97', as: '104');
+    final small = game('2', 'Turkish Super Lig', 'in', hs: '1', as: '0');
+    final next = game('3', 'NFL', 'pre');
+    expect(featuredChoices([small, nba, next], (_) => false).first, nba);
+    expect(featuredChoices([small, nba, next], (g) => g == next), [next], reason: 'a team followed stays alone');
+    expect(featuredChoices([next], (_) => false), [next], reason: 'none live: the next one that matters');
+  });
+
+  testWidgets('the large card and a game card fit a phone', (t) async {
+    t.view.physicalSize = const Size(390 * 3, 844 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final g = game('1', 'NBA', 'in', hs: '100', as: '104', home: 'Golden State Warriors', away: 'New Orleans Pelicans');
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ListView(children: [
+          Padding(padding: const EdgeInsets.all(14), child: FeaturedCard(g, open: () {})),
+          GameRowCard(g, open: () {}),
+          SizedBox(width: 180, child: GameTile(g, open: () {})),
+        ]),
+      ),
+    ));
+    await t.pump();
+    expect(find.text('WATCH LIVE NOW'), findsOneWidget);
+    expect(find.text('Watch'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+}
