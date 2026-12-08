@@ -1,9 +1,9 @@
 {
-  "version": "2.66",
-  "notes": "Multi finds a game's sources faster, and the list to add a game shows both crests.",
+  "version": "2.67",
+  "notes": "Home: a film's words in the dark and its picture whole beside them; competition badges in the banner and on today's games; today's games dragged with the mouse; only your sports and competitions.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "3f3238a5652694195c2e56011c18d594bdaa3be7d1d3d3903e599ec595909917",
-    "size": 30505142
+    "sha256": "b01ac648ccd0a3226a785ad2cc8cd9d2aceb6a39f54b66734c1301e2e9fec8bd",
+    "size": 30503012
   }
 }
