@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'addons.dart';
 import 'collections.dart';
 import 'details.dart';
+import 'jellyfin.dart';
+import 'jellyfin_page.dart';
 import 'home_tab.dart' show HomeCarousel;
 import 'iptv_vod.dart';
 import 'looks.dart';
@@ -346,8 +348,11 @@ class _MoviesPageState extends State<MoviesPage> {
               onRefresh: () async => setState(() => forAddons = ''),
               child: ListView(controller: tabScrolls[3], padding: EdgeInsets.zero, children: [
                 if (off.contains('hero') || !order.contains('hero') || order.first != 'hero') SizedBox(height: MediaQuery.of(context).padding.top + 56),
-                for (final k in order)
-                  if (!off.contains(k)) _part(k, going),
+                for (var n = 0; n < order.length; n++) ...[
+                  if (!off.contains(order[n])) _part(order[n], going),
+                  // your Jellyfin's rows under the first part (the spotlight) when signed in (the owner, 2026-12-08)
+                  if (n == 0) const JellyfinRows(),
+                ],
                 const SizedBox(height: 40),
               ]),
             ),
@@ -467,6 +472,11 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
 
 /// Continue watching: its page first, then it plays, so Back lands on the page (as on the TV).
 void resumeTitle(BuildContext context, Progress p) {
+  // your Jellyfin's films and series: their own page
+  if (Jellyfin.isJf(p.metaId)) {
+    openJfFromProgress(context, p);
+    return;
+  }
   // the IPTV's own movies and series: their own page (and straight in when Resume at once is on)
   if (IptvVod.isIptv(p.metaId)) {
     final t = IptvVod.i.find(p.metaId);

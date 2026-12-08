@@ -143,7 +143,7 @@ class HomeHub extends StatelessWidget {
             if (games.isNotEmpty) ...[
               _heading(live.isNotEmpty ? 'Live Sports Now' : 'Sports Today', mark: '⚽', more: 'Schedule', onMore: () => openTab(1)),
               SizedBox(
-                height: 112,
+                height: 118,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -503,7 +503,7 @@ class _LiveCardState extends State<_LiveCard> with _Channel<_LiveCard> {
   @override
   Widget build(BuildContext context) {
     final g = widget.g;
-    final on = channelOf(g);
+    channelOf(g);
     final scores = g.state != 'pre' && g.homeScore.isNotEmpty;
     // "Viking FK" → "Viking", "Blackburn Rovers" stays whole (cut with … if long)
     String short(String n) {
@@ -511,54 +511,54 @@ class _LiveCardState extends State<_LiveCard> with _Channel<_LiveCard> {
       final w = n.split(' ').where((x) => !drop.contains(x.replaceAll('.', ''))).toList();
       return w.isEmpty ? n : w.join(' ');
     }
+
+    // each side: its crest and its name under it (the owner, 2026-12-08)
+    Widget side(String name, String logo) => Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TeamBadge(logo, size: 28),
+            const SizedBox(height: 3),
+            Text(short(name), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+          ]),
+        );
+    // in the middle: the time it starts; once on, the score and the minute; over, the score and Final
+    final middle = Column(mainAxisSize: MainAxisSize.min, children: [
+      Text(scores ? '${g.homeScore} – ${g.awayScore}' : timeOf(g), maxLines: 1, style: TextStyle(fontSize: scores ? 17 : 13.5, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 2),
+      Text(g.live ? clockOf(g).replaceAll(' • ', ' · ') : scores ? 'Final' : 'Today',
+          maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: g.live ? _orange : Colors.white54)),
+    ]);
     return GestureDetector(
       onTap: widget.open,
       child: Container(
         width: 188,
-        padding: const EdgeInsets.fromLTRB(11, 8, 11, 6),
-        decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white12)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        padding: const EdgeInsets.fromLTRB(10, 7, 10, 5),
+        decoration: BoxDecoration(color: _tile, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white12)),
+        child: Column(children: [
           Row(children: [
-            leagueMark(g, size: 15),
-            const SizedBox(width: 4),
-            Expanded(child: Text(g.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white70))),
+            leagueMark(g, size: 14),
+            const SizedBox(width: 5),
+            Expanded(child: Text(g.league, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white70))),
             if (g.live)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 3.5, vertical: 0.5),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                 decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(4)),
-                child: const Text('● LIVE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800)),
+                child: const Text('● LIVE', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800)),
               ),
           ]),
-          const SizedBox(height: 4),
-          Row(children: [
-            Expanded(child: Text(short(g.home), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
-            Text(scores ? ' ${g.homeScore} — ${g.awayScore} ' : ' vs ', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
-            Expanded(
-              child: Text(short(g.away), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
-            ),
-          ]),
-          const SizedBox(height: 2),
-          Row(children: [
-            Expanded(
-              child: Text(g.live ? clockOf(g).replaceAll(' • ', ' · ') : timeOf(g),
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.white54)),
-            ),
-            if (on.isNotEmpty)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 90),
-                child: Text(on, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.white70)),
-              ),
+          const SizedBox(height: 5),
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            side(g.home, g.homeLogo),
+            SizedBox(width: 64, child: middle),
+            side(g.away, g.awayLogo),
           ]),
           const Spacer(),
           Container(height: 0.6, color: Colors.white12),
           const SizedBox(height: 3),
-          Center(
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.play_arrow_rounded, size: 15, color: _orange),
-              const SizedBox(width: 2),
-              Text(g.live ? 'Watch Live' : 'Open', style: const TextStyle(fontSize: 12, color: _orange, fontWeight: FontWeight.w700)),
-            ]),
-          ),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.play_arrow_rounded, size: 14, color: _orange),
+            const SizedBox(width: 2),
+            Text(g.live ? 'Watch Live' : 'Open', style: const TextStyle(fontSize: 11, color: _orange, fontWeight: FontWeight.w700)),
+          ]),
         ]),
       ),
     );

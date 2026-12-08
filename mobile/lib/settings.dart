@@ -15,6 +15,8 @@ import 'live_more.dart';
 import 'livetv.dart';
 import 'notes.dart';
 import 'party.dart';
+import 'jellyfin.dart';
+import 'jellyfin_page.dart';
 import 'prefs.dart';
 import 'tab_order.dart';
 import 'profiles.dart';
@@ -74,6 +76,8 @@ class _SettingsPageState extends State<SettingsPage> {
           _Nav(Icons.sports_soccer_rounded, 'Sports', 'Leagues, your teams, scores, highlights', () => _area('sports')),
           _Nav(Icons.live_tv_rounded, 'Live TV', 'Your lists, guides, channels', () => _area('live')),
           _Nav(Icons.movie_rounded, 'Movies', 'Add-ons, rows, playback, subtitles, downloads', () => _area('movies')),
+          _Nav(Icons.dns_rounded, 'Jellyfin', Jellyfin.i.on ? 'Signed in to ${Jellyfin.i.serverName}' : 'Your own server of films and series',
+              () => _go(const JellyfinSettingsPage())),
           _Nav(Icons.phone_iphone_rounded, 'The app', 'Your TV, the clock, updates', () => _area('app')),
         ]),
       ];
@@ -293,7 +297,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([AppPrefs.i, Store.i, Sports.i, Account.i, Live.i]),
+      listenable: Listenable.merge([AppPrefs.i, Store.i, Sports.i, Account.i, Live.i, Jellyfin.i]),
       builder: (context, _) {
         final p = AppPrefs.i;
         final hidden = Sports.i.hidden.length;

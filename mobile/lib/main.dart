@@ -10,6 +10,7 @@ import 'downloads.dart';
 import 'net.dart';
 import 'home.dart';
 import 'home_tab.dart';
+import 'jellyfin.dart';
 import 'live_more.dart';
 import 'livetv.dart';
 import 'sports.dart';
@@ -56,6 +57,7 @@ Future<void> main() async {
   await _soon(SubLook.i.load);
   await _soon(PlayPrefs.i.load);
   await _soon(Looks.i.load);
+  await _soon(Jellyfin.i.load);
   // what needs the internet: never in the way of opening
   if (startedOffline) {
     unawaited(Sports.i.start().catchError((_) {}));

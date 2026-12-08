@@ -202,8 +202,12 @@ class Store extends ChangeNotifier {
     return l;
   }
 
+  /// Told of every save (Jellyfin sends how far you got back to its server).
+  static void Function(Progress)? onSave;
+
   Future<void> save(Progress p) async {
     progress[p.metaId] = p;
+    onSave?.call(p);
     await _p.setStringList('progress', progress.values.map((x) => jsonEncode(x.toJson())).toList());
     notifyListeners();
   }
