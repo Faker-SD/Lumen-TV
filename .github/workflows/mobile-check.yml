@@ -1,0 +1,24 @@
+# Lumen Mobile: a quick check on Linux (analyze + tests), for changes waiting on a branch. Builds
+# nothing and publishes nothing; the .ipa still comes from mobile.yml on a Mac.
+name: mobile-check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze lib/ --no-fatal-infos --no-fatal-warnings
+      - name: Tests
+        run: flutter test
