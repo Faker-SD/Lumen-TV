@@ -397,7 +397,12 @@ class _FilmSlide extends StatelessWidget {
                 const TextSpan(text: 'MOVIE', style: TextStyle(color: _orange)),
                 if (t.year.isNotEmpty) TextSpan(text: '  •  ${t.year}'),
               ], edge: _orange),
-              Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+              // the film's own logo, large, in place of its name (the owner, 2026-12-08); the name when it has none
+              if (t.logo.startsWith('http'))
+                Image.network(t.logo, height: 50, width: 210, fit: BoxFit.contain, alignment: Alignment.centerLeft,
+                    errorBuilder: (_, __, ___) => Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)))
+              else
+                Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
               Row(children: [
                 _button(Icons.play_arrow_rounded, 'Play', () => watch(context, t, t.id), main: true),
                 const SizedBox(width: 8),
