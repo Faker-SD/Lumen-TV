@@ -22,18 +22,22 @@ class AddonEvents {
       final asks = <Future<void>>[];
       for (final a in Store.i.addons) {
         for (final c in a.catalogs.where(liveCatalog)) {
-          asks.add(catalog(a, c).then((l) {
+          // a slow add-on isn't waited for past 8 seconds (the owner, 2026-12-08: Multi said Finding, then nothing)
+          asks.add(catalog(a, c).timeout(const Duration(seconds: 8), onTimeout: () => const <Preview>[]).then((l) {
             for (final p in l) {
               out.add((a, p));
             }
-          }));
+          }, onError: (_) {}));
         }
       }
-      await Future.wait(asks);
-      _all = out;
-      _at = DateTime.now();
-      _asking = null;
-      return out;
+      try {
+        await Future.wait(asks);
+        _all = out;
+        _at = DateTime.now();
+        return out;
+      } finally {
+        _asking = null;
+      }
     }();
   }
 

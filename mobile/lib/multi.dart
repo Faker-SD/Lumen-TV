@@ -8,6 +8,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import 'addon_events.dart';
 import 'addons.dart';
+import 'multi_find.dart';
 import 'sports.dart' show Sports, TeamBadge;
 import 'sports_brain.dart' show Game;
 import 'store.dart';
@@ -457,25 +458,23 @@ class _MultiPageState extends State<MultiPage> {
       ),
     );
     if (g == null || !mounted) return;
-    final m = ScaffoldMessenger.of(context);
-    m.showSnackBar(const SnackBar(content: Text('Finding it in your add-ons…'), duration: Duration(seconds: 3)));
-    final all = await _sourcesFor('${g.home} v ${g.away}');
-    final pick = multiPick(all);
-    if (!mounted) return;
-    m.hideCurrentSnackBar();
-    if (pick == null) {
+    final name = '${g.home} v ${g.away}';
+    // a sheet at once, each source in it as soon as its add-on answers (the owner, 2026-12-08)
+    final f = await findSources(context, name, () async => [for (final e in await AddonEvents.i.forGame(g)) (e.$2.type, e.$2.id)], skip: Multi.i.has);
+    if (f == null || !mounted) return;
+    if (f.byHand) {
       // not found by its names: picked by hand from what the add-ons have on (the owner, 2026-12-08)
-      final hand = await _byHand('${g.home} v ${g.away}');
+      final hand = await _byHand(name);
       if (hand == null || !mounted) return;
-      Multi.i.toggle(hand.$1, '${g.home} v ${g.away}', Multi.maxFor(context), alts: hand.$2);
+      Multi.i.toggle(hand.$1, name, Multi.maxFor(context), alts: hand.$2);
       return;
     }
-    Multi.i.toggle(pick, '${g.home} v ${g.away}', Multi.maxFor(context), alts: all);
+    Multi.i.toggle(f.pick!, name, Multi.maxFor(context), alts: f.all);
   }
 
   /// The add-ons' live events to pick the game from, with a box to find it; then one of its sources.
   Future<(Source, List<Source>)?> _byHand(String game) async {
-    final events = await AddonEvents.i.all();
+    final events = await AddonEvents.i.all().timeout(const Duration(seconds: 12), onTimeout: () => const []);
     if (!mounted) return null;
     final e = await showModalBottomSheet<(Addon, Preview)>(
       context: context,
@@ -526,14 +525,9 @@ class _MultiPageState extends State<MultiPage> {
       },
     );
     if (e == null || !mounted) return null;
-    final all = await sources(Store.i.addons, e.$2.type, e.$2.id);
-    if (!mounted) return null;
-    if (all.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${e.$2.name} has no source that plays here.')));
-      return null;
-    }
-    final best = multiPick(all) ?? all.first;
-    return (best, all);
+    final f = await findSources(context, e.$2.name, () async => [(e.$2.type, e.$2.id)], skip: Multi.i.has);
+    if (f == null || f.pick == null || !mounted) return null;
+    return (f.pick!, f.all);
   }
 
   Widget _key(IconData i, String text, VoidCallback tap) => Material(
@@ -577,12 +571,15 @@ class _MultiPageState extends State<MultiPage> {
   Future<void> _otherSources(_Tile t) async {
     var alts = t.item.alts;
     if (alts.isEmpty) {
-      // added before sources were kept with it: its game looked up again
-      final m = ScaffoldMessenger.of(context);
-      m.showSnackBar(const SnackBar(content: Text('Finding its sources…'), duration: Duration(seconds: 2)));
-      alts = await _sourcesFor(t.item.label);
-      if (!mounted) return;
-      m.hideCurrentSnackBar();
+      // added before sources were kept with it: its game looked up again, in the sheet that fills as it finds
+      final g = Sports.i.today.where((g) => Multi._same('${g.home} v ${g.away}', t.item.label)).firstOrNull;
+      if (g == null) return;
+      final f = await findSources(context, 'Other sources · ${t.item.label}', () async => [for (final e in await AddonEvents.i.forGame(g)) (e.$2.type, e.$2.id)],
+          skip: (x) => x.url == t.item.source.url || Multi.i.has(x));
+      if (f == null || f.pick == null || !mounted || !tiles.contains(t)) return;
+      t.item.source = f.pick!;
+      await t.again();
+      return;
     }
     final l = [
       for (final x in alts)
@@ -614,15 +611,6 @@ class _MultiPageState extends State<MultiPage> {
     if (x == null || !mounted || !tiles.contains(t)) return;
     t.item.source = x;
     await t.again();
-  }
-
-  /// A game's sources from the add-ons, by its name as Sports has it on now.
-  Future<List<Source>> _sourcesFor(String label) async {
-    final g = Sports.i.today.where((g) => Multi._same('${g.home} v ${g.away}', label)).firstOrNull;
-    if (g == null) return const [];
-    // every matching event asked at once, not one after another
-    final l = await Future.wait([for (final e in await AddonEvents.i.forGame(g)) sources(Store.i.addons, e.$2.type, e.$2.id)]);
-    return [for (final x in l) ...x];
   }
 
   @override

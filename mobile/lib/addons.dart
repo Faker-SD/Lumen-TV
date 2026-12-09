@@ -488,6 +488,8 @@ final Map<String, (int, List<Source>)> _found = {};
 class _Asking {
   final List<List<Source>?> got;
   final done = Completer<void>(), ready = Completer<void>();
+  /// Told each time one more add-on has answered.
+  final listeners = <void Function()>[];
   _Asking(int n) : got = List.filled(n, null);
   List<Source> get now => [for (final l in got) ...?l];
 }
@@ -506,6 +508,24 @@ Future<List<Source>> sources(List<Addon> addons, String type, String id, {bool q
   return a.now;
 }
 
+/// The sources as they come in, [heard] told each time an add-on answers (the owner, 2026-12-08: Multi's Add a
+/// game showed nothing while it waited for the slowest add-on).
+Future<void> sourcesLive(List<Addon> addons, String type, String id, void Function(List<Source> now) heard) async {
+  final key = '$type|$id';
+  final had = _found[key];
+  if (had != null && DateTime.now().millisecondsSinceEpoch - had.$1 < 10 * 60000 && had.$2.isNotEmpty) return heard(had.$2);
+  final a = _asking[key] ??= _start(addons, type, id, key);
+  void tell() => heard(a.now);
+  a.listeners.add(tell);
+  if (a.now.isNotEmpty) tell();
+  try {
+    await a.done.future.timeout(const Duration(seconds: 22));
+  } catch (_) {
+  } finally {
+    a.listeners.remove(tell);
+  }
+}
+
 _Asking _start(List<Addon> addons, String type, String id, String key) {
   final ask = addons.where((a) => a.serves('stream', type) && a.knows('stream', id)).toList();
   final a = _Asking(ask.length);
@@ -518,9 +538,17 @@ _Asking _start(List<Addon> addons, String type, String id, String key) {
   for (var k = 0; k < ask.length; k++) {
     final ad = ask[k];
     () async {
-      final j = await _get(ad.at('/stream/$type/${Uri.encodeComponent(id)}.json'));
-      a.got[k] = ((j?['streams'] ?? []) as List).map((s) => Source(ad.name, Map<String, dynamic>.from(s as Map))).where((s) => s.url.isNotEmpty).toList();
+      // an add-on's odd answer can't leave the asking waiting for ever (the owner, 2026-12-08: Multi stuck)
+      try {
+        final j = await _get(ad.at('/stream/$type/${Uri.encodeComponent(id)}.json'));
+        a.got[k] = ((j?['streams'] ?? []) as List).map((s) => Source(ad.name, Map<String, dynamic>.from(s as Map))).where((s) => s.url.isNotEmpty).toList();
+      } catch (_) {
+        a.got[k] = const [];
+      }
       left--;
+      for (final f in List.of(a.listeners)) {
+        f();
+      }
       if (a.got[k]!.isNotEmpty && !a.ready.isCompleted) {
         Timer(const Duration(milliseconds: 1500), () {
           if (!a.ready.isCompleted) a.ready.complete();

@@ -55,6 +55,43 @@ final class AddonEvents {
         return out;
     }
 
+    /**
+     * The same, every catalog asked at once on [pool] and none waited for past [ms] (the owner, 2026-12-08: Multi
+     * said Finding, then nothing, while the add-ons were asked one after another).
+     */
+    static List<Found> forGame(Context c, final Sports.Game g, java.util.concurrent.ExecutorService pool, long ms) {
+        final List<Found> out = java.util.Collections.synchronizedList(new ArrayList<>());
+        if (Sports.norm(g.home).isEmpty() || Sports.norm(g.away).isEmpty()) return out;
+        final Set<String> seen = java.util.Collections.synchronizedSet(new HashSet<>());
+        List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
+        for (final Stremio.Addon a : Stremio.installed(c)) {
+            for (final Stremio.Catalog k : a.catalogs) {
+                if (!Stremio.live(k.type) || !k.browsable()) continue;
+                jobs.add(pool.submit(() -> {
+                    try {
+                        for (Stremio.Preview p : Stremio.catalog(a, k, null, 0)) {
+                            String t = p.name + " " + p.raw.optString("description", "");
+                            if (isGame(t, g.home, g.away, g.homeShort, g.awayShort) && seen.add(a.url + "|" + p.id)) out.add(new Found(a.name, p));
+                        }
+                    } catch (java.io.IOException | RuntimeException ignored) {
+                    }
+                }));
+            }
+        }
+        long end = android.os.SystemClock.elapsedRealtime() + ms;
+        for (java.util.concurrent.Future<?> j : jobs) {
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0) break;
+            try {
+                j.get(left, java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (Exception ignored) {
+            }
+        }
+        synchronized (out) {
+            return new ArrayList<>(out);
+        }
+    }
+
     private static final Set<String> GENERIC = new HashSet<>(Arrays.asList(
             "fc", "cf", "sc", "ac", "afc", "cd", "ud", "sd", "ss", "as", "us", "de", "del", "la", "le", "the", "and", "club", "football", "calcio", "team"));
     private static final Set<String> BETWEEN = new HashSet<>(Arrays.asList("vs", "versus", "contra", "live", "today", "tonight"));

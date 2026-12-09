@@ -356,25 +356,43 @@ public class MultiActivity extends Activity {
     private void sources(final Tile t) {
         if (t.alts.size() <= 1 && !t.id.isEmpty()) {
             // only the one came with it: its add-ons asked now
-            say(getString(R.string.multi_finding, t.label));
+            sayLong(getString(R.string.multi_finding, t.label));
             final android.content.Context app = getApplicationContext();
             new SafeThread(() -> {
-                final List<PlayVideo.Item> got = new ArrayList<>();
-                for (Stremio.Addon a : Stremio.installed(app)) {
+                // every add-on at once, none waited for past 15 seconds (the owner, 2026-12-08)
+                final List<PlayVideo.Item> got = java.util.Collections.synchronizedList(new ArrayList<>());
+                java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+                List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
+                for (final Stremio.Addon a : Stremio.installed(app)) {
                     if (!a.serves("stream", t.type, t.id)) continue;
+                    jobs.add(pool.submit(() -> {
+                        try {
+                            for (Stremio.Stream s : Stremio.streams(a, t.type, t.id)) if (playable(s)) got.add(item(t.label, s));
+                        } catch (java.io.IOException | RuntimeException ignored) {
+                        }
+                    }));
+                }
+                long end = android.os.SystemClock.elapsedRealtime() + 15000;
+                for (java.util.concurrent.Future<?> j : jobs) {
+                    long left = end - android.os.SystemClock.elapsedRealtime();
+                    if (left <= 0) break;
                     try {
-                        for (Stremio.Stream s : Stremio.streams(a, t.type, t.id)) if (playable(s)) got.add(item(t.label, s));
-                    } catch (java.io.IOException | RuntimeException ignored) {
+                        j.get(left, java.util.concurrent.TimeUnit.MILLISECONDS);
+                    } catch (Exception ignored) {
                     }
                 }
+                pool.shutdownNow();
                 main.post(() -> {
                     if (isDestroyed()) return;
+                    if (note != null) note.setVisibility(View.GONE);
                     if (got.size() <= 1) {
                         say(getString(R.string.multi_no_other));
                         return;
                     }
                     t.alts.clear();
-                    t.alts.addAll(got);
+                    synchronized (got) {
+                        t.alts.addAll(got);
+                    }
                     sources(t);
                 });
             }, "multi-sources").start();
@@ -425,50 +443,98 @@ public class MultiActivity extends Activity {
         TvPicker.show(this, getString(R.string.multi_add_title), names, crests, crestArt, -1, -1, w -> find(live.get(w)));
     }
 
+    /**
+     * The game's sources, every event and add-on asked at once (the owner, 2026-12-08: slow, then nothing): the
+     * first good one plays the moment it comes in, "Finding" stays up till then, the rest join its other sources,
+     * and nothing is waited for past 20 seconds.
+     */
     private void find(final Sports.Game g) {
         final String name = g.home + " v " + g.away;
-        say(getString(R.string.multi_finding, name));
+        sayLong(getString(R.string.multi_finding, name));
         final android.content.Context app = getApplicationContext();
+        final java.util.Set<String> had = new java.util.HashSet<>();
+        for (Tile t : tiles) had.add(t.url);
+        final List<PlayVideo.Item> all = java.util.Collections.synchronizedList(new ArrayList<>());
+        final Tile[] made = {null};
         new SafeThread(() -> {
-            Stremio.Stream pick = null, first = null;
-            final List<PlayVideo.Item> all = new ArrayList<>();
-            for (AddonEvents.Found f : AddonEvents.forGame(app, g)) {
-                for (Stremio.Addon a : Stremio.installed(app)) {
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+            long end = android.os.SystemClock.elapsedRealtime() + 20000;
+            List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
+            for (final AddonEvents.Found f : AddonEvents.forGame(app, g, pool, 9000)) {
+                for (final Stremio.Addon a : Stremio.installed(app)) {
                     if (!a.serves("stream", f.event.type, f.event.id)) continue;
-                    try {
-                        for (Stremio.Stream s : Stremio.streams(a, f.event.type, f.event.id)) {
-                            if (!playable(s)) continue;
-                            boolean had = false;
-                            for (Tile t : tiles) if (t.url.equals(s.url)) had = true;
-                            if (!had) {
-                                all.add(item(name, s));
+                    jobs.add(pool.submit(() -> {
+                        try {
+                            for (Stremio.Stream s : Stremio.streams(a, f.event.type, f.event.id)) {
+                                if (!playable(s)) continue;
+                                synchronized (had) {
+                                    if (!had.add(s.url)) continue;
+                                }
+                                final PlayVideo.Item it = item(name, s);
+                                all.add(it);
                                 // one the add-on says runs under 1 Mbps was its "Stream Interrupted" picture (the
                                 // owner's phone, 2026-12-07): passed over while another plays
-                                if (pick == null && !slow(s)) pick = s;
-                                if (first == null) first = s;
+                                if (!slow(s)) main.post(() -> place(made, name, it, all));
                             }
+                        } catch (java.io.IOException | RuntimeException ignored) {
                         }
-                    } catch (java.io.IOException | RuntimeException ignored) {
-                    }
+                    }));
                 }
             }
-            final Stremio.Stream got = pick != null ? pick : first;
+            for (java.util.concurrent.Future<?> j : jobs) {
+                long left = end - android.os.SystemClock.elapsedRealtime();
+                if (left <= 0) break;
+                try {
+                    j.get(left, java.util.concurrent.TimeUnit.MILLISECONDS);
+                } catch (Exception ignored) {
+                }
+            }
+            pool.shutdownNow();
             main.post(() -> {
                 if (isDestroyed()) return;
-                if (got == null) {
-                    say(getString(R.string.multi_nothing, name));
-                    return;
+                if (made[0] == null) {
+                    PlayVideo.Item first;
+                    synchronized (all) {
+                        first = all.isEmpty() ? null : all.get(0);
+                    }
+                    if (first == null) {
+                        say(getString(R.string.multi_nothing, name));
+                        return;
+                    }
+                    place(made, name, first, all);
                 }
-                if (tiles.size() >= MOST) return;
-                for (Tile x : tiles) if (x.label.equals(name)) return;
-                Tile t = new Tile(name, got.url, got.headers);
-                t.alts.addAll(all);
-                tiles.add(t);
-                if (tiles.size() == 1) sound = 0;
-                open(t);
-                layout();
+                if (made[0] != null) {
+                    synchronized (all) {
+                        made[0].alts.clear();
+                        made[0].alts.addAll(all);
+                    }
+                }
             });
         }, "multi-find").start();
+    }
+
+    /** The first good source found plays; one already in place has the later ones added to its others. */
+    private void place(Tile[] made, String name, PlayVideo.Item it, List<PlayVideo.Item> all) {
+        if (isDestroyed()) return;
+        if (made[0] != null) {
+            synchronized (all) {
+                made[0].alts.clear();
+                made[0].alts.addAll(all);
+            }
+            return;
+        }
+        if (tiles.size() >= MOST) return;
+        for (Tile x : tiles) if (x.label.equals(name)) return;
+        Tile t = new Tile(name, it.url, it.headers);
+        synchronized (all) {
+            t.alts.addAll(all);
+        }
+        made[0] = t;
+        tiles.add(t);
+        if (tiles.size() == 1) sound = 0;
+        if (note != null) note.setVisibility(View.GONE);
+        open(t);
+        layout();
     }
 
     /** One that can play here: not locked, not a tip or an upgrade notice. */
@@ -503,6 +569,15 @@ public class MultiActivity extends Activity {
         note.setVisibility(View.VISIBLE);
         main.removeCallbacks(hide);
         main.postDelayed(hide, 4000);
+    }
+
+    /** A note that stays up until what it says is done. */
+    private void sayLong(String s) {
+        if (note == null) return;
+        note.setText(s);
+        note.setVisibility(View.VISIBLE);
+        main.removeCallbacks(hide);
+        main.postDelayed(hide, 25000);
     }
 
     private final Runnable hide = () -> {
