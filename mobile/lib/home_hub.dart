@@ -337,7 +337,6 @@ class _GameSlideState extends State<_GameSlide> with _Channel<_GameSlide> {
   @override
   Widget build(BuildContext context) {
     final g = widget.g;
-    final on = channelOf(g);
     final hc = teamColor(g.homeColor, const Color(0xFF2A3A6A)), ac = teamColor(g.awayColor, const Color(0xFF6A2A3A));
     final scores = g.state != 'pre' && g.homeScore.isNotEmpty;
     final when = g.live ? clockOf(g).replaceAll(' • ', ' · ') : timeOf(g);
@@ -367,12 +366,6 @@ class _GameSlideState extends State<_GameSlide> with _Channel<_GameSlide> {
             const SizedBox(width: 8),
             TeamBadge(g.awayLogo, size: 20),
           ]),
-          if (on.isNotEmpty)
-            Row(children: [
-              const Icon(Icons.desktop_windows_outlined, size: 12, color: Colors.white60),
-              const SizedBox(width: 5),
-              Flexible(child: Text(g.live ? '$on  |  Live now' : on, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Colors.white70))),
-            ]),
           Row(children: [
             _button(Icons.play_arrow_rounded, g.live ? 'Watch live' : 'Open the game', widget.open, main: true),
             const SizedBox(width: 8),
@@ -405,20 +398,6 @@ class _FilmSlide extends StatelessWidget {
                 if (t.year.isNotEmpty) TextSpan(text: '  •  ${t.year}'),
               ], edge: _orange),
               Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
-              Row(children: [
-                if (t.rating.isNotEmpty) ...[
-                  const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFC53D)),
-                  const SizedBox(width: 3),
-                  Text(t.rating, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                  const SizedBox(width: 8),
-                ],
-                Flexible(
-                  child: Text([...t.genres.take(2), t.runtime].where((x) => x.isNotEmpty).join('  •  '),
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white70)),
-                ),
-              ]),
-              if (t.description.isNotEmpty)
-                Text(t.description, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Colors.white60)),
               Row(children: [
                 _button(Icons.play_arrow_rounded, 'Play', () => watch(context, t, t.id), main: true),
                 const SizedBox(width: 8),

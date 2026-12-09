@@ -1190,6 +1190,8 @@ class _GamePageState extends State<GamePage> {
   @override
   void initState() {
     super.initState();
+    // a finished game opens on its Actions (the owner, 2026-12-08: Details went to the channels)
+    if (g.state == 'post') tab = 1;
     playersOpen++;
     _langs();
     _find();
