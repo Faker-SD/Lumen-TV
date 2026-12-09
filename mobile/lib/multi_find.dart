@@ -27,6 +27,7 @@ Future<Found?> findSources(BuildContext context, String title, Future<List<(Stri
   final phase = ValueNotifier<String>('Finding the game in your add-ons…');
   final done = ValueNotifier<bool>(false), none = ValueNotifier<bool>(false);
   var open = true;
+  final fromOf = <String, (String, String)>{};
   Future<void> work() async {
     List<(String, String)> where;
     try {
@@ -42,7 +43,6 @@ Future<Found?> findSources(BuildContext context, String title, Future<List<(Stri
     }
     phase.value = 'Finding its sources…';
     final per = List<List<Source>>.filled(where.length, const []);
-    final fromOf = <String, (String, String)>{};
     void show() {
       final seen = <String>{};
       final l = [
