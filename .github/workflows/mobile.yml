@@ -40,6 +40,10 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" $P || true
           /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'Lumen reaches your TV and your Jellyfin server on this Wi-Fi.'" $P || true
           /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Lumen reads the code your TV shows, to bring your lists over.'" $P || true
+          # Chromecasts found on the Wi-Fi (Google's Cast SDK)
+          /usr/libexec/PlistBuddy -c "Add :NSBonjourServices array" $P || true
+          /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:0 string _googlecast._tcp" $P || true
+          /usr/libexec/PlistBuddy -c "Add :NSBonjourServices:1 string _CC1AD845._googlecast._tcp" $P || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" $P || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" $P || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string app.lumen.lumenMobile" $P || true
@@ -53,7 +57,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:1 string audio" $P || true
           # iPad: full screen only, else iPadOS ignores the turn button (an app open to Split View can't turn itself)
           /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" $P || /usr/libexec/PlistBuddy -c "Set :UIRequiresFullScreen true" $P
-          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/g' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/Runner.xcodeproj/project.pbxproj
           # Lumen's own icon, one picture for every size
           I=ios/Runner/Assets.xcassets/AppIcon.appiconset
           rm -rf $I && mkdir -p $I && cp assets/icon-ios.png $I/icon-1024.png

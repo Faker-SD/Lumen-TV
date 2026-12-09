@@ -13,6 +13,9 @@ dependencies:
   # Lumen's own: the download folder on a drive (iPad), picked once
   lumen_folder:
     path: packages/lumen_folder
+  # Lumen's own AirPlay and Chromecast (Google's Cast SDK inside, the owner's OK, 2026-12-08)
+  lumen_cast:
+    path: packages/lumen_cast
   shared_preferences: any
   path_provider: any
   url_launcher: any

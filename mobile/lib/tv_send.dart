@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:lumen_cast/lumen_cast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ui.dart';
@@ -132,13 +133,16 @@ class TvSend {
 
 /// The TV key's sheet: the Lumen TVs on the Wi-Fi; one tapped gets [items] (pairing first, once). True when it
 /// plays there, so the phone's own player can stop.
-Future<bool> sendToTv(BuildContext context, {required String title, required List<TvItem> items, bool live = true, bool multi = false}) async {
+/// Besides Lumen TVs, the sheet offers AirPlay and the Chromecasts on the Wi-Fi (the owner, 2026-12-08): those
+/// play one link, [airUrl] when given (a channel's HLS ending, which both take), else the first item's.
+Future<bool> sendToTv(BuildContext context, {required String title, required List<TvItem> items, bool live = true, bool multi = false, String? airUrl}) async {
   final usable = [for (final x in items) if (x.url.startsWith('http')) x];
   if (usable.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This one plays from the phone itself, so it can\'t go to the TV.')));
     return false;
   }
   final tvs = ValueNotifier<List<TvFound>>([]);
+  final casts = ValueNotifier<List<({String id, String name})>>([]);
   final looking = ValueNotifier<bool>(true);
   var open = true;
   void add(TvFound t) {
@@ -152,15 +156,21 @@ Future<bool> sendToTv(BuildContext context, {required String title, required Lis
       final ok = await TvSend.i.hello(t.ip);
       if (ok != null) add(ok);
     }
-    await TvSend.i.find(add);
+    await Future.wait([
+      TvSend.i.find(add),
+      () async {
+        final l = await LumenCast.find(wait: 4);
+        if (open) casts.value = l;
+      }(),
+    ]);
     if (open) looking.value = false;
   }());
-  final pick = await showModalBottomSheet<TvFound>(
+  final got = await showModalBottomSheet<({TvFound? tv, String? cast, String castName, bool air})>(
     context: context,
     backgroundColor: const Color(0xFF141416),
     useSafeArea: true,
     builder: (c) => ListenableBuilder(
-      listenable: Listenable.merge([tvs, looking]),
+      listenable: Listenable.merge([tvs, casts, looking]),
       builder: (c, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         ListTile(
           title: const Text('Play on the TV', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -172,9 +182,26 @@ Future<bool> sendToTv(BuildContext context, {required String title, required Lis
             leading: const Icon(Icons.tv_rounded, color: Ink2.accent),
             title: Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.pop(c, t),
+            subtitle: const Text('Lumen', style: TextStyle(color: Ink2.soft)),
+            onTap: () => Navigator.pop(c, (tv: t, cast: null, castName: '', air: false)),
           ),
-        if (!looking.value && tvs.value.isEmpty)
+        for (final t in casts.value)
+          ListTile(
+            leading: const Icon(Icons.cast_rounded, color: Colors.white),
+            title: Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: const Text('Chromecast', style: TextStyle(color: Ink2.soft)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.pop(c, (tv: null, cast: t.id, castName: t.name, air: false)),
+          ),
+        if (Platform.isIOS && !multi)
+          ListTile(
+            leading: const Icon(Icons.airplay_rounded, color: Colors.white),
+            title: const Text('AirPlay'),
+            subtitle: const Text('Apple TV or a TV with AirPlay', style: TextStyle(color: Ink2.soft)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.pop(c, (tv: null, cast: null, castName: '', air: true)),
+          ),
+        if (!looking.value && tvs.value.isEmpty && casts.value.isEmpty)
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 6, 20, 10),
             child: Text(
@@ -184,13 +211,26 @@ Future<bool> sendToTv(BuildContext context, {required String title, required Lis
           ),
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
-          child: Text('A TV with AirPlay: Screen Mirroring in Control Center shows this screen on it.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
+          child: Text('Lumen on the TV plays everything, Multi too. AirPlay and Chromecast play one link, in their own player.',
+              style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
         ),
       ]),
     ),
   ).whenComplete(() => open = false);
-  if (pick == null || !context.mounted) return false;
+  if (got == null || !context.mounted) return false;
   final m = ScaffoldMessenger.of(context);
+  final one = airUrl ?? usable.first.url;
+  if (got.air) {
+    final ok = await LumenCast.airplay(one, headers: airUrl != null ? const {} : usable.first.headers);
+    if (!ok) m.showSnackBar(const SnackBar(content: Text('AirPlay couldn\'t open this one.')));
+    return ok;
+  }
+  if (got.cast != null) {
+    final ok = await LumenCast.play(got.cast!, one, title: title, live: live, type: _typeOf(one, live));
+    m.showSnackBar(SnackBar(content: Text(ok ? 'Playing on ${got.castName}.' : '${got.castName} didn\'t take it.')));
+    return ok;
+  }
+  final pick = got.tv!;
   var key = await TvSend.i.keyFor(pick.ip);
   for (var round = 0; round < 2; round++) {
     if (key == null) {
@@ -258,4 +298,15 @@ Future<String?> _pairSheet(BuildContext context, TvFound tv) async {
     ),
   );
   return ok == true ? TvSend.i.keyFor(tv.ip) : null;
+}
+
+/// What a link is, for Chromecast's player: by its ending, else HLS for something live.
+String _typeOf(String url, bool live) {
+  final u = url.toLowerCase().split('?').first;
+  if (u.endsWith('.m3u8')) return 'application/x-mpegURL';
+  if (u.endsWith('.mp4') || u.endsWith('.m4v')) return 'video/mp4';
+  if (u.endsWith('.mkv')) return 'video/x-matroska';
+  if (u.endsWith('.webm')) return 'video/webm';
+  if (u.endsWith('.ts')) return 'video/mp2t';
+  return live ? 'application/x-mpegURL' : 'video/mp4';
 }
