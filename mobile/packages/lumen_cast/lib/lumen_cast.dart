@@ -46,7 +46,10 @@ class LumenCast {
   static Future<bool> play(String id, String url, {String title = 'Lumen', bool live = true, String type = 'application/x-mpegURL'}) async {
     if (!Platform.isIOS) return false;
     try {
-      return await _ch.invokeMethod<bool>('castPlay', {'id': id, 'url': url, 'title': title, 'live': live, 'type': type}) ?? false;
+      return await _ch
+              .invokeMethod<bool>('castPlay', {'id': id, 'url': url, 'title': title, 'live': live, 'type': type})
+              .timeout(const Duration(seconds: 25), onTimeout: () => false) ??
+          false;
     } catch (_) {
       return false;
     }

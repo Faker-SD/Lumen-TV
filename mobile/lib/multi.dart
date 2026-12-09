@@ -429,15 +429,22 @@ class _MultiPageState extends State<MultiPage> {
   }
 
   /// The games here sent to Lumen on the TV, each in its own place there; playing there, they stop here.
-  Future<void> _toTv() async {
-    final l = Multi.i.items;
-    final ok = await sendToTv(context,
-        title: 'Multi',
-        multi: l.length > 1,
-        items: [for (final x in l) (url: x.source.url, headers: x.source.headers, label: x.label, name: x.source.name.replaceAll('\n', ' '))]);
+  Future<void> _toTv([_Tile? only]) async {
+    final List<TvItem> items;
+    if (only != null) {
+      // one game, big or held (the owner, 2026-12-08): its source, then its others in case it fails
+      final x = only.item;
+      items = [
+        for (final s in [x.source, ...x.alts.where((a) => a.url != x.source.url)].take(10))
+          if (!s.unplayable) (url: s.url, headers: s.headers, label: x.label, name: s.name.replaceAll('\n', ' ')),
+      ];
+    } else {
+      items = [for (final x in Multi.i.items) (url: x.source.url, headers: x.source.headers, label: x.label, name: x.source.name.replaceAll('\n', ' '))];
+    }
+    final ok = await sendToTv(context, title: only?.item.label ?? 'Multi', multi: only == null && items.length > 1, items: items);
     if (ok && mounted) {
       for (final t in tiles) {
-        await t.player.pause();
+        if (only == null || t == only) await t.player.pause();
       }
     }
   }
@@ -586,6 +593,7 @@ class _MultiPageState extends State<MultiPage> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(title: Text(t.item.label, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800))),
           ListTile(leading: const Icon(Icons.swap_horiz_rounded), title: const Text('Other sources'), onTap: () => Navigator.pop(c, 'sources')),
+          ListTile(leading: const Icon(Icons.cast_rounded), title: const Text('This game to the TV'), onTap: () => Navigator.pop(c, 'tv')),
           ListTile(leading: const Icon(Icons.refresh_rounded), title: const Text('Reload'), onTap: () => Navigator.pop(c, 'reload')),
           ListTile(leading: const Icon(Icons.close_rounded), title: const Text('Take out of Multi'), onTap: () => Navigator.pop(c, 'out')),
         ]),
@@ -593,6 +601,7 @@ class _MultiPageState extends State<MultiPage> {
     );
     if (pick == 'reload') await t.again();
     if (pick == 'sources') await _otherSources(t);
+    if (pick == 'tv') await _toTv(t);
     if (pick == 'out') Multi.i.removeAt(Multi.i.items.indexOf(t.item));
   }
 
@@ -672,6 +681,14 @@ class _MultiPageState extends State<MultiPage> {
               left: 12,
               top: MediaQuery.paddingOf(context).top + 8,
               child: RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context), size: 40, dark: true),
+            ),
+          // one game big: it alone to the TV (the owner, 2026-12-08)
+          if (chrome && big != null && big! < tiles.length)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 8,
+              left: 0,
+              right: 0,
+              child: Center(child: _key(Icons.cast_rounded, 'This game to the TV', () => _toTv(tiles[big!]))),
             ),
           if (chrome && big == null)
             Positioned(

@@ -7,7 +7,7 @@ import UIKit
 /// AirPlay and Chromecast for Lumen on the iPhone and iPad (the owner, 2026-12-08). AirPlay: the link plays in
 /// iOS's own player, its AirPlay list opened at once to pick the TV. Chromecast: the TVs found on the Wi-Fi, and the
 /// one picked plays the link in Google's own player on it. The links hold the person's logins: never logged.
-public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener {
+public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener, GCKRequestDelegate {
   private var started = false
   private var pendingLoad: (() -> Void)?
   private var pendingResult: FlutterResult?
@@ -125,8 +125,10 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
         self?.finish(false)
         return
       }
-      client.loadMedia(info)
-      self?.finish(true)
+      // its answer waited for: the TV's player says whether it could open the link (the owner, 2026-12-08: the
+      // phone said it played while the TV showed only the Cast sign)
+      let req = client.loadMedia(info)
+      req.delegate = self
     }
     let sm = GCKCastContext.sharedInstance().sessionManager
     if let cur = sm.currentCastSession, cur.device.uniqueID == id {
@@ -143,6 +145,18 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
     let r = pendingResult
     pendingResult = nil
     r?(ok)
+  }
+
+  public func requestDidComplete(_ request: GCKRequest) {
+    finish(true)
+  }
+
+  public func request(_ request: GCKRequest, didFailWithError error: GCKError) {
+    finish(false)
+  }
+
+  public func request(_ request: GCKRequest, didAbortWith abortReason: GCKRequestAbortReason) {
+    finish(false)
   }
 
   public func sessionManager(_ sessionManager: GCKSessionManager, didStart session: GCKCastSession) {

@@ -268,8 +268,19 @@ Future<bool> sendToTv(BuildContext context, {required String title, required Lis
     return ok;
   }
   if (got.cast != null) {
+    // Google's player on a Chromecast opens only secure (https) links: an http one is told, not tried
+    if (!one.startsWith('https://')) {
+      await _castCant(context, got.castName);
+      return false;
+    }
+    m.showSnackBar(SnackBar(content: Text('Sending to ${got.castName}…'), duration: const Duration(seconds: 20)));
     final ok = await LumenCast.play(got.cast!, one, title: title, live: live, type: _typeOf(one, live));
-    m.showSnackBar(SnackBar(content: Text(ok ? 'Playing on ${got.castName}.' : '${got.castName} didn\'t take it.')));
+    m.hideCurrentSnackBar();
+    if (ok) {
+      m.showSnackBar(SnackBar(content: Text('Playing on ${got.castName}.')));
+    } else if (context.mounted) {
+      await _castCant(context, got.castName, tried: true);
+    }
     return ok;
   }
   final pick = got.tv!;
@@ -352,3 +363,21 @@ String _typeOf(String url, bool live) {
   if (u.endsWith('.ts')) return 'video/mp2t';
   return live ? 'application/x-mpegURL' : 'video/mp4';
 }
+
+/// Why a Chromecast won't play this one, and what will: Lumen on that TV, which plays every link.
+Future<void> _castCant(BuildContext context, String tv, {bool tried = false}) => showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF1B1C22),
+        title: Text(tried ? '$tv couldn\'t open it' : 'Chromecast can\'t play this one'),
+        content: Text(
+          tried
+              ? 'Google\'s player on the TV turned this link down: the server it comes from doesn\'t let a Chromecast in, or needs what only an app can send. '
+                  'Lumen on that TV plays it: if it\'s an Android TV or Google TV, install Lumen TV on it and it shows up here as Lumen.'
+              : 'This link isn\'t a secure (https) one, and Google\'s player on a Chromecast opens only those. '
+                  'Lumen on that TV plays it: if it\'s an Android TV or Google TV, install Lumen TV on it and it shows up here as Lumen.',
+          style: const TextStyle(color: Ink2.soft),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+      ),
+    );
