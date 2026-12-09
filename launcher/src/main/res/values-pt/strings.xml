@@ -2342,6 +2342,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="multi_out">Tirar do Multi</string>
     <string name="multi_none_on">Nenhum jogo ao vivo agora.</string>
     <string name="multi_finding">Procurando %1$s nos seus add-ons…</string>
+    <string name="multi_which">Qual é %1$s?</string>
     <string name="multi_nothing">Seus add-ons não têm nada para %1$s.</string>
     <string name="multi_cant_play">%1$s não toca.</string>
 

@@ -56,22 +56,36 @@ final class AddonEvents {
     }
 
     /**
-     * The same, every catalog asked at once on [pool] and none waited for past [ms] (the owner, 2026-12-08: Multi
-     * said Finding, then nothing, while the add-ons were asked one after another).
+     * Every live event the add-ons list, every catalog asked at once on [pool], none waited for past [ms] (the
+     * owner, 2026-12-08: Multi said Finding, then nothing, while the add-ons were asked one after another). One
+     * listed without its name (his Sports Streams) is asked for its page, which has it.
      */
-    static List<Found> forGame(Context c, final Sports.Game g, java.util.concurrent.ExecutorService pool, long ms) {
+    static List<Found> allLive(Context c, java.util.concurrent.ExecutorService pool, long ms) {
         final List<Found> out = java.util.Collections.synchronizedList(new ArrayList<>());
-        if (Sports.norm(g.home).isEmpty() || Sports.norm(g.away).isEmpty()) return out;
         final Set<String> seen = java.util.Collections.synchronizedSet(new HashSet<>());
+        final List<Stremio.Addon> addons = Stremio.installed(c);
         List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
-        for (final Stremio.Addon a : Stremio.installed(c)) {
+        for (final Stremio.Addon a : addons) {
             for (final Stremio.Catalog k : a.catalogs) {
                 if (!Stremio.live(k.type) || !k.browsable()) continue;
                 jobs.add(pool.submit(() -> {
                     try {
                         for (Stremio.Preview p : Stremio.catalog(a, k, null, 0)) {
-                            String t = p.name + " " + p.raw.optString("description", "");
-                            if (isGame(t, g.home, g.away, g.homeShort, g.awayShort) && seen.add(a.url + "|" + p.id)) out.add(new Found(a.name, p));
+                            if (!seen.add(a.url + "|" + p.id)) continue;
+                            String name = p.name;
+                            if (name.trim().isEmpty() || name.equals(p.id)) {
+                                java.util.List<Stremio.Addon> one = new ArrayList<>();
+                                one.add(a);
+                                Stremio.Meta m = Stremio.meta(one, p.type, p.id);
+                                if (m != null && !m.name.trim().isEmpty()) {
+                                    try {
+                                        p.raw.put("name", m.name);
+                                        if (p.raw.optString("description", "").isEmpty()) p.raw.put("description", m.description);
+                                    } catch (org.json.JSONException ignored) {
+                                    }
+                                }
+                            }
+                            out.add(new Found(a.name, p));
                         }
                     } catch (java.io.IOException | RuntimeException ignored) {
                     }
@@ -90,6 +104,25 @@ final class AddonEvents {
         synchronized (out) {
             return new ArrayList<>(out);
         }
+    }
+
+    /** An event's name: its own, else the one its page gave. */
+    static String nameOf(Found f) {
+        String n = f.event.raw.optString("name", "").trim();
+        if (n.isEmpty()) n = f.event.raw.optString("title", "").trim();
+        if (n.isEmpty()) n = f.event.raw.optString("description", "").trim();
+        return n.isEmpty() ? f.event.name : n;
+    }
+
+    /** The live events that are this game, from [allLive]. */
+    static List<Found> forGame(Context c, final Sports.Game g, java.util.concurrent.ExecutorService pool, long ms) {
+        List<Found> out = new ArrayList<>();
+        if (Sports.norm(g.home).isEmpty() || Sports.norm(g.away).isEmpty()) return out;
+        for (Found f : allLive(c, pool, ms)) {
+            String t = nameOf(f) + " " + f.event.raw.optString("description", "");
+            if (isGame(t, g.home, g.away, g.homeShort, g.awayShort)) out.add(f);
+        }
+        return out;
     }
 
     private static final Set<String> GENERIC = new HashSet<>(Arrays.asList(
