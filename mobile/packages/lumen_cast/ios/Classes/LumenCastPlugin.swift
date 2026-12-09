@@ -9,6 +9,18 @@ import UIKit
 /// one picked plays the link in Google's own player on it. The links hold the person's logins: never logged.
 public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener, GCKRequestDelegate {
   private var started = false
+  /// The Chromecast last played on, to join it again when the link to it was lost.
+  private var lastDevice = ""
+
+  /// Joins the Chromecast again when the phone lost its link to it (what plays there goes on, not started over).
+  private func rejoin() {
+    guard started, !lastDevice.isEmpty else { return }
+    let sm = GCKCastContext.sharedInstance().sessionManager
+    if sm.currentCastSession != nil || sm.connectionState == .connecting { return }
+    if let dev = GCKCastContext.sharedInstance().discoveryManager.device(withUniqueID: lastDevice) {
+      sm.startSession(with: dev)
+    }
+  }
   private var pendingLoad: (() -> Void)?
   private var pendingResult: FlutterResult?
 
@@ -91,6 +103,9 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
     let criteria = GCKDiscoveryCriteria(applicationID: kGCKDefaultMediaReceiverApplicationID)
     let options = GCKCastOptions(discoveryCriteria: criteria)
     options.physicalVolumeButtonsWillControlDeviceVolume = true
+    // the phone locked or Lumen in the background: the link to the TV kept, so the remote still works after
+    // (the owner, 2026-12-08: back on the remote, nothing answered)
+    options.suspendSessionsWhenBackgrounded = false
     GCKCastContext.setSharedInstanceWith(options)
     GCKCastContext.sharedInstance().sessionManager.add(self)
     let dm = GCKCastContext.sharedInstance().discoveryManager
@@ -116,6 +131,7 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
 
   private func castPlay(_ a: [String: Any], _ result: @escaping FlutterResult) {
     ensureCast()
+    if let id = a["id"] as? String { lastDevice = id }
     guard let id = a["id"] as? String, let s = a["url"] as? String, let url = URL(string: s),
           let dev = GCKCastContext.sharedInstance().discoveryManager.device(withUniqueID: id) else {
       result(false)
@@ -181,6 +197,7 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
   /// The phone as the remote: play, pause, jump, subtitles on (a track) or off.
   private func castControl(_ a: [String: Any], _ result: @escaping FlutterResult) {
     guard let c = client else {
+      rejoin()
       result(false)
       return
     }
@@ -202,8 +219,14 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
 
   /// Where it is on the TV: seconds in, its length, playing or not, the subtitle track on (0 none); nil when not casting.
   private func castStatus(_ result: @escaping FlutterResult) {
-    guard let c = client, let st = c.mediaStatus else {
+    guard let c = client else {
+      rejoin()
       result(nil)
+      return
+    }
+    guard let st = c.mediaStatus else {
+      c.requestStatus()
+      result(["pos": 0, "dur": 0, "playing": false, "track": 0, "idle": false, "waiting": true])
       return
     }
     let on = (st.activeTrackIDs?.first as? NSNumber)?.intValue ?? 0

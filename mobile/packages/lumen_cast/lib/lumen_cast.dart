@@ -58,14 +58,17 @@ class LumenCast {
   }
 
   /// The phone as the remote: 'play', 'pause', 'seek' ([to] seconds), 'subs' ([track], 0 off).
-  static Future<void> control(String what, {double to = 0, int track = 0}) async {
+  /// False when the link to the TV was lost (it's being joined again).
+  static Future<bool> control(String what, {double to = 0, int track = 0}) async {
     try {
-      await _ch.invokeMethod('castControl', {'do': what, 'to': to, 'track': track});
-    } catch (_) {}
+      return await _ch.invokeMethod<bool>('castControl', {'do': what, 'to': to, 'track': track}) ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Where it is on the Chromecast, or null when nothing is cast.
-  static Future<({double pos, double dur, bool playing, int track, bool idle})?> status() async {
+  static Future<({double pos, double dur, bool playing, int track, bool idle, bool waiting})?> status() async {
     try {
       final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('castStatus');
       if (m == null) return null;
@@ -75,6 +78,7 @@ class LumenCast {
         playing: m['playing'] == true,
         track: (m['track'] as num?)?.toInt() ?? 0,
         idle: m['idle'] == true,
+        waiting: m['waiting'] == true,
       );
     } catch (_) {
       return null;

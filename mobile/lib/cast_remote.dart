@@ -9,7 +9,8 @@ import 'ui.dart';
 
 /// A subtitle file as WebVTT inside a data: link, for a Chromecast (which reads WebVTT, not SRT, and can't reach
 /// the phone): null when it can't be read or is too large to send (the owner, 2026-12-08: subtitles on the TV).
-Future<String?> vttData(String url, {int room = 60000}) async {
+/// [shift] seconds later (minus: earlier), for subtitles out of step with the picture (the owner, 2026-12-08).
+Future<String?> vttData(String url, {int room = 60000, double shift = 0}) async {
   try {
     final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
     if (r.statusCode != 200) return null;
@@ -18,11 +19,24 @@ Future<String?> vttData(String url, {int room = 60000}) async {
       // SRT: its times with a dot, under WebVTT's own first line
       t = 'WEBVTT\n\n${t.replaceAllMapped(RegExp(r'(\d\d:\d\d:\d\d),(\d\d\d)'), (m) => '${m[1]}.${m[2]}')}';
     }
+    if (shift != 0) t = _shifted(t, shift);
     final d = 'data:text/vtt;base64,${base64Encode(utf8.encode(t))}';
     return d.length <= room ? d : null;
   } catch (_) {
     return null;
   }
+}
+
+/// Every cue's times moved by [by] seconds (none before 0).
+String _shifted(String t, double by) {
+  final time = RegExp(r'(?:(\d+):)?(\d\d):(\d\d)\.(\d\d\d)');
+  String move(Match m) {
+    final ms = ((int.parse(m[1] ?? '0') * 3600 + int.parse(m[2]!) * 60 + int.parse(m[3]!)) * 1000 + int.parse(m[4]!) + (by * 1000).round()).clamp(0, 1 << 40);
+    final h = ms ~/ 3600000, mi = (ms % 3600000) ~/ 60000, se = (ms % 60000) ~/ 1000, mm = ms % 1000;
+    return '${'$h'.padLeft(2, '0')}:${'$mi'.padLeft(2, '0')}:${'$se'.padLeft(2, '0')}.${'$mm'.padLeft(3, '0')}';
+  }
+
+  return t.split('\n').map((l) => l.contains('-->') ? l.replaceAllMapped(time, move) : l).join('\n');
 }
 
 /// One of the add-ons' subtitles the TV can be given.
@@ -36,6 +50,9 @@ class CastNow extends ChangeNotifier {
 
   /// The subtitles on: their place in [now]'s list, -1 none.
   int sub = -1;
+
+  /// How many seconds later (minus: earlier) the subtitles show than in their file.
+  double shift = 0;
   bool showing = false;
   Timer? _watch;
   int _missed = 0;
@@ -43,6 +60,7 @@ class CastNow extends ChangeNotifier {
   void start(({String device, String tv, String title, String url, String type, bool live, List<CastSub> subs}) n, int on) {
     now = n;
     sub = on;
+    shift = 0;
     _missed = 0;
     _watch?.cancel();
     // gone from the TV (stopped there, or the TV off): the pill goes too
@@ -124,7 +142,9 @@ class CastRemote extends StatefulWidget {
 class _CastRemoteState extends State<CastRemote> {
   Timer? _tick;
   double pos = 0, dur = 0;
-  bool playing = true, dragging = false, gone = false, changing = false;
+  bool playing = true, dragging = false, gone = false, changing = false, joining = false;
+  int _lost = 0;
+  Timer? _shiftLater;
 
   @override
   void initState() {
@@ -138,8 +158,11 @@ class _CastRemoteState extends State<CastRemote> {
     final s = await LumenCast.status();
     if (!mounted) return;
     setState(() {
-      gone = s == null;
-      if (s != null) {
+      // no answer: the link to the TV is joined again first; only after a while is it gone
+      _lost = s == null || s.waiting ? _lost + 1 : 0;
+      joining = _lost > 0 && _lost < 15;
+      gone = _lost >= 15 || (s?.idle ?? false);
+      if (s != null && !s.waiting) {
         if (!dragging) pos = s.pos;
         dur = s.dur;
         playing = s.playing;
@@ -150,10 +173,50 @@ class _CastRemoteState extends State<CastRemote> {
   @override
   void dispose() {
     _tick?.cancel();
+    _shiftLater?.cancel();
     CastNow.i.showing = false;
     // the pill shown again
     WidgetsBinding.instance.addPostFrameCallback((_) => CastNow.i.refresh());
     super.dispose();
+  }
+
+  Future<void> _do(String what, {double to = 0}) async {
+    if (!await LumenCast.control(what, to: to) && mounted) {
+      setState(() => joining = true);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Joining the TV again… try once more in a moment.'), duration: Duration(seconds: 2)));
+    }
+  }
+
+  /// The subtitles moved by half a second, given to the TV a moment after the last tap (each give is a reload).
+  void _nudge(double by) {
+    final n = CastNow.i.now;
+    if (n == null || CastNow.i.sub < 0) return;
+    setState(() => CastNow.i.shift = double.parse((CastNow.i.shift + by).toStringAsFixed(1)));
+    _shiftLater?.cancel();
+    _shiftLater = Timer(const Duration(milliseconds: 1200), () => _giveSub(CastNow.i.sub));
+  }
+
+  /// The TV given subtitles [k] (with the timing set), where it is now.
+  Future<bool> _giveSub(int k) async {
+    final n = CastNow.i.now;
+    if (n == null || k < 0 || k >= n.subs.length) return false;
+    setState(() => changing = true);
+    final vtt = await vttData(n.subs[k].url, shift: CastNow.i.shift);
+    if (!mounted) return false;
+    if (vtt == null) {
+      setState(() => changing = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('These subtitles are too large to send to the TV. Try another.')));
+      return false;
+    }
+    final ok = await LumenCast.play(n.device, n.url,
+        title: n.title, live: n.live, type: n.type, start: n.live ? 0 : pos, subs: [{'vtt': vtt, 'lang': '', 'name': n.subs[k].label}], subOn: 0);
+    if (!mounted) return ok;
+    setState(() {
+      changing = false;
+      if (ok) CastNow.i.sub = k;
+    });
+    if (!ok) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The TV didn\'t take them. Try once more in a moment.')));
+    return ok;
   }
 
   String _t(double s) {
@@ -186,22 +249,9 @@ class _CastRemoteState extends State<CastRemote> {
       setState(() => CastNow.i.sub = -1);
       return;
     }
-    setState(() => changing = true);
-    final vtt = await vttData(n.subs[v].url);
-    if (!mounted) return;
-    if (vtt == null) {
-      setState(() => changing = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('These subtitles are too large to send to the TV. Try another.')));
-      return;
-    }
-    // the TV given it with the video again, where it was
-    final ok = await LumenCast.play(n.device, n.url,
-        title: n.title, live: n.live, type: n.type, start: n.live ? 0 : pos, subs: [{'vtt': vtt, 'lang': '', 'name': n.subs[v].label}], subOn: 0);
-    if (!mounted) return;
-    setState(() {
-      changing = false;
-      if (ok) CastNow.i.sub = v;
-    });
+    // another file starts in step; the TV given it with the video again, where it was
+    CastNow.i.shift = 0;
+    await _giveSub(v);
   }
 
   @override
@@ -235,7 +285,8 @@ class _CastRemoteState extends State<CastRemote> {
                 const SizedBox(height: 18),
                 Text(n?.title ?? '', textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
-                Text(changing ? 'Changing the subtitles…' : (gone ? 'Not playing on the TV any more.' : 'Playing on the TV'), style: const TextStyle(color: Ink2.soft)),
+                Text(changing ? 'Changing the subtitles…' : (gone ? 'Not playing on the TV any more.' : joining ? 'Joining the TV again…' : 'Playing on the TV'),
+                    style: const TextStyle(color: Ink2.soft)),
                 const SizedBox(height: 22),
                 Slider(
                   value: dur > 0 ? pos.clamp(0, dur) : 0,
@@ -245,7 +296,7 @@ class _CastRemoteState extends State<CastRemote> {
                   onChanged: dur > 0 ? (v) => setState(() => pos = v) : null,
                   onChangeEnd: (v) {
                     dragging = false;
-                    LumenCast.control('seek', to: v);
+                    _do('seek', to: v);
                   },
                 ),
                 Padding(
@@ -258,15 +309,30 @@ class _CastRemoteState extends State<CastRemote> {
                 ),
                 const SizedBox(height: 18),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  round(Icons.replay_10_rounded, () => LumenCast.control('seek', to: (pos - 10).clamp(0, dur > 0 ? dur : pos))),
+                  round(Icons.replay_10_rounded, () => _do('seek', to: (pos - 10).clamp(0, dur > 0 ? dur : pos))),
                   const SizedBox(width: 22),
                   round(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, () {
-                    LumenCast.control(playing ? 'pause' : 'play');
+                    _do(playing ? 'pause' : 'play');
                     setState(() => playing = !playing);
                   }, size: 84),
                   const SizedBox(width: 22),
-                  round(Icons.forward_10_rounded, () => LumenCast.control('seek', to: dur > 0 ? (pos + 10).clamp(0, dur) : pos + 10)),
+                  round(Icons.forward_10_rounded, () => _do('seek', to: dur > 0 ? (pos + 10).clamp(0, dur) : pos + 10)),
                 ]),
+                // the subtitles earlier or later, half a second a tap (the owner, 2026-12-08)
+                if (on >= 0) ...[
+                  const SizedBox(height: 22),
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    IconButton.filledTonal(onPressed: changing ? null : () => _nudge(-0.5), icon: const Icon(Icons.remove_rounded), tooltip: 'Subtitles earlier'),
+                    const SizedBox(width: 14),
+                    Column(children: [
+                      const Text('Subtitle timing', style: TextStyle(color: Ink2.soft, fontSize: 12.5)),
+                      Text(CastNow.i.shift == 0 ? 'In step' : '${CastNow.i.shift > 0 ? '+' : ''}${CastNow.i.shift.toStringAsFixed(1)} s',
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    ]),
+                    const SizedBox(width: 14),
+                    IconButton.filledTonal(onPressed: changing ? null : () => _nudge(0.5), icon: const Icon(Icons.add_rounded), tooltip: 'Subtitles later'),
+                  ]),
+                ],
                 const SizedBox(height: 26),
                 Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 10, children: [
                   OutlinedButton.icon(
