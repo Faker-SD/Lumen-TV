@@ -449,7 +449,14 @@ public class MultiActivity extends Activity {
      * and nothing is waited for past 20 seconds.
      */
     private void find(final Sports.Game g) {
-        final String name = g.home + " v " + g.away;
+        findIn(g.home + " v " + g.away, g, null);
+    }
+
+    /**
+     * [g]'s sources, or with [only] set the sources of that one event, picked by hand. When the names find
+     * nothing, the add-ons' events are offered to pick it from (the owner, 2026-12-08), each by its name.
+     */
+    private void findIn(final String name, final Sports.Game g, final AddonEvents.Found only) {
         sayLong(getString(R.string.multi_finding, name));
         final android.content.Context app = getApplicationContext();
         final java.util.Set<String> had = new java.util.HashSet<>();
@@ -460,7 +467,13 @@ public class MultiActivity extends Activity {
             java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
             long end = android.os.SystemClock.elapsedRealtime() + 20000;
             List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
-            for (final AddonEvents.Found f : AddonEvents.forGame(app, g, pool, 9000)) {
+            final List<AddonEvents.Found> every = only != null ? new ArrayList<>() : AddonEvents.allLive(app, pool, 9000);
+            final List<AddonEvents.Found> evs = new ArrayList<>();
+            if (only != null) evs.add(only);
+            else for (AddonEvents.Found f : every) {
+                if (AddonEvents.isGame(AddonEvents.nameOf(f) + " " + f.event.raw.optString("description", ""), g.home, g.away, g.homeShort, g.awayShort)) evs.add(f);
+            }
+            for (final AddonEvents.Found f : evs) {
                 for (final Stremio.Addon a : Stremio.installed(app)) {
                     if (!a.serves("stream", f.event.type, f.event.id)) continue;
                     jobs.add(pool.submit(() -> {
@@ -498,7 +511,8 @@ public class MultiActivity extends Activity {
                         first = all.isEmpty() ? null : all.get(0);
                     }
                     if (first == null) {
-                        say(getString(R.string.multi_nothing, name));
+                        if (only == null && !every.isEmpty()) byHand(name, g, every);
+                        else say(getString(R.string.multi_nothing, name));
                         return;
                     }
                     place(made, name, first, all);
@@ -511,6 +525,18 @@ public class MultiActivity extends Activity {
                 }
             });
         }, "multi-find").start();
+    }
+
+    /** The add-ons' events by name, to pick the game from when its names didn't find it. */
+    private void byHand(final String name, final Sports.Game g, final List<AddonEvents.Found> every) {
+        if (note != null) note.setVisibility(View.GONE);
+        String[] names = new String[every.size()];
+        for (int i = 0; i < names.length; i++) {
+            AddonEvents.Found f = every.get(i);
+            String n = AddonEvents.nameOf(f) + "   ·   " + f.addon;
+            names[i] = n.length() > 90 ? n.substring(0, 89) + "…" : n;
+        }
+        TvPicker.show(this, getString(R.string.multi_which, name), names, -1, w -> findIn(name, g, every.get(w)));
     }
 
     /** The first good source found plays; one already in place has the later ones added to its others. */
