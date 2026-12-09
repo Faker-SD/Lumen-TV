@@ -85,9 +85,14 @@ final class LumenSend {
                 return true;
             }
             final boolean multi = b.optBoolean("multi") && items.size() > 1;
+            final long startMs = b.optBoolean("live", true) ? 0 : b.optLong("startMs", 0);
             MAIN.post(() -> {
                 if (multi) MultiActivity.startMany(app, items);
-                else PlayVideo.start(app, items, 0, items.size() > 1);
+                else {
+                    PlayVideo.start(app, items, 0, items.size() > 1);
+                    // where the phone was: the TV starts there (the owner, 2026-12-08)
+                    PlayVideo.sentPos = Math.max(0, startMs);
+                }
             });
             json(s, 200, obj("ok", "1"));
         } else {

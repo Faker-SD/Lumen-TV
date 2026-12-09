@@ -42,16 +42,48 @@ class LumenCast {
     }
   }
 
-  /// Plays [url] on Chromecast [id]: true when it took it.
-  static Future<bool> play(String id, String url, {String title = 'Lumen', bool live = true, String type = 'application/x-mpegURL'}) async {
+  /// Plays [url] on Chromecast [id] from [start] seconds, with [subs] ({vtt, lang, name}: WebVTT, a data: link or
+  /// an address) and the [subOn]th of them on (-1 none): true when it took it.
+  static Future<bool> play(String id, String url,
+      {String title = 'Lumen', bool live = true, String type = 'application/x-mpegURL', double start = 0, List<Map<String, String>> subs = const [], int subOn = -1}) async {
     if (!Platform.isIOS) return false;
     try {
       return await _ch
-              .invokeMethod<bool>('castPlay', {'id': id, 'url': url, 'title': title, 'live': live, 'type': type})
+              .invokeMethod<bool>('castPlay', {'id': id, 'url': url, 'title': title, 'live': live, 'type': type, 'start': start, 'subs': subs, 'subOn': subOn})
               .timeout(const Duration(seconds: 25), onTimeout: () => false) ??
           false;
     } catch (_) {
       return false;
     }
+  }
+
+  /// The phone as the remote: 'play', 'pause', 'seek' ([to] seconds), 'subs' ([track], 0 off).
+  static Future<void> control(String what, {double to = 0, int track = 0}) async {
+    try {
+      await _ch.invokeMethod('castControl', {'do': what, 'to': to, 'track': track});
+    } catch (_) {}
+  }
+
+  /// Where it is on the Chromecast, or null when nothing is cast.
+  static Future<({double pos, double dur, bool playing, int track, bool idle})?> status() async {
+    try {
+      final m = await _ch.invokeMethod<Map<dynamic, dynamic>>('castStatus');
+      if (m == null) return null;
+      return (
+        pos: (m['pos'] as num?)?.toDouble() ?? 0,
+        dur: (m['dur'] as num?)?.toDouble() ?? 0,
+        playing: m['playing'] == true,
+        track: (m['track'] as num?)?.toInt() ?? 0,
+        idle: m['idle'] == true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> stop() async {
+    try {
+      await _ch.invokeMethod('castStop');
+    } catch (_) {}
   }
 }

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:lumen_cast/lumen_cast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'cast_remote.dart';
 import 'ui.dart';
 
 /// One thing to play on the TV: its link, the headers it needs, and how to name it there.
@@ -112,7 +113,7 @@ class TvSend {
   }
 
   /// Plays [items] on the TV: 'ok', 'key' (it wants pairing again) or 'off' (no answer).
-  Future<String> play(String ip, String key, {required String title, required List<TvItem> items, bool live = true, bool multi = false}) async {
+  Future<String> play(String ip, String key, {required String title, required List<TvItem> items, bool live = true, bool multi = false, int startMs = 0}) async {
     try {
       final r = await http
           .post(Uri.parse('http://$ip:$port/lumen/play'),
@@ -121,6 +122,7 @@ class TvSend {
                 'title': title,
                 'live': live,
                 'multi': multi,
+                'startMs': startMs,
                 'items': [for (final x in items) {'url': x.url, 'headers': x.headers, 'label': x.label, 'name': x.name, if (x.id.isNotEmpty) 'type': x.type, if (x.id.isNotEmpty) 'id': x.id}],
               }))
           .timeout(const Duration(seconds: 25));
@@ -137,7 +139,16 @@ class TvSend {
 /// plays there, so the phone's own player can stop.
 /// Besides Lumen TVs, the sheet offers AirPlay and the Chromecasts on the Wi-Fi (the owner, 2026-12-08): those
 /// play one link, [airUrl] when given (a channel's HLS ending, which both take), else the first item's.
-Future<bool> sendToTv(BuildContext context, {required String title, required List<TvItem> items, bool live = true, bool multi = false, String? airUrl}) async {
+/// [startMs]: where the phone was, so the TV starts there. [castSubs]: the subtitles a Chromecast can show (WebVTT)
+/// and which is on (-1 none), asked only when one is picked.
+Future<bool> sendToTv(BuildContext context,
+    {required String title,
+    required List<TvItem> items,
+    bool live = true,
+    bool multi = false,
+    String? airUrl,
+    int startMs = 0,
+    Future<(List<Map<String, String>>, int)> Function()? castSubs}) async {
   final usable = [for (final x in items) if (x.url.startsWith('http')) x];
   if (usable.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This one plays from the phone itself, so it can\'t go to the TV.')));
@@ -284,11 +295,16 @@ Future<bool> sendToTv(BuildContext context, {required String title, required Lis
       await _castCant(context, got.castName);
       return false;
     }
-    m.showSnackBar(SnackBar(content: Text('Sending to ${got.castName}…'), duration: const Duration(seconds: 20)));
-    final ok = await LumenCast.play(got.cast!, one, title: title, live: live, type: _typeOf(one, live));
+    m.showSnackBar(SnackBar(content: Text('Sending to ${got.castName}…'), duration: const Duration(seconds: 30)));
+    final (subs, subOn) = castSubs == null ? (const <Map<String, String>>[], -1) : await castSubs().timeout(const Duration(seconds: 12), onTimeout: () => (const <Map<String, String>>[], -1));
+    final ok = await LumenCast.play(got.cast!, one, title: title, live: live, type: _typeOf(one, live), start: live ? 0 : startMs / 1000, subs: subs, subOn: subOn);
     m.hideCurrentSnackBar();
     if (ok) {
-      m.showSnackBar(SnackBar(content: Text('Playing on ${got.castName}.')));
+      // the phone as its remote (the owner, 2026-12-08)
+      if (context.mounted) {
+        unawaited(Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => CastRemote(title: title, tv: got.castName, subs: [for (final x in subs) x['name'] ?? 'Subtitles']))));
+      }
     } else if (context.mounted) {
       await _castCant(context, got.castName, tried: true);
     }
@@ -303,7 +319,7 @@ Future<bool> sendToTv(BuildContext context, {required String title, required Lis
       if (key == null) return false;
     }
     m.showSnackBar(SnackBar(content: Text('Sending to ${pick.name}…'), duration: const Duration(seconds: 25)));
-    final r = await TvSend.i.play(pick.ip, key, title: title, items: usable, live: live, multi: multi);
+    final r = await TvSend.i.play(pick.ip, key, title: title, items: usable, live: live, multi: multi, startMs: live ? 0 : startMs);
     m.hideCurrentSnackBar();
     if (r == 'ok') {
       m.showSnackBar(SnackBar(content: Text('Playing on ${pick.name}.')));

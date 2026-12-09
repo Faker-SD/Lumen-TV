@@ -34,6 +34,10 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
     case "castStop":
       if started { GCKCastContext.sharedInstance().sessionManager.endSessionAndStopCasting(true) }
       result(nil)
+    case "castControl":
+      castControl(a, result)
+    case "castStatus":
+      castStatus(result)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -123,7 +127,21 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
     let md = GCKMediaMetadata(metadataType: .generic)
     md.setString((a["title"] as? String) ?? "Lumen", forKey: kGCKMetadataKeyTitle)
     b.metadata = md
+    // the subtitles the phone had, as WebVTT the TV's player reads (the owner, 2026-12-08)
+    var tracks: [GCKMediaTrack] = []
+    for (i, sub) in ((a["subs"] as? [[String: String]]) ?? []).enumerated() {
+      guard let src = sub["vtt"], !src.isEmpty else { continue }
+      let t = GCKMediaTrack(identifier: i + 1, contentIdentifier: src, contentType: "text/vtt", type: .text, textSubtype: .subtitles,
+                            name: sub["name"] ?? "Subtitles", languageCode: sub["lang"], customData: nil)
+      if let t = t { tracks.append(t) }
+    }
+    if !tracks.isEmpty { b.mediaTracks = tracks }
     let info = b.build()
+    let opts = GCKMediaLoadOptions()
+    opts.autoplay = true
+    // where the phone was (the owner, 2026-12-08: it started the episode from its beginning)
+    opts.playPosition = (a["start"] as? Double) ?? 0
+    if let on = a["subOn"] as? Int, on >= 0, on < tracks.count { opts.activeTrackIDs = [NSNumber(value: on + 1)] }
     pendingResult?(false)
     pendingResult = result
     let load: () -> Void = { [weak self] in
@@ -133,7 +151,7 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
       }
       // its answer waited for: the TV's player says whether it could open the link (the owner, 2026-12-08: the
       // phone said it played while the TV showed only the Cast sign)
-      let req = client.loadMedia(info)
+      let req = client.loadMedia(info, with: opts)
       req.delegate = self
     }
     let sm = GCKCastContext.sharedInstance().sessionManager
@@ -144,6 +162,48 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
       if sm.hasConnectedCastSession() { sm.endSession() }
       if !sm.startSession(with: dev) { finish(false) }
     }
+  }
+
+  private var client: GCKRemoteMediaClient? {
+    started ? GCKCastContext.sharedInstance().sessionManager.currentCastSession?.remoteMediaClient : nil
+  }
+
+  /// The phone as the remote: play, pause, jump, subtitles on (a track) or off.
+  private func castControl(_ a: [String: Any], _ result: @escaping FlutterResult) {
+    guard let c = client else {
+      result(false)
+      return
+    }
+    switch (a["do"] as? String) ?? "" {
+    case "play": c.play()
+    case "pause": c.pause()
+    case "seek":
+      let o = GCKMediaSeekOptions()
+      o.interval = (a["to"] as? Double) ?? 0
+      o.resumeState = .unchanged
+      c.seek(with: o)
+    case "subs":
+      let id = (a["track"] as? Int) ?? 0
+      c.setActiveTrackIDs(id > 0 ? [NSNumber(value: id)] : [])
+    default: break
+    }
+    result(true)
+  }
+
+  /// Where it is on the TV: seconds in, its length, playing or not, the subtitle track on (0 none); nil when not casting.
+  private func castStatus(_ result: @escaping FlutterResult) {
+    guard let c = client, let st = c.mediaStatus else {
+      result(nil)
+      return
+    }
+    let on = (st.activeTrackIDs?.first as? NSNumber)?.intValue ?? 0
+    result([
+      "pos": c.approximateStreamPosition(),
+      "dur": st.mediaInformation?.streamDuration ?? 0,
+      "playing": st.playerState == .playing || st.playerState == .buffering,
+      "track": on,
+      "idle": st.playerState == .idle,
+    ])
   }
 
   private func finish(_ ok: Bool) {

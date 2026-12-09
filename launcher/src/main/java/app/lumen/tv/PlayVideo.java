@@ -183,6 +183,8 @@ public class PlayVideo extends Activity {
 
     /** What's playing, for Continue watching (a film or an episode; null for a channel), and where it starts. */
     static Progress.Entry watching;
+    /** Where a phone was when it sent this here (the owner, 2026-12-08): the TV starts there, once. */
+    static long sentPos;
 
     /**
      * The source played last (the owner, 2026-12-06: "LAST PLAYED" on it in Sources): this very film's or
@@ -932,6 +934,11 @@ public class PlayVideo extends Activity {
                     if (!started && watching != null && watching.pos > Progress.MIN_MS && !resumed) {
                         resumed = true;
                         player.seekTo(watching.pos);
+                    } else if (!started && sentPos > 0 && !resumed && !item().live) {
+                        resumed = true;
+                        long p = sentPos;
+                        sentPos = 0;
+                        player.seekTo(p);
                     }
                     // a film's first time playing: its buttons up with Play in focus, so an arrow
                     // moves between them and doesn't jump the film (owner, 2026-11-29)
