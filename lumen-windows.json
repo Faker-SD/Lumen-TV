@@ -1,9 +1,9 @@
 {
-  "version": "2.74",
-  "notes": "Multi: Add a game opens a window at once that fills with sources as your addons answer; click one to play it. No more getting stuck on Finding.",
+  "version": "2.75",
+  "notes": "Multi: Add a game lists every game on now, from every league with its crests; your addons' events show their names, and are found by them.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "4bbf511edccda857c6a62ad53a14c95ab72d41c75e8355837fd9fc34adae8d8c",
-    "size": 30510884
+    "sha256": "beb493d877e57b49e955d41b8f5a0861eb58dd0d0f184c95c7b93e7ca32ad1b9",
+    "size": 30512377
   }
 }
