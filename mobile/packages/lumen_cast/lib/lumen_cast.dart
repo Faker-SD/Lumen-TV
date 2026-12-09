@@ -32,11 +32,11 @@ class LumenCast {
   }
 
   /// The Chromecasts on the Wi-Fi after looking [wait] seconds: (id, name).
-  static Future<List<({String id, String name})>> find({double wait = 3}) async {
+  static Future<List<({String id, String name, String ip})>> find({double wait = 3}) async {
     if (!Platform.isIOS) return const [];
     try {
       final l = await _ch.invokeMethod<List<dynamic>>('castFind', {'wait': wait}) ?? const [];
-      return [for (final x in l) if (x is Map) (id: '${x['id']}', name: '${x['name']}')];
+      return [for (final x in l) if (x is Map) (id: '${x['id']}', name: '${x['name']}', ip: '${x['ip'] ?? ''}')];
     } catch (_) {
       return const [];
     }
