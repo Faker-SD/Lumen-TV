@@ -42,6 +42,30 @@ final class SportsBoard {
         rows = "rows".equals(Prefs.of(c).getString(CARDS, "colours"));
     }
 
+    /**
+     * Every look behind one key (the owner, 2026-12-08): the page (the board or the classic one) and the cards (in
+     * the teams' colours or dark with strips), the one in use marked.
+     */
+    static void lookMenu(final PlayHub hub) {
+        final boolean board = on(hub);
+        String[] items = {
+                (board ? "✓  " : "     ") + "Page: Board",
+                (!board ? "✓  " : "     ") + "Page: Classic",
+                (!rows ? "✓  " : "     ") + "Cards: Teams' colours",
+                (rows ? "✓  " : "     ") + "Cards: Dark, with colour strips"};
+        new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Look")
+                .setItems(items, (d, w) -> {
+                    if (w <= 1) {
+                        Prefs.of(hub).edit().putString(LOOK, w == 0 ? "board" : "classic").apply();
+                        switched(hub);
+                    } else if ((w == 3) != rows) {
+                        flipCards(hub);
+                    }
+                })
+                .show();
+    }
+
     /** The other card look, everywhere, and Sports shown again in it. */
     static void flipCards(PlayHub hub) {
         rows = !rows;
@@ -266,13 +290,8 @@ final class SportsBoard {
             }
         });
         modes.addView(vpn);
-        // the cards in their colours or dark with strips, everywhere (the owner, 2026-12-08)
-        modes.addView(chip(rows ? "▤" : "▥", false, () -> flipCards(hub)));
-        // back to the classic page, to compare: the sign alone
-        modes.addView(chip("⇄", false, () -> {
-            Prefs.of(hub).edit().putString(LOOK, "classic").apply();
-            switched(hub);
-        }));
+        // every look behind one key (the owner, 2026-12-08)
+        modes.addView(chip("Look", false, () -> lookMenu(hub)));
     }
 
     private void buildDays() {

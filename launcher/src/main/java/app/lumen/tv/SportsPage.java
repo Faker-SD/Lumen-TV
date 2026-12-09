@@ -73,18 +73,11 @@ final class SportsPage {
         again.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
         head.addView(again, PlayHub.lp(-2, -2, 10, 0, 0, 0));
         // the new look (the board), to compare (the owner, 2026-12-05)
-        TextView look = hub.button("⇄", false, () -> {
-            Prefs.of(hub).edit().putString(SportsBoard.LOOK, "board").apply();
-            SportsBoard.switched(hub);
-        });
+        // every look behind one key (the owner, 2026-12-08)
+        TextView look = hub.button("Look", false, () -> SportsBoard.lookMenu(hub));
         look.setTextSize(12);
         look.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
         head.addView(look, PlayHub.lp(-2, -2, 8, 0, 0, 0));
-        // the cards in their colours or dark with strips, everywhere (the owner, 2026-12-08)
-        TextView cards = hub.button(SportsBoard.rows ? "▤" : "▥", false, () -> SportsBoard.flipCards(hub));
-        cards.setTextSize(12);
-        cards.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
-        head.addView(cards, PlayHub.lp(-2, -2, 8, 0, 0, 0));
         col.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 4));
         body = new LinearLayout(hub);
         body.setOrientation(LinearLayout.VERTICAL);
