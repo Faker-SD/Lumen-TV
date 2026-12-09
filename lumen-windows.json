@@ -1,9 +1,9 @@
 {
-  "version": "2.68",
-  "notes": "Home: a film's picture large again, its words kept to the left; the NBA's and other leagues' badges on today's games.",
+  "version": "2.69",
+  "notes": "Sports: the phone's dark game cards as a choice on the board. Tables fit: the NBA's long points column and empty columns drop away.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "971f01971e8239588e9dcddb241ecf377f099b44633a602a0c889eb93b347e61",
-    "size": 30501951
+    "sha256": "ca1b234d748323fbfdbf7ed2019ba8970d2680ecbe5a400c0754442ca8f980c8",
+    "size": 30505577
   }
 }
