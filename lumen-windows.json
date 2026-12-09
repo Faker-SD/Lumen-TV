@@ -1,9 +1,9 @@
 {
-  "version": "2.72",
-  "notes": "Sports: the dark cards' colour strips now show everywhere, and Home's live row sits lower without empty room.",
+  "version": "2.73",
+  "notes": "Sports: every look behind one Look key: the page, the cards and how many games a row.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "0b4a981f77ab9514459785d6d93d96bbff14404be1b51f9652acd18ab43ade2a",
-    "size": 30509387
+    "sha256": "7a5fd34db2eb65b253bbc278181da0834ef131aba330043d6754401be8d418c2",
+    "size": 30510057
   }
 }
