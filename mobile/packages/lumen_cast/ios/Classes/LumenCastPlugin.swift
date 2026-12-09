@@ -53,6 +53,9 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
       result(false)
       return
     }
+    // the one left playing on the TV makes way
+    SidewaysPlayer.onTv?.pause()
+    SidewaysPlayer.onTv = nil
     try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
     try? AVAudioSession.sharedInstance().setActive(true)
     let headers = (a["headers"] as? [String: String]) ?? [:]
@@ -86,6 +89,9 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
     options.physicalVolumeButtonsWillControlDeviceVolume = true
     GCKCastContext.setSharedInstanceWith(options)
     GCKCastContext.sharedInstance().sessionManager.add(self)
+    let dm = GCKCastContext.sharedInstance().discoveryManager
+    dm.passiveScan = false
+    dm.startDiscovery()
   }
 
   private func castFind(_ wait: Double, _ result: @escaping FlutterResult) {
@@ -179,9 +185,20 @@ final class SidewaysPlayer: AVPlayerViewController {
     return now.isLandscape ? now : .landscapeRight
   }
 
+  /// The one still playing on the TV after its screen closed (the owner, 2026-12-08: it should go on there).
+  static var onTv: AVPlayer?
+
   override func viewDidDisappear(_ animated: Bool) {
     super.viewDidDisappear(animated)
-    player?.pause()
+    if let p = player, p.isExternalPlaybackActive {
+      // on the TV: it plays on, closed here; the next one sent takes its place
+      SidewaysPlayer.onTv = p
+    } else {
+      // not on a TV: stopped, and the AirPlay link let go, so the Apple TV isn't left showing its volume
+      player?.pause()
+      player?.replaceCurrentItem(with: nil)
+      try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     for w in scenes.flatMap({ $0.windows }) {
       if #available(iOS 16.0, *) {

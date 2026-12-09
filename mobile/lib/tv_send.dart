@@ -57,7 +57,7 @@ class TvSend {
   }
 
   /// Every Lumen TV on the phone's Wi-Fi, [heard] told of each as it answers.
-  Future<void> find(void Function(TvFound) heard) async {
+  Future<void> find(void Function(TvFound) heard, {Duration wait = const Duration(milliseconds: 900)}) async {
     final bases = <String>{};
     try {
       for (final n in await NetworkInterface.list(type: InternetAddressType.IPv4)) {
@@ -72,7 +72,7 @@ class TvSend {
     Future<void> worker() async {
       while (next < all.length) {
         final ip = all[next++];
-        final t = await hello(ip, wait: const Duration(milliseconds: 700));
+        final t = await hello(ip, wait: wait);
         if (t != null) {
           await _remember(t);
           heard(t);
@@ -158,12 +158,22 @@ Future<bool> sendToTv(BuildContext context, {required String title, required Lis
       final ok = await TvSend.i.hello(t.ip);
       if (ok != null) add(ok);
     }
+    // the Chromecasts as they show up, and a second look at the Wi-Fi when the first found nothing (the owner,
+    // 2026-12-08: once it found nothing, then everything)
+    Future<void> castLook() async {
+      for (final w in const [1.5, 3.0, 5.0]) {
+        final l = await LumenCast.find(wait: w);
+        if (!open) return;
+        if (l.length >= casts.value.length) casts.value = l;
+      }
+    }
+
     await Future.wait([
-      TvSend.i.find(add),
       () async {
-        final l = await LumenCast.find(wait: 4);
-        if (open) casts.value = l;
+        await TvSend.i.find(add);
+        if (open && tvs.value.isEmpty) await TvSend.i.find(add, wait: const Duration(milliseconds: 1500));
       }(),
+      castLook(),
     ]);
     if (open) looking.value = false;
   }());
