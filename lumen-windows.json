@@ -1,9 +1,9 @@
 {
-  "version": "2.71",
-  "notes": "Sports: with the dark cards chosen, every scoreboard takes them: the game's page, the games beside it and Home. Bigger competition logos that show on dark, and each side's colour strip on the cards.",
+  "version": "2.72",
+  "notes": "Sports: the dark cards' colour strips now show everywhere, and Home's live row sits lower without empty room.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "23b99a11e651c219ade18da325ac43d1def633e07900b75ee588d8663caa4084",
-    "size": 30509298
+    "sha256": "0b4a981f77ab9514459785d6d93d96bbff14404be1b51f9652acd18ab43ade2a",
+    "size": 30509387
   }
 }
