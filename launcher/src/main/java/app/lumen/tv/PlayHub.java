@@ -571,6 +571,7 @@ final class PlayHub extends android.content.ContextWrapper {
         act = a;
         host = h;
         embedded = overPhoto;
+        SportsBoard.readCards(a);
         LumenSync.progressHeard.add(syncedProgress);
         Ui.init(a);
         if (Posters.dir == null) Posters.dir = new java.io.File(a.getCacheDir(), "posters");

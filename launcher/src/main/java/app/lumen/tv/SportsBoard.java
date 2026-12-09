@@ -30,6 +30,42 @@ import java.util.Map;
 final class SportsBoard {
     static final String LOOK = "sports_look";
 
+    /**
+     * The scoreboards' cards (the owner, 2026-12-08, one choice for all of them, as on the phone and the PC):
+     * "colours", each side in its colour fading across, or "rows", dark with a strip in each side's colour at the
+     * left. Kept here as well, for the Home tiles that paint with no Context.
+     */
+    static final String CARDS = "sports_cards";
+    static volatile boolean rows;
+
+    static void readCards(android.content.Context c) {
+        rows = "rows".equals(Prefs.of(c).getString(CARDS, "colours"));
+    }
+
+    /** The other card look, everywhere, and Sports shown again in it. */
+    static void flipCards(PlayHub hub) {
+        rows = !rows;
+        Prefs.of(hub).edit().putString(CARDS, rows ? "rows" : "colours").apply();
+        switched(hub);
+    }
+
+    static final int DARK = 0xFF15171F;
+
+    /** A side's colour lifted when near black, so its strip still shows on the dark card. */
+    static int lift(int c) {
+        int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        return r + g + b < 60 ? Ui.mix(c, 0xFFFFFFFF, 0.4f) : c;
+    }
+
+    /** One side's background: its colour fading across, or with "rows" dark and a strip in its colour at the left. */
+    static android.graphics.drawable.Drawable sideBg(int col) {
+        if (!rows) return fade(col);
+        android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                new android.graphics.drawable.ColorDrawable(lift(col)), new android.graphics.drawable.ColorDrawable(DARK)});
+        l.setLayerInset(1, Ui.dp(5), 0, 0, 0);
+        return l;
+    }
+
     /** Whether Sports opens as the board. */
     static boolean on(android.content.Context c) {
         return "board".equals(Prefs.of(c).getString(LOOK, "classic"));
@@ -230,6 +266,8 @@ final class SportsBoard {
             }
         });
         modes.addView(vpn);
+        // the cards in their colours or dark with strips, everywhere (the owner, 2026-12-08)
+        modes.addView(chip(rows ? "▤" : "▥", false, () -> flipCards(hub)));
         // back to the classic page, to compare: the sign alone
         modes.addView(chip("⇄", false, () -> {
             Prefs.of(hub).edit().putString(LOOK, "classic").apply();
@@ -758,7 +796,7 @@ final class SportsBoard {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(Ui.dp(12), 0, Ui.dp(16), 0);
         int col = GamePage.team(color, fallback);
-        r.setBackground(fade(col));
+        r.setBackground(sideBg(col));
         ImageView crest = new ImageView(hub);
         crest.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int cs = Math.round(hDp * 0.6f);

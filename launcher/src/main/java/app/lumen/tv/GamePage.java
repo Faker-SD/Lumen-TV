@@ -614,7 +614,7 @@ final class GamePage {
         LinearLayout r = new LinearLayout(hub);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(Ui.dp(8), 0, Ui.dp(10), 0);
-        r.setBackground(SportsBoard.fade(team(color, fallback)));
+        r.setBackground(SportsBoard.sideBg(team(color, fallback)));
         r.addView(badge(hub, hub.art, logo), new LinearLayout.LayoutParams(Ui.dp(20), Ui.dp(20)));
         TextView n = Ui.text(hub, 12.5f, Ui.bold, 0xFFFFFFFF);
         n.setSingleLine(true);

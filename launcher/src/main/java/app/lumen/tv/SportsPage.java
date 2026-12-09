@@ -80,6 +80,11 @@ final class SportsPage {
         look.setTextSize(12);
         look.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
         head.addView(look, PlayHub.lp(-2, -2, 8, 0, 0, 0));
+        // the cards in their colours or dark with strips, everywhere (the owner, 2026-12-08)
+        TextView cards = hub.button(SportsBoard.rows ? "▤" : "▥", false, () -> SportsBoard.flipCards(hub));
+        cards.setTextSize(12);
+        cards.setPadding(Ui.dp(12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
+        head.addView(cards, PlayHub.lp(-2, -2, 8, 0, 0, 0));
         col.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 4));
         body = new LinearLayout(hub);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -1099,6 +1104,17 @@ final class SportsPage {
         @Override
         protected void onDraw(Canvas c) {
             int w = getWidth(), h = getHeight();
+            if (SportsBoard.rows) {
+                // dark, each side's colour a strip at its own edge (the owner, 2026-12-08)
+                p.setColor(SportsBoard.DARK);
+                c.drawRect(0, 0, w, h, p);
+                int s = Ui.dp(6);
+                p.setColor(SportsBoard.lift(left));
+                c.drawRect(0, 0, s, h, p);
+                p.setColor(SportsBoard.lift(right));
+                c.drawRect(w - s, 0, w, h, p);
+                return;
+            }
             p.setColor(right);
             c.drawRect(0, 0, w, h, p);
             path.reset();
