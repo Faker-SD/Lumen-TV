@@ -7,9 +7,23 @@ import 'package:flutter/services.dart';
 class LumenCast {
   static const _ch = MethodChannel('lumen/cast');
 
+  /// Told when iOS's AirPlay player closes, so the page under it can set how it turns again.
+  static void Function()? onClosed;
+  static bool _heard = false;
+
+  static void _listen() {
+    if (_heard) return;
+    _heard = true;
+    _ch.setMethodCallHandler((call) async {
+      if (call.method == 'airplayClosed') onClosed?.call();
+      return null;
+    });
+  }
+
   /// Plays [url] in iOS's player with its AirPlay list open, to pick the TV.
   static Future<bool> airplay(String url, {Map<String, String> headers = const {}}) async {
     if (!Platform.isIOS) return false;
+    _listen();
     try {
       return await _ch.invokeMethod<bool>('airplay', {'url': url, 'headers': headers}) ?? false;
     } catch (_) {

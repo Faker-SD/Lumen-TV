@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:lumen_cast/lumen_cast.dart';
@@ -165,62 +166,103 @@ Future<bool> sendToTv(BuildContext context, {required String title, required Lis
     ]);
     if (open) looking.value = false;
   }());
-  final got = await showModalBottomSheet<({TvFound? tv, String? cast, String castName, bool air})>(
+  // in the middle of the screen, the list scrolling inside it (the owner, 2026-12-08: a sheet at the bottom hid
+  // the TVs found after the first ones, sideways)
+  final got = await showDialog<({TvFound? tv, String? cast, String castName, bool air})>(
     context: context,
-    backgroundColor: const Color(0xFF141416),
-    useSafeArea: true,
-    builder: (c) => ListenableBuilder(
-      listenable: Listenable.merge([tvs, casts, looking]),
-      builder: (c, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ListTile(
-          title: const Text('Play on the TV', style: TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text(looking.value ? 'Finding Lumen on your TVs on this Wi-Fi…' : (tvs.value.isEmpty ? '' : 'The TV plays it itself.'), style: const TextStyle(color: Ink2.soft)),
-          trailing: looking.value ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)) : null,
-        ),
-        for (final t in tvs.value)
-          ListTile(
-            leading: const Icon(Icons.tv_rounded, color: Ink2.accent),
-            title: Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            subtitle: const Text('Lumen', style: TextStyle(color: Ink2.soft)),
-            onTap: () => Navigator.pop(c, (tv: t, cast: null, castName: '', air: false)),
-          ),
-        for (final t in casts.value)
-          ListTile(
-            leading: const Icon(Icons.cast_rounded, color: Colors.white),
-            title: Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: const Text('Chromecast', style: TextStyle(color: Ink2.soft)),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.pop(c, (tv: null, cast: t.id, castName: t.name, air: false)),
-          ),
-        if (Platform.isIOS && !multi)
-          ListTile(
-            leading: const Icon(Icons.airplay_rounded, color: Colors.white),
-            title: const Text('AirPlay'),
-            subtitle: const Text('Apple TV or a TV with AirPlay', style: TextStyle(color: Ink2.soft)),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.pop(c, (tv: null, cast: null, castName: '', air: true)),
-          ),
-        if (!looking.value && tvs.value.isEmpty && casts.value.isEmpty)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 6, 20, 10),
-            child: Text(
-              'No Lumen TV answered. Open Lumen on the TV, check that "Play from phones & PCs" is on in its Settings, and that the phone is on the same Wi-Fi.',
-              style: TextStyle(color: Ink2.soft),
+    barrierColor: const Color(0xB3000000),
+    builder: (c) {
+      Widget row(IconData icon, String name, String kind, Color tint, VoidCallback tap) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: Colors.white.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: tap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(color: tint.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+                      child: Icon(icon, color: tint, size: 22),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text(kind, style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Ink2.faint),
+                  ]),
+                ),
+              ),
             ),
+          );
+      return Dialog(
+        backgroundColor: const Color(0xFF17181D),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 460, maxHeight: MediaQuery.sizeOf(c).height * 0.86),
+          child: ListenableBuilder(
+            listenable: Listenable.merge([tvs, casts, looking]),
+            builder: (c, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 12, 8),
+                child: Row(children: [
+                  const Icon(Icons.cast_rounded, color: Ink2.accent),
+                  const SizedBox(width: 10),
+                  const Expanded(child: Text('Play on the TV', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+                  if (looking.value) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)),
+                  IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded, color: Ink2.soft)),
+                ]),
+              ),
+              Flexible(
+                child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), children: [
+                  for (final t in tvs.value)
+                    row(Icons.tv_rounded, t.name, 'Lumen · plays everything, Multi too', Ink2.accent, () => Navigator.pop(c, (tv: t, cast: null, castName: '', air: false))),
+                  for (final t in casts.value)
+                    row(Icons.cast_rounded, t.name, 'Chromecast', const Color(0xFF6EA8FF), () => Navigator.pop(c, (tv: null, cast: t.id, castName: t.name, air: false))),
+                  if (Platform.isIOS && !multi)
+                    row(Icons.airplay_rounded, 'AirPlay', 'Apple TV or a TV with AirPlay', Colors.white, () => Navigator.pop(c, (tv: null, cast: null, castName: '', air: true))),
+                  if (looking.value)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(6, 6, 6, 4),
+                      child: Text('Finding the TVs on this Wi-Fi…', style: TextStyle(color: Ink2.soft)),
+                    ),
+                  if (!looking.value && tvs.value.isEmpty && casts.value.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(6, 6, 6, 4),
+                      child: Text(
+                        'No TV answered. For Lumen on the TV: open it, check that "Play from phones & PCs" is on in its Settings, and that the phone is on the same Wi-Fi.',
+                        style: TextStyle(color: Ink2.soft),
+                      ),
+                    ),
+                ]),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(22, 2, 22, 18),
+                child: Text('AirPlay and Chromecast play one link in their own player; Lumen on the TV plays it in Lumen.',
+                    style: TextStyle(color: Ink2.faint, fontSize: 12)),
+              ),
+            ]),
           ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 4, 20, 16),
-          child: Text('Lumen on the TV plays everything, Multi too. AirPlay and Chromecast play one link, in their own player.',
-              style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
         ),
-      ]),
-    ),
+      );
+    },
   ).whenComplete(() => open = false);
   if (got == null || !context.mounted) return false;
   final m = ScaffoldMessenger.of(context);
   final one = airUrl ?? usable.first.url;
   if (got.air) {
+    // back from iOS's player: the player page sideways again, so leaving it later turns the app upright as usual
+    LumenCast.onClosed = () => SystemChrome.setPreferredOrientations(DeviceOrientation.values)
+        .then((_) => SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
     final ok = await LumenCast.airplay(one, headers: airUrl != null ? const {} : usable.first.headers);
     if (!ok) m.showSnackBar(const SnackBar(content: Text('AirPlay couldn\'t open this one.')));
     return ok;

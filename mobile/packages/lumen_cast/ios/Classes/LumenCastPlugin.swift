@@ -16,6 +16,10 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
     let channel = FlutterMethodChannel(name: "lumen/cast", binaryMessenger: registrar.messenger())
     let me = LumenCastPlugin()
     registrar.addMethodCallDelegate(me, channel: channel)
+    // iOS's player closed: Lumen sets again how its page turns
+    NotificationCenter.default.addObserver(forName: Notification.Name("LumenAirPlayClosed"), object: nil, queue: .main) { _ in
+      channel.invokeMethod("airplayClosed", arguments: nil)
+    }
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -56,7 +60,7 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
     let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
     player.allowsExternalPlayback = true
     player.usesExternalPlaybackWhileExternalScreenIsActive = true
-    let vc = AVPlayerViewController()
+    let vc = SidewaysPlayer()
     vc.player = player
     vc.modalPresentationStyle = .fullScreen
     host.present(vc, animated: true) {
@@ -149,5 +153,28 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
 
   public func sessionManager(_ sessionManager: GCKSessionManager, didFailToStart session: GCKCastSession, withError error: Error) {
     finish(false)
+  }
+}
+
+/// iOS's player kept sideways while it's up (the owner, 2026-12-08: it turned the phone upright), and on its way
+/// out it has the app ask again how it may turn, so Lumen isn't left stuck sideways after.
+final class SidewaysPlayer: AVPlayerViewController {
+  override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
+  override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation {
+    let now = view.window?.windowScene?.interfaceOrientation ?? .landscapeRight
+    return now.isLandscape ? now : .landscapeRight
+  }
+
+  override func viewDidDisappear(_ animated: Bool) {
+    super.viewDidDisappear(animated)
+    player?.pause()
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    for w in scenes.flatMap({ $0.windows }) {
+      if #available(iOS 16.0, *) {
+        w.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+      }
+    }
+    UIViewController.attemptRotationToDeviceOrientation()
+    NotificationCenter.default.post(name: Notification.Name("LumenAirPlayClosed"), object: nil)
   }
 }
