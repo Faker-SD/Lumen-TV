@@ -8,7 +8,8 @@ import 'ui.dart';
 
 /// What [findSources] gives back: the source tapped and all found with it, or [byHand] when the names found nothing
 /// and the owner chose to pick the event himself.
-typedef Found = ({Source? pick, List<Source> all, bool byHand});
+/// [from]: the type and id of the event the picked source came from ('' when not known).
+typedef Found = ({Source? pick, List<Source> all, bool byHand, (String, String) from});
 
 /// A source the add-on says runs under 1 Mbps: its "Stream Interrupted" picture (the owner's phone, 2026-12-07).
 bool slowSource(Source x) {
@@ -26,6 +27,7 @@ Future<Found?> findSources(BuildContext context, String title, Future<List<(Stri
   final phase = ValueNotifier<String>('Finding the game in your add-ons…');
   final done = ValueNotifier<bool>(false), none = ValueNotifier<bool>(false);
   var open = true;
+  final fromOf = <String, (String, String)>{};
   Future<void> work() async {
     List<(String, String)> where;
     try {
@@ -55,6 +57,9 @@ Future<Found?> findSources(BuildContext context, String title, Future<List<(Stri
       for (final (k, w) in where.indexed)
         sourcesLive(Store.i.addons, w.$1, w.$2, (now) {
           per[k] = now;
+          for (final x in now) {
+            fromOf[x.url] ??= w;
+          }
           show();
         }).catchError((_) {}),
     ]);
@@ -93,7 +98,7 @@ Future<Found?> findSources(BuildContext context, String title, Future<List<(Stri
                                 Text(none.value ? 'Lumen didn\'t find it by its names.' : 'No source that plays here.', style: const TextStyle(color: Ink2.soft, fontSize: 15)),
                                 const SizedBox(height: 14),
                                 FilledButton.icon(
-                                  onPressed: () => Navigator.pop(c, (pick: null, all: const <Source>[], byHand: true)),
+                                  onPressed: () => Navigator.pop(c, (pick: null, all: const <Source>[], byHand: true, from: ('', ''))),
                                   icon: const Icon(Icons.search_rounded),
                                   label: const Text('Pick it from what your add-ons have on'),
                                 ),
@@ -106,7 +111,7 @@ Future<Found?> findSources(BuildContext context, String title, Future<List<(Stri
                           leading: Icon(i == 0 ? Icons.play_circle_fill_rounded : Icons.play_circle_outline_rounded, color: Ink2.accent),
                           title: Text(x.name.replaceAll('\n', ' ').trim().isEmpty ? x.addon : x.name.replaceAll('\n', ' '), maxLines: 1, overflow: TextOverflow.ellipsis),
                           subtitle: Text('${x.addon}  ${x.title.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
-                          onTap: () => Navigator.pop(c, (pick: x, all: List.of(l), byHand: false)),
+                          onTap: () => Navigator.pop(c, (pick: x, all: List.of(l), byHand: false, from: fromOf[x.url] ?? ('', ''))),
                         ),
                     ]),
             ),

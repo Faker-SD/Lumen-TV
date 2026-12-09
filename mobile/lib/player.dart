@@ -754,7 +754,7 @@ class _PlayerPageState extends State<PlayerPage> {
   void _toMulti(String label) {
     final s = widget.sources[at];
     if (!Multi.i.has(s) && !Multi.i.hasGame(label)) {
-      if (!Multi.i.toggle(s, label, Multi.maxFor(context), alts: widget.sources)) {
+      if (!Multi.i.toggle(s, label, Multi.maxFor(context), alts: widget.sources, type: widget.title.type, id: widget.videoId)) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Multi holds ${Multi.maxFor(context)} at once. Take one out first.')));
         return;
       }
@@ -852,7 +852,10 @@ class _PlayerPageState extends State<PlayerPage> {
     final ok = await sendToTv(context,
         title: what,
         live: widget.live,
-        items: [for (final s in l.take(12)) (url: s.url, headers: s.headers, label: what, name: s.name.replaceAll('\n', ' '))]);
+        items: [
+          for (final s in l.take(12))
+            (url: s.url, headers: s.headers, label: what, name: s.name.replaceAll('\n', ' '), type: widget.ep != null ? 'series' : widget.title.type, id: widget.live ? '' : widget.videoId)
+        ]);
     if (ok && mounted) {
       await player.pause();
     }

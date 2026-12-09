@@ -3575,8 +3575,10 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             panel = new PlayHub(this, new PlayHub.Host() {
                 @Override
                 public void close() {
-                    homeTabs.tab(allAppsAt()).requestFocus();
-                    homeTabs.pickNow();
+                    // to the first tab of the owner's order, not All apps (the owner, 2026-12-08)
+                    if (homeTabs.tab(0) == null) return;
+                    homeTabs.tab(0).requestFocus();
+                    if (homeTabIds.isEmpty() || !homeTabIds.get(0).equals(homeTab)) homeTabs.pickNow();
                 }
 
                 @Override
@@ -6137,9 +6139,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                         return swallow(code);
                     }
                 }
-                // to All apps: the apps come back
-                homeTabs.tab(allAppsAt()).requestFocus();
-                homeTabs.pickNow();
+                // to the first tab of the owner's order, as Home does (the owner, 2026-12-08: Back went to All apps
+                // even with Movies first); already there, it stays
+                if (homeTabs.focused() != 0 && homeTabs.tab(0) != null) {
+                    homeTabs.tab(0).requestFocus();
+                    homeTabs.pickNow();
+                }
                 return swallow(code);
             }
         }
