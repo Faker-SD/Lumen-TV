@@ -1398,7 +1398,7 @@ class _GamePageState extends State<GamePage> {
       m.showSnackBar(const SnackBar(content: Text('No other source plays for this one.')));
       return;
     }
-    Multi.i.toggle(l.first, p.name, max, alts: all);
+    Multi.i.toggle(l.first, p.name, max, alts: all, type: p.type, id: p.id);
     m.showSnackBar(SnackBar(content: Text('In Multi (${Multi.i.items.length}).')));
   }
 

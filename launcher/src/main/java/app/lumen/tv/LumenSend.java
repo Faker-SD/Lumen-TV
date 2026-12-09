@@ -79,7 +79,7 @@ final class LumenSend {
                 json(s, 400, obj("error", "body"));
                 return true;
             }
-            final List<PlayVideo.Item> items = items(b);
+            final List<PlayVideo.Item> items = fresh(app, b, items(b));
             if (items.isEmpty()) {
                 json(s, 400, obj("error", "items"));
                 return true;
@@ -94,6 +94,83 @@ final class LumenSend {
             Renderer.raw(s, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         }
         return true;
+    }
+
+    /**
+     * An add-on's title or game sent with where it came from (its type and id): its links asked again from this
+     * TV's own add-ons, so the TV plays a link of its own (the owner, 2026-12-08: the phone's link was turned away,
+     * error 403). The phone's pick first by its name, the rest after, and the phone's own links last. For Multi,
+     * each game its own. Every add-on at once, none waited on past 10 seconds.
+     */
+    private static List<PlayVideo.Item> fresh(Context app, JSONObject b, List<PlayVideo.Item> sent) {
+        JSONArray l = b.optJSONArray("items");
+        if (l == null || sent.isEmpty()) return sent;
+        boolean multi = b.optBoolean("multi");
+        java.util.LinkedHashMap<String, String[]> asks = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < l.length(); i++) {
+            JSONObject o = l.optJSONObject(i);
+            if (o == null || o.optString("id", "").isEmpty()) continue;
+            asks.put(o.optString("type", "movie") + "|" + o.optString("id"), new String[]{o.optString("type", "movie"), o.optString("id"), o.optString("label", ""), o.optString("name", "")});
+        }
+        if (asks.isEmpty()) return sent;
+        final List<Stremio.Addon> addons = Stremio.installed(app);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        final Map<String, List<Stremio.Stream>> got = new java.util.concurrent.ConcurrentHashMap<>();
+        List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
+        for (final String[] a : asks.values()) {
+            for (final Stremio.Addon ad : addons) {
+                if (!ad.serves("stream", a[0], a[1])) continue;
+                jobs.add(pool.submit(() -> {
+                    try {
+                        List<Stremio.Stream> l2 = Stremio.streams(ad, a[0], a[1]);
+                        got.computeIfAbsent(a[0] + "|" + a[1], k -> java.util.Collections.synchronizedList(new ArrayList<>())).addAll(l2);
+                    } catch (IOException | RuntimeException ignored) {
+                    }
+                }));
+            }
+        }
+        long end = android.os.SystemClock.elapsedRealtime() + 10_000;
+        for (java.util.concurrent.Future<?> j : jobs) {
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0) break;
+            try {
+                j.get(left, java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (Exception ignored) {
+            }
+        }
+        pool.shutdownNow();
+        boolean live = b.optBoolean("live", true);
+        List<PlayVideo.Item> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Map.Entry<String, String[]> e : asks.entrySet()) {
+            String label = e.getValue()[2].isEmpty() ? b.optString("title", "Lumen") : e.getValue()[2];
+            String want = e.getValue()[3].trim();
+            List<Stremio.Stream> l2 = got.get(e.getKey());
+            List<PlayVideo.Item> mine = new ArrayList<>();
+            if (l2 != null) {
+                synchronized (l2) {
+                    for (Stremio.Stream st : l2) {
+                        if (st.url == null || !(st.url.startsWith("http://") || st.url.startsWith("https://")) || !seen.add(st.url)) continue;
+                        PlayVideo.Item it = new PlayVideo.Item(label, st.url, "", st.addon, live, st.headers);
+                        it.addon = st.addon;
+                        it.name = st.name;
+                        it.desc = st.title;
+                        // the one the phone was playing, by its name, first
+                        if (!want.isEmpty() && st.name.replace('\n', ' ').trim().equals(want)) mine.add(0, it);
+                        else mine.add(it);
+                    }
+                }
+            }
+            if (multi) {
+                // one place per game: its fresh link, else the phone's
+                if (!mine.isEmpty()) out.add(mine.get(0));
+            } else {
+                out.addAll(mine);
+            }
+        }
+        if (multi) return out.size() == sent.size() ? out : sent;
+        for (PlayVideo.Item x : sent) if (seen.add(x.url)) out.add(x);
+        return out;
     }
 
     private static List<PlayVideo.Item> items(JSONObject b) {

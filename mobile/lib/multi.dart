@@ -40,7 +40,10 @@ class MultiItem {
 
   /// The game's other sources, to change to when this one is bad.
   final List<Source> alts;
-  MultiItem(this.source, this.label, [this.alts = const []]);
+
+  /// The add-on's game it's from, so the TV can ask its own add-ons for it ('' when not known).
+  final String type, id;
+  MultiItem(this.source, this.label, [this.alts = const [], this.type = '', this.id = '']);
 }
 
 class Multi extends ChangeNotifier {
@@ -69,13 +72,13 @@ class Multi extends ChangeNotifier {
   bool stacked = false;
 
   /// Added, or taken out if it's in already; false when it's full or the game is in already.
-  bool toggle(Source s, String label, int max, {List<Source> alts = const []}) {
+  bool toggle(Source s, String label, int max, {List<Source> alts = const [], String type = '', String id = ''}) {
     final k = items.indexWhere((e) => e.source.url == s.url);
     if (k >= 0) {
       items.removeAt(k);
     } else {
       if (items.length >= max || hasGame(label)) return false;
-      items.add(MultiItem(s, label, [for (final x in alts) if (!x.unplayable) x]));
+      items.add(MultiItem(s, label, [for (final x in alts) if (!x.unplayable) x], type, id));
     }
     notifyListeners();
     return true;
@@ -436,10 +439,12 @@ class _MultiPageState extends State<MultiPage> {
       final x = only.item;
       items = [
         for (final s in [x.source, ...x.alts.where((a) => a.url != x.source.url)].take(10))
-          if (!s.unplayable) (url: s.url, headers: s.headers, label: x.label, name: s.name.replaceAll('\n', ' ')),
+          if (!s.unplayable) (url: s.url, headers: s.headers, label: x.label, name: s.name.replaceAll('\n', ' '), type: x.type, id: x.id),
       ];
     } else {
-      items = [for (final x in Multi.i.items) (url: x.source.url, headers: x.source.headers, label: x.label, name: x.source.name.replaceAll('\n', ' '))];
+      items = [
+        for (final x in Multi.i.items) (url: x.source.url, headers: x.source.headers, label: x.label, name: x.source.name.replaceAll('\n', ' '), type: x.type, id: x.id)
+      ];
     }
     final ok = await sendToTv(context, title: only?.item.label ?? 'Multi', multi: only == null && items.length > 1, items: items);
     if (ok && mounted) {
@@ -501,14 +506,14 @@ class _MultiPageState extends State<MultiPage> {
       // not found by its names: picked by hand from what the add-ons have on (the owner, 2026-12-08)
       final hand = await _byHand(name);
       if (hand == null || !mounted) return;
-      Multi.i.toggle(hand.$1, name, Multi.maxFor(context), alts: hand.$2);
+      Multi.i.toggle(hand.$1, name, Multi.maxFor(context), alts: hand.$2, type: hand.$3, id: hand.$4);
       return;
     }
-    Multi.i.toggle(f.pick!, name, Multi.maxFor(context), alts: f.all);
+    Multi.i.toggle(f.pick!, name, Multi.maxFor(context), alts: f.all, type: f.from.$1, id: f.from.$2);
   }
 
   /// The add-ons' live events to pick the game from, with a box to find it; then one of its sources.
-  Future<(Source, List<Source>)?> _byHand(String game) async {
+  Future<(Source, List<Source>, String, String)?> _byHand(String game) async {
     final events = await AddonEvents.i.all().timeout(const Duration(seconds: 12), onTimeout: () => const []);
     if (!mounted) return null;
     final e = await showModalBottomSheet<(Addon, Preview)>(
@@ -564,7 +569,7 @@ class _MultiPageState extends State<MultiPage> {
     if (e == null || !mounted) return null;
     final f = await findSources(context, e.$2.name.isEmpty ? game : e.$2.name, () async => [(e.$2.type, e.$2.id)], skip: Multi.i.has);
     if (f == null || f.pick == null || !mounted) return null;
-    return (f.pick!, f.all);
+    return (f.pick!, f.all, e.$2.type, e.$2.id);
   }
 
   Widget _key(IconData i, String text, VoidCallback tap) => Material(

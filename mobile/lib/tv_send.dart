@@ -12,7 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'ui.dart';
 
 /// One thing to play on the TV: its link, the headers it needs, and how to name it there.
-typedef TvItem = ({String url, Map<String, String> headers, String label, String name});
+/// [type] and [id]: the add-on's title or game it's from, so the TV asks its own add-ons for a link of its own.
+typedef TvItem = ({String url, Map<String, String> headers, String label, String name, String type, String id});
 
 /// A Lumen TV on this Wi-Fi.
 typedef TvFound = ({String ip, String name});
@@ -120,9 +121,9 @@ class TvSend {
                 'title': title,
                 'live': live,
                 'multi': multi,
-                'items': [for (final x in items) {'url': x.url, 'headers': x.headers, 'label': x.label, 'name': x.name}],
+                'items': [for (final x in items) {'url': x.url, 'headers': x.headers, 'label': x.label, 'name': x.name, if (x.id.isNotEmpty) 'type': x.type, if (x.id.isNotEmpty) 'id': x.id}],
               }))
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 25));
       if (r.statusCode == 200) return 'ok';
       if (r.statusCode == 401) return 'key';
       return 'off';
@@ -291,7 +292,9 @@ Future<bool> sendToTv(BuildContext context, {required String title, required Lis
       key = await _pairSheet(context, pick);
       if (key == null) return false;
     }
+    m.showSnackBar(SnackBar(content: Text('Sending to ${pick.name}…'), duration: const Duration(seconds: 25)));
     final r = await TvSend.i.play(pick.ip, key, title: title, items: usable, live: live, multi: multi);
+    m.hideCurrentSnackBar();
     if (r == 'ok') {
       m.showSnackBar(SnackBar(content: Text('Playing on ${pick.name}.')));
       return true;
