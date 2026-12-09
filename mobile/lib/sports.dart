@@ -338,6 +338,38 @@ class Sports extends ChangeNotifier {
 
   static String _date(DateTime d) => '${d.year}${'${d.month}'.padLeft(2, '0')}${'${d.day}'.padLeft(2, '0')}';
 
+  /// Every game on now, the leagues left off the board too (the owner, 2026-12-08: Multi's Add a game should list
+  /// them all, with their crests): the board's own, then the other leagues asked now, none waited on past 8 s.
+  Future<List<Game>> liveEverywhere() async {
+    final date = _date(DateTime.now());
+    final got = <Game>[...today.where((g) => g.live)];
+    final ks = [
+      for (var k = 0; k < leagues.length; k++)
+        if (hidden.contains(leagues[k].name)) k
+    ];
+    var next = 0;
+    Future<void> worker() async {
+      while (next < ks.length) {
+        final k = ks[next++];
+        try {
+          final r = await http
+              .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/scoreboard?limit=300&dates=$date'))
+              .timeout(const Duration(seconds: 8));
+          if (r.statusCode != 200) continue;
+          final l = r.body.length > 300000 ? await compute(parseBoard, ['$k', r.body]) : parseBoard(['$k', r.body]);
+          got.addAll(l.where((g) => g.live));
+        } catch (_) {}
+      }
+    }
+
+    await Future.wait(List.generate(8, (_) => worker()));
+    final one = <String, Game>{};
+    for (final g in got) {
+      one['${norm(g.home)}|${norm(g.away)}'] ??= g;
+    }
+    return one.values.toList();
+  }
+
   Future<List<Game>> _day(int offset) async {
     final day = DateTime.now().add(Duration(days: offset));
     final date = _date(day);

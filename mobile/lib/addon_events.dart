@@ -32,6 +32,19 @@ class AddonEvents {
       }
       try {
         await Future.wait(asks);
+        // an event listed without its name (the owner's Sports Streams, 2026-12-08) is asked for it, so it can be
+        // matched to its game and shown by name; at most 60, none waited on past 6 seconds
+        final blank = [
+          for (var k = 0; k < out.length; k++)
+            if (out[k].$2.name.trim().isEmpty && '${out[k].$2.raw['title'] ?? ''}'.trim().isEmpty) k
+        ].take(60).toList();
+        await Future.wait([
+          for (final k in blank)
+            meta([out[k].$1], out[k].$2.type, out[k].$2.id).timeout(const Duration(seconds: 6), onTimeout: () => null).then((m) {
+              final n = m == null ? '' : '${m.raw['name'] ?? m.raw['title'] ?? ''}'.trim();
+              if (n.isNotEmpty) out[k] = (out[k].$1, Preview({...out[k].$2.raw, 'name': n, if (m!.description.isNotEmpty && out[k].$2.description.isEmpty) 'description': m.description}));
+            }, onError: (_) {}),
+        ]);
         _all = out;
         _at = DateTime.now();
         return out;

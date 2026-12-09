@@ -430,30 +430,43 @@ class _MultiPageState extends State<MultiPage> {
   /// The games on now; one tapped: its add-on's best source not in yet goes in.
   Future<void> _addGame() async {
     // a game in already isn't offered again
-    final games = Sports.i.today.where((g) => g.live && !Multi.i.hasGame('${g.home} v ${g.away}')).toList();
+    bool free(Game g) => g.live && !Multi.i.hasGame('${g.home} v ${g.away}');
+    // the board's games at once; every other league's on now joins as it comes (the owner, 2026-12-08)
+    final more = Sports.i.liveEverywhere();
     final g = await showModalBottomSheet<Game>(
       context: context,
       backgroundColor: const Color(0xFF141416),
       isScrollControlled: true,
       builder: (c) => SafeArea(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
-          child: ListView(shrinkWrap: true, children: [
-            const ListTile(title: Text('Add a game on now', style: TextStyle(fontWeight: FontWeight.w800))),
-            if (games.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('No game on right now.')),
-            for (final x in games)
-              ListTile(
-                // both crests, to see the game at a glance (the owner, 2026-12-08)
-                leading: SizedBox(
-                  width: 62,
-                  child: Row(children: [TeamBadge(x.homeLogo, size: 28), const SizedBox(width: 6), TeamBadge(x.awayLogo, size: 28)]),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.75),
+          child: FutureBuilder<List<Game>>(
+            future: more,
+            builder: (c, snap) {
+              final games = (snap.data ?? Sports.i.today).where(free).toList();
+              final waiting = snap.connectionState != ConnectionState.done;
+              return ListView(shrinkWrap: true, children: [
+                ListTile(
+                  title: const Text('Add a game on now', style: TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: waiting ? const Text('Finding the games in every league…', style: TextStyle(color: Ink2.soft)) : null,
+                  trailing: waiting ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)) : null,
                 ),
-                title: Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text('${x.league} · ${x.clock}', style: const TextStyle(color: Ink2.soft)),
-                trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
-                onTap: () => Navigator.pop(c, x),
-              ),
-          ]),
+                if (games.isEmpty && !waiting) const Padding(padding: EdgeInsets.all(20), child: Text('No game on right now.')),
+                for (final x in games)
+                  ListTile(
+                    // both crests, to see the game at a glance (the owner, 2026-12-08)
+                    leading: SizedBox(
+                      width: 62,
+                      child: Row(children: [TeamBadge(x.homeLogo, size: 28), const SizedBox(width: 6), TeamBadge(x.awayLogo, size: 28)]),
+                    ),
+                    title: Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text('${x.league} · ${x.clock}', style: const TextStyle(color: Ink2.soft)),
+                    trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
+                    onTap: () => Navigator.pop(c, x),
+                  ),
+              ]);
+            },
+          ),
         ),
       ),
     );
@@ -485,7 +498,7 @@ class _MultiPageState extends State<MultiPage> {
         var q = '';
         return StatefulBuilder(builder: (c, set) {
           final w = q.trim().toLowerCase();
-          final l = w.isEmpty ? events : events.where((e) => '${e.$2.name} ${e.$2.description} ${e.$1.name}'.toLowerCase().contains(w)).toList();
+          final l = w.isEmpty ? events : events.where((e) => '${e.$2.name} ${e.$2.raw['title'] ?? ''} ${e.$2.description} ${e.$1.name}'.toLowerCase().contains(w)).toList();
           return SizedBox(
             height: MediaQuery.sizeOf(c).height * 0.8,
             child: Column(children: [
@@ -512,7 +525,9 @@ class _MultiPageState extends State<MultiPage> {
                     : ListView(children: [
                         for (final x in l)
                           ListTile(
-                            title: Text(x.$2.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            // the event's own name; one listed without it is asked for it (the owner, 2026-12-08:
+                            // only "Sports Streams" showed, not which game)
+                            title: EventName(x.$2),
                             subtitle: Text(x.$1.name, style: const TextStyle(color: Ink2.soft)),
                             trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
                             onTap: () => Navigator.pop(c, x),
@@ -525,7 +540,7 @@ class _MultiPageState extends State<MultiPage> {
       },
     );
     if (e == null || !mounted) return null;
-    final f = await findSources(context, e.$2.name, () async => [(e.$2.type, e.$2.id)], skip: Multi.i.has);
+    final f = await findSources(context, e.$2.name.isEmpty ? game : e.$2.name, () async => [(e.$2.type, e.$2.id)], skip: Multi.i.has);
     if (f == null || f.pick == null || !mounted) return null;
     return (f.pick!, f.all);
   }
@@ -675,6 +690,38 @@ class _MultiPageState extends State<MultiPage> {
               ),
             ),
         ]),
+      ),
+    );
+  }
+}
+
+/// An add-on's event by its name: the catalog's, else its title or description, else its page asked for it.
+class EventName extends StatelessWidget {
+  final Preview p;
+  const EventName(this.p, {super.key});
+
+  static final Map<String, Future<String>> _asked = {};
+
+  static String _own(Map<String, dynamic> raw) {
+    for (final k in const ['name', 'title', 'description']) {
+      final v = '${raw[k] ?? ''}'.replaceAll('\n', ' ').trim();
+      if (v.isNotEmpty) return v;
+    }
+    return '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final own = _own(p.raw);
+    if (own.isNotEmpty) return Text(own, maxLines: 2, overflow: TextOverflow.ellipsis);
+    final f = _asked['${p.type}|${p.id}'] ??= meta(Store.i.addons, p.type, p.id).then((m) => m == null ? '' : _own(m.raw)).catchError((_) => '');
+    return FutureBuilder<String>(
+      future: f,
+      builder: (c, s) => Text(
+        (s.data ?? '').isNotEmpty ? s.data! : (s.connectionState == ConnectionState.done ? 'An event' : 'Finding its name…'),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: (s.data ?? '').isEmpty ? const TextStyle(color: Ink2.soft) : null,
       ),
     );
   }
