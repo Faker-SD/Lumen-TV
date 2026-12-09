@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'game_row_look.dart';
 import 'prefs.dart';
 import 'sports.dart';
 import 'sports_board.dart';
@@ -21,6 +22,22 @@ class GameScoreCard extends StatelessWidget {
         : g.state == 'post'
             ? (g.clock.isEmpty ? 'FT' : g.clock)
             : (g.startMs > 0 ? clockOf(g.startMs) : g.clock);
+    if (rowLook) {
+      return ListenableBuilder(
+        listenable: Sports.i,
+        builder: (context, _) => DarkGameCard(
+          g,
+          margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+          onHold: (home) => _follow(context, home ? g.homeId : g.awayId, home ? g.home : g.away, home ? g.homeLogo : g.awayLogo),
+          extra: (home) {
+            final id = home ? g.homeId : g.awayId;
+            return id.isNotEmpty && Sports.i.teams.containsKey(id)
+                ? const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFE6B450)))
+                : null;
+          },
+        ),
+      );
+    }
     return ListenableBuilder(
       listenable: Sports.i,
       builder: (context, _) => Container(
@@ -62,15 +79,17 @@ class GameScoreCard extends StatelessWidget {
     );
   }
 
+  void _follow(BuildContext context, String id, String name, String logo) {
+    if (id.isEmpty) return;
+    final followed = Sports.i.teams.containsKey(id);
+    Sports.i.follow(id, name, logo, !followed, path: g.path);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(followed ? 'Not following $name.' : 'Following $name: its games come first.')));
+  }
+
   Widget _side(BuildContext context, String id, String name, String logo, String hex, String score, Color fallback) {
     final followed = id.isNotEmpty && Sports.i.teams.containsKey(id);
     return GestureDetector(
-      onLongPress: id.isEmpty
-          ? null
-          : () {
-              Sports.i.follow(id, name, logo, !followed, path: g.path);
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(followed ? 'Not following $name.' : 'Following $name: its games come first.')));
-            },
+      onLongPress: id.isEmpty ? null : () => _follow(context, id, name, logo),
       child: Container(
         height: 46,
         padding: const EdgeInsets.only(left: 10, right: 8),
@@ -108,13 +127,13 @@ class MiniGameStrip extends StatelessWidget {
           child: Text('ALSO ON NOW', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
         ),
         SizedBox(
-          height: 70,
+          height: rowLook ? 84 : 70,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             itemCount: games.length,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (c, k) => _mini(games[k]),
+            itemBuilder: (c, k) => rowLook && games[k].home.isNotEmpty ? DarkGameCard(games[k], scale: 0.72, width: 250, onTap: () => open(games[k])) : _mini(games[k]),
           ),
         ),
       ]);

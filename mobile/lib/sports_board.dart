@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'vpn_key.dart';
 import 'multi.dart';
+import 'prefs.dart' show AppPrefs;
 import 'match_info.dart';
 import 'sports.dart';
 import 'sports_board_cards.dart';
@@ -101,6 +102,7 @@ class _SportsBoardState extends State<SportsBoard> {
             look = 'hub';
             p.setBool('board_hub_shown', true);
             p.setString('board_look', 'hub');
+            AppPrefs.i.setBoardLook('hub');
           }
         });
       }
@@ -170,6 +172,7 @@ class _SportsBoardState extends State<SportsBoard> {
     } else if (v.startsWith('_look:')) {
       setState(() => look = v.substring(6));
       (await SharedPreferences.getInstance()).setString('board_look', look);
+      AppPrefs.i.setBoardLook(look);
     } else if (v == '_old') {
       Sports.i.setStyle('cards');
     } else {
