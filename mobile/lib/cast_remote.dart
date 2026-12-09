@@ -25,12 +25,98 @@ Future<String?> vttData(String url, {int room = 60000}) async {
   }
 }
 
+/// One of the add-ons' subtitles the TV can be given.
+typedef CastSub = ({String url, String label});
+
+/// What a Chromecast plays now, kept while it plays so its remote can be opened again from anywhere in the app
+/// (the owner, 2026-12-08: closed, the remote was lost).
+class CastNow extends ChangeNotifier {
+  static final i = CastNow();
+  ({String device, String tv, String title, String url, String type, bool live, List<CastSub> subs})? now;
+
+  /// The subtitles on: their place in [now]'s list, -1 none.
+  int sub = -1;
+  bool showing = false;
+  Timer? _watch;
+  int _missed = 0;
+
+  void start(({String device, String tv, String title, String url, String type, bool live, List<CastSub> subs}) n, int on) {
+    now = n;
+    sub = on;
+    _missed = 0;
+    _watch?.cancel();
+    // gone from the TV (stopped there, or the TV off): the pill goes too
+    _watch = Timer.periodic(const Duration(seconds: 6), (_) async {
+      final s = await LumenCast.status();
+      if (s == null || s.idle) {
+        if (++_missed >= 3) end();
+      } else {
+        _missed = 0;
+      }
+    });
+    notifyListeners();
+  }
+
+  void refresh() => notifyListeners();
+
+  void end() {
+    _watch?.cancel();
+    now = null;
+    sub = -1;
+    notifyListeners();
+  }
+
+  void open() {
+    final nav = lumenNav.currentState;
+    if (nav == null || now == null || showing) return;
+    nav.push(MaterialPageRoute(builder: (_) => const CastRemote()));
+  }
+}
+
+/// The pill that brings the Chromecast's remote back, over every page while something plays on it.
+class CastPill extends StatelessWidget {
+  const CastPill({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: CastNow.i,
+        builder: (context, _) {
+          final n = CastNow.i.now;
+          if (n == null || CastNow.i.showing) return const SizedBox.shrink();
+          return Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: EdgeInsets.only(left: 16, bottom: MediaQuery.paddingOf(context).bottom + 96),
+              child: Material(
+                color: const Color(0xFF1F2230),
+                elevation: 8,
+                shape: const StadiumBorder(side: BorderSide(color: Ink2.accent)),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: CastNow.i.open,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.cast_connected_rounded, size: 18, color: Ink2.accent),
+                      const SizedBox(width: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 200),
+                        child: Text(n.tv, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
+
 /// The phone as the remote for what plays on a Chromecast (the owner, 2026-12-08): play and pause, ten seconds
-/// back and on, the line to move along, the subtitles on or off, and stop. Closing it leaves it playing on the TV.
+/// back and on, the line to move along, the subtitles (any of the add-ons', as on the phone) or none, and stop.
+/// Closing it leaves it playing on the TV; the pill brings it back.
 class CastRemote extends StatefulWidget {
-  final String title, tv;
-  final List<String> subs;
-  const CastRemote({super.key, required this.title, required this.tv, this.subs = const []});
+  const CastRemote({super.key});
   @override
   State<CastRemote> createState() => _CastRemoteState();
 }
@@ -38,12 +124,12 @@ class CastRemote extends StatefulWidget {
 class _CastRemoteState extends State<CastRemote> {
   Timer? _tick;
   double pos = 0, dur = 0;
-  bool playing = true, dragging = false, gone = false;
-  int track = 0;
+  bool playing = true, dragging = false, gone = false, changing = false;
 
   @override
   void initState() {
     super.initState();
+    CastNow.i.showing = true;
     _read();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _read());
   }
@@ -57,7 +143,6 @@ class _CastRemoteState extends State<CastRemote> {
         if (!dragging) pos = s.pos;
         dur = s.dur;
         playing = s.playing;
-        track = s.track;
       }
     });
   }
@@ -65,6 +150,9 @@ class _CastRemoteState extends State<CastRemote> {
   @override
   void dispose() {
     _tick?.cancel();
+    CastNow.i.showing = false;
+    // the pill shown again
+    WidgetsBinding.instance.addPostFrameCallback((_) => CastNow.i.refresh());
     super.dispose();
   }
 
@@ -74,31 +162,58 @@ class _CastRemoteState extends State<CastRemote> {
     return h > 0 ? '$h:${'$m'.padLeft(2, '0')}:${'$sec'.padLeft(2, '0')}' : '$m:${'$sec'.padLeft(2, '0')}';
   }
 
+  /// Any of the add-ons' subtitles: the TV given that one, where it is; or none.
   Future<void> _subsMenu() async {
+    final n = CastNow.i.now;
+    if (n == null) return;
     final v = await showDialog<int>(
       context: context,
       builder: (c) => SimpleDialog(
         backgroundColor: const Color(0xFF1B1C22),
         title: const Text('Subtitles on the TV'),
         children: [
-          SimpleDialogOption(onPressed: () => Navigator.pop(c, 0), child: Text('Off', style: TextStyle(color: track == 0 ? Ink2.accent : Colors.white, fontSize: 16))),
-          for (final (i, n) in widget.subs.indexed)
-            SimpleDialogOption(onPressed: () => Navigator.pop(c, i + 1), child: Text(n, style: TextStyle(color: track == i + 1 ? Ink2.accent : Colors.white, fontSize: 16))),
+          SimpleDialogOption(
+              onPressed: () => Navigator.pop(c, -1), child: Text('Off', style: TextStyle(color: CastNow.i.sub < 0 ? Ink2.accent : Colors.white, fontSize: 16))),
+          for (final (i, x) in n.subs.indexed)
+            SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, i), child: Text(x.label, style: TextStyle(color: CastNow.i.sub == i ? Ink2.accent : Colors.white, fontSize: 16))),
         ],
       ),
     );
-    if (v == null) return;
-    await LumenCast.control('subs', track: v);
-    _read();
+    if (v == null || v == CastNow.i.sub) return;
+    if (v < 0) {
+      await LumenCast.control('subs', track: 0);
+      setState(() => CastNow.i.sub = -1);
+      return;
+    }
+    setState(() => changing = true);
+    final vtt = await vttData(n.subs[v].url);
+    if (!mounted) return;
+    if (vtt == null) {
+      setState(() => changing = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('These subtitles are too large to send to the TV. Try another.')));
+      return;
+    }
+    // the TV given it with the video again, where it was
+    final ok = await LumenCast.play(n.device, n.url,
+        title: n.title, live: n.live, type: n.type, start: n.live ? 0 : pos, subs: [{'vtt': vtt, 'lang': '', 'name': n.subs[v].label}], subOn: 0);
+    if (!mounted) return;
+    setState(() {
+      changing = false;
+      if (ok) CastNow.i.sub = v;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final n = CastNow.i.now;
     Widget round(IconData i, VoidCallback tap, {double size = 64}) => Material(
           color: Colors.white.withValues(alpha: 0.08),
           shape: const CircleBorder(),
           child: InkWell(customBorder: const CircleBorder(), onTap: tap, child: SizedBox(width: size, height: size, child: Icon(i, size: size * 0.5))),
         );
+    final subs = n?.subs ?? const <CastSub>[];
+    final on = CastNow.i.sub;
     return Scaffold(
       backgroundColor: const Color(0xFF0E0F13),
       body: SafeArea(
@@ -113,14 +228,14 @@ class _CastRemoteState extends State<CastRemote> {
                   const Spacer(),
                   const Icon(Icons.cast_connected_rounded, color: Ink2.accent, size: 20),
                   const SizedBox(width: 8),
-                  Flexible(child: Text(widget.tv, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w700))),
+                  Flexible(child: Text(n?.tv ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w700))),
                   const Spacer(),
                   const SizedBox(width: 48),
                 ]),
                 const SizedBox(height: 18),
-                Text(widget.title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(n?.title ?? '', textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
-                Text(gone ? 'Not playing on the TV any more.' : 'Playing on the TV', style: const TextStyle(color: Ink2.soft)),
+                Text(changing ? 'Changing the subtitles…' : (gone ? 'Not playing on the TV any more.' : 'Playing on the TV'), style: const TextStyle(color: Ink2.soft)),
                 const SizedBox(height: 22),
                 Slider(
                   value: dur > 0 ? pos.clamp(0, dur) : 0,
@@ -155,13 +270,14 @@ class _CastRemoteState extends State<CastRemote> {
                 const SizedBox(height: 26),
                 Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 10, children: [
                   OutlinedButton.icon(
-                    onPressed: widget.subs.isEmpty ? null : _subsMenu,
+                    onPressed: subs.isEmpty || changing ? null : _subsMenu,
                     icon: const Icon(Icons.closed_caption_rounded),
-                    label: Text(widget.subs.isEmpty ? 'No subtitles for the TV' : (track == 0 ? 'Subtitles: off' : 'Subtitles: ${widget.subs[(track - 1).clamp(0, widget.subs.length - 1)]}')),
+                    label: Text(subs.isEmpty ? 'No subtitles for the TV' : (on < 0 || on >= subs.length ? 'Subtitles: off' : 'Subtitles: ${subs[on].label}')),
                   ),
                   OutlinedButton.icon(
                     onPressed: () async {
                       await LumenCast.stop();
+                      CastNow.i.end();
                       if (mounted) Navigator.pop(context);
                     },
                     icon: const Icon(Icons.stop_rounded),

@@ -19,6 +19,7 @@ import 'looks.dart';
 import 'play_prefs.dart';
 import 'sub_look.dart';
 import 'poster_cache.dart';
+import 'cast_remote.dart' show CastPill;
 import 'ui.dart';
 import 'update.dart';
 import 'collections.dart';
@@ -114,7 +115,7 @@ class LumenApp extends StatelessWidget {
         ),
       ),
       // the orange Multi button over every page while sources wait in it
-      builder: (c, child) => Stack(children: [child ?? const SizedBox.shrink(), const Positioned.fill(child: MultiPill())]),
+      builder: (c, child) => Stack(children: [child ?? const SizedBox.shrink(), const Positioned.fill(child: MultiPill()), const Positioned.fill(child: CastPill())]),
       home: const Shell(),
       // lumen://lumen/pair?tv=…: the TV's account code, opened by the phone's camera
       onGenerateRoute: (st) {

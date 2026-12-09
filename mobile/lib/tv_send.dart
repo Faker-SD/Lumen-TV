@@ -139,8 +139,8 @@ class TvSend {
 /// plays there, so the phone's own player can stop.
 /// Besides Lumen TVs, the sheet offers AirPlay and the Chromecasts on the Wi-Fi (the owner, 2026-12-08): those
 /// play one link, [airUrl] when given (a channel's HLS ending, which both take), else the first item's.
-/// [startMs]: where the phone was, so the TV starts there. [castSubs]: the subtitles a Chromecast can show (WebVTT)
-/// and which is on (-1 none), asked only when one is picked.
+/// [startMs]: where the phone was, so the TV starts there. [castSubs]: the add-ons' subtitles a Chromecast can be
+/// given, and which is on (-1 none).
 Future<bool> sendToTv(BuildContext context,
     {required String title,
     required List<TvItem> items,
@@ -148,7 +148,7 @@ Future<bool> sendToTv(BuildContext context,
     bool multi = false,
     String? airUrl,
     int startMs = 0,
-    Future<(List<Map<String, String>>, int)> Function()? castSubs}) async {
+    (List<CastSub>, int) Function()? castSubs}) async {
   final usable = [for (final x in items) if (x.url.startsWith('http')) x];
   if (usable.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This one plays from the phone itself, so it can\'t go to the TV.')));
@@ -296,15 +296,24 @@ Future<bool> sendToTv(BuildContext context,
       return false;
     }
     m.showSnackBar(SnackBar(content: Text('Sending to ${got.castName}…'), duration: const Duration(seconds: 30)));
-    final (subs, subOn) = castSubs == null ? (const <Map<String, String>>[], -1) : await castSubs().timeout(const Duration(seconds: 12), onTimeout: () => (const <Map<String, String>>[], -1));
-    final ok = await LumenCast.play(got.cast!, one, title: title, live: live, type: _typeOf(one, live), start: live ? 0 : startMs / 1000, subs: subs, subOn: subOn);
+    final (opts, wantOn) = castSubs?.call() ?? (const <CastSub>[], -1);
+    // the one on the phone given with it; the others chosen on the remote (one at a time, as a Chromecast takes)
+    var on = -1;
+    final subs = <Map<String, String>>[];
+    if (wantOn >= 0 && wantOn < opts.length) {
+      final v = await vttData(opts[wantOn].url);
+      if (v != null) {
+        subs.add({'vtt': v, 'lang': '', 'name': opts[wantOn].label});
+        on = wantOn;
+      }
+    }
+    final type = _typeOf(one, live);
+    final ok = await LumenCast.play(got.cast!, one, title: title, live: live, type: type, start: live ? 0 : startMs / 1000, subs: subs, subOn: subs.isEmpty ? -1 : 0);
     m.hideCurrentSnackBar();
     if (ok) {
-      // the phone as its remote (the owner, 2026-12-08)
-      if (context.mounted) {
-        unawaited(Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => CastRemote(title: title, tv: got.castName, subs: [for (final x in subs) x['name'] ?? 'Subtitles']))));
-      }
+      // the phone as its remote, kept while it plays (the owner, 2026-12-08)
+      CastNow.i.start((device: got.cast!, tv: got.castName, title: title, url: one, type: type, live: live, subs: opts), on);
+      CastNow.i.open();
     } else if (context.mounted) {
       await _castCant(context, got.castName, tried: true);
     }

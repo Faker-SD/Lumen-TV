@@ -20,7 +20,7 @@ import 'skips.dart';
 import 'stall.dart';
 import 'store.dart';
 import 'sub_look.dart';
-import 'cast_remote.dart' show vttData;
+import 'cast_remote.dart' show CastSub;
 import 'tv_send.dart';
 import 'ui.dart';
 
@@ -845,23 +845,18 @@ class _PlayerPageState extends State<PlayerPage> {
         child: Row(mainAxisSize: MainAxisSize.min, children: children),
       );
 
-  /// The add-ons' subtitles for a Chromecast, as WebVTT it can take: the language set in Settings first, one each
-  /// language, as many as fit in what a Chromecast takes at once; on when they're on here.
-  Future<(List<Map<String, String>>, int)> _castSubs() async {
-    final want = AppPrefs.i.subLang;
-    final l = [...files]..sort((a, b) => (langName(a.lang) == want ? 0 : 1) - (langName(b.lang) == want ? 0 : 1));
-    final out = <Map<String, String>>[];
-    final langs = <String>{};
-    var room = 60000;
-    for (final f in l) {
-      if (out.length >= 4 || room < 8000 || !langs.add(f.lang)) continue;
-      final v = await vttData(f.url, room: room);
-      if (v == null) continue;
-      room -= v.length;
-      out.add({'vtt': v, 'lang': f.lang, 'name': langName(f.lang)});
+  /// The add-ons' subtitles for a Chromecast, as on the phone (the owner, 2026-12-08: it took one at random), and
+  /// the one on here, else none.
+  (List<CastSub>, int) _castSubs() {
+    final per = <String, int>{};
+    final l = <CastSub>[];
+    for (final f in files) {
+      final lang = langName(f.lang);
+      final k = per[lang] = (per[lang] ?? 0) + 1;
+      l.add((url: f.url, label: '$lang${k > 1 ? ' $k' : ''} · ${f.addon}'));
     }
     final id = player.state.track.subtitle.id;
-    return (out, out.isNotEmpty && id != 'no' && id != 'auto' ? 0 : -1);
+    return (l, files.indexWhere((f) => f.url == id));
   }
 
   /// This one, its other sources after it, sent to Lumen on the TV; playing there, it stops here.

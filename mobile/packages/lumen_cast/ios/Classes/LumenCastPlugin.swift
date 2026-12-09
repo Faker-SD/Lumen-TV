@@ -136,6 +136,16 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
       if let t = t { tracks.append(t) }
     }
     if !tracks.isEmpty { b.mediaTracks = tracks }
+    // plain white letters with a shadow, no black box behind them (the owner, 2026-12-08)
+    if let st = GCKMediaTextTrackStyle.createDefault() as GCKMediaTextTrackStyle? {
+      st.backgroundColor = GCKColor(red: 0, green: 0, blue: 0, alpha: 0)
+      st.windowColor = GCKColor(red: 0, green: 0, blue: 0, alpha: 0)
+      st.foregroundColor = GCKColor(red: 1, green: 1, blue: 1, alpha: 1)
+      st.edgeType = .dropShadow
+      st.edgeColor = GCKColor(red: 0, green: 0, blue: 0, alpha: 1)
+      st.fontGenericFamily = .sansSerif
+      b.textTrackStyle = st
+    }
     let info = b.build()
     let opts = GCKMediaLoadOptions()
     opts.autoplay = true
