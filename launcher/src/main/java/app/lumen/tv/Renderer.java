@@ -384,6 +384,8 @@ final class Renderer {
             }
             if (req.length < 2) return;
             String method = req[0], path = req[1];
+            // Lumen on a phone sending what it plays (the owner, 2026-12-08)
+            if (LumenSend.handle(app, name, s, method, path, head, in)) return;
             if ((method.equals("GET") || method.equals("HEAD")) && path.equals("/dlna/desc.xml")) {
                 send(s, 200, description(), method.equals("HEAD"));
             } else if (method.equals("GET") && path.equals("/dlna/AVTransport.xml")) {
@@ -986,7 +988,7 @@ final class Renderer {
         return b.toString("ISO-8859-1");
     }
 
-    private static byte[] body(InputStream in, Map<String, String> head, int max) throws IOException {
+    static byte[] body(InputStream in, Map<String, String> head, int max) throws IOException {
         int len = Math.max(0, Math.min(number(head.get("content-length")), max));
         byte[] b = new byte[len];
         int done = 0;
@@ -1008,7 +1010,7 @@ final class Renderer {
         o.flush();
     }
 
-    private static void raw(Socket s, String text) throws IOException {
+    static void raw(Socket s, String text) throws IOException {
         OutputStream o = s.getOutputStream();
         o.write(text.getBytes(StandardCharsets.ISO_8859_1));
         o.flush();

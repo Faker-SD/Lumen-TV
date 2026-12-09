@@ -9,6 +9,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'addon_events.dart';
 import 'addons.dart';
 import 'multi_find.dart';
+import 'tv_send.dart';
 import 'sports.dart' show Sports, TeamBadge;
 import 'sports_brain.dart' show Game;
 import 'store.dart';
@@ -427,6 +428,20 @@ class _MultiPageState extends State<MultiPage> {
     );
   }
 
+  /// The games here sent to Lumen on the TV, each in its own place there; playing there, they stop here.
+  Future<void> _toTv() async {
+    final l = Multi.i.items;
+    final ok = await sendToTv(context,
+        title: 'Multi',
+        multi: l.length > 1,
+        items: [for (final x in l) (url: x.source.url, headers: x.source.headers, label: x.label, name: x.source.name.replaceAll('\n', ' '))]);
+    if (ok && mounted) {
+      for (final t in tiles) {
+        await t.player.pause();
+      }
+    }
+  }
+
   /// The games on now; one tapped: its add-on's best source not in yet goes in.
   Future<void> _addGame() async {
     // a game in already isn't offered again
@@ -666,6 +681,8 @@ class _MultiPageState extends State<MultiPage> {
               child: Center(
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   if (n >= 2 && n < Multi.maxFor(context)) _key(Icons.add_rounded, 'Add a game', _addGame),
+                  // every game here to Multi on the TV (the owner, 2026-12-08)
+                  if (n >= 1) ...[const SizedBox(width: 8), _key(Icons.cast_rounded, 'TV', _toTv)],
                   if (n <= 2) ...[
                     const SizedBox(width: 8),
                     _key(Multi.i.stacked ? Icons.view_column_rounded : Icons.view_agenda_rounded, Multi.i.stacked ? 'Side by side' : 'One above the other', () {

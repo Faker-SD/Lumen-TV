@@ -20,6 +20,7 @@ import 'skips.dart';
 import 'stall.dart';
 import 'store.dart';
 import 'sub_look.dart';
+import 'tv_send.dart';
 import 'ui.dart';
 
 /// The film player: sideways, the title at the bottom left, the line across, the buttons in a bar under it;
@@ -843,6 +844,21 @@ class _PlayerPageState extends State<PlayerPage> {
         child: Row(mainAxisSize: MainAxisSize.min, children: children),
       );
 
+  /// This one, its other sources after it, sent to Lumen on the TV; playing there, it stops here.
+  Future<void> _toTv() async {
+    hide?.cancel();
+    final l = [widget.sources[at], ...widget.sources.where((x) => x != widget.sources[at])];
+    final what = widget.what.isEmpty ? widget.title.name : '${widget.title.name} · ${widget.what}';
+    final ok = await sendToTv(context,
+        title: what,
+        live: widget.live,
+        items: [for (final s in l.take(12)) (url: s.url, headers: s.headers, label: what, name: s.name.replaceAll('\n', ' '))]);
+    if (ok && mounted) {
+      await player.pause();
+    }
+    _later();
+  }
+
   Widget _btn(IconData i, String tip, VoidCallback tap) => IconButton(
         tooltip: tip,
         icon: Icon(i, color: Colors.white),
@@ -1051,6 +1067,8 @@ class _PlayerPageState extends State<PlayerPage> {
                             partySheet(context, what: _party?.what).whenComplete(_later);
                           },
                         ),
+                      // to the TV: Lumen there plays it itself (the owner, 2026-12-08)
+                      _btn(Icons.cast_rounded, 'Play on the TV', _toTv),
                       // on an iPad it turns the picture itself (forced, iPadOS shows the app in a window)
                       _btn(MediaQuery.orientationOf(context) == Orientation.landscape ? Icons.stay_current_portrait_rounded : Icons.stay_current_landscape_rounded, 'Turn the screen',
                           () => turnScreen(context)),

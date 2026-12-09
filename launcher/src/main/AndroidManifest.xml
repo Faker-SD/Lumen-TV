@@ -115,6 +115,13 @@
             android:excludeFromRecents="true"
             android:windowSoftInputMode="adjustPan|stateHidden"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale" />
+        <!-- the code a phone types in to send to this TV -->
+        <activity
+            android:name=".PairCode"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
         <activity
             android:name=".MultiActivity"
             android:exported="false"

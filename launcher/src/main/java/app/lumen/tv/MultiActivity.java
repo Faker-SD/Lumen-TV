@@ -63,6 +63,21 @@ public class MultiActivity extends Activity {
         a.startActivity(new android.content.Intent(a, MultiActivity.class));
     }
 
+    /** Sent from a phone's Multi (the owner, 2026-12-08): each game its own place, up to four. */
+    private static List<Tile> handedMany;
+
+    static void startMany(android.content.Context c, List<PlayVideo.Item> items) {
+        List<Tile> l = new ArrayList<>();
+        for (PlayVideo.Item x : items) {
+            if (l.size() >= MOST) break;
+            l.add(new Tile(x.title, x.url, x.headers));
+        }
+        handedMany = l;
+        android.content.Intent i = new android.content.Intent(c, MultiActivity.class);
+        if (!(c instanceof android.app.Activity)) i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(i);
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -92,6 +107,13 @@ public class MultiActivity extends Activity {
             handed = null;
             tiles.add(t);
             open(t);
+        }
+        if (handedMany != null) {
+            for (Tile t : handedMany) {
+                tiles.add(t);
+                open(t);
+            }
+            handedMany = null;
         }
         root.post(this::layout);
         main.postDelayed(watch, 2000);

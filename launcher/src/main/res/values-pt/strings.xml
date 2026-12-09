@@ -2343,6 +2343,8 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="multi_none_on">Nenhum jogo ao vivo agora.</string>
     <string name="multi_finding">Procurando %1$s nos seus add-ons…</string>
     <string name="multi_which">Qual é %1$s?</string>
+    <string name="send_code_title">Enviar do telefone</string>
+    <string name="send_code_foot">Digite este código no Lumen do seu telefone ou iPad. Ele é pedido só uma vez.</string>
     <string name="multi_nothing">Seus add-ons não têm nada para %1$s.</string>
     <string name="multi_cant_play">%1$s não toca.</string>
 

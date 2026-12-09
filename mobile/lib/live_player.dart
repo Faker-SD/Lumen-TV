@@ -11,6 +11,7 @@ import 'live_edit.dart';
 import 'live_more.dart';
 import 'livetv.dart';
 import 'prefs.dart';
+import 'tv_send.dart';
 import 'ui.dart';
 
 const _lime = Color(0xFFFF6A3D);
@@ -110,6 +111,17 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     at = 0;
     hls = false;
     _open();
+  }
+
+  /// The channel, its other copies after it, sent to Lumen on the TV; playing there, it stops here.
+  Future<void> _toTv() async {
+    hide?.cancel();
+    final l = [copies[at], ...copies.where((c) => c != copies[at])];
+    final ok = await sendToTv(context,
+        title: _name,
+        items: [for (final c in l.take(8)) (url: Live.i.urlOf(c, hls: hls), headers: const {'User-Agent': liveAgent}, label: _name, name: _q(c))]);
+    if (ok && mounted) await player.pause();
+    _later();
   }
 
   void _later() {
@@ -455,6 +467,9 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                   }), round: true),
                   const SizedBox(width: 8),
                   _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
+                  const SizedBox(width: 8),
+                  // to the TV: Lumen there plays the channel itself (the owner, 2026-12-08)
+                  _glass(_i(Icons.cast_rounded, 'Play on the TV', _toTv), round: true),
                 ]),
               ),
             ),

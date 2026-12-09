@@ -2343,6 +2343,8 @@ This stays open while this page is up.</string>
     <string name="multi_none_on">No game on right now.</string>
     <string name="multi_finding">Finding %1$s in your add-ons…</string>
     <string name="multi_which">Which one is %1$s?</string>
+    <string name="send_code_title">Send from your phone</string>
+    <string name="send_code_foot">Type this code in Lumen on your phone or iPad. It is asked only once.</string>
     <string name="multi_nothing">Your add-ons have nothing for %1$s.</string>
     <string name="multi_cant_play">%1$s won\'t play.</string>
 

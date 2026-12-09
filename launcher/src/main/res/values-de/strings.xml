@@ -2343,6 +2343,8 @@ Solange diese Seite offen ist.</string>
     <string name="multi_none_on">Gerade läuft kein Spiel.</string>
     <string name="multi_finding">Suche %1$s in deinen Add-ons…</string>
     <string name="multi_which">Welches ist %1$s?</string>
+    <string name="send_code_title">Vom Telefon senden</string>
+    <string name="send_code_foot">Gib diesen Code in Lumen auf deinem Telefon oder iPad ein. Er wird nur einmal gefragt.</string>
     <string name="multi_nothing">Deine Add-ons haben nichts für %1$s.</string>
     <string name="multi_cant_play">%1$s lässt sich nicht abspielen.</string>
 
