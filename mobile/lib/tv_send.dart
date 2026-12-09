@@ -155,7 +155,7 @@ Future<bool> sendToTv(BuildContext context,
     return false;
   }
   final tvs = ValueNotifier<List<TvFound>>([]);
-  final casts = ValueNotifier<List<({String id, String name})>>([]);
+  final casts = ValueNotifier<List<({String id, String name, String ip})>>([]);
   final looking = ValueNotifier<bool>(true);
   var open = true;
   void add(TvFound t) {
@@ -163,31 +163,43 @@ Future<bool> sendToTv(BuildContext context,
     tvs.value = [for (final x in tvs.value) if (x.ip != t.ip) x, t];
   }
 
-  // the TVs seen before, checked at once; then the whole Wi-Fi
-  unawaited(() async {
+  // the TVs seen before, checked at once; then the whole Wi-Fi; again with the refresh key (the owner, 2026-12-08)
+  var round = 0;
+  Future<void> look() async {
+    final me = ++round;
+    looking.value = true;
     for (final t in await TvSend.i.remembered()) {
-      final ok = await TvSend.i.hello(t.ip);
+      final ok = await TvSend.i.hello(t.ip, wait: const Duration(milliseconds: 1500));
       if (ok != null) add(ok);
     }
-    // the Chromecasts as they show up, and a second look at the Wi-Fi when the first found nothing (the owner,
-    // 2026-12-08: once it found nothing, then everything)
+    // a Google TV or an Onn with Lumen on it is a Chromecast too: Lumen asked for at its address as well (the
+    // owner, 2026-12-08: his second Lumen TV wasn't found)
     Future<void> castLook() async {
       for (final w in const [1.5, 3.0, 5.0]) {
         final l = await LumenCast.find(wait: w);
-        if (!open) return;
+        if (!open || me != round) return;
         if (l.length >= casts.value.length) casts.value = l;
+        await Future.wait([
+          for (final c in l)
+            if (c.ip.isNotEmpty && !tvs.value.any((t) => t.ip == c.ip))
+              TvSend.i.hello(c.ip, wait: const Duration(milliseconds: 2500)).then((t) {
+                if (t != null) add(t);
+              }),
+        ]);
       }
     }
 
     await Future.wait([
       () async {
         await TvSend.i.find(add);
-        if (open && tvs.value.isEmpty) await TvSend.i.find(add, wait: const Duration(milliseconds: 1500));
+        if (open && tvs.value.length < 2) await TvSend.i.find(add, wait: const Duration(milliseconds: 1800));
       }(),
       castLook(),
     ]);
-    if (open) looking.value = false;
-  }());
+    if (open && me == round) looking.value = false;
+  }
+
+  unawaited(look());
   // in the middle of the screen, the list scrolling inside it (the owner, 2026-12-08: a sheet at the bottom hid
   // the TVs found after the first ones, sideways)
   final got = await showDialog<({TvFound? tv, String? cast, String castName, bool air})>(
@@ -240,7 +252,11 @@ Future<bool> sendToTv(BuildContext context,
                   const Icon(Icons.cast_rounded, color: Ink2.accent),
                   const SizedBox(width: 10),
                   const Expanded(child: Text('Play on the TV', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
-                  if (looking.value) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)),
+                  // looking: its wheel; done: a key to look again
+                  if (looking.value)
+                    const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)))
+                  else
+                    IconButton(tooltip: 'Look again', onPressed: () => unawaited(look()), icon: const Icon(Icons.refresh_rounded, color: Ink2.accent)),
                   IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded, color: Ink2.soft)),
                 ]),
               ),
@@ -256,6 +272,14 @@ Future<bool> sendToTv(BuildContext context,
                     const Padding(
                       padding: EdgeInsets.fromLTRB(6, 6, 6, 4),
                       child: Text('Finding the TVs on this Wi-Fi…', style: TextStyle(color: Ink2.soft)),
+                    ),
+                  if (!looking.value && (tvs.value.isNotEmpty || casts.value.isNotEmpty))
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(6, 6, 6, 4),
+                      child: Text(
+                        'A TV with Lumen missing? It shows up when Lumen on it is 4.09 or newer, with "Play from phones & PCs" on in its Settings. Then tap ↻.',
+                        style: TextStyle(color: Ink2.soft, fontSize: 12.5),
+                      ),
                     ),
                   if (!looking.value && tvs.value.isEmpty && casts.value.isEmpty)
                     const Padding(

@@ -123,7 +123,7 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
       let n = Int(dm.deviceCount)
       for i in 0..<n {
         let d = dm.device(at: UInt(i))
-        out.append(["id": d.uniqueID, "name": d.friendlyName ?? "Chromecast"])
+        out.append(["id": d.uniqueID, "name": d.friendlyName ?? "Chromecast", "ip": d.networkAddress.ipAddress ?? ""])
       }
       result(out)
     }
