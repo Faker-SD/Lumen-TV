@@ -76,6 +76,7 @@ class AppPrefs extends ChangeNotifier {
     debrid = p.getString('debrid') ?? 'any';
     homeOff = (p.getStringList('home_off') ?? []).toSet();
     homeLook = p.getString('home_look') ?? 'hub';
+    boardLook = p.getString('board_look') ?? 'hub';
     // the new Home shown once on its arrival; the owner's own choice after that is kept
     if (p.getBool('home_hub_shown') != true) {
       homeLook = 'hub';
@@ -106,6 +107,16 @@ class AppPrefs extends ChangeNotifier {
   /// Home's look (the owner, 2026-12-08): 'hub', his picture (greeting, your team's game large, shortcuts, live
   /// games, popular movies), or 'classic', the rows in his order. Both kept, chosen in Settings → Home.
   String homeLook = 'hub';
+
+  /// Sports' look, kept here too: with 'featured' every scoreboard in the app, the game's page, the games under it
+  /// and Home's, takes its dark cards with each side's colour strip (the owner, 2026-12-08).
+  String boardLook = 'hub';
+  bool get rowLook => boardLook == 'featured';
+
+  void setBoardLook(String v) {
+    boardLook = v;
+    notifyListeners();
+  }
 
   Future<void> setHomeLook(String v) async {
     homeLook = v;

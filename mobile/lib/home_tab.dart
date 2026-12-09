@@ -8,6 +8,7 @@ import 'addons.dart';
 import 'details.dart';
 import 'home.dart';
 import 'home_hub.dart';
+import 'game_row_look.dart';
 import 'looks.dart';
 import 'prefs.dart';
 import 'sports.dart';
@@ -86,7 +87,11 @@ class _HomeTabState extends State<HomeTab> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   itemCount: l.length > max ? max : l.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (c, k) => GameCard(l[k], () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(l[k])))),
+                  itemBuilder: (c, k) {
+                    void open() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(l[k])));
+                    final g = l[k];
+                    return rowLook && g.home.isNotEmpty && g.away.isNotEmpty ? Center(child: DarkGameCard(g, scale: 0.95, width: 310, onTap: open)) : GameCard(g, open);
+                  },
                 ),
               ),
             ]);

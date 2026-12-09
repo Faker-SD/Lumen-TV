@@ -13,6 +13,7 @@ import 'sports.dart' hide clockOf;
 import 'sports_board.dart' show teamColor;
 import 'sports_board_look.dart' show clockOf, timeOf, leagueMark, gameWeight;
 import 'sports_brain.dart';
+import 'game_row_look.dart';
 import 'store.dart';
 import 'ui.dart';
 
@@ -149,7 +150,9 @@ class HomeHub extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   itemCount: games.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 7),
-                  itemBuilder: (c, k) => _LiveCard(games[k], open: () => _game(context, games[k])),
+                  itemBuilder: (c, k) => rowLook && games[k].home.isNotEmpty && games[k].away.isNotEmpty
+                      ? Center(child: DarkGameCard(games[k], scale: 0.82, width: 270, onTap: () => _game(context, games[k])))
+                      : _LiveCard(games[k], open: () => _game(context, games[k])),
                 ),
               ),
             ],

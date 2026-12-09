@@ -303,6 +303,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         Locale lang = getResources().getConfiguration().locale;
         builtIn = lang;
         super.onCreate(state);
+        SportsBoard.readCards(this);
         // crashing again and again: back quieter, or Home handed back to the TV's own home screen
         Safety.watch(this);
         Safety.tidy(this);

@@ -808,8 +808,19 @@ final class Tiles {
         return (c, w, h) -> {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
             int a = Ui.mix(team(g.awayColor, 0xFF2A3350), 0xFF000000, 0.45f), b = Ui.mix(team(g.homeColor, 0xFF3A2440), 0xFF000000, 0.45f);
-            p.setShader(new LinearGradient(0, 0, w, h, a, b, Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, h, p);
+            if (SportsBoard.rows) {
+                // dark, a strip in each side's colour at the left beside its name (the owner, 2026-12-08)
+                p.setColor(SportsBoard.DARK);
+                c.drawRect(0, 0, w, h, p);
+                float s = Math.max(4, w * 0.018f);
+                p.setColor(SportsBoard.lift(team(g.awayColor, 0xFF2A3350)));
+                c.drawRect(0, 0, s, h * 0.54f, p);
+                p.setColor(SportsBoard.lift(team(g.homeColor, 0xFF3A2440)));
+                c.drawRect(0, h * 0.54f, s, h, p);
+            } else {
+                p.setShader(new LinearGradient(0, 0, w, h, a, b, Shader.TileMode.CLAMP));
+                c.drawRect(0, 0, w, h, p);
+            }
             p.setShader(new LinearGradient(0, 0, 0, h, 0x33000000, 0xB3000000, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
             p.setShader(null);
