@@ -12,6 +12,7 @@ import 'addons.dart';
 import 'own_downloads.dart';
 import 'storage_card.dart';
 import 'details.dart';
+import 'dl_pos.dart';
 import 'drive_copies.dart';
 import 'player.dart';
 import 'prefs.dart';
@@ -274,6 +275,9 @@ class Downloads extends ChangeNotifier {
     if (!context.mounted) return;
     final title = Preview({'id': d.metaId, 'type': d.type, 'name': d.name, 'poster': d.poster, 'background': d.backdrop});
     final was = Store.i.progress[d.metaId];
+    // where the download itself was left (offline too), else Continue watching's
+    final mine = await DlPos.at(d.videoId.isEmpty ? d.metaId : d.videoId);
+    if (!context.mounted) return;
     Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => PlayerPage(
               title: title,
@@ -281,7 +285,7 @@ class Downloads extends ChangeNotifier {
               what: d.series ? 'S${d.season} E${d.episode}${d.epTitle.isEmpty ? '' : ' · ${d.epTitle}'}' : '',
               // the file's own path, not a file:// address (its spaces encoded): it stayed on Loading
               sources: [Source('Downloaded', {'name': 'On this device', 'title': d.quality, 'url': path})],
-              startMs: was != null && was.videoId == d.videoId ? was.posMs : 0,
+              startMs: mine > 0 ? mine : (was != null && was.videoId == d.videoId ? was.posMs : 0),
             )));
   }
 }

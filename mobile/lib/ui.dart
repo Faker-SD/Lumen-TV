@@ -177,8 +177,27 @@ void keepTurnThenFollow(BuildContext context) {
   SystemChrome.setPreferredOrientations(
       sideways ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight] : [DeviceOrientation.portraitUp]);
   Future.delayed(const Duration(milliseconds: 1500), () {
-    if (!turnedByHand) SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    // the player already closed in those 1.5 seconds: left upright, not freed to turn
+    if (!turnedByHand && playersOpen > 0) SystemChrome.setPreferredOrientations(DeviceOrientation.values);
   });
+}
+
+/// Watches every page closing: with no player open any more, the phone stands upright again (the owner,
+/// 2026-12-10: out of a game sideways, the app stayed sideways and wouldn't turn till closed).
+class UprightWatch extends NavigatorObserver {
+  void _check() {
+    // a moment after, so a page opening in its place (another game, full screen) counts first
+    Future.delayed(const Duration(milliseconds: 700), () {
+      if (playersOpen == 0) uprightOutsidePlayer();
+    });
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _check();
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _check();
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => _check();
 }
 
 Future<void> uprightOutsidePlayer() {

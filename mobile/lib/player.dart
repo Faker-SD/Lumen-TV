@@ -21,6 +21,7 @@ import 'stall.dart';
 import 'store.dart';
 import 'sub_look.dart';
 import 'cast_remote.dart' show CastSub;
+import 'dl_pos.dart';
 import 'tv_send.dart';
 import 'ui.dart';
 
@@ -177,6 +178,7 @@ class _PlayerPageState extends State<PlayerPage> {
       _next();
     }));
     _open(widget.startMs);
+    if (!widget.live) _watchFilm();
     // a live thing, an add-on's live game too (the owner's iPad, 2026-12-06: an add-on's game stopped on a still
     // picture until moved on or paused and played): a still picture opens again by itself, as Reload does
     if (_liveLike) _watchStalls();
@@ -465,6 +467,8 @@ class _PlayerPageState extends State<PlayerPage> {
     // marked as seen
     if (_local) {
       if (t.type == 'series') Seen.i.note(widget.videoId, pos.inMilliseconds, dur.inMilliseconds);
+      // where it was left, kept for the download itself, offline too (the owner, 2026-12-10)
+      DlPos.keep(widget.videoId.isEmpty ? t.id : widget.videoId, pos.inMilliseconds, dur.inMilliseconds);
       return;
     }
     final from = widget.sources[at].addon;
@@ -516,6 +520,7 @@ class _PlayerPageState extends State<PlayerPage> {
     _delayHide?.cancel();
     _nextTick?.cancel();
     _stall?.stop();
+    _filmTick?.cancel();
     if (_party != null) {
       Party.i.detach(_party!);
       Party.i.removeListener(_partyChanged);
@@ -771,6 +776,43 @@ class _PlayerPageState extends State<PlayerPage> {
     player.stop();
     Multi.i.closedAt = DateTime.now();
     if (r != null && r.isActive) Navigator.of(context).removeRoute(r);
+  }
+
+  /// A film or episode stuck on Loading partway (the owner, 2026-12-10: 25 minutes in, it loaded for ever and
+  /// had to be closed): playing, yet not a frame on in 20 seconds, it's opened again where it was; twice so and
+  /// still stuck, the next source is tried there.
+  Timer? _filmTick;
+  Duration _filmLast = Duration.zero;
+  int _filmStill = 0, _filmAgain = 0;
+
+  void _watchFilm() {
+    _filmTick?.cancel();
+    _filmTick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final s = player.state;
+      // paused by the owner, not started yet (its own 20 s check is there), or at its end: left alone
+      if (!s.playing || !ready || s.completed || dur.inMilliseconds <= 0) {
+        _filmStill = 0;
+        _filmLast = s.position;
+        return;
+      }
+      if (s.position != _filmLast) {
+        _filmLast = s.position;
+        _filmStill = 0;
+        _filmAgain = 0;
+        return;
+      }
+      if (++_filmStill < 20) return;
+      _filmStill = 0;
+      final here = _filmLast.inMilliseconds;
+      if (++_filmAgain <= 2 || widget.sources.length < 2) {
+        _open(here);
+      } else {
+        _filmAgain = 0;
+        at = (at + 1) % widget.sources.length;
+        _open(here);
+      }
+    });
   }
 
   void _watchStalls() {
