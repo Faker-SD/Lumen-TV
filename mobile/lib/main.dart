@@ -97,6 +97,7 @@ class LumenApp extends StatelessWidget {
     return MaterialApp(
       title: 'Lumen',
       navigatorKey: lumenNav,
+      navigatorObservers: [UprightWatch()],
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -158,6 +159,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState st) {
     if (st == AppLifecycleState.resumed || st == AppLifecycleState.paused) Account.i.sync();
     if (st == AppLifecycleState.resumed) {
+      // back in the app with no player open: upright, whatever was left sideways
+      if (playersOpen == 0) uprightOutsidePlayer();
       Net.check();
       _every();
     }
