@@ -19,11 +19,14 @@ class DarkGameCard extends StatelessWidget {
   /// Held on a side (home true), such as following its team.
   final void Function(bool home)? onHold;
 
+  /// Tapped on a side, such as opening its team's page.
+  final void Function(bool home)? onSide;
+
   /// Beside a side's name, such as a star for a team followed.
   final Widget? Function(bool home)? extra;
   final EdgeInsetsGeometry margin;
   final double? width;
-  const DarkGameCard(this.g, {this.scale = 1, this.onTap, this.onHold, this.extra, this.margin = EdgeInsets.zero, this.width, super.key});
+  const DarkGameCard(this.g, {this.scale = 1, this.onTap, this.onHold, this.onSide, this.extra, this.margin = EdgeInsets.zero, this.width, super.key});
 
   static const _card = Color(0xFF15171F);
 
@@ -49,6 +52,8 @@ class DarkGameCard extends StatelessWidget {
       final more = extra?.call(home);
       final dim = post && (home ? h < a : a < h);
       return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onSide == null ? null : () => onSide!(home),
         onLongPress: onHold == null ? null : () => onHold!(home),
         child: SizedBox(
           height: 44 * k,

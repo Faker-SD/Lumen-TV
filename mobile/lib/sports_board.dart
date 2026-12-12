@@ -961,7 +961,7 @@ class _SportsBoardState extends State<SportsBoard> {
         const Padding(padding: EdgeInsets.all(30), child: Text('No table for this competition.', style: TextStyle(color: Ink2.soft)))
       else ...[
         _tableHead(info.table),
-        for (final r in info.table) tableLine(r, colors[r.id], Sports.i.today.any((g) => g.homeId == r.id || g.awayId == r.id), _narrow, soccerTable(info.table)),
+        for (final r in info.table) tableLine(r, colors[r.id], Sports.i.today.any((g) => g.homeId == r.id || g.awayId == r.id), _narrow, soccerTable(info.table), path: pick.path),
       ],
     ];
   }
@@ -1003,7 +1003,20 @@ Widget tableHead(List<TableRow> t, bool narrow, {double inset = 14}) {
 
 /// A line of the table in its team's colour, strong at the left and fading out to the right, its zone a bar at
 /// its edge, the two sides playing outlined (the owner, 2026-12-06: as the PC's table).
-Widget tableLine(TableRow r, String? hex, bool playing, bool narrow, bool soccer, {double inset = 14}) {
+/// [path]: the competition's, so a tap on a team opens its page, its games to come and all (the owner, 2026-12-12).
+Widget tableLine(TableRow r, String? hex, bool playing, bool narrow, bool soccer, {double inset = 14, String path = ''}) {
+  final line = _tableLine(r, hex, playing, narrow, soccer, inset);
+  if (path.isEmpty || r.id.isEmpty) return line;
+  return Builder(
+    builder: (context) => GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TeamPage(id: r.id, name: r.team, logo: r.logo, path: path))),
+      child: line,
+    ),
+  );
+}
+
+Widget _tableLine(TableRow r, String? hex, bool playing, bool narrow, bool soccer, double inset) {
   final c = hex == null ? null : teamColor(hex, _navy);
   final zone = int.tryParse(r.zone, radix: 16);
   final cols = _cols(r, soccer, narrow);
@@ -1073,7 +1086,7 @@ class _ColorTableState extends State<ColorTable> {
     }
     return Column(children: [
       tableHead(widget.table, narrow, inset: 0),
-      for (final r in widget.table) tableLine(r, c[r.id], widget.playing.contains(r.id), narrow, soccer, inset: 0),
+      for (final r in widget.table) tableLine(r, c[r.id], widget.playing.contains(r.id), narrow, soccer, inset: 0, path: widget.path),
     ]);
   }
 }
