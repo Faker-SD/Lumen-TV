@@ -141,6 +141,47 @@ class Game {
 
   bool get live => state == 'in';
   String get title => '$home v $away';
+
+  /// Kept on the phone, so Sports opens at once with what it showed last (the owner, 2026-12-12: slow to load).
+  Map<String, Object> toJson() => {
+        'id': id, 'eventId': eventId, 'path': path, 'homeId': homeId, 'awayId': awayId, 'league': league, 'sport': sport,
+        'home': home, 'away': away, 'homeShort': homeShort, 'awayShort': awayShort, 'homeScore': homeScore, 'awayScore': awayScore,
+        'clock': clock, 'homeColor': homeColor, 'awayColor': awayColor, 'homeLogo': homeLogo, 'awayLogo': awayLogo,
+        'homeRecord': homeRecord, 'awayRecord': awayRecord, 'leagueLogo': leagueLogo, 'state': state, 'startMs': startMs,
+        'networks': networks, 'stage': stage, 'homeLead': homeLead, 'awayLead': awayLead,
+      };
+
+  static Game fromJson(Map j) {
+    String s(String k) => '${j[k] ?? ''}';
+    return Game()
+      ..id = s('id')
+      ..eventId = s('eventId')
+      ..path = s('path')
+      ..homeId = s('homeId')
+      ..awayId = s('awayId')
+      ..league = s('league')
+      ..sport = s('sport')
+      ..home = s('home')
+      ..away = s('away')
+      ..homeShort = s('homeShort')
+      ..awayShort = s('awayShort')
+      ..homeScore = s('homeScore')
+      ..awayScore = s('awayScore')
+      ..clock = s('clock')
+      ..homeColor = s('homeColor')
+      ..awayColor = s('awayColor')
+      ..homeLogo = s('homeLogo')
+      ..awayLogo = s('awayLogo')
+      ..homeRecord = s('homeRecord')
+      ..awayRecord = s('awayRecord')
+      ..leagueLogo = s('leagueLogo')
+      ..state = j['state'] == null ? 'pre' : s('state')
+      ..startMs = (j['startMs'] as num?)?.toInt() ?? 0
+      ..networks = [for (final x in (j['networks'] is List ? j['networks'] as List : const [])) '$x']
+      ..stage = s('stage')
+      ..homeLead = s('homeLead')
+      ..awayLead = s('awayLead');
+  }
 }
 
 /// ESPN's own resizer: a small picture comes quicker.

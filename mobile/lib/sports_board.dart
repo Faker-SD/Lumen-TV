@@ -412,7 +412,6 @@ class _SportsBoardState extends State<SportsBoard> {
                     ),
                     const VpnKey(),
                     const MultiCircle(size: 34),
-                    _round(Icons.tune_rounded, _options, tip: 'Sort, leagues and more'),
                     // read the scores again; turning while they come
                     s.loading
                         ? const Padding(padding: EdgeInsets.only(left: 6), child: SizedBox(width: 34, height: 34, child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2))))
@@ -867,6 +866,14 @@ class _SportsBoardState extends State<SportsBoard> {
                 child: Icon(g ? Icons.grid_view_rounded : Icons.format_list_bulleted_rounded, size: 16, color: grid == g ? Colors.white : Colors.white54),
               ),
             ),
+          // sort, leagues and look, beside list and grid (the owner, 2026-12-12)
+          Tooltip(
+            message: 'Sort, leagues and more',
+            child: GestureDetector(
+              onTap: _options,
+              child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: Icon(Icons.tune_rounded, size: 16, color: Colors.white70)),
+            ),
+          ),
         ]),
       );
 

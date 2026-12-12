@@ -69,7 +69,16 @@ class Sports extends ChangeNotifier {
     error = null;
     notifyListeners();
     await _readHidden();
-    final t = await _day(0);
+    // the day as it was last seen, shown at once while it's read again (the owner, 2026-12-12: Sports slow)
+    if (today.isEmpty) await _readKept();
+    final t = await _day(0, onPart: (part) {
+      // the first leagues in, shown as they come, the rest joining
+      if (today.isEmpty) {
+        today = part;
+        notifyListeners();
+      }
+    });
+    if (t.isNotEmpty) unawaited(_keep(t));
     if (t.isEmpty && today.isEmpty) error = 'The scores didn\'t come. Check the phone\'s connection and pull to try again.';
     if (t.isNotEmpty || force) today = t;
     at = DateTime.now();
@@ -82,6 +91,32 @@ class Sports extends ChangeNotifier {
       if (n.isNotEmpty) tomorrow = n.where((g) => g.state == 'pre').toList();
       notifyListeners();
     }
+  }
+
+  static const _keptKey = 'sports_today_kept';
+
+  /// Today's games as last read, when they're from today and under six hours old.
+  Future<void> _readKept() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_keptKey);
+      if (raw == null) return;
+      final j = jsonDecode(raw) as Map;
+      final when = DateTime.fromMillisecondsSinceEpoch((j['at'] as num).toInt());
+      final now = DateTime.now();
+      if (now.difference(when).inHours >= 6 || when.day != now.day) return;
+      final l = [for (final x in j['games'] as List) Game.fromJson(x as Map)];
+      if (l.isNotEmpty && today.isEmpty) {
+        today = l;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _keep(List<Game> l) async {
+    try {
+      await (await SharedPreferences.getInstance())
+          .setString(_keptKey, jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'games': [for (final g in l) g.toJson()]}));
+    } catch (_) {}
   }
 
   Future<void> _readHidden() async {
@@ -370,14 +405,18 @@ class Sports extends ChangeNotifier {
     return one.values.toList();
   }
 
-  Future<List<Game>> _day(int offset) async {
+  /// [onPart]: the games read so far, told once the owner's first leagues are in.
+  Future<List<Game>> _day(int offset, {void Function(List<Game>)? onPart}) async {
     final day = DateTime.now().add(Duration(days: offset));
     final date = _date(day);
     final all = <Game>[];
+    // the owner's leagues in his order first, so his come in first
+    final order = {for (final (i, l) in ordered.indexed) l.name: i};
     final wanted = [
       for (var k = 0; k < leagues.length; k++)
         if (!hidden.contains(leagues[k].name)) k
-    ];
+    ]..sort((a, b) => (order[leagues[a].name] ?? 999) - (order[leagues[b].name] ?? 999));
+    var told = false;
     var next = 0;
     Future<void> worker() async {
       while (next < wanted.length) {
@@ -390,14 +429,24 @@ class Sports extends ChangeNotifier {
           final body = r.body;
           if (!logos.containsKey(leagues[k].name)) keepLogo(leagues[k].name, body);
           all.addAll(body.length > 300000 ? await compute(parseBoard, ['$k', body]) : parseBoard(['$k', body]));
+          // the first dozen leagues in: shown, the rest joining after
+          if (!told && onPart != null && next >= 12 && all.isNotEmpty) {
+            told = true;
+            onPart(_sorted(List.of(all), day, offset));
+          }
         } catch (_) {
           // that league stays out this time
         }
       }
     }
 
-    await Future.wait(List.generate(8, (_) => worker()));
+    // twelve asked at a time, not eight (the owner, 2026-12-12)
+    await Future.wait(List.generate(12, (_) => worker()));
     unawaited(saveLogos());
+    return _sorted(all, day, offset);
+  }
+
+  List<Game> _sorted(List<Game> all, DateTime day, int offset) {
     // one game in two competitions' feeds once
     final one = <String, Game>{};
     for (final g in all) {

@@ -281,7 +281,6 @@ class Progress {
     return m >= 60 ? '${m ~/ 60}h ${m % 60}m left' : '${m}m left';
   }
 
-  Progress at2(int pos, int dur) => Progress(metaId: metaId, type: type, videoId: videoId, name: name, poster: poster, what: what, posMs: pos, durMs: dur);
 
   Map<String, dynamic> toJson() => {'meta': metaId, 'type': type, 'video': videoId, 'name': name, 'poster': poster, 'what': what, 'pos': posMs, 'dur': durMs, 'at': at};
 
