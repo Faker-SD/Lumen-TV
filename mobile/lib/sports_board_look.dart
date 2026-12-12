@@ -53,15 +53,13 @@ int gameWeight(Game g) {
   return w;
 }
 
-/// The large game's choices: a game of a team followed, alone (live first, then the next); else the live games
+/// The large game's choices: a game of a team followed that isn't over, alone (live first, then the next); else the live games
 /// by weight, by turns; else the next ones by weight.
 List<Game> featuredChoices(List<Game> games, bool Function(Game) follows) {
-  final mine = games.where(follows).toList()
-    ..sort((a, b) => a.live != b.live
-        ? (a.live ? -1 : 1)
-        : (a.state == 'post') != (b.state == 'post')
-            ? (a.state == 'post' ? 1 : -1)
-            : a.startMs - b.startMs);
+  // a followed team's game stays up top only while it is on or still to come: once it ends, the live games
+  // take its place (the owner, 2026-12-12: Liverpool's final stayed there all day)
+  final mine = games.where((g) => follows(g) && g.state != 'post').toList()
+    ..sort((a, b) => a.live != b.live ? (a.live ? -1 : 1) : a.startMs - b.startMs);
   if (mine.isNotEmpty) return [mine.first];
   final live = games.where((g) => g.live && g.homeId.isNotEmpty).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
   if (live.isNotEmpty) return live.take(6).toList();
