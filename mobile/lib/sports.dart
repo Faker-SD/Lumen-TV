@@ -12,6 +12,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'mini_player.dart';
 import 'multi.dart';
 import 'addon_events.dart';
 import 'addons.dart';
@@ -1274,6 +1275,8 @@ class _GamePageState extends State<GamePage> {
     // a finished game opens on its Actions (the owner, 2026-12-08: Details went to the channels)
     if (g.state == 'post') tab = 1;
     playersOpen++;
+    // another player: the small window stops
+    MiniPlay.i.close();
     _langs();
     _find();
     _info();

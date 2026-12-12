@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/material.dart';
@@ -22,6 +23,7 @@ import 'store.dart';
 import 'sub_look.dart';
 import 'cast_remote.dart' show CastSub;
 import 'dl_pos.dart';
+import 'mini_player.dart';
 import 'tv_send.dart';
 import 'ui.dart';
 
@@ -61,6 +63,9 @@ class _PlayerPageState extends State<PlayerPage> {
   late final VideoController video = VideoController(player,
       configuration: _liveLike ? const VideoControllerConfiguration(width: 1920, height: 1080) : const VideoControllerConfiguration());
   int at = 0;
+
+  /// Left with the back key: on in the small window when it closes.
+  bool _toMini = false;
   /// Why a downloaded file won't play, in plain words, shown in place of Loading.
   String? _why;
   bool shown = true, ready = false, locked = false, playing = false, phone = true, askingSubs = true, buffering = true;
@@ -93,6 +98,8 @@ class _PlayerPageState extends State<PlayerPage> {
     });
     _players++;
     playersOpen++;
+    // another player: the small window stops
+    MiniPlay.i.close();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -530,7 +537,21 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     Multi.i.removeListener(_multi);
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_touched);
-    player.dispose();
+    // closed with the back key while it plays: on in the small window, else stopped
+    if (_toMini && !locked && (player.state.playing || player.state.buffering) && Multi.i.items.isEmpty) {
+      final w = widget;
+      MiniPlay.i.show(
+        p: player,
+        v: video,
+        title: w.what.isEmpty ? w.title.name : '${w.title.name} · ${w.what}',
+        live: w.live,
+        again: (at) => PlayerPage(
+            title: w.title, videoId: w.videoId, sources: [w.sources[this.at], ...w.sources.where((x) => x != w.sources[this.at])],
+            what: w.what, startMs: w.live ? 0 : at.inMilliseconds, ep: w.ep, meta: w.meta, live: w.live, variants: w.variants),
+      );
+    } else {
+      player.dispose();
+    }
     _players--;
     playersOpen--;
     // where it was left goes to the account now (the owner, 2026-12-07: a dozen episodes on the phone, the TV two
@@ -887,6 +908,26 @@ class _PlayerPageState extends State<PlayerPage> {
         child: Row(mainAxisSize: MainAxisSize.min, children: children),
       );
 
+  /// On in iOS's own small window; this player closes.
+  Future<void> _toPip() async {
+    final w = widget, s = w.sources[at];
+    if (_local) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('A download plays in Lumen\'s own small window: close the player with the back key.')));
+      return;
+    }
+    final from = player.state.position;
+    final ok = await toSystemPip(context,
+        url: s.url,
+        headers: s.headers,
+        start: w.live ? Duration.zero : from,
+        again: (p) => PlayerPage(
+            title: w.title, videoId: w.videoId, sources: [s, ...w.sources.where((x) => x != s)], what: w.what,
+            startMs: w.live ? 0 : p.inMilliseconds, ep: w.ep, meta: w.meta, live: w.live, variants: w.variants));
+    if (!ok || !mounted) return;
+    await player.stop();
+    if (mounted) Navigator.pop(context);
+  }
+
   /// The add-ons' subtitles for a Chromecast, as on the phone (the owner, 2026-12-08: it took one at random), and
   /// the one on here, else none.
   (List<CastSub>, int) _castSubs() {
@@ -1010,7 +1051,12 @@ class _PlayerPageState extends State<PlayerPage> {
     final line = ep != null ? 'S${ep.season} E${ep.episode}${ep.title.isEmpty ? '' : '  •  ${ep.title}'}' : widget.what;
     final next = _nextEp;
     // an iPad: sideways as a phone opens it, by turning the picture (owner, 2026-12-01)
-    return IpadTurn(
+    // the back key (or a swipe back): on in the small window (the owner, 2026-12-12)
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _toMini = true;
+      },
+      child: IpadTurn(
       sideways: !widget.live,
       child: Scaffold(
       backgroundColor: Colors.black,
@@ -1132,6 +1178,8 @@ class _PlayerPageState extends State<PlayerPage> {
                         ),
                       // to the TV: Lumen there plays it itself (the owner, 2026-12-08)
                       _btn(Icons.cast_rounded, 'Play on the TV', _toTv),
+                      // iOS's own small window, over other apps too (the owner, 2026-12-12)
+                      if (Platform.isIOS) _btn(Icons.picture_in_picture_alt_rounded, 'Picture in picture', _toPip),
                       // on an iPad it turns the picture itself (forced, iPadOS shows the app in a window)
                       _btn(MediaQuery.orientationOf(context) == Orientation.landscape ? Icons.stay_current_portrait_rounded : Icons.stay_current_landscape_rounded, 'Turn the screen',
                           () => turnScreen(context)),
@@ -1413,6 +1461,7 @@ class _PlayerPageState extends State<PlayerPage> {
             }, _close),
         ]),
       ),
+    ),
     ),
     );
   }
