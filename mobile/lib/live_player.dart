@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'mini_player.dart';
@@ -131,6 +132,16 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
         items: [for (final c in l.take(8)) (url: Live.i.urlOf(c, hls: hls), headers: const {'User-Agent': liveAgent}, label: _name, name: _q(c), type: '', id: '')]);
     if (ok && mounted) await player.pause();
     _later();
+  }
+
+  /// On in iOS's own small window (its HLS ending, which iOS's player takes); this player closes.
+  Future<void> _toPip() async {
+    final w = widget;
+    final ok = await toSystemPip(context,
+        url: Live.i.urlOf(ch, hls: true), headers: const {'User-Agent': liveAgent}, again: (_) => LivePlayerPage(ch, copies: w.copies, around: w.around));
+    if (!ok || !mounted) return;
+    await player.stop();
+    if (mounted) Navigator.pop(context);
   }
 
   void _later() {
@@ -489,6 +500,11 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                   const SizedBox(width: 8),
                   // to the TV: Lumen there plays the channel itself (the owner, 2026-12-08)
                   _glass(_i(Icons.cast_rounded, 'Play on the TV', _toTv), round: true),
+                  // iOS's own small window, over other apps too (the owner, 2026-12-12)
+                  if (Platform.isIOS) ...[
+                    const SizedBox(width: 8),
+                    _glass(_i(Icons.picture_in_picture_alt_rounded, 'Picture in picture', _toPip), round: true),
+                  ],
                 ]),
               ),
             ),

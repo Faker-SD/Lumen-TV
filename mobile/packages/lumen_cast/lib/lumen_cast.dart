@@ -9,6 +9,27 @@ class LumenCast {
 
   /// Told when iOS's AirPlay player closes, so the page under it can set how it turns again.
   static void Function()? onClosed;
+
+  /// iOS's small window's ↗ pressed, at [pos] seconds: Lumen's player again there.
+  static void Function(double pos)? onPipBack;
+  static void Function()? onPipFailed;
+
+  /// Plays [url] in iOS's own picture in picture, from [start] seconds: false when it can't.
+  static Future<bool> pip(String url, {Map<String, String> headers = const {}, double start = 0}) async {
+    if (!Platform.isIOS) return false;
+    _listen();
+    try {
+      return await _ch.invokeMethod<bool>('pip', {'url': url, 'headers': headers, 'start': start}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> pipStop() async {
+    try {
+      await _ch.invokeMethod('pipStop');
+    } catch (_) {}
+  }
   static bool _heard = false;
 
   static void _listen() {
@@ -16,6 +37,8 @@ class LumenCast {
     _heard = true;
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'airplayClosed') onClosed?.call();
+      if (call.method == 'pipBack') onPipBack?.call(((call.arguments as Map?)?['pos'] as num?)?.toDouble() ?? 0);
+      if (call.method == 'pipFailed') onPipFailed?.call();
       return null;
     });
   }

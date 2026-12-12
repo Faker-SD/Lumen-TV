@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/material.dart';
@@ -907,6 +908,26 @@ class _PlayerPageState extends State<PlayerPage> {
         child: Row(mainAxisSize: MainAxisSize.min, children: children),
       );
 
+  /// On in iOS's own small window; this player closes.
+  Future<void> _toPip() async {
+    final w = widget, s = w.sources[at];
+    if (_local) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('A download plays in Lumen\'s own small window: close the player with the back key.')));
+      return;
+    }
+    final from = player.state.position;
+    final ok = await toSystemPip(context,
+        url: s.url,
+        headers: s.headers,
+        start: w.live ? Duration.zero : from,
+        again: (p) => PlayerPage(
+            title: w.title, videoId: w.videoId, sources: [s, ...w.sources.where((x) => x != s)], what: w.what,
+            startMs: w.live ? 0 : p.inMilliseconds, ep: w.ep, meta: w.meta, live: w.live, variants: w.variants));
+    if (!ok || !mounted) return;
+    await player.stop();
+    if (mounted) Navigator.pop(context);
+  }
+
   /// The add-ons' subtitles for a Chromecast, as on the phone (the owner, 2026-12-08: it took one at random), and
   /// the one on here, else none.
   (List<CastSub>, int) _castSubs() {
@@ -1157,6 +1178,8 @@ class _PlayerPageState extends State<PlayerPage> {
                         ),
                       // to the TV: Lumen there plays it itself (the owner, 2026-12-08)
                       _btn(Icons.cast_rounded, 'Play on the TV', _toTv),
+                      // iOS's own small window, over other apps too (the owner, 2026-12-12)
+                      if (Platform.isIOS) _btn(Icons.picture_in_picture_alt_rounded, 'Picture in picture', _toPip),
                       // on an iPad it turns the picture itself (forced, iPadOS shows the app in a window)
                       _btn(MediaQuery.orientationOf(context) == Orientation.landscape ? Icons.stay_current_portrait_rounded : Icons.stay_current_landscape_rounded, 'Turn the screen',
                           () => turnScreen(context)),

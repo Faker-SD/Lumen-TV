@@ -8,6 +8,7 @@ import UIKit
 /// iOS's own player, its AirPlay list opened at once to pick the TV. Chromecast: the TVs found on the Wi-Fi, and the
 /// one picked plays the link in Google's own player on it. The links hold the person's logins: never logged.
 public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener, GCKRequestDelegate {
+  static var channel: FlutterMethodChannel?
   private var started = false
   /// The Chromecast last played on, to join it again when the link to it was lost.
   private var lastDevice = ""
@@ -26,6 +27,7 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "lumen/cast", binaryMessenger: registrar.messenger())
+    LumenCastPlugin.channel = channel
     let me = LumenCastPlugin()
     registrar.addMethodCallDelegate(me, channel: channel)
     // iOS's player closed: Lumen sets again how its page turns
@@ -39,6 +41,11 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
     switch call.method {
     case "airplay":
       airplay(a, result)
+    case "pip":
+      PipHost.start(a, channel: LumenCastPlugin.channel, result)
+    case "pipStop":
+      PipHost.stop()
+      result(nil)
     case "castFind":
       castFind((a["wait"] as? Double) ?? 3.0, result)
     case "castPlay":
@@ -300,5 +307,97 @@ final class SidewaysPlayer: AVPlayerViewController {
     }
     UIViewController.attemptRotationToDeviceOrientation()
     NotificationCenter.default.post(name: Notification.Name("LumenAirPlayClosed"), object: nil)
+  }
+}
+
+/// iOS's own picture in picture (the owner, 2026-12-12): the link plays in iOS's player in a small window over
+/// everything, Lumen closed or not. Its ↗ key brings Lumen's player back where it was; its ✕ stops it.
+final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
+  static var now: PipHost?
+  let player: AVPlayer
+  let layer: AVPlayerLayer
+  let holder: UIView
+  var pip: AVPictureInPictureController?
+  var watch: NSKeyValueObservation?
+  weak var channel: FlutterMethodChannel?
+  var back = false
+
+  init(player: AVPlayer, holder: UIView, channel: FlutterMethodChannel?) {
+    self.player = player
+    self.layer = AVPlayerLayer(player: player)
+    self.holder = holder
+    self.channel = channel
+    super.init()
+  }
+
+  static func start(_ a: [String: Any], channel: FlutterMethodChannel?, _ result: @escaping FlutterResult) {
+    guard AVPictureInPictureController.isPictureInPictureSupported(), let s = a["url"] as? String, let url = URL(string: s) else {
+      result(false)
+      return
+    }
+    stop()
+    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+    try? AVAudioSession.sharedInstance().setActive(true)
+    let headers = (a["headers"] as? [String: String]) ?? [:]
+    let asset = AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
+    let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    guard let window = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) else {
+      result(false)
+      return
+    }
+    // a small view for its picture, in a corner, till the window takes it
+    let holder = UIView(frame: CGRect(x: window.bounds.width - 161, y: window.bounds.height - 91, width: 160, height: 90))
+    holder.isUserInteractionEnabled = false
+    window.addSubview(holder)
+    let h = PipHost(player: player, holder: holder, channel: channel)
+    h.layer.frame = holder.bounds
+    h.layer.videoGravity = .resizeAspect
+    holder.layer.addSublayer(h.layer)
+    let pip = AVPictureInPictureController(playerLayer: h.layer)
+    pip?.delegate = h
+    if #available(iOS 14.2, *) { pip?.canStartPictureInPictureAutomaticallyFromInline = true }
+    h.pip = pip
+    now = h
+    let start = (a["start"] as? Double) ?? 0
+    if start > 0 { player.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
+    player.play()
+    // into its small window as soon as iOS says it can
+    h.watch = pip?.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { c, _ in
+      if c.isPictureInPicturePossible && !c.isPictureInPictureActive {
+        DispatchQueue.main.async { c.startPictureInPicture() }
+      }
+    }
+    result(pip != nil)
+  }
+
+  static func stop() {
+    guard let h = now else { return }
+    now = nil
+    h.watch = nil
+    h.pip?.stopPictureInPicture()
+    h.player.pause()
+    h.player.replaceCurrentItem(with: nil)
+    h.holder.removeFromSuperview()
+  }
+
+  func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) {
+    holder.isHidden = true
+  }
+
+  // ↗: Lumen's own player again where it was
+  func pictureInPictureController(_ c: AVPictureInPictureController, restoreUserInterfaceForPictureInPictureStopWithCompletionHandler done: @escaping (Bool) -> Void) {
+    back = true
+    channel?.invokeMethod("pipBack", arguments: ["pos": player.currentTime().seconds.isFinite ? player.currentTime().seconds : 0])
+    done(true)
+  }
+
+  func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
+    if PipHost.now === self { PipHost.stop() }
+  }
+
+  func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
+    channel?.invokeMethod("pipFailed", arguments: nil)
+    if PipHost.now === self { PipHost.stop() }
   }
 }

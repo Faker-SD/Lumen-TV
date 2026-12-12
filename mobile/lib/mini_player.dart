@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:lumen_cast/lumen_cast.dart';
 
 import 'ui.dart';
 
@@ -52,6 +53,27 @@ class MiniPlay extends ChangeNotifier {
     await close();
     lumenNav.currentState?.push(MaterialPageRoute(builder: (_) => b(at)));
   }
+}
+
+/// iOS's own small window, over everything, Lumen closed or not (the owner, 2026-12-12): [url] plays in iOS's
+/// player from [start]; its ↗ brings Lumen's player back there ([again]). True when it started.
+Future<bool> toSystemPip(BuildContext context, {required String url, Map<String, String> headers = const {}, Duration start = Duration.zero, required Widget Function(Duration at) again}) async {
+  final ok = await LumenCast.pip(url, headers: headers, start: start.inMilliseconds / 1000);
+  void say(String t) {
+    final c = lumenNav.currentContext;
+    if (c != null) ScaffoldMessenger.maybeOf(c)?.showSnackBar(SnackBar(content: Text(t)));
+  }
+
+  if (!ok) {
+    say('Picture in picture can\'t start on this phone.');
+    return false;
+  }
+  LumenCast.onPipBack = (pos) {
+    LumenCast.pipStop();
+    lumenNav.currentState?.push(MaterialPageRoute(builder: (_) => again(Duration(milliseconds: (pos * 1000).round()))));
+  };
+  LumenCast.onPipFailed = () => say('iOS\'s player can\'t open this one in a small window. Lumen\'s own small window can: close the player with the back key.');
+  return true;
 }
 
 /// The small window, over every page, while [MiniPlay] has a player.
