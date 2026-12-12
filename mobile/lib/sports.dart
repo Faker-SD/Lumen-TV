@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show ImageFilter;
 import 'dart:ui' as ui show Clip;
 
@@ -30,6 +31,7 @@ import 'prefs.dart';
 import 'store.dart';
 import 'sync.dart';
 import 'team_page.dart';
+import 'tv_send.dart';
 import 'ui.dart';
 
 const _lime = Color(0xFFFF6A3D);
@@ -2554,6 +2556,54 @@ class _FullScreenState extends State<_FullScreen> {
   }
 
   List<Feed> get _feeds => p.feeds ?? const <Feed>[];
+
+  /// The channel playing, its other versions after it, then the game's other channels: for the TV.
+  List<Channel> get _sendable {
+    final out = <Channel>[];
+    final f = _now;
+    if (f != null) {
+      for (var k = 0; k < f.index.length; k++) {
+        out.add(p._channel(f.index[(p.versionAt + k) % f.index.length]));
+      }
+    }
+    for (final o in _feeds) {
+      if (o == f) continue;
+      for (final i in o.index) {
+        out.add(p._channel(i));
+      }
+    }
+    return out;
+  }
+
+  /// This game's picture stopped here, so a link of its own isn't left open beside the TV's or iOS's.
+  void _stopHere() {
+    p.stall?.userPaused = true;
+    p.player?.stop();
+  }
+
+  Future<void> _toTv() async {
+    final l = _sendable;
+    if (l.isEmpty) return;
+    hide?.cancel();
+    final name = '${p.g.home} v ${p.g.away}';
+    final ok = await sendToTv(context,
+        title: name,
+        airUrl: Live.i.urlOf(l.first, hls: true),
+        items: [for (final c in l.take(8)) (url: Live.i.urlOf(c, hls: p.hls), headers: const {'User-Agent': liveAgent}, label: name, name: c.name, type: '', id: '')]);
+    if (ok && mounted) _stopHere();
+    _later();
+  }
+
+  Future<void> _toPip() async {
+    final l = _sendable;
+    if (l.isEmpty) return;
+    final g = p.g;
+    final ok = await toSystemPip(context,
+        url: Live.i.urlOf(l.first, hls: true), headers: const {'User-Agent': liveAgent}, again: (_) => GamePage(g, full: true));
+    if (!ok || !mounted) return;
+    _stopHere();
+    if (mounted) Navigator.pop(context);
+  }
   Feed? get _now => p.feedAt >= 0 && p.feedAt < _feeds.length ? _feeds[p.feedAt] : null;
 
   Future<T?> _sheet<T>(String title, List<Widget> Function(BuildContext c) rows) {
@@ -2914,6 +2964,13 @@ class _FullScreenState extends State<_FullScreen> {
                   _glass(_i(p.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, p.muted ? 'Sound on' : 'Sound off', p._sound), round: true),
                   const SizedBox(width: 8),
                   _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
+                  // to the TV, and iOS's own small window, as the other players (the owner, 2026-12-12)
+                  const SizedBox(width: 8),
+                  _glass(_i(Icons.cast_rounded, 'Play on the TV', _toTv), round: true),
+                  if (Platform.isIOS) ...[
+                    const SizedBox(width: 8),
+                    _glass(_i(Icons.picture_in_picture_alt_rounded, 'Picture in picture', _toPip), round: true),
+                  ],
                 ]),
               ),
             ),
