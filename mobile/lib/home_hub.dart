@@ -68,9 +68,18 @@ class HomeHub extends StatelessWidget {
       builder: (context, _) {
         final me = Profiles.i.me;
         final films = AppPrefs.i.showMovies;
-        final live = today.where((g) => g.live).toList()
-          ..sort((a, b) => Sports.i.follows(a) != Sports.i.follows(b) ? (Sports.i.follows(a) ? -1 : 1) : gameWeight(b) - gameWeight(a));
-        final soon = today.where((g) => g.state == 'pre').toList()..sort((a, b) => a.startMs - b.startMs);
+        // by the owner's league order (Premier League's games together, then LaLiga's…: the owner, 2026-12-12),
+        // in each a team he follows first, then as they started
+        final rank = {for (final (i, l) in Sports.i.ordered.indexed) l.name: i};
+        int byLeague(Game a, Game b) {
+          final r = (rank[a.league] ?? 999) - (rank[b.league] ?? 999);
+          if (r != 0) return r;
+          if (Sports.i.follows(a) != Sports.i.follows(b)) return Sports.i.follows(a) ? -1 : 1;
+          return a.startMs - b.startMs;
+        }
+
+        final live = today.where((g) => g.live).toList()..sort(byLeague);
+        final soon = today.where((g) => g.state == 'pre').toList()..sort((a, b) => a.startMs != b.startMs ? a.startMs - b.startMs : byLeague(a, b));
         final games = live.isNotEmpty ? live : soon;
         // the countries as Live TV has them: most channels first, then the owner's own order
         final byCountry = <String, int>{};
