@@ -2581,6 +2581,34 @@ class _FullScreenState extends State<_FullScreen> {
     p.player?.stop();
   }
 
+  Future<void> _more() async {
+    hide?.cancel();
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      useSafeArea: true,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(leading: const Icon(Icons.cast_rounded), title: const Text('Play on the TV'), onTap: () => Navigator.pop(c, 'tv')),
+          if (Platform.isIOS)
+            ListTile(leading: const Icon(Icons.picture_in_picture_alt_rounded), title: const Text('Picture in picture'), onTap: () => Navigator.pop(c, 'pip')),
+          ListTile(leading: const Icon(Icons.lock_rounded), title: const Text('Lock the screen'), onTap: () => Navigator.pop(c, 'lock')),
+        ]),
+      ),
+    );
+    if (!mounted) return;
+    switch (v) {
+      case 'tv':
+        await _toTv();
+      case 'pip':
+        await _toPip();
+      case 'lock':
+        setState(() => locked = true);
+      default:
+        _later();
+    }
+  }
+
   Future<void> _toTv() async {
     final l = _sendable;
     if (l.isEmpty) return;
@@ -2959,18 +2987,12 @@ class _FullScreenState extends State<_FullScreen> {
                       child: Text(q.isEmpty ? 'Standard' : q, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
                     )),
                   const SizedBox(width: 8),
-                  _glass(_i(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)), round: true),
-                  const SizedBox(width: 8),
                   _glass(_i(p.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, p.muted ? 'Sound on' : 'Sound off', p._sound), round: true),
                   const SizedBox(width: 8),
                   _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
-                  // to the TV, and iOS's own small window, as the other players (the owner, 2026-12-12)
+                  // lock, the TV and the small window under one key (the owner, 2026-12-12: too many keys up here)
                   const SizedBox(width: 8),
-                  _glass(_i(Icons.cast_rounded, 'Play on the TV', _toTv), round: true),
-                  if (Platform.isIOS) ...[
-                    const SizedBox(width: 8),
-                    _glass(_i(Icons.picture_in_picture_alt_rounded, 'Picture in picture', _toPip), round: true),
-                  ],
+                  _glass(_i(Icons.more_horiz_rounded, 'More', _more), round: true),
                 ]),
               ),
             ),

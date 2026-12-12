@@ -341,10 +341,10 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
     let headers = (a["headers"] as? [String: String]) ?? [:]
     let asset = AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
     let item = AVPlayerItem(asset: asset)
-    // quicker into the window: a few seconds buffered, then it plays (the owner, 2026-12-12)
-    item.preferredForwardBufferDuration = 3
+    // quicker into the window: a few seconds buffered, then it plays (the owner, 2026-12-12); iOS still waits
+    // when it runs short, so it doesn't stop for good (it froze with nothing to press)
+    item.preferredForwardBufferDuration = 4
     let player = AVPlayer(playerItem: item)
-    player.automaticallyWaitsToMinimizeStalling = false
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     guard let window = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) else {
       result(false)
@@ -353,6 +353,8 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
     // a small view for its picture, in a corner, till the window takes it
     let holder = UIView(frame: CGRect(x: window.bounds.width - 161, y: window.bounds.height - 91, width: 160, height: 90))
     holder.isUserInteractionEnabled = false
+    // all but unseen: the small window is what shows (it showed twice, in a corner too)
+    holder.alpha = 0.03
     window.addSubview(holder)
     let h = PipHost(player: player, holder: holder, channel: channel)
     h.layer.frame = holder.bounds
@@ -376,13 +378,44 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
         DispatchQueue.main.async { c.startPictureInPicture() }
       }
     }
+    h.keepGoing(url: url, headers: headers)
     result(pip != nil)
+  }
+
+  var tick: Timer?
+  var stillSince: Date?
+  var lastTime: Double = -1
+
+  /// The window has no keys: a picture that stops is set going again, and one stuck long opened again (the
+  /// owner, 2026-12-12: it froze, and nothing could start it).
+  func keepGoing(url: URL, headers: [String: String]) {
+    tick = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+      guard let self = self, PipHost.now === self else { return }
+      let t = self.player.currentTime().seconds
+      if self.player.timeControlStatus == .paused { self.player.play() }
+      if t.isFinite && t != self.lastTime {
+        self.lastTime = t
+        self.stillSince = nil
+        return
+      }
+      if self.stillSince == nil { self.stillSince = Date() }
+      let failed = self.player.currentItem?.status == .failed
+      if failed || Date().timeIntervalSince(self.stillSince!) > 10 {
+        self.stillSince = nil
+        let asset = AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
+        let item = AVPlayerItem(asset: asset)
+        item.preferredForwardBufferDuration = 4
+        self.player.replaceCurrentItem(with: item)
+        self.player.play()
+      }
+    }
   }
 
   static func stop() {
     guard let h = now else { return }
     now = nil
     h.watch = nil
+    h.tick?.invalidate()
     h.pip?.stopPictureInPicture()
     h.player.pause()
     h.player.replaceCurrentItem(with: nil)
