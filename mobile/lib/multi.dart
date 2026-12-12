@@ -8,6 +8,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import 'addon_events.dart';
 import 'addons.dart';
+import 'mini_player.dart';
 import 'multi_find.dart';
 import 'tv_send.dart';
 import 'sports.dart' show Sports, TeamBadge;
@@ -275,6 +276,8 @@ class _MultiPageState extends State<MultiPage> {
     super.initState();
     Multi.i.setShowing(true);
     playersOpen++;
+    // another player: the small window stops
+    MiniPlay.i.close();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;

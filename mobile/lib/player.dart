@@ -22,6 +22,7 @@ import 'store.dart';
 import 'sub_look.dart';
 import 'cast_remote.dart' show CastSub;
 import 'dl_pos.dart';
+import 'mini_player.dart';
 import 'tv_send.dart';
 import 'ui.dart';
 
@@ -61,6 +62,9 @@ class _PlayerPageState extends State<PlayerPage> {
   late final VideoController video = VideoController(player,
       configuration: _liveLike ? const VideoControllerConfiguration(width: 1920, height: 1080) : const VideoControllerConfiguration());
   int at = 0;
+
+  /// Left with the back key: on in the small window when it closes.
+  bool _toMini = false;
   /// Why a downloaded file won't play, in plain words, shown in place of Loading.
   String? _why;
   bool shown = true, ready = false, locked = false, playing = false, phone = true, askingSubs = true, buffering = true;
@@ -93,6 +97,8 @@ class _PlayerPageState extends State<PlayerPage> {
     });
     _players++;
     playersOpen++;
+    // another player: the small window stops
+    MiniPlay.i.close();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -530,7 +536,21 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     Multi.i.removeListener(_multi);
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_touched);
-    player.dispose();
+    // closed with the back key while it plays: on in the small window, else stopped
+    if (_toMini && !locked && (player.state.playing || player.state.buffering) && Multi.i.items.isEmpty) {
+      final w = widget;
+      MiniPlay.i.show(
+        p: player,
+        v: video,
+        title: w.what.isEmpty ? w.title.name : '${w.title.name} · ${w.what}',
+        live: w.live,
+        again: (at) => PlayerPage(
+            title: w.title, videoId: w.videoId, sources: [w.sources[this.at], ...w.sources.where((x) => x != w.sources[this.at])],
+            what: w.what, startMs: w.live ? 0 : at.inMilliseconds, ep: w.ep, meta: w.meta, live: w.live, variants: w.variants),
+      );
+    } else {
+      player.dispose();
+    }
     _players--;
     playersOpen--;
     // where it was left goes to the account now (the owner, 2026-12-07: a dozen episodes on the phone, the TV two
@@ -1010,7 +1030,12 @@ class _PlayerPageState extends State<PlayerPage> {
     final line = ep != null ? 'S${ep.season} E${ep.episode}${ep.title.isEmpty ? '' : '  •  ${ep.title}'}' : widget.what;
     final next = _nextEp;
     // an iPad: sideways as a phone opens it, by turning the picture (owner, 2026-12-01)
-    return IpadTurn(
+    // the back key (or a swipe back): on in the small window (the owner, 2026-12-12)
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _toMini = true;
+      },
+      child: IpadTurn(
       sideways: !widget.live,
       child: Scaffold(
       backgroundColor: Colors.black,
@@ -1413,6 +1438,7 @@ class _PlayerPageState extends State<PlayerPage> {
             }, _close),
         ]),
       ),
+    ),
     ),
     );
   }

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'mini_player.dart';
+import 'multi.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
@@ -32,6 +34,9 @@ class LivePlayerPage extends StatefulWidget {
 }
 
 class _LivePlayerPageState extends State<LivePlayerPage> {
+  /// Left with the back key: on in the small window when it closes.
+  bool _toMini = false;
+
   late final Player player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024));
   late final VideoController video = VideoController(player);
   late Channel ch = widget.channel;
@@ -48,6 +53,8 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   void initState() {
     super.initState();
     playersOpen++;
+    // another player: the small window stops
+    MiniPlay.i.close();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) keepTurnThenFollow(context);
@@ -139,7 +146,12 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     for (final s in subs) {
       s.cancel();
     }
-    player.dispose();
+    if (_toMini && (player.state.playing || player.state.buffering) && Multi.i.items.isEmpty) {
+      final w = widget;
+      MiniPlay.i.show(p: player, v: video, title: _name, live: true, again: (_) => LivePlayerPage(ch, copies: w.copies, around: w.around));
+    } else {
+      player.dispose();
+    }
     playersOpen--;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     uprightOutsidePlayer();
@@ -395,7 +407,12 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     final part = show == null ? 0.0 : ((n - show.start) / (show.end - show.start)).clamp(0.0, 1.0);
     final left = show == null ? 0 : ((show.end - n) / 60000).round();
     final fav = ChannelPrefs.i.fav(ch);
-    return Scaffold(
+    // the back key (or a swipe back): on in the small window (the owner, 2026-12-12)
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _toMini = true;
+      },
+      child: Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -523,6 +540,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
           ],
         ]),
       ),
+    ),
     );
   }
 

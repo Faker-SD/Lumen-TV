@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+
+import 'ui.dart';
+
+/// A player closed with the back key goes on in a small window over Lumen, in a corner, as YouTube's (the owner,
+/// 2026-12-12): dragged to any corner, tapped for the full player again where it was, ✕ to stop it. Another
+/// player opening stops it.
+class MiniPlay extends ChangeNotifier {
+  static final i = MiniPlay._();
+  MiniPlay._();
+
+  Player? player;
+  VideoController? video;
+  String title = '';
+  bool live = false;
+
+  /// The full player again, from where it is now.
+  Widget Function(Duration at)? _again;
+
+  /// Which corner: 0 bottom right, 1 bottom left, 2 top right, 3 top left.
+  int corner = 0;
+
+  void show({required Player p, required VideoController v, required String title, required bool live, required Widget Function(Duration at) again}) {
+    final old = player;
+    player = p;
+    video = v;
+    this.title = title;
+    this.live = live;
+    _again = again;
+    if (old != null && old != p) old.dispose();
+    notifyListeners();
+  }
+
+  /// Stopped and gone.
+  Future<void> close() async {
+    final p = player;
+    if (p == null) return;
+    player = null;
+    video = null;
+    _again = null;
+    notifyListeners();
+    await p.dispose();
+  }
+
+  /// The full player again, where it was.
+  Future<void> open() async {
+    final p = player, b = _again;
+    if (p == null || b == null) return;
+    final at = p.state.position;
+    await close();
+    lumenNav.currentState?.push(MaterialPageRoute(builder: (_) => b(at)));
+  }
+}
+
+/// The small window, over every page, while [MiniPlay] has a player.
+class MiniPlayer extends StatefulWidget {
+  const MiniPlayer({super.key});
+  @override
+  State<MiniPlayer> createState() => _MiniPlayerState();
+}
+
+class _MiniPlayerState extends State<MiniPlayer> {
+  Offset? drag;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: MiniPlay.i,
+        builder: (context, _) {
+          final m = MiniPlay.i;
+          final v = m.video, p = m.player;
+          if (v == null || p == null) return const SizedBox.shrink();
+          final size = MediaQuery.sizeOf(context);
+          final pad = MediaQuery.paddingOf(context);
+          final w = (size.shortestSide * 0.52).clamp(170.0, 300.0), h = w * 9 / 16;
+          const edge = 12.0;
+          final right = m.corner == 0 || m.corner == 2, bottom = m.corner < 2;
+          // over the bottom bar's height at the bottom
+          final x = right ? size.width - w - edge : edge;
+          final y = bottom ? size.height - h - pad.bottom - 104 : pad.top + 56;
+          final at = drag ?? Offset(x, y);
+          return Stack(children: [
+            AnimatedPositioned(
+              duration: drag == null ? const Duration(milliseconds: 220) : Duration.zero,
+              curve: Curves.easeOut,
+              left: at.dx,
+              top: at.dy,
+              width: w,
+              height: h,
+              child: GestureDetector(
+                onTap: m.open,
+                onPanUpdate: (d) => setState(() => drag = (drag ?? Offset(x, y)) + d.delta),
+                onPanEnd: (_) {
+                  final c = (drag ?? Offset(x, y)) + Offset(w / 2, h / 2);
+                  setState(() {
+                    m.corner = (c.dy > size.height / 2 ? 0 : 2) + (c.dx > size.width / 2 ? 0 : 1);
+                    drag = null;
+                  });
+                },
+                child: Material(
+                  color: Colors.black,
+                  elevation: 12,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(children: [
+                    Positioned.fill(child: IgnorePointer(child: Video(controller: v, controls: NoVideoControls, fill: Colors.black))),
+                    // play/pause and close, small, over the picture
+                    Positioned(
+                      right: 4,
+                      top: 4,
+                      child: Row(children: [
+                        StreamBuilder<bool>(
+                          stream: p.stream.playing,
+                          initialData: p.state.playing,
+                          builder: (c, s) => _key(s.data == true ? Icons.pause_rounded : Icons.play_arrow_rounded, p.playOrPause),
+                        ),
+                        const SizedBox(width: 4),
+                        _key(Icons.close_rounded, m.close),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ]);
+        },
+      );
+
+  Widget _key(IconData i, VoidCallback tap) => Material(
+        color: Colors.black54,
+        shape: const CircleBorder(),
+        child: InkWell(customBorder: const CircleBorder(), onTap: tap, child: Padding(padding: const EdgeInsets.all(5), child: Icon(i, size: 18, color: Colors.white))),
+      );
+}

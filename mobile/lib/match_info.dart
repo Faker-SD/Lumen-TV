@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'player_photos.dart';
 import 'sports_board.dart' show ColorTable, teamColor;
 import 'sports_brain.dart';
 
@@ -603,7 +604,10 @@ class _Face extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF353A44), border: Border.all(color: ring.withValues(alpha: 0.6), width: 2)),
       child: ClipOval(
-        child: p.photo.isEmpty ? number : Image.network(p.photo, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => number),
+        // ESPN's photo, else TheSportsDB's by the player's name (the owner, 2026-12-12), else the number
+        child: p.photo.isEmpty
+            ? PlayerPhoto(p.name, number)
+            : Image.network(p.photo, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => PlayerPhoto(p.name, number)),
       ),
     );
   }
