@@ -89,6 +89,72 @@ class Store extends ChangeNotifier {
   /**
    * Everything from Lumen on the TV, on the same Wi-Fi: "192.168.50.136:8686/abc123" as the TV shows
    * it (Settings → To your phone or iPad). Null when it came, else why not.
+   */
+  Future<String?> bringFromTv(String typed) async {
+    var t = typed.trim().replaceFirst(RegExp(r'^https?://'), '').replaceAll(RegExp(r'/+$'), '');
+    if (!RegExp(r'^[0-9.]+:\d+/[a-z0-9]{6}$').hasMatch(t)) return 'Type it as the TV shows it, like 192.168.1.20:8686/abc123.';
+    Map<String, dynamic> j;
+    try {
+      final r = await http.get(Uri.parse('http://$t/phone.json')).timeout(const Duration(seconds: 15));
+      if (r.statusCode == 404) return 'The TV didn\'t know that code. Open the page on the TV again and type the new one.';
+      if (r.statusCode != 200) return 'The TV answered, but not with your setup.';
+      j = Map<String, dynamic>.from(jsonDecode(utf8.decode(r.bodyBytes)) as Map);
+    } catch (_) {
+      return 'Couldn\'t reach the TV. Is the phone on the same Wi-Fi, and the page open on the TV?';
+    }
+    if (j['lumen'] != 1) return 'The TV answered, but not with your setup.';
+    // the lists: replaced by the TV's (it's the one they're kept on)
+    lists = ((j['lists'] ?? []) as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    await _keys.write(key: 'lists', value: jsonEncode(lists));
+    // the add-ons: the TV's added to these
+    for (final u in ((j['addons'] ?? []) as List).map((e) => '$e')) {
+      if (every.any((a) => a.url == u)) continue;
+      final a = await readAddon(u);
+      if (a != null) every.add(a);
+    }
+    await _p.setStringList('addons', every.map((x) => x.url).toList());
+    // Continue watching: the later of the two for each title
+    for (final e in (j['progress'] ?? []) as List) {
+      final m = Map<String, dynamic>.from(e as Map);
+      final pr = Progress.fromJson(m);
+      final had = progress[pr.metaId];
+      if (had == null || had.at < pr.at) progress[pr.metaId] = pr;
+    }
+    await _p.setStringList('progress', progress.values.map((x) => jsonEncode(x.toJson())).toList());
+    // Sports: the channels put first in each competition, and the ones taken off, as on the TV
+    final sp = j['sports'];
+    if (sp is Map) {
+      final orders = sp['orders'];
+      if (orders is Map) {
+        for (final e in orders.entries) {
+          final mine = _p.getStringList('sports_order:${e.key}') ?? <String>[];
+          final tv = (e.value as List).map((v) => '$v').toList();
+          await _p.setStringList('sports_order:${e.key}', [...tv, ...mine.where((k) => !tv.contains(k))]);
+        }
+      }
+      // the TV's pinned channels: its list is the one kept, so it replaces the phone's
+      final pins = sp['pins'];
+      if (pins is List) {
+        final out = <String>[];
+        for (final x in pins) {
+          if (x is! Map) continue;
+          for (final t in (x['tags'] ?? []) as List) {
+            for (final k in [x['n'], x['k']]) {
+              if (k != null && '$k'.isNotEmpty) out.add('$k\t$t');
+            }
+          }
+        }
+        await _p.setStringList('sports_pins', out);
+      }
+      final off = sp['blocked'];
+      if (off is List) {
+        final had = (_p.getStringList('sports_blocked') ?? <String>[]).toSet()..addAll(off.map((v) => '$v'));
+        await _p.setStringList('sports_blocked', had.toList());
+      }
+    }
+    notifyListeners();
+    return null;
+  }
 
   Future<void> removeAddon(Addon a) async {
     every.removeWhere((x) => x.url == a.url);
