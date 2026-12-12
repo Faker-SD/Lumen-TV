@@ -2539,7 +2539,10 @@ class _FullScreenState extends State<_FullScreen> {
   void _later() {
     hide?.cancel();
     hide = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => shown = false);
+      if (mounted) setState(() {
+        shown = false;
+        more = false;
+      });
     });
   }
 
@@ -2581,22 +2584,8 @@ class _FullScreenState extends State<_FullScreen> {
     p.player?.stop();
   }
 
-  Future<void> _more() async {
-    hide?.cancel();
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: const Color(0xFF141416),
-      useSafeArea: true,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.cast_rounded), title: const Text('Play on the TV'), onTap: () => Navigator.pop(c, 'tv')),
-          if (Platform.isIOS)
-            ListTile(leading: const Icon(Icons.picture_in_picture_alt_rounded), title: const Text('Picture in picture'), onTap: () => Navigator.pop(c, 'pip')),
-          ListTile(leading: const Icon(Icons.lock_rounded), title: const Text('Lock the screen'), onTap: () => Navigator.pop(c, 'lock')),
-        ]),
-      ),
-    );
-    if (!mounted) return;
+  Future<void> _pick(String v) async {
+    setState(() => more = false);
     switch (v) {
       case 'tv':
         await _toTv();
@@ -2604,8 +2593,6 @@ class _FullScreenState extends State<_FullScreen> {
         await _toPip();
       case 'lock':
         setState(() => locked = true);
-      default:
-        _later();
     }
   }
 
@@ -2897,6 +2884,8 @@ class _FullScreenState extends State<_FullScreen> {
       );
 
   bool locked = false;
+  // the ⋯ key opens the TV, the small window and the lock in the same row (the owner, 2026-12-12: not a sheet)
+  bool more = false;
 
   Future<void> _quality() async {
     final f = _now;
@@ -2992,7 +2981,26 @@ class _FullScreenState extends State<_FullScreen> {
                   _glass(_i(Icons.screen_rotation_rounded, 'Turn the screen', () => turnScreen(context)), round: true),
                   // lock, the TV and the small window under one key (the owner, 2026-12-12: too many keys up here)
                   const SizedBox(width: 8),
-                  _glass(_i(Icons.more_horiz_rounded, 'More', _more), round: true),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: more
+                        ? Row(mainAxisSize: MainAxisSize.min, children: [
+                            _glass(_i(Icons.cast_rounded, 'Play on the TV', () => _pick('tv')), round: true),
+                            if (Platform.isIOS) ...[
+                              const SizedBox(width: 8),
+                              _glass(_i(Icons.picture_in_picture_alt_rounded, 'Picture in picture', () => _pick('pip')), round: true),
+                            ],
+                            const SizedBox(width: 8),
+                            _glass(_i(Icons.lock_open_rounded, 'Lock the screen', () => _pick('lock')), round: true),
+                            const SizedBox(width: 8),
+                          ])
+                        : const SizedBox.shrink(),
+                  ),
+                  _glass(_i(more ? Icons.close_rounded : Icons.more_horiz_rounded, more ? 'Fewer' : 'More', () {
+                    setState(() => more = !more);
+                    _later();
+                  }), round: true),
                 ]),
               ),
             ),

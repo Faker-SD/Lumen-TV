@@ -781,22 +781,21 @@ const _notClub = {
   'sky', 'bt', 'tnt', 'nbc', 'peacock', 'usa', 'dazn', 'bein', 'espn', 'fox', 'canal', 'movistar', 'viaplay', 'optus',
   'stan', 'supersport', 'star', 'paramount', 'amazon', 'prime', 'uk', 'us', 'en', 'es', 'ar', 'mena', 'xtra',
 };
-bool clubChannel(String full, String league) {
-  final w = full.split(' ').where((x) => x.isNotEmpty).toList();
-  var from = 0;
-  if (w.isNotEmpty && w.first == 'epl') {
-    from = 1;
-  } else {
-    final lw = league.split(' ').where((x) => x.isNotEmpty).toList();
-    if (lw.isEmpty || w.length <= lw.length) return false;
-    for (var i = 0; i < lw.length; i++) {
-      if (w[i] != lw[i]) return false;
-    }
-    from = lw.length;
+bool clubChannel(String full, String league, [String group = '']) {
+  final lw = league.split(' ').where((x) => x.isNotEmpty).toSet();
+  var w = full.split(' ').where((x) => x.isNotEmpty).toList();
+  // a country before it ("UK | EPL Fulham")
+  while (w.length > 2 && w.first.length <= 3 && w.first != 'epl' && countryWord(w.first)) {
+    w = w.sublist(1);
   }
-  final rest = w.skip(from).where((x) => !_tail.contains(x) && !_notClub.contains(x) && int.tryParse(x) == null).toList();
+  final named = w.isNotEmpty && (w.first == 'epl' || (lw.isNotEmpty && w.length > lw.length && w.take(lw.length).toSet().containsAll(lw)));
+  final grouped = lw.isNotEmpty && (' $group '.contains(' epl ') || group.split(' ').toSet().containsAll(lw));
+  if (!named && !grouped) return false;
+  final rest = w.where((x) => x != 'epl' && !lw.contains(x) && !_tail.contains(x) && !_notClub.contains(x) && int.tryParse(x) == null).toList();
   return rest.isNotEmpty && rest.every((x) => x.length > 2);
 }
+
+bool countryWord(String w) => const {'uk', 'gb', 'us', 'usa', 'mx', 'mex', 'es', 'esp', 'ar', 'arg', 'it', 'ita', 'de', 'ger', 'fr', 'fra', 'pt', 'por', 'br', 'bra', 'ca', 'can', 'au', 'nl', 'tr', 'ie', 'in'}.contains(w);
 
 bool _offTopic(String n) =>
     const ['news', 'noticias', 'business', 'kids', 'movies', 'cine', 'life', 'local', 'weather', 'music', 'comedy', 'drama', 'novelas'].any(n.contains);
@@ -1007,7 +1006,7 @@ List<Feed> findFeeds(FindJob j) {
     // a match named: both of this game's teams, and not another day's
     if (listing && !(h && a) && pin == null) continue;
     // another club's own channel, even one starred
-    if (!h && !a && clubChannel(full, league)) continue;
+    if (!h && !a && clubChannel(full, league, x.grp[i])) continue;
     if ((listing || (h && a)) && otherDay(x.raw[i], g) && pin == null) continue;
     var s = 0;
     if (pin != null) s += pin.contains('league:${g.league}') ? 2000 : 1500;
@@ -1070,7 +1069,7 @@ List<Feed> findFeeds(FindJob j) {
       var hit = wanted.contains(byName(x.raw[i]));
       if (!hit && hints.any(x.full[i].contains)) hit = wanted.contains(byCard(x.raw[i], x.country[i]));
       if (!hit) continue;
-      if (clubChannel(x.full[i], league) && !_any(x.full[i], homeFull) && !_any(x.full[i], awayFull)) continue;
+      if (clubChannel(x.full[i], league, x.grp[i]) && !_any(x.full[i], homeFull) && !_any(x.full[i], awayFull)) continue;
       if (_matchup.hasMatch(x.raw[i]) && !score.containsKey(i)) continue;
       final was = score[i] ?? 0;
       score[i] = was > 5000 ? was : 5000;
