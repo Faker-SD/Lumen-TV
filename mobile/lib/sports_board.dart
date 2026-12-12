@@ -961,7 +961,7 @@ class _SportsBoardState extends State<SportsBoard> {
         const Padding(padding: EdgeInsets.all(30), child: Text('No table for this competition.', style: TextStyle(color: Ink2.soft)))
       else ...[
         _tableHead(info.table),
-        for (final r in info.table) tableLine(r, colors[r.id], Sports.i.today.any((g) => g.homeId == r.id || g.awayId == r.id), _narrow, soccerTable(info.table), path: pick.path),
+        for (final r in info.table) tableLine(r, colors[r.id], Sports.i.today.any((g) => g.homeId == r.id || g.awayId == r.id), _narrow, soccerTable(info.table), path: first.path),
       ],
     ];
   }
