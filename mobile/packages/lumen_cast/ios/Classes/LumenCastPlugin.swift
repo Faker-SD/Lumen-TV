@@ -340,7 +340,11 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
     try? AVAudioSession.sharedInstance().setActive(true)
     let headers = (a["headers"] as? [String: String]) ?? [:]
     let asset = AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
-    let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+    let item = AVPlayerItem(asset: asset)
+    // quicker into the window: a few seconds buffered, then it plays (the owner, 2026-12-12)
+    item.preferredForwardBufferDuration = 3
+    let player = AVPlayer(playerItem: item)
+    player.automaticallyWaitsToMinimizeStalling = false
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     guard let window = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) else {
       result(false)
@@ -357,6 +361,10 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
     let pip = AVPictureInPictureController(playerLayer: h.layer)
     pip?.delegate = h
     if #available(iOS 14.2, *) { pip?.canStartPictureInPictureAutomaticallyFromInline = true }
+    // the window plain, without the big play and ten-second keys over the picture (the owner, 2026-12-12): no
+    // jumping, and iOS's own setting for no keys where it has it; ✕ and ↗ stay
+    pip?.requiresLinearPlayback = true
+    if let p = pip, p.responds(to: NSSelectorFromString("setControlsStyle:")) { p.setValue(1, forKey: "controlsStyle") }
     h.pip = pip
     now = h
     let start = (a["start"] as? Double) ?? 0
