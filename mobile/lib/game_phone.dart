@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'game_row_look.dart';
 import 'prefs.dart';
+import 'team_page.dart';
 import 'sports.dart';
 import 'sports_board.dart';
 import 'sports_brain.dart';
@@ -29,6 +30,8 @@ class GameScoreCard extends StatelessWidget {
           g,
           margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
           onHold: (home) => _follow(context, home ? g.homeId : g.awayId, home ? g.home : g.away, home ? g.homeLogo : g.awayLogo),
+          // a team's name: its page, its games to come and all (the owner, 2026-12-12)
+          onSide: (home) => _team(context, home),
           extra: (home) {
             final id = home ? g.homeId : g.awayId;
             return id.isNotEmpty && Sports.i.teams.containsKey(id)
@@ -79,6 +82,13 @@ class GameScoreCard extends StatelessWidget {
     );
   }
 
+  void _team(BuildContext context, bool home) {
+    final id = home ? g.homeId : g.awayId;
+    if (id.isEmpty || g.path.isEmpty) return;
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => TeamPage(id: id, name: home ? g.home : g.away, logo: home ? g.homeLogo : g.awayLogo, path: g.path, league: g.league)));
+  }
+
   void _follow(BuildContext context, String id, String name, String logo) {
     if (id.isEmpty) return;
     final followed = Sports.i.teams.containsKey(id);
@@ -89,6 +99,7 @@ class GameScoreCard extends StatelessWidget {
   Widget _side(BuildContext context, String id, String name, String logo, String hex, String score, Color fallback) {
     final followed = id.isNotEmpty && Sports.i.teams.containsKey(id);
     return GestureDetector(
+      onTap: id.isEmpty ? null : () => _team(context, id == g.homeId),
       onLongPress: id.isEmpty ? null : () => _follow(context, id, name, logo),
       child: Container(
         height: 46,

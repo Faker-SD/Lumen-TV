@@ -484,7 +484,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
         Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 6), child: Text(info.tableName.isEmpty ? g.league : info.tableName, style: const TextStyle(fontWeight: FontWeight.w800))),
         // the whole table, as the PC's (the owner, 2026-12-06)
         _tableHead(info.table, inset: 0),
-        for (final r in info.table) tableLine(r, colors[r.id], r.id == g.homeId || r.id == g.awayId, _narrow, soccerTable(info.table), inset: 0),
+        for (final r in info.table) tableLine(r, colors[r.id], r.id == g.homeId || r.id == g.awayId, _narrow, soccerTable(info.table), inset: 0, path: g.path),
       ],
     ]);
   }
