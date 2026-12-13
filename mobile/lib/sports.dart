@@ -1724,6 +1724,7 @@ class _GamePageState extends State<GamePage> {
     if (!mounted || feeds == null || feedAt < 0) return;
     stall?.userPaused = false;
     _play(feedAt, versionAt, asHls: hls);
+    if (player != null) soundBack(player!);
   });
 
   void _armPip(Channel c) => autoPip.arm(Live.i.urlOf(c, hls: true), headers: const {'User-Agent': liveAgent});

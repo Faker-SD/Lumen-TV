@@ -192,3 +192,15 @@ class AutoPip {
     if (!inPip) LumenCast.pipDisarm();
   }
 }
+
+/// Lumen's own sound again after iOS's small window had it: the small window takes the phone's sound, and Lumen's
+/// player came back silent (the owner, 2026-12-13); its sound is set up again, now and once the picture is back.
+void soundBack(Player p) {
+  void again() {
+    final n = p.platform;
+    if (n is NativePlayer) n.command(['ao-reload']).catchError((_) {});
+  }
+
+  again();
+  Future.delayed(const Duration(milliseconds: 1500), again);
+}

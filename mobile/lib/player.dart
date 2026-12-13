@@ -352,6 +352,9 @@ class _PlayerPageState extends State<PlayerPage> {
     if (!mounted) return;
     _stall?.userPaused = false;
     _open(widget.live ? 0 : (pos * 1000).round());
+    // its sound back (the owner, 2026-12-13: back from the small window, no sound)
+    if (_lenFine) player.setVolume(_vol);
+    soundBack(player);
   });
 
   bool get _local => widget.sources[at].url.startsWith('/');

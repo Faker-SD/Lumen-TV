@@ -103,7 +103,11 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     player.setVolume(0);
     player.stop();
   }, back: (_) {
-    if (mounted) _open();
+    if (!mounted) return;
+    // its sound back as it was (the owner, 2026-12-13: back from the small window, no sound)
+    player.setVolume(muted ? 0 : 100);
+    _open();
+    soundBack(player);
   });
 
   /// It wouldn't play: the server's other ending, then the next copy, then it says so.
