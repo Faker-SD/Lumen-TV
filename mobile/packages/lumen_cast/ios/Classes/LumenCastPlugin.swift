@@ -49,8 +49,9 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
       if PipHost.now?.armed == true { PipHost.stop() }
       result(nil)
     case "pipStop":
+      let t = PipHost.now?.player.currentTime().seconds ?? 0
       PipHost.stop()
-      result(nil)
+      result(t.isFinite ? t : 0)
     case "castFind":
       castFind((a["wait"] as? Double) ?? 3.0, result)
     case "castPlay":
@@ -364,11 +365,12 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
       return
     }
     // a small view for its picture, in a corner, till the window takes it
-    let holder = UIView(frame: CGRect(x: window.bounds.width - 161, y: window.bounds.height - 91, width: 160, height: 90))
+    // behind Lumen's own picture, the size of the screen and not see-through: iOS only goes into the small
+    // window by itself from a picture that is showing (the owner, 2026-12-13: swiping home did nothing)
+    let holder = UIView(frame: window.bounds)
     holder.isUserInteractionEnabled = false
-    // all but unseen: the small window is what shows (it showed twice, in a corner too)
-    holder.alpha = 0.03
-    window.addSubview(holder)
+    holder.backgroundColor = .black
+    window.insertSubview(holder, at: 0)
     let h = PipHost(player: player, holder: holder, channel: channel)
     h.layer.frame = holder.bounds
     h.layer.videoGravity = .resizeAspect

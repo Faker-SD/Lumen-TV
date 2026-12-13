@@ -95,7 +95,16 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
       failed = false;
     });
     player.open(Media(Live.i.urlOf(c, hls: hls), httpHeaders: const {'User-Agent': liveAgent}));
+    autoPip.arm(Live.i.urlOf(c, hls: true), headers: const {'User-Agent': liveAgent});
   }
+
+  // swiping home: the channel goes on in iOS's small window (the owner, 2026-12-13)
+  late final autoPip = AutoPip(away: () {
+    player.setVolume(0);
+    player.stop();
+  }, back: (_) {
+    if (mounted) _open();
+  });
 
   /// It wouldn't play: the server's other ending, then the next copy, then it says so.
   void _failed() {
@@ -153,6 +162,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
 
   @override
   void dispose() {
+    autoPip.dispose();
     hide?.cancel();
     for (final s in subs) {
       s.cancel();

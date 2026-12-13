@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -154,4 +156,39 @@ class _MiniPlayerState extends State<MiniPlayer> {
         shape: const CircleBorder(),
         child: InkWell(customBorder: const CircleBorder(), onTap: tap, child: Padding(padding: const EdgeInsets.all(5), child: Icon(i, size: 18, color: Colors.white))),
       );
+}
+
+/// Leaving Lumen with a player open: iOS's small window takes it by itself (the owner, 2026-12-13). A silent copy
+/// waits beside Lumen's player; swiped home, [away] stops Lumen's, and coming back [back] plays it again, at the
+/// small window's second for a film.
+class AutoPip {
+  AutoPip({required this.away, required this.back});
+  final void Function() away;
+  final void Function(double pos) back;
+  bool inPip = false;
+  AppLifecycleListener? _life;
+
+  void arm(String url, {Map<String, String> headers = const {}}) {
+    if (!Platform.isIOS || url.isEmpty || url.startsWith('/')) return;
+    LumenCast.onPipAuto = () {
+      inPip = true;
+      away();
+    };
+    LumenCast.onPipBack = (pos) => _back(pos);
+    _life ??= AppLifecycleListener(onResume: () => _back(null));
+    LumenCast.pipArm(url, headers: headers);
+  }
+
+  Future<void> _back(double? pos) async {
+    if (!inPip) return;
+    inPip = false;
+    final at = await LumenCast.pipStop();
+    back(pos ?? at);
+  }
+
+  void dispose() {
+    _life?.dispose();
+    _life = null;
+    if (!inPip) LumenCast.pipDisarm();
+  }
 }

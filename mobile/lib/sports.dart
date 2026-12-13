@@ -1714,34 +1714,19 @@ class _GamePageState extends State<GamePage> {
     });
   }
 
-  // ---- swiping home: the game goes on in iOS's small window (the owner, 2026-12-13) ----
-  bool inPip = false;
-  AppLifecycleListener? _life;
-
-  void _armPip(Channel c) {
-    if (!Platform.isIOS) return;
-    LumenCast.onPipAuto = () {
-      if (!mounted) return;
-      inPip = true;
-      stall?.userPaused = true;
-      player?.setVolume(0);
-      player?.stop();
-    };
-    LumenCast.onPipBack = (_) => _backFromPip();
-    _life ??= AppLifecycleListener(onResume: () {
-      if (inPip) _backFromPip();
-    });
-    LumenCast.pipArm(Live.i.urlOf(c, hls: true), headers: const {'User-Agent': liveAgent});
-  }
-
-  void _backFromPip() {
-    if (!inPip) return;
-    inPip = false;
-    LumenCast.pipStop();
+  // swiping home: the game goes on in iOS's small window (the owner, 2026-12-13)
+  late final autoPip = AutoPip(away: () {
+    if (!mounted) return;
+    stall?.userPaused = true;
+    player?.setVolume(0);
+    player?.stop();
+  }, back: (_) {
     if (!mounted || feeds == null || feedAt < 0) return;
     stall?.userPaused = false;
     _play(feedAt, versionAt, asHls: hls);
-  }
+  });
+
+  void _armPip(Channel c) => autoPip.arm(Live.i.urlOf(c, hls: true), headers: const {'User-Agent': liveAgent});
 
   /// This one wouldn't play: its other ending, then its next version, then the next channel.
   void _failed() {
@@ -1862,8 +1847,7 @@ class _GamePageState extends State<GamePage> {
   void dispose() {
     // the sound stops with the page
     fresh?.cancel();
-    _life?.dispose();
-    if (!inPip) LumenCast.pipDisarm();
+    autoPip.dispose();
     playersOpen--;
     playerClosed();
     Sports.i.removeListener(_scores);

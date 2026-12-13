@@ -340,7 +340,19 @@ class _PlayerPageState extends State<PlayerPage> {
       return;
     }
     _langsFirst().whenComplete(() => player.open(Media(s.url, httpHeaders: heads, start: Duration(milliseconds: startMs))));
+    autoPip.arm(s.url, headers: heads);
   }
+
+  // swiping home: the film or game goes on in iOS's small window, and back here at its second (the owner, 2026-12-13)
+  late final autoPip = AutoPip(away: () {
+    _stall?.userPaused = true;
+    player.setVolume(0);
+    player.pause();
+  }, back: (pos) {
+    if (!mounted) return;
+    _stall?.userPaused = false;
+    _open(widget.live ? 0 : (pos * 1000).round());
+  });
 
   bool get _local => widget.sources[at].url.startsWith('/');
 

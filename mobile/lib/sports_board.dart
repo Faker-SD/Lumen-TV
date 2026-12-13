@@ -375,7 +375,7 @@ class _SportsBoardState extends State<SportsBoard> {
         final choices = mode == 2 ? <Game>[] : featuredChoices(games, s.follows);
         // the large games stay in the lists too (the owner, 2026-12-07)
         final feat = choices.isEmpty ? null : choices.first;
-        final mine = feat != null && s.follows(feat);
+        final mine = feat != null && choices.length == 1 && s.follows(feat);
         final results = feat != null && choices.every((g) => g.state == 'post');
         final live = games.where((g) => g.live).toList()..sort(sorter);
         final later = games.where((g) => g.state == 'pre').toList()..sort(sorter);
@@ -449,13 +449,12 @@ class _SportsBoardState extends State<SportsBoard> {
                     Spotlight(choices, key: ValueKey('$day:$sport'), open: _open, mine: s.follows),
                   ],
                   if (live.isNotEmpty) ...[
-                    _section('LIVE GAMES'),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 14, 10),
                       child: Row(children: [
                         const Icon(Icons.circle, size: 9, color: Ink2.accent),
                         const SizedBox(width: 8),
-                        Expanded(child: Text('Live Games Now (${live.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
+                        Expanded(child: Text('Live (${live.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
                         _layoutKeys(),
                       ]),
                     ),

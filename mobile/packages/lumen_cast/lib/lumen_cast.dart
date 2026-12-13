@@ -46,10 +46,13 @@ class LumenCast {
     } catch (_) {}
   }
 
-  static Future<void> pipStop() async {
+  /// Closes iOS's small window; where it was, in seconds.
+  static Future<double> pipStop() async {
     try {
-      await _ch.invokeMethod('pipStop');
-    } catch (_) {}
+      return (await _ch.invokeMethod<num>('pipStop'))?.toDouble() ?? 0;
+    } catch (_) {
+      return 0;
+    }
   }
   static bool _heard = false;
 
