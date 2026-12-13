@@ -1715,16 +1715,13 @@ class _GamePageState extends State<GamePage> {
   }
 
   // swiping home: the game goes on in iOS's small window (the owner, 2026-12-13)
+  // Lumen's own player goes on silent meanwhile, so coming back is at once, not loaded again (the owner, 2026-12-13)
   late final autoPip = AutoPip(away: () {
-    if (!mounted) return;
-    stall?.userPaused = true;
     player?.setVolume(0);
-    player?.stop();
   }, back: (_) {
-    if (!mounted || feeds == null || feedAt < 0) return;
-    stall?.userPaused = false;
-    _play(feedAt, versionAt, asHls: hls);
-    if (player != null) soundBack(player!);
+    if (!mounted || player == null) return;
+    player!.setVolume(muted ? 0 : 100);
+    soundBack(player!);
   });
 
   void _armPip(Channel c) => autoPip.arm(Live.i.urlOf(c, hls: true), headers: const {'User-Agent': liveAgent});

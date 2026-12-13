@@ -168,8 +168,13 @@ class AutoPip {
   bool inPip = false;
   AppLifecycleListener? _life;
 
+  String _url = '';
+  Map<String, String> _headers = const {};
+
   void arm(String url, {Map<String, String> headers = const {}}) {
     if (!Platform.isIOS || url.isEmpty || url.startsWith('/')) return;
+    _url = url;
+    _headers = headers;
     LumenCast.onPipAuto = () {
       inPip = true;
       away();
@@ -184,6 +189,8 @@ class AutoPip {
     inPip = false;
     final at = await LumenCast.pipStop();
     back(pos ?? at);
+    // ready again for the next swipe home
+    if (_url.isNotEmpty && _life != null) arm(_url, headers: _headers);
   }
 
   void dispose() {

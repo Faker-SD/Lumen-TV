@@ -99,14 +99,13 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   }
 
   // swiping home: the channel goes on in iOS's small window (the owner, 2026-12-13)
+  // Lumen's own player goes on silent meanwhile, so coming back is at once, not loaded again (the owner, 2026-12-13)
   late final autoPip = AutoPip(away: () {
     player.setVolume(0);
-    player.stop();
   }, back: (_) {
     if (!mounted) return;
     // its sound back as it was (the owner, 2026-12-13: back from the small window, no sound)
     player.setVolume(muted ? 0 : 100);
-    _open();
     soundBack(player);
   });
 
@@ -171,7 +170,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     for (final s in subs) {
       s.cancel();
     }
-    if (_toMini && (player.state.playing || player.state.buffering) && Multi.i.items.isEmpty) {
+    if (_toMini && playersOpen <= 1 && (player.state.playing || player.state.buffering) && Multi.i.items.isEmpty) {
       final w = widget;
       MiniPlay.i.show(p: player, v: video, title: _name, live: true, again: (_) => LivePlayerPage(ch, copies: w.copies, around: w.around));
     } else {

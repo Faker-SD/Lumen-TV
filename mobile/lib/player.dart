@@ -344,16 +344,23 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   // swiping home: the film or game goes on in iOS's small window, and back here at its second (the owner, 2026-12-13)
+  // Lumen's own player waits silent meanwhile (a film paused), so coming back is at once, not loaded again (the
+  // owner, 2026-12-13)
   late final autoPip = AutoPip(away: () {
-    _stall?.userPaused = true;
     player.setVolume(0);
-    player.pause();
+    if (!widget.live) {
+      _stall?.userPaused = true;
+      player.pause();
+    }
   }, back: (pos) {
     if (!mounted) return;
-    _stall?.userPaused = false;
-    _open(widget.live ? 0 : (pos * 1000).round());
+    if (!widget.live) {
+      _stall?.userPaused = false;
+      if (pos > 0) player.seek(Duration(milliseconds: (pos * 1000).round()));
+      player.play();
+    }
     // its sound back (the owner, 2026-12-13: back from the small window, no sound)
-    if (_lenFine) player.setVolume(_vol);
+    player.setVolume(_lenFine ? _vol : 0);
     soundBack(player);
   });
 
@@ -553,7 +560,8 @@ class _PlayerPageState extends State<PlayerPage> {
     Multi.i.removeListener(_multi);
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_touched);
     // closed with the back key while it plays: on in the small window, else stopped
-    if (_toMini && !locked && (player.state.playing || player.state.buffering) && Multi.i.items.isEmpty) {
+    // not over a game's page, whose own picture is already on (the owner, 2026-12-13: the game twice)
+    if (_toMini && !locked && playersOpen <= 1 && (player.state.playing || player.state.buffering) && Multi.i.items.isEmpty) {
       final w = widget;
       MiniPlay.i.show(
         p: player,
@@ -574,6 +582,8 @@ class _PlayerPageState extends State<PlayerPage> {
     // the phone may stop before its sync is done
     Future.delayed(const Duration(seconds: 2), () => Account.i.sync());
     // Multi open over it keeps its own way of turning
+    // back to a game's page: upright too, its picture on top (the owner, 2026-12-13: it stayed sideways)
+    if (_players == 0 && playersOpen > 0 && phone && Multi.i.items.isEmpty) uprightOutsidePlayer();
     if (_players == 0 && playersOpen == 0) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       // back upright on a phone, and kept so (it turned twice: upright, then free and sideways again);
