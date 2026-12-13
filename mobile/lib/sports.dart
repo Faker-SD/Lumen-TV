@@ -34,6 +34,7 @@ import 'sync.dart';
 import 'team_page.dart';
 import 'tv_send.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 const _lime = Color(0xFFFF6A3D);
 
@@ -612,7 +613,7 @@ class TeamBadge extends StatelessWidget {
         height: size,
         child: url.isEmpty
             ? Icon(Icons.shield_outlined, size: size * 0.7, color: Colors.white38)
-            : Image.network(url,
+            : netImage(url,
                 fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(Icons.shield_outlined, size: size * 0.7, color: Colors.white38)),
       );
 }
@@ -1311,7 +1312,7 @@ class _GamePageState extends State<GamePage> {
                 width: 64,
                 height: 36,
                 child: (e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo).startsWith('http')
-                    ? Image.network(e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo,
+                    ? netImage(e.$2.poster.isNotEmpty ? e.$2.poster : e.$1.logo,
                         fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.live_tv_rounded))
                     : const Icon(Icons.live_tv_rounded),
               ),
@@ -1693,7 +1694,7 @@ class _GamePageState extends State<GamePage> {
     if (away) return;
     final f = feeds![feed];
     final c = _channel(f.index[version]);
-    player ??= Player();
+    player ??= quickLive(Player());
     video ??= VideoController(player!);
     (stall ??= StallWatch(player!, _reset)..start()).opened();
     err?.cancel();
@@ -2344,7 +2345,7 @@ class _FeedRow extends StatelessWidget {
                           color: const Color(0xFF0E0E10), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white10)),
                       child: logo.isEmpty
                           ? const Icon(Icons.tv_rounded, size: 18, color: Colors.white38)
-                          : Image.network(logo,
+                          : netImage(logo,
                               fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, size: 18, color: Colors.white38)),
                     ),
                     Expanded(
@@ -3121,7 +3122,7 @@ class _ChoosePageState extends State<ChoosePage> {
     return SizedBox(
       width: size,
       height: size,
-      child: url == null || url.isEmpty ? Center(child: mark) : Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: mark)),
+      child: url == null || url.isEmpty ? Center(child: mark) : netImage(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: mark)),
     );
   }
 

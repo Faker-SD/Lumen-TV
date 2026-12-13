@@ -8,6 +8,7 @@ import 'team_page.dart';
 import 'sports_brain.dart';
 import 'sports_list.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 const _lime = Color(0xFFFF6A3D);
 
@@ -217,7 +218,7 @@ class _LeaguePageState extends State<LeaguePage> {
             SizedBox(
               width: 64,
               height: 64,
-              child: logo.isEmpty ? Icon(sportIcons[widget.l.sport] ?? Icons.emoji_events_rounded, size: 44) : Image.network(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.emoji_events_rounded, size: 44)),
+              child: logo.isEmpty ? Icon(sportIcons[widget.l.sport] ?? Icons.emoji_events_rounded, size: 44) : netImage(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.emoji_events_rounded, size: 44)),
             ),
             const SizedBox(width: 16),
             Expanded(

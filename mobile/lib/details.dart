@@ -19,6 +19,7 @@ import 'ratings.dart';
 import 'seen.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 /// Plays {@code videoId} of {@code title}: its sources asked, the first one opened (the rest to change to).
 Future<void> watch(BuildContext context, Preview title, String videoId, {String what = '', Episode? ep, int startMs = 0, bool pick = false, bool fromStart = false, bool replace = false}) async {
@@ -302,7 +303,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 // the trailer over the picture, muted, as Nuvio's (the owner, 2026-12-03)
                 child: TrailerBack(
                   ytId: Looks.i.showTrailers && trailers.isNotEmpty ? trailers.first[0] : null,
-                  child: Image.network(art, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                  child: netImage(art, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
                 ),
               ),
               Positioned.fill(
@@ -316,7 +317,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 right: 24,
                 bottom: 14,
                 child: Column(children: [
-                  if (t.logo.isNotEmpty) Image.network(t.logo, height: wide ? 120 : 96, errorBuilder: (_, __, ___) => _name(t)) else _name(t),
+                  if (t.logo.isNotEmpty) netImage(t.logo, height: wide ? 120 : 96, errorBuilder: (_, __, ___) => _name(t)) else _name(t),
                   const SizedBox(height: 12),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Flexible(
@@ -423,7 +424,7 @@ class _DetailsPageState extends State<DetailsPage> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(14),
                           child: Stack(alignment: Alignment.center, children: [
-                            Image.network('https://img.youtube.com/vi/${trailers[k][0]}/hqdefault.jpg', width: 270, height: 152, fit: BoxFit.cover,
+                            netImage('https://img.youtube.com/vi/${trailers[k][0]}/hqdefault.jpg', width: 270, height: 152, fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => Container(width: 270, height: 152, color: Colors.white10)),
                             Container(
                               padding: const EdgeInsets.all(8),
@@ -462,7 +463,7 @@ class _DetailsPageState extends State<DetailsPage> {
                           color: Colors.white10,
                           child: cast[k][2].isEmpty
                               ? const Icon(Icons.person_rounded, size: 44, color: Colors.white38)
-                              : Image.network(cast[k][2], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 44, color: Colors.white38)),
+                              : netImage(cast[k][2], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 44, color: Colors.white38)),
                         ),
                       ),
                       const SizedBox(height: 8),

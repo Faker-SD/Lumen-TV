@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'player_photos.dart';
 import 'sports_board.dart' show ColorTable, teamColor;
 import 'sports_brain.dart';
+import 'net_image.dart';
 
 /// What happened in a game, its line-ups and its league table: ESPN's summary of the game.
 
@@ -411,7 +412,7 @@ class LineupsTab extends StatelessWidget {
     Widget title(Lineup l) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(children: [
-            if (l.logo.isNotEmpty) Image.network(l.logo, width: 26, height: 26, errorBuilder: (_, __, ___) => const SizedBox(width: 26)),
+            if (l.logo.isNotEmpty) netImage(l.logo, width: 26, height: 26, errorBuilder: (_, __, ___) => const SizedBox(width: 26)),
             const SizedBox(width: 10),
             Expanded(child: Text(l.team, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
             if (l.formation.isNotEmpty) Text(l.formation, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700, fontSize: 16)),
@@ -607,7 +608,7 @@ class _Face extends StatelessWidget {
         // ESPN's photo, else TheSportsDB's by the player's name (the owner, 2026-12-12), else the number
         child: p.photo.isEmpty
             ? PlayerPhoto(p.name, number)
-            : Image.network(p.photo, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => PlayerPhoto(p.name, number)),
+            : netImage(p.photo, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => PlayerPhoto(p.name, number)),
       ),
     );
   }

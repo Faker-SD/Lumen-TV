@@ -16,6 +16,7 @@ import 'prefs.dart';
 import 'seen.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 /// Movies: a title large at the top, Continue watching, then every add-on's catalogs as rows.
 class MoviesPage extends StatefulWidget {
@@ -134,7 +135,7 @@ class _MoviesPageState extends State<MoviesPage> {
     for (final a in Store.i.addons) {
       for (final c in a.catalogs) {
         Future<List<Preview>> ask() => catalogOrFail(a, c);
-        final r = _Row(_rowName(c), ask(), ask);
+        final r = _Row(_rowName(c), catalogKept(a, c), ask);
         r.key = 'cat:${a.url}|${c.type}|${c.id}';
         rows.add(r);
         byId[r.key] = r;
@@ -402,7 +403,7 @@ class _CatalogRowForState extends State<CatalogRowFor> {
       final c = a == null ? null : firstOr(a.catalogs, (x) => x.type == parts[1] && x.id == parts.sublist(2).join('|'));
       if (a == null || c == null) return const SizedBox.shrink();
       Future<List<Preview>> ask() => catalogOrFail(a, c);
-      r = _Row(widget.name ?? catalogLabel(c), ask(), ask)..key = widget.k;
+      r = _Row(widget.name ?? catalogLabel(c), catalogKept(a, c), ask)..key = widget.k;
     }
     return _CatalogRow(r!);
   }
@@ -1031,7 +1032,7 @@ class ContinueCard extends StatelessWidget {
                 final pic = (e?.thumbnail ?? '').isNotEmpty ? e!.thumbnail : back;
                 return Stack(fit: StackFit.expand, children: [
                   Container(color: const Color(0xFF1C1F26)),
-                  if (pic.isNotEmpty) Image.network(sharp(pic), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  if (pic.isNotEmpty) netImage(sharp(pic), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                   const DecoratedBox(
                     decoration: BoxDecoration(
                         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0x33000000), Color(0xE6000000)])),

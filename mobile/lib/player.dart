@@ -26,6 +26,7 @@ import 'dl_pos.dart';
 import 'mini_player.dart';
 import 'tv_send.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 /// The film player: sideways, the title at the bottom left, the line across, the buttons in a bar under it;
 /// Subtitles (by language, from the file and your add-ons, with delay), Audio, Sources, Episodes and Next.
@@ -1108,7 +1109,7 @@ class _PlayerPageState extends State<PlayerPage> {
           if (!ready)
             Positioned.fill(
               child: Stack(fit: StackFit.expand, children: [
-                if (cover.isNotEmpty && PlayPrefs.i.loadingCover) Image.network(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+                if (cover.isNotEmpty && PlayPrefs.i.loadingCover) netImage(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
                 Container(color: Colors.black54),
                 Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1235,7 +1236,7 @@ class _PlayerPageState extends State<PlayerPage> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           if (PlayPrefs.i.showLogo && t.logo.startsWith('http'))
-                            Image.network(t.logo, height: 56, fit: BoxFit.contain, alignment: Alignment.centerLeft,
+                            netImage(t.logo, height: 56, fit: BoxFit.contain, alignment: Alignment.centerLeft,
                                 errorBuilder: (_, __, ___) => Text(t.name, maxLines: 1, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)))
                           else
                             Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
@@ -1363,7 +1364,7 @@ class _PlayerPageState extends State<PlayerPage> {
                         width: 104,
                         height: 58,
                         child: asking!.thumbnail.isNotEmpty
-                            ? Image.network(asking!.thumbnail, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))
+                            ? netImage(asking!.thumbnail, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))
                             : Container(color: Ink2.card),
                       ),
                     ),

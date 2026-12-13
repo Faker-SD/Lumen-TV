@@ -211,3 +211,14 @@ void soundBack(Player p) {
   again();
   Future.delayed(const Duration(milliseconds: 1500), again);
 }
+
+/// A live channel starts sooner: Lumen's player looks at a second and a half of it, not up to five, to learn what's
+/// in it (the owner, 2026-12-13: make everything load faster).
+Player quickLive(Player p) {
+  final n = p.platform;
+  if (n is NativePlayer) {
+    n.setProperty('demuxer-lavf-analyzeduration', '1.5').catchError((_) {});
+    n.setProperty('demuxer-lavf-probesize', '2000000').catchError((_) {});
+  }
+  return p;
+}

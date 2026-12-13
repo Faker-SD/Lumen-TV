@@ -9,6 +9,7 @@ import 'sports.dart';
 import 'sports_brain.dart';
 import 'team_page.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 /// Sports as the TV's board (the owner, 2026-12-05, to try on the phone): My Sports, All Events and Tables; the
 /// days; the sports; each game a card with both sides in their colours fading across, their records, the score
@@ -395,7 +396,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
           ),
           child: Row(children: [
             if (g.leagueLogo.isNotEmpty) ...[
-              SizedBox(width: 34, height: 34, child: Image.network(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
+              SizedBox(width: 34, height: 34, child: netImage(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
               const SizedBox(width: 12),
             ],
             Expanded(
@@ -462,7 +463,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(children: [
-                  if (g.leagueLogo.isNotEmpty) ...[SizedBox(width: 22, height: 22, child: Image.network(g.leagueLogo, errorBuilder: (_, __, ___) => const SizedBox())), const SizedBox(width: 8)],
+                  if (g.leagueLogo.isNotEmpty) ...[SizedBox(width: 22, height: 22, child: netImage(g.leagueLogo, errorBuilder: (_, __, ___) => const SizedBox())), const SizedBox(width: 8)],
                   Expanded(child: Text(g.league, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w700))),
                   Text(g.live ? g.clock : _when(g), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ]),
@@ -532,7 +533,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
                       // the competition: its badge, its name small beside it (the owner, 2026-12-05)
                       Row(children: [
                         if (g.leagueLogo.isNotEmpty) ...[
-                          SizedBox(width: 22, height: 22, child: Image.network(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
+                          SizedBox(width: 22, height: 22, child: netImage(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
                           const SizedBox(width: 5),
                         ],
                         Expanded(

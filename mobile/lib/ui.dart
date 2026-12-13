@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'dart:io' show File;
 
 import 'poster_cache.dart';
+import 'net_image.dart';
 
 /// The app's navigator, for what opens a page from outside one (a notice tapped, a watch party joined).
 final lumenNav = GlobalKey<NavigatorState>();
@@ -130,7 +131,7 @@ class Pic extends StatelessWidget {
           ? box
           : kept != null
           ? Image.file(File(kept), width: width, height: height, fit: BoxFit.cover, cacheWidth: (width * 2).round(), errorBuilder: (_, __, ___) => box)
-          : Image.network(url, width: width, height: height, fit: BoxFit.cover, cacheWidth: (width * 2).round(),
+          : netImage(url, width: width, height: height, fit: BoxFit.cover, cacheWidth: (width * 2).round(),
               errorBuilder: (_, __, ___) => box, loadingBuilder: (c, w, p) => p == null ? w : box),
     );
   }

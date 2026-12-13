@@ -6,6 +6,7 @@ import 'sports.dart';
 import 'sports_board.dart' show teamColor;
 import 'sports_brain.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 // Sports' new look on the phone and the iPad (the owner, 2026-12-07, from his picture): the game that matters most
 // large at the top, the other live ones as cards with a Watch key, the rest after, the finished ones folded.
@@ -110,7 +111,7 @@ Widget leagueMark(Game g, {double size = 16}) {
   return SizedBox(
     width: size,
     height: size,
-    child: g.leagueLogo.isEmpty ? Center(child: mark) : Image.network(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: mark)),
+    child: g.leagueLogo.isEmpty ? Center(child: mark) : netImage(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: mark)),
   );
 }
 

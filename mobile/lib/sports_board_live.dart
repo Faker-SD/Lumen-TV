@@ -5,6 +5,7 @@ import 'sports_board.dart' show teamColor;
 import 'sports_board_look.dart' show clockOf, timeOf;
 import 'sports_brain.dart';
 import 'store.dart';
+import 'net_image.dart';
 
 // Sports' "Live hub" look (the owner, 2026-12-07, from his picture): the live games as circles at the top, each split
 // in its two teams' colours; then every game a big card in its teams' colours, the score either side of VS with a
@@ -248,7 +249,7 @@ class _HubCardState extends State<HubCard> {
                   height: 26,
                   child: g.leagueLogo.isEmpty
                       ? Center(child: Text(sportEmoji[g.sport] ?? '', style: const TextStyle(fontSize: 12)))
-                      : Image.network(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: Text(sportEmoji[g.sport] ?? '', style: const TextStyle(fontSize: 12)))),
+                      : netImage(g.leagueLogo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: Text(sportEmoji[g.sport] ?? '', style: const TextStyle(fontSize: 12)))),
                 ),
                 const SizedBox(width: 6),
                 Expanded(child: Text(g.stage.isEmpty ? g.league : '${g.league} • ${g.stage}', maxLines: 1, overflow: TextOverflow.ellipsis, style: small)),

@@ -14,6 +14,7 @@ import 'player.dart';
 import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 /// The IPTV list's own movies and series (an Xtream list's VOD), as rows in Movies (owner, 2026-12-01).
 /// Read once a day and kept on the phone; a title's address (it holds the password) is made only to play it.
@@ -350,7 +351,7 @@ class _IptvTitlePageState extends State<IptvTitlePage> {
         AspectRatio(
           aspectRatio: 16 / 9,
           child: Stack(fit: StackFit.expand, children: [
-            if (back.isNotEmpty) Image.network(sharp(back), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            if (back.isNotEmpty) netImage(sharp(back), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
             const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black]))),
           ]),
         ),

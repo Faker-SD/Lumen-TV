@@ -7,6 +7,7 @@ import 'addons.dart';
 import 'details.dart';
 import 'home.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 /// The films and series an actor has been in, from Wikidata (free, no key; only the actor's name is asked),
 /// newest first, each opening its page. Pictures from Metahub by the IMDb id, as the rows use.
@@ -74,7 +75,7 @@ class _ActorPageState extends State<ActorPage> {
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(children: [
-                  ClipOval(child: Image.network(widget.photo, width: 96, height: 96, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 96, height: 96))),
+                  ClipOval(child: netImage(widget.photo, width: 96, height: 96, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 96, height: 96))),
                   const SizedBox(width: 16),
                   Expanded(child: Text('${films.length} films · ${shows.length} series', style: const TextStyle(color: Ink2.soft))),
                 ]),

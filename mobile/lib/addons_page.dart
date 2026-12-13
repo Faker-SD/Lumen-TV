@@ -6,6 +6,7 @@ import 'prefs.dart';
 import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 const _card = Color(0xFF1A1A1C);
 const _chip = Color(0xFF23262E);
@@ -186,7 +187,7 @@ class _AddonCard extends StatelessWidget {
               height: 64,
               color: const Color(0xFF1F2A30),
               child: a.logo.startsWith('http')
-                  ? Image.network(a.logo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.extension_rounded, color: Color(0xFF6FB6E8), size: 30))
+                  ? netImage(a.logo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.extension_rounded, color: Color(0xFF6FB6E8), size: 30))
                   : const Icon(Icons.extension_rounded, color: Color(0xFF6FB6E8), size: 30),
             ),
           ),

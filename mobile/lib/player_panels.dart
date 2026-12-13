@@ -5,6 +5,7 @@ import 'multi.dart';
 import 'addons.dart';
 import 'seen.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 /// The panels over the film: Subtitles (by language, then each file, then delay and size), Audio,
 /// Sources (by add-on) and Episodes (by season). Each fills its side of the screen, the film dim behind.
@@ -631,7 +632,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                             height: 84,
                             child: Stack(fit: StackFit.expand, children: [
                               if (e.thumbnail.isNotEmpty)
-                                Image.network(e.thumbnail, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))
+                                netImage(e.thumbnail, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))
                               else
                                 Container(color: Ink2.card),
                               Positioned(

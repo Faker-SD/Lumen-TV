@@ -18,6 +18,7 @@ import 'store.dart';
 import 'looks.dart';
 import 'play_prefs.dart';
 import 'sub_look.dart';
+import 'net_image.dart';
 import 'poster_cache.dart';
 import 'cast_remote.dart' show CastPill;
 import 'mini_player.dart';
@@ -51,6 +52,7 @@ Future<void> main() async {
   Net.install();
   startedOffline = !await Net.check();
   await PosterCache.start();
+  await NetPics.start();
   await _soon(Store.i.load);
   await _soon(Downloads.i.start);
   await _soon(AppPrefs.i.load);

@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 /// Stremio-style add-ons: catalogs, a title's details and its sources, as Lumen on the TV reads them.
 const String cinemeta = 'https://v3-cinemeta.strem.io/manifest.json';
@@ -384,6 +386,50 @@ Future<List<Preview>> catalog(Addon a, Catalog c, {String genre = '', int skip =
   }
 }
 
+/// A film or series catalog's titles as last seen, at once, while a fresh answer is asked and kept for next time
+/// (the owner, 2026-12-13: make everything load faster). Kept a day; a live catalog (games, channels) is always
+/// asked, since what's on changes.
+Future<List<Preview>> catalogKept(Addon a, Catalog c) async {
+  if (!const {'movie', 'series', 'anime'}.contains(c.type)) return catalogOrFail(a, c);
+  final f = await _keptFile('${a.url}|${c.type}|${c.id}|${c.mustGenre}');
+  Future<List<Preview>> fresh() async {
+    final l = await catalogOrFail(a, c);
+    if (l.isNotEmpty && f != null) {
+      f.writeAsString(jsonEncode([for (final p in l) p.raw])).catchError((_) => f);
+    }
+    return l;
+  }
+
+  if (f != null && f.existsSync() && DateTime.now().difference(f.lastModifiedSync()).inHours < 24) {
+    try {
+      final l = (jsonDecode(await f.readAsString()) as List).whereType<Map>().map((e) => Preview(Map<String, dynamic>.from(e))).toList();
+      if (l.isNotEmpty) {
+        fresh().catchError((_) => <Preview>[]);
+        return l;
+      }
+    } catch (_) {}
+  }
+  return fresh();
+}
+
+String? _keptDir;
+Future<File?> _keptFile(String key) async {
+  try {
+    if (_keptDir == null) {
+      final d = Directory('${(await getApplicationSupportDirectory()).path}/catalogs');
+      if (!d.existsSync()) d.createSync(recursive: true);
+      _keptDir = d.path;
+    }
+    var h = 0;
+    for (final c in key.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    return File('$_keptDir/$h-${key.length}.json');
+  } catch (_) {
+    return null;
+  }
+}
+
 /// A catalog's titles; throws when the add-on didn't answer (twice, a minute in all), so a row can say so.
 Future<List<Preview>> catalogOrFail(Addon a, Catalog c, {String genre = '', int skip = 0}) async {
   final got = await _catalogTries(a, c, genre: genre, skip: skip);
@@ -497,7 +543,7 @@ class _Asking {
 final Map<String, _Asking> _asking = {};
 
 /// Every add-on's sources for a film or an episode, each asked at once. [quick]: once some have come, the
-/// slower add-ons get 1.5 seconds more, not their full 20. A film's page asks ahead as it opens, so Play
+/// slower add-ons get 0.8 seconds more, not their full 20. A film's page asks ahead as it opens, so Play
 /// finds them already there (or joins the asking under way instead of asking again).
 Future<List<Source>> sources(List<Addon> addons, String type, String id, {bool quick = false}) async {
   final key = '$type|$id';
@@ -550,7 +596,8 @@ _Asking _start(List<Addon> addons, String type, String id, String key) {
         f();
       }
       if (a.got[k]!.isNotEmpty && !a.ready.isCompleted) {
-        Timer(const Duration(milliseconds: 1500), () {
+        // the slower ones get 0.8 s more once one has answered (1.5 s till 2026-12-13: Play quicker)
+        Timer(const Duration(milliseconds: 800), () {
           if (!a.ready.isCompleted) a.ready.complete();
         });
       }

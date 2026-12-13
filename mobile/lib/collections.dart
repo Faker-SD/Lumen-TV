@@ -12,6 +12,7 @@ import 'looks.dart';
 import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 /// Collections, as Nuvio makes them: each a row of folders (a cover, maybe a title picture), each folder
 /// a mix of sources: an add-on's catalog, or a TMDB "discover" (genres, years, languages, ratings…).
@@ -329,7 +330,7 @@ class _FolderTile extends StatelessWidget {
           height: h,
           child: Stack(fit: StackFit.expand, children: [
             if (cover.isNotEmpty)
-              Image.network(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))
+              netImage(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))
             else
               Container(
                 decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2A2E3A), Color(0xFF15171E)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
@@ -337,7 +338,7 @@ class _FolderTile extends StatelessWidget {
                 child: emoji.isNotEmpty ? Text(emoji, style: const TextStyle(fontSize: 40)) : null,
               ),
             if (logo.isNotEmpty && cover.isEmpty)
-              Padding(padding: const EdgeInsets.all(16), child: Image.network(logo.replaceFirst('/blob/', '/raw/'), fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
+              Padding(padding: const EdgeInsets.all(16), child: netImage(logo.replaceFirst('/blob/', '/raw/'), fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
             if (showName && logo.isEmpty)
               Container(
                 alignment: Alignment.bottomLeft,
@@ -605,7 +606,7 @@ class _CollectionEdit extends StatelessWidget {
                     height: 46,
                     child: '${fs[k]['coverImageUrl'] ?? ''}'.isEmpty
                         ? Container(color: Ink2.card)
-                        : Image.network('${fs[k]['coverImageUrl']}', fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                        : netImage('${fs[k]['coverImageUrl']}', fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
                   ),
                 ),
                 title: Text('${fs[k]['title'] ?? ''}'),

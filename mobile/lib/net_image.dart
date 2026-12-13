@@ -1,0 +1,144 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+
+/// Pictures from the network kept on the phone: a poster, a logo or a crest seen once shows at once after,
+/// even after Lumen closes (the owner, 2026-12-13: make everything load faster). Kept 3 weeks, then fetched
+/// again; past 2,500 kept, the oldest go.
+class NetPics {
+  static String? _dir;
+  static final _client = http.Client();
+
+  static Future<void> start() async {
+    try {
+      final d = Directory('${(await getApplicationSupportDirectory()).path}/pics');
+      if (!d.existsSync()) d.createSync(recursive: true);
+      _dir = d.path;
+      // tidied after the first screen
+      Future.delayed(const Duration(seconds: 20), _tidy);
+    } catch (_) {}
+  }
+
+  static String _name(String url) {
+    var h = 0, g = 0;
+    for (final c in url.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+      g = (g * 131 + c) & 0x7fffffff;
+    }
+    return '$h-$g-${url.length}';
+  }
+
+  static final Map<String, Future<Uint8List>> _going = {};
+
+  /// The picture's bytes: the kept copy, else from the network (and kept).
+  static Future<Uint8List> bytes(String url) {
+    final d = _dir;
+    if (d != null) {
+      final f = File('$d/${_name(url)}');
+      if (f.existsSync()) {
+        return f.readAsBytes().then((b) => b.isNotEmpty ? b : _get(url, f));
+      }
+      return _get(url, f);
+    }
+    return _get(url, null);
+  }
+
+  static Future<Uint8List> _get(String url, File? f) => _going[url] ??= () async {
+        try {
+          final r = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 20));
+          if (r.statusCode != 200 || r.bodyBytes.isEmpty) throw Exception('no picture');
+          if (f != null) f.writeAsBytes(r.bodyBytes).catchError((_) => f);
+          return r.bodyBytes;
+        } finally {
+          _going.remove(url);
+        }
+      }();
+
+  static Future<void> _tidy() async {
+    final d = _dir;
+    if (d == null) return;
+    try {
+      final now = DateTime.now();
+      final files = <(File, DateTime)>[];
+      await for (final e in Directory(d).list()) {
+        if (e is! File) continue;
+        final t = (await e.stat()).modified;
+        if (now.difference(t).inDays > 21) {
+          await e.delete().catchError((_) => e);
+        } else {
+          files.add((e, t));
+        }
+      }
+      if (files.length > 2500) {
+        files.sort((a, b) => a.$2.compareTo(b.$2));
+        for (final f in files.take(files.length - 2500)) {
+          await f.$1.delete().catchError((_) => f.$1);
+        }
+      }
+    } catch (_) {}
+  }
+}
+
+/// [NetworkImage], kept on the phone by [NetPics].
+@immutable
+class KeptNetImage extends ImageProvider<KeptNetImage> {
+  const KeptNetImage(this.url);
+  final String url;
+
+  @override
+  Future<KeptNetImage> obtainKey(ImageConfiguration configuration) => SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(KeptNetImage key, ImageDecoderCallback decode) =>
+      MultiFrameImageStreamCompleter(codec: _load(decode), scale: 1.0, debugLabel: url);
+
+  Future<ui.Codec> _load(ImageDecoderCallback decode) async {
+    final b = await NetPics.bytes(url);
+    return decode(await ui.ImmutableBuffer.fromUint8List(b));
+  }
+
+  @override
+  bool operator ==(Object other) => other is KeptNetImage && other.url == url;
+
+  @override
+  int get hashCode => url.hashCode;
+}
+
+/// In place of Image.network: the same picture, kept on the phone.
+Image netImage(
+  String src, {
+  Key? key,
+  double? width,
+  double? height,
+  BoxFit? fit,
+  Color? color,
+  AlignmentGeometry alignment = Alignment.center,
+  FilterQuality filterQuality = FilterQuality.medium,
+  int? cacheWidth,
+  int? cacheHeight,
+  bool gaplessPlayback = false,
+  ImageFrameBuilder? frameBuilder,
+  ImageLoadingBuilder? loadingBuilder,
+  ImageErrorWidgetBuilder? errorBuilder,
+}) =>
+    Image(
+      key: key,
+      image: ResizeImage.resizeIfNeeded(cacheWidth, cacheHeight, src.startsWith('http') ? KeptNetImage(src) : NetworkImage(src)),
+      width: width,
+      height: height,
+      fit: fit,
+      color: color,
+      alignment: alignment,
+      filterQuality: filterQuality,
+      gaplessPlayback: gaplessPlayback,
+      frameBuilder: frameBuilder ??
+          (loadingBuilder == null
+              ? null
+              // still coming: as the network picture's "loading" (a kept one shows at once)
+              : (c, w, frame, sync) => frame == null && !sync ? loadingBuilder(c, w, const ImageChunkEvent(cumulativeBytesLoaded: 0, expectedTotalBytes: null)) : w),
+      errorBuilder: errorBuilder,
+    );

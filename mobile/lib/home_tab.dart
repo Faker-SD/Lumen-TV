@@ -15,6 +15,7 @@ import 'sports.dart';
 import 'sports_brain.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 /// Home: what's popular large and turning by itself, Continue watching, today's games, the top ten.
 class HomeTab extends StatefulWidget {
@@ -281,7 +282,7 @@ class _Slide extends StatelessWidget {
     return GestureDetector(
       onTap: open,
       child: Stack(fit: StackFit.expand, children: [
-        Image.network(sharp(poster ? t.poster : t.backdrop), fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+        netImage(sharp(poster ? t.poster : t.backdrop), fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0xCC0B0B0D), const Color(0x000B0B0D)], stops: const [0, 0.35, 0.75]),
@@ -293,7 +294,7 @@ class _Slide extends StatelessWidget {
           bottom: 30,
           child: Column(children: [
             if (t.logo.isNotEmpty)
-              Image.network(t.logo, height: 80, errorBuilder: (_, __, ___) => _name(t))
+              netImage(t.logo, height: 80, errorBuilder: (_, __, ___) => _name(t))
             else
               _name(t),
             const SizedBox(height: 10),
@@ -322,7 +323,7 @@ class _Slide extends StatelessWidget {
     return GestureDetector(
       onTap: open,
       child: Stack(fit: StackFit.expand, children: [
-        Image.network(sharp(pic), fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+        netImage(sharp(pic), fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0xB30B0B0D), const Color(0x000B0B0D)], stops: const [0, 0.45, 0.85]),
@@ -334,7 +335,7 @@ class _Slide extends StatelessWidget {
           bottom: 18,
           child: Column(children: [
             if (t.logo.isNotEmpty)
-              Image.network(t.logo, height: 46, errorBuilder: (_, __, ___) => _name(t, size: 24))
+              netImage(t.logo, height: 46, errorBuilder: (_, __, ___) => _name(t, size: 24))
             else
               _name(t, size: 24),
             const SizedBox(height: 6),

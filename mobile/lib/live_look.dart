@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'live_edit.dart' show folderLabel;
 import 'live_more.dart';
 import 'livetv.dart';
+import 'net_image.dart';
 
 // Live TV's new look (the owner, 2026-12-07, from his picture): the countries as tiles with their flags and
 // counts, the topics as pills, and the channels as cards: the logo large, LIVE, the quality, a star, the name,
@@ -105,7 +106,7 @@ class ChannelCard extends StatelessWidget {
 
   Widget _logo(double pad) => c.logo.isEmpty
       ? const Icon(Icons.tv_rounded, color: Colors.white38)
-      : Padding(padding: EdgeInsets.all(pad), child: Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Colors.white38)));
+      : Padding(padding: EdgeInsets.all(pad), child: netImage(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Colors.white38)));
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +188,7 @@ class ChannelCard extends StatelessWidget {
                       child: Text(s == null ? topicOf(c) : 'until ${hm(s.end)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white54)),
                     ),
                     if (flag.isNotEmpty) ...[
-                      ClipRRect(borderRadius: BorderRadius.circular(2), child: Image.network(flag, width: 13, height: 9, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())),
+                      ClipRRect(borderRadius: BorderRadius.circular(2), child: netImage(flag, width: 13, height: 9, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())),
                       const SizedBox(width: 4),
                     ],
                     Flexible(child: Text(countryName(code), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white54))),
@@ -241,7 +242,7 @@ class CountryCard extends StatelessWidget {
                 width: 30,
                 height: 30,
                 child: flag.isNotEmpty
-                    ? Image.network(flag, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.public_rounded, size: 26, color: Colors.white54))
+                    ? netImage(flag, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.public_rounded, size: 26, color: Colors.white54))
                     : Center(child: mark ?? const Icon(Icons.public_rounded, size: 26, color: Color(0xFF7CC4FF))),
               ),
             ),
@@ -317,7 +318,7 @@ class ChannelLine extends StatelessWidget {
                   padding: const EdgeInsets.all(4),
                   child: c.logo.isEmpty
                       ? const Icon(Icons.tv_rounded, color: Colors.white38, size: 20)
-                      : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Colors.white38, size: 20)),
+                      : netImage(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Colors.white38, size: 20)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

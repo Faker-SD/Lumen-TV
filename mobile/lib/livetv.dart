@@ -20,6 +20,8 @@ import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'live_look.dart';
+import 'net_image.dart';
+import 'mini_player.dart';
 
 /// A Live TV channel, from an Xtream server or an M3U list. Its address with the login is made only to play.
 class Channel {
@@ -673,7 +675,7 @@ class _LivePageState extends State<LivePage> {
   void _popen() {
     final c = pcs[pat];
     if (pv == null) {
-      pv = Player(configuration: const PlayerConfiguration(bufferSize: 32 * 1024 * 1024));
+      pv = quickLive(Player(configuration: const PlayerConfiguration(bufferSize: 32 * 1024 * 1024)));
       pvc = VideoController(pv!);
       psubs.add(pv!.stream.buffering.listen((b) {
         if (mounted && b != pwait) setState(() => pwait = b);
@@ -1158,7 +1160,7 @@ class _Flag extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = flagUrl(code);
     if (f.isEmpty) return Icon(Icons.public_rounded, size: size, color: Colors.white60);
-    return ClipRRect(borderRadius: BorderRadius.circular(3), child: Image.network(f, width: size * 1.4, height: size, fit: BoxFit.cover));
+    return ClipRRect(borderRadius: BorderRadius.circular(3), child: netImage(f, width: size * 1.4, height: size, fit: BoxFit.cover));
   }
 }
 
@@ -1243,10 +1245,10 @@ class ChannelRow extends StatelessWidget {
                 child: Container(
                   decoration: BoxDecoration(color: const Color(0xFF181B22), borderRadius: BorderRadius.circular(8)),
                   padding: const EdgeInsets.all(5),
-                  child: c.logo.isEmpty ? const Icon(Icons.tv_rounded, color: Ink2.faint) : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Ink2.faint)),
+                  child: c.logo.isEmpty ? const Icon(Icons.tv_rounded, color: Ink2.faint) : netImage(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Ink2.faint)),
                 ),
               ),
-              if (f.isNotEmpty && number == null) Positioned(right: 0, bottom: 0, child: ClipRRect(borderRadius: BorderRadius.circular(2), child: Image.network(f, width: 18, height: 12, fit: BoxFit.cover))),
+              if (f.isNotEmpty && number == null) Positioned(right: 0, bottom: 0, child: ClipRRect(borderRadius: BorderRadius.circular(2), child: netImage(f, width: 18, height: 12, fit: BoxFit.cover))),
             ]),
           ),
           const SizedBox(width: 12),

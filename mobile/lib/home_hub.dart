@@ -16,6 +16,7 @@ import 'sports_brain.dart';
 import 'game_row_look.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 // Home's "Hub" look, as the owner's picture (2026-12-08) and at its sizes: a greeting with only the profile at the
 // top (Settings is in its sheet; Search stays in the bar below); a spotlight turning between a game and a film, a
@@ -403,7 +404,7 @@ class _FilmSlide extends StatelessWidget {
         return GestureDetector(
           onTap: open,
           child: _frame(
-            back: Image.network(sharp(t.backdrop), fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+            back: netImage(sharp(t.backdrop), fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
             words: [
               _pill([
                 const TextSpan(text: 'MOVIE', style: TextStyle(color: _orange)),
@@ -411,7 +412,7 @@ class _FilmSlide extends StatelessWidget {
               ], edge: _orange),
               // the film's own logo, large, in place of its name (the owner, 2026-12-08); the name when it has none
               if (t.logo.startsWith('http'))
-                Image.network(t.logo, height: 50, width: 210, fit: BoxFit.contain, alignment: Alignment.centerLeft,
+                netImage(t.logo, height: 50, width: 210, fit: BoxFit.contain, alignment: Alignment.centerLeft,
                     errorBuilder: (_, __, ___) => Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)))
               else
                 Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
@@ -450,7 +451,7 @@ class _Going extends StatelessWidget {
             child: SizedBox(
               height: 92,
               child: Stack(fit: StackFit.expand, children: [
-                pic.isEmpty ? Container(color: Ink2.card) : Image.network(sharp(pic), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                pic.isEmpty ? Container(color: Ink2.card) : netImage(sharp(pic), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
                 Center(
                   child: Container(
                     width: 30,
@@ -582,7 +583,7 @@ class _Country extends StatelessWidget {
             height: 18,
             child: flag.isEmpty
                 ? const Icon(Icons.public_rounded, size: 17, color: Colors.white60)
-                : ClipRRect(borderRadius: BorderRadius.circular(2), child: Image.network(flag, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.public_rounded, size: 17))),
+                : ClipRRect(borderRadius: BorderRadius.circular(2), child: netImage(flag, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.public_rounded, size: 17))),
           ),
           const SizedBox(height: 5),
           Text(countryName(code), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),

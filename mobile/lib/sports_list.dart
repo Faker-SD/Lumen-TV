@@ -5,6 +5,7 @@ import 'prefs.dart';
 import 'sports.dart';
 import 'sports_brain.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 /// Sports as rows of scores, day by day, each competition a box of its own (Settings → Sports → List).
 class ScoresPage extends StatefulWidget {
@@ -235,7 +236,7 @@ class _Box extends StatelessWidget {
               ClipOval(
                 child: f.isEmpty
                     ? Container(width: 26, height: 26, color: Colors.white12, child: Icon(l.name == 'Your teams' ? Icons.star_rounded : sportIcons[l.sport] ?? Icons.public_rounded, size: 17))
-                    : Image.network('https://flagcdn.com/w80/$f.png', width: 26, height: 26, fit: BoxFit.cover,
+                    : netImage('https://flagcdn.com/w80/$f.png', width: 26, height: 26, fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(width: 26, height: 26, color: Colors.white12)),
               ),
               const SizedBox(width: 12),

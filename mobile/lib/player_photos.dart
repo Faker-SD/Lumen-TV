@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'net_image.dart';
 
 /// A footballer's photo when ESPN has none (the owner, 2026-12-12: most of a line-up showed only numbers), from
 /// TheSportsDB, asked by the player's name alone. Each name asked once and kept on the phone, its answer or that
@@ -105,7 +106,7 @@ class PlayerPhoto extends StatelessWidget {
         builder: (c, s) {
           final u = s.data ?? '';
           if (u.isEmpty) return fallback;
-          return Image.network(u, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => fallback);
+          return netImage(u, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => fallback);
         },
       );
 }

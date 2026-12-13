@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'prefs.dart';
 import 'sports_brain.dart';
+import 'net_image.dart';
 
 class Clip {
   final String id, title, channel, thumb;
@@ -79,7 +80,7 @@ class _HighlightsState extends State<Highlights> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: Stack(alignment: Alignment.center, children: [
-                        Image.network(l[k].thumb, width: 240, height: 135, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 240, height: 135, color: Colors.white10)),
+                        netImage(l[k].thumb, width: 240, height: 135, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 240, height: 135, color: Colors.white10)),
                         const Icon(Icons.play_circle_fill_rounded, size: 44, color: Colors.white),
                       ]),
                     ),
@@ -130,7 +131,7 @@ class _HighlightBoxState extends State<HighlightBox> {
           return GestureDetector(
             onTap: () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=${c.id}'), mode: LaunchMode.inAppBrowserView),
             child: Stack(fit: StackFit.expand, children: [
-              Image.network(c.thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Colors.black)),
+              netImage(c.thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Colors.black)),
               Container(color: Colors.black45),
               Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [

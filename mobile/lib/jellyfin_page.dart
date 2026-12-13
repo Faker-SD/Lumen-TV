@@ -5,6 +5,7 @@ import 'jellyfin.dart';
 import 'player.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 // Jellyfin's screens: signing in (Settings → Jellyfin), its rows in Movies, a film's or series' page, a library.
 
@@ -460,7 +461,7 @@ class _JfItemPageState extends State<JfItemPage> {
           pinned: true,
           flexibleSpace: FlexibleSpaceBar(
             background: Stack(fit: StackFit.expand, children: [
-              Image.network(Jellyfin.i.backdrop(x), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+              netImage(Jellyfin.i.backdrop(x), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
               DecoratedBox(
                 decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, Ink2.bg.withValues(alpha: 0)], stops: const [0, 0.7])),
               ),

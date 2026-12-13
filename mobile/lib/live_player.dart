@@ -16,6 +16,7 @@ import 'livetv.dart';
 import 'prefs.dart';
 import 'tv_send.dart';
 import 'ui.dart';
+import 'net_image.dart';
 
 const _lime = Color(0xFFFF6A3D);
 const _red = Color(0xFFE5262B);
@@ -53,6 +54,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   @override
   void initState() {
     super.initState();
+    quickLive(player);
     playersOpen++;
     // another player: the small window stops
     MiniPlay.i.close();
@@ -292,7 +294,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                   height: 28,
                   child: c.logo.isEmpty
                       ? const Icon(Icons.tv_rounded, color: Ink2.faint, size: 18)
-                      : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Ink2.faint, size: 18)),
+                      : netImage(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.tv_rounded, color: Ink2.faint, size: 18)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
