@@ -372,7 +372,7 @@ class _SportsBoardState extends State<SportsBoard> {
         if (look == 'board') return ClassicBoard(options: _options);
         if (look == 'cards') return _cardsLook(s, games, all, sports, rank, sorter);
         if (look == 'hub') return _hubLook(s, games, all, sports, rank, sorter);
-        final choices = mode == 2 ? <Game>[] : featuredChoices(games, s.follows);
+        final choices = mode == 2 ? <Game>[] : featuredChoices(games, s.follows, sorter);
         // the large games stay in the lists too (the owner, 2026-12-07)
         final feat = choices.isEmpty ? null : choices.first;
         final mine = feat != null && choices.length == 1 && s.follows(feat);

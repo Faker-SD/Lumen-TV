@@ -55,7 +55,9 @@ int gameWeight(Game g) {
 
 /// The large game's choices: a game of a team followed that isn't over, alone (live first, then the next); else the live games
 /// by weight, by turns; else the next ones by weight.
-List<Game> featuredChoices(List<Game> games, bool Function(Game) follows) {
+/// [order]: the owner's order of leagues and sports, as the list under it (the owner, 2026-12-13: after Madrid,
+/// only NFL games came up top); by weight without it.
+List<Game> featuredChoices(List<Game> games, bool Function(Game) follows, [int Function(Game, Game)? order]) {
   // a followed team's game stays up top only while it is on or still to come: once it ends, the live games
   // take its place (the owner, 2026-12-12: Liverpool's final stayed there all day)
   final mine = games.where((g) => follows(g) && g.state != 'post').toList()
@@ -63,7 +65,7 @@ List<Game> featuredChoices(List<Game> games, bool Function(Game) follows) {
   // games on now turn up here one after another, a followed team's first; a followed team's game still to come
   // waits till they're over (the owner, 2026-12-13: Madrid at 2 PM stood alone while 14 were on)
   final live = games.where((g) => g.live && g.homeId.isNotEmpty).toList()
-    ..sort((a, b) => follows(a) != follows(b) ? (follows(a) ? -1 : 1) : gameWeight(b) - gameWeight(a));
+    ..sort((a, b) => follows(a) != follows(b) ? (follows(a) ? -1 : 1) : (order != null ? order(a, b) : gameWeight(b) - gameWeight(a)));
   if (live.isNotEmpty) return live.take(8).toList();
   if (mine.isNotEmpty) return [mine.first];
   final next = games.where((g) => g.state == 'pre' && g.homeId.isNotEmpty).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
