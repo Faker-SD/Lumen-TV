@@ -6,6 +6,7 @@ import 'dart:ui' as ui show Clip;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:lumen_cast/lumen_cast.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -1704,12 +1705,42 @@ class _GamePageState extends State<GamePage> {
     waiting = true;
     player!.setVolume(muted ? 0 : 100);
     player!.open(Media(Live.i.urlOf(c, hls: asHls), httpHeaders: const {'User-Agent': liveAgent}));
+    _armPip(c);
     setState(() {
       feedAt = feed;
       versionAt = version;
       hls = asHls;
       failed = false;
     });
+  }
+
+  // ---- swiping home: the game goes on in iOS's small window (the owner, 2026-12-13) ----
+  bool inPip = false;
+  AppLifecycleListener? _life;
+
+  void _armPip(Channel c) {
+    if (!Platform.isIOS) return;
+    LumenCast.onPipAuto = () {
+      if (!mounted) return;
+      inPip = true;
+      stall?.userPaused = true;
+      player?.setVolume(0);
+      player?.stop();
+    };
+    LumenCast.onPipBack = (_) => _backFromPip();
+    _life ??= AppLifecycleListener(onResume: () {
+      if (inPip) _backFromPip();
+    });
+    LumenCast.pipArm(Live.i.urlOf(c, hls: true), headers: const {'User-Agent': liveAgent});
+  }
+
+  void _backFromPip() {
+    if (!inPip) return;
+    inPip = false;
+    LumenCast.pipStop();
+    if (!mounted || feeds == null || feedAt < 0) return;
+    stall?.userPaused = false;
+    _play(feedAt, versionAt, asHls: hls);
   }
 
   /// This one wouldn't play: its other ending, then its next version, then the next channel.
@@ -1831,7 +1862,10 @@ class _GamePageState extends State<GamePage> {
   void dispose() {
     // the sound stops with the page
     fresh?.cancel();
+    _life?.dispose();
+    if (!inPip) LumenCast.pipDisarm();
     playersOpen--;
+    playerClosed();
     Sports.i.removeListener(_scores);
     Multi.i.removeListener(_multi);
     _back?.cancel();

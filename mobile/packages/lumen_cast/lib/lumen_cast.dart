@@ -25,6 +25,27 @@ class LumenCast {
     }
   }
 
+  /// iOS went into the small window by itself (swiped home): Lumen's own player stops.
+  static void Function()? onPipAuto;
+
+  /// Ready, silent, so leaving Lumen puts [url] in iOS's small window by itself.
+  static Future<bool> pipArm(String url, {Map<String, String> headers = const {}}) async {
+    if (!Platform.isIOS) return false;
+    _listen();
+    try {
+      return await _ch.invokeMethod<bool>('pipArm', {'url': url, 'headers': headers}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> pipDisarm() async {
+    if (!Platform.isIOS) return;
+    try {
+      await _ch.invokeMethod('pipDisarm');
+    } catch (_) {}
+  }
+
   static Future<void> pipStop() async {
     try {
       await _ch.invokeMethod('pipStop');
@@ -39,6 +60,7 @@ class LumenCast {
       if (call.method == 'airplayClosed') onClosed?.call();
       if (call.method == 'pipBack') onPipBack?.call(((call.arguments as Map?)?['pos'] as num?)?.toDouble() ?? 0);
       if (call.method == 'pipFailed') onPipFailed?.call();
+      if (call.method == 'pipAuto') onPipAuto?.call();
       return null;
     });
   }

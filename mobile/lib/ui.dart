@@ -200,6 +200,14 @@ class UprightWatch extends NavigatorObserver {
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => _check();
 }
 
+/// A player closed: with none left a moment later, upright again (the owner, 2026-12-13: back out of a game held
+/// sideways, Sports stayed sideways; a page in a tab's own stack isn't seen by [UprightWatch]).
+void playerClosed() {
+  Future.delayed(const Duration(milliseconds: 700), () {
+    if (playersOpen == 0) uprightOutsidePlayer();
+  });
+}
+
 Future<void> uprightOutsidePlayer() {
   turnedByHand = false;
   return _upright();

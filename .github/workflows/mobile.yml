@@ -32,6 +32,9 @@ jobs:
         run: |
           # the Xcode project made here, the app's own code and Podfile kept
           flutter create --platforms=ios --org app.lumen --project-name lumen_mobile .
+          # black while Lumen opens, as the app is, not a white page (the owner, 2026-12-13)
+          perl -pi -e 's/(key="backgroundColor"[^>]*?)red="1" green="1" blue="1"/$1red="0" green="0" blue="0"/g; s/(key="backgroundColor"[^>]*?)white="1"/$1white="0"/g' ios/Runner/Base.lproj/LaunchScreen.storyboard
+          grep -c 'red="0" green="0" blue="0"\|white="0"' ios/Runner/Base.lproj/LaunchScreen.storyboard
           P=ios/Runner/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Lumen" $P || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Lumen" $P
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" $P || true

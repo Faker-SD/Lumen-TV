@@ -43,6 +43,11 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
       airplay(a, result)
     case "pip":
       PipHost.start(a, channel: LumenCastPlugin.channel, result)
+    case "pipArm":
+      PipHost.start(a, channel: LumenCastPlugin.channel, result, armed: true)
+    case "pipDisarm":
+      if PipHost.now?.armed == true { PipHost.stop() }
+      result(nil)
     case "pipStop":
       PipHost.stop()
       result(nil)
@@ -321,6 +326,10 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
   var watch: NSKeyValueObservation?
   weak var channel: FlutterMethodChannel?
   var back = false
+  /// Ready beside Lumen's own player, silent, so swiping home puts the game in the small window (the owner,
+  /// 2026-12-13); it takes over only then.
+  var armed = false
+  var url: URL?
 
   init(player: AVPlayer, holder: UIView, channel: FlutterMethodChannel?) {
     self.player = player
@@ -330,9 +339,13 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
     super.init()
   }
 
-  static func start(_ a: [String: Any], channel: FlutterMethodChannel?, _ result: @escaping FlutterResult) {
+  static func start(_ a: [String: Any], channel: FlutterMethodChannel?, _ result: @escaping FlutterResult, armed: Bool = false) {
     guard AVPictureInPictureController.isPictureInPictureSupported(), let s = a["url"] as? String, let url = URL(string: s) else {
       result(false)
+      return
+    }
+    if armed, let h = now, h.armed, h.url == url {
+      result(true)
       return
     }
     stop()
@@ -368,7 +381,16 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
     pip?.requiresLinearPlayback = true
     if let p = pip, p.responds(to: NSSelectorFromString("setControlsStyle:")) { p.setValue(1, forKey: "controlsStyle") }
     h.pip = pip
+    h.armed = armed
+    h.url = url
     now = h
+    if armed {
+      player.volume = 0
+      player.play()
+      h.keepGoing(url: url, headers: headers)
+      result(pip != nil)
+      return
+    }
     let start = (a["start"] as? Double) ?? 0
     if start > 0 { player.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
     player.play()
@@ -420,6 +442,13 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
     h.player.pause()
     h.player.replaceCurrentItem(with: nil)
     h.holder.removeFromSuperview()
+  }
+
+  func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) {
+    guard armed else { return }
+    armed = false
+    player.volume = 1
+    channel?.invokeMethod("pipAuto", arguments: nil)
   }
 
   func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) {

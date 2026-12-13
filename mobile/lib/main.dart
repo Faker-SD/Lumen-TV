@@ -67,10 +67,16 @@ Future<void> main() async {
     unawaited(Guides.i.load().catchError((_) {}));
     unawaited(Collections.i.load().catchError((_) {}));
   } else {
-    await _soon(Sports.i.start);
-    await _soon(Account.i.load);
-    await _soon(Guides.i.load);
-    await _soon(Collections.i.load);
+    // side by side, and a little over a second at most before the first screen: one after the other, up to four
+    // seconds each, left the phone on a blank screen as Lumen opened (the owner, 2026-12-13); they finish after
+    try {
+      await Future.wait([
+        Sports.i.start().catchError((_) {}),
+        Account.i.load().catchError((_) {}),
+        Guides.i.load().catchError((_) {}),
+        Collections.i.load().catchError((_) {}),
+      ]).timeout(const Duration(milliseconds: 1200));
+    } catch (_) {}
   }
   // back online after opening without it: the add-ons and the rest read again, no restart needed
   Net.onBack.add(() {
