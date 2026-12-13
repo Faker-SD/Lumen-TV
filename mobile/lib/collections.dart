@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -672,12 +673,12 @@ class CollectionsPage extends StatelessWidget {
                       subtitle: Text('${Collections.folders(cs[k]).length} folders', style: const TextStyle(color: Ink2.faint)),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _CollectionEdit(cs[k]))),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        // into the collection, its name and its folders (the owner, 2026-12-13: the pencil only renamed it,
+                        // and nobody would know to tap the row)
                         IconButton(
                           icon: const Icon(Icons.edit_outlined),
-                          onPressed: () async {
-                            final t = await _ask(context, 'Collection name', '${cs[k]['title'] ?? ''}');
-                            if (t != null) await Collections.i.rename(cs[k], t);
-                          },
+                          tooltip: 'Edit',
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _CollectionEdit(cs[k]))),
                         ),
                         IconButton(icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF8A80)), onPressed: () => Collections.i.remove(cs[k])),
                       ]),
@@ -720,6 +721,12 @@ class _CollectionEdit extends StatelessWidget {
             label: const Text('Add folder'),
           ),
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
+            _NameBox(c),
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 4),
+              child: Text('FOLDERS · ${fs.length}', style: const TextStyle(color: Ink2.faint, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+            ),
             for (var k = 0; k < fs.length; k++)
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(vertical: 4),
@@ -753,4 +760,48 @@ class _CollectionEdit extends StatelessWidget {
       },
     );
   }
+}
+
+/// A collection's name, written right where it's edited, kept as it's typed.
+class _NameBox extends StatefulWidget {
+  final Map<String, dynamic> c;
+  const _NameBox(this.c);
+  @override
+  State<_NameBox> createState() => _NameBoxState();
+}
+
+class _NameBoxState extends State<_NameBox> {
+  late final box = TextEditingController(text: '${widget.c['title'] ?? ''}'.replaceAll('\u200e', ''));
+  Timer? wait;
+
+  void _keep() {
+    wait?.cancel();
+    if (box.text.trim() != '${widget.c['title'] ?? ''}'.trim()) Collections.i.rename(widget.c, box.text.trim());
+  }
+
+  @override
+  void dispose() {
+    _keep();
+    box.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+        controller: box,
+        textCapitalization: TextCapitalization.words,
+        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        decoration: InputDecoration(
+          labelText: 'Collection name',
+          prefixIcon: const Icon(Icons.edit_outlined),
+          filled: true,
+          fillColor: Ink2.card,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        ),
+        onChanged: (_) {
+          wait?.cancel();
+          wait = Timer(const Duration(milliseconds: 700), _keep);
+        },
+        onSubmitted: (_) => _keep(),
+      );
 }

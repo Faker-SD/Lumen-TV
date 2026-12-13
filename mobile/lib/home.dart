@@ -413,43 +413,100 @@ class _CatalogRowForState extends State<CatalogRowFor> {
 /// source picked by hand, from the start, watched, or off the row.
 Future<void> forgetTitle(BuildContext context, Progress p) async {
   final iptv = IptvVod.isIptv(p.metaId);
-  Widget row(BuildContext c, String label, IconData icon, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Material(
-          color: Colors.white.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(24),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(24),
-            onTap: () => Navigator.pop(c, value),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              child: Row(children: [
-                Icon(icon, size: 20, color: Colors.white70),
-                const SizedBox(width: 14),
-                Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              ]),
+  // a newer look (the owner, 2026-12-13): the title with its picture and how far it is, Resume large, the rest in
+  // one rounded group, taking it off in red at the end
+  Widget item(BuildContext c, String label, IconData icon, String value, {bool red = false, bool last = false}) => InkWell(
+        onTap: () => Navigator.pop(c, value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.07)))),
+          child: Row(children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                  color: (red ? const Color(0xFFFF5A5F) : Colors.white).withValues(alpha: red ? 0.16 : 0.08), borderRadius: BorderRadius.circular(9)),
+              child: Icon(icon, size: 18, color: red ? const Color(0xFFFF7A7E) : Colors.white),
             ),
-          ),
+            const SizedBox(width: 14),
+            Expanded(
+                child: Text(label,
+                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: red ? const Color(0xFFFF7A7E) : Colors.white))),
+            if (!red) const Icon(Icons.chevron_right_rounded, color: Ink2.faint, size: 20),
+          ]),
         ),
       );
   final what = p.what.split(' ·').first.trim();
+  final left = p.left;
   final choice = await showModalBottomSheet<String>(
     context: context,
-    backgroundColor: const Color(0xF21A1F27),
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+    backgroundColor: const Color(0xFF121215),
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     builder: (c) => SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(what.isEmpty ? p.name : '${p.name}  ·  $what', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          const Text('Choose what to do with it.', style: TextStyle(color: Ink2.soft, fontSize: 13)),
-          const SizedBox(height: 16),
-          if (!iptv) row(c, 'Go to details', Icons.info_outline_rounded, 'details'),
-          if (!iptv) row(c, 'Choose the source', Icons.cloud_queue_rounded, 'pick'),
-          if (!iptv) row(c, 'Start from the beginning', Icons.replay_rounded, 'start'),
-          row(c, 'Mark as watched', Icons.check_circle_outline_rounded, 'watched'),
-          row(c, 'Remove from Continue watching', Icons.remove_circle_outline_rounded, 'remove'),
+          Row(children: [
+            Pic(p.poster, width: 54, height: 78, radius: 10),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.15)),
+                if (what.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(what, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+                ],
+                if (p.done > 0) ...[
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(value: p.done, minHeight: 4, backgroundColor: Colors.white12, color: Ink2.accent),
+                      ),
+                    ),
+                    if (left.isNotEmpty) ...[
+                      const SizedBox(width: 10),
+                      Text(left, style: const TextStyle(color: Ink2.faint, fontSize: 12, fontWeight: FontWeight.w600)),
+                    ],
+                  ]),
+                ],
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+                backgroundColor: Ink2.accent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            onPressed: () => Navigator.pop(c, 'resume'),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: Text(p.done > 0 ? 'Resume' : 'Play', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Material(
+              color: const Color(0xFF1E1E23),
+              child: Column(children: [
+                if (!iptv) item(c, 'Go to details', Icons.info_outline_rounded, 'details'),
+                if (!iptv) item(c, 'Choose the source', Icons.cloud_queue_rounded, 'pick'),
+                if (!iptv) item(c, 'Start from the beginning', Icons.replay_rounded, 'start'),
+                item(c, 'Mark as watched', Icons.check_circle_outline_rounded, 'watched', last: true),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Material(
+              color: const Color(0xFF1E1E23),
+              child: item(c, 'Remove from Continue watching', Icons.remove_circle_outline_rounded, 'remove', red: true, last: true),
+            ),
+          ),
         ]),
       ),
     ),
@@ -457,6 +514,8 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
   if (choice == null || !context.mounted) return;
   final t = Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster});
   switch (choice) {
+    case 'resume':
+      resumeTitle(context, p);
     case 'details':
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
     case 'pick':
