@@ -341,7 +341,8 @@ class _PlayerPageState extends State<PlayerPage> {
       return;
     }
     _langsFirst().whenComplete(() => player.open(Media(s.url, httpHeaders: heads, start: Duration(milliseconds: startMs))));
-    autoPip.arm(s.url, headers: heads);
+    // games and live things only, not a film (the owner, 2026-12-13)
+    if (_liveLike) autoPip.arm(s.url, headers: heads);
   }
 
   // swiping home: the film or game goes on in iOS's small window, and back here at its second (the owner, 2026-12-13)
@@ -562,7 +563,8 @@ class _PlayerPageState extends State<PlayerPage> {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_touched);
     // closed with the back key while it plays: on in the small window, else stopped
     // not over a game's page, whose own picture is already on (the owner, 2026-12-13: the game twice)
-    if (_toMini && !locked && playersOpen <= 1 && (player.state.playing || player.state.buffering) && Multi.i.items.isEmpty) {
+    // games and live things only; a film closes (the owner, 2026-12-13)
+    if (_toMini && !locked && _liveLike && playersOpen <= 1 && (player.state.playing || player.state.buffering) && Multi.i.items.isEmpty) {
       final w = widget;
       MiniPlay.i.show(
         p: player,
