@@ -156,6 +156,34 @@ class Collections extends ChangeNotifier {
     await save();
   }
 
+  /// A folder's source made another of the owner's catalogs (the owner, 2026-12-13: two folders showed the same
+  /// films); [k] past the end adds one. Kept in Nuvio's form, its catalogSources made again to match.
+  Future<void> setSource(Map f, int k, Addon a, Catalog cat) async {
+    final l = ((f['sources'] ??= <dynamic>[]) as List);
+    final one = {'type': cat.type, 'addonId': a.ident, 'addonName': a.name, 'provider': 'addon', 'catalogId': cat.id, 'catalogName': cat.name, 'genre': null};
+    if (k < l.length) {
+      l[k] = one;
+    } else {
+      l.add(one);
+    }
+    _matchSources(f);
+    await save();
+  }
+
+  Future<void> removeSource(Map f, int k) async {
+    final l = ((f['sources'] ?? []) as List);
+    if (k < l.length) l.removeAt(k);
+    _matchSources(f);
+    await save();
+  }
+
+  void _matchSources(Map f) {
+    f['catalogSources'] = [
+      for (final s in ((f['sources'] ?? []) as List).whereType<Map>())
+        if (s['provider'] != 'tmdb') {'type': s['type'], 'addonId': s['addonId'], 'catalogId': s['catalogId'], 'genre': s['genre']}
+    ];
+  }
+
   Future<void> removeFolder(Map c, int k) async {
     (c['folders'] as List).removeAt(k);
     await save();
@@ -353,6 +381,98 @@ class _FolderTile extends StatelessWidget {
   }
 }
 
+/// Where a folder's source takes its films from, in words: "Bingecat · Trending · movies", or TMDB's.
+String sourceLabel(Map s) {
+  if (s['provider'] == 'tmdb') {
+    final tv = '${s['mediaType']}'.toUpperCase() == 'TV';
+    return 'TMDB · ${'${s['title'] ?? ''}'.trim().isNotEmpty ? '${s['title']}'.trim() : 'discover'} · ${tv ? 'series' : 'movies'}';
+  }
+  final id = '${s['addonId'] ?? ''}', name = '${s['addonName'] ?? ''}'.trim();
+  final a = firstOr(Store.i.addons, (x) => x.ident == id) ?? firstOr(Store.i.addons, (x) => name.isNotEmpty && x.name.trim() == name);
+  final cid = '${s['catalogId'] ?? ''}';
+  final cat = a == null ? null : firstOr(a.catalogs, (c) => c.id == cid && c.type == '${s['type']}');
+  var cname = '${s['catalogName'] ?? ''}'.trim();
+  if (cname.isEmpty) cname = cat?.name ?? cid;
+  final genre = '${s['genre'] ?? ''}';
+  final who = a?.name ?? (name.isEmpty ? id : name);
+  return '$who · $cname${genre.isEmpty || genre == 'null' ? '' : ' ($genre)'} · ${s['type'] ?? ''}${a == null ? ' · not installed' : ''}';
+}
+
+/// One of the owner's catalogs, picked from every add-on in Lumen.
+Future<(Addon, Catalog)?> pickCatalog(BuildContext context, String title) => showModalBottomSheet<(Addon, Catalog)>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF141416),
+      builder: (s) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(s).height * 0.75,
+          child: ListView(children: [
+            Padding(padding: const EdgeInsets.all(16), child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            for (final a in Store.i.addons)
+              for (final cat in a.catalogs)
+                ListTile(
+                    title: Text(cat.name.isEmpty ? cat.id : cat.name),
+                    subtitle: Text('${a.name} · ${cat.type}', style: const TextStyle(color: Ink2.faint)),
+                    onTap: () => Navigator.pop(s, (a, cat))),
+          ]),
+        ),
+      ),
+    );
+
+/// Where a folder takes its films from: each source said, tapped to take it from another catalog instead, taken
+/// off, or one more added (the owner, 2026-12-13).
+class FolderSources extends StatelessWidget {
+  final Map<String, dynamic> f;
+  const FolderSources(this.f, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Collections.i,
+      builder: (context, _) {
+        final l = ((f['sources'] ?? []) as List).whereType<Map>().toList();
+        return Scaffold(
+          backgroundColor: Ink2.bg,
+          appBar: AppBar(backgroundColor: Ink2.bg, title: Text('${f['title'] ?? ''}'.trim().isEmpty ? 'Where it comes from' : '${f['title']}')),
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: Ink2.accent,
+            foregroundColor: Colors.black,
+            onPressed: () async {
+              final p = await pickCatalog(context, 'Add a catalog to this folder');
+              if (p != null) await Collections.i.setSource(f, l.length, p.$1, p.$2);
+            },
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add a catalog'),
+          ),
+          body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
+              child: Text('Where this folder takes its titles from. Tap one to take them from another of your catalogs instead.',
+                  style: TextStyle(color: Ink2.soft)),
+            ),
+            if (l.isEmpty) const Padding(padding: EdgeInsets.all(4), child: Text('Nothing yet: add a catalog.', style: TextStyle(color: Ink2.faint))),
+            for (var k = 0; k < l.length; k++)
+              Card(
+                color: Ink2.card,
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  leading: Icon(l[k]['provider'] == 'tmdb' ? Icons.travel_explore_rounded : Icons.extension_rounded, color: Ink2.accent),
+                  title: Text(sourceLabel(l[k]), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Tap to change', style: TextStyle(color: Ink2.faint)),
+                  onTap: () async {
+                    final p = await pickCatalog(context, 'Take its titles from');
+                    if (p != null) await Collections.i.setSource(f, k, p.$1, p.$2);
+                  },
+                  trailing: IconButton(icon: const Icon(Icons.delete_outline_rounded), tooltip: 'Take off', onPressed: () => Collections.i.removeSource(f, k)),
+                ),
+              ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
 /// A folder opened: its titles in a grid, more as it's scrolled to the end.
 class FolderPage extends StatefulWidget {
   final Map<String, dynamic> f;
@@ -393,7 +513,26 @@ class _FolderPageState extends State<FolderPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Ink2.bg,
-      appBar: AppBar(backgroundColor: Ink2.bg, title: Text('${widget.f['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(backgroundColor: Ink2.bg, title: Text('${widget.f['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)), actions: [
+        IconButton(
+          icon: const Icon(Icons.tune_rounded),
+          tooltip: 'Where it comes from',
+          onPressed: () async {
+            final was = jsonEncode(widget.f['sources'] ?? []);
+            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderSources(widget.f)));
+            if (!mounted || jsonEncode(widget.f['sources'] ?? []) == was) return;
+            // read again from its new sources
+            setState(() {
+              items.clear();
+              seen.clear();
+              page = 0;
+              end = false;
+              busy = false;
+            });
+            _more();
+          },
+        ),
+      ]),
       body: NotificationListener<ScrollNotification>(
         onNotification: (n) {
           if (n.metrics.pixels > n.metrics.maxScrollExtent - 600) _more();
@@ -559,22 +698,7 @@ class _CollectionEdit extends StatelessWidget {
   const _CollectionEdit(this.c);
 
   Future<void> _add(BuildContext context) async {
-    final picked = await showModalBottomSheet<(Addon, Catalog)>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF141416),
-      builder: (s) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(s).height * 0.75,
-          child: ListView(children: [
-            const Padding(padding: EdgeInsets.all(16), child: Text('Add a folder from a catalog', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-            for (final a in Store.i.addons)
-              for (final cat in a.catalogs)
-                ListTile(title: Text(cat.name.isEmpty ? cat.id : cat.name), subtitle: Text('${a.name} · ${cat.type}', style: const TextStyle(color: Ink2.faint)), onTap: () => Navigator.pop(s, (a, cat))),
-          ]),
-        ),
-      ),
-    );
+    final picked = await pickCatalog(context, 'Add a folder from a catalog');
     if (picked == null) return;
     await Collections.i.addFolder(c, picked.$2.name.isEmpty ? picked.$2.id : picked.$2.name, picked.$1, picked.$2);
   }
@@ -610,9 +734,19 @@ class _CollectionEdit extends StatelessWidget {
                   ),
                 ),
                 title: Text('${fs[k]['title'] ?? ''}'),
-                subtitle: Text('${((fs[k]['sources'] ?? []) as List).length} sources', style: const TextStyle(color: Ink2.faint)),
+                subtitle: Text(
+                    ((fs[k]['sources'] ?? []) as List).whereType<Map>().map(sourceLabel).join('\n'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Ink2.faint)),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderPage(fs[k]))),
-                trailing: IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => Collections.i.removeFolder(c, k)),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                      icon: const Icon(Icons.tune_rounded),
+                      tooltip: 'Where it comes from',
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderSources(fs[k])))),
+                  IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => Collections.i.removeFolder(c, k)),
+                ]),
               ),
           ]),
         );
