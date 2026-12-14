@@ -19,6 +19,7 @@
   .row input:focus { border-bottom-color:var(--or); }
   .row .was { color:var(--soft); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .k { flex:none; width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:#202026; color:#fff; font-size:16px; }
+  .k.nn { background:var(--or); border-color:var(--or); }
   .sw { flex:none; width:50px; height:30px; border-radius:15px; border:0; background:#3a3a40; position:relative; }
   .sw::after { content:''; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:left .15s; }
   .sw.on { background:var(--or); }
@@ -31,7 +32,7 @@
 <body>
 <small>LUMEN</small>
 <h1>Movies rows</h1>
-<p>Move them with ▲ ▼, switch them on or off, and tap a name to give it your own. Then Save: the TV changes at once.</p>
+<p>Move them with ▲ ▼, switch them on or off, tap a name to give it your own, or Ø for no name over the row. Then Save: the TV changes at once.</p>
 <div id="list">Loading…</div>
 <div class="bar"><button class="save" id="save" type="button">Save to TV</button><div id="s"></div></div>
 <script>
@@ -46,7 +47,8 @@ function draw() {
     d.className = 'row' + (r.on ? '' : ' off');
     const t = document.createElement('div'); t.className = 't';
     const inp = document.createElement('input');
-    inp.value = r.own || ''; inp.placeholder = (r.name || '').split('  ·  ')[0] || 'A row';
+    const blank = '\u200e';
+    inp.value = r.own === blank ? '' : (r.own || ''); inp.placeholder = r.own === blank ? '(no name)' : ((r.name || '').split('  ·  ')[0] || 'A row');
     inp.oninput = () => { r.own = inp.value; };
     const was = document.createElement('div'); was.className = 'was'; was.textContent = r.name || '';
     t.appendChild(inp); t.appendChild(was);
@@ -56,7 +58,11 @@ function draw() {
     dn.onclick = () => { if (i < rows.length - 1) { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); } };
     const sw = document.createElement('button'); sw.className = 'sw' + (r.on ? ' on' : ''); sw.type = 'button';
     sw.onclick = () => { r.on = !r.on; draw(); };
-    d.append(t, up, dn, sw);
+    // no name at all over the row (the owner, 2026-12-14)
+    const nn = document.createElement('button'); nn.className = 'k' + (r.own === blank ? ' nn' : ''); nn.type = 'button'; nn.textContent = 'Ø';
+    nn.title = 'No name';
+    nn.onclick = () => { r.own = r.own === blank ? '' : blank; draw(); };
+    d.append(t, nn, up, dn, sw);
     L.appendChild(d);
   });
 }

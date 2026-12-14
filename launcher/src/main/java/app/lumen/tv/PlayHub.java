@@ -2152,6 +2152,24 @@ final class PlayHub extends android.content.ContextWrapper {
     private TextView rowTitleView() {
         TextView t = Ui.text(this, 17, Ui.heavy, INK);
         t.setCompoundDrawablePadding(Ui.dp(8));
+        // a row given no name (an invisible mark, as Nuvio does it): no line kept for it either
+        t.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence x, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence x, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                String v = e.toString().replace("\u200e", "");
+                int dot = v.indexOf("  ·  ");
+                boolean none = (dot >= 0 ? v.substring(0, dot) : v).trim().isEmpty();
+                t.setVisibility(none ? View.GONE : View.VISIBLE);
+            }
+        });
         return t;
     }
 
@@ -5537,6 +5555,13 @@ final class PlayHub extends android.content.ContextWrapper {
     void openPhone(final String page) {
         stopPhone();
         drop = new Drop(this, new Drop.Quiet() {
+            @Override
+            public void onChanged() {
+                // rows saved on the phone (or keys): Movies built again with them (the owner, 2026-12-14: saved, and
+                // the TV still showed the old order)
+                looksChanged();
+            }
+
             @Override
             public void onVesper(String email, String pass) {
                 if (phoneDialog != null) phoneDialog.dismiss();
