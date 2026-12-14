@@ -170,6 +170,7 @@ class DetailsPage extends StatefulWidget {
 class _DetailsPageState extends State<DetailsPage> {
   Meta? m;
   int season = -1;
+  String? _art;
 
   @override
   void initState() {
@@ -336,7 +337,9 @@ class _DetailsPageState extends State<DetailsPage> {
       listenable: Listenable.merge([Store.i, Downloads.i]),
       builder: (context, _) {
         final was = Store.i.progress[t.id];
-        final art = wide || t.poster.isEmpty ? t.backdrop : t.poster;
+        // the picture the page opened with stays: changing to the film's own details' picture flashed black
+        // (the owner, 2026-12-14)
+        final art = _art ??= (wide || t.poster.isEmpty ? t.backdrop : t.poster).isEmpty ? null : (wide || t.poster.isEmpty ? t.backdrop : t.poster);
         return Scaffold(
           backgroundColor: Colors.black,
           extendBodyBehindAppBar: true,
@@ -349,7 +352,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 // the trailer over the picture, muted, as Nuvio's (the owner, 2026-12-03)
                 child: TrailerBack(
                   ytId: Looks.i.showTrailers && trailers.isNotEmpty ? trailers.first[0] : null,
-                  child: sharpImage(art, alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                  child: sharpImage(art ?? '', alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
                 ),
               ),
               Positioned.fill(

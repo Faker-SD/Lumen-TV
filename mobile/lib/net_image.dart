@@ -156,13 +156,16 @@ String hiRes(String u, {bool across = false}) {
 /// A large picture: the small one at once, the sharp one over it as soon as it's here.
 Widget sharpImage(String src, {BoxFit fit = BoxFit.cover, AlignmentGeometry alignment = Alignment.center, bool across = false, ImageErrorWidgetBuilder? errorBuilder}) {
   final big = hiRes(src, across: across);
-  final small = netImage(src, fit: fit, alignment: alignment, errorBuilder: errorBuilder);
+  // gapless: when the page's picture changes (the film's own details come in), the one before stays till the
+  // new one is here, no black between (the owner, 2026-12-14)
+  final small = netImage(src, fit: fit, alignment: alignment, gaplessPlayback: true, errorBuilder: errorBuilder);
   if (big == src) return small;
   return Stack(fit: StackFit.expand, children: [
     small,
     netImage(big,
         fit: fit,
         alignment: alignment,
+        gaplessPlayback: true,
         filterQuality: FilterQuality.high,
         // no sharper one: the small one stays
         errorBuilder: (_, __, ___) => const SizedBox.shrink(),

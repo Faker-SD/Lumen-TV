@@ -552,13 +552,19 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
       );
   final what = p.what.split(' ·').first.trim();
   final left = p.left;
+  // the whole sheet, its own height: held to half the screen it cut off the red row at the bottom, under the
+  // iPhone's home bar, where a tap is taken by the phone (the owner, 2026-12-14: three tries to take one off)
   final choice = await showModalBottomSheet<String>(
     context: context,
     backgroundColor: const Color(0xFF121215),
     showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     builder: (c) => SafeArea(
-      child: Padding(
+      minimum: const EdgeInsets.only(bottom: 12),
+      child: SingleChildScrollView(
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
@@ -626,6 +632,7 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
           ),
         ]),
       ),
+    ),
     ),
   );
   if (choice == null) return;
