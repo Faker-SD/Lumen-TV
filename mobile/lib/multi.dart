@@ -163,9 +163,10 @@ class MultiCircle extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Tooltip(
           message: 'Multi: several games at once',
+          // no fill, like the keys beside it, so it doesn't look pressed (the owner, 2026-12-14)
           child: Material(
-            color: Ink2.accent,
-            shape: const CircleBorder(),
+            color: Colors.transparent,
+            shape: const CircleBorder(side: BorderSide(color: Colors.white24)),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: Multi.i.open,

@@ -59,18 +59,20 @@ int gameWeight(Game g) {
 /// [order]: the owner's order of leagues and sports, as the list under it (the owner, 2026-12-13: after Madrid,
 /// only NFL games came up top); by weight without it.
 List<Game> featuredChoices(List<Game> games, bool Function(Game) follows, [int Function(Game, Game)? order]) {
-  // a followed team's game stays up top only while it is on or still to come: once it ends, the live games
-  // take its place (the owner, 2026-12-12: Liverpool's final stayed there all day)
-  final mine = games.where((g) => follows(g) && g.state != 'post').toList()
-    ..sort((a, b) => a.live != b.live ? (a.live ? -1 : 1) : a.startMs - b.startMs);
+  // a followed team's game stays up top only while it is on or still to come (the owner, 2026-12-12)
   // games on now turn up here one after another, a followed team's first; a followed team's game still to come
   // waits till they're over (the owner, 2026-12-13: Madrid at 2 PM stood alone while 14 were on)
   final live = games.where((g) => g.live && g.homeId.isNotEmpty).toList()
     ..sort((a, b) => follows(a) != follows(b) ? (follows(a) ? -1 : 1) : (order != null ? order(a, b) : gameWeight(b) - gameWeight(a)));
-  if (live.isNotEmpty) return live.take(8).toList();
-  if (mine.isNotEmpty) return [mine.first];
-  final next = games.where((g) => g.state == 'pre' && g.homeId.isNotEmpty).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
-  if (next.isNotEmpty) return next.take(6).toList();
+  // then every game still to come, in the owner's league order (time when no order), live ones always first; none
+  // live, all of them (the owner, 2026-12-14: one game alone there when 20 were coming)
+  int byOrder(Game a, Game b) {
+    final o = order != null ? order(a, b) : gameWeight(b) - gameWeight(a);
+    return o != 0 ? o : a.startMs - b.startMs;
+  }
+  final next = games.where((g) => g.state == 'pre' && g.homeId.isNotEmpty).toList()
+    ..sort((a, b) => follows(a) != follows(b) ? (follows(a) ? -1 : 1) : byOrder(a, b));
+  if (live.isNotEmpty || next.isNotEmpty) return [...live, ...next].take(12).toList();
   // the day over: every result, the big competitions first (the owner, 2026-12-07)
   return games.where((g) => g.state == 'post' && g.homeId.isNotEmpty).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
 }

@@ -28,7 +28,9 @@ void main() {
     expect(featuredChoices([small, nba, next], (_) => false).first, nba);
     expect(featuredChoices([small, nba, next], (g) => g == next).first, nba, reason: 'games on now turn first; a followed one to come waits');
     expect(featuredChoices([small, nba, next], (g) => g == small).first, small, reason: 'a followed team on now comes first');
-    expect(featuredChoices([next], (g) => g == next), [next], reason: 'none on: the followed team alone');
+    expect(featuredChoices([small, nba, next], (_) => false).last, next, reason: 'the games to come follow the live ones');
+    final next2 = game('4', 'NBA', 'pre');
+    expect(featuredChoices([next, next2], (g) => g == next2), [next2, next], reason: 'none on: every game to come, a followed team first');
     expect(featuredChoices([next], (_) => false), [next], reason: 'none live: the next one that matters');
   });
 

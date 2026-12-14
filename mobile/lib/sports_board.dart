@@ -812,7 +812,7 @@ class _SportsBoardState extends State<SportsBoard> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(color: grid == g ? Colors.white.withValues(alpha: 0.14) : Colors.transparent, borderRadius: BorderRadius.circular(8)),
-                child: Icon(g ? Icons.grid_view_rounded : Icons.format_list_bulleted_rounded, size: 16, color: grid == g ? Colors.white : Colors.white54),
+                child: Icon(g ? Icons.auto_awesome_mosaic_rounded : Icons.format_list_bulleted_rounded, size: 16, color: grid == g ? Colors.white : Colors.white54),
               ),
             ),
           // sort, leagues and look, beside list and grid (the owner, 2026-12-12)
