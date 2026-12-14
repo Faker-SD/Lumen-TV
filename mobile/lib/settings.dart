@@ -481,19 +481,19 @@ class _SettingsPageState extends State<SettingsPage> {
                   }),
                 ]),
               ] else if (widget.section == 'movies') ...[
-                _head('Content & discovery'),
+                // clearer (the owner, 2026-12-13): the look first, seen as it'll be; then what's in Movies and in what
+                // order; then where it comes from
+                _head('Look'),
+                const PostersLive(),
+                const SizedBox(height: 10),
+                _Card([
+                  // the look, as the TV's Settings → Movies (owner, 2026-12-01)
+                  _Nav(Icons.palette_rounded, 'Posters and rows', 'Size, corners, names, ratings, Continue watching', () => _go(const LooksPage())),
+                ]),
+                _head('What shows in Movies'),
                 _Card([
                   _Switch('Movies tab', 'Show or hide it in the bar', p.showMovies, (v) => p.set('show_movies', v)),
-                  _Switch(
-                      'Movies from your IPTV', 'Your list\'s own movies and series as rows in Movies', p.iptvMovies, (v) => p.set('iptv_movies', v)),
-                  _Nav(
-                      Icons.extension_rounded,
-                      'Add-ons',
-                      '${Store.i.every.length} add-ons · ${Store.i.addons.length} on · where the rows and the sources come from',
-                      () => _go(const AddonsPage())),
-                  _Nav(Icons.collections_bookmark_rounded, 'Collections', 'Paste your Nuvio collections, make your own, copy them out',
-                      () => _go(const CollectionsPage())),
-                  _Nav(Icons.view_agenda_rounded, 'Movie rows', 'Drag the rows into place, take some off', () {
+                  _Nav(Icons.view_agenda_rounded, 'Rows and their order', 'See the page as it\'ll be, drag rows into place, turn some off', () {
                     final c = customizeMovies;
                     if (c == null) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Turn the Movies tab on first.')));
@@ -501,10 +501,23 @@ class _SettingsPageState extends State<SettingsPage> {
                       c();
                     }
                   }),
-                  // the look, as the TV's Settings → Movies (owner, 2026-12-01)
-                  _Nav(Icons.palette_rounded, 'Look', 'Poster size, Continue watching, names, corners', () => _go(const LooksPage())),
+                  _Switch(
+                      'Movies from your IPTV', 'Your list\'s own movies and series as rows in Movies', p.iptvMovies, (v) => p.set('iptv_movies', v)),
+                ]),
+                _head('Where it comes from'),
+                _Card([
+                  _Nav(
+                      Icons.extension_rounded,
+                      'Add-ons',
+                      '${Store.i.every.length} add-ons · ${Store.i.addons.length} on · the rows and the sources',
+                      () => _go(const AddonsPage())),
+                  _Nav(Icons.collections_bookmark_rounded, 'Collections', 'Your folders of films: paste from Nuvio, make your own',
+                      () => _go(const CollectionsPage())),
                   _Nav(Icons.star_half_rounded, 'Ratings · MDBList',
-                      p.mdblistKey.isEmpty ? 'Your own MDBList key, for TMDB, Rotten Tomatoes, Metacritic…' : 'Key: ${p.mdblistKey}', _omdbKey),
+                      p.mdblistKey.isEmpty
+                          ? 'Your own MDBList key, for TMDB, Rotten Tomatoes, Metacritic…'
+                          : 'Key set · ends in ${p.mdblistKey.length > 4 ? p.mdblistKey.substring(p.mdblistKey.length - 4) : p.mdblistKey}',
+                      _omdbKey),
                 ]),
                 // Continue watching's own choices here too, where they're looked for (owner, 2026-12-01)
                 _head('Continue watching'),

@@ -215,6 +215,62 @@ class _MoviesPageState extends State<MoviesPage> {
     await p.setStringList('movies_off', off.toList());
   }
 
+  /// The Movies page small, its rows in order: the large titles, then each row's name over its posters.
+  Widget _pagePreview(List<String> shown) {
+    Widget poster(Color c) => Container(
+        width: 70, height: 104, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: c.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(Looks.i.corners)));
+    return Container(
+      width: 112,
+      height: 210,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white24)),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: IgnorePointer(
+          child: FittedBox(
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            child: Container(
+              width: 360,
+              height: 680,
+              color: Ink2.bg,
+              child: ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  maxHeight: double.infinity,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (shown.contains('hero'))
+                      Container(
+                        height: 230,
+                        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3A2A22), Color(0xFF0E0E10)])),
+                        alignment: Alignment.bottomLeft,
+                        padding: const EdgeInsets.all(18),
+                        child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                            decoration: BoxDecoration(color: const Color(0xFFFF6A3D), borderRadius: BorderRadius.circular(20)),
+                            child: const Text('Play', style: TextStyle(fontWeight: FontWeight.w800))),
+                      ),
+                    for (final k in shown.where((k) => k != 'hero').take(7)) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                        child: Text(_label(k).isEmpty ? (k.startsWith('col:') ? _colName(k) : _plain(k)) : _label(k),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 16),
+                        child: Row(children: [for (var n = 0; n < 5; n++) poster(_kind(k).$2)]),
+                      ),
+                    ],
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// A row's kind, its icon and colour, for Customize.
   (IconData, Color, String) _kind(String k) {
     if (k == 'hero') return (Icons.auto_awesome_rounded, const Color(0xFFFF6A3D), 'The large titles on top');
@@ -269,9 +325,20 @@ class _MoviesPageState extends State<MoviesPage> {
               padding: EdgeInsets.fromLTRB(20, 0, 20, 4),
               child: Text('Customize Movies', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Drag ⠿ to move a row, the switch hides or shows it, the pencil renames it.', style: TextStyle(color: Ink2.soft, fontSize: 13)),
+            // the page as it'll be, changing as rows move or turn off (the owner, 2026-12-13)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _pagePreview([for (final k in o) if (!gone.contains(k)) k]),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Text('Your Movies page as it\'ll be.\n\nDrag ⠿ to move a row, the switch hides or shows it, the pencil renames it.',
+                        style: TextStyle(color: Ink2.soft, fontSize: 13, height: 1.35)),
+                  ),
+                ),
+              ]),
             ),
             Expanded(
               child: ReorderableListView(
