@@ -62,7 +62,13 @@ class Store extends ChangeNotifier {
       every[k] = a;
       notifyListeners();
     }));
-    if (every.any((a) => a.quietNow)) await again;
+    // a quiet one waits a moment at most: one add-on that never answers kept the screen black for four seconds at
+    // every start (the owner, 2026-12-14); the rest of it fills in when it answers
+    if (every.any((a) => a.quietNow)) {
+      try {
+        await again.timeout(const Duration(milliseconds: 600));
+      } catch (_) {}
+    }
   }
 
   /// The add-ons that didn't answer (opened with no internet) read again: with them, sources come again without

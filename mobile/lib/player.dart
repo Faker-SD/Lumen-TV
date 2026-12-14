@@ -1122,7 +1122,9 @@ class _PlayerPageState extends State<PlayerPage> {
                   if (_why == null) ...[
                     const CircularProgressIndicator(color: Colors.white),
                     const SizedBox(height: 12),
-                    Text('Loading ${[s.qualityLabel, s.addon].where((x) => x.isNotEmpty).join(' · ')}'),
+                    Text('Loading…', style: const TextStyle(fontSize: 14)),
+                    if (s.qualityLabel.isNotEmpty || s.addon.isNotEmpty)
+                      Text([s.qualityLabel, s.addon].where((x) => x.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 11.5, color: Colors.white54)),
                   ] else
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 40),

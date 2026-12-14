@@ -12,7 +12,7 @@ class SourceRace {
   static final Map<Source, bool> checked = {};
 
   /// [list] with the quickest of its first [few] playable ones first. Waits at most [wait].
-  static Future<List<Source>> fastest(List<Source> list, {int few = 3, Duration wait = const Duration(milliseconds: 2500)}) async {
+  static Future<List<Source>> fastest(List<Source> list, {int few = 3, Duration wait = const Duration(milliseconds: 1500)}) async {
     // only ones ready now: asking an uncached debrid one would start fetching it on his account
     final top = list.where((s) => !s.unplayable && s.cachedOn('')).take(few).toList();
     if (top.length < 2) return list;

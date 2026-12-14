@@ -45,17 +45,25 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
-  showDialog(
+  // the same screen the player shows while it opens, the title's picture dimmed and Loading, so finding the source
+  // and opening it look like one wait (the owner, 2026-12-14: a black Loading, then another Loading)
+  final cover = PlayPrefs.i.loadingCover ? title.backdrop : '';
+  showGeneralDialog(
     context: context,
     barrierDismissible: false,
     barrierColor: Colors.black,
-    builder: (_) => const Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        CircularProgressIndicator(color: Colors.white),
-        SizedBox(height: 14),
-        Text('Loading…', style: TextStyle(color: Colors.white70, decoration: TextDecoration.none, fontSize: 15)),
-      ]),
-    ),
+    transitionDuration: Duration.zero,
+    pageBuilder: (_, __, ___) => Stack(fit: StackFit.expand, children: [
+      if (cover.isNotEmpty) netImage(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+      Container(color: Colors.black54),
+      const Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          CircularProgressIndicator(color: Colors.white),
+          SizedBox(height: 12),
+          Text('Loading…', style: TextStyle(color: Colors.white, decoration: TextDecoration.none, fontSize: 14, fontWeight: FontWeight.w400)),
+        ]),
+      ),
+    ]),
   );
   final picked = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true));
   // a source the add-on says is locked (🔒, "Premium") last: it doesn't play (the owner, 2026-12-05: the live
@@ -70,8 +78,14 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
       ..clear()
       ..addAll(quick);
   }
+  // the Loading screen stays up till the player is in its place
+  var up = true;
+  void down() {
+    if (up && context.mounted) Navigator.of(context).pop();
+    up = false;
+  }
+
   if (!context.mounted) return back();
-  Navigator.of(context).pop();
   // Resume: the same source as last time first, when it's still there
   final resumed = startMs > 0 || Store.i.progress[title.id]?.videoId == videoId;
   if (resumed && list.isNotEmpty) {
@@ -84,6 +98,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     if (!context.mounted) return back();
   }
   if (list.isEmpty) {
+    down();
     back();
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No source plays this. Add a sources add-on in Settings.')));
     return;
@@ -96,6 +111,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     if (last.isNotEmpty) list.sort((a, b) => (a.addon == last ? 0 : 1) - (b.addon == last ? 0 : 1));
   }
   if (mode == 'ask' && list.length > 1 && context.mounted) {
+    down();
     final lastK = await PlayPrefs.lastIndex(title.id, videoId, list);
     if (!context.mounted) return back();
     final k = await showModalBottomSheet<int>(
@@ -127,7 +143,13 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
     list.insert(0, list.removeAt(k));
   }
   if (!context.mounted) return back();
-  final route = MaterialPageRoute(builder: (_) => PlayerPage(title: title, videoId: videoId, what: what, sources: list, startMs: startMs, ep: ep));
+  down();
+  // no slide: the player comes up over the same picture and Loading
+  final route = PageRouteBuilder(
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (_, __, ___) => PlayerPage(title: title, videoId: videoId, what: what, sources: list, startMs: startMs, ep: ep),
+  );
   // [replace]: in place of the page it was started from (an add-on's live event: its page never wanted)
   if (replace) {
     Navigator.of(context).pushReplacement(route);
@@ -312,7 +334,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 // the trailer over the picture, muted, as Nuvio's (the owner, 2026-12-03)
                 child: TrailerBack(
                   ytId: Looks.i.showTrailers && trailers.isNotEmpty ? trailers.first[0] : null,
-                  child: netImage(art, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                  child: sharpImage(art, alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
                 ),
               ),
               Positioned.fill(

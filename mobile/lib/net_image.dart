@@ -142,3 +142,30 @@ Image netImage(
               : (c, w, frame, sync) => frame == null && !sync ? loadingBuilder(c, w, const ImageChunkEvent(cumulativeBytesLoaded: 0, expectedTotalBytes: null)) : w),
       errorBuilder: errorBuilder,
     );
+
+/// The same picture, bigger, where its address says the size (the owner, 2026-12-14: a film's page looked blurry
+/// on the phone): TMDB's w92–w500 to w780 (w1280 across), IMDb's SX300 to SX1000, MetaHub's small to medium.
+String hiRes(String u, {bool across = false}) {
+  if (u.isEmpty) return u;
+  if (u.contains('image.tmdb.org/t/p/')) return u.replaceFirst(RegExp(r'/t/p/w\d+/'), across ? '/t/p/w1280/' : '/t/p/w780/');
+  if (u.contains('media-amazon.com/images/')) return u.replaceFirst(RegExp(r'\._V1_[^/]*\.(jpg|png)$'), '._V1_SX1000.jpg');
+  if (u.contains('metahub.space/')) return u.replaceFirst('/small/', '/medium/');
+  return u;
+}
+
+/// A large picture: the small one at once, the sharp one over it as soon as it's here.
+Widget sharpImage(String src, {BoxFit fit = BoxFit.cover, AlignmentGeometry alignment = Alignment.center, bool across = false, ImageErrorWidgetBuilder? errorBuilder}) {
+  final big = hiRes(src, across: across);
+  final small = netImage(src, fit: fit, alignment: alignment, errorBuilder: errorBuilder);
+  if (big == src) return small;
+  return Stack(fit: StackFit.expand, children: [
+    small,
+    netImage(big,
+        fit: fit,
+        alignment: alignment,
+        filterQuality: FilterQuality.high,
+        // no sharper one: the small one stays
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+        frameBuilder: (c, w, frame, sync) => sync ? w : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 250), child: w)),
+  ]);
+}

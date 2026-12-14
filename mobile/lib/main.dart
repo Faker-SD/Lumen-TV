@@ -50,18 +50,19 @@ Future<void> main() async {
   MediaKit.ensureInitialized();
   // no internet: every request stops at once (left waiting, they held up reading the downloaded files)
   Net.install();
-  startedOffline = !await Net.check();
-  await PosterCache.start();
-  await NetPics.start();
-  await _soon(Store.i.load);
-  await _soon(Downloads.i.start);
-  await _soon(AppPrefs.i.load);
-  await _soon(Profiles.i.load);
-  await _soon(ChannelPrefs.i.load);
-  await _soon(SubLook.i.load);
-  await _soon(PlayPrefs.i.load);
-  await _soon(Looks.i.load);
-  await _soon(Jellyfin.i.load);
+  // side by side: one after the other they added up, a black screen for seconds at each start (the owner, 2026-12-14)
+  await Future.wait([PosterCache.start(), NetPics.start(), Net.check().then((on) => startedOffline = !on)]);
+  await Future.wait([
+    _soon(Store.i.load),
+    _soon(Downloads.i.start),
+    _soon(AppPrefs.i.load),
+    _soon(Profiles.i.load),
+    _soon(ChannelPrefs.i.load),
+    _soon(SubLook.i.load),
+    _soon(PlayPrefs.i.load),
+    _soon(Looks.i.load),
+    _soon(Jellyfin.i.load),
+  ]);
   // what needs the internet: never in the way of opening
   if (startedOffline) {
     unawaited(Sports.i.start().catchError((_) {}));
@@ -77,7 +78,7 @@ Future<void> main() async {
         Account.i.load().catchError((_) {}),
         Guides.i.load().catchError((_) {}),
         Collections.i.load().catchError((_) {}),
-      ]).timeout(const Duration(milliseconds: 1200));
+      ]).timeout(const Duration(milliseconds: 600));
     } catch (_) {}
   }
   // back online after opening without it: the add-ons and the rest read again, no restart needed
