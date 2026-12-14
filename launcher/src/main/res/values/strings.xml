@@ -2007,7 +2007,6 @@ This stays open while this page is up.</string>
     <string name="play_no_other_games">No other game on now</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="shelf_needs_tmdb">This folder comes from TMDB: put a TMDB key on the phone (Settings → Movies → Collections) and sync.</string>
     <string name="shelf_empty">Nothing in this folder right now.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
