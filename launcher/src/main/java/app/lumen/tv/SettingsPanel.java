@@ -803,6 +803,9 @@ final class SettingsPanel {
             }
             case "services": {
                 w.heading(act.getString(R.string.ws_services), act.getString(R.string.ws_services_sub));
+                // both keys typed on the phone: the code takes it to the page, Keys tab (the owner, 2026-12-14)
+                w.button("keysphone", act.getString(R.string.ws_keys_phone), act.getString(R.string.ws_keys_phone_sub), "",
+                        act.getString(R.string.ws_keys_phone_go), hub::openPhone);
                 w.section("TMDB");
                 final String key = Tmdb.key(act);
                 w.button("tmdbkey", act.getString(R.string.ws_tmdb_key), act.getString(R.string.ws_tmdb_sub), key == null || key.isEmpty() ? act.getString(R.string.ws_not_set) : act.getString(R.string.ws_set),
@@ -820,7 +823,9 @@ final class SettingsPanel {
                         });
                 w.section("MDBList");
                 final String mk = Mdblist.key(act);
-                w.button("mdblistkey", act.getString(R.string.ws_mdblist_key), act.getString(R.string.ws_mdblist_sub), mk.isEmpty() ? act.getString(R.string.ws_not_set) : mk,
+                // never the whole key on screen: its end only
+                w.button("mdblistkey", act.getString(R.string.ws_mdblist_key), act.getString(R.string.ws_mdblist_sub), mk.isEmpty() ? act.getString(R.string.ws_not_set)
+                                : "…" + mk.substring(Math.max(0, mk.length() - 4)),
                         act.getString(R.string.ws_change), () -> {
                             final android.widget.EditText in = new android.widget.EditText(act);
                             in.setSingleLine(true);

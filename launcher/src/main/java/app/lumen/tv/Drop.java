@@ -325,6 +325,22 @@ final class Drop {
                     try {
                         JSONObject o = new JSONObject(new String(body(in, head, 2_000_000), StandardCharsets.UTF_8));
                         String k = o.optString("kind");
+                        if ("keys".equals(k)) {
+                            // TMDB's and MDBList's keys typed on the phone, long as they are (the owner, 2026-12-14)
+                            final String tmdb = o.optString("tmdb").trim(), mdb = o.optString("mdblist").trim();
+                            ok = (!tmdb.isEmpty() || !mdb.isEmpty()) && tmdb.length() < 2000 && mdb.length() < 200
+                                    && !tmdb.contains(" ") && !mdb.contains(" ");
+                            if (ok) {
+                                if (!tmdb.isEmpty()) Tmdb.setKey(app, tmdb);
+                                if (!mdb.isEmpty()) Mdblist.setKey(app, mdb);
+                                main.post(() -> {
+                                    android.widget.Toast.makeText(app, "Keys saved.", android.widget.Toast.LENGTH_LONG).show();
+                                    listener.onChanged();
+                                });
+                            }
+                            send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+                            return;
+                        }
                         if ("collection".equals(k)) {
                             // Nuvio's collections text, kept on this TV and shown in Movies
                             ok = Shelves.paste(app, o.optString("url"));
