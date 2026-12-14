@@ -383,3 +383,75 @@ String bestQuality(List<Channel> copies) {
 
 /// How good, for sorting by quality: 4K first.
 int qualityRank(List<Channel> copies) => switch (bestQuality(copies)) { '4K' || 'UHD' => 0, 'FHD' => 1, 'HD' => 2, '' => 4, _ => 3 };
+
+/// A country as a pill: its flag, its name and how many channels (the owner's first picture, 2026-12-13).
+class CountryChip extends StatelessWidget {
+  final String flag, name;
+  final int count;
+  final bool on;
+  final VoidCallback tap;
+  const CountryChip({this.flag = '', required this.name, required this.count, required this.on, required this.tap, super.key});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: tap,
+        child: Container(
+          margin: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: on ? _orange : _cardBg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: on ? _orange : Colors.white12),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (on) ...[const Icon(Icons.check_rounded, size: 15), const SizedBox(width: 4)],
+            if (flag.isNotEmpty) ...[
+              ClipRRect(borderRadius: BorderRadius.circular(2), child: netImage(flag, width: 18, height: 12, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())),
+              const SizedBox(width: 6),
+            ] else ...[
+              const Icon(Icons.public_rounded, size: 15, color: Color(0xFF7CC4FF)),
+              const SizedBox(width: 6),
+            ],
+            Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            Text(' (${_thousands(count)})', style: TextStyle(fontSize: 12, color: on ? Colors.white : Colors.white54)),
+          ]),
+        ),
+      );
+}
+
+/// A country as a round flag with its name under, an orange ring when chosen (the owner's second picture).
+class CountryCircle extends StatelessWidget {
+  final String flag, name;
+  final bool on;
+  final VoidCallback tap;
+  const CountryCircle({this.flag = '', required this.name, required this.on, required this.tap, super.key});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: tap,
+        child: Container(
+          width: 72,
+          margin: const EdgeInsets.only(right: 6),
+          child: Column(children: [
+            Container(
+              width: 58,
+              height: 58,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: on ? _orange : Colors.white24, width: on ? 2.5 : 1.5),
+                boxShadow: on ? [BoxShadow(color: _orange.withValues(alpha: 0.4), blurRadius: 12)] : null,
+              ),
+              child: ClipOval(
+                child: Container(
+                  color: _cardBg,
+                  child: flag.isNotEmpty
+                      ? netImage(flag, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.public_rounded, color: Colors.white54))
+                      : const Icon(Icons.public_rounded, size: 28, color: Colors.white70),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: on ? Colors.white : Colors.white70)),
+          ]),
+        ),
+      );
+}

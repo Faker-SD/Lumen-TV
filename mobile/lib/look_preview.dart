@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'addons.dart' show Preview;
 import 'home.dart' show PosterCard, continueCard;
 import 'looks.dart';
-import 'live_look.dart' show ChannelCard, ChannelLine;
-import 'livetv.dart' show Live, Channel;
+import 'live_look.dart' show ChannelCard, ChannelLine, CountryCard, CountryChip, CountryCircle;
+import 'livetv.dart' show Live, Channel, flagUrl, countryName;
 import 'net_image.dart';
 import 'sports_brain.dart' show Game;
 import 'sports.dart' show Sports;
@@ -564,7 +564,7 @@ Widget boardHero(Game g) => Container(
     );
 
 /// Live TV as cards two across, or as a list: drawn with your own channels (the owner, 2026-12-13).
-Widget livePhone(bool grid) {
+Widget livePhone(bool grid, {String countries = 'tiles'}) {
   final chans = <Channel>[];
   for (final g in Live.i.groups) {
     for (final c in g.channels) {
@@ -578,6 +578,34 @@ Widget livePhone(bool grid) {
       padding: EdgeInsets.fromLTRB(16, 6, 16, 10),
       child: Align(alignment: Alignment.centerLeft, child: Text('Live TV', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900))),
     ),
+    // the countries as chosen: tiles, pills in two rows, or round flags
+    Builder(builder: (_) {
+      final by = <String, int>{};
+      for (final g in Live.i.groups) {
+        by[g.code] = (by[g.code] ?? 0) + g.channels.length;
+      }
+      final cs = (by.keys.toList()..sort((a, b) => by[b]! - by[a]!)).take(8).toList();
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 0, 12),
+        child: switch (countries) {
+          'chips' => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final half in [0, 1]) ...[
+                Row(children: [
+                  for (var n = half; n < cs.length; n += 2) CountryChip(flag: flagUrl(cs[n]), name: countryName(cs[n]), count: by[cs[n]]!, on: n == 0, tap: () {}),
+                ]),
+                const SizedBox(height: 8),
+              ],
+            ]),
+          'circles' => Row(children: [for (var n = 0; n < cs.length; n++) CountryCircle(flag: flagUrl(cs[n]), name: countryName(cs[n]), on: n == 0, tap: () {})]),
+          _ => SizedBox(
+              height: 92,
+              child: Row(children: [
+                for (var n = 0; n < cs.length; n++) CountryCard(flag: flagUrl(cs[n]), name: countryName(cs[n]), count: by[cs[n]]!, on: n == 0, tap: () {}),
+              ]),
+            ),
+        },
+      );
+    }),
     Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
       child: Row(children: [
@@ -604,9 +632,24 @@ Widget livePhone(bool grid) {
 
 /// The posters as they'll be, live above their settings: Continue watching and one row, at their real size.
 class PostersLive extends StatelessWidget {
-  const PostersLive({super.key});
+  /// Drawn at its real size, then shrunk to about half (Settings → Movies).
+  final bool compact;
+  const PostersLive({super.key, this.compact = false});
+
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) => compact
+      ? LayoutBuilder(
+          builder: (c, box) => ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(
+              width: box.maxWidth,
+              child: FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topLeft, child: SizedBox(width: box.maxWidth / 0.5, child: _full(c))),
+            ),
+          ),
+        )
+      : _full(context);
+
+  Widget _full(BuildContext context) => ListenableBuilder(
         listenable: Looks.i,
         builder: (context, _) {
           final going = Store.i.going.take(6).toList();

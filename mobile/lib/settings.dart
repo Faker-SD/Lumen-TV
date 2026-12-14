@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -134,20 +135,99 @@ class _SettingsPageState extends State<SettingsPage> {
       required String now,
       required Future<bool> Function(String) works,
       required Future<void> Function(String) save}) async {
-    final t = TextEditingController(text: now);
-    final got = await showDialog<String>(
+    // a newer sheet (the owner, 2026-12-13: the box was ugly): with a key kept, it says so, never shows it whole, and
+    // offers Change or Remove; without one, the box to paste it in
+    final t = TextEditingController();
+    var editing = now.isEmpty;
+    final got = await showModalBottomSheet<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(title),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(help, style: const TextStyle(color: Ink2.soft)),
-          const SizedBox(height: 12),
-          TextField(controller: t, autocorrect: false, enableSuggestions: false, decoration: InputDecoration(hintText: hint)),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, ''), child: const Text('Remove')),
-          TextButton(onPressed: () => Navigator.pop(c, t.text), child: const Text('Save')),
-        ],
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: const Color(0xFF141417),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(22, 0, 22, 18 + MediaQuery.viewInsetsOf(c).bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const MenuIcon(Icons.key_rounded, Color(0xFFFFB020), size: 40),
+              const SizedBox(width: 12),
+              Expanded(child: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
+            ]),
+            const SizedBox(height: 12),
+            Text(help, style: const TextStyle(color: Ink2.soft, height: 1.35)),
+            const SizedBox(height: 16),
+            if (!editing) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: const Color(0x1A30D158), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x5530D158))),
+                child: Row(children: [
+                  const Icon(Icons.check_circle_rounded, color: Color(0xFF30D158)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text('A key is saved · ends in ${now.length > 4 ? now.substring(now.length - 4) : now}',
+                          style: const TextStyle(fontWeight: FontWeight.w700))),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFFF7A7E),
+                        side: const BorderSide(color: Color(0x55FF7A7E)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                    onPressed: () => Navigator.pop(c, ''),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    label: const Text('Remove'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: Ink2.accent, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                    onPressed: () => set(() => editing = true),
+                    icon: const Icon(Icons.edit_rounded),
+                    label: const Text('Change'),
+                  ),
+                ),
+              ]),
+            ] else ...[
+              TextField(
+                controller: t,
+                autofocus: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  hintText: hint,
+                  filled: true,
+                  fillColor: const Color(0xFF1E1E23),
+                  prefixIcon: const Icon(Icons.vpn_key_outlined),
+                  suffixIcon: IconButton(
+                    tooltip: 'Paste',
+                    icon: const Icon(Icons.content_paste_rounded),
+                    onPressed: () async {
+                      final d = await Clipboard.getData(Clipboard.kTextPlain);
+                      if ((d?.text ?? '').trim().isNotEmpty) t.text = d!.text!.trim();
+                    },
+                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                ),
+              ),
+              const SizedBox(height: 14),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                    backgroundColor: Ink2.accent, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                onPressed: () {
+                  if (t.text.trim().isNotEmpty) Navigator.pop(c, t.text.trim());
+                },
+                child: const Text('Save the key', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              ),
+            ],
+          ]),
+        ),
       ),
     );
     if (got == null) return;
@@ -471,8 +551,24 @@ class _SettingsPageState extends State<SettingsPage> {
               ] else if (widget.section == 'live') ...[
                 // how Live TV shows its channels, seen before choosing (the owner, 2026-12-13)
                 _head('Look'),
+                const Padding(
+                    padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: Text('The countries', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
                 LookCards(
-                  looks: [('grid', 'Cards', livePhone(true)), ('list', 'List', livePhone(false))],
+                  looks: [
+                    ('tiles', 'Tiles', livePhone(p.liveGrid, countries: 'tiles')),
+                    ('chips', 'Pills', livePhone(p.liveGrid, countries: 'chips')),
+                    ('circles', 'Round flags', livePhone(p.liveGrid, countries: 'circles')),
+                  ],
+                  chosen: p.liveCountries,
+                  pick: (id) => p.setLiveCountries(id),
+                ),
+                const Padding(
+                    padding: EdgeInsets.fromLTRB(8, 10, 8, 4), child: Text('The channels', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                LookCards(
+                  looks: [
+                    ('grid', 'Cards', livePhone(true, countries: p.liveCountries)),
+                    ('list', 'List', livePhone(false, countries: p.liveCountries)),
+                  ],
                   chosen: p.liveGrid ? 'grid' : 'list',
                   pick: (id) => p.setLiveGrid(id == 'grid'),
                 ),
@@ -506,7 +602,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 // clearer (the owner, 2026-12-13): the look first, seen as it'll be; then what's in Movies and in what
                 // order; then where it comes from
                 _head('Look'),
-                const PostersLive(),
+                // small here; full size in Posters and rows (the owner, 2026-12-13)
+                const PostersLive(compact: true),
                 const SizedBox(height: 10),
                 _Card([
                   // the look, as the TV's Settings → Movies (owner, 2026-12-01)
@@ -553,17 +650,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 ]),
                 _head('Playback'),
                 _Card([
-                  _Switch('Next episode by itself', 'When an episode ends, the next one starts', p.autoNext, (v) => p.set('auto_next', v)),
-                  // asleep: it stops and asks (the owner, 2026-12-07); a tap goes to the next choice
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-                    title: const Text('Are you still watching?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                    subtitle: const Text('Episodes on their own, nothing touched: it stops and asks, for when someone falls asleep', style: TextStyle(color: Ink2.soft)),
-                    trailing: Text(p.stillAfter == 0 ? 'Off' : 'After ${p.stillAfter}', style: const TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800)),
-                    onTap: () => p.setStill((p.stillAfter + 1) % 4),
-                  ),
                   _Nav(
-                      Icons.smart_display_rounded, 'Player', 'Stream selection, up next, skip, logo, buttons', () => _go(const PlayerSettingsPage())),
+                      Icons.smart_display_rounded, 'Player', 'Next episode, still watching, stream choice, skip, buttons', () => _go(const PlayerSettingsPage())),
                   _Nav(
                       Icons.multitrack_audio_rounded,
                       'Audio',

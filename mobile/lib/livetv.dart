@@ -1026,13 +1026,38 @@ class _LivePageState extends State<LivePage> {
                         ]),
                       ),
                     ),
+                    // tiles, pills in two rows, or round flags (Settings → Live TV → Look)
                     SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: 92,
-                        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-                          for (final k in cs) CountryCard(flag: flagUrl(k), name: _name(k), count: byCountry[k]!.length, on: country == k, tap: () => _setCountry(k)),
-                        ]),
-                      ),
+                      child: switch (AppPrefs.i.liveCountries) {
+                        'chips' => SizedBox(
+                            height: 86,
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                for (final half in [0, 1]) ...[
+                                  Row(children: [
+                                    for (var n = half; n < cs.length; n += 2)
+                                      CountryChip(flag: flagUrl(cs[n]), name: _name(cs[n]), count: byCountry[cs[n]]!.length, on: country == cs[n], tap: () => _setCountry(cs[n])),
+                                  ]),
+                                  if (half == 0) const SizedBox(height: 8),
+                                ],
+                              ]),
+                            ),
+                          ),
+                        'circles' => SizedBox(
+                            height: 96,
+                            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
+                              for (final k in cs) CountryCircle(flag: flagUrl(k), name: _name(k), on: country == k, tap: () => _setCountry(k)),
+                            ]),
+                          ),
+                        _ => SizedBox(
+                            height: 92,
+                            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
+                              for (final k in cs) CountryCard(flag: flagUrl(k), name: _name(k), count: byCountry[k]!.length, on: country == k, tap: () => _setCountry(k)),
+                            ]),
+                          ),
+                      },
                     ),
                   ],
                   SliverToBoxAdapter(

@@ -78,6 +78,7 @@ class AppPrefs extends ChangeNotifier {
     homeLook = p.getString('home_look') ?? 'hub';
     boardLook = p.getString('board_look') ?? 'hub';
     liveGrid = p.getBool('live_grid') ?? true;
+    liveCountries = p.getString('live_countries') ?? 'tiles';
     // the new Home shown once on its arrival; the owner's own choice after that is kept
     if (p.getBool('home_hub_shown') != true) {
       homeLook = 'hub';
@@ -115,6 +116,14 @@ class AppPrefs extends ChangeNotifier {
   bool get rowLook => boardLook == 'featured';
 
   bool liveGrid = true;
+  /// How Live TV shows its countries: 'tiles', 'chips' or 'circles' (the owner's pictures, 2026-12-13).
+  String liveCountries = 'tiles';
+  void setLiveCountries(String v) {
+    liveCountries = v;
+    _p?.setString('live_countries', v);
+    notifyListeners();
+  }
+
   void setLiveGrid(bool v) {
     liveGrid = v;
     _p?.setBool('live_grid', v);

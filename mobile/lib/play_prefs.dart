@@ -209,6 +209,33 @@ class PlayerSettingsPage extends StatelessWidget {
             backgroundColor: Ink2.bg,
             appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Player')),
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 60), children: [
+              // moved here from Settings → Movies (the owner, 2026-12-13: fewer lines there)
+              _head('Episodes'),
+              ListenableBuilder(
+                listenable: AppPrefs.i,
+                builder: (context, _) {
+                  final p = AppPrefs.i;
+                  return Container(
+                    decoration: BoxDecoration(color: const Color(0xFF17191F), borderRadius: BorderRadius.circular(18)),
+                    child: Column(children: [
+                      SwitchListTile(
+                        title: const Text('Next episode by itself'),
+                        subtitle: const Text('When an episode ends, the next one starts', style: TextStyle(color: Ink2.faint)),
+                        value: p.autoNext,
+                        activeTrackColor: Ink2.accent,
+                        onChanged: (v) => p.set('auto_next', v),
+                      ),
+                      ListTile(
+                        title: const Text('Are you still watching?'),
+                        subtitle: const Text('Episodes on their own, nothing touched: it stops and asks, for when someone falls asleep',
+                            style: TextStyle(color: Ink2.faint)),
+                        trailing: Text(p.stillAfter == 0 ? 'Off' : 'After ${p.stillAfter}', style: const TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800)),
+                        onTap: () => p.setStill((p.stillAfter + 1) % 4),
+                      ),
+                    ]),
+                  );
+                },
+              ),
               _head('Stream selection'),
               _card([
                 _chips<String>('Which source plays', 'The best one, the add-on you used last time, or the list each time', const ['auto', 'last', 'ask'], s.streamMode,
