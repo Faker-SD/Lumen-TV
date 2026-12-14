@@ -76,9 +76,6 @@ class _HomeTabState extends State<HomeTab> {
                   ? (rank[a.league] ?? 999) - (rank[b.league] ?? 999)
                   : a.startMs - b.startMs);
         final names = AppPrefs.i.homeNames;
-        if (AppPrefs.i.homeLook == 'hub') {
-          return HomeHub(movies: movies, series: series, going: going, today: today, openSettings: widget.openSettings, openTab: widget.openTab);
-        }
         Widget gameRow(String title, List<Game> l, {int max = 20}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _heading(title, onMore: widget.openSports),
               SizedBox(
@@ -96,24 +93,7 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               ),
             ]);
-        return Scaffold(
-          backgroundColor: Ink2.bg,
-          body: RefreshIndicator(
-            onRefresh: () async {
-              setState(() => forAddons = '');
-              await Sports.i.load(force: true);
-            },
-            child: ListView(controller: tabScrolls[0], padding: EdgeInsets.zero, children: [
-              Stack(children: [
-                if (off.contains('featured')) SizedBox(height: MediaQuery.of(context).padding.top + 64) else HomeCarousel(movies, series, compact: true),
-                Positioned(
-                  top: MediaQuery.of(context).padding.top + 8,
-                  right: 14,
-                  child: RoundIcon(Icons.settings_rounded, widget.openSettings, tip: 'Settings', dark: true),
-                ),
-              ]),
-              // the rows in the owner's order (Settings → Home)
-              for (final row in AppPrefs.i.homeOrder) ...switch (row) {
+        List<Widget> rowOf(String row) => switch (row) {
                 'continue' => [
                   if (going.isNotEmpty && !off.contains('continue')) ...[
                 _heading(names['continue'] ?? 'Continue watching'),
@@ -168,7 +148,30 @@ class _HomeTabState extends State<HomeTab> {
                   ],
                 _ when row.startsWith('cat:') && !off.contains(row) => [CatalogRowFor(row, key: ValueKey('$row ${names[row]}'), name: names[row])],
                 _ => const <Widget>[],
-              },
+              };
+        // the Hub look follows the same rows, in the same order, on or off (the owner, 2026-12-13: rows set in
+        // Settings → Home never showed on it)
+        if (AppPrefs.i.homeLook == 'hub') {
+          return HomeHub(movies: movies, series: series, going: going, today: today, openSettings: widget.openSettings, openTab: widget.openTab, rowOf: rowOf);
+        }
+        return Scaffold(
+          backgroundColor: Ink2.bg,
+          body: RefreshIndicator(
+            onRefresh: () async {
+              setState(() => forAddons = '');
+              await Sports.i.load(force: true);
+            },
+            child: ListView(controller: tabScrolls[0], padding: EdgeInsets.zero, children: [
+              Stack(children: [
+                if (off.contains('featured')) SizedBox(height: MediaQuery.of(context).padding.top + 64) else HomeCarousel(movies, series, compact: true),
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 8,
+                  right: 14,
+                  child: RoundIcon(Icons.settings_rounded, widget.openSettings, tip: 'Settings', dark: true),
+                ),
+              ]),
+              // the rows in the owner's order (Settings → Home)
+              for (final row in AppPrefs.i.homeOrder) ...rowOf(row),
               const SizedBox(height: 40),
             ]),
           ),

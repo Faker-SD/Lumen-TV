@@ -33,7 +33,17 @@ class HomeHub extends StatelessWidget {
   final List<Game> today;
   final VoidCallback openSettings;
   final void Function(int) openTab;
-  const HomeHub({super.key, required this.movies, required this.series, required this.going, required this.today, required this.openSettings, required this.openTab});
+  /// The rows from Settings → Home the Hub has no look of its own for (My list, Top 10, collections, catalogs).
+  final List<Widget> Function(String row) rowOf;
+  const HomeHub(
+      {super.key,
+      required this.movies,
+      required this.series,
+      required this.going,
+      required this.today,
+      required this.openSettings,
+      required this.openTab,
+      required this.rowOf});
 
   void _game(BuildContext context, Game g) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(g)));
 
@@ -89,6 +99,25 @@ class HomeHub extends StatelessWidget {
         }
         final countries = ChannelPrefs.i.sortCountries(byCountry.keys.toList()..sort((a, b) => byCountry[b]! - byCountry[a]!));
         final name = me['name'] ?? '';
+        final names = AppPrefs.i.homeNames;
+        final mine = Sports.i.mine;
+        List<Widget> gamesRow(String title, List<Game> l) => [
+              if (l.isNotEmpty) ...[
+                _heading(title, mark: '⚽', more: 'Schedule', onMore: () => openTab(1)),
+                SizedBox(
+                  height: 118,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    itemCount: l.length > 30 ? 30 : l.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 7),
+                    itemBuilder: (c, k) => rowLook && l[k].home.isNotEmpty && l[k].away.isNotEmpty
+                        ? Center(child: DarkGameCard(l[k], scale: 0.82, width: 270, onTap: () => _game(context, l[k])))
+                        : _LiveCard(l[k], open: () => _game(context, l[k])),
+                  ),
+                ),
+              ],
+            ];
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: ListView(controller: tabScrolls[0], padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 10, bottom: 110), children: [
@@ -120,7 +149,8 @@ class HomeHub extends StatelessWidget {
                 ),
               ]),
             ),
-            // the spotlight: a game, a film, a game, a film
+            // the spotlight: a game, a film, a game, a film (Settings → Home → Featured)
+            if (!AppPrefs.i.homeOff.contains('featured'))
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: FutureBuilder<List<Preview>>(
@@ -138,34 +168,30 @@ class HomeHub extends StatelessWidget {
                 },
               ),
             ),
-            if (going.isNotEmpty) ...[
-              _heading('Continue Watching', more: 'See All (${going.length})', onMore: () => openTab(3)),
-              SizedBox(
-                height: 150,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  itemCount: going.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (c, k) => _Going(going[k]),
-                ),
-              ),
-            ],
-            if (games.isNotEmpty) ...[
-              _heading(live.isNotEmpty ? 'Live Sports Now' : 'Sports Today', mark: '⚽', more: 'Schedule', onMore: () => openTab(1)),
-              SizedBox(
-                height: 118,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  itemCount: games.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 7),
-                  itemBuilder: (c, k) => rowLook && games[k].home.isNotEmpty && games[k].away.isNotEmpty
-                      ? Center(child: DarkGameCard(games[k], scale: 0.82, width: 270, onTap: () => _game(context, games[k])))
-                      : _LiveCard(games[k], open: () => _game(context, games[k])),
-                ),
-              ),
-            ],
+            // the rows in the owner's order, on or off, as Settings → Home sets them (the owner, 2026-12-13)
+            for (final row in AppPrefs.i.homeOrder)
+              if (!AppPrefs.i.homeOff.contains(row) || AppPrefs.isAddedRow(row)) ...switch (row) {
+                'continue' => [
+                    if (going.isNotEmpty) ...[
+                      _heading(names['continue'] ?? 'Continue Watching', more: 'See All (${going.length})', onMore: () => openTab(3)),
+                      SizedBox(
+                        height: 150,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          itemCount: going.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          itemBuilder: (c, k) => _Going(going[k]),
+                        ),
+                      ),
+                    ],
+                  ],
+                'live' => gamesRow(names['live'] ?? (live.isNotEmpty ? 'Live Sports Now' : 'Sports Today'), games),
+                'teams' => gamesRow(names['teams'] ?? 'Your Teams', mine),
+                'games' => gamesRow(names['games'] ?? (mine.isNotEmpty ? 'Your Teams' : 'Live Sports Now'), [...mine, ...live.where((g) => !mine.contains(g))]),
+                'sports_today' => gamesRow(names['sports_today'] ?? 'Sports Today', [...live, ...soon, ...today.where((g) => g.state == 'post')]),
+                _ => rowOf(row),
+              },
             if (countries.isNotEmpty) ...[
               _heading('Browse by Country', more: 'See ${countries.length} Countries', onMore: () => openTab(2)),
               SizedBox(

@@ -7,12 +7,24 @@ import 'prefs.dart';
 const appTabs = [
   [Icons.home_rounded, 'Home'],
   [Icons.sports_soccer_rounded, 'Sports'],
-  [Icons.live_tv_rounded, 'Live'],
-  [Icons.movie_creation_rounded, 'Movies'],
+  [Icons.connected_tv_rounded, 'Live'],
+  [Icons.theaters_rounded, 'Movies'],
   [Icons.search_rounded, 'Search'],
-  [Icons.download_rounded, 'Downloads'],
-  [Icons.settings_outlined, 'Settings'],
+  [Icons.download_for_offline_rounded, 'Downloads'],
+  [Icons.settings_rounded, 'Settings'],
 ];
+
+/// A newer bar (the owner, 2026-12-13): a line icon, filled when it's the one chosen, as the iPhone's own apps.
+const _lineIcons = {
+  'Home': Icons.home_outlined,
+  'Sports': Icons.sports_soccer_outlined,
+  'Live': Icons.connected_tv_outlined,
+  'Movies': Icons.theaters_outlined,
+  'Search': Icons.search_rounded,
+  'Downloads': Icons.download_for_offline_outlined,
+  'Settings': Icons.settings_outlined,
+};
+IconData tabIcon(IconData filled, String label, bool chosen) => chosen ? filled : (_lineIcons[label] ?? filled);
 
 /// The bar's buttons, dragged into another order (the owner, 2026-12-06): from a long press on the bar, or
 /// Settings → The app → Bottom bar.

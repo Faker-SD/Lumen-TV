@@ -444,13 +444,17 @@ class _Tab extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(color: chosen ? const Color(0xCC121317) : Colors.transparent, borderRadius: BorderRadius.circular(30)),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 27, color: chosen ? on : Colors.white),
+            AnimatedScale(
+              scale: chosen ? 1.08 : 1,
+              duration: const Duration(milliseconds: 200),
+              child: Icon(tabIcon(icon, label, chosen), size: 26, color: chosen ? on : Colors.white70),
+            ),
             const SizedBox(height: 2),
             Text(label,
                 maxLines: 1,
                 overflow: TextOverflow.fade,
                 softWrap: false,
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: chosen ? on : Colors.white)),
+                style: TextStyle(fontSize: 11, fontWeight: chosen ? FontWeight.w800 : FontWeight.w600, color: chosen ? on : Colors.white70)),
           ]),
         ),
       );
