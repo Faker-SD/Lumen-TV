@@ -228,6 +228,17 @@ final class Profiles {
         return s.toString();
     }
 
+    /**
+     * Back to one profile as on a new TV (the owner, 2026-12-14: Start Lumen clean left his name and picture): the
+     * others gone with their settings, the main one with the default name and picture, no PIN.
+     */
+    static void reset(Context c) {
+        for (Profile p : all(c)) if (!MAIN.equals(p.id)) remove(c, p.id);
+        c.getSharedPreferences("aura_profiles", Context.MODE_PRIVATE).edit().clear().commit();
+        c.getSharedPreferences("aura", Context.MODE_PRIVATE).edit().remove(PIN).commit();
+        forget();
+    }
+
     /** Removes a profile and its settings; the main one stays. */
     static void remove(Context c, String id) {
         if (MAIN.equals(id)) return;

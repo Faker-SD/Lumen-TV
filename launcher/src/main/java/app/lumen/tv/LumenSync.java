@@ -89,7 +89,7 @@ final class LumenSync {
             }
             e.commit();
         }
-        for (Profiles.Profile pr : Profiles.all(c)) Profiles.remove(c, pr.id);
+        Profiles.reset(c);
         // the device's own copy of the account's things
         SharedPreferences d = Prefs.device(c);
         SharedPreferences.Editor e = d.edit();
