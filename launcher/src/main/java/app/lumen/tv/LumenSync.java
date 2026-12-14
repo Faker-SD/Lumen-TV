@@ -70,6 +70,12 @@ final class LumenSync {
      */
     static void signOutClean(Context c) {
         signOut(c);
+        clean(c);
+    }
+
+    /** Lumen's Play clean on this TV without an account in it (signed out before this cleared anything). */
+    static void clean(Context c) {
+        signOut(c);
         for (Profiles.Profile pr : Profiles.all(c)) {
             SharedPreferences sp = c.getSharedPreferences(Profiles.file(pr.id), Context.MODE_PRIVATE);
             SharedPreferences.Editor e = sp.edit();

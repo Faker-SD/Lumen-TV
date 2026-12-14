@@ -767,6 +767,12 @@ final class SettingsPanel {
                                     })
                                     .setNegativeButton(R.string.play_cancel, null).show();
                         });
+                // signed out already (before this cleared it): Lumen cleared here all the same (the owner, 2026-12-14)
+                if (!inNow) w.button("lumenclean", act.getString(R.string.ls_clean_title), act.getString(R.string.ls_clean_sub), "", act.getString(R.string.ls_clean_title), () ->
+                    new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(R.string.ls_clean_title).setMessage(R.string.ls_clean_only_body)
+                            .setPositiveButton(R.string.ls_clean_title, (d, x) -> LumenSync.clean(act))
+                            .setNegativeButton(R.string.play_cancel, null).show());
                 if (inNow) w.button("lumenout", act.getString(R.string.ls_sign_out), "", "", act.getString(R.string.ls_sign_out), () ->
                     new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                             .setTitle(R.string.ls_sign_out).setMessage(R.string.ls_clean_body)
@@ -2101,6 +2107,11 @@ final class SettingsPanel {
                 note.setText(act.getString(R.string.ls_scan_note));
                 if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
                 add(act.getString(R.string.ls_here), "", "lumen:here", this::lumenByHand);
+                add(act.getString(R.string.ls_clean_title), act.getString(R.string.ls_clean_sub), "lumen:clean", () ->
+                    new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(R.string.ls_clean_title).setMessage(R.string.ls_clean_only_body)
+                            .setPositiveButton(R.string.ls_clean_title, (d, x) -> LumenSync.clean(act))
+                            .setNegativeButton(R.string.play_cancel, null).show());
             }
         } else if (page.equals("mobile")) {
             Ui.fit(title, act.getString(R.string.mob_title), Ui.dp(300), 52, 30);
