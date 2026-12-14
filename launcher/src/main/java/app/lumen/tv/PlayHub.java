@@ -548,6 +548,11 @@ final class PlayHub extends android.content.ContextWrapper {
 
     final Handler main = new Handler(Looper.getMainLooper());
     final ExecutorService net = Compat.pool("play-net", 4);
+    /**
+     * Search's own: behind Movies' rows and pictures on the same four, a search waited half a minute on a black
+     * page (the owner, 2026-12-14).
+     */
+    final ExecutorService find = Compat.pool("play-find", 4);
     /** The IPTV list's movies and series, apart from [net], so a slow catalog never holds up Sports (owner, 2026-12-02). */
     final ExecutorService vod = Compat.pool("play-vod", 1);
     /** Search, on its own: never behind a slow catalog, guide or ESPN. */
@@ -704,6 +709,7 @@ final class PlayHub extends android.content.ContextWrapper {
         closed = true;
         stopPhone();
         net.shutdownNow();
+        find.shutdownNow();
         vod.shutdownNow();
         find.shutdownNow();
         art.release();
@@ -3010,7 +3016,7 @@ final class PlayHub extends android.content.ContextWrapper {
             if (state[1] != 0) return;
             state[1] = 1;
             final int skip = state[0];
-            net.execute(() -> {
+            (search != null ? find : net).execute(() -> {
                 List<Stremio.Preview> got;
                 try {
                     got = Stremio.catalog(a, k, search, skip);
@@ -4025,12 +4031,14 @@ final class PlayHub extends android.content.ContextWrapper {
             String q = box.getText().toString().trim();
             final int mine = ++asked[0];
             results.removeAllViews();
+            // which search the list is showing: a "Nothing found" meant for an older one doesn't come in
+            results.setTag(mine);
             if (q.isEmpty()) {
                 popular.run();
                 return;
             }
             final Context app = getApplicationContext();
-            net.execute(() -> {
+            find.execute(() -> {
                 List<Stremio.Addon> list = Stremio.installed(app);
                 main.post(() -> {
                     // a newer word typed meanwhile has the results
@@ -4094,9 +4102,13 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private void noteEmptySearch(LinearLayout col) {
         for (int i = 0; i < col.getChildCount(); i++) if ("none".equals(col.getChildAt(i).getTag())) return;
-        // only once every row has answered empty
+        final Object which = col.getTag();
+        // only once every row has answered empty, once, and for the search still showing (it came twice, over
+        // rows still filling: the owner, 2026-12-14)
         main.postDelayed(() -> {
+            if (which != col.getTag() && (which == null || !which.equals(col.getTag()))) return;
             for (int i = 0; i < col.getChildCount(); i++) {
+                if ("none".equals(col.getChildAt(i).getTag())) return;
                 View v = col.getChildAt(i);
                 if (v instanceof LinearLayout && !"none".equals(v.getTag())) return;
             }
