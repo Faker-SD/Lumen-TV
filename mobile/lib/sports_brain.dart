@@ -287,6 +287,13 @@ List<Game> parseBoard(List<String> a) {
       final status = m(c['status']).isNotEmpty ? m(c['status']) : m(e['status']);
       final type = m(status['type']);
       g.state = s(type['state']).isEmpty ? 'pre' : s(type['state']);
+      // a final going to extra time or penalties showed "Final" while it went on (the owner, 2026-12-13): the
+      // scoreboard's "not completed" and the extra time's own names say it's still on
+      final statusName = s(type['name']).toUpperCase();
+      if (g.state == 'post' &&
+          (type['completed'] == false || RegExp('EXTRA|OVERTIME|END_OF_REGULATION|SHOOTOUT|PENALT|HALFTIME_ET|END_EXTRA').hasMatch(statusName))) {
+        g.state = 'in';
+      }
       // not begun: no score, not "0–0" (read as a draw: owner, 2026-11-29)
       if (g.state == 'pre') g.homeScore = g.awayScore = '';
       g.clock = s(type['shortDetail']);

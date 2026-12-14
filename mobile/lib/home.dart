@@ -831,20 +831,36 @@ class _SearchPageState extends State<SearchPage> {
     });
   }
 
+  // the keyboard put away: a key beside the box, a tap outside it, or scrolling the results (the owner,
+  // 2026-12-13: nothing took it away)
+  final typing = FocusNode();
+
   @override
   void dispose() {
     wait?.cancel();
+    typing.dispose();
     super.dispose();
   }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Ink2.bg,
-      body: SafeArea(
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => typing.unfocus(),
+        child: NotificationListener<ScrollStartNotification>(
+        onNotification: (n) {
+          if (n.dragDetails != null) typing.unfocus();
+          return false;
+        },
+        child: SafeArea(
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.all(16),
+            child: Row(children: [
+              Expanded(
             child: TextField(
+              focusNode: typing,
               autofocus: true,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(hintText: 'Search movies and series', filled: true, prefixIcon: const Icon(Icons.search), border: OutlineInputBorder(borderRadius: BorderRadius.circular(30))),
@@ -855,6 +871,21 @@ class _SearchPageState extends State<SearchPage> {
                 setState(() => found = q.trim().isEmpty ? null : search(Store.i.addons, q.trim()));
               },
             ),
+              ),
+              ListenableBuilder(
+                listenable: typing,
+                builder: (_, __) => typing.hasFocus
+                    ? Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: IconButton.filledTonal(
+                          tooltip: 'Hide the keyboard',
+                          onPressed: () => typing.unfocus(),
+                          icon: const Icon(Icons.keyboard_hide_rounded),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ]),
           ),
           Expanded(
             child: found == null
@@ -930,6 +961,8 @@ class _SearchPageState extends State<SearchPage> {
                   ),
           ),
         ]),
+      ),
+        ),
       ),
     );
   }
