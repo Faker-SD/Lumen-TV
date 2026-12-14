@@ -522,8 +522,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       // different names were confusing); the board's four ways first
                       LookCards(
                         looks: [
-                          ('b:board', 'Board', sportsPhone('board')),
                           ('b:featured', 'Featured', sportsPhone('featured')),
+                          ('b:board', 'Board', sportsPhone('board')),
                           ('b:hub', 'Live hub', sportsPhone('hub')),
                           ('b:cards', 'Live cards', sportsPhone('livecards')),
                           ('cards', 'Cards', sportsPhone('cards')),
@@ -549,29 +549,13 @@ class _SettingsPageState extends State<SettingsPage> {
                   }),
                 ]),
               ] else if (widget.section == 'live') ...[
-                // how Live TV shows its channels, seen before choosing (the owner, 2026-12-13)
+                // the look on its own page, so it takes one row here (the owner, 2026-12-14)
                 _head('Look'),
-                const Padding(
-                    padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: Text('The countries', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
-                LookCards(
-                  looks: [
-                    ('tiles', 'Tiles', livePhone(p.liveGrid, countries: 'tiles')),
-                    ('chips', 'Pills', livePhone(p.liveGrid, countries: 'chips')),
-                    ('circles', 'Round flags', livePhone(p.liveGrid, countries: 'circles')),
-                  ],
-                  chosen: p.liveCountries,
-                  pick: (id) => p.setLiveCountries(id),
-                ),
-                const Padding(
-                    padding: EdgeInsets.fromLTRB(8, 10, 8, 4), child: Text('The channels', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
-                LookCards(
-                  looks: [
-                    ('grid', 'Cards', livePhone(true, countries: p.liveCountries)),
-                    ('list', 'List', livePhone(false, countries: p.liveCountries)),
-                  ],
-                  chosen: p.liveGrid ? 'grid' : 'list',
-                  pick: (id) => p.setLiveGrid(id == 'grid'),
-                ),
+                _Card([
+                  _Nav(Icons.palette_rounded, 'Look',
+                      'Countries as ${const {'tiles': 'tiles', 'chips': 'pills', 'circles': 'round flags'}[p.liveCountries] ?? 'tiles'} · channels as ${p.liveGrid ? 'cards' : 'a list'}',
+                      () => _go(const LiveLookPage())),
+                ]),
                 _head('Live TV'),
                 _Card([
                   _Nav(

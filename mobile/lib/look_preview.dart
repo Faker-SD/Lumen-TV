@@ -8,9 +8,10 @@ import 'livetv.dart' show Live, Channel, flagUrl, countryName;
 import 'net_image.dart';
 import 'sports_brain.dart' show Game;
 import 'sports.dart' show Sports;
-import 'sports_board.dart' show teamColor;
+import 'sports_board.dart' show teamColor, fadeOf;
 import 'sports_board_cards.dart' show LiveCard;
 import 'sports_board_live.dart' show LiveBubble, HubCard;
+import 'prefs.dart' show AppPrefs;
 import 'store.dart';
 import 'ui.dart';
 
@@ -117,6 +118,42 @@ Widget _sortHead(List<Game> gs) {
           SizedBox(width: 4),
           Text('Sort', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
         ]),
+      ),
+    ]),
+  );
+}
+
+Widget _boardCard(Game g) {
+  Widget side(String name, String logo, String hex, Color fb) => Container(
+        height: 50,
+        padding: const EdgeInsets.only(left: 10, right: 12),
+        decoration: BoxDecoration(gradient: fadeOf(teamColor(hex, fb))),
+        child: Row(children: [
+          _pic(logo, w: 28, h: 28, r: 4),
+          const SizedBox(width: 10),
+          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
+        ]),
+      );
+  return Container(
+    margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+    decoration: BoxDecoration(color: const Color(0xFF151A2E), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white12)),
+    clipBehavior: Clip.antiAlias,
+    child: Row(children: [
+      Expanded(child: Column(children: [side(g.home, g.homeLogo, g.homeColor, const Color(0xFF2A3350)), side(g.away, g.awayLogo, g.awayColor, const Color(0xFF4A2440))])),
+      SizedBox(
+        width: 112,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              _pic(g.leagueLogo, w: 20, h: 20, r: 3),
+              const SizedBox(width: 5),
+              Expanded(child: Text(g.league, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, color: Colors.white54, fontWeight: FontWeight.w700))),
+            ]),
+            const SizedBox(height: 8),
+            Text(g.live ? 'LIVE' : g.clock, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          ]),
+        ),
       ),
     ]),
   );
@@ -477,6 +514,8 @@ Widget sportsPhone(String style) {
         for (final g in [...gs, ...gs].take(4)) LiveCard(g, open: () {}),
       ],
     ],
+    // Board: as the page (the owner, 2026-12-14): All Events and Tables, the days, the sports, the league list, then
+    // each game two coloured rows with the competition and its time beside them
     if (style == 'board') ...[
       top([
         Container(
@@ -485,29 +524,46 @@ Widget sportsPhone(String style) {
           child: const Text('VPN', style: TextStyle(fontWeight: FontWeight.w800)),
         ),
         icon(Icons.grid_view_rounded, orange: true),
-        icon(Icons.refresh_rounded),
         icon(Icons.search_rounded),
       ]),
       Padding(
-        padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+        padding: const EdgeInsets.fromLTRB(14, 2, 14, 0),
         child: Row(children: [
-          for (final (t, on) in [('All', true), ('Football', false), ('Basketball', false)])
+          for (final (t, i, on) in [('All Events', Icons.calendar_today_rounded, true), ('Tables', Icons.emoji_events_outlined, false)])
             Container(
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(color: on ? _orange : Colors.transparent, borderRadius: BorderRadius.circular(22), border: on ? null : Border.all(color: Colors.white24)),
-              child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
+              child: Row(children: [Icon(i, size: 16), const SizedBox(width: 6), Text(t, style: const TextStyle(fontWeight: FontWeight.w800))]),
             ),
         ]),
       ),
-      const SizedBox(height: 12),
-      // the day's large game, then the games in rows
-      const Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: Align(alignment: Alignment.centerLeft, child: Text('THE DAY\'S GAMES', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2))),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+        child: Row(children: [
+          const Text('Yesterday', style: TextStyle(color: Colors.white54, fontSize: 15, fontWeight: FontWeight.w600)),
+          const SizedBox(width: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: _orange, width: 2)),
+            child: const Text('Today', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(width: 14),
+          const Text('Tomorrow', style: TextStyle(color: Colors.white54, fontSize: 15, fontWeight: FontWeight.w600)),
+        ]),
       ),
-      if (gs.isNotEmpty) boardHero(gs.first),
-      for (final g in gs.skip(1)) row(g),
+      _chipsRow(),
+      Container(
+        margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+        child: const Row(children: [
+          Expanded(child: Text('Showing 10 leagues', style: TextStyle(color: Colors.white60, fontSize: 13))),
+          Text('Edit League List ›', style: TextStyle(color: Color(0xFF4FA3FF), fontWeight: FontWeight.w800, fontSize: 13)),
+        ]),
+      ),
+      _sortHead(gs),
+      for (final g in gs.take(3)) _boardCard(g),
     ],
   ]);
 }
@@ -687,6 +743,59 @@ class PostersLive extends StatelessWidget {
                 const SizedBox(height: 10),
               ]),
             ),
+          );
+        },
+      );
+}
+
+
+/// Settings → Live TV → Look: the countries and the channels, each seen before choosing (the owner, 2026-12-14: on its
+/// own page, so Live TV's settings stay short).
+class LiveLookPage extends StatelessWidget {
+  const LiveLookPage({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: AppPrefs.i,
+        builder: (context, _) {
+          final p = AppPrefs.i;
+          Widget head(String t, String sub) => Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(sub, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+                ]),
+              );
+          return Scaffold(
+            backgroundColor: Ink2.bg,
+            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Look')),
+            body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+              head('The countries', 'How the countries show above the channels'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: LookCards(
+                  looks: [
+                    ('tiles', 'Tiles', livePhone(p.liveGrid, countries: 'tiles')),
+                    ('chips', 'Pills', livePhone(p.liveGrid, countries: 'chips')),
+                    ('circles', 'Round flags', livePhone(p.liveGrid, countries: 'circles')),
+                  ],
+                  chosen: p.liveCountries,
+                  pick: (id) => p.setLiveCountries(id),
+                ),
+              ),
+              head('The channels', 'Large cards with their pictures, or a list'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: LookCards(
+                  looks: [
+                    ('grid', 'Cards', livePhone(true, countries: p.liveCountries)),
+                    ('list', 'List', livePhone(false, countries: p.liveCountries)),
+                  ],
+                  chosen: p.liveGrid ? 'grid' : 'list',
+                  pick: (id) => p.setLiveGrid(id == 'grid'),
+                ),
+              ),
+            ]),
           );
         },
       );

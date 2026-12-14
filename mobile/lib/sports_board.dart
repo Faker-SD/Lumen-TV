@@ -6,6 +6,7 @@ import 'multi.dart';
 import 'prefs.dart' show AppPrefs;
 import 'match_info.dart';
 import 'sports.dart';
+import 'sort_sheet.dart';
 import 'sports_board_cards.dart';
 import 'sports_board_classic.dart';
 import 'sports_board_live.dart';
@@ -65,13 +66,6 @@ class _SportsBoardState extends State<SportsBoard> {
   /// How the games are put (the owner, 2026-12-07): yours (your sports and leagues' order), by time, latest first,
   /// by competition, your teams first. Kept.
   String sortBy = 'mine';
-  static const _sorts = {
-    'mine': ('Your order', 'Your sports, then your leagues, as in Edit League List', Icons.star_outline_rounded),
-    'time': ('By time', 'Earliest first, whatever the sport', Icons.schedule_rounded),
-    'late': ('Latest first', 'The last to start at the top', Icons.history_rounded),
-    'league': ('By competition', 'Competitions A to Z, each by time', Icons.sort_by_alpha_rounded),
-    'teams': ('Your teams first', 'The teams you follow at the top, then your order', Icons.favorite_border_rounded),
-  };
 
   final Map<int, List<Game>> days = {};
   String? tableLeague;
@@ -93,7 +87,7 @@ class _SportsBoardState extends State<SportsBoard> {
     Sports.i.keepFresh();
     SharedPreferences.getInstance().then((p) {
       final v = p.getString('board_sort');
-      if (mounted && v != null && _sorts.containsKey(v)) setState(() => sortBy = v);
+      if (mounted && v != null && gameSorts.containsKey(v)) setState(() => sortBy = v);
       if (mounted) {
         setState(() {
           grid = p.getBool('board_grid') ?? false;
@@ -116,37 +110,7 @@ class _SportsBoardState extends State<SportsBoard> {
 
   /// The round key at the top: how the games are put, the league list, read again, the old look.
   Future<void> _options() async {
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: const Color(0xFF141416),
-      isScrollControlled: true,
-      // clear of the clock and the island (the owner, 2026-12-08: Edit League List sat under them)
-      useSafeArea: true,
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.86),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (c) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(
-                leading: const Icon(Icons.format_list_bulleted_rounded),
-                title: const Text('Edit League List', style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('Showing ${{for (final g in Sports.i.today) g.league}.length} leagues', style: const TextStyle(color: Ink2.soft)),
-                onTap: () => Navigator.pop(c, '_leagues')),
-            ListTile(leading: const Icon(Icons.refresh_rounded), title: const Text('Read the scores again', style: TextStyle(fontWeight: FontWeight.w700)), onTap: () => Navigator.pop(c, '_refresh')),
-            const Divider(color: Colors.white12),
-            const ListTile(title: Text('Sort games', style: TextStyle(fontWeight: FontWeight.w800))),
-            for (final e in _sorts.entries)
-              ListTile(
-                leading: Icon(e.value.$3, color: sortBy == e.key ? Ink2.accent : Colors.white70),
-                title: Text(e.value.$1, style: TextStyle(fontWeight: FontWeight.w700, color: sortBy == e.key ? Ink2.accent : Colors.white)),
-                subtitle: Text(e.value.$2, style: const TextStyle(color: Ink2.soft)),
-                trailing: sortBy == e.key ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
-                onTap: () => Navigator.pop(c, e.key),
-              ),
-          ]),
-        ),
-      ),
-    );
+    final v = await showSortSheet(context, sortBy, leagues: {for (final g in Sports.i.today) g.league}.length);
     if (v == null || !mounted) return;
     if (v == '_leagues') {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChoosePage()));
@@ -835,21 +799,7 @@ class _SportsBoardState extends State<SportsBoard> {
   }
 
   /// Sort, leagues and look, beside the first heading where the games start (the owner, 2026-12-14).
-  Widget _sortKey() => Tooltip(
-        message: 'Sort, leagues and more',
-        child: GestureDetector(
-          onTap: _options,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
-            child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.swap_vert_rounded, size: 15),
-              SizedBox(width: 4),
-              Text('Sort', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-            ]),
-          ),
-        ),
-      );
+  Widget _sortKey() => SortKey(sortBy, _options);
 
   /// List or grid, for the games' cards.
   Widget _layoutKeys() => Container(
@@ -870,7 +820,7 @@ class _SportsBoardState extends State<SportsBoard> {
             message: 'Sort, leagues and more',
             child: GestureDetector(
               onTap: _options,
-              child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: Icon(Icons.tune_rounded, size: 16, color: Colors.white70)),
+              child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4), child: Icon(Icons.swap_vert_rounded, size: 17, color: Colors.white70)),
             ),
           ),
         ]),

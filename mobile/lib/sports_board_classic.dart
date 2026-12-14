@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide TableRow;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'sports_board.dart' show teamColor, fadeOf, tableHead, tableLine, soccerTable;
+import 'sort_sheet.dart';
 import 'vpn_key.dart';
 import 'multi.dart';
 import 'match_info.dart';
@@ -47,33 +48,17 @@ class _ClassicBoardState extends State<ClassicBoard> {
   /// How the games are put (the owner, 2026-12-07): yours (your sports and leagues' order), by time, latest first,
   /// by competition, your teams first. Kept.
   String sortBy = 'mine';
-  static const _sorts = {
-    'mine': ('Your order', 'Your sports, then your leagues, as in Edit League List', Icons.star_outline_rounded),
-    'time': ('By time', 'Earliest first, whatever the sport', Icons.schedule_rounded),
-    'late': ('Latest first', 'The last to start at the top', Icons.history_rounded),
-    'league': ('By competition', 'Competitions A to Z, each by time', Icons.sort_by_alpha_rounded),
-    'teams': ('Your teams first', 'The teams you follow at the top, then your order', Icons.favorite_border_rounded),
-  };
-
   Future<void> _pickSort() async {
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: const Color(0xFF141416),
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(title: Text('Sort games', style: TextStyle(fontWeight: FontWeight.w800))),
-          for (final e in _sorts.entries)
-            ListTile(
-              leading: Icon(e.value.$3, color: sortBy == e.key ? Ink2.accent : Colors.white70),
-              title: Text(e.value.$1, style: TextStyle(fontWeight: FontWeight.w700, color: sortBy == e.key ? Ink2.accent : Colors.white)),
-              subtitle: Text(e.value.$2, style: const TextStyle(color: Ink2.soft)),
-              trailing: sortBy == e.key ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
-              onTap: () => Navigator.pop(c, e.key),
-            ),
-        ]),
-      ),
-    );
+    final v = await showSortSheet(context, sortBy, leagues: {for (final g in Sports.i.today) g.league}.length);
     if (v == null || !mounted) return;
+    if (v == '_leagues') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChoosePage()));
+      return;
+    }
+    if (v == '_refresh') {
+      _refresh();
+      return;
+    }
     setState(() => sortBy = v);
     (await SharedPreferences.getInstance()).setString('board_sort', v);
   }
@@ -91,7 +76,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
     Sports.i.keepFresh();
     SharedPreferences.getInstance().then((p) {
       final v = p.getString('board_sort');
-      if (mounted && v != null && _sorts.containsKey(v)) setState(() => sortBy = v);
+      if (mounted && v != null && gameSorts.containsKey(v)) setState(() => sortBy = v);
     });
   }
 
@@ -249,7 +234,6 @@ class _ClassicBoardState extends State<ClassicBoard> {
                         icon: const Icon(Icons.search_rounded)),
                     // back to the old look, to compare
                     // the looks, and the rest of the settings key
-                    IconButton(tooltip: 'Look and more', onPressed: widget.options, icon: const Icon(Icons.tune_rounded)),
                   ]),
                 ),
                 _row([
@@ -280,21 +264,6 @@ class _ClassicBoardState extends State<ClassicBoard> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    // how they're put: orange when not your own order
-                    GestureDetector(
-                      onTap: _pickSort,
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: sortBy == 'mine' ? Colors.white.withValues(alpha: 0.06) : Ink2.accent.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: sortBy == 'mine' ? Colors.white24 : Ink2.accent),
-                        ),
-                        child: Icon(sortBy == 'mine' ? Icons.sort_rounded : _sorts[sortBy]!.$3, size: 22, color: sortBy == 'mine' ? Colors.white : Ink2.accent),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
                     // read the scores again now
                     GestureDetector(
                       onTap: _refresh,
@@ -313,11 +282,11 @@ class _ClassicBoardState extends State<ClassicBoard> {
                 if (mode == 2)
                   ..._tables(games, rank)
                 else ...[
-                  if (live.isNotEmpty) _head('LIVE NOW', live.length, dot: true),
+                  if (live.isNotEmpty) _head('LIVE NOW', live.length, dot: true, first: true),
                   for (final g in live) _card(g),
-                  if (later.isNotEmpty) _head(day == 0 ? 'LATER' : 'GAMES', later.length),
+                  if (later.isNotEmpty) _head(day == 0 ? 'LATER' : 'GAMES', later.length, first: live.isEmpty),
                   for (final g in later) _card(g),
-                  if (over.isNotEmpty) _head('FINISHED', over.length),
+                  if (over.isNotEmpty) _head('FINISHED', over.length, first: live.isEmpty && later.isEmpty),
                   for (final g in over) _card(g),
                   if (games.isEmpty && !s.loading)
                     Padding(
@@ -332,12 +301,14 @@ class _ClassicBoardState extends State<ClassicBoard> {
     );
   }
 
-  Widget _head(String t, int n, {bool dot = false}) => Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+  Widget _head(String t, int n, {bool dot = false, bool first = false}) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 14, 8),
         child: Row(children: [
           if (dot) ...[const Icon(Icons.circle, size: 9, color: _red), const SizedBox(width: 8)],
           Expanded(child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.6))),
           Text('$n ${n == 1 ? 'game' : 'games'}', style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
+          // sort beside the first heading, down where the games start (the owner, 2026-12-14)
+          if (first) ...[const SizedBox(width: 10), SortKey(sortBy, _pickSort)],
         ]),
       );
 
