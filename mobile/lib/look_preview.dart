@@ -255,29 +255,58 @@ Widget sportsPhone(String style) {
     ),
     if (style == 'cards') ...[for (final g in gs.take(3)) bigCard(g)],
     if (style == 'list') ...[for (final g in gs) row(g), for (final g in gs) row(g)],
+    // as the board is now: the day's large game, then the games in rows (the owner, 2026-12-13: it didn't look
+    // like his)
     if (style == 'board') ...[
-      if (gs.isNotEmpty) bigCard(gs.first),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final g in [...gs, ...gs].take(6))
-            Container(
-              width: 162,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFF151A24), borderRadius: BorderRadius.circular(12)),
-              child: Row(children: [
-                _pic(g.homeLogo, w: 22, h: 22, r: 4),
-                const Spacer(),
-                Text('${g.homeScore}-${g.awayScore}', style: const TextStyle(fontWeight: FontWeight.w900)),
-                const Spacer(),
-                _pic(g.awayLogo, w: 22, h: 22, r: 4),
-              ]),
-            ),
-        ]),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Align(alignment: Alignment.centerLeft, child: Text('THE DAY\'S GAMES', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2))),
       ),
+      if (gs.isNotEmpty) boardHero(gs.first),
+      for (final g in gs.skip(1)) row(g),
     ],
   ]);
 }
+
+Widget boardHero(Game g) => Container(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white12),
+        gradient: const LinearGradient(colors: [Color(0xFF14204A), Color(0xFF1B2E26)]),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          _pic(g.leagueLogo, w: 22, h: 22, r: 4),
+          const SizedBox(width: 8),
+          Text('${g.league} · ${g.live ? 'LIVE' : g.clock}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 13)),
+        ]),
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(child: Column(children: [_pic(g.homeLogo, w: 46, h: 46, r: 6), const SizedBox(height: 6), Text(g.home, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))])),
+          Text(g.homeScore, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
+            child: const Text('vs', style: TextStyle(fontSize: 11, color: Colors.white60)),
+          ),
+          Text(g.awayScore, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white70)),
+          Expanded(child: Column(children: [_pic(g.awayLogo, w: 46, h: 46, r: 6), const SizedBox(height: 6), Text(g.away, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))])),
+        ]),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(14)),
+          child: const Row(children: [
+            Icon(Icons.play_arrow_rounded, size: 20),
+            SizedBox(width: 6),
+            Text('SEE THE GAME', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
+          ]),
+        ),
+      ]),
+    );
 
 /// The posters as they'll be, live above their settings: Continue watching and one row, at their real size.
 class PostersLive extends StatelessWidget {

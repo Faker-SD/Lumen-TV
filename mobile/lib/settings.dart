@@ -430,7 +430,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       Sports.i.teams.isEmpty ? 'Follow a team from one of its games' : Sports.i.teams.values.map((t) => t[0]).join(', '),
                       () => _go(const TeamsPage())),
                   _Nav(Icons.smart_display_rounded, 'Highlights',
-                      p.youtubeKey.isEmpty ? 'Your own YouTube key, for finished games' : 'Key: ${p.youtubeKey}', _ytKey),
+                      p.youtubeKey.isEmpty ? 'Your own YouTube key, for finished games' : 'Key set · ends in ${p.youtubeKey.length > 4 ? p.youtubeKey.substring(p.youtubeKey.length - 4) : p.youtubeKey}', _ytKey),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -439,7 +439,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       const Text('Large cards by competition, or scores in rows, day by day', style: TextStyle(color: Ink2.soft)),
                       const SizedBox(height: 10),
                       LookCards(
-                        looks: [('cards', 'Cards', sportsPhone('cards')), ('list', 'Scores list', sportsPhone('list')), ('board', 'Board', sportsPhone('board'))],
+                        // the board first: the owner's own, the main one (2026-12-13)
+                        looks: [('board', 'Board', sportsPhone('board')), ('cards', 'Cards', sportsPhone('cards')), ('list', 'Scores list', sportsPhone('list'))],
                         chosen: Sports.i.style,
                         pick: (id) => Sports.i.setStyle(id),
                       ),
