@@ -3,6 +3,7 @@ import 'package:media_kit/media_kit.dart';
 
 import 'multi.dart';
 import 'addons.dart';
+import 'source_race.dart';
 import 'seen.dart';
 import 'ui.dart';
 import 'net_image.dart';
@@ -259,7 +260,7 @@ Widget panelFrame(
 }
 
 Widget _choice(String text,
-        {String? sub, String? tag, bool on = false, bool last = false, int? count, Widget? trailing, required VoidCallback tap}) =>
+        {String? sub, String? tag, bool on = false, bool last = false, bool? answered, int? count, Widget? trailing, required VoidCallback tap}) =>
     Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
@@ -275,6 +276,14 @@ Widget _choice(String text,
             // smaller (the owner, 2026-12-07: Sources took too much of the phone)
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(children: [
+              // green: it answered when Play asked; red: it didn't (the owner, 2026-12-14)
+              if (answered != null)
+                Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.only(right: 10),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: answered ? const Color(0xFF34D399) : const Color(0xFFFF5A5F)),
+                ),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (tag != null && tag.isNotEmpty)
@@ -542,6 +551,7 @@ class _SourcesPanelState extends State<SourcesPanel> {
                 ].where((x) => x.isNotEmpty).join('\n'),
                 on: k == widget.at,
                 last: k == widget.last,
+                answered: SourceRace.checked[widget.sources[k]],
                 trailing: widget.multi && !widget.sources[k].unplayable ? MultiAddButton(widget.sources[k], widget.sub, alts: widget.sources) : null,
                 tap: () => widget.choose(k),
               ),

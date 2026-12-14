@@ -17,6 +17,7 @@ import 'player_panels.dart' show LastPlayedTag;
 import 'prefs.dart';
 import 'ratings.dart';
 import 'seen.dart';
+import 'source_race.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
@@ -61,6 +62,14 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
   // sports add-on's first was always one)
   bool locked(Source s) => s.unplayable;
   final list = [...picked.where((s) => !locked(s)), ...picked.where(locked)];
+  // the best few asked at once, the first to answer plays, still under Loading (the owner, 2026-12-14: as quick as
+  // a page he showed); not when resuming (the same source as last time) or when he picks from the list
+  if (!pick && PlayPrefs.i.streamMode == 'auto' && startMs == 0 && Store.i.progress[title.id]?.videoId != videoId) {
+    final quick = await SourceRace.fastest(list);
+    list
+      ..clear()
+      ..addAll(quick);
+  }
   if (!context.mounted) return back();
   Navigator.of(context).pop();
   // Resume: the same source as last time first, when it's still there
