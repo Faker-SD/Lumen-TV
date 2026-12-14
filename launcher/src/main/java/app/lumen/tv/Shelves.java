@@ -230,6 +230,37 @@ final class Shelves {
         return out;
     }
 
+    /**
+     * Why a folder came back empty, in plain words (the owner, 2026-12-14: "nothing in the folder", and no idea what
+     * was missing): a TMDB folder with no TMDB key here, or the add-ons it takes from not on this TV. Null when its
+     * sources are all here (they answered empty, then).
+     */
+    static String whyEmpty(Context c, JSONObject folder) {
+        List<Stremio.Addon> addons = Stremio.installed(c);
+        JSONArray src = folder.optJSONArray("sources");
+        boolean tmdb = false;
+        Set<String> missing = new LinkedHashSet<>();
+        for (int i = 0; src != null && i < src.length(); i++) {
+            JSONObject s = src.optJSONObject(i);
+            if (s == null) continue;
+            if ("tmdb".equals(s.optString("provider"))) {
+                if (!Tmdb.on(c)) tmdb = true;
+                continue;
+            }
+            String id = s.optString("addonId"), name = s.optString("addonName").trim();
+            boolean here = false;
+            for (Stremio.Addon x : addons) if (x.id.equals(id) || !name.isEmpty() && x.name.trim().equals(name)) here = true;
+            if (!here) missing.add(name.isEmpty() ? id : name);
+        }
+        StringBuilder b = new StringBuilder();
+        if (tmdb) b.append(c.getString(R.string.shelf_needs_tmdb));
+        if (!missing.isEmpty()) {
+            if (b.length() > 0) b.append("\n\n");
+            b.append(c.getString(R.string.shelf_needs_addons, android.text.TextUtils.join(", ", missing)));
+        }
+        return b.length() == 0 ? null : b.toString();
+    }
+
     /** A Nuvio "TMDB discover" source as one of Lumen's TMDB lists. */
     private static Tmdb.List_ discover(JSONObject s) {
         boolean tv = "TV".equalsIgnoreCase(s.optString("mediaType"));

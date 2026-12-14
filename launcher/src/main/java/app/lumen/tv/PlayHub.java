@@ -2046,6 +2046,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 final int pg = ++page[0];
                 net.execute(() -> {
                     final List<Stremio.Preview> got = Shelves.titles(app, f, pg, skips);
+                    final String why = pg == 1 && got.isEmpty() ? Shelves.whyEmpty(app, f) : null;
                     main.post(() -> {
                         busyMore[0] = false;
                         if (isDestroyed()) return;
@@ -2064,7 +2065,7 @@ final class PlayHub extends android.content.ContextWrapper {
                             added++;
                         }
                         if (pg == 1) {
-                            if (added == 0) wait.setText(R.string.shelf_empty);
+                            if (added == 0) wait.setText(why != null ? why : getString(R.string.shelf_empty));
                             else col.removeView(wait);
                         }
                         if (added == 0 || pg >= 30) end[0] = true;

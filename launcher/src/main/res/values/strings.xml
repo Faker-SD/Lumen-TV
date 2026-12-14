@@ -2416,4 +2416,6 @@ This stays open while this page is up.</string>
     <string name="addon_h_ok">Working</string>
     <string name="addon_h_rows_fail">Answers, but its catalogs fail</string>
     <string name="addon_h_ok_streams">Working</string>
+    <string name="shelf_needs_tmdb">This folder\'s films come from TMDB, and this TV has no TMDB key. Add a free one in Settings → Services → TMDB key, then come back.</string>
+    <string name="shelf_needs_addons">This folder takes its films from add-ons not on this TV: %1$s. Add them in Movies → Add-ons (the same ones as in Nuvio), then come back.</string>
 </resources>
