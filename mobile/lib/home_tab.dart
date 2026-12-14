@@ -79,7 +79,8 @@ class _HomeTabState extends State<HomeTab> {
         Widget gameRow(String title, List<Game> l, {int max = 20}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _heading(title, onMore: widget.openSports),
               SizedBox(
-                height: 196,
+                // the dark cards are shorter: no gap above and below them (the owner, 2026-12-13)
+                height: rowLook ? 128 : 196,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -143,6 +144,8 @@ class _HomeTabState extends State<HomeTab> {
                   if (series != null && !off.contains('top_series')) _TopTen(names['top_series'] ?? 'Top 10 series', series!),
                 ],
                 // brought over from Movies (Settings → Home → Add a row from Movies)
+                'countries' => [if (!off.contains('countries')) ...HomeHub.countriesRow(widget.openTab, names['countries'])],
+                'trending' => [if (!off.contains('trending') && AppPrefs.i.showMovies) ...HomeHub.trendingRow(movies, widget.openTab, names['trending'])],
                 _ when row.startsWith('col:') && !off.contains(row) => [
                     if (firstOr(Collections.i.all, (c) => 'col:${c['id']}' == row) case final c?) CollectionRow(c, name: names[row]),
                   ],

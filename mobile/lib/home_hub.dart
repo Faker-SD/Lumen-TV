@@ -55,7 +55,7 @@ class HomeHub extends StatelessWidget {
     return [...mine, ...live, ...soon].take(4).toList();
   }
 
-  Widget _heading(String t, {String? more, VoidCallback? onMore, String? mark}) => Padding(
+  static Widget _heading(String t, {String? more, VoidCallback? onMore, String? mark}) => Padding(
         padding: const EdgeInsets.fromLTRB(15, 20, 12, 8),
         child: Row(children: [
           if (mark != null) ...[Text(mark, style: const TextStyle(fontSize: 15)), const SizedBox(width: 6)],
@@ -71,6 +71,60 @@ class HomeHub extends StatelessWidget {
             ),
         ]),
       );
+
+  /// Live TV's countries, most channels first, then the owner's own order: in the Hub and in Classic (the owner,
+  /// 2026-12-13: Classic had no countries nor trending films).
+  static List<Widget> countriesRow(void Function(int) openTab, String? name) {
+    final byCountry = <String, int>{};
+    for (final g in Live.i.groups) {
+      byCountry[g.code] = (byCountry[g.code] ?? 0) + g.channels.length;
+    }
+    final countries = ChannelPrefs.i.sortCountries(byCountry.keys.toList()..sort((a, b) => byCountry[b]! - byCountry[a]!));
+    if (countries.isEmpty) return const [];
+    return [
+      _heading(name ?? 'Browse by Country', more: 'See ${countries.length} Countries', onMore: () => openTab(2)),
+      SizedBox(
+        height: 60,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          itemCount: countries.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (c, k) {
+            final code = countries[k];
+            return _Country(code, byCountry[code] ?? 0, () {
+              Live.i.openCountry(code);
+              openTab(2);
+            });
+          },
+        ),
+      ),
+    ];
+  }
+
+  /// The trending films: in the Hub and in Classic.
+  static List<Widget> trendingRow(Future<List<Preview>>? movies, void Function(int) openTab, String? name) => [
+        if (movies != null) ...[
+          _heading(name ?? 'Trending Movies', more: 'See More', onMore: () => openTab(3)),
+          SizedBox(
+            height: 162,
+            child: FutureBuilder<List<Preview>>(
+              future: movies,
+              builder: (context, s) {
+                final l = s.data ?? const <Preview>[];
+                if (l.isEmpty) return s.connectionState == ConnectionState.done ? const SizedBox() : const Center(child: CircularProgressIndicator());
+                return ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  itemCount: l.length > 20 ? 20 : l.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (c, k) => _Poster(l[k]),
+                );
+              },
+            ),
+          ),
+        ],
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -92,12 +146,6 @@ class HomeHub extends StatelessWidget {
         final live = today.where((g) => g.live).toList()..sort(byLeague);
         final soon = today.where((g) => g.state == 'pre').toList()..sort((a, b) => a.startMs != b.startMs ? a.startMs - b.startMs : byLeague(a, b));
         final games = live.isNotEmpty ? live : soon;
-        // the countries as Live TV has them: most channels first, then the owner's own order
-        final byCountry = <String, int>{};
-        for (final g in Live.i.groups) {
-          byCountry[g.code] = (byCountry[g.code] ?? 0) + g.channels.length;
-        }
-        final countries = ChannelPrefs.i.sortCountries(byCountry.keys.toList()..sort((a, b) => byCountry[b]! - byCountry[a]!));
         final name = me['name'] ?? '';
         final names = AppPrefs.i.homeNames;
         final mine = Sports.i.mine;
@@ -190,49 +238,8 @@ class HomeHub extends StatelessWidget {
                 'teams' => gamesRow(names['teams'] ?? 'Your Teams', mine),
                 'games' => gamesRow(names['games'] ?? (mine.isNotEmpty ? 'Your Teams' : 'Live Sports Now'), [...mine, ...live.where((g) => !mine.contains(g))]),
                 'sports_today' => gamesRow(names['sports_today'] ?? 'Sports Today', [...live, ...soon, ...today.where((g) => g.state == 'post')]),
-                'countries' => [
-                    if (countries.isNotEmpty) ...[
-              _heading(names['countries'] ?? 'Browse by Country', more: 'See ${countries.length} Countries', onMore: () => openTab(2)),
-              SizedBox(
-                height: 60,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  itemCount: countries.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (c, k) {
-                    final code = countries[k];
-                    return _Country(code, byCountry[code] ?? 0, () {
-                      Live.i.openCountry(code);
-                      openTab(2);
-                    });
-                  },
-                ),
-              ),
-            ],
-                  ],
-                'trending' => [
-                    if (films && movies != null) ...[
-              _heading(names['trending'] ?? 'Trending Movies', more: 'See More', onMore: () => openTab(3)),
-              SizedBox(
-                height: 162,
-                child: FutureBuilder<List<Preview>>(
-                  future: movies,
-                  builder: (context, s) {
-                    final l = s.data ?? const <Preview>[];
-                    if (l.isEmpty) return s.connectionState == ConnectionState.done ? const SizedBox() : const Center(child: CircularProgressIndicator());
-                    return ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      itemCount: l.length > 20 ? 20 : l.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (c, k) => _Poster(l[k]),
-                    );
-                  },
-                ),
-              ),
-            ],
-                  ],
+                'countries' => countriesRow(openTab, names['countries']),
+                'trending' => [if (films) ...trendingRow(movies, openTab, names['trending'])],
                 _ => rowOf(row),
               },
           ]),
