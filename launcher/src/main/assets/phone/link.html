@@ -26,6 +26,8 @@
   .more { margin-top:10px; padding:12px 14px; border-radius:12px; border:1px dashed var(--line); background:none; color:var(--blue); font-weight:700; font-size:15px; width:100%; }
   .row { display:flex; gap:8px; align-items:center; margin-top:8px; }
   .row input { flex:1; }
+  textarea { width:100%; padding:14px 16px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:#fff; font:14px/1.4 ui-monospace,Menlo,monospace; outline:none; resize:vertical; }
+  textarea:focus { border-color:var(--blue); }
   .x { flex:none; width:46px; height:52px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--soft); font-size:20px; }
   .send { margin-top:30px; width:100%; padding:18px; border:0; border-radius:18px; background:var(--blue); color:#fff; font-size:19px; font-weight:800; }
   #s { text-align:center; color:var(--soft); margin-top:14px; min-height:22px; }
@@ -42,6 +44,7 @@
   <div class="tab" data-k="xtream">Xtream</div>
   <div class="tab" data-k="guide">EPG only</div>
   <div class="tab" data-k="addon">Add-ons</div>
+  <div class="tab" data-k="collection">Collections</div>
 </div>
 
 <div class="pane on" id="p-m3u">
@@ -72,6 +75,12 @@
   <div class="hint">Several at once: one per box, or paste many lines into one.</div>
 </div>
 
+</div>
+
+<div class="pane" id="p-collection">
+  <label>Collections copied from Nuvio</label>
+  <textarea id="cj" rows="7" placeholder='[{"id":…,"title":…,"folders":[…]}]' autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <div class="hint">In Nuvio: Profile → Collections → the copy button. Paste it all here; they show in Movies on the TV.</div>
 </div>
 
 <button class="send" id="b" type="button">Send to TV</button>
@@ -118,6 +127,9 @@ $('b').onclick = async () => {
   } else if (kind === 'm3u') {
     body.url = $('mu').value.trim(); body.name = $('mn').value.trim(); body.epg = $('mg').value.trim(); body.vod = $('mv').checked;
     if (!body.url) return say('The list\'s address, please.');
+  } else if (kind === 'collection') {
+    body.url = $('cj').value.trim();
+    if (!body.url) return say('Paste the collections you copied from Nuvio.');
   } else if (kind === 'guide') {
     body.url = $('gu').value.trim();
     if (!body.url) return say('The guide\'s address, please.');
@@ -126,7 +138,7 @@ $('b').onclick = async () => {
   try {
     const r = await fetch('link', { method: 'POST', headers: { 'X-Aura': '1' }, body: JSON.stringify(body) });
     const j = await r.json();
-    say(j.ok ? 'Sent. Look at the TV.' : 'That doesn\'t look right. Check it and try again.');
+    say(j.ok ? 'Sent. Look at the TV.' : kind === 'collection' ? 'That isn\'t Nuvio\'s collections text. Copy it again in Nuvio and paste it all.' : 'That doesn\'t look right. Check it and try again.');
   } catch (e) { say('Could not reach the TV. Same Wi-Fi?'); }
 };
 </script>

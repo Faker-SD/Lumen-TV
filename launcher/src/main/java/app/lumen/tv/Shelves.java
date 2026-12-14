@@ -34,6 +34,8 @@ final class Shelves {
         // catalog come back, the owner, 2026-12-03); said empty: none
         if (prefs.opt("movies_layout") == null) layout = p.getString(LAYOUT, "");
         if (prefs.opt("movies_off") == null) off = p.getString(OFF, "");
+        // none in the account: the ones pasted on this TV stay
+        if (prefs.opt("collections") == null) cols = p.getString(COLLECTIONS, "");
         boolean changed = !layout.equals(p.getString(LAYOUT, "")) || !off.equals(p.getString(OFF, ""))
                 || !names.equals(p.getString(NAMES, "")) || !cols.equals(p.getString(COLLECTIONS, ""));
         if (changed) p.edit().putString(LAYOUT, layout).putString(OFF, off).putString(NAMES, names).putString(COLLECTIONS, cols).apply();
@@ -118,6 +120,43 @@ final class Shelves {
             return o.has(k) ? o.optString(k) : null;
         } catch (JSONException e) {
             return null;
+        }
+    }
+
+    /** Pasted on this TV and not yet in the account: given to it at the next sync. */
+    static final String COLLECTIONS_NEW = "ph_collections_new";
+
+    /**
+     * Nuvio's copied collections text, sent from the phone's page (the owner, 2026-12-14: a TV whose account has no
+     * phone): added to this TV's, one with the same id replaced. False when it isn't one.
+     */
+    static boolean paste(Context c, String text) {
+        try {
+            Object j = new org.json.JSONTokener(text.trim()).nextValue();
+            if (j instanceof JSONObject && ((JSONObject) j).optJSONArray("collections") != null) j = ((JSONObject) j).optJSONArray("collections");
+            if (j instanceof JSONObject && ((JSONObject) j).optJSONArray("folders") != null) j = new JSONArray().put(j);
+            if (!(j instanceof JSONArray) || ((JSONArray) j).length() == 0) return false;
+            JSONArray got = (JSONArray) j;
+            List<JSONObject> all = collections(c);
+            for (int i = 0; i < got.length(); i++) {
+                JSONObject col = got.optJSONObject(i);
+                if (col == null || col.optJSONArray("folders") == null) return false;
+                if (col.optString("id").isEmpty()) col.put("id", "c-" + System.currentTimeMillis() + "-" + i);
+                boolean replaced = false;
+                for (int k = 0; k < all.size(); k++) {
+                    if (all.get(k).optString("id").equals(col.optString("id"))) {
+                        all.set(k, col);
+                        replaced = true;
+                    }
+                }
+                if (!replaced) all.add(col);
+            }
+            JSONArray out = new JSONArray();
+            for (JSONObject o : all) out.put(o);
+            Prefs.of(c).edit().putString(COLLECTIONS, out.toString()).putBoolean(COLLECTIONS_NEW, true).commit();
+            return true;
+        } catch (JSONException e) {
+            return false;
         }
     }
 

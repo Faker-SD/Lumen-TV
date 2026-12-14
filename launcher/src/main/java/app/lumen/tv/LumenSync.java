@@ -548,6 +548,11 @@ final class LumenSync {
             // "The same on all my devices" off: Movies' rows and collections and Sports' order stay this TV's own
             final boolean mirror = Prefs.on(c, "mirror");
             // "Sync from…" a device: its Movies as it has them, even kept apart here (the owner, 2026-12-03)
+            // collections pasted on this TV go up to the account first, so taking the account's doesn't undo them
+            if (Prefs.of(c).getBoolean(Shelves.COLLECTIONS_NEW, false)) {
+                prefs.put("collections", Prefs.of(c).getString(Shelves.COLLECTIONS, "[]"));
+                Prefs.of(c).edit().remove(Shelves.COLLECTIONS_NEW).apply();
+            }
             if (mirror || Sync3.takeAll) Shelves.take(c, prefs);
             Shelves.takePlayer(c, prefs);
             Shelves.giveLangs(c, prefs);

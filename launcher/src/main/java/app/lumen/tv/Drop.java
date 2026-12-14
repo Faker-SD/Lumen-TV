@@ -323,8 +323,15 @@ final class Drop {
                 if (method.equals("POST")) {
                     boolean ok = false;
                     try {
-                        JSONObject o = new JSONObject(new String(body(in, head, 65536), StandardCharsets.UTF_8));
+                        JSONObject o = new JSONObject(new String(body(in, head, 2_000_000), StandardCharsets.UTF_8));
                         String k = o.optString("kind");
+                        if ("collection".equals(k)) {
+                            // Nuvio's collections text, kept on this TV and shown in Movies
+                            ok = Shelves.paste(app, o.optString("url"));
+                            if (ok) main.post(() -> android.widget.Toast.makeText(app, "Collections added. Movies shows them.", android.widget.Toast.LENGTH_LONG).show());
+                            send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+                            return;
+                        }
                         final String kind = "m3u".equals(k) || "xtream".equals(k) || "vesper".equals(k) || "guide".equals(k) ? k : "addon";
                         final String link = o.optString("url").trim(), name = o.optString("name").trim();
                         final String user = o.optString("user").trim(), pass = o.optString("pass"), epg = o.optString("epg").trim();
