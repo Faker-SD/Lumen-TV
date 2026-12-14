@@ -1820,7 +1820,8 @@ final class PlayHub extends android.content.ContextWrapper {
         for (String k : keys) {
             if (known.add(k)) {
                 changed = true;
-                if (first || !k.contains("|")) continue;
+                // one he put on this TV himself shows (the owner, 2026-12-14: four added, none in Movies)
+                if (first || !k.contains("|") || fromHere(k)) continue;
                 if (placedRows == null) {
                     placedRows = new java.util.HashSet<>();
                     for (String x : phone) {
@@ -1907,7 +1908,8 @@ final class PlayHub extends android.content.ContextWrapper {
             }
             // the phone's rows and no others (the owner, 2026-12-07: synced from the iPhone, the TV kept every other
             // row on): one the phone hasn't got (the TV's own, an add-on only here) hidden, until set on here
-            if (!own) for (String k : keys) if (!his.contains(k)) hidden.add(k);
+            // (a collection and an add-on's catalog put on this TV itself excepted: the owner, 2026-12-14)
+            if (!own) for (String k : keys) if (!his.contains(k) && !k.startsWith("col:") && !fromHere(k)) hidden.add(k);
         }
         for (String k : mine) if (keys.contains(k) && !out.contains(k)) out.add(k);
         for (String k : keys) if (!out.contains(k)) out.add(k);
@@ -5289,7 +5291,9 @@ final class PlayHub extends android.content.ContextWrapper {
             final List<String> added = new ArrayList<>(), failed = new ArrayList<>();
             for (String u : urls) {
                 try {
-                    added.add(Stremio.install(app, u).name);
+                    Stremio.Addon a = Stremio.install(app, u);
+                    addedHere(app, a.url);
+                    added.add(a.name);
                 } catch (IOException | RuntimeException e) {
                     failed.add(u + "  —  " + PlayNet.clean(e.getMessage()));
                 }
@@ -5310,13 +5314,29 @@ final class PlayHub extends android.content.ContextWrapper {
         });
     }
 
+    /** Add-ons put on this TV by hand (not brought by the account): their catalogs show in Movies straight away. */
+    static final String ADDED_HERE = "play_added_here";
+
+    static void addedHere(Context c, String url) {
+        java.util.Set<String> s = new java.util.HashSet<>(Prefs.of(c).getStringSet(ADDED_HERE, java.util.Collections.<String>emptySet()));
+        s.add(url);
+        Prefs.of(c).edit().putStringSet(ADDED_HERE, s).apply();
+    }
+
+    private boolean fromHere(String key) {
+        int bar = key.indexOf('|');
+        return bar > 0 && Prefs.of(this).getStringSet(ADDED_HERE, java.util.Collections.<String>emptySet()).contains(key.substring(0, bar));
+    }
+
     void installAddon(String url, Runnable then) {
         working(getString(R.string.busy_addon));
         final Context app = getApplicationContext();
         net.execute(() -> {
             String ok = null, err = null;
             try {
-                ok = Stremio.install(app, url).name;
+                Stremio.Addon a = Stremio.install(app, url);
+                addedHere(app, a.url);
+                ok = a.name;
                 HomeFeeds.forget(HomeFeeds.MOVIES);
             } catch (IOException | RuntimeException e) {
                 err = PlayNet.clean(e.getMessage());
