@@ -170,7 +170,7 @@ final class LumenSync {
         if (r.code < 0) return "Couldn't reach the Lumen server. Check the TV's connection.";
         String b = r.body.toLowerCase(java.util.Locale.ROOT);
         if (r.code >= 300) {
-            if (b.contains("invalid")) return "That username and password don't match an account.";
+            if (b.contains("invalid")) return "That username and password don't match an account. New? Choose Create a new account.";
             if (b.contains("already")) return "That username is taken. Sign in instead.";
             if (b.contains("not confirmed")) return "The Lumen server still asks to confirm by email (Supabase: turn off Confirm email).";
             return "The Lumen server didn't take that (" + r.code + ").";

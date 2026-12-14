@@ -374,13 +374,16 @@ final class Drop {
                                     + "<div style=\"height:18px\"></div>"
                                     + field("u", "Username", "text", "username") + field("p", "Password", "password", "current-password")
                                     + field("c", "Sync code (if you set one)", "text", "off")
-                                    + "<button class=\"b ghost\" id=\"b\" style=\"border:0\">Sign in the TV</button>",
+                                    + "<button class=\"b ghost\" id=\"b\" style=\"border:0\">Sign in the TV</button>"
+                                    + "<button class=\"b ghost\" id=\"n\" style=\"border:0\">Create a new account</button>",
                             "const tv=location.host+location.pathname.replace(/\\/account$/,'');"
                                     + "app.href='lumen://lumen/pair?tv='+encodeURIComponent(tv)+'&name='+encodeURIComponent('" + android.os.Build.MODEL.replace("'", "") + "');"
-                                    + "b.onclick=async()=>{if(!u.value.trim()||!p.value){s.textContent='Your username and password.';return}"
-                                    + "s.textContent='Signing the TV in… look at the TV.';try{const r=await fetch('account',{method:'POST',headers:{'X-Aura':'1','Content-Type':'application/json'},"
-                                    + "body:JSON.stringify({user:u.value.trim(),pass:p.value,code:c.value.trim()})});const j=await r.json();"
-                                    + "s.textContent=j.ok?'Sent. The TV says when it is signed in.':'The TV did not take it.';p.value=''}catch(e){s.textContent='Could not reach the TV.'}}"));
+                                    + "const go=async(make)=>{if(!u.value.trim()||!p.value){s.textContent='Your username and password.';return}"
+                                    + "if(make&&p.value.length<6){s.textContent='A password of 6 letters or more.';return}"
+                                    + "s.textContent=make?'Making the account… look at the TV.':'Signing the TV in… look at the TV.';try{const r=await fetch('account',{method:'POST',headers:{'X-Aura':'1','Content-Type':'application/json'},"
+                                    + "body:JSON.stringify({user:u.value.trim(),pass:p.value,code:c.value.trim(),make:make})});const j=await r.json();"
+                                    + "s.textContent=j.ok?'Sent. The TV says when it is signed in.':'The TV did not take it.';p.value=''}catch(e){s.textContent='Could not reach the TV.'}};"
+                                    + "b.onclick=()=>go(false);n.onclick=()=>go(true);"));
                 }
             } else if (rest.equals("/pair")) {
                 if (method.equals("POST")) {

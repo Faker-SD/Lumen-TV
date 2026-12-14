@@ -2400,4 +2400,5 @@ Funciona mientras esta página esté abierta.</string>
     <string name="ls_clean_title">Dejar Lumen limpio</string>
     <string name="ls_clean_sub">Quitar de esta tele tus add-ons, listas de Live TV y Movies</string>
     <string name="ls_clean_only_body">Se quitan de esta tele los add-ons, las listas de Live TV, las filas de Movies, Continue watching y los otros perfiles. Sports y tu pantalla de inicio se quedan. Lumen se abre de nuevo solo.</string>
+    <string name="ls_create">Crear cuenta nueva</string>
 </resources>

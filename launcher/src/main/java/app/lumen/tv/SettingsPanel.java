@@ -765,6 +765,22 @@ final class SettingsPanel {
                                             });
                                         }, "sign-in").start();
                                     })
+                                    .setNeutralButton(R.string.ls_create, (d, x) -> {
+                                        final String u = user.getText().toString(), pw = pass.getText().toString(), cd = code.getText().toString();
+                                        final android.content.Context app = act.getApplicationContext();
+                                        new SafeThread(() -> {
+                                            String err = LumenSync.signIn(app, u, pw, true);
+                                            if (err == null) {
+                                                if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
+                                                err = LumenSync.sync(app);
+                                            }
+                                            final String said = err;
+                                            act.runOnUiThread(() -> {
+                                                android.widget.Toast.makeText(act, said == null ? act.getString(R.string.ls_synced) : said, android.widget.Toast.LENGTH_LONG).show();
+                                                w.refresh();
+                                            });
+                                        }, "sign-in").start();
+                                    })
                                     .setNegativeButton(R.string.play_cancel, null).show();
                         });
                 // signed out already (before this cleared it): Lumen cleared here all the same (the owner, 2026-12-14)
@@ -2597,9 +2613,11 @@ final class SettingsPanel {
                 @Override
                 public void onPair(org.json.JSONObject a) {
                     final String u = a.optString("user"), pw = a.optString("pass"), cd = a.optString("code");
+                    // "Create a new account" on the phone's page (the owner, 2026-12-14: a new one only said it didn't match)
+                    final boolean make = a.optBoolean("make", false);
                     final android.content.Context app = act.getApplicationContext();
                     new SafeThread(() -> {
-                        String err = LumenSync.signIn(app, u, pw, false);
+                        String err = LumenSync.signIn(app, u, pw, make);
                         if (err == null) {
                             if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
                             err = LumenSync.sync(app);
@@ -2697,6 +2715,22 @@ final class SettingsPanel {
                     final android.content.Context app = act.getApplicationContext();
                     new SafeThread(() -> {
                         String err = LumenSync.signIn(app, u, pw, false);
+                        if (err == null) {
+                            if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
+                            err = LumenSync.sync(app);
+                        }
+                        final String said = err;
+                        act.runOnUiThread(() -> {
+                            host.hud(said == null ? R.drawable.ic_check : R.drawable.ic_info, said == null ? act.getString(R.string.ls_synced) : said);
+                            if (said == null) openLumen();
+                        });
+                    }, "sign-in").start();
+                })
+                .setNeutralButton(R.string.ls_create, (d, x) -> {
+                    final String u = user.getText().toString(), pw = pass.getText().toString(), cd = code.getText().toString();
+                    final android.content.Context app = act.getApplicationContext();
+                    new SafeThread(() -> {
+                        String err = LumenSync.signIn(app, u, pw, true);
                         if (err == null) {
                             if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
                             err = LumenSync.sync(app);
