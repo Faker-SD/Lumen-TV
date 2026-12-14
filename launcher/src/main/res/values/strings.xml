@@ -2403,4 +2403,17 @@ This stays open while this page is up.</string>
     <string name="ls_create">Create a new account</string>
     <string name="profile_rename">Rename %1$s</string>
     <string name="same_addons_own_cw">Same add-ons and lists; its own Continue watching</string>
+    <string name="addon_no_rows">no catalogs, it gives streams</string>
+    <string name="addon_rows">%1$d catalogs, %2$d in Movies</string>
+    <string name="addon_checking">Checking…</string>
+    <string name="addon_h_setup">Needs setting up on its own page</string>
+    <string name="addon_h_refused">Refused: its link or its setup may have expired</string>
+    <string name="addon_h_gone">Gone: its link no longer exists</string>
+    <string name="addon_h_server">Its server isn\'t answering right now</string>
+    <string name="addon_h_slow">Took too long to answer</string>
+    <string name="addon_h_nohost">Its server can\'t be found</string>
+    <string name="addon_h_empty">Answers, but its catalogs came back empty</string>
+    <string name="addon_h_ok">Working</string>
+    <string name="addon_h_rows_fail">Answers, but its catalogs fail</string>
+    <string name="addon_h_ok_streams">Working</string>
 </resources>

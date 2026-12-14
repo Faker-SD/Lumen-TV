@@ -4877,12 +4877,76 @@ final class PlayHub extends android.content.ContextWrapper {
             String sub = (a.needsSetup ? getString(R.string.play_needs_setup) + "\n" : "")
                     + (Progress.keptOutSet(app).contains(a.url) ? getString(R.string.addon_cw_off_note) + "\n" : "")
                     + (a.description.isEmpty() ? "" : a.description + "\n") + a.gives();
-            into.addView(listRow(a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, a.logo, () -> addonMenu(a, () -> fillAddons(into))));
+            View row = listRow(a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, a.logo, () -> addonMenu(a, () -> fillAddons(into)));
+            into.addView(row);
+            // how many catalogs, how many show in Movies, and whether it answers: green yes, amber empty, red no
+            // and why (the owner, 2026-12-14: some loaded and some didn't, and nothing said which)
+            try {
+                LinearLayout words = (LinearLayout) ((LinearLayout) row).getChildAt(1);
+                final TextView health = Ui.text(this, 13, Ui.bold, SOFT);
+                health.setPadding(0, Ui.dp(6), 0, 0);
+                int rows = 0, shown = 0;
+                java.util.Set<String> hid = Prefs.of(app).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet());
+                for (Stremio.Catalog k : a.catalogs) {
+                    if (k.required.contains("search")) continue;
+                    rows++;
+                    if (!hid.contains(a.url + "|" + k.type + "|" + k.id)) shown++;
+                }
+                final String counts = rows == 0 ? getString(R.string.addon_no_rows) : getString(R.string.addon_rows, rows, shown);
+                health.setText("●  " + getString(R.string.addon_checking) + "   ·   " + counts);
+                words.addView(health);
+                find.execute(() -> {
+                    final String[] h = addonHealth(a);
+                    main.post(() -> {
+                        if (isDestroyed()) return;
+                        health.setTextColor(h[0].equals("ok") ? 0xFF4ADE80 : h[0].equals("empty") ? 0xFFFBBF24 : 0xFFFF6B6B);
+                        health.setText("●  " + h[1] + "   ·   " + counts);
+                    });
+                });
+            } catch (RuntimeException ignored) {
+                // a row laid out otherwise: no health line
+            }
         }
         if (!cinemeta) {
             into.addView(listRow(getString(R.string.play_suggested), getString(R.string.play_cinemeta), "",
                     () -> installAddon(Stremio.CINEMETA, () -> fillAddons(into))));
         }
+    }
+
+    /** Asked of an add-on now: {"ok"|"empty"|"bad", in plain words}. Off the main thread. */
+    private String[] addonHealth(Stremio.Addon a) {
+        if (a.needsSetup) return new String[]{"bad", getString(R.string.addon_h_setup)};
+        java.net.HttpURLConnection c = null;
+        try {
+            c = (java.net.HttpURLConnection) new java.net.URL(a.url).openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            c.setInstanceFollowRedirects(true);
+            int code = c.getResponseCode();
+            if (code == 401 || code == 403) return new String[]{"bad", getString(R.string.addon_h_refused)};
+            if (code == 404 || code == 410) return new String[]{"bad", getString(R.string.addon_h_gone)};
+            if (code >= 500) return new String[]{"bad", getString(R.string.addon_h_server)};
+            if (code >= 400) return new String[]{"bad", getString(R.string.addon_h_refused)};
+        } catch (java.net.SocketTimeoutException e) {
+            return new String[]{"bad", getString(R.string.addon_h_slow)};
+        } catch (java.net.UnknownHostException e) {
+            return new String[]{"bad", getString(R.string.addon_h_nohost)};
+        } catch (IOException | RuntimeException e) {
+            return new String[]{"bad", getString(R.string.addon_h_server)};
+        } finally {
+            if (c != null) c.disconnect();
+        }
+        // it answers; its first catalog asked too, for whether Movies' rows get titles from it
+        for (Stremio.Catalog k : a.catalogs) {
+            if (k.required.contains("search") || !k.required.isEmpty()) continue;
+            try {
+                return Stremio.catalog(a, k, null, 0).isEmpty() ? new String[]{"empty", getString(R.string.addon_h_empty)}
+                        : new String[]{"ok", getString(R.string.addon_h_ok)};
+            } catch (IOException | RuntimeException e) {
+                return new String[]{"bad", getString(R.string.addon_h_rows_fail)};
+            }
+        }
+        return new String[]{"ok", getString(R.string.addon_h_ok_streams)};
     }
 
     /** A list's menu: Update, Guide, Remove; {@code then} after a change. */

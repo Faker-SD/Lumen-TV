@@ -2403,4 +2403,17 @@ Funciona mientras esta página esté abierta.</string>
     <string name="ls_create">Crear cuenta nueva</string>
     <string name="profile_rename">Cambiar el nombre de %1$s</string>
     <string name="same_addons_own_cw">Los mismos add-ons y listas; su propio Continue watching</string>
+    <string name="addon_no_rows">sin catálogos, da fuentes</string>
+    <string name="addon_rows">%1$d catálogos, %2$d en Movies</string>
+    <string name="addon_checking">Revisando…</string>
+    <string name="addon_h_setup">Hay que configurarlo en su página</string>
+    <string name="addon_h_refused">Rechazado: su enlace o su configuración puede haber vencido</string>
+    <string name="addon_h_gone">Ya no existe: su enlace no lleva a nada</string>
+    <string name="addon_h_server">Su servidor no responde ahorita</string>
+    <string name="addon_h_slow">Tardó demasiado en responder</string>
+    <string name="addon_h_nohost">No se encuentra su servidor</string>
+    <string name="addon_h_empty">Responde, pero sus catálogos vienen vacíos</string>
+    <string name="addon_h_ok">Funciona</string>
+    <string name="addon_h_rows_fail">Responde, pero sus catálogos fallan</string>
+    <string name="addon_h_ok_streams">Funciona</string>
 </resources>
