@@ -235,7 +235,10 @@ final class DetailsPage {
                 logo.setVisibility(View.VISIBLE);
                 hub.art.into(logo, m.logo, Ui.dp(340));
                 // the name stays until the logo has come, and comes back if it never does
-                logo.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> name.setVisibility(logo.getDrawable() != null ? View.GONE : View.VISIBLE));
+                logo.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                    name.setVisibility(logo.getDrawable() != null ? View.GONE : View.VISIBLE);
+                    trimLogo();
+                });
             }
             List<String> bits = new ArrayList<>();
             for (String s : new String[]{m.year, m.runtime}) if (!s.isEmpty()) bits.add(s);
@@ -368,6 +371,38 @@ final class DetailsPage {
     }
 
     /** A round icon button in the row after Play; its name said under focus, as a hint. */
+    /**
+     * The logo's empty see-through edges cut off, so it starts at the left like the words under it (the owner,
+     * 2026-12-14: Child's Play's sat in the middle).
+     */
+    private void trimLogo() {
+        if (!(logo.getDrawable() instanceof android.graphics.drawable.BitmapDrawable)) return;
+        android.graphics.Bitmap b = ((android.graphics.drawable.BitmapDrawable) logo.getDrawable()).getBitmap();
+        if (b == null || b == trimmed || b.getWidth() < 8 || b.getHeight() < 8) return;
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        int left = w, right = -1, top = h, bottom = -1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if ((px[y * w + x] >>> 24) > 24) {
+                    if (x < left) left = x;
+                    if (x > right) right = x;
+                    if (y < top) top = y;
+                    if (y > bottom) bottom = y;
+                }
+            }
+        }
+        if (right < left || bottom < top || left == 0 && top == 0 && right == w - 1 && bottom == h - 1) {
+            trimmed = b;
+            return;
+        }
+        trimmed = android.graphics.Bitmap.createBitmap(b, left, top, right - left + 1, bottom - top + 1);
+        logo.setImageBitmap(trimmed);
+    }
+
+    private android.graphics.Bitmap trimmed;
+
     private ImageView round(int icon, String name, Runnable go) {
         final ImageView b = new ImageView(hub);
         b.setImageResource(icon);
@@ -385,7 +420,7 @@ final class DetailsPage {
             v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(140).start();
             // no words under it (owner, 2026-12-01): the icon says it
         });
-        buttons.addView(b, PlayHub.lp(Ui.dp(46), Ui.dp(46), 12, 0, 0, 0));
+        buttons.addView(b, PlayHub.lp(Ui.dp(46), Ui.dp(46), 6, 0, 0, 0));
         return b;
     }
 

@@ -548,11 +548,6 @@ final class PlayHub extends android.content.ContextWrapper {
 
     final Handler main = new Handler(Looper.getMainLooper());
     final ExecutorService net = Compat.pool("play-net", 4);
-    /**
-     * Search's own: behind Movies' rows and pictures on the same four, a search waited half a minute on a black
-     * page (the owner, 2026-12-14).
-     */
-    final ExecutorService find = Compat.pool("play-find", 4);
     /** The IPTV list's movies and series, apart from [net], so a slow catalog never holds up Sports (owner, 2026-12-02). */
     final ExecutorService vod = Compat.pool("play-vod", 1);
     /** Search, on its own: never behind a slow catalog, guide or ESPN. */
@@ -711,7 +706,6 @@ final class PlayHub extends android.content.ContextWrapper {
         net.shutdownNow();
         find.shutdownNow();
         vod.shutdownNow();
-        find.shutdownNow();
         art.release();
         main.removeCallbacksAndMessages(null);
     }
@@ -4015,7 +4009,32 @@ final class PlayHub extends android.content.ContextWrapper {
         EditText box = field(getString(R.string.play_search_hint), InputType.TYPE_CLASS_TEXT);
         box.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         // not the screen's whole width (owner, 2026-12-01): a box to press
-        col.addView(box, lp(Ui.dp(420), -2, 0, 0, 0, 24));
+        // a microphone beside the box: with the keyboard up, the remote's own goes to the keyboard and nothing was
+        // heard (the owner, 2026-12-14)
+        LinearLayout boxRow = new LinearLayout(this);
+        boxRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        boxRow.addView(box, new LinearLayout.LayoutParams(Ui.dp(420), -2));
+        android.widget.ImageView mic = new android.widget.ImageView(this);
+        mic.setImageResource(R.drawable.ic_mic);
+        mic.setColorFilter(0xFFFFFFFF);
+        mic.setPadding(Ui.dp(11), Ui.dp(11), Ui.dp(11), Ui.dp(11));
+        mic.setBackground(pill(0x33FFFFFF, 23));
+        mic.setFocusable(true);
+        mic.setContentDescription(getString(R.string.voice_say_title));
+        mic.setOnFocusChangeListener((v, has) -> v.setBackground(pill(has ? 0xFFFF6A3D : 0x33FFFFFF, 23)));
+        mic.setOnClickListener(v -> {
+            keyboardAway(box);
+            try {
+                act.startActivityForResult(new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_say_title)), HomeActivity.REQ_LISTEN);
+            } catch (RuntimeException e) {
+                say(getString(R.string.voice_say_title), true);
+            }
+        });
+        boxRow.addView(mic, lp(Ui.dp(46), Ui.dp(46), 10, 0, 0, 0));
+        col.addView(boxRow, lp(-1, -2, 0, 0, 0, 24));
         final LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         col.addView(results, lp(-1, -2, 0, 0, 0, 0));
