@@ -76,12 +76,25 @@ final class Shelves {
         return only;
     }
 
+    /** Each key read loosely once: add-on links can be thousands of characters long (their settings inside). */
+    private static final java.util.Map<String, String> LOOSE = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static String loose(String k) {
+        String had = LOOSE.get(k);
+        if (had != null) return had;
+        if (LOOSE.size() > 2000) LOOSE.clear();
+        String v = looseNow(k);
+        LOOSE.put(k, v);
+        return v;
+    }
+
+    private static String looseNow(String k) {
         int bar = k.indexOf('|');
         String u = k.substring(0, bar).trim().toLowerCase(java.util.Locale.ROOT);
         int q = u.indexOf('?');
         if (q >= 0) u = u.substring(0, q);
-        u = u.replaceFirst("^[a-z]+://", "");
+        int sch = u.indexOf("://");
+        if (sch > 0 && u.substring(0, sch).matches("[a-z]+")) u = u.substring(sch + 3);
         boolean again = true;
         while (again) {
             again = false;

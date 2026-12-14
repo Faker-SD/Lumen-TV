@@ -1814,13 +1814,22 @@ final class PlayHub extends android.content.ContextWrapper {
         java.util.Set<String> hidden = new java.util.HashSet<>(sp.getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet()));
         boolean first = known.isEmpty(), changed = false;
         List<String> phone = Shelves.layout(this);
+        // the rows the phone's layout places, found once: asked again for every new row, for every one of the
+        // phone's, it froze a Fire TV Stick on Movies (the owner, 2026-12-14: "Lumen stopped answering")
+        java.util.Set<String> placedRows = null;
         for (String k : keys) {
             if (known.add(k)) {
                 changed = true;
+                if (first || !k.contains("|")) continue;
+                if (placedRows == null) {
+                    placedRows = new java.util.HashSet<>();
+                    for (String x : phone) {
+                        String t = Shelves.mine(x, keys);
+                        if (t != null) placedRows.add(t);
+                    }
+                }
                 // an add-on's catalog only; one the phone's layout already places is left to it
-                boolean placed = false;
-                for (String x : phone) if (k.equals(Shelves.mine(x, keys))) placed = true;
-                if (!first && k.contains("|") && !placed) hidden.add(k);
+                if (!placedRows.contains(k)) hidden.add(k);
             }
         }
         if (changed) sp.edit().putStringSet(ROW_KNOWN, known).putStringSet(ROW_HIDDEN, hidden).apply();
