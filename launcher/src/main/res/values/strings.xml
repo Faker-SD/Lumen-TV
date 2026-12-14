@@ -1158,7 +1158,7 @@
     <string name="play_from_phone">From your phone</string>
     <string name="play_search_hint">Films, series, channels…</string>
     <string name="play_no_results">Nothing found.</string>
-    <string name="play_watch_now">Watch</string>
+    <string name="play_watch_now">Play</string>
     <string name="play_open_stremio">Open in Stremio</string>
     <string name="play_open_nuvio">Open Nuvio</string>
     <string name="play_season">Season %1$d</string>
@@ -1275,7 +1275,7 @@
     <string name="play_none_played">None of the first sources played: choose one</string>
     <string name="play_next_source">Trying another source…  %1$d of %2$d</string>
     <string name="play_director">Director: %1$s</string>
-    <string name="play_watch_episode">Watch S%1$d E%2$d</string>
+    <string name="play_watch_episode">Play S%1$d E%2$d</string>
     <string name="play_episodes">Episodes</string>
     <string name="play_cast">Cast</string>
     <string name="play_trailers">Trailers</string>

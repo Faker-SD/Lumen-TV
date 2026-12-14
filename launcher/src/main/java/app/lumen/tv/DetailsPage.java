@@ -69,6 +69,9 @@ final class DetailsPage {
         name.setMaxLines(2);
         name.setText(p.name);
         words.addView(name);
+        // Play right under the name, as Nuvio's (the owner, 2026-12-14: he liked that one better)
+        buttons = new LinearLayout(hub);
+        words.addView(buttons, PlayHub.lp(-1, -2, 0, 18, 0, 0));
         line = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
         line.setText(p.year);
         words.addView(line, PlayHub.lp(-1, -2, 0, 16, 0, 0));
@@ -86,7 +89,6 @@ final class DetailsPage {
         about.setEllipsize(TextUtils.TruncateAt.END);
         about.setText(p.raw.optString("description", ""));
         words.addView(about, PlayHub.lp(-1, -2, 0, 12, 0, 0));
-        buttons = new LinearLayout(hub);
         // room round them: a round button growing in focus was cut at its edge (owner, 2026-12-01)
         buttons.setClipChildren(false);
         buttons.setClipToPadding(false);
@@ -94,7 +96,6 @@ final class DetailsPage {
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         words.setClipChildren(false);
         words.setClipToPadding(false);
-        words.addView(buttons, PlayHub.lp(-1, -2, 0, 22, 0, 0));
         below = new LinearLayout(hub);
         below.setOrientation(LinearLayout.VERTICAL);
         col.addView(below, PlayHub.lp(-1, -2, 0, 26, 0, 0));
@@ -127,7 +128,7 @@ final class DetailsPage {
         // Watch is there from the start: a film plays even before its details have come
         final Progress.Entry was = Progress.of(hub, p.id);
         if (!p.type.equals("series")) buttons.addView(primary(was != null
-                ? hub.getString(R.string.cw_resume) + "  ·  " + Progress.left(hub, was)
+                ? hub.getString(R.string.cw_resume)
                 : hub.getString(R.string.play_watch_now), () -> hub.watch(was != null ? was : entry(p.type, p.id, p.name, "", p.poster))));
         load();
     }
@@ -191,19 +192,20 @@ final class DetailsPage {
         }
     }
 
-    /** Watch: orange, the one button that stands out. */
+    /**
+     * Play: a white pill as Nuvio's, as wide as its word (Resume a little longer), orange with white words in focus
+     * (the owner, 2026-12-14).
+     */
     private TextView primary(String text, Runnable go) {
-        TextView b = hub.button("▶  " + text, false, go);
-        // smaller, as Nuvio's (owner, 2026-12-01)
-        b.setTextSize(13);
-        b.setPadding(Ui.dp(20), Ui.dp(10), Ui.dp(22), Ui.dp(10));
-        // orange, Lumen's own, where it was white (the owner, 2026-12-06); a white edge in focus
-        b.setBackground(PlayHub.pill(0xFFFF6A3D, 26));
-        b.setTextColor(0xFFFFFFFF);
+        TextView b = hub.button("▶   " + text, false, go);
+        b.setTypeface(Ui.medium);
+        b.setTextSize(15);
+        b.setPadding(Ui.dp(24), Ui.dp(11), Ui.dp(30), Ui.dp(11));
+        b.setBackground(PlayHub.pill(0xFFF2F2F5, 28));
+        b.setTextColor(0xFF15161A);
         b.setOnFocusChangeListener((v, has) -> {
-            GradientDrawable d = PlayHub.pill(0xFFFF6A3D, 26);
-            if (has) d.setStroke(Ui.dp(3), 0xFFFFFFFF);
-            b.setBackground(d);
+            b.setBackground(PlayHub.pill(has ? 0xFFFF6A3D : 0xFFF2F2F5, 28));
+            b.setTextColor(has ? 0xFFFFFFFF : 0xFF15161A);
             v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
         });
         return b;
@@ -272,7 +274,7 @@ final class DetailsPage {
             final Stremio.Video next = after != null ? after : firstEpisode(m);
             final Progress.Entry left = Progress.of(hub, p.id);
             View w = left != null && left.type.equals(m.type) && !Progress.finished(left)
-                    ? primary(hub.getString(R.string.cw_resume) + "  " + left.what + "  ·  " + Progress.left(hub, left), () -> hub.watch(left))
+                    ? primary(hub.getString(R.string.cw_resume) + "  " + left.what, () -> hub.watch(left))
                     : primary(hub.getString(R.string.play_watch_episode, next.season, next.episode), () -> hub.watch(entry(m.type, next.id, title, "S" + next.season + " E" + next.episode, poster)));
             buttons.addView(w, 0);
             first = w;

@@ -1158,7 +1158,7 @@
     <string name="play_from_phone">Desde el teléfono</string>
     <string name="play_search_hint">Películas, series, canales…</string>
     <string name="play_no_results">No se encontró nada.</string>
-    <string name="play_watch_now">Ver ahora</string>
+    <string name="play_watch_now">Reproducir</string>
     <string name="play_open_stremio">Abrir en Stremio</string>
     <string name="play_open_nuvio">Abrir Nuvio</string>
     <string name="play_season">Temporada %1$d</string>
