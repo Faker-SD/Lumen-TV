@@ -145,12 +145,9 @@ final class WideSettings {
             focusBody();
         });
         r.setOnFocusChangeListener((v, has) -> {
+            // a page opens on OK only, not by moving over it: going down the list landed on pages not meant (the
+            // owner, 2026-12-14)
             paintNav();
-            if (has && !id.equals(shown)) {
-                // the page under focus, a moment after the remote rests (moving down the list builds none in between)
-                r.removeCallbacks(showFocused);
-                r.postDelayed(showFocused, 140);
-            }
         });
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         l.topMargin = Ui.dp(2);
