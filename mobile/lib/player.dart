@@ -986,6 +986,10 @@ class _PlayerPageState extends State<PlayerPage> {
             (url: s.url, headers: s.headers, label: what, name: s.name.replaceAll('\n', ' '), type: widget.ep != null ? 'series' : widget.title.type, id: widget.live ? '' : widget.videoId)
         ]);
     if (ok && mounted) {
+      // stopped here for good: left paused, the stall watch opened it again and its sound went to the TV over
+      // AirPlay's picture (the owner, 2026-12-13: only sound on the TV)
+      _stall?.userPaused = true;
+      await player.setVolume(0);
       await player.pause();
     }
     _later();

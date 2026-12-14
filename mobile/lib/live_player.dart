@@ -144,7 +144,11 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
         // AirPlay and Chromecast take the HLS ending
         airUrl: Live.i.urlOf(copies[at], hls: true),
         items: [for (final c in l.take(8)) (url: Live.i.urlOf(c, hls: hls), headers: const {'User-Agent': liveAgent}, label: _name, name: _q(c), type: '', id: '')]);
-    if (ok && mounted) await player.pause();
+    // stopped here, silent (the owner, 2026-12-13: its sound went to the TV over AirPlay's picture)
+    if (ok && mounted) {
+      await player.setVolume(0);
+      await player.stop();
+    }
     _later();
   }
 

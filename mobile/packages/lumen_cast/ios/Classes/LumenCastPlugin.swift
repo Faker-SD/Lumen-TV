@@ -90,13 +90,15 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
     SidewaysPlayer.onTv = nil
     try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
     try? AVAudioSession.sharedInstance().setActive(true)
-    let headers = (a["headers"] as? [String: String]) ?? [:]
-    let asset = AVURLAsset(url: url, options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
-    let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+    // the link alone, nothing sent with it: with anything (even its own name for the player) iOS can't hand the
+    // link to the TV, keeps the picture on the phone and sends the TV only the sound (the owner, 2026-12-13)
+    let player = AVPlayer(url: url)
     player.allowsExternalPlayback = true
     player.usesExternalPlaybackWhileExternalScreenIsActive = true
     let vc = SidewaysPlayer()
     vc.player = player
+    // on the TV, not a small window on the phone
+    vc.allowsPictureInPicturePlayback = false
     vc.modalPresentationStyle = .fullScreen
     host.present(vc, animated: true) {
       player.play()
