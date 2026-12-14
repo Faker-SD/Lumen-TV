@@ -9,6 +9,8 @@ import 'net_image.dart';
 import 'sports_brain.dart' show Game;
 import 'sports.dart' show Sports;
 import 'sports_board.dart' show teamColor;
+import 'sports_board_cards.dart' show LiveCard;
+import 'sports_board_live.dart' show LiveBubble, HubCard;
 import 'store.dart';
 import 'ui.dart';
 
@@ -85,6 +87,40 @@ Widget _pic(String url, {double? w, double? h, double r = 10}) => ClipRRect(
         child: url.isEmpty ? null : netImage(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
       ),
     );
+
+Widget _chipsRow() => Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
+      child: Row(children: [
+        for (final (t, on) in [('All', true), ('Football', false), ('Basketball', false)])
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+            decoration: BoxDecoration(color: on ? _orange : Colors.transparent, borderRadius: BorderRadius.circular(20), border: on ? null : Border.all(color: Colors.white24)),
+            child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          ),
+      ]),
+    );
+
+Widget _sortHead(List<Game> gs) {
+  final live = gs.any((g) => g.live);
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 12, 9),
+    child: Row(children: [
+      Expanded(child: Text(live ? 'LIVE NOW' : 'LATER', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2))),
+      Text('${gs.length} games', style: const TextStyle(fontSize: 12.5, color: Colors.white54)),
+      const SizedBox(width: 10),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.swap_vert_rounded, size: 15),
+          SizedBox(width: 4),
+          Text('Sort', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+    ]),
+  );
+}
 
 Widget _title(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
@@ -422,59 +458,24 @@ Widget sportsPhone(String style) {
         if (gs.isNotEmpty) boardHero(gs.first),
         for (final g in gs.skip(1)) row(g),
       ],
-      // Live hub: the games as circles on top, then large cards
+      // Live hub and Live cards: the real cards, so the preview looks like the page (the owner, 2026-12-14)
       if (style == 'hub') ...[
         SizedBox(
-          height: 86,
-          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
-            for (final g in [...gs, ...gs].take(5))
-              Container(
-                width: 64,
-                height: 64,
-                margin: const EdgeInsets.only(right: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1C1C1F), border: Border.all(color: g.live ? const Color(0xFFFF4D57) : Colors.white24, width: 2)),
-                child: _pic(g.homeLogo, r: 4),
-              ),
+          height: 120,
+          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
+            for (var k = 0; k < gs.length; k++) Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: LiveBubble(gs[k], mark: k == 0, open: () {})),
           ]),
         ),
-        for (final g in gs.take(3))
-          Container(
-            margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            padding: const EdgeInsets.all(16),
-            height: 130,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0xFF17181D), border: Border.all(color: Colors.white10)),
-            child: Row(children: [
-              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [_pic(g.homeLogo, w: 46, h: 46, r: 6), const SizedBox(height: 6), Text(g.home, maxLines: 1, overflow: TextOverflow.ellipsis)])),
-              Text('${g.homeScore}  ${g.awayScore}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
-              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [_pic(g.awayLogo, w: 46, h: 46, r: 6), const SizedBox(height: 6), Text(g.away, maxLines: 1, overflow: TextOverflow.ellipsis)])),
-            ]),
-          ),
+        _chipsRow(),
+        _sortHead(gs),
+        for (final g in gs.take(3)) HubCard(g, open: () {}),
       ],
-      // Live cards: every game a card in its teams' colours
-      if (style == 'livecards')
-        for (final g in [...gs, ...gs].take(5))
-          Container(
-            margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(colors: [
-                teamColor(g.homeColor, const Color(0xFF2A2F3A)).withValues(alpha: 0.85),
-                teamColor(g.awayColor, const Color(0xFF7A1424)).withValues(alpha: 0.85),
-              ]),
-            ),
-            child: Row(children: [
-              _pic(g.homeLogo, w: 34, h: 34, r: 6),
-              const SizedBox(width: 8),
-              Expanded(child: Text(g.home, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
-              Text('${g.homeScore} - ${g.awayScore}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-              const SizedBox(width: 8),
-              Expanded(child: Text(g.away, maxLines: 1, textAlign: TextAlign.right, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
-              const SizedBox(width: 8),
-              _pic(g.awayLogo, w: 34, h: 34, r: 6),
-            ]),
-          ),
+      if (style == 'livecards') ...[
+        _chipsRow(),
+        const SizedBox(height: 6),
+        _sortHead(gs),
+        for (final g in [...gs, ...gs].take(4)) LiveCard(g, open: () {}),
+      ],
     ],
     if (style == 'board') ...[
       top([

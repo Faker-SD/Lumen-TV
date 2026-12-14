@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'live_more.dart';
 import 'livetv.dart';
+import 'net_image.dart';
 import 'ui.dart';
 
 const _lime = Color(0xFFFF6A3D);
@@ -54,11 +55,11 @@ class EditChannelsPage extends StatelessWidget {
                     buildDefaultDragHandles: false,
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 40),
                     header: const Padding(
-                      padding: EdgeInsets.fromLTRB(8, 4, 8, 14),
+                      padding: EdgeInsets.fromLTRB(10, 4, 10, 14),
                       child: Text(
                           'Turn off a country or the folders inside it, and drag the countries into your order (hold one to send it to the top or the bottom). '
                           'What you change here changes on every device on your Lumen account. Search still finds what\'s off.',
-                          style: TextStyle(color: Ink2.soft)),
+                          style: TextStyle(color: Colors.white54, fontSize: 13)),
                     ),
                     footer: ListTile(
                       leading: const Icon(Icons.visibility_off_rounded),
@@ -131,22 +132,63 @@ class _CountryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final off = c.folders.where((f) => cp.hiddenGroups.contains(f.key)).length;
     final on = off < c.folders.length;
-    return Card(
-      color: const Color(0xFF141416),
+    final flag = flagUrl(c.code);
+    String n(int v) => v >= 1000 ? '${v ~/ 1000},${'${v % 1000}'.padLeft(3, '0')}' : '$v';
+    // a newer row: the drag handle, the round flag, the name and its counts, a switch (the owner, 2026-12-14)
+    return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-        title: Text(countryName(c.code), style: TextStyle(fontWeight: FontWeight.w800, color: on ? Colors.white : Colors.white38)),
-        subtitle: Text(
-            '${c.count} channels · ${c.folders.length} folder${c.folders.length == 1 ? '' : 's'}${off > 0 && on ? ' · $off off' : ''}',
-            style: const TextStyle(color: Ink2.faint)),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FoldersPage(c.code))),
-        onLongPress: () => _menu(context),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          Switch(value: on, activeColor: _lime, onChanged: (v) => cp.hideGroups(c.folders.map((f) => f.key), !v)),
-          ReorderableDragStartListener(index: at, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_handle_rounded, color: Ink2.faint))),
-        ]),
+      decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white.withValues(alpha: 0.06))),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FoldersPage(c.code))),
+          onLongPress: () => _menu(context),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 8, 10),
+            child: Row(children: [
+              ReorderableDragStartListener(index: at, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_indicator_rounded, color: Colors.white30, size: 20))),
+              Opacity(
+                opacity: on ? 1 : 0.4,
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF2C2C30), border: Border.all(color: Colors.white.withValues(alpha: 0.15))),
+                  clipBehavior: Clip.antiAlias,
+                  child: flag.isEmpty
+                      ? const Icon(Icons.public_rounded, color: Colors.white60, size: 20)
+                      : netImage(flag, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.public_rounded, color: Colors.white60, size: 20)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(countryName(c.code), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? Colors.white : Colors.white38)),
+                  const SizedBox(height: 2),
+                  Row(children: [
+                    Flexible(
+                      child: Text('${n(c.count)} channels · ${c.folders.length} folder${c.folders.length == 1 ? '' : 's'}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white54)),
+                    ),
+                    if (off > 0 && on) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(color: _lime.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(6)),
+                        child: Text('$off off', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _lime)),
+                      ),
+                    ],
+                  ]),
+                ]),
+              ),
+              Transform.scale(
+                scale: 0.85,
+                child: Switch.adaptive(value: on, activeTrackColor: _lime, onChanged: (v) => cp.hideGroups(c.folders.map((f) => f.key), !v)),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white30, size: 20),
+            ]),
+          ),
+        ),
       ),
     );
   }

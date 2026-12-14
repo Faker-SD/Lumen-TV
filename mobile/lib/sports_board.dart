@@ -570,10 +570,11 @@ class _SportsBoardState extends State<SportsBoard> {
             child: child,
           ),
         );
-    Widget head(String t, int n, {bool dot = false, bool fold = false}) => InkWell(
+    final firstHead = live.isNotEmpty ? 'live' : later.isNotEmpty ? 'later' : 'over';
+    Widget head(String t, int n, {bool dot = false, bool fold = false, bool first = false}) => InkWell(
           onTap: fold ? () => setState(() => showOver = !showOver) : null,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 16, 12, 10),
             child: Row(children: [
               if (dot) ...[
                 Container(width: 11, height: 11, decoration: BoxDecoration(color: _red, shape: BoxShape.circle, boxShadow: [BoxShadow(color: _red.withValues(alpha: 0.7), blurRadius: 7)])),
@@ -582,6 +583,7 @@ class _SportsBoardState extends State<SportsBoard> {
               Expanded(child: Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 0.6))),
               Text('$n ${n == 1 ? 'game' : 'games'}', style: const TextStyle(fontSize: 13, color: Colors.white54)),
               if (fold) ...[const SizedBox(width: 6), Icon(showOver ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Colors.white60)],
+              if (first) ...[const SizedBox(width: 10), _sortKey()],
             ]),
           ),
         );
@@ -609,7 +611,6 @@ class _SportsBoardState extends State<SportsBoard> {
                 ),
                 const VpnKey(),
                 const MultiCircle(size: 34),
-                circle(Icons.tune_rounded, _options, 'Sort, look and more'),
                 circle(Icons.search_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsSearchPage())), 'Find a team or a competition'),
               ]),
             ),
@@ -674,11 +675,11 @@ class _SportsBoardState extends State<SportsBoard> {
             if (mode == 2)
               ..._tables(games, rank)
             else ...[
-              if (live.isNotEmpty) head('LIVE NOW', live.length, dot: true),
+              if (live.isNotEmpty) head('LIVE NOW', live.length, dot: true, first: true),
               for (final g in live) card(g),
-              if (later.isNotEmpty) head(day == 0 ? 'LATER' : 'GAMES', later.length),
+              if (later.isNotEmpty) head(day == 0 ? 'LATER' : 'GAMES', later.length, first: firstHead == 'later'),
               for (final g in later) card(g),
-              if (over.isNotEmpty) head('FINISHED', over.length, fold: true),
+              if (over.isNotEmpty) head('FINISHED', over.length, fold: true, first: firstHead == 'over'),
               if (showOver)
                 for (final g in over) card(g),
               if (games.isEmpty && !s.loading) const Padding(padding: EdgeInsets.all(30), child: Text('No games here.', style: TextStyle(color: Ink2.soft))),
@@ -707,8 +708,8 @@ class _SportsBoardState extends State<SportsBoard> {
             child: child,
           ),
         );
-    Widget head(String t, int n, {bool dot = false}) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 9),
+    Widget head(String t, int n, {bool dot = false, bool first = false}) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 9),
           child: Row(children: [
             if (dot) ...[
               Container(width: 10, height: 10, decoration: BoxDecoration(color: _red, shape: BoxShape.circle, boxShadow: [BoxShadow(color: _red.withValues(alpha: 0.6), blurRadius: 6)])),
@@ -716,6 +717,7 @@ class _SportsBoardState extends State<SportsBoard> {
             ],
             Expanded(child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2))),
             Text('$n ${n == 1 ? 'game' : 'games'}', style: const TextStyle(fontSize: 12.5, color: Colors.white54)),
+            if (first) ...[const SizedBox(width: 10), _sortKey()],
           ]),
         );
     return Scaffold(
@@ -736,7 +738,6 @@ class _SportsBoardState extends State<SportsBoard> {
                 ),
                 const VpnKey(),
                 const MultiCircle(size: 32),
-                plainKey(Icons.tune_rounded, _options, 'Sort, look and more'),
                 plainKey(Icons.search_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsSearchPage())), 'Find a team or a competition'),
               ]),
             ),
@@ -807,9 +808,9 @@ class _SportsBoardState extends State<SportsBoard> {
             if (mode == 2)
               ..._tables(games, rank)
             else ...[
-              if (live.isNotEmpty) head('LIVE NOW', live.length, dot: true),
+              if (live.isNotEmpty) head('LIVE NOW', live.length, dot: true, first: true),
               for (final g in live) _field(g) ? _eventCard(g) : LiveCard(g, open: () => _open(g)),
-              if (later.isNotEmpty) head(day == 0 ? 'LATER' : 'GAMES', later.length),
+              if (later.isNotEmpty) head(day == 0 ? 'LATER' : 'GAMES', later.length, first: live.isEmpty),
               for (final g in later) _field(g) ? _eventCard(g) : LiveCard(g, open: () => _open(g)),
               if (over.isNotEmpty)
                 InkWell(
@@ -819,6 +820,7 @@ class _SportsBoardState extends State<SportsBoard> {
                     child: Row(children: [
                       Expanded(child: Text('FINISHED (${over.length})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Colors.white60))),
                       Icon(showOver ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Colors.white60),
+                      if (live.isEmpty && later.isEmpty) ...[const SizedBox(width: 10), _sortKey()],
                     ]),
                   ),
                 ),
@@ -831,6 +833,23 @@ class _SportsBoardState extends State<SportsBoard> {
       ),
     );
   }
+
+  /// Sort, leagues and look, beside the first heading where the games start (the owner, 2026-12-14).
+  Widget _sortKey() => Tooltip(
+        message: 'Sort, leagues and more',
+        child: GestureDetector(
+          onTap: _options,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.swap_vert_rounded, size: 15),
+              SizedBox(width: 4),
+              Text('Sort', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
 
   /// List or grid, for the games' cards.
   Widget _layoutKeys() => Container(

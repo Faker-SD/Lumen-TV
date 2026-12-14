@@ -20,7 +20,7 @@ class CourtMark extends StatelessWidget {
   final Color tint;
   const CourtMark(this.g, this.tint, {super.key});
   @override
-  Widget build(BuildContext context) => SizedBox(width: 64, height: 30, child: CustomPaint(painter: _Court(g.sport, g.live ? progressOf(g) : null, tint)));
+  Widget build(BuildContext context) => SizedBox(width: 68, height: 34, child: CustomPaint(painter: _Court(g.sport, g.live ? progressOf(g) : null, tint)));
 }
 
 class _Court extends CustomPainter {
@@ -76,13 +76,8 @@ class _Court extends CustomPainter {
           ..close();
         c.drawPath(p, Paint()..color = const Color(0xFFC08A55));
       default:
-        // football (soccer) and the rest: a pitch
-        c.drawRRect(r, Paint()..color = const Color(0xFF2F7D3A));
-        c.drawRRect(r, line);
-        c.drawLine(Offset(s.width / 2, 0), Offset(s.width / 2, s.height), line);
-        c.drawCircle(Offset(s.width / 2, s.height / 2), s.height * 0.2, line);
-        c.drawRect(Rect.fromLTWH(0, s.height * 0.28, s.width * 0.12, s.height * 0.44), line);
-        c.drawRect(Rect.fromLTWH(s.width * 0.88, s.height * 0.28, s.width * 0.12, s.height * 0.44), line);
+        // football (soccer) and the rest: a pitch seen from the stands, in depth (the owner, 2026-12-14)
+        _pitch(c, s);
     }
     final a = at;
     if (a != null) {
@@ -94,6 +89,53 @@ class _Court extends CustomPainter {
       c.drawLine(Offset(s.width * 0.3, y), Offset(s.width * (0.3 + 0.4 * a), y), p);
       c.drawCircle(Offset(s.width * (0.3 + 0.4 * a), y), 2.4, Paint()..color = tint);
     }
+  }
+
+  /// The pitch in perspective: narrower at the far side, mown stripes, a lip of earth under it.
+  static void _pitch(Canvas c, Size s) {
+    const inset = 0.17; // how much the far side narrows, each end
+    final h = s.height - 3; // room for the lip
+    Offset at(double u, double v) {
+      // v: 0 far, 1 near; far is drawn smaller
+      final d = 1 - v;
+      final x0 = s.width * inset * d, x1 = s.width - s.width * inset * d;
+      final y = h * (v * (0.82 + 0.18 * v)); // nearer rows a little taller
+      return Offset(x0 + (x1 - x0) * u, y);
+    }
+
+    Path quad(double u0, double v0, double u1, double v1) => Path()
+      ..moveTo(at(u0, v0).dx, at(u0, v0).dy)
+      ..lineTo(at(u1, v0).dx, at(u1, v0).dy)
+      ..lineTo(at(u1, v1).dx, at(u1, v1).dy)
+      ..lineTo(at(u0, v1).dx, at(u0, v1).dy)
+      ..close();
+    final whole = quad(0, 0, 1, 1);
+    // the lip, the pitch's edge seen from above
+    c.drawPath(whole.shift(const Offset(0, 3)), Paint()..color = const Color(0xFF1B4A22));
+    c.drawPath(whole, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2E7A38), Color(0xFF3F9A48)]).createShader(Offset.zero & s));
+    // mown stripes across
+    final stripe = Paint()..color = Colors.white.withValues(alpha: 0.07);
+    for (var i = 0; i < 8; i += 2) {
+      c.drawPath(quad(i / 8, 0, (i + 1) / 8, 1), stripe);
+    }
+    final line = Paint()
+      ..color = Colors.white.withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..strokeJoin = StrokeJoin.round;
+    c.drawPath(whole, line);
+    c.drawLine(at(0.5, 0), at(0.5, 1), line);
+    // the centre circle, flattened
+    final mid = at(0.5, 0.5);
+    c.drawOval(Rect.fromCenter(center: mid, width: s.width * 0.2, height: h * 0.36), line);
+    c.drawCircle(mid, 0.9, Paint()..color = Colors.white);
+    // the boxes and the goals
+    c.drawPath(quad(0, 0.24, 0.13, 0.76), line);
+    c.drawPath(quad(0.87, 0.24, 1, 0.76), line);
+    c.drawPath(quad(0, 0.38, 0.05, 0.62), line);
+    c.drawPath(quad(0.95, 0.38, 1, 0.62), line);
+    // a soft light from above
+    c.drawPath(whole, Paint()..shader = RadialGradient(center: const Alignment(0, -0.6), radius: 0.9, colors: [Colors.white.withValues(alpha: 0.10), Colors.transparent]).createShader(Offset.zero & s));
   }
 
   @override
