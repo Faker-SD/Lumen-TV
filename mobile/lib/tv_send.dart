@@ -309,7 +309,14 @@ Future<bool> sendToTv(BuildContext context,
     // back from iOS's player: the player page sideways again, so leaving it later turns the app upright as usual
     LumenCast.onClosed = () => SystemChrome.setPreferredOrientations(DeviceOrientation.values)
         .then((_) => SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
-    final ok = await LumenCast.airplay(one, headers: airUrl != null ? const {} : usable.first.headers);
+    // AirPlay gives the TV the link alone: one that needs more sent with it (a Referer, a key) never starts there,
+    // and the TV sat loading (the owner, 2026-12-13); told, not tried
+    final heads = airUrl != null ? const <String, String>{} : usable.first.headers;
+    if (heads.keys.any((k) => k.toLowerCase() != 'user-agent')) {
+      await _airCant(context);
+      return false;
+    }
+    final ok = await LumenCast.airplay(one, headers: heads);
     if (!ok) m.showSnackBar(const SnackBar(content: Text('AirPlay couldn\'t open this one.')));
     return ok;
   }
@@ -427,6 +434,20 @@ String _typeOf(String url, bool live) {
 }
 
 /// Why a Chromecast won't play this one, and what will: Lumen on that TV, which plays every link.
+Future<void> _airCant(BuildContext context) => showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: const Color(0xFF1B1C22),
+        title: const Text('AirPlay can\'t play this one'),
+        content: const Text(
+          'AirPlay gives the TV only the link, and this source needs more sent with it, which only an app can send, so the TV would sit loading. '
+          'Choose another source for it, or Lumen on the TV plays it: on an Android TV, Google TV or Fire TV, install Lumen TV and it shows up here as Lumen.',
+          style: TextStyle(color: Ink2.soft),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+      ),
+    );
+
 Future<void> _castCant(BuildContext context, String tv, {bool tried = false}) => showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(

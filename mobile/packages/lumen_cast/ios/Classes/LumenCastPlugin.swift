@@ -82,6 +82,9 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
       result(false)
       return
     }
+    // the silent copy waiting for the small window took the TV too, and the picture went back and forth (the
+    // owner, 2026-12-13): it goes, AirPlay's player alone sends to the TV
+    PipHost.stop()
     // the one left playing on the TV makes way
     SidewaysPlayer.onTv?.pause()
     SidewaysPlayer.onTv = nil
@@ -359,6 +362,7 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
     // when it runs short, so it doesn't stop for good (it froze with nothing to press)
     item.preferredForwardBufferDuration = 4
     let player = AVPlayer(playerItem: item)
+    player.allowsExternalPlayback = false
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     guard let window = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) else {
       result(false)
