@@ -2425,4 +2425,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="rows_phone">Filas de Movies desde el teléfono</string>
     <string name="rows_phone_sub">Muévelas, préndelas o apágalas y cámbiales el nombre en el teléfono</string>
     <string name="rows_phone_body">Escanea esto con tu teléfono: se abren las filas de Movies para moverlas, prenderlas y cambiarles el nombre.</string>
+    <string name="ws_restart">Reiniciar Lumen</string>
+    <string name="ws_restart_sub">Cierra Lumen y lo abre otra vez, por si algo se quedó trabado</string>
+    <string name="ws_restart_go">Reiniciar</string>
 </resources>

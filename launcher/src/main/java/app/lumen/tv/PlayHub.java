@@ -122,11 +122,7 @@ final class PlayHub extends android.content.ContextWrapper {
         who.addView(wn, lp(-2, -2, 12, 0, 0, 0));
         pillBox.addView(who, lp(-1, -2, 8, 0, 0, 18));
         final LinearLayout menuInner = pillBox;
-        menuInner.addView(menuRow(R.drawable.ic_home, R.string.menu_home, () -> {
-            closeMenu();
-            show(DISCOVER);
-            content.post(this::focusContent);
-        }));
+        // no Home here: Movies is home already (the owner, 2026-12-14)
         menuInner.addView(menuRow(R.drawable.ic_search, R.string.menu_search, () -> {
             closeMenu();
             push(search());

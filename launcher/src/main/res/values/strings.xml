@@ -2425,4 +2425,7 @@ This stays open while this page is up.</string>
     <string name="rows_phone">Movies rows from your phone</string>
     <string name="rows_phone_sub">Move, switch and rename them on the phone</string>
     <string name="rows_phone_body">Scan this with your phone: Movies rows open there, to move, switch and rename.</string>
+    <string name="ws_restart">Restart Lumen</string>
+    <string name="ws_restart_sub">Closes Lumen and opens it again, for when something seems stuck</string>
+    <string name="ws_restart_go">Restart</string>
 </resources>

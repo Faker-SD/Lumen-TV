@@ -945,6 +945,15 @@ final class SettingsPanel {
                 });
                 w.section(act.getString(R.string.ws_updates));
                 w.button("upd", act.getString(R.string.ws_check_updates), "Lumen " + version(), null, act.getString(R.string.ws_check), () -> go("updates"));
+                // Lumen closed and opened again, for when something seems stuck (the owner, 2026-12-14)
+                w.button("restart", act.getString(R.string.ws_restart), act.getString(R.string.ws_restart_sub), null, act.getString(R.string.ws_restart_go), () -> {
+                    android.content.Intent i = act.getPackageManager().getLaunchIntentForPackage(act.getPackageName());
+                    if (i != null) {
+                        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        act.startActivity(i);
+                    }
+                    Runtime.getRuntime().exit(0);
+                });
                 break;
             }
             default:
