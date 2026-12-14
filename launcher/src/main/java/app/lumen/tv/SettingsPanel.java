@@ -644,6 +644,10 @@ final class SettingsPanel {
             }
             case "media": {
                 w.heading(act.getString(R.string.ws_media), act.getString(R.string.ws_media_sub));
+                // Movies' rows here too, first: catalogs and collections moved up and down (the owner, 2026-12-14:
+                // he looked for it in Media)
+                w.button("mrows2", act.getString(R.string.set_movie_rows), act.getString(R.string.set_movie_rows_sub), hub.rowsShown(),
+                        act.getString(R.string.ws_manage), () -> hub.rowsChooser(w::refresh));
                 w.section(act.getString(R.string.ws_starting));
                 final String[] autos = {"first", "best", "pick"};
                 w.choices(SourceRules.AUTOPLAY, act.getString(R.string.ws_autoplay), act.getString(R.string.ws_autoplay_sub),
