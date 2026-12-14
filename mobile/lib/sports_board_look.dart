@@ -182,8 +182,8 @@ class _SpotlightState extends State<Spotlight> {
       if (l.length > 1)
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: l.length <= 10
-              ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          // always the little orange dashes, never "1 / 12" (the owner, 2026-12-14)
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   for (var i = 0; i < l.length; i++)
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
@@ -192,8 +192,7 @@ class _SpotlightState extends State<Spotlight> {
                       margin: const EdgeInsets.symmetric(horizontal: 2.5),
                       decoration: BoxDecoration(color: i == _at ? Ink2.accent : Colors.white24, borderRadius: BorderRadius.circular(3)),
                     ),
-                ])
-              : Text('${_at + 1} / ${l.length}', style: const TextStyle(fontSize: 11.5, color: Colors.white54, fontWeight: FontWeight.w600)),
+                ]),
         ),
     ]);
   }
