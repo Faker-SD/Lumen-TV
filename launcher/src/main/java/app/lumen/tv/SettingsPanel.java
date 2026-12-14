@@ -767,10 +767,11 @@ final class SettingsPanel {
                                     })
                                     .setNegativeButton(R.string.play_cancel, null).show();
                         });
-                if (inNow) w.button("lumenout", act.getString(R.string.ls_sign_out), "", "", act.getString(R.string.ls_sign_out), () -> {
-                    LumenSync.signOut(act);
-                    w.refresh();
-                });
+                if (inNow) w.button("lumenout", act.getString(R.string.ls_sign_out), "", "", act.getString(R.string.ls_sign_out), () ->
+                    new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(R.string.ls_sign_out).setMessage(R.string.ls_clean_body)
+                            .setPositiveButton(R.string.ls_sign_out, (d, x) -> LumenSync.signOutClean(act))
+                            .setNegativeButton(R.string.play_cancel, null).show());
                 break;
             }
             case "services": {
@@ -2091,10 +2092,11 @@ final class SettingsPanel {
                 });
                 // another device's things, whole, on this TV (owner, 2026-12-01: choose which one to sync from)
                 add(act.getString(R.string.ls_take), act.getString(R.string.ls_take_sub), "lumen:take", this::takeFromPick);
-                add(act.getString(R.string.ls_sign_out), "", "lumen:out", () -> {
-                    LumenSync.signOut(act);
-                    openLumen();
-                });
+                add(act.getString(R.string.ls_sign_out), "", "lumen:out", () ->
+                    new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle(R.string.ls_sign_out).setMessage(R.string.ls_clean_body)
+                            .setPositiveButton(R.string.ls_sign_out, (d, x) -> LumenSync.signOutClean(act))
+                            .setNegativeButton(R.string.play_cancel, null).show());
             } else {
                 note.setText(act.getString(R.string.ls_scan_note));
                 if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));

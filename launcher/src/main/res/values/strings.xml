@@ -2395,4 +2395,5 @@ This stays open while this page is up.</string>
     <string name="rows_no_name">A collection with no name</string>
     <string name="rows_films">Films</string>
     <string name="rows_series">Series</string>
+    <string name="ls_clean_body">Lumen on this TV starts clean: add-ons, Live TV lists, Movies rows, Continue watching and the other profiles go from here. Sports and your home screen stay. Everything is still in your Lumen account and comes back when you sign in again. Lumen opens again by itself.</string>
 </resources>

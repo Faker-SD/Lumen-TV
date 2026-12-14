@@ -58,6 +58,46 @@ final class LumenSync {
         e.apply();
     }
 
+    /** What Lumen keeps of a profile's settings when it starts clean: what makes them Play's (Movies, Live TV, add-ons). */
+    private static final String[] PLAY_KEYS = {"play_", "movies_", "live_", "iptv", "xt_", "epg", "guide", "m3u", "mdblist", "tmdb",
+            "cw_", "rc:", "rcat:", "lumen_lists", "lumen_b:", "lumen_bases", "no_resume_addons", "film_only", "trailer_in", "pick_",
+            "tv_langs_sent", "ls_prof_", "ph_collections", "ph_country", "ph_library", "ph_movies", "ph_player", "ph_resume"};
+
+    /**
+     * Out of the account and Lumen's Play clean on this TV, as just put on (the owner, 2026-12-14: signed out,
+     * everything stayed): add-ons, Live TV lists, Movies rows, Continue watching and the other profiles go. Sports
+     * stays (scores, leagues, teams), and so does the home screen with its apps. Lumen opens again after.
+     */
+    static void signOutClean(Context c) {
+        signOut(c);
+        for (Profiles.Profile pr : Profiles.all(c)) {
+            SharedPreferences sp = c.getSharedPreferences(Profiles.file(pr.id), Context.MODE_PRIVATE);
+            SharedPreferences.Editor e = sp.edit();
+            for (String k : sp.getAll().keySet()) {
+                for (String w : PLAY_KEYS) {
+                    if (k.startsWith(w)) {
+                        e.remove(k);
+                        break;
+                    }
+                }
+            }
+            e.commit();
+        }
+        for (Profiles.Profile pr : Profiles.all(c)) Profiles.remove(c, pr.id);
+        // the device's own copy of the account's things
+        SharedPreferences d = Prefs.device(c);
+        SharedPreferences.Editor e = d.edit();
+        for (String k : d.getAll().keySet()) if (k.startsWith("rc:") || k.startsWith("rcat:") || k.startsWith("lumen_lists") || k.startsWith("lumen_b")) e.remove(k);
+        e.commit();
+        // opened afresh, so nothing held in memory stays
+        android.content.Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        if (i != null) {
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            c.startActivity(i);
+        }
+        Runtime.getRuntime().exit(0);
+    }
+
     // ---- the web -------------------------------------------------------------------------------
 
     private static final class Reply {
