@@ -5521,6 +5521,11 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** A QR code: the phone's page takes an add-on's or a list's address and sends it here. */
     void openPhone() {
+        openPhone("/link");
+    }
+
+    /** The phone's page at {@code page} ("/link", or "/rows" for Movies rows straight away). */
+    void openPhone(final String page) {
         stopPhone();
         drop = new Drop(this, new Drop.Quiet() {
             @Override
@@ -5549,16 +5554,18 @@ final class PlayHub extends android.content.ContextWrapper {
                 else installMany(java.util.Arrays.asList(url.split("\n")));
             }
         });
-        drop.only("/link");
+        // the rows page too, reached from the link page or straight from Settings → Media (the owner, 2026-12-14: it
+        // answered nothing, a download)
+        drop.only("/link", "/rows", "/rows.json");
         String url = drop.start();
         LinearLayout box = new LinearLayout(this);
         box.setGravity(Gravity.CENTER_VERTICAL);
         box.setPadding(Ui.dp(24), Ui.dp(20), Ui.dp(24), Ui.dp(12));
-        Qr qr = url != null ? Qr.tryEncode(url + "/link") : null;
+        Qr qr = url != null ? Qr.tryEncode(url + page) : null;
         if (qr != null) box.addView(new SettingsPanel.Code(this, qr), new LinearLayout.LayoutParams(Ui.dp(180), Ui.dp(180)));
         TextView t = Ui.text(this, 13, Ui.regular, INK);
         t.setSingleLine(false);
-        t.setText(url != null ? getString(R.string.play_phone_body) + "\n\n" + url + "/link" : getString(R.string.play_no_network));
+        t.setText(url != null ? getString(page.equals("/rows") ? R.string.rows_phone_body : R.string.play_phone_body) + "\n\n" + url + page : getString(R.string.play_no_network));
         box.addView(t, lp(0, -2, 20, 0, 0, 0));
         ((LinearLayout.LayoutParams) t.getLayoutParams()).weight = 1f;
         phoneDialog = new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)

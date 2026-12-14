@@ -648,6 +648,8 @@ final class SettingsPanel {
                 // he looked for it in Media)
                 w.button("mrows2", act.getString(R.string.set_movie_rows), act.getString(R.string.set_movie_rows_sub), hub.rowsShown(),
                         act.getString(R.string.ws_manage), () -> hub.rowsChooser(w::refresh));
+                w.button("mrowsphone", act.getString(R.string.rows_phone), act.getString(R.string.rows_phone_sub), "",
+                        act.getString(R.string.ws_keys_phone_go), () -> hub.openPhone("/rows"));
                 w.section(act.getString(R.string.ws_starting));
                 final String[] autos = {"first", "best", "pick"};
                 w.choices(SourceRules.AUTOPLAY, act.getString(R.string.ws_autoplay), act.getString(R.string.ws_autoplay_sub),

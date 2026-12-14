@@ -2422,4 +2422,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="ws_keys_phone_go">Mostrar el código</string>
     <string name="rows_rename">Su nombre en Movies</string>
     <string name="rows_rename_reset">Su nombre original</string>
+    <string name="rows_phone">Filas de Movies desde el teléfono</string>
+    <string name="rows_phone_sub">Muévelas, préndelas o apágalas y cámbiales el nombre en el teléfono</string>
+    <string name="rows_phone_body">Escanea esto con tu teléfono: se abren las filas de Movies para moverlas, prenderlas y cambiarles el nombre.</string>
 </resources>

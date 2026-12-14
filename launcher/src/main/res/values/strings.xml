@@ -2422,4 +2422,7 @@ This stays open while this page is up.</string>
     <string name="ws_keys_phone_go">Show the code</string>
     <string name="rows_rename">Its name in Movies</string>
     <string name="rows_rename_reset">Its own name</string>
+    <string name="rows_phone">Movies rows from your phone</string>
+    <string name="rows_phone_sub">Move, switch and rename them on the phone</string>
+    <string name="rows_phone_body">Scan this with your phone: Movies rows open there, to move, switch and rename.</string>
 </resources>
