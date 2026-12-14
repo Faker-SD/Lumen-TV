@@ -2121,6 +2121,11 @@ final class PlayHub extends android.content.ContextWrapper {
                             else col.removeView(wait);
                         }
                         if (added == 0 || pg >= 30) end[0] = true;
+                        // kept two screens ahead, so going down never waits on a page (the owner, 2026-12-14: it
+                        // stopped at the end, five seconds)
+                        if (!end[0]) sv.post(() -> {
+                            if (sv.getScrollY() + sv.getHeight() * 3 > col.getHeight()) run();
+                        });
                     });
                 });
             }
@@ -2128,11 +2133,17 @@ final class PlayHub extends android.content.ContextWrapper {
         more.run();
         sv.getViewTreeObserver().addOnScrollChangedListener(() -> {
             View last = col.getChildAt(col.getChildCount() - 1);
-            if (last != null && sv.getScrollY() + sv.getHeight() > last.getBottom() - Ui.dp(500)) more.run();
+            if (last != null && sv.getScrollY() + sv.getHeight() * 3 > last.getBottom()) more.run();
         });
-        // focus reaching the last line asks for more too (a TV moves by focus, the scroll follows)
+        // focus in the last three lines asks for more too (a TV moves by focus, the scroll follows)
         col.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> {
-            if (now != null && line[0] != null && isInside(now, line[0])) more.run();
+            if (now == null) return;
+            for (int i = Math.max(0, col.getChildCount() - 3); i < col.getChildCount(); i++) {
+                if (isInside(now, col.getChildAt(i))) {
+                    more.run();
+                    return;
+                }
+            }
         });
         return sv;
     }
@@ -3108,7 +3119,7 @@ final class PlayHub extends android.content.ContextWrapper {
                             final int index = strip.getChildCount();
                             View card = poster(p, () -> picked(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
                             card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> {
-                                if (!has || index < strip.getChildCount() - (grid ? 10 : 4)) return;
+                                if (!has || index < strip.getChildCount() - (grid ? 16 : 12)) return;
                                 if (!held.isEmpty()) batch[0].run();
                                 else if (k.pages()) more[0].run();
                             }));

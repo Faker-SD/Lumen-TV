@@ -206,32 +206,56 @@ final class Shelves {
      * each add-on's catalog came already, so the next page asks from there (add-ons give 20 a page or 100).
      */
     static List<Stremio.Preview> titles(Context c, JSONObject folder, int page, int[] skips) {
-        List<List<Stremio.Preview>> got = new ArrayList<>();
-        List<Stremio.Addon> addons = Stremio.installed(c);
-        JSONArray src = folder.optJSONArray("sources");
-        for (int i = 0; src != null && i < src.length(); i++) {
-            JSONObject s = src.optJSONObject(i);
-            if (s == null) continue;
+        final List<Stremio.Addon> addons = Stremio.installed(c);
+        final JSONArray src = folder.optJSONArray("sources");
+        int n = src == null ? 0 : src.length();
+        // every source asked at once, not one after another (the owner, 2026-12-14: five seconds a page)
+        @SuppressWarnings("unchecked") final List<Stremio.Preview>[] each = new List[n];
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(Math.max(1, Math.min(n, 4)));
+        List<java.util.concurrent.Future<?>> asked = new ArrayList<>();
+        for (int i0 = 0; i0 < n; i0++) {
+            final int i = i0;
+            asked.add(pool.submit(() -> each[i] = one(c, addons, src.optJSONObject(i), i, page, skips)));
+        }
+        for (java.util.concurrent.Future<?> f : asked) {
             try {
-                if ("tmdb".equals(s.optString("provider"))) {
-                    if (!Tmdb.on(c)) continue;
-                    got.add(Tmdb.list(c, discover(s), page));
-                } else {
-                    String id = s.optString("addonId"), name = s.optString("addonName").trim();
-                    Stremio.Addon a = null;
-                    for (Stremio.Addon x : addons) if (x.id.equals(id)) a = x;
-                    if (a == null) for (Stremio.Addon x : addons) if (!name.isEmpty() && x.name.trim().equals(name)) a = x;
-                    if (a == null) continue;
-                    Stremio.Catalog k = new Stremio.Catalog(s.optString("type", "movie"), s.optString("catalogId"), s.optString("catalogName"));
-                    int skip = skips != null && i < skips.length ? skips[i] : (page - 1) * 100;
-                    if (skips != null && i < skips.length && skips[i] < 0) continue;
-                    List<Stremio.Preview> l = Stremio.catalog(a, k, null, skip);
-                    if (skips != null && i < skips.length) skips[i] = l.isEmpty() ? -1 : skip + l.size();
-                    got.add(l);
-                }
-            } catch (IOException | RuntimeException ignored) {
+                f.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (Exception ignored) {
+                f.cancel(true);
             }
         }
+        pool.shutdownNow();
+        List<List<Stremio.Preview>> got = new ArrayList<>();
+        for (List<Stremio.Preview> l : each) if (l != null) got.add(l);
+        return mix(got);
+    }
+
+    /** One source of a folder, page {@code page}; null when it has none here. */
+    private static List<Stremio.Preview> one(Context c, List<Stremio.Addon> addons, JSONObject s, int i, int page, int[] skips) {
+        if (s == null) return null;
+        try {
+            if ("tmdb".equals(s.optString("provider"))) {
+                if (!Tmdb.on(c)) return null;
+                return Tmdb.list(c, discover(s), page);
+            }
+            String id = s.optString("addonId"), name = s.optString("addonName").trim();
+            Stremio.Addon a = null;
+            for (Stremio.Addon x : addons) if (x.id.equals(id)) a = x;
+            if (a == null) for (Stremio.Addon x : addons) if (!name.isEmpty() && x.name.trim().equals(name)) a = x;
+            if (a == null) return null;
+            Stremio.Catalog k = new Stremio.Catalog(s.optString("type", "movie"), s.optString("catalogId"), s.optString("catalogName"));
+            int skip = skips != null && i < skips.length ? skips[i] : (page - 1) * 100;
+            if (skips != null && i < skips.length && skips[i] < 0) return null;
+            List<Stremio.Preview> l = Stremio.catalog(a, k, null, skip);
+            if (skips != null && i < skips.length) skips[i] = l.isEmpty() ? -1 : skip + l.size();
+            return l;
+        } catch (IOException | RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    /** The sources' titles mixed one by one, each once. */
+    private static List<Stremio.Preview> mix(List<List<Stremio.Preview>> got) {
         List<Stremio.Preview> out = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         for (int k = 0; ; k++) {
