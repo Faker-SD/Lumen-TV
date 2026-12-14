@@ -50,27 +50,44 @@ class _SettingsPageState extends State<SettingsPage> {
   void _area(String a) => _go(SettingsPage(section: a));
 
   /// The areas, each opening its own page (owner, 2026-11-30).
+  // grouped as the iPhone's own Settings (the owner, 2026-12-13: it felt old): who's watching large on top,
+  // then the account, what to watch, and the app, each in its own rounded group
   List<Widget> _menu(AppPrefs p) => [
+        ListenableBuilder(
+          listenable: Profiles.i,
+          builder: (context, _) => Material(
+            color: const Color(0xFF1C1C1F),
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => showProfiles(context),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(children: [
+                  ProfileFace(Profiles.i.me, size: 60),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(Profiles.i.me['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 3),
+                      const Text('Profile · tap to change who\'s watching', style: TextStyle(color: Ink2.soft, fontSize: 13)),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+                ]),
+              ),
+            ),
+          ),
+        ),
+        _head('Account'),
         _Card([
           _Nav(
               Icons.cloud_sync_rounded,
               'Lumen account',
               Account.i.signedIn ? '${Account.i.username} · ${Account.i.devices.length + 1} devices' : 'The same everything on the phone and the TV',
               () => _go(const AccountPage())),
-          // who's watching, right under the account, as on the TV and the PC (owner, 2026-12-03)
-          ListenableBuilder(
-            listenable: Profiles.i,
-            builder: (context, _) => ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              leading: ProfileFace(Profiles.i.me, size: 44),
-              title: const Text('Profile', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-              subtitle: Text(Profiles.i.me['name']!, style: const TextStyle(color: Ink2.soft)),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => showProfiles(context),
-            ),
-          ),
         ]),
-        const SizedBox(height: 14),
+        _head('Watch'),
         _Card([
           _Nav(Icons.home_rounded, 'Home', 'Rows, their order, Continue watching', () => _area('home')),
           _Nav(Icons.sports_soccer_rounded, 'Sports', 'Leagues, your teams, scores, highlights', () => _area('sports')),
@@ -78,6 +95,9 @@ class _SettingsPageState extends State<SettingsPage> {
           _Nav(Icons.movie_rounded, 'Movies', 'Add-ons, rows, playback, subtitles, downloads', () => _area('movies')),
           _Nav(Icons.dns_rounded, 'Jellyfin', Jellyfin.i.on ? 'Signed in to ${Jellyfin.i.serverName}' : 'Your own server of films and series',
               () => _go(const JellyfinSettingsPage())),
+        ]),
+        _head('App'),
+        _Card([
           _Nav(Icons.phone_iphone_rounded, 'The app', 'Your TV, the clock, updates', () => _area('app')),
         ]),
       ];
@@ -313,7 +333,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
               if (!widget.pushed && widget.section == null)
                 const Padding(
-                    padding: EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('Settings', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+                    padding: EdgeInsets.fromLTRB(4, 8, 4, 16), child: Text('Settings', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.5))),
               if (widget.section == null)
                 ..._menu(p)
               else if (widget.section == 'home') ...[
@@ -597,20 +617,43 @@ class _SettingsPageState extends State<SettingsPage> {
 }
 
 Widget _head(String s) => Padding(
-      padding: const EdgeInsets.fromLTRB(8, 26, 8, 10),
-      child: Text(s.toUpperCase(), style: const TextStyle(color: Colors.white54, letterSpacing: 1.8, fontWeight: FontWeight.w800, fontSize: 13)),
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      child: Text(s.toUpperCase(), style: const TextStyle(color: Colors.white54, letterSpacing: 0.8, fontWeight: FontWeight.w600, fontSize: 12.5)),
     );
+
+/// Each area's own colour behind its icon, as the iPhone's Settings; the rest Lumen's orange.
+Color _tint(IconData i) {
+  final byName = {
+    Icons.home_rounded.codePoint: const Color(0xFF0A84FF),
+    Icons.sports_soccer_rounded.codePoint: const Color(0xFF30D158),
+    Icons.live_tv_rounded.codePoint: const Color(0xFFFF453A),
+    Icons.movie_rounded.codePoint: const Color(0xFFBF5AF2),
+    Icons.dns_rounded.codePoint: const Color(0xFF64D2FF),
+    Icons.phone_iphone_rounded.codePoint: const Color(0xFF8E8E93),
+    Icons.cloud_sync_rounded.codePoint: const Color(0xFF0A84FF),
+    Icons.download_rounded.codePoint: const Color(0xFF30D158),
+    Icons.notifications_rounded.codePoint: const Color(0xFFFF453A),
+    Icons.system_update_rounded.codePoint: const Color(0xFF8E8E93),
+    Icons.palette_rounded.codePoint: const Color(0xFFFF9F0A),
+    Icons.collections_bookmark_rounded.codePoint: const Color(0xFFFF9F0A),
+    Icons.groups_rounded.codePoint: const Color(0xFF5E5CE6),
+    Icons.qr_code_scanner_rounded.codePoint: const Color(0xFF5E5CE6),
+    Icons.bolt_rounded.codePoint: const Color(0xFFFFD60A),
+    Icons.star_half_rounded.codePoint: const Color(0xFFFFD60A),
+  };
+  return byName[i.codePoint] ?? Ink2.accent;
+}
 
 class _Card extends StatelessWidget {
   final List<Widget> rows;
   const _Card(this.rows);
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(22)),
+        decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(16)),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (var k = 0; k < rows.length; k++) ...[
-            if (k > 0) const Divider(height: 1, color: Colors.white10),
+            if (k > 0) Divider(height: 1, thickness: 0.5, indent: rows[k] is _Nav ? 62 : 16, color: Colors.white12),
             rows[k],
           ],
         ]),
@@ -624,9 +667,9 @@ class _Switch extends StatelessWidget {
   const _Switch(this.title, this.sub, this.on, this.change);
   @override
   Widget build(BuildContext context) => SwitchListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-        title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-        subtitle: Text(sub, style: const TextStyle(color: Ink2.soft)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        subtitle: Text(sub, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
         value: on,
         activeTrackColor: _lime,
         onChanged: change,
@@ -639,17 +682,30 @@ class _Nav extends StatelessWidget {
   final VoidCallback tap;
   const _Nav(this.icon, this.title, this.sub, this.tap);
   @override
-  Widget build(BuildContext context) => ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-        leading: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(color: const Color(0xFF3A1D10), borderRadius: BorderRadius.circular(12)),
-          child: Icon(icon, color: _lime, size: 22),
-        ),
-        title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-        subtitle: Text(sub, style: const TextStyle(color: Ink2.soft)),
-        trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+  Widget build(BuildContext context) => InkWell(
         onTap: tap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          child: Row(children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(color: _tint(icon), borderRadius: BorderRadius.circular(8)),
+              child: Icon(icon, color: Colors.white, size: 19),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                if (sub.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+                ],
+              ]),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+          ]),
+        ),
       );
 }
