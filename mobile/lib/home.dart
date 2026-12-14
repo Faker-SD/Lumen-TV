@@ -12,6 +12,7 @@ import 'jellyfin_page.dart';
 import 'home_tab.dart' show HomeCarousel;
 import 'iptv_vod.dart';
 import 'looks.dart';
+import 'menu_look.dart';
 import 'prefs.dart';
 import 'seen.dart';
 import 'store.dart';
@@ -208,68 +209,107 @@ class _MoviesPageState extends State<MoviesPage> {
     await p.setStringList('movies_off', off.toList());
   }
 
-  /// Customize: drag the rows into place, take one off, add it back, or start again.
+  /// A row's kind, its icon and colour, for Customize.
+  (IconData, Color, String) _kind(String k) {
+    if (k == 'hero') return (Icons.auto_awesome_rounded, const Color(0xFFFF6A3D), 'The large titles on top');
+    if (k == 'continue') return (Icons.history_rounded, const Color(0xFF0A84FF), 'What you were watching');
+    if (k == 'mylist') return (Icons.bookmark_rounded, const Color(0xFFFF9F0A), 'What you saved');
+    if (k == 'genres') return (Icons.category_rounded, const Color(0xFFBF5AF2), 'Browse by genre');
+    if (k.startsWith('iptv:')) return (Icons.live_tv_rounded, const Color(0xFFFF453A), 'From your IPTV');
+    if (k.startsWith('col:')) return (Icons.collections_bookmark_rounded, const Color(0xFFFF9F0A), 'Collection');
+    final p = k.startsWith('cat:') ? k.substring(4).split('|') : const <String>[];
+    final a = p.isEmpty ? null : firstOr(Store.i.addons, (x) => x.url == p.first);
+    final type = p.length > 1 ? p[1] : '';
+    final who = a == null ? 'Catalog' : 'Catalog · ${a.name}';
+    if (type == 'series') return (Icons.tv_rounded, const Color(0xFF64D2FF), who);
+    if (type == 'movie') return (Icons.movie_rounded, const Color(0xFF5E5CE6), who);
+    return (Icons.sports_rounded, const Color(0xFF30D158), who);
+  }
+
+  /// Customize: drag the rows into place, turn one off or on, rename it, or start again. A newer look (the owner,
+  /// 2026-12-13): a coloured icon for each kind of row, and a switch in place of the bin.
   Future<void> _customize() async {
     var o = order;
     final gone = Set.of(off);
+    var showGone = false;
+    Widget row(String k, void Function(void Function()) set, {Widget? handle}) {
+      final (icon, color, sub) = _kind(k);
+      final on = !gone.contains(k);
+      return MenuRow(
+        dim: !on,
+        lead: [if (handle != null) handle, MenuIcon(icon, color)],
+        title: _label(k).isEmpty ? '(no name) · ${_plain(k)}' : _label(k),
+        sub: sub,
+        trail: [
+          if (on) MenuKey(Icons.edit_rounded, 'Rename', () => _rename(k, set)),
+          const SizedBox(width: 4),
+          Switch(value: on, activeTrackColor: Ink2.accent, onChanged: (v) => set(() => v ? gone.remove(k) : gone.add(k))),
+        ],
+      );
+    }
+
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF141416),
+      showDragHandle: true,
+      backgroundColor: const Color(0xFF121215),
       builder: (c) => StatefulBuilder(
         builder: (c, set) => DraggableScrollableSheet(
           expand: false,
-          initialChildSize: 0.85,
-          builder: (c, sc) => Column(children: [
-            const Padding(padding: EdgeInsets.all(18), child: Text('Customize Movies', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
+          initialChildSize: 0.88,
+          builder: (c, sc) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text('Customize Movies', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Drag ⠿ to move a row, the switch hides or shows it, the pencil renames it.', style: TextStyle(color: Ink2.soft, fontSize: 13)),
+            ),
             Expanded(
               child: ReorderableListView(
                 scrollController: sc,
+                buildDefaultDragHandles: false,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 onReorder: (a, b) => set(() {
                   if (b > a) b--;
                   o.insert(b, o.removeAt(a));
                 }),
-                footer: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(children: [
-                    // the rows taken off, together at the end, each put back with +
-                    if (gone.isNotEmpty)
-                      Card(
-                        color: const Color(0xFF1E2129),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        child: ExpansionTile(
-                          leading: const Icon(Icons.folder_off_outlined),
-                          title: Text('Removed (${gone.length})', style: const TextStyle(fontWeight: FontWeight.w700)),
-                          shape: const Border(),
-                          children: [
-                            for (final k in o.where(gone.contains))
-                              ListTile(
-                                title: Text(_label(k).isEmpty ? _plain(k) : _label(k), style: const TextStyle(color: Colors.white60)),
-                                trailing: IconButton(icon: const Icon(Icons.add_circle_outline_rounded), tooltip: 'Put it back', onPressed: () => set(() => gone.remove(k))),
-                              ),
-                          ],
-                        ),
+                header: menuHead('Shown · ${o.where((k) => !gone.contains(k)).length}'),
+                footer: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (gone.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    MenuGroup([
+                      MenuRow(
+                        lead: const [MenuIcon(Icons.visibility_off_rounded, Color(0xFF8E8E93))],
+                        title: 'Hidden · ${gone.length}',
+                        sub: showGone ? 'Turn one on to show it again' : 'Rows you turned off',
+                        trail: [Icon(showGone ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Colors.white54), const SizedBox(width: 8)],
+                        onTap: () => set(() => showGone = !showGone),
                       ),
-                    const SizedBox(height: 10),
-                    const Text('Hold ☰ and drag to move a row. The pencil renames it, the bin removes it to Removed, at the end.', style: TextStyle(color: Ink2.soft)),
-                    TextButton(
-                        onPressed: () => set(() {
-                              o = ['hero', 'continue', 'mylist', 'genres', for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
-                              gone.clear();
-                            }),
-                        child: const Text('Restore default layout')),
-                  ]),
-                ),
+                      if (showGone)
+                        for (final k in o.where(gone.contains)) row(k, set),
+                    ]),
+                  ],
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                      onPressed: () => set(() {
+                            o = ['hero', 'continue', 'mylist', 'genres', for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
+                            gone.clear();
+                          }),
+                      icon: const Icon(Icons.restart_alt_rounded),
+                      label: const Text('Restore default layout')),
+                  const SizedBox(height: 24),
+                ]),
                 children: [
                   for (var k = 0; k < o.length; k++)
                     if (!gone.contains(o[k]))
-                      ListTile(
+                      Padding(
                         key: ValueKey(o[k]),
-                        leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded)),
-                        title: Text(_label(o[k]).isEmpty ? '(no name) · ${_plain(o[k])}' : _label(o[k]), style: const TextStyle(fontSize: 17)),
-                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                          IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Rename', onPressed: () => _rename(o[k], set)),
-                          IconButton(icon: const Icon(Icons.delete_outline_rounded), tooltip: 'Remove', onPressed: () => set(() => gone.add(o[k]))),
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: MenuGroup([
+                          row(o[k], set,
+                              handle: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_indicator_rounded, color: Colors.white38))),
                         ]),
                       )
                     else

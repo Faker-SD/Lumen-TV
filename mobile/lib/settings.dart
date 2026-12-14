@@ -17,6 +17,7 @@ import 'notes.dart';
 import 'party.dart';
 import 'jellyfin.dart';
 import 'jellyfin_page.dart';
+import 'menu_look.dart';
 import 'prefs.dart';
 import 'tab_order.dart';
 import 'profiles.dart';
@@ -367,24 +368,31 @@ class _SettingsPageState extends State<SettingsPage> {
                     },
                     children: [
                       for (var k = 0; k < p.homeOrder.length; k++)
-                        ListTile(
-                          key: ValueKey(p.homeOrder[k]),
-                          leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded, color: Ink2.faint)),
-                          title: Text(_homeLabel(p.homeOrder[k])),
-                          subtitle: Text(AppPrefs.isAddedRow(p.homeOrder[k]) ? 'From Movies · drag ☰ to move it' : 'Drag ☰ to move it',
-                              style: const TextStyle(color: Ink2.faint)),
-                          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                            // the rows from Movies too: collections and catalogs (owner, 2026-12-03)
-                            IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Rename', onPressed: () => _renameHome(p.homeOrder[k])),
-                            AppPrefs.isAddedRow(p.homeOrder[k])
-                                ? IconButton(
-                                    icon: const Icon(Icons.delete_outline_rounded),
-                                    tooltip: 'Take it off Home',
-                                    onPressed: () => p.removeHomeRow(p.homeOrder[k]))
-                                : Switch(
-                                    value: !p.homeOff.contains(p.homeOrder[k]), activeColor: _lime, onChanged: (v) => p.setHome(p.homeOrder[k], v)),
-                          ]),
-                        ),
+                        Builder(key: ValueKey(p.homeOrder[k]), builder: (_) {
+                          final r = p.homeOrder[k];
+                          final added = AppPrefs.isAddedRow(r);
+                          final on = added || !p.homeOff.contains(r);
+                          final (icon, color) = _homeIcon(r);
+                          return Column(children: [
+                            if (k > 0) const Divider(height: 1, thickness: 0.5, indent: 100, color: Colors.white12),
+                            MenuRow(
+                              dim: !on,
+                              lead: [
+                                ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_indicator_rounded, color: Colors.white38)),
+                                MenuIcon(icon, color),
+                              ],
+                              title: _homeLabel(r),
+                              sub: added ? 'From Movies' : '',
+                              trail: [
+                                // the rows from Movies too: collections and catalogs (owner, 2026-12-03)
+                                MenuKey(Icons.edit_rounded, 'Rename', () => _renameHome(r)),
+                                added
+                                    ? MenuKey(Icons.delete_outline_rounded, 'Take it off Home', () => p.removeHomeRow(r), red: true)
+                                    : Switch(value: on, activeTrackColor: _lime, onChanged: (v) => p.setHome(r, v)),
+                              ],
+                            ),
+                          ]);
+                        }),
                     ],
                   ),
                 ]),
@@ -620,6 +628,18 @@ Widget _head(String s) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Text(s.toUpperCase(), style: const TextStyle(color: Colors.white54, letterSpacing: 0.8, fontWeight: FontWeight.w600, fontSize: 12.5)),
     );
+
+/// A Home row's icon and colour (the owner, 2026-12-13: a newer look).
+(IconData, Color) _homeIcon(String k) => switch (k) {
+      'continue' => (Icons.history_rounded, const Color(0xFF0A84FF)),
+      'mylist' => (Icons.bookmark_rounded, const Color(0xFFFF9F0A)),
+      'games' || 'teams' => (Icons.shield_rounded, const Color(0xFF30D158)),
+      'live' || 'sports_today' => (Icons.sports_soccer_rounded, const Color(0xFF30D158)),
+      'top_movies' => (Icons.movie_rounded, const Color(0xFF5E5CE6)),
+      'top_series' => (Icons.tv_rounded, const Color(0xFF64D2FF)),
+      _ when k.startsWith('col:') => (Icons.collections_bookmark_rounded, const Color(0xFFFF9F0A)),
+      _ => (Icons.view_carousel_rounded, const Color(0xFFBF5AF2)),
+    };
 
 /// Each area's own colour behind its icon, as the iPhone's Settings; the rest Lumen's orange.
 Color _tint(IconData i) {

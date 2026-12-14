@@ -13,6 +13,7 @@ import 'looks.dart';
 import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'menu_look.dart';
 import 'net_image.dart';
 
 /// Collections, as Nuvio makes them: each a row of folders (a cover, maybe a title picture), each folder
@@ -452,21 +453,23 @@ class FolderSources extends StatelessWidget {
                   style: TextStyle(color: Ink2.soft)),
             ),
             if (l.isEmpty) const Padding(padding: EdgeInsets.all(4), child: Text('Nothing yet: add a catalog.', style: TextStyle(color: Ink2.faint))),
-            for (var k = 0; k < l.length; k++)
-              Card(
-                color: Ink2.card,
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  leading: Icon(l[k]['provider'] == 'tmdb' ? Icons.travel_explore_rounded : Icons.extension_rounded, color: Ink2.accent),
-                  title: Text(sourceLabel(l[k]), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('Tap to change', style: TextStyle(color: Ink2.faint)),
-                  onTap: () async {
-                    final p = await pickCatalog(context, 'Take its titles from');
-                    if (p != null) await Collections.i.setSource(f, k, p.$1, p.$2);
-                  },
-                  trailing: IconButton(icon: const Icon(Icons.delete_outline_rounded), tooltip: 'Take off', onPressed: () => Collections.i.removeSource(f, k)),
-                ),
-              ),
+            if (l.isNotEmpty)
+              MenuGroup([
+                for (var k = 0; k < l.length; k++)
+                  MenuRow(
+                    lead: [
+                      MenuIcon(l[k]['provider'] == 'tmdb' ? Icons.travel_explore_rounded : Icons.extension_rounded,
+                          l[k]['provider'] == 'tmdb' ? const Color(0xFF30D158) : const Color(0xFF0A84FF)),
+                    ],
+                    title: sourceLabel(l[k]),
+                    sub: 'Tap to take its titles from another catalog',
+                    onTap: () async {
+                      final p = await pickCatalog(context, 'Take its titles from');
+                      if (p != null) await Collections.i.setSource(f, k, p.$1, p.$2);
+                    },
+                    trail: [MenuKey(Icons.delete_outline_rounded, 'Take off', () => Collections.i.removeSource(f, k), red: true)],
+                  ),
+              ]),
           ]),
         );
       },
@@ -627,34 +630,39 @@ class CollectionsPage extends StatelessWidget {
             ),
           ]),
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 60), children: [
-            Text('${cs.length} collection${cs.length == 1 ? '' : 's'}, $n folder${n == 1 ? '' : 's'}', style: const TextStyle(color: Ink2.soft)),
-            const SizedBox(height: 6),
-            const Text('From Nuvio: Profile → Collections → the copy button, then the paste button up here. They show on the Movies page; move them with Customize.',
-                style: TextStyle(color: Ink2.faint, fontSize: 13)),
-            const SizedBox(height: 12),
-            ListTile(
-              tileColor: Ink2.card,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              leading: const Icon(Icons.key_rounded),
-              title: const Text('TMDB key'),
-              subtitle: Text(
-                  AppPrefs.i.tmdbKey.isEmpty
-                      ? (Collections.i.needsTmdb ? 'Needed: some of your folders come from TMDB. Free at themoviedb.org → Settings → API.' : 'For folders built on TMDB. Free at themoviedb.org → Settings → API.')
-                      : 'Set · goes to your TV with sync, for its collections',
-                  style: const TextStyle(color: Ink2.faint)),
-              onTap: () => _tmdbKey(context),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 0, 4, 4),
+              child: Text('From Nuvio: Profile → Collections → copy, then paste up here. They show on the Movies page; move them with Customize.',
+                  style: TextStyle(color: Ink2.faint, fontSize: 13)),
             ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: Ink2.accent, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 14)),
-              onPressed: () async {
-                final t = await _ask(context, 'New collection');
-                if (t != null && t.isNotEmpty) await Collections.i.add(t);
-              },
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('New collection'),
-            ),
-            const SizedBox(height: 16),
+            menuHead('Setup'),
+            MenuGroup([
+              MenuRow(
+                lead: const [MenuIcon(Icons.key_rounded, Color(0xFF30D158))],
+                title: 'TMDB key',
+                sub: AppPrefs.i.tmdbKey.isEmpty
+                    ? (Collections.i.needsTmdb ? 'Needed: some of your folders come from TMDB. Free at themoviedb.org → Settings → API.' : 'For folders built on TMDB. Free at themoviedb.org → Settings → API.')
+                    : 'Set · goes to your TV with sync',
+                trail: [
+                  Icon(AppPrefs.i.tmdbKey.isEmpty ? Icons.error_outline_rounded : Icons.check_circle_rounded,
+                      color: AppPrefs.i.tmdbKey.isEmpty ? const Color(0xFFFF9F0A) : const Color(0xFF30D158), size: 20),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+                ],
+                onTap: () => _tmdbKey(context),
+              ),
+              MenuRow(
+                lead: const [MenuIcon(Icons.add_rounded, Ink2.accent)],
+                title: 'New collection',
+                sub: 'A row of folders of your own on the Movies page',
+                trail: const [Icon(Icons.chevron_right_rounded, color: Colors.white38)],
+                onTap: () async {
+                  final t = await _ask(context, 'New collection');
+                  if (t != null && t.isNotEmpty) await Collections.i.add(t);
+                },
+              ),
+            ]),
+            menuHead('Your collections · ${cs.length} · $n folders'),
             ReorderableListView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -662,27 +670,26 @@ class CollectionsPage extends StatelessWidget {
               onReorder: Collections.i.move,
               children: [
                 for (var k = 0; k < cs.length; k++)
-                  Card(
+                  Padding(
                     key: ValueKey(cs[k]['id']),
-                    color: Ink2.card,
-                    margin: const EdgeInsets.only(bottom: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    child: ListTile(
-                      leading: ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_handle_rounded)),
-                      title: Text('${cs[k]['title'] ?? ''}'.trim().replaceAll('‎', '').isEmpty ? '(no name)' : '${cs[k]['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text('${Collections.folders(cs[k]).length} folders', style: const TextStyle(color: Ink2.faint)),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _CollectionEdit(cs[k]))),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        // into the collection, its name and its folders (the owner, 2026-12-13: the pencil only renamed it,
-                        // and nobody would know to tap the row)
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined),
-                          tooltip: 'Edit',
-                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _CollectionEdit(cs[k]))),
-                        ),
-                        IconButton(icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF8A80)), onPressed: () => Collections.i.remove(cs[k])),
-                      ]),
-                    ),
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: MenuGroup([
+                      MenuRow(
+                        lead: [
+                          ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_indicator_rounded, color: Colors.white38)),
+                          const MenuIcon(Icons.collections_bookmark_rounded, Color(0xFFFF9F0A)),
+                        ],
+                        title: '${cs[k]['title'] ?? ''}'.trim().replaceAll('‎', '').isEmpty ? '(no name)' : '${cs[k]['title']}',
+                        sub: '${Collections.folders(cs[k]).length} folders',
+                        // into the collection, its name and its folders (the owner, 2026-12-13: the pencil only renamed
+                        // it, and nobody would know to tap the row)
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _CollectionEdit(cs[k]))),
+                        trail: [
+                          MenuKey(Icons.edit_rounded, 'Edit', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _CollectionEdit(cs[k])))),
+                          MenuKey(Icons.delete_outline_rounded, 'Delete', () => Collections.i.remove(cs[k]), red: true),
+                        ],
+                      ),
+                    ]),
                   ),
               ],
             ),
@@ -712,7 +719,8 @@ class _CollectionEdit extends StatelessWidget {
         final fs = Collections.folders(c);
         return Scaffold(
           backgroundColor: Ink2.bg,
-          appBar: AppBar(backgroundColor: Ink2.bg, title: Text('${c['title'] ?? ''}'.trim().isEmpty ? 'Collection' : '${c['title']}')),
+          // its name up top is where it's written (the owner, 2026-12-13: it showed twice)
+          appBar: AppBar(backgroundColor: Ink2.bg, titleSpacing: 0, title: _NameBox(c)),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: Ink2.accent,
             foregroundColor: Colors.black,
@@ -721,40 +729,32 @@ class _CollectionEdit extends StatelessWidget {
             label: const Text('Add folder'),
           ),
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
-            _NameBox(c),
-            const SizedBox(height: 14),
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 4),
-              child: Text('FOLDERS · ${fs.length}', style: const TextStyle(color: Ink2.faint, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
-            ),
-            for (var k = 0; k < fs.length; k++)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                leading: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: SizedBox(
-                    width: 80,
-                    height: 46,
-                    child: '${fs[k]['coverImageUrl'] ?? ''}'.isEmpty
-                        ? Container(color: Ink2.card)
-                        : netImage('${fs[k]['coverImageUrl']}', fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+            menuHead('Folders · ${fs.length}'),
+            if (fs.isNotEmpty)
+              MenuGroup(indent: 108, [
+                for (var k = 0; k < fs.length; k++)
+                  MenuRow(
+                    lead: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox(
+                          width: 82,
+                          height: 46,
+                          child: '${fs[k]['coverImageUrl'] ?? ''}'.isEmpty
+                              ? Container(color: const Color(0xFF2A2A30), child: const Icon(Icons.folder_rounded, color: Colors.white38))
+                              : netImage('${fs[k]['coverImageUrl']}', fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFF2A2A30))),
+                        ),
+                      ),
+                    ],
+                    title: '${fs[k]['title'] ?? ''}'.trim().isEmpty ? '(no name)' : '${fs[k]['title']}',
+                    sub: ((fs[k]['sources'] ?? []) as List).whereType<Map>().map(sourceLabel).join('\n'),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderPage(fs[k]))),
+                    trail: [
+                      MenuKey(Icons.tune_rounded, 'Where it comes from', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderSources(fs[k])))),
+                      MenuKey(Icons.delete_outline_rounded, 'Delete', () => Collections.i.removeFolder(c, k), red: true),
+                    ],
                   ),
-                ),
-                title: Text('${fs[k]['title'] ?? ''}'),
-                subtitle: Text(
-                    ((fs[k]['sources'] ?? []) as List).whereType<Map>().map(sourceLabel).join('\n'),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Ink2.faint)),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderPage(fs[k]))),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                      icon: const Icon(Icons.tune_rounded),
-                      tooltip: 'Where it comes from',
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FolderSources(fs[k])))),
-                  IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => Collections.i.removeFolder(c, k)),
-                ]),
-              ),
+              ]),
           ]),
         );
       },
@@ -791,12 +791,11 @@ class _NameBoxState extends State<_NameBox> {
         controller: box,
         textCapitalization: TextCapitalization.words,
         style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        decoration: InputDecoration(
-          labelText: 'Collection name',
-          prefixIcon: const Icon(Icons.edit_outlined),
-          filled: true,
-          fillColor: Ink2.card,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        decoration: const InputDecoration(
+          hintText: 'Collection name',
+          suffixIcon: Icon(Icons.edit_rounded, size: 20, color: Colors.white54),
+          border: InputBorder.none,
+          isDense: true,
         ),
         onChanged: (_) {
           wait?.cancel();
