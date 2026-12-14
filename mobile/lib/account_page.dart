@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'clean_start.dart';
 import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
@@ -96,6 +97,28 @@ class _AccountPageState extends State<AccountPage> {
     return '${d.day}/${d.month}/${d.year}';
   }
 
+  /// Out of the account, and Lumen clean on this phone (the owner, 2026-12-14): asked first.
+  Future<void> _signOut() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Sign out of Lumen?'),
+        content: const Text('Lumen on this phone starts clean: your profiles, Live TV lists, add-ons, Movies rows, '
+            'Continue watching and keys go from here. Sports stays as it is. Everything is still in your Lumen '
+            'account and comes back when you sign in again. Downloaded films stay.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sign out', style: TextStyle(color: Color(0xFFFF6B6B)))),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    await Account.i.signOut();
+    await cleanStart();
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+  }
+
   Future<void> _sync() async {
     if (code.text.trim().isNotEmpty) {
       if (code.text.trim().length < 6) return _say('The sync code needs at least 6 characters.');
@@ -185,7 +208,7 @@ class _AccountPageState extends State<AccountPage> {
                 label: const Text('Sync from…'),
               ),
               const SizedBox(height: 10),
-              TextButton(onPressed: () => Account.i.signOut(), child: const Text('Sign out')),
+              TextButton(onPressed: _signOut, child: const Text('Sign out', style: TextStyle(color: Color(0xFFFF6B6B)))),
             ],
           ]),
         );

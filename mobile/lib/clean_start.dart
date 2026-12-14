@@ -1,0 +1,53 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'collections.dart';
+import 'iptv_vod.dart';
+import 'jellyfin.dart';
+import 'live_more.dart';
+import 'livetv.dart';
+import 'play_prefs.dart';
+import 'prefs.dart';
+import 'profiles.dart';
+import 'store.dart';
+
+/// Leaving the Lumen account: Lumen as just put on (the owner, 2026-12-14: signed out, everything stayed), so the
+/// next one adds his own IPTV and add-ons. Sports stays as it was (scores, leagues, teams), and so does how the app
+/// looks and this phone's own number. Downloaded films stay till taken off in Downloads.
+const _kept = [
+  'device_id', 'jf_device', // this phone itself
+  'sports_', 'board_', 'league_', 'live_scores', 'team_paths', 'note_games', // Sports
+  'look_', 'clock12', 'tab_order', // how the app looks
+];
+
+Future<void> cleanStart() async {
+  final p = await SharedPreferences.getInstance();
+  for (final k in p.getKeys().toList()) {
+    if (_kept.any((w) => w.endsWith('_') ? k.startsWith(w) : k == w)) continue;
+    await p.remove(k);
+  }
+  // logins, IPTV lists, keys: all of them
+  try {
+    await const FlutterSecureStorage().deleteAll();
+  } catch (_) {}
+  Store.i.progress.clear();
+  Store.i.lists = [];
+  Store.i.library = [];
+  final steps = <Future<void> Function()>[
+    Store.i.load,
+    AppPrefs.i.load,
+    Profiles.i.load,
+    PlayPrefs.i.load,
+    ChannelPrefs.i.load,
+    Guides.i.load,
+    Collections.i.load,
+    Jellyfin.i.load,
+    () => Live.i.load(again: true),
+    () => IptvVod.i.load(again: true),
+  ];
+  for (final s in steps) {
+    try {
+      await s().timeout(const Duration(seconds: 4));
+    } catch (_) {}
+  }
+}
