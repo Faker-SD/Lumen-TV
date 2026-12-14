@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:lumen_cast/lumen_cast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'addons.dart' show firstOr;
 import 'cast_remote.dart';
 import 'ui.dart';
 
@@ -304,14 +305,29 @@ Future<bool> sendToTv(BuildContext context,
   ).whenComplete(() => open = false);
   if (got == null || !context.mounted) return false;
   final m = ScaffoldMessenger.of(context);
-  final one = airUrl ?? usable.first.url;
+  var one = airUrl ?? usable.first.url;
   if (got.air) {
+    // AirPlay's TV plays MP4 and HLS only: a film in MKV sat black there (the owner, 2026-12-13). The first source
+    // in a kind it plays is sent; with none, it's told, not tried
+    var pick = usable.first;
+    if (airUrl == null) {
+      final fits = firstOr(usable, (x) => _airKind(x) == 1 && !x.headers.keys.any((k) => k.toLowerCase() != 'user-agent')) ??
+          firstOr(usable, (x) => _airKind(x) == 0 && !x.headers.keys.any((k) => k.toLowerCase() != 'user-agent'));
+      if (fits == null && usable.every((x) => _airKind(x) == -1)) {
+        await _airCant(context, mkv: true);
+        return false;
+      }
+      if (fits != null) {
+        pick = fits;
+        one = fits.url;
+      }
+    }
     // back from iOS's player: the player page sideways again, so leaving it later turns the app upright as usual
     LumenCast.onClosed = () => SystemChrome.setPreferredOrientations(DeviceOrientation.values)
         .then((_) => SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
     // AirPlay gives the TV the link alone: one that needs more sent with it (a Referer, a key) never starts there,
     // and the TV sat loading (the owner, 2026-12-13); told, not tried
-    final heads = airUrl != null ? const <String, String>{} : usable.first.headers;
+    final heads = airUrl != null ? const <String, String>{} : pick.headers;
     if (heads.keys.any((k) => k.toLowerCase() != 'user-agent')) {
       await _airCant(context);
       return false;
@@ -434,15 +450,27 @@ String _typeOf(String url, bool live) {
 }
 
 /// Why a Chromecast won't play this one, and what will: Lumen on that TV, which plays every link.
-Future<void> _airCant(BuildContext context) => showDialog<void>(
+/// Whether AirPlay's TV plays a source, by what its link and name say: 1 surely (MP4, HLS), -1 surely not (MKV,
+/// AVI…), 0 can't tell.
+int _airKind(TvItem x) {
+  final t = '${x.url.toLowerCase().split('?').first} ${x.name.toLowerCase()}';
+  if (RegExp(r'\.(mkv|avi|wmv|flv|webm)\b|\bmkv\b').hasMatch(t)) return -1;
+  if (RegExp(r'\.(mp4|m4v|mov|m3u8)\b|\bmp4\b').hasMatch(t)) return 1;
+  return 0;
+}
+
+Future<void> _airCant(BuildContext context, {bool mkv = false}) => showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: const Color(0xFF1B1C22),
         title: const Text('AirPlay can\'t play this one'),
-        content: const Text(
-          'AirPlay gives the TV only the link, and this source needs more sent with it, which only an app can send, so the TV would sit loading. '
-          'Choose another source for it, or Lumen on the TV plays it: on an Android TV, Google TV or Fire TV, install Lumen TV and it shows up here as Lumen.',
-          style: TextStyle(color: Ink2.soft),
+        content: Text(
+          mkv
+              ? 'This film comes only in MKV files, and a TV over AirPlay plays only MP4 and HLS, so it would sit black. '
+                  'Choose a source marked MP4 for it, or Lumen on the TV plays it: on an Android TV, Google TV or Fire TV, install Lumen TV and it shows up here as Lumen.'
+              : 'AirPlay gives the TV only the link, and this source needs more sent with it, which only an app can send, so the TV would sit loading. '
+                  'Choose another source for it, or Lumen on the TV plays it: on an Android TV, Google TV or Fire TV, install Lumen TV and it shows up here as Lumen.',
+          style: const TextStyle(color: Ink2.soft),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
       ),
