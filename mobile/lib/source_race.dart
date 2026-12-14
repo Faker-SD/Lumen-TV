@@ -77,4 +77,39 @@ class SourceRace {
     }
     return out;
   }
+
+  /// Found on the title's page before Play: by what it plays, the quickest and the ones that refused, and when.
+  static final Map<String, (int, Source?, Set<Source>)> _early = {};
+  static final Map<String, Future<void>> _going = {};
+
+  /// Races [list] now, kept for Play (3 minutes).
+  static Future<void> prepare(String videoId, List<Source> list) => _going[videoId] ??= () async {
+        final out = await fastest(list);
+        final won = out.isNotEmpty && checked[out.first] == true ? out.first : null;
+        _early[videoId] = (DateTime.now().millisecondsSinceEpoch, won, {for (final e in checked.entries) if (!e.value) e.key});
+        _going.remove(videoId);
+      }();
+
+  /// A race already going for it on the title's page: waited for (1.5 s at most) instead of a second one.
+  static Future<void> waitFor(String videoId) async {
+    final g = _going[videoId];
+    if (g == null) return;
+    try {
+      await g.timeout(const Duration(milliseconds: 1500));
+    } catch (_) {}
+  }
+
+  /// [list] put as found before, or null when nothing was found yet (or it's old).
+  static List<Source>? readied(String videoId, List<Source> list) {
+    final e = _early[videoId];
+    if (e == null || DateTime.now().millisecondsSinceEpoch - e.$1 > 3 * 60000) return null;
+    final out = [...list.where((s) => !e.$3.contains(s)), ...list.where(e.$3.contains)];
+    final w = e.$2;
+    if (w != null && out.remove(w)) out.insert(0, w);
+    for (final s in e.$3) {
+      checked[s] = false;
+    }
+    if (w != null) checked[w] = true;
+    return out;
+  }
 }

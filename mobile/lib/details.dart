@@ -73,7 +73,8 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
   // the best few asked at once, the first to answer plays, still under Loading (the owner, 2026-12-14: as quick as
   // a page he showed); not when resuming (the same source as last time) or when he picks from the list
   if (!pick && PlayPrefs.i.streamMode == 'auto' && startMs == 0 && Store.i.progress[title.id]?.videoId != videoId) {
-    final quick = await SourceRace.fastest(list);
+    await SourceRace.waitFor(videoId);
+    final quick = SourceRace.readied(videoId, list) ?? await SourceRace.fastest(list);
     list
       ..clear()
       ..addAll(quick);
@@ -185,23 +186,37 @@ class _DetailsPageState extends State<DetailsPage> {
       if (mounted) setState(() {});
     });
     // the film's sources asked as its page opens, so Play has them (a series: the episode it's at)
+    // and the quickest of them found already, so Play starts with no asking (the owner, 2026-12-14)
     if (widget.p.type == 'movie') {
-      sources(Store.i.addons, 'movie', widget.p.id);
+      _warm(widget.p.id);
     } else {
       final was = Store.i.progress[widget.p.id];
-      if (was != null && was.videoId.isNotEmpty) sources(Store.i.addons, 'series', was.videoId);
+      if (was != null && was.videoId.isNotEmpty) _warm(was.videoId);
     }
     meta(Store.i.addons, widget.p.type, widget.p.id).then((got) {
       if (!mounted) return;
       setState(() {
         m = got;
         final was = Store.i.progress[widget.p.id];
+        // a series not started: its first episode readied too
+        if (got != null && got.episodes.isNotEmpty && (was == null || was.videoId.isEmpty) && widget.p.type != 'movie') {
+          final first = got.episodes.firstWhere((e) => e.season > 0, orElse: () => got.episodes.first);
+          _warm(first.id);
+        }
         if (got != null && got.seasons.isNotEmpty) {
           final ep = was == null ? null : firstOr(got.episodes, (Episode e) => e.id == was.videoId);
           season = ep?.season ?? got.seasons.first;
         }
       });
     });
+  }
+
+  /// The sources of what Play will open asked now, then the best few tried, as watch() would.
+  Future<void> _warm(String videoId) async {
+    final type = widget.p.type == 'movie' ? 'movie' : 'series';
+    final got = PlayPrefs.i.pick(await sources(Store.i.addons, type, videoId));
+    if (!mounted || PlayPrefs.i.streamMode != 'auto') return;
+    await SourceRace.prepare(videoId, got.where((s) => !s.unplayable).toList());
   }
 
   Map<String, String> omdb = {};
