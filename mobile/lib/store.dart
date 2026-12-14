@@ -29,7 +29,9 @@ class Store extends ChangeNotifier {
     final urls = _p.getStringList('addons') ?? [cinemeta];
     // each kept by its address at once, read below as it answers: everything waited on the slowest add-on before
     // (the owner's phone, 2026-12-07: nothing in Home, Live TV or Movies while they took their time)
-    every = [for (final u in urls) Addon.quiet(u)];
+    await AddonsKept.start();
+    AddonsKept.only(urls);
+    every = [for (final u in urls) AddonsKept.of(u) ?? Addon.quiet(u)];
     off = (_p.getStringList('addons_off') ?? []).toSet();
     try {
       final raw = await _keys.read(key: 'lists');
@@ -50,15 +52,17 @@ class Store extends ChangeNotifier {
     }
     notifyListeners();
     // one that doesn't answer now stays (it went missing at the next start, and the sync took it off
-    // everywhere); it's asked once more, then kept by its address till it answers
-    await Future.wait(urls.map((u) async {
+    // everywhere); it's asked once more, then kept by its address till it answers. Read again each time Lumen
+    // opens; with every one kept from last time, not waited on.
+    final again = Future.wait(urls.map((u) async {
       final a = await readAddon(u) ?? await readAddon(u);
       if (a == null) return;
-      final k = every.indexWhere((x) => x.url == u && x.quietNow);
+      final k = every.indexWhere((x) => x.url == u);
       if (k < 0) return;
       every[k] = a;
       notifyListeners();
     }));
+    if (every.any((a) => a.quietNow)) await again;
   }
 
   /// The add-ons that didn't answer (opened with no internet) read again: with them, sources come again without

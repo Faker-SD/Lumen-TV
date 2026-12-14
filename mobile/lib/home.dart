@@ -154,7 +154,10 @@ class _MoviesPageState extends State<MoviesPage> {
   /// Every row there can be, in the owner's order, new ones after.
   List<String> get order {
     final all = ['hero', 'continue', 'mylist', 'genres', if (AppPrefs.i.iptvMovies) ...['iptv:movies', 'iptv:series'], for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
-    return [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
+    final o = [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
+    // the large titles always on top when on: moved down they never showed, and Movies opened on Continue watching
+    // with no spotlight (the owner, 2026-12-13)
+    return ['hero', ...o.where((k) => k != 'hero')];
   }
 
   String _label(String k) => names[k] ?? _plain(k);

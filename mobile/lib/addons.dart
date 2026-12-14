@@ -1,9 +1,10 @@
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Stremio-style add-ons: catalogs, a title's details and its sources, as Lumen on the TV reads them.
 const String cinemeta = 'https://v3-cinemeta.strem.io/manifest.json';
@@ -344,6 +345,52 @@ Future<Addon?> readAddon(String url) async {
   }
   final m = await _get(u);
   if (m == null) return null;
+  final a = addonFrom(u, m);
+  AddonsKept.keep(a.url, m);
+  return a;
+}
+
+/// Each add-on's manifest as last read, kept on the phone: Lumen opens with every add-on's name and catalogs at
+/// once, then reads them again (the owner, 2026-12-13: on 4G an add-on that answered late left a folder saying
+/// it wasn't installed, and Movies without its rows).
+class AddonsKept {
+  static Map<String, dynamic> _all = {};
+  static SharedPreferences? _p;
+
+  static Future<void> start() async {
+    try {
+      _p = await SharedPreferences.getInstance();
+      final raw = _p!.getString('addons_kept');
+      if (raw != null) _all = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {}
+  }
+
+  static Addon? of(String url) {
+    final m = _all[url];
+    if (m is! Map) return null;
+    try {
+      return addonFrom(url, Map<String, dynamic>.from(m));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static void keep(String url, Map<String, dynamic> m) {
+    _all[url] = m;
+    _p?.setString('addons_kept', jsonEncode(_all)).catchError((_) => false);
+  }
+
+  /// Only those still installed kept.
+  static void only(Iterable<String> urls) {
+    final keep = urls.toSet();
+    final before = _all.length;
+    _all.removeWhere((k, _) => !keep.contains(k));
+    if (_all.length != before) _p?.setString('addons_kept', jsonEncode(_all)).catchError((_) => false);
+  }
+}
+
+/// An add-on from its manifest.
+Addon addonFrom(String u, Map<String, dynamic> m) {
   final cats = <Catalog>[];
   for (final c in (m['catalogs'] ?? []) as List) {
     // a catalog that needs something typed (search) isn't a row
