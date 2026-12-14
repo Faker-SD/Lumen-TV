@@ -2396,4 +2396,5 @@ Funciona mientras esta página esté abierta.</string>
     <string name="rows_films">Películas</string>
     <string name="rows_series">Series</string>
     <string name="ls_clean_body">Lumen en esta tele empieza limpio: se quitan los add-ons, las listas de Live TV, las filas de Movies, Continue watching y los otros perfiles. Sports y tu pantalla de inicio se quedan. Todo sigue en tu cuenta Lumen y vuelve al entrar otra vez. Lumen se abre de nuevo solo.</string>
+    <string name="cant_seek">Esta copia de la película no deja adelantar ni atrasar. Otra en Sources normalmente sí.</string>
 </resources>

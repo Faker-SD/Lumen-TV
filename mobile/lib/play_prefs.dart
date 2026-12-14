@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'addons.dart';
 import 'subs_settings.dart';
 import 'prefs.dart';
+import 'store.dart';
 import 'ui.dart';
 
 /// The film player's own settings (Settings → Movies → Player), as Nuvio offers them: how a source is chosen,
@@ -31,6 +32,8 @@ class PlayPrefs extends ChangeNotifier {
   bool smallFirst = true;
   /// An episode's intro, recap and outro (IntroDB, as on the TV): 0 a Skip button, 1 skipped by itself, 2 nothing.
   int skipMode = 0;
+  /// The add-on whose sources come first (its name as it calls itself); empty: none.
+  String favAddon = '';
 
   static const buttons = {
     'speed': 'Speed',
@@ -58,6 +61,7 @@ class PlayPrefs extends ChangeNotifier {
     perRes = p.getInt('pp_per_res') ?? 0;
     smallFirst = p.getBool('pp_small_first') ?? true;
     skipMode = p.getInt('pp_skip') ?? 0;
+    favAddon = p.getString('pp_fav_addon') ?? '';
     notifyListeners();
   }
 
@@ -109,7 +113,12 @@ class PlayPrefs extends ChangeNotifier {
     if (firstRes != 'best') {
       // a stable sort: the add-ons' own order kept inside each group
       final first = [for (final s in out) if (resOf(s) == firstRes) s];
-      return [...first, ...out.where((s) => resOf(s) != firstRes)];
+      out = [...first, ...out.where((s) => resOf(s) != firstRes)];
+    }
+    // your add-on's first, the quickest of them playing (the owner, 2026-12-14: his TorBox one, not another's);
+    // the others after, for when none of yours plays
+    if (favAddon.isNotEmpty && out.any((s) => s.addon == favAddon)) {
+      out = [...out.where((s) => s.addon == favAddon), ...out.where((s) => s.addon != favAddon)];
     }
     return out;
   }
@@ -240,6 +249,45 @@ class PlayerSettingsPage extends StatelessWidget {
               _card([
                 _chips<String>('Which source plays', 'The best one, the add-on you used last time, or the list each time', const ['auto', 'last', 'ask'], s.streamMode,
                     (v) => const {'auto': 'The best', 'last': 'As last time', 'ask': 'Ask me'}[v]!, (v) => s.put('pp_stream', v)),
+                // one add-on's sources first, the quickest of them playing (the owner, 2026-12-14)
+                ListTile(
+                  title: const Text('Your add-on first'),
+                  subtitle: Text(s.favAddon.isEmpty ? 'None: the best of all of them' : '${s.favAddon}: its sources first, the quickest playing'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () async {
+                    final names = [
+                      for (final a in Store.i.addons)
+                        if (a.serves('stream', 'movie') || a.serves('stream', 'series')) a.name
+                    ];
+                    final v = await showModalBottomSheet<String>(
+                      context: context,
+                      backgroundColor: const Color(0xFF141416),
+                      showDragHandle: true,
+                      isScrollControlled: true,
+                      useSafeArea: true,
+                      builder: (c) => SafeArea(
+                        minimum: const EdgeInsets.only(bottom: 12),
+                        child: SingleChildScrollView(
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+                              child: Text('Which add-on plays first?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                            ),
+                            for (final n in ['', ...names])
+                              ListTile(
+                                leading: Icon(n == s.favAddon ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                                    color: n == s.favAddon ? Ink2.accent : Colors.white38),
+                                title: Text(n.isEmpty ? 'None' : n),
+                                subtitle: n.isEmpty ? const Text('The best of all of them') : null,
+                                onTap: () => Navigator.pop(c, n),
+                              ),
+                          ]),
+                        ),
+                      ),
+                    );
+                    if (v != null) s.put('pp_fav_addon', v);
+                  },
+                ),
               ]),
               _head('Language'),
               _card([

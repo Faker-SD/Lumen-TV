@@ -647,7 +647,9 @@ public class PlayVideo extends Activity {
     private void checkSkip(long pos) {
         Segments.Part in = null;
         for (Segments.Part p : skips) if (pos >= p.from && pos < p.to - 1500) in = p;
-        if (in == null) {
+        // a copy that can't be moved in (no index of its own, or its server won't start part-way): no Skip it
+        // couldn't do (the owner, 2026-12-14: Skip intro did nothing on Spider-Man)
+        if (in == null || player == null || !player.isCurrentMediaItemSeekable()) {
             hideSkip();
             return;
         }
@@ -701,6 +703,8 @@ public class PlayVideo extends Activity {
         skipShown = null;
         if (skipPill != null) skipPill.setVisibility(View.GONE);
     }
+
+    private long unseekableSaid;
 
     /** OK while the Skip button shows: past that part. */
     private boolean skipNow() {
@@ -2755,6 +2759,14 @@ public class PlayVideo extends Activity {
                     // a live channel: the remote's own ⏪ / ⏩ keys go 5 s; the arrows don't (only the buttons do)
                     shiftBy(code == KeyEvent.KEYCODE_MEDIA_REWIND ? -5_000 : 5_000);
                     return true;
+                } else if (!live && player != null && !failed) {
+                    // said, not left silent: this copy can't be moved in; another in Sources usually can (the owner,
+                    // 2026-12-14: left and right did nothing)
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    if (now - unseekableSaid > 4000) {
+                        unseekableSaid = now;
+                        Toast.makeText(this, R.string.cant_seek, Toast.LENGTH_LONG).show();
+                    }
                 }
                 showBar(true);
                 return true;
