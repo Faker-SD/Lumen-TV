@@ -529,23 +529,23 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
   final iptv = IptvVod.isIptv(p.metaId);
   // a newer look (the owner, 2026-12-13): the title with its picture and how far it is, Resume large, the rest in
   // one rounded group, taking it off in red at the end
-  Widget item(BuildContext c, String label, IconData icon, String value, {bool red = false, bool last = false}) => InkWell(
+  // newer still (the owner, 2026-12-14): a coloured square behind each icon, as in Settings
+  Widget item(BuildContext c, String label, IconData icon, String value, {Color tint = const Color(0xFF3B82F6), bool red = false, bool last = false}) => InkWell(
         onTap: () => Navigator.pop(c, value),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.07)))),
           child: Row(children: [
             Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                  color: (red ? const Color(0xFFFF5A5F) : Colors.white).withValues(alpha: red ? 0.16 : 0.08), borderRadius: BorderRadius.circular(9)),
-              child: Icon(icon, size: 18, color: red ? const Color(0xFFFF7A7E) : Colors.white),
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: red ? const Color(0xFFFF453A) : tint, borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, size: 19, color: Colors.white),
             ),
             const SizedBox(width: 14),
             Expanded(
                 child: Text(label,
-                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: red ? const Color(0xFFFF7A7E) : Colors.white))),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: red ? const Color(0xFFFF6961) : Colors.white))),
             if (!red) const Icon(Icons.chevron_right_rounded, color: Ink2.faint, size: 20),
           ]),
         ),
@@ -562,7 +562,10 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Pic(p.poster, width: 54, height: 78, radius: 10),
+            Container(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 14, offset: Offset(0, 6))]),
+              child: Pic(p.poster, width: 64, height: 94, radius: 12),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -594,8 +597,8 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
             style: FilledButton.styleFrom(
                 backgroundColor: Ink2.accent,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: const StadiumBorder()),
             onPressed: () => Navigator.pop(c, 'resume'),
             icon: const Icon(Icons.play_arrow_rounded),
             label: Text(p.done > 0 ? 'Resume' : 'Play', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -606,10 +609,10 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
             child: Material(
               color: const Color(0xFF1E1E23),
               child: Column(children: [
-                if (!iptv) item(c, 'Go to details', Icons.info_outline_rounded, 'details'),
-                if (!iptv) item(c, 'Choose the source', Icons.cloud_queue_rounded, 'pick'),
-                if (!iptv) item(c, 'Start from the beginning', Icons.replay_rounded, 'start'),
-                item(c, 'Mark as watched', Icons.check_circle_outline_rounded, 'watched', last: true),
+                if (!iptv) item(c, 'Go to details', Icons.info_rounded, 'details', tint: const Color(0xFF0A84FF)),
+                if (!iptv) item(c, 'Choose the source', Icons.cloud_rounded, 'pick', tint: const Color(0xFF8B5CF6)),
+                if (!iptv) item(c, 'Start from the beginning', Icons.replay_rounded, 'start', tint: const Color(0xFFFF9F0A)),
+                item(c, 'Mark as watched', Icons.check_rounded, 'watched', tint: const Color(0xFF30D158), last: true),
               ]),
             ),
           ),
@@ -618,14 +621,25 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
             borderRadius: BorderRadius.circular(16),
             child: Material(
               color: const Color(0xFF1E1E23),
-              child: item(c, 'Remove from Continue watching', Icons.remove_circle_outline_rounded, 'remove', red: true, last: true),
+              child: item(c, 'Remove from Continue watching', Icons.delete_outline_rounded, 'remove', red: true, last: true),
             ),
           ),
         ]),
       ),
     ),
   );
-  if (choice == null || !context.mounted) return;
+  if (choice == null) return;
+  // taken off whether or not the card that opened this is still there: the row redrawn meanwhile (a sync, a
+  // reading) dropped the choice, and it took three tries (the owner, 2026-12-14)
+  if (choice == 'remove' || choice == 'watched') {
+    if (choice == 'watched') await Seen.i.mark(p.videoId, true);
+    await Store.i.forget(p.metaId);
+    return;
+  }
+  // the card gone meanwhile: the app's own page carries it out
+  final ctx = context.mounted ? context : lumenNav.currentContext;
+  if (ctx == null || !ctx.mounted) return;
+  context = ctx;
   final t = Preview({'id': p.metaId, 'type': p.type, 'name': p.name, 'poster': p.poster});
   switch (choice) {
     case 'resume':
@@ -636,11 +650,6 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
       await watch(context, t, p.videoId, what: p.what, startMs: p.posMs, pick: true);
     case 'start':
       await watch(context, t, p.videoId, what: p.what, fromStart: true);
-    case 'watched':
-      await Seen.i.mark(p.videoId, true);
-      await Store.i.forget(p.metaId);
-    case 'remove':
-      await Store.i.forget(p.metaId);
   }
 }
 
