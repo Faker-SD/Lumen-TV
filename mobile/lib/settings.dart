@@ -438,37 +438,27 @@ class _SettingsPageState extends State<SettingsPage> {
                       const SizedBox(height: 4),
                       const Text('Large cards by competition, or scores in rows, day by day', style: TextStyle(color: Ink2.soft)),
                       const SizedBox(height: 10),
+                      // every way in one row, each with its name and its picture (the owner, 2026-12-13: two lists with
+                      // different names were confusing); the board's four ways first
                       LookCards(
-                        // the board first: the owner's own, the main one (2026-12-13)
-                        looks: [('board', 'Board', sportsPhone('board')), ('cards', 'Cards', sportsPhone('cards')), ('list', 'Scores list', sportsPhone('list'))],
-                        chosen: Sports.i.style,
-                        pick: (id) => Sports.i.setStyle(id),
+                        looks: [
+                          ('b:board', 'Board', sportsPhone('board')),
+                          ('b:featured', 'Featured', sportsPhone('featured')),
+                          ('b:hub', 'Live hub', sportsPhone('hub')),
+                          ('b:cards', 'Live cards', sportsPhone('livecards')),
+                          ('cards', 'Cards', sportsPhone('cards')),
+                          ('list', 'Scores list', sportsPhone('list')),
+                        ],
+                        chosen: Sports.i.style == 'board' ? 'b:${p.boardLook}' : Sports.i.style,
+                        pick: (id) {
+                          if (id.startsWith('b:')) {
+                            p.setBoardLook(id.substring(2));
+                            Sports.i.setStyle('board');
+                          } else {
+                            Sports.i.setStyle(id);
+                          }
+                        },
                       ),
-                      // the board's own looks, here now and not inside Sports (the owner, 2026-12-13)
-                      if (Sports.i.style == 'board') ...[
-                        const SizedBox(height: 14),
-                        const Text('The board\'s look', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 8),
-                        MenuGroup([
-                          for (final l in const [
-                            ('hub', 'Live hub', 'Live games as circles on top, big cards with the score', Icons.radio_button_checked_rounded, Color(0xFFFF453A)),
-                            ('cards', 'Live cards', 'Every game a card in its teams\' colours', Icons.view_day_rounded, Color(0xFF0A84FF)),
-                            ('featured', 'Featured', 'The game that matters most large on top, then rows', Icons.star_rounded, Color(0xFFFF9F0A)),
-                            ('board', 'Board', 'Each game\'s sides in their colours, the minute at the right', Icons.view_list_rounded, Color(0xFF30D158)),
-                          ])
-                            MenuRow(
-                              lead: [MenuIcon(l.$4, l.$5)],
-                              title: l.$2,
-                              sub: l.$3,
-                              onTap: () => p.setBoardLook(l.$1),
-                              trail: [
-                                Icon(p.boardLook == l.$1 ? Icons.check_circle_rounded : Icons.circle_outlined,
-                                    color: p.boardLook == l.$1 ? Ink2.accent : Colors.white24),
-                                const SizedBox(width: 8),
-                              ],
-                            ),
-                        ]),
-                      ],
                     ]),
                   ),
                   _Nav(Icons.restart_alt_rounded, 'Removed channels', 'Bring back every channel you removed from games', () async {

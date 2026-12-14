@@ -405,6 +405,77 @@ Widget sportsPhone(String style) {
       if (gs.isNotEmpty) group('Your teams', Icons.star_rounded, gs.take(1).toList()),
       if (gs.length > 1) group(gs[1].league, Icons.flag_rounded, gs.skip(1).toList()),
     ],
+    if (style == 'featured' || style == 'hub' || style == 'livecards') ...[
+      top([
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white24)),
+          child: const Text('VPN', style: TextStyle(fontWeight: FontWeight.w800)),
+        ),
+        icon(Icons.grid_view_rounded, orange: true),
+        icon(Icons.refresh_rounded),
+        icon(Icons.search_rounded),
+      ]),
+      days(),
+      // Featured: the game that matters most large, then rows
+      if (style == 'featured') ...[
+        if (gs.isNotEmpty) boardHero(gs.first),
+        for (final g in gs.skip(1)) row(g),
+      ],
+      // Live hub: the games as circles on top, then large cards
+      if (style == 'hub') ...[
+        SizedBox(
+          height: 86,
+          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
+            for (final g in [...gs, ...gs].take(5))
+              Container(
+                width: 64,
+                height: 64,
+                margin: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1C1C1F), border: Border.all(color: g.live ? const Color(0xFFFF4D57) : Colors.white24, width: 2)),
+                child: _pic(g.homeLogo, r: 4),
+              ),
+          ]),
+        ),
+        for (final g in gs.take(3))
+          Container(
+            margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            padding: const EdgeInsets.all(16),
+            height: 130,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0xFF17181D), border: Border.all(color: Colors.white10)),
+            child: Row(children: [
+              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [_pic(g.homeLogo, w: 46, h: 46, r: 6), const SizedBox(height: 6), Text(g.home, maxLines: 1, overflow: TextOverflow.ellipsis)])),
+              Text('${g.homeScore}  ${g.awayScore}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [_pic(g.awayLogo, w: 46, h: 46, r: 6), const SizedBox(height: 6), Text(g.away, maxLines: 1, overflow: TextOverflow.ellipsis)])),
+            ]),
+          ),
+      ],
+      // Live cards: every game a card in its teams' colours
+      if (style == 'livecards')
+        for (final g in [...gs, ...gs].take(5))
+          Container(
+            margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: LinearGradient(colors: [
+                teamColor(g.homeColor, const Color(0xFF2A2F3A)).withValues(alpha: 0.85),
+                teamColor(g.awayColor, const Color(0xFF7A1424)).withValues(alpha: 0.85),
+              ]),
+            ),
+            child: Row(children: [
+              _pic(g.homeLogo, w: 34, h: 34, r: 6),
+              const SizedBox(width: 8),
+              Expanded(child: Text(g.home, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+              Text('${g.homeScore} - ${g.awayScore}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              const SizedBox(width: 8),
+              Expanded(child: Text(g.away, maxLines: 1, textAlign: TextAlign.right, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+              const SizedBox(width: 8),
+              _pic(g.awayLogo, w: 34, h: 34, r: 6),
+            ]),
+          ),
+    ],
     if (style == 'board') ...[
       top([
         Container(
