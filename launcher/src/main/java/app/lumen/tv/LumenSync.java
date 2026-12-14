@@ -553,6 +553,10 @@ final class LumenSync {
                 prefs.put("collections", Prefs.of(c).getString(Shelves.COLLECTIONS, "[]"));
                 Prefs.of(c).edit().remove(Shelves.COLLECTIONS_NEW).apply();
             }
+            if (Prefs.of(c).getBoolean(Shelves.NAMES_NEW, false)) {
+                prefs.put("movies_row_names", Prefs.of(c).getString(Shelves.NAMES, "{}"));
+                Prefs.of(c).edit().remove(Shelves.NAMES_NEW).apply();
+            }
             if (mirror || Sync3.takeAll) Shelves.take(c, prefs);
             Shelves.takePlayer(c, prefs);
             Shelves.giveLangs(c, prefs);

@@ -319,6 +319,26 @@ final class Drop {
                                     "unsplash.com → Your apps</a> (a free account), create an app and copy its <b>Access Key</b>") : KEY_PAGE;
                     send(s, 200, "text/html; charset=utf-8", page.getBytes(StandardCharsets.UTF_8));
                 }
+            } else if (rest.equals("/rows.json")) {
+                // Movies' rows for the phone's page: read, or saved (order, on or off, names)
+                if (method.equals("POST")) {
+                    boolean ok = false;
+                    try {
+                        org.json.JSONArray rows = new org.json.JSONArray(new String(body(in, head, 500_000), StandardCharsets.UTF_8));
+                        PlayHub.rowsFromPhone(app, rows);
+                        ok = true;
+                        main.post(() -> {
+                            android.widget.Toast.makeText(app, "Movies rows saved.", android.widget.Toast.LENGTH_LONG).show();
+                            listener.onChanged();
+                        });
+                    } catch (JSONException ignored) {
+                    }
+                    send(s, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+                } else {
+                    send(s, 200, "application/json", PlayHub.rowsForPhone(app).toString().getBytes(StandardCharsets.UTF_8));
+                }
+            } else if (rest.equals("/rows")) {
+                send(s, 200, "text/html; charset=utf-8", asset("phone/rows.html"));
             } else if (rest.equals("/link")) {
                 if (method.equals("POST")) {
                     boolean ok = false;

@@ -36,6 +36,7 @@ final class Shelves {
         if (prefs.opt("movies_off") == null) off = p.getString(OFF, "");
         // none in the account: the ones pasted on this TV stay
         if (prefs.opt("collections") == null) cols = p.getString(COLLECTIONS, "");
+        if (prefs.opt("movies_row_names") == null) names = p.getString(NAMES, "");
         boolean changed = !layout.equals(p.getString(LAYOUT, "")) || !off.equals(p.getString(OFF, ""))
                 || !names.equals(p.getString(NAMES, "")) || !cols.equals(p.getString(COLLECTIONS, ""));
         if (changed) p.edit().putString(LAYOUT, layout).putString(OFF, off).putString(NAMES, names).putString(COLLECTIONS, cols).apply();
@@ -120,6 +121,21 @@ final class Shelves {
             return o.has(k) ? o.optString(k) : null;
         } catch (JSONException e) {
             return null;
+        }
+    }
+
+    /** Rows renamed on this TV and not yet in the account. */
+    static final String NAMES_NEW = "ph_movies_names_new";
+
+    /** A row's own name (empty: back to its catalog's), set on this TV by the remote or the phone's page. */
+    static void rename(Context c, String tvKey, String name) {
+        try {
+            JSONObject o = new JSONObject(Prefs.of(c).getString(NAMES, "{}"));
+            String k = tvKey.startsWith("col:") || !tvKey.contains("|") ? tvKey : "cat:" + tvKey;
+            if (name == null || name.trim().isEmpty()) o.remove(k);
+            else o.put(k, name.trim());
+            Prefs.of(c).edit().putString(NAMES, o.toString()).putBoolean(NAMES_NEW, true).apply();
+        } catch (JSONException ignored) {
         }
     }
 

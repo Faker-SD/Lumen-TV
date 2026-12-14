@@ -46,6 +46,7 @@
   <div class="tab" data-k="addon">Add-ons</div>
   <div class="tab" data-k="collection">Collections</div>
   <div class="tab" data-k="keys">Keys</div>
+  <div class="tab" data-k="rows">Movies rows</div>
 </div>
 
 <div class="pane on" id="p-m3u">
@@ -91,6 +92,12 @@
   <div class="hint">For ratings and MDBList lists. Fill one or both; an empty box leaves that key as it is.</div>
 </div>
 
+<div class="pane" id="p-rows">
+  <label>Movies rows</label>
+  <div class="hint" style="font-size:15px">Put the catalogs and collections in the order you want, switch them on or off, and give them your own names.</div>
+  <a class="send" href="rows" style="display:block;text-align:center;text-decoration:none">Open Movies rows</a>
+</div>
+
 <button class="send" id="b" type="button">Send to TV</button>
 <div id="s"></div>
 
@@ -101,6 +108,7 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
   kind = t.dataset.k;
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + kind));
+  $('b').style.display = kind === 'rows' ? 'none' : '';
   $('s').textContent = '';
 });
 function addBox(v) {

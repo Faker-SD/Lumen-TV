@@ -2420,4 +2420,6 @@ Funciona mientras esta página esté abierta.</string>
     <string name="ws_keys_phone">Poner las claves desde el teléfono</string>
     <string name="ws_keys_phone_sub">Un código para escanear: pega las claves de TMDB y MDBList en el teléfono, en la pestaña Keys</string>
     <string name="ws_keys_phone_go">Mostrar el código</string>
+    <string name="rows_rename">Su nombre en Movies</string>
+    <string name="rows_rename_reset">Su nombre original</string>
 </resources>

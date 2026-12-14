@@ -1920,6 +1920,8 @@ final class PlayHub extends android.content.ContextWrapper {
         hideNewRows(keys);
         java.util.Set<String> hidden = new java.util.HashSet<>(Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet()));
         List<String> out = fullOrder(keys, hidden);
+        // every row in order, shown or not: for the phone's page of Movies rows
+        Prefs.of(this).edit().putString(ROW_FULL, android.text.TextUtils.join("\n", out)).apply();
         out.removeAll(hidden);
         // a TV's memory holds this many rows of posters at most: a layout from another device with every
         // list on (the PC's 89, owner 2026-12-03: "ran out of memory") keeps its first ones
@@ -1928,6 +1930,47 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private static final int MAX_ROWS = 24;
+    private static final String ROW_FULL = "movies_row_full";
+
+    /** Movies' rows for the phone's page: [{key, name, own, on}] in order (the owner, 2026-12-14). */
+    static org.json.JSONArray rowsForPhone(Context c) {
+        org.json.JSONArray out = new org.json.JSONArray();
+        try {
+            JSONObject names = new JSONObject(Prefs.of(c).getString(ROW_NAMES, "{}"));
+            java.util.Set<String> hidden = Prefs.of(c).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet());
+            List<String> order = new ArrayList<>();
+            for (String k : Prefs.of(c).getString(ROW_FULL, "").split("\n")) if (!k.isEmpty() && names.has(k)) order.add(k);
+            java.util.Iterator<String> it = names.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                if (!order.contains(k)) order.add(k);
+            }
+            for (String k : order) {
+                String own = Shelves.name(c, k);
+                out.put(new JSONObject().put("key", k).put("name", names.optString(k)).put("own", own == null ? "" : own).put("on", !hidden.contains(k)));
+            }
+        } catch (JSONException ignored) {
+        }
+        return out;
+    }
+
+    /** The phone's page saved: the order, which show, and names given; the TV's own from now on. */
+    static void rowsFromPhone(Context c, org.json.JSONArray rows) {
+        List<String> order = new ArrayList<>();
+        java.util.Set<String> hidden = new java.util.HashSet<>();
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject r = rows.optJSONObject(i);
+            if (r == null || r.optString("key").isEmpty()) continue;
+            String k = r.optString("key");
+            order.add(k);
+            if (!r.optBoolean("on", true)) hidden.add(k);
+            String own = Shelves.name(c, k), want = r.optString("own", "").trim();
+            if (!want.equals(own == null ? "" : own)) Shelves.rename(c, k, want);
+        }
+        Prefs.of(c).edit().putString(ROW_ORDER, android.text.TextUtils.join("\n", order)).putBoolean(ROW_OWN, true)
+                .putStringSet(ROW_HIDDEN, hidden).putString(ROW_FULL, android.text.TextUtils.join("\n", order)).apply();
+        HomeFeeds.forget(HomeFeeds.MOVIES);
+    }
 
     private void rowMenu(final String key) {
         final int i = rowKeys.indexOf(key);

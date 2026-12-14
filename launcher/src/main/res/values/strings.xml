@@ -2420,4 +2420,6 @@ This stays open while this page is up.</string>
     <string name="ws_keys_phone">Put the keys from your phone</string>
     <string name="ws_keys_phone_sub">A code to scan: paste TMDB\'s and MDBList\'s keys on the phone, in the Keys tab</string>
     <string name="ws_keys_phone_go">Show the code</string>
+    <string name="rows_rename">Its name in Movies</string>
+    <string name="rows_rename_reset">Its own name</string>
 </resources>

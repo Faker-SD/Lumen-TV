@@ -106,6 +106,9 @@ final class RowsChooser {
                 changed.changed(order, hidden);
             });
             sw.setOnFocusChangeListener((v, has) -> paintSwitch(sw, !hidden.contains(key), has));
+            // its name, changed with the remote's keyboard (the owner, 2026-12-14)
+            View pen = key("✎", () -> rename(k, key));
+            line.addView(pen, PlayHub.lp(-2, -2, 6, 0, 0, 0));
             line.addView(up, PlayHub.lp(-2, -2, 6, 0, 0, 0));
             line.addView(down, PlayHub.lp(-2, -2, 6, 0, 0, 0));
             line.addView(sw, PlayHub.lp(Ui.dp(64), -2, 10, 0, 0, 0));
@@ -114,6 +117,29 @@ final class RowsChooser {
         }
         final View f = focus;
         if (f != null) list.post(f::requestFocus);
+    }
+
+    private void rename(int at, String key) {
+        final android.widget.EditText in = new android.widget.EditText(a);
+        in.setSingleLine(true);
+        String own = Shelves.name(a, key);
+        in.setText(own != null ? own : names.get(key) == null ? "" : names.get(key).split("  ·  ")[0]);
+        in.setSelection(in.getText().length());
+        new android.app.AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.rows_rename).setView(in)
+                .setPositiveButton(R.string.set_save, (d, x) -> {
+                    String v = in.getText().toString().trim();
+                    Shelves.rename(a, key, v);
+                    if (!v.isEmpty()) names.put(key, v);
+                    changed.changed(order, hidden);
+                    build(at, 2);
+                })
+                .setNeutralButton(R.string.rows_rename_reset, (d, x) -> {
+                    Shelves.rename(a, key, "");
+                    changed.changed(order, hidden);
+                    build(at, 2);
+                })
+                .setNegativeButton(R.string.play_cancel, null).show();
     }
 
     private void move(int k, int by, int part) {
