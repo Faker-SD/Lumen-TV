@@ -19,6 +19,9 @@
   .row input:focus { border-bottom-color:var(--or); }
   .row .was { color:var(--soft); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .k { flex:none; width:38px; height:38px; border-radius:12px; border:1px solid var(--line); background:#202026; color:#fff; font-size:16px; }
+  .k.x { color:#ff8a8a; }
+  .pill { flex:none; padding:9px 14px; border-radius:14px; border:1px solid var(--or); background:transparent; color:var(--or); font-weight:700; font-size:14px; }
+  h2 { font-size:14px; letter-spacing:.18em; text-transform:uppercase; color:var(--soft); margin:26px 4px 10px; }
   .k.nn { background:var(--or); border-color:var(--or); }
   .sw { flex:none; width:50px; height:30px; border-radius:15px; border:0; background:#3a3a40; position:relative; }
   .sw::after { content:''; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:left .15s; }
@@ -32,39 +35,59 @@
 <body>
 <small>LUMEN</small>
 <h1>Movies rows</h1>
-<p>Move them with ▲ ▼, switch them on or off, tap a name to give it your own, or Ø for no name over the row. Then Save: the TV changes at once.</p>
+<p>Move them with ▲ ▼, ✕ to remove one (it goes to Removed at the bottom, where + brings it back), tap a name to give it your own, or Ø for no name over the row. Then Save: the TV changes at once.</p>
 <div id="list">Loading…</div>
 <div class="bar"><button class="save" id="save" type="button">Save to TV</button><div id="s"></div></div>
 <script>
 let rows = [];
 const $ = id => document.getElementById(id);
+function rowView(r, i, list, removed) {
+  const blank = '‎';
+  const d = document.createElement('div');
+  d.className = 'row' + (removed ? ' off' : '');
+  const t = document.createElement('div'); t.className = 't';
+  const inp = document.createElement('input');
+  inp.value = r.own === blank ? '' : (r.own || ''); inp.placeholder = r.own === blank ? '(no name)' : ((r.name || '').split('  ·  ')[0] || 'A row');
+  inp.oninput = () => { r.own = inp.value; };
+  const was = document.createElement('div'); was.className = 'was'; was.textContent = r.name || '';
+  t.appendChild(inp); t.appendChild(was);
+  if (removed) {
+    // back among the rows, at their end
+    const back = document.createElement('button'); back.className = 'pill'; back.type = 'button'; back.textContent = '+ Bring back';
+    back.onclick = () => { r.on = true; draw(); };
+    d.append(t, back);
+    return d;
+  }
+  const nn = document.createElement('button'); nn.className = 'k' + (r.own === blank ? ' nn' : ''); nn.type = 'button'; nn.textContent = 'Ø';
+  nn.title = 'No name';
+  nn.onclick = () => { r.own = r.own === blank ? '' : blank; draw(); };
+  const up = document.createElement('button'); up.className = 'k'; up.type = 'button'; up.textContent = '▲';
+  up.onclick = () => { if (i > 0) { [list[i - 1], list[i]] = [list[i], list[i - 1]]; commit(list); } };
+  const dn = document.createElement('button'); dn.className = 'k'; dn.type = 'button'; dn.textContent = '▼';
+  dn.onclick = () => { if (i < list.length - 1) { [list[i + 1], list[i]] = [list[i], list[i + 1]]; commit(list); } };
+  // removed: off Movies and down to the list below, where it can come back (the owner, 2026-12-14)
+  const x = document.createElement('button'); x.className = 'k x'; x.type = 'button'; x.textContent = '✕';
+  x.title = 'Remove';
+  x.onclick = () => { r.on = false; draw(); };
+  d.append(t, nn, up, dn, x);
+  return d;
+}
+function commit(shown) {
+  rows = shown.concat(rows.filter(r => !r.on));
+  draw();
+}
 function draw() {
   const L = $('list');
   L.innerHTML = '';
   if (!rows.length) { L.textContent = 'Open Movies on the TV once, then come back.'; return; }
-  rows.forEach((r, i) => {
-    const d = document.createElement('div');
-    d.className = 'row' + (r.on ? '' : ' off');
-    const t = document.createElement('div'); t.className = 't';
-    const inp = document.createElement('input');
-    const blank = '\u200e';
-    inp.value = r.own === blank ? '' : (r.own || ''); inp.placeholder = r.own === blank ? '(no name)' : ((r.name || '').split('  ·  ')[0] || 'A row');
-    inp.oninput = () => { r.own = inp.value; };
-    const was = document.createElement('div'); was.className = 'was'; was.textContent = r.name || '';
-    t.appendChild(inp); t.appendChild(was);
-    const up = document.createElement('button'); up.className = 'k'; up.type = 'button'; up.textContent = '▲';
-    up.onclick = () => { if (i > 0) { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; draw(); } };
-    const dn = document.createElement('button'); dn.className = 'k'; dn.type = 'button'; dn.textContent = '▼';
-    dn.onclick = () => { if (i < rows.length - 1) { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; draw(); } };
-    const sw = document.createElement('button'); sw.className = 'sw' + (r.on ? ' on' : ''); sw.type = 'button';
-    sw.onclick = () => { r.on = !r.on; draw(); };
-    // no name at all over the row (the owner, 2026-12-14)
-    const nn = document.createElement('button'); nn.className = 'k' + (r.own === blank ? ' nn' : ''); nn.type = 'button'; nn.textContent = 'Ø';
-    nn.title = 'No name';
-    nn.onclick = () => { r.own = r.own === blank ? '' : blank; draw(); };
-    d.append(t, nn, up, dn, sw);
-    L.appendChild(d);
-  });
+  const shown = rows.filter(r => r.on), gone = rows.filter(r => !r.on);
+  rows = shown.concat(gone);
+  shown.forEach((r, i) => L.appendChild(rowView(r, i, shown, false)));
+  if (gone.length) {
+    const h = document.createElement('h2'); h.textContent = 'Removed (' + gone.length + ')';
+    L.appendChild(h);
+    gone.forEach((r, i) => L.appendChild(rowView(r, i, gone, true)));
+  }
 }
 fetch('rows.json', { headers: { 'X-Aura': '1' } }).then(r => r.json()).then(j => { rows = j; draw(); })
   .catch(() => { $('list').textContent = 'Could not reach the TV. Same Wi-Fi?'; });
