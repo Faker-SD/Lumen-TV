@@ -1508,7 +1508,7 @@ final class SettingsPanel {
             }
             if (Profiles.all(act).size() < Profiles.MAX) add(act.getString(R.string.add_a_profile), act.getString(R.string.type_a_name), "pr:add", this::askProfile);
             // each one's name can change, the first one's too (the owner, 2026-12-14)
-            for (Profiles.Profile pr : Profiles.all(act)) add(act.getString(R.string.rename_name, pr.name), act.getString(R.string.type_a_name), "pr:ren:" + pr.id, () -> askRename(pr));
+            for (Profiles.Profile pr : Profiles.all(act)) add(act.getString(R.string.profile_rename, pr.name), act.getString(R.string.type_a_name), "pr:ren:" + pr.id, () -> askRename(pr));
             // a profile for kids: grown-up things (Settings, hiding, uninstalling) ask for the parents' PIN
             for (Profiles.Profile pr : Profiles.all(act)) {
                 if (Profiles.MAIN.equals(pr.id)) continue;
