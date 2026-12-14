@@ -39,7 +39,7 @@ class AppPrefs extends ChangeNotifier {
   }
 
   /// Home's rows in the owner's order (Settings → Home, dragged).
-  List<String> homeOrder = const ['continue', 'mylist', 'games', 'sports_today', 'top_movies', 'top_series'];
+  List<String> homeOrder = const ['continue', 'mylist', 'games', 'sports_today', 'top_movies', 'top_series', 'countries', 'trending'];
   /// The film's sound and subtitles chosen by themselves when they're there ("Spanish"; '' as the file has it / off).
   String audioLang = '', subLang = '', audioLang2 = '', audioLang3 = '';
 
@@ -124,7 +124,8 @@ class AppPrefs extends ChangeNotifier {
     notifyListeners();
   }
 
-  static const homeRows = ['continue', 'mylist', 'games', 'teams', 'live', 'sports_today', 'top_movies', 'top_series'];
+  // Browse by Country and Trending Movies: rows to move and turn off too (the owner, 2026-12-13)
+  static const homeRows = ['continue', 'mylist', 'games', 'teams', 'live', 'sports_today', 'top_movies', 'top_series', 'countries', 'trending'];
 
   /// Home rows given another name by the owner (Settings → Home → the pencil).
   Map<String, String> homeNames = {};

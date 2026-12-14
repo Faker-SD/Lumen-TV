@@ -166,14 +166,17 @@ class _MoviesPageState extends State<MoviesPage> {
         'genres' => 'Genres',
         'iptv:movies' => 'Your IPTV · movies',
         'iptv:series' => 'Your IPTV · series',
-        _ when k.startsWith('col:') => 'Collection · ${_colName(k)}',
+        _ when k.startsWith('col:') => _colName(k),
         _ => byId[k]?.name ?? k,
       };
 
   String _colName(String k) {
     final c = firstOr(Collections.i.all, (c) => 'col:${c['id']}' == k);
     final t = '${c?['title'] ?? ''}'.replaceAll('\u200e', '').trim();
-    return t.isEmpty ? '(no name)' : t;
+    if (t.isNotEmpty) return t;
+    final fs = c == null ? const <Map>[] : Collections.folders(c);
+    final first = fs.map((f) => '${f['title'] ?? ''}'.trim()).where((x) => x.isNotEmpty).take(2).join(', ');
+    return first.isEmpty ? 'A collection' : 'Collection: $first${fs.length > 2 ? '…' : ''}';
   }
 
   /// A row's own name, typed; empty gives its first name back.
@@ -238,8 +241,9 @@ class _MoviesPageState extends State<MoviesPage> {
       return MenuRow(
         dim: !on,
         lead: [if (handle != null) handle, MenuIcon(icon, color)],
-        title: _label(k).isEmpty ? '(no name) · ${_plain(k)}' : _label(k),
-        sub: sub,
+        // shown with no title over it: called by what it is here, not "(no name)" (the owner, 2026-12-13)
+        title: _label(k).isEmpty ? (k.startsWith('col:') ? _colName(k) : _plain(k)) : _label(k),
+        sub: _label(k).isEmpty ? '$sub · no title over it' : sub,
         trail: [
           if (on) MenuKey(Icons.edit_rounded, 'Rename', () => _rename(k, set)),
           const SizedBox(width: 4),

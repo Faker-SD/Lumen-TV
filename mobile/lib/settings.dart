@@ -173,15 +173,21 @@ class _SettingsPageState extends State<SettingsPage> {
       'live': 'Live now',
       'sports_today': 'Sports today',
       'top_movies': 'Top 10 movies',
-      'top_series': 'Top 10 series'
+      'top_series': 'Top 10 series',
+      'countries': 'Browse by Country',
+      'trending': 'Trending Movies',
     };
     final named = AppPrefs.i.homeNames[k];
-    if (named != null) return named.isEmpty ? '(no name) · ${own[k] ?? k}' : named;
+    // shown with no title over it: still called by what it is here (the owner, 2026-12-13: "(no name) · col:…")
+    if (named != null && named.isNotEmpty) return named;
     if (own[k] != null) return own[k]!;
     if (k.startsWith('col:')) {
       final c = firstOr(Collections.i.all, (c) => 'col:${c['id']}' == k);
       final t = '${c?['title'] ?? ''}'.replaceAll('\u200e', '').trim();
-      return 'Collection · ${t.isEmpty ? '(no name)' : t}';
+      if (t.isNotEmpty) return t;
+      final fs = c == null ? const <Map>[] : Collections.folders(c);
+      final first = fs.map((f) => '${f['title'] ?? ''}'.trim()).where((x) => x.isNotEmpty).take(2).join(', ');
+      return first.isEmpty ? 'A collection' : 'Collection: $first${fs.length > 2 ? '…' : ''}';
     }
     final parts = k.substring(4).split('|');
     final a = firstOr(Store.i.addons, (x) => x.url == parts.first);
@@ -247,7 +253,7 @@ class _SettingsPageState extends State<SettingsPage> {
               if (!have.contains('col:${c['id']}'))
                 ListTile(
                   leading: const Icon(Icons.collections_bookmark_rounded),
-                  title: Text('${c['title'] ?? ''}'.replaceAll('\u200e', '').trim().isEmpty ? '(no name)' : '${c['title']}'),
+                  title: Text(Collections.nameOf(c)),
                   subtitle: Text('${Collections.folders(c).length} folders', style: const TextStyle(color: Ink2.faint)),
                   onTap: () => Navigator.pop(s, 'col:${c['id']}'),
                 ),
@@ -382,7 +388,10 @@ class _SettingsPageState extends State<SettingsPage> {
                                 MenuIcon(icon, color),
                               ],
                               title: _homeLabel(r),
-                              sub: added ? 'From Movies' : '',
+                              sub: [
+                                if (r.startsWith('col:')) 'Collection' else if (r.startsWith('cat:')) 'From Movies',
+                                if (AppPrefs.i.homeNames[r] == '') 'no title over it',
+                              ].join(' · '),
                               trail: [
                                 // the rows from Movies too: collections and catalogs (owner, 2026-12-03)
                                 MenuKey(Icons.edit_rounded, 'Rename', () => _renameHome(r)),
@@ -638,6 +647,8 @@ Widget _head(String s) => Padding(
       'top_movies' => (Icons.movie_rounded, const Color(0xFF5E5CE6)),
       'top_series' => (Icons.tv_rounded, const Color(0xFF64D2FF)),
       _ when k.startsWith('col:') => (Icons.collections_bookmark_rounded, const Color(0xFFFF9F0A)),
+      'countries' => (Icons.public_rounded, const Color(0xFF64D2FF)),
+      'trending' => (Icons.local_fire_department_rounded, const Color(0xFFFF453A)),
       _ => (Icons.view_carousel_rounded, const Color(0xFFBF5AF2)),
     };
 

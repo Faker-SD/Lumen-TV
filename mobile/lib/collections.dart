@@ -122,6 +122,15 @@ class Collections extends ChangeNotifier {
     await save();
   }
 
+  /// What to call a collection: its title, else its first folders (the owner, 2026-12-13: not "(no name)").
+  static String nameOf(Map? c) {
+    final t = '${c?['title'] ?? ''}'.replaceAll('\u200e', '').trim();
+    if (t.isNotEmpty) return t;
+    final fs = c == null ? const <Map>[] : folders(c);
+    final first = fs.map((f) => '${f['title'] ?? ''}'.trim()).where((x) => x.isNotEmpty).take(2).join(', ');
+    return first.isEmpty ? 'A collection' : 'Collection: $first${fs.length > 2 ? '…' : ''}';
+  }
+
   Future<void> rename(Map c, String title) async {
     c['title'] = title;
     await save();
@@ -679,7 +688,7 @@ class CollectionsPage extends StatelessWidget {
                           ReorderableDragStartListener(index: k, child: const Icon(Icons.drag_indicator_rounded, color: Colors.white38)),
                           const MenuIcon(Icons.collections_bookmark_rounded, Color(0xFFFF9F0A)),
                         ],
-                        title: '${cs[k]['title'] ?? ''}'.trim().replaceAll('‎', '').isEmpty ? '(no name)' : '${cs[k]['title']}',
+                        title: Collections.nameOf(cs[k]),
                         sub: '${Collections.folders(cs[k]).length} folders',
                         // into the collection, its name and its folders (the owner, 2026-12-13: the pencil only renamed
                         // it, and nobody would know to tap the row)

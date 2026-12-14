@@ -190,10 +190,9 @@ class HomeHub extends StatelessWidget {
                 'teams' => gamesRow(names['teams'] ?? 'Your Teams', mine),
                 'games' => gamesRow(names['games'] ?? (mine.isNotEmpty ? 'Your Teams' : 'Live Sports Now'), [...mine, ...live.where((g) => !mine.contains(g))]),
                 'sports_today' => gamesRow(names['sports_today'] ?? 'Sports Today', [...live, ...soon, ...today.where((g) => g.state == 'post')]),
-                _ => rowOf(row),
-              },
-            if (countries.isNotEmpty) ...[
-              _heading('Browse by Country', more: 'See ${countries.length} Countries', onMore: () => openTab(2)),
+                'countries' => [
+                    if (countries.isNotEmpty) ...[
+              _heading(names['countries'] ?? 'Browse by Country', more: 'See ${countries.length} Countries', onMore: () => openTab(2)),
               SizedBox(
                 height: 60,
                 child: ListView.separated(
@@ -211,8 +210,10 @@ class HomeHub extends StatelessWidget {
                 ),
               ),
             ],
-            if (films && movies != null) ...[
-              _heading('Trending Movies', more: 'See More', onMore: () => openTab(3)),
+                  ],
+                'trending' => [
+                    if (films && movies != null) ...[
+              _heading(names['trending'] ?? 'Trending Movies', more: 'See More', onMore: () => openTab(3)),
               SizedBox(
                 height: 162,
                 child: FutureBuilder<List<Preview>>(
@@ -231,6 +232,9 @@ class HomeHub extends StatelessWidget {
                 ),
               ),
             ],
+                  ],
+                _ => rowOf(row),
+              },
           ]),
         );
       },
