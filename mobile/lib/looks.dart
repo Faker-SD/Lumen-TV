@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ui.dart';
+import 'look_preview.dart';
 
 /// How the app looks (Settings → The app → Appearance, and Movies → Layout), as Nuvio offers it:
 /// pure black, the glass bar, poster corners, what a film's page shows, recent searches.
@@ -103,7 +104,10 @@ class LooksPage extends StatelessWidget {
                 _sw('Pure black', 'Black backgrounds, for OLED screens', s.pureBlack, (v) => s.put('look_black', v)),
                 _sw('Glass bar', 'The bottom bar frosted over what\'s behind; off: solid', s.glass, (v) => s.put('look_glass', v)),
               ]),
-              _head('Posters'),
+              _head('Posters and rows'),
+              // as they'll be, at their real size, changing as they're set (the owner, 2026-12-13)
+              const PostersLive(),
+              const SizedBox(height: 10),
               _card([
                 Padding(
                   padding: const EdgeInsets.all(16),
@@ -117,7 +121,7 @@ class LooksPage extends StatelessWidget {
                   ]),
                 ),
               ]),
-              _head('Movies'),
+              const SizedBox(height: 10),
               _card([
                 _choice('Poster size', 'The rows of posters', const ['Small', 'Medium', 'Large'], s.posterSize, (k) => s.put('look_poster', k)),
                 _choice('Continue watching size', 'Its own size, apart from the rows', const ['Small', 'Medium', 'Large'], s.cwSize, (k) => s.put('look_cw_size', k)),

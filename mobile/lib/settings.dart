@@ -30,6 +30,7 @@ import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
 import 'update.dart';
+import 'look_preview.dart';
 
 const _lime = Color(0xFFFF6A3D);
 
@@ -345,19 +346,20 @@ class _SettingsPageState extends State<SettingsPage> {
                 ..._menu(p)
               else if (widget.section == 'home') ...[
                 _head('Look'),
-                _Card([
-                  for (final l in const [
-                    ('hub', 'Hub', 'Your team\'s game large when it plays, shortcuts, live games and popular movies'),
-                    ('classic', 'Classic', 'The large title turning by itself, then the rows below in your order'),
-                  ])
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-                      title: Text(l.$2, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: p.homeLook == l.$1 ? _lime : Colors.white)),
-                      subtitle: Text(l.$3, style: const TextStyle(color: Ink2.soft)),
-                      trailing: p.homeLook == l.$1 ? const Icon(Icons.check_rounded, color: _lime) : null,
-                      onTap: () => p.setHomeLook(l.$1),
-                    ),
-                ]),
+                // each look as a small phone, drawn from your own films and today's games (the owner, 2026-12-13)
+                LookCards(
+                  looks: [('hub', 'Hub', homeHubPhone()), ('classic', 'Classic', homeClassicPhone())],
+                  chosen: p.homeLook,
+                  pick: (id) => p.setHomeLook(id),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 2, 8, 0),
+                  child: Text(
+                      p.homeLook == 'hub'
+                          ? 'Hub: your team\'s game large when it plays, shortcuts, live games and popular movies.'
+                          : 'Classic: the large title turning by itself, then the rows below in your order.',
+                      style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+                ),
                 _head('Rows'),
                 _Card([
                   _Switch(
@@ -436,14 +438,10 @@ class _SettingsPageState extends State<SettingsPage> {
                       const SizedBox(height: 4),
                       const Text('Large cards by competition, or scores in rows, day by day', style: TextStyle(color: Ink2.soft)),
                       const SizedBox(height: 10),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'cards', label: Text('Cards'), icon: Icon(Icons.view_carousel_rounded)),
-                          ButtonSegment(value: 'list', label: Text('Scores list'), icon: Icon(Icons.view_list_rounded)),
-                          ButtonSegment(value: 'board', label: Text('Board'), icon: Icon(Icons.dashboard_rounded)),
-                        ],
-                        selected: {Sports.i.style},
-                        onSelectionChanged: (v) => Sports.i.setStyle(v.first),
+                      LookCards(
+                        looks: [('cards', 'Cards', sportsPhone('cards')), ('list', 'Scores list', sportsPhone('list')), ('board', 'Board', sportsPhone('board'))],
+                        chosen: Sports.i.style,
+                        pick: (id) => Sports.i.setStyle(id),
                       ),
                     ]),
                   ),
