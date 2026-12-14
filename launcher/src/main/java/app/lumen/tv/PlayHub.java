@@ -1863,10 +1863,19 @@ final class PlayHub extends android.content.ContextWrapper {
             // the order here is the TV's own from now on, before the phone's
             Prefs.of(this).edit().putString(ROW_ORDER, android.text.TextUtils.join("\n", o)).putBoolean(ROW_OWN, true)
                     .putStringSet(ROW_HIDDEN, new java.util.HashSet<>(h)).apply();
-            looksChanged();
-            if (after != null) after.run();
+            // Movies built again once the keys rest, not at every press: ▲ held down built it over and over and Lumen
+            // ran out of memory and started again (the owner, 2026-12-14)
+            main.removeCallbacks(rowsSettled);
+            rowsAfter = after;
+            main.postDelayed(rowsSettled, 1500);
         });
     }
+
+    private Runnable rowsAfter;
+    private final Runnable rowsSettled = () -> {
+        looksChanged();
+        if (rowsAfter != null) rowsAfter.run();
+    };
 
     /** How many rows show, of all there are, for Settings. */
     String rowsShown() {
