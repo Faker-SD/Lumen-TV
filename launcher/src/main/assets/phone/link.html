@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Add to your TV</title>
 <style>
-  :root { --bg:#0e0e11; --card:#17171b; --seg:#1c1c21; --segon:#2c2c33; --line:rgba(255,255,255,.12); --soft:rgba(255,255,255,.62); --blue:#1d8ff0; }
+  :root { --bg:#0e0e11; --card:#17171b; --seg:#1c1c21; --segon:#2c2c33; --line:rgba(255,255,255,.12); --soft:rgba(255,255,255,.62); --blue:#ff6a3d; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:#fff; font:17px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif; padding:22px 20px 44px; }
   .pill { display:flex; align-items:center; gap:10px; width:max-content; max-width:100%; margin:0 auto 26px; padding:9px 18px; border-radius:999px; background:#16171a; border:1px solid var(--line); color:var(--soft); font-size:15px; }
@@ -27,7 +27,7 @@
   .row { display:flex; gap:8px; align-items:center; margin-top:8px; }
   .row input { flex:1; }
   .x { flex:none; width:46px; height:52px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--soft); font-size:20px; }
-  .send { margin-top:30px; width:100%; padding:18px; border:0; border-radius:18px; background:var(--blue); color:#06121f; font-size:19px; font-weight:800; }
+  .send { margin-top:30px; width:100%; padding:18px; border:0; border-radius:18px; background:var(--blue); color:#fff; font-size:19px; font-weight:800; }
   #s { text-align:center; color:var(--soft); margin-top:14px; min-height:22px; }
   .pane { display:none; }
   .pane.on { display:block; }
@@ -42,7 +42,6 @@
   <div class="tab" data-k="xtream">Xtream</div>
   <div class="tab" data-k="guide">EPG only</div>
   <div class="tab" data-k="addon">Add-ons</div>
-  <div class="tab" data-k="vesper">Vesper</div>
 </div>
 
 <div class="pane on" id="p-m3u">
@@ -73,10 +72,6 @@
   <div class="hint">Several at once: one per box, or paste many lines into one.</div>
 </div>
 
-<div class="pane" id="p-vesper">
-  <label>Vesper username</label><input id="vu" autocapitalize="off" autocorrect="off">
-  <label>Password</label><input id="vp" type="password">
-  <div class="hint">Your lists, guides and add-ons come along from your Vesper account.</div>
 </div>
 
 <button class="send" id="b" type="button">Send to TV</button>
@@ -107,7 +102,7 @@ function addBox(v) {
   $('addons').appendChild(r);
   return i;
 }
-addBox(); addBox();
+addBox();
 $('addMore').onclick = () => addBox().focus();
 $('b').onclick = async () => {
   const say = t => $('s').textContent = t;
@@ -126,9 +121,6 @@ $('b').onclick = async () => {
   } else if (kind === 'guide') {
     body.url = $('gu').value.trim();
     if (!body.url) return say('The guide\'s address, please.');
-  } else {
-    body.url = $('vu').value.trim(); body.pass = $('vp').value;
-    if (!body.url || !body.pass) return say('Your username and password, please.');
   }
   say('Sending…');
   try {
