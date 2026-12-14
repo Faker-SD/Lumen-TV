@@ -59,7 +59,7 @@ final class LumenSync {
     }
 
     /** What Lumen keeps of a profile's settings when it starts clean: what makes them Play's (Movies, Live TV, add-ons). */
-    private static final String[] PLAY_KEYS = {"play_", "movies_", "live_", "iptv", "xt_", "epg", "guide", "m3u", "mdblist", "tmdb",
+    static final String[] PLAY_KEYS = {"play_", "movies_", "live_", "iptv", "xt_", "epg", "guide", "m3u", "mdblist", "tmdb",
             "cw_", "rc:", "rcat:", "lumen_lists", "lumen_b:", "lumen_bases", "no_resume_addons", "film_only", "trailer_in", "pick_",
             "tv_langs_sent", "ls_prof_", "ph_collections", "ph_country", "ph_library", "ph_movies", "ph_player", "ph_resume"};
 

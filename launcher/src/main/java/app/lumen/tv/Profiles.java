@@ -21,7 +21,8 @@ import java.util.List;
  */
 final class Profiles {
     static final class Profile {
-        final String id, name;
+        final String id;
+        String name;
         final int color;
         boolean kids;
         /** A built-in picture's name (as on the PC and the phone: "lorelei_3"), or "" for the initial. */
@@ -183,7 +184,45 @@ final class Profiles {
         Profile p = new Profile(Long.toString(System.currentTimeMillis(), 36), name, COLORS[list.size() % COLORS.length]);
         list.add(p);
         save(c, list);
+        sharePlay(c, file(c), file(p.id));
         return p;
+    }
+
+    /** What a new profile doesn't take from the one that made it: where each was in its films, its own list. */
+    private static final String[] OWN = {"play_progress", "cw_", "ph_library", "ph_resume", "rc:", "rcat:", "ls_prof_", "lumen_"};
+
+    /**
+     * A new profile starts with the same add-ons, Live TV lists, Movies rows and keys as the one that made it; only
+     * Continue watching (and its own list) start empty (the owner, 2026-12-14: a new one began from nothing).
+     */
+    private static void sharePlay(Context c, String fromFile, String toFile) {
+        SharedPreferences from = c.getSharedPreferences(fromFile, Context.MODE_PRIVATE);
+        SharedPreferences.Editor to = c.getSharedPreferences(toFile, Context.MODE_PRIVATE).edit();
+        for (java.util.Map.Entry<String, ?> e : from.getAll().entrySet()) {
+            String k = e.getKey();
+            boolean play = false;
+            for (String w : LumenSync.PLAY_KEYS) if (k.startsWith(w)) play = true;
+            for (String w : OWN) if (k.startsWith(w)) play = false;
+            if (!play) continue;
+            Object v = e.getValue();
+            if (v instanceof String) to.putString(k, (String) v);
+            else if (v instanceof Boolean) to.putBoolean(k, (Boolean) v);
+            else if (v instanceof Integer) to.putInt(k, (Integer) v);
+            else if (v instanceof Long) to.putLong(k, (Long) v);
+            else if (v instanceof Float) to.putFloat(k, (Float) v);
+            else if (v instanceof java.util.Set) {
+                @SuppressWarnings("unchecked") java.util.Set<String> set = (java.util.Set<String>) v;
+                to.putStringSet(k, new java.util.HashSet<>(set));
+            }
+        }
+        to.commit();
+    }
+
+    /** A profile's new name (the main one too). */
+    static void rename(Context c, String id, String name) {
+        List<Profile> list = all(c);
+        for (Profile p : list) if (p.id.equals(id)) p.name = name;
+        save(c, list);
     }
 
     static void use(Context c, String id) {

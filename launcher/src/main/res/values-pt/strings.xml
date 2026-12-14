@@ -2401,4 +2401,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="ls_clean_sub">Take your add-ons, Live TV lists and Movies off this TV</string>
     <string name="ls_clean_only_body">Add-ons, Live TV lists, Movies rows, Continue watching and the other profiles go from this TV. Sports and your home screen stay. Lumen opens again by itself.</string>
     <string name="ls_create">Create a new account</string>
+    <string name="rename_name">Rename %1$s</string>
+    <string name="same_addons_own_cw">Same add-ons and lists; its own Continue watching</string>
 </resources>

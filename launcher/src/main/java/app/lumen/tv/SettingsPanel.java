@@ -186,6 +186,7 @@ final class SettingsPanel {
             // the same field takes a city for the weather or a hostname for Block ads
             if ("dns".equals(inputFor)) setCustomDns(city.getText().toString().trim());
             else if ("profile".equals(inputFor)) addProfile(city.getText().toString().trim());
+            else if (inputFor != null && inputFor.startsWith("rename:")) renameProfile(inputFor.substring(7), city.getText().toString().trim());
             else if ("tmdb".equals(inputFor)) setTmdbKey(city.getText().toString().trim());
             else if ("pin".equals(inputFor)) setPin(city.getText().toString().trim());
             else findCity(city.getText().toString().trim());
@@ -1506,6 +1507,8 @@ final class SettingsPanel {
                 });
             }
             if (Profiles.all(act).size() < Profiles.MAX) add(act.getString(R.string.add_a_profile), act.getString(R.string.type_a_name), "pr:add", this::askProfile);
+            // each one's name can change, the first one's too (the owner, 2026-12-14)
+            for (Profiles.Profile pr : Profiles.all(act)) add(act.getString(R.string.rename_name, pr.name), act.getString(R.string.type_a_name), "pr:ren:" + pr.id, () -> askRename(pr));
             // a profile for kids: grown-up things (Settings, hiding, uninstalling) ask for the parents' PIN
             for (Profiles.Profile pr : Profiles.all(act)) {
                 if (Profiles.MAIN.equals(pr.id)) continue;
@@ -4568,6 +4571,30 @@ final class SettingsPanel {
         keyboardFor(city);
     }
 
+    private void askRename(Profiles.Profile pr) {
+        inputFor = "rename:" + pr.id;
+        city.setHint(act.getString(R.string.a_name_then_ok));
+        city.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        city.setText(pr.name);
+        city.setSelection(city.getText().length());
+        city.setVisibility(View.VISIBLE);
+        city.requestFocus();
+        keyboardFor(city);
+    }
+
+    private void renameProfile(String id, String name) {
+        hideKeyboard();
+        city.setVisibility(View.GONE);
+        inputFor = "city";
+        if (!name.isEmpty()) {
+            Profiles.rename(act, id, name.length() > 18 ? name.substring(0, 18) : name);
+            host.hud(R.drawable.ic_check, act.getString(R.string.hello_name, name));
+            if (LumenSync.signedIn(act)) new SafeThread(() -> LumenSync.sync(act.getApplicationContext()), "sync").start();
+        }
+        build();
+        focusTag("pr:ren:" + id);
+    }
+
     private void addProfile(String name) {
         hideKeyboard();
         city.setVisibility(View.GONE);
@@ -4582,7 +4609,7 @@ final class SettingsPanel {
             return;
         }
         Profiles.use(act, pr.id);
-        host.hud(R.drawable.ic_check, act.getString(R.string.hello_name, pr.name) + "  ·  " + act.getString(R.string.a_fresh_home_screen));
+        host.hud(R.drawable.ic_check, act.getString(R.string.hello_name, pr.name) + "  ·  " + act.getString(R.string.same_addons_own_cw));
         host.applied("profile");
         if (isOpen()) {
             build();
