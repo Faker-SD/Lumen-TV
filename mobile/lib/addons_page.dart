@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'addons.dart';
@@ -6,10 +7,10 @@ import 'prefs.dart';
 import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
+import 'menu_look.dart';
 import 'net_image.dart';
 
 const _card = Color(0xFF1A1A1C);
-const _chip = Color(0xFF23262E);
 
 /// Add-ons, laid out as the owner showed (2026-11-30): how many there are, one to add, and each in a card —
 /// its picture, name and version, on or off, up, down, read again, its settings, take off; what it gives and says.
@@ -33,14 +34,7 @@ class _AddonsPageState extends State<AddonsPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err ?? 'Added')));
   }
 
-  Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(6, 22, 6, 10), child: Text(s, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w800, letterSpacing: 0.4)));
 
-  Widget _stat(String n, String label) => Expanded(
-        child: Column(children: [
-          Text(n, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
-          Text(label, style: const TextStyle(color: Ink2.soft)),
-        ]),
-      );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -52,52 +46,100 @@ class _AddonsPageState extends State<AddonsPage> {
           return Scaffold(
             backgroundColor: Ink2.bg,
             appBar: AppBar(backgroundColor: Ink2.bg, centerTitle: true, title: const Text('Add-ons', style: TextStyle(fontWeight: FontWeight.w800))),
+            // a newer look, simpler (the owner, 2026-12-13): the count in one line, the link and Install in one row
+            // (or paste and install in one tap), then the add-ons in one list to drag into order; a tap opens one
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 120), children: [
-              _head('Overview'),
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(24)),
+                margin: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: const LinearGradient(colors: [Color(0xFF2A1A14), Color(0xFF1A1A1C)]),
+                  border: Border.all(color: Colors.white10),
+                ),
                 child: Row(children: [
-                  _stat('${all.length}', 'Add-ons'),
-                  Container(width: 1, height: 44, color: Colors.white12),
-                  _stat('$on', 'Active'),
-                  Container(width: 1, height: 44, color: Colors.white12),
-                  _stat('$cats', 'Catalogs'),
+                  const MenuIcon(Icons.extension_rounded, Color(0xFFFF6A3D), size: 44),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${all.length} add-ons · $on on', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      Text('$cats catalogs for your rows, and the sources when you press Play', style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+                    ]),
+                  ),
                 ]),
               ),
-              _head('Add an add-on'),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(24)),
-                child: Column(children: [
-                  TextField(
+              menuHead('Add one'),
+              Row(children: [
+                Expanded(
+                  child: TextField(
                     controller: field,
                     onSubmitted: (_) => _add(),
+                    autocorrect: false,
                     decoration: InputDecoration(
-                      hintText: 'Add-on link (…/manifest.json)',
+                      hintText: 'Paste its link (…/manifest.json)',
+                      prefixIcon: const Icon(Icons.link_rounded),
                       filled: true,
-                      fillColor: const Color(0xFF14161B),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Colors.white12)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Colors.white12)),
+                      fillColor: _card,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: Ink2.accent, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                      onPressed: busy ? null : _add,
-                      child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Install add-on', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  height: 50,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: Ink2.accent, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            // empty: what's copied is pasted and installed at once
+                            if (field.text.trim().isEmpty) {
+                              final d = await Clipboard.getData(Clipboard.kTextPlain);
+                              if ((d?.text ?? '').trim().isEmpty) return;
+                              field.text = d!.text!.trim();
+                            }
+                            _add();
+                          },
+                    child: busy
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : ListenableBuilder(
+                            listenable: field,
+                            builder: (_, __) => Text(field.text.trim().isEmpty ? 'Paste' : 'Install', style: const TextStyle(fontWeight: FontWeight.w800)),
+                          ),
                   ),
-                  const SizedBox(height: 10),
-                  const Text('Trakt, Jellyfin, Emby and the like: make your own link on that add-on\'s page (signed in there), copy it, paste it here. A stremio:// link or the page\'s address works too.',
-                      style: TextStyle(color: Colors.white54, fontSize: 13)),
-                ]),
+                ),
+              ]),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(6, 8, 6, 0),
+                child: Text('Trakt, Jellyfin, Emby and the like: make your link on that add-on\'s page, copy it, then Paste here. A stremio:// link works too.',
+                    style: TextStyle(color: Colors.white54, fontSize: 12.5)),
               ),
-              _head('Installed add-ons'),
-              for (var k = 0; k < all.length; k++) _AddonCard(all[k], k, all.length),
+              menuHead('Your add-ons · drag ⠿ to order'),
+              Container(
+                decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(16)),
+                clipBehavior: Clip.antiAlias,
+                child: Material(
+                  color: Colors.transparent,
+                  child: ReorderableListView(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    buildDefaultDragHandles: false,
+                    onReorder: (a, b) {
+                      if (b > a) b--;
+                      if (a != b) Store.i.moveAddon(all[a], b - a);
+                    },
+                    children: [
+                      for (var k = 0; k < all.length; k++)
+                        Column(key: ValueKey(all[k].url), children: [
+                          if (k > 0) const Divider(height: 1, thickness: 0.5, indent: 104, color: Colors.white12),
+                          _AddonCard(all[k], k, all.length),
+                        ]),
+                    ],
+                  ),
+                ),
+              ),
             ]),
           );
         },
@@ -109,11 +151,6 @@ class _AddonCard extends StatelessWidget {
   final int at, count;
   const _AddonCard(this.a, this.at, this.count);
 
-  Widget _tag(String s) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(color: _chip, borderRadius: BorderRadius.circular(14)),
-        child: Text(s, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Colors.white70)),
-      );
 
   /// Read again, its settings, its rows, Continue watching, take it off: one sheet.
   Future<void> _more(BuildContext context) async {
@@ -123,7 +160,12 @@ class _AddonCard extends StatelessWidget {
       backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(
+            title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            subtitle: a.description.isEmpty
+                ? null
+                : Text(a.description, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft)),
+          ),
           ListTile(leading: const Icon(Icons.refresh_rounded, color: Color(0xFF4DA3FF)), title: const Text('Read again'), onTap: () => Navigator.pop(c, 'again')),
           if (a.configurable)
             ListTile(leading: const Icon(Icons.settings_rounded, color: Color(0xFFE88BB0)), title: const Text('Its settings'), onTap: () => Navigator.pop(c, 'settings')),
@@ -174,59 +216,33 @@ class _AddonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final on = !Store.i.off.contains(a.url);
     final types = a.types.map((t) => t.isEmpty ? t : '${t[0].toUpperCase()}${t.substring(1)}').join(' / ');
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(24)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              width: 64,
-              height: 64,
-              color: const Color(0xFF1F2A30),
-              child: a.logo.startsWith('http')
-                  ? netImage(a.logo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.extension_rounded, color: Color(0xFF6FB6E8), size: 30))
-                  : const Icon(Icons.extension_rounded, color: Color(0xFF6FB6E8), size: 30),
-            ),
+    return MenuRow(
+      dim: !on,
+      onTap: () => _more(context),
+      lead: [
+        ReorderableDragStartListener(index: at, child: const Icon(Icons.drag_indicator_rounded, color: Colors.white38)),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(11),
+          child: Container(
+            width: 44,
+            height: 44,
+            color: const Color(0xFF1F2A30),
+            child: a.logo.startsWith('http')
+                ? netImage(a.logo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.extension_rounded, color: Color(0xFF6FB6E8)))
+                : const Icon(Icons.extension_rounded, color: Color(0xFF6FB6E8)),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(a.quietNow ? 'Not answering' : a.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              if (a.quietNow)
-                Text('${Uri.tryParse(a.url)?.host ?? 'This add-on'} didn\'t answer. Tap ↻ to ask again.', style: const TextStyle(color: Colors.orangeAccent, fontSize: 13)),
-              if (a.version.isNotEmpty) Text('Version ${a.version}', style: const TextStyle(color: Ink2.soft)),
-            ]),
-          ),
-          Switch(value: on, activeColor: Ink2.accent, onChanged: (v) => Store.i.setAddonOn(a, v)),
-        ]),
-        const SizedBox(height: 6),
-        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          if (at > 0) IconButton(tooltip: 'Up', icon: const Icon(Icons.arrow_upward_rounded), onPressed: () => Store.i.moveAddon(a, -1)),
-          if (at < count - 1) IconButton(tooltip: 'Down', icon: const Icon(Icons.arrow_downward_rounded), onPressed: () => Store.i.moveAddon(a, 1)),
-          // the rest in one place (the owner, 2026-12-04: too many buttons)
-          IconButton(tooltip: 'More', icon: const Icon(Icons.more_horiz_rounded), onPressed: () => _more(context)),
-        ]),
-        const Divider(color: Colors.white12),
-        const SizedBox(height: 6),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          _tag(on ? 'Active' : 'Off'),
-          _tag('${a.resources.length} resource${a.resources.length == 1 ? '' : 's'}'),
-          if (a.catalogs.isNotEmpty) _tag('${a.catalogs.length} catalog${a.catalogs.length == 1 ? '' : 's'}'),
-          if (a.configurable) _tag('Configurable'),
-          ListenableBuilder(
-            listenable: AppPrefs.i,
-            builder: (_, __) => AppPrefs.i.noResume.contains(a.url) ? _tag('Not in Continue watching') : const SizedBox.shrink(),
-          ),
-        ]),
-        if (a.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(a.description, style: const TextStyle(color: Colors.white70, height: 1.35))),
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Text([if (types.isNotEmpty) types, a.resources.join(', ')].where((x) => x.isNotEmpty).join(' • '), style: const TextStyle(color: Ink2.faint)),
         ),
-      ]),
+      ],
+      title: a.quietNow ? (Uri.tryParse(a.url)?.host ?? 'Not answering') : a.name,
+      sub: a.quietNow
+          ? 'Not answering · tap, then Read again'
+          : [
+              if (a.version.isNotEmpty) 'v${a.version}',
+              if (a.catalogs.isNotEmpty) '${a.catalogs.length} catalog${a.catalogs.length == 1 ? '' : 's'}',
+              if (types.isNotEmpty) types,
+              if (AppPrefs.i.noResume.contains(a.url)) 'not in Continue watching',
+            ].join(' · '),
+      trail: [Switch(value: on, activeTrackColor: Ink2.accent, onChanged: (v) => Store.i.setAddonOn(a, v))],
     );
   }
 }

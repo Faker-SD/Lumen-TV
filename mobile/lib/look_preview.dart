@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import 'addons.dart' show Preview;
 import 'home.dart' show PosterCard, continueCard;
 import 'looks.dart';
+import 'live_look.dart' show ChannelCard, ChannelLine;
+import 'livetv.dart' show Live, Channel;
 import 'net_image.dart';
 import 'sports_brain.dart' show Game;
 import 'sports.dart' show Sports;
+import 'sports_board.dart' show teamColor;
 import 'store.dart';
 import 'ui.dart';
 
@@ -233,31 +236,200 @@ Widget homeClassicPhone() => _phone([
       _posterRow(),
     ]);
 
-/// Sports as cards, as a list of scores, or as a board.
+/// Sports as cards, as a list of scores, or as a board: each drawn as that page is, its top too (the owner,
+/// 2026-12-13: two of them didn't look like his).
 Widget sportsPhone(String style) {
   final gs = _games;
-  Widget bigCard(Game g) => Container(
-        margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-        padding: const EdgeInsets.all(16),
-        height: 160,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: const LinearGradient(colors: [Color(0xFF5A1D1D), Color(0xFF1D2A5A)])),
+  Widget icon(IconData i, {bool orange = false}) => Container(
+        width: 40,
+        height: 40,
+        margin: const EdgeInsets.only(left: 6),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: orange ? _orange : Colors.transparent, border: orange ? null : Border.all(color: Colors.white24)),
+        child: Icon(i, size: 20),
+      );
+  Widget days() => const Padding(
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
         child: Row(children: [
-          Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [_pic(g.homeLogo, w: 54, h: 54, r: 6), const SizedBox(height: 6), Text(g.home, maxLines: 1, overflow: TextOverflow.ellipsis)])),
-          Text('${g.homeScore}  ${g.awayScore}', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900)),
-          Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [_pic(g.awayLogo, w: 54, h: 54, r: 6), const SizedBox(height: 6), Text(g.away, maxLines: 1, overflow: TextOverflow.ellipsis)])),
+          Text('Yesterday', style: TextStyle(color: Colors.white38, fontSize: 17, fontWeight: FontWeight.w700)),
+          SizedBox(width: 26),
+          Text('Today', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+          SizedBox(width: 26),
+          Text('Tomorrow', style: TextStyle(color: Colors.white38, fontSize: 17, fontWeight: FontWeight.w700)),
+        ]),
+      );
+  Widget sportPills({bool orangeAll = false}) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            decoration: BoxDecoration(color: orangeAll ? _orange : const Color(0xFF262B38), borderRadius: BorderRadius.circular(22)),
+            child: const Text('All', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+          for (final i in [Icons.sports_soccer_rounded, Icons.sports_football_rounded, Icons.sports_basketball_rounded])
+            Container(
+              margin: const EdgeInsets.only(left: 8),
+              width: 44,
+              height: 38,
+              decoration: BoxDecoration(color: orangeAll ? const Color(0xFF1C1C1F) : Colors.transparent, borderRadius: BorderRadius.circular(20)),
+              child: Icon(i, size: 20, color: Colors.white70),
+            ),
+        ]),
+      );
+  Widget top(List<Widget> keys) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 12, 8),
+        child: Row(children: [const Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)), const Spacer(), ...keys]),
+      );
+  // cards: a large card per game, its two colours meeting on a slant
+  Widget card(Game g) {
+    final a = teamColor(g.homeColor, const Color(0xFF2A2F3A)), b = teamColor(g.awayColor, const Color(0xFF7A1424));
+    final played = g.state != 'pre' && g.homeScore.isNotEmpty;
+    return Container(
+      width: 300,
+      margin: const EdgeInsets.only(right: 12),
+      decoration: BoxDecoration(color: const Color(0xFF16161A), borderRadius: BorderRadius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(
+          height: 120,
+          child: Stack(children: [
+            Positioned.fill(child: Container(color: a)),
+            Positioned.fill(child: ClipPath(clipper: _Slant(), child: Container(color: b))),
+            Positioned(
+              left: 12,
+              top: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
+                child: Text(g.live ? 'LIVE' : (played ? 'FT' : g.clock), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+              ),
+            ),
+            Positioned.fill(
+              top: 30,
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                _pic(g.homeLogo, w: 54, h: 54, r: 6),
+                if (played) Text('${g.homeScore}–${g.awayScore}', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
+                _pic(g.awayLogo, w: 54, h: 54, r: 6),
+              ]),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${g.home} vs ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            const SizedBox(height: 4),
+            Text(g.league, style: const TextStyle(color: Colors.white60)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  // the scores list: games under their competition, the score between the two crests
+  Widget line(Game g) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Colors.white10))),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(10)),
+            child: Text(g.live ? 'LIVE' : (g.state == 'post' ? 'FT' : g.clock), style: const TextStyle(fontSize: 11, color: Colors.white60, fontWeight: FontWeight.w800)),
+          ),
+          Expanded(child: Text(g.home, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
+          const SizedBox(width: 6),
+          _pic(g.homeLogo, w: 24, h: 24, r: 4),
+          SizedBox(width: 62, child: Text('${g.homeScore} - ${g.awayScore}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+          _pic(g.awayLogo, w: 24, h: 24, r: 4),
+          const SizedBox(width: 6),
+          Expanded(child: Text(g.away, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
+        ]),
+      );
+  Widget group(String name, IconData mark, List<Game> l) => Container(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        decoration: BoxDecoration(color: const Color(0xFF1B1C20), borderRadius: BorderRadius.circular(18)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Row(children: [
+              CircleAvatar(radius: 14, backgroundColor: Colors.white12, child: Icon(mark, size: 15)),
+              const SizedBox(width: 10),
+              Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+              const Icon(Icons.expand_less_rounded, color: Colors.white54),
+            ]),
+          ),
+          for (final g in l) line(g),
         ]),
       );
   Widget row(Game g) => Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 8), child: _gameCard(g, w: 332));
+
   return _phone([
-    const Padding(
-      padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
-      child: Align(alignment: Alignment.centerLeft, child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900))),
-    ),
-    if (style == 'cards') ...[for (final g in gs.take(3)) bigCard(g)],
-    if (style == 'list') ...[for (final g in gs) row(g), for (final g in gs) row(g)],
-    // as the board is now: the day's large game, then the games in rows (the owner, 2026-12-13: it didn't look
-    // like his)
+    if (style == 'cards') ...[
+      top([icon(Icons.grid_view_rounded, orange: true), icon(Icons.search_rounded), icon(Icons.refresh_rounded), icon(Icons.tune_rounded)]),
+      sportPills(),
+      days(),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Align(alignment: Alignment.centerLeft, child: Text('Your teams', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
+      ),
+      SizedBox(height: 196, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(left: 14), children: [for (final g in gs.take(2)) card(g)])),
+      if (gs.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Align(alignment: Alignment.centerLeft, child: Text(gs.last.league, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
+        ),
+        SizedBox(height: 196, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(left: 14), children: [for (final g in gs.reversed.take(2)) card(g)])),
+      ],
+    ],
+    if (style == 'list') ...[
+      top([
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
+          child: const Row(children: [
+            Text('Score', style: TextStyle(fontWeight: FontWeight.w800)),
+            SizedBox(width: 6),
+            Icon(Icons.toggle_on_rounded, color: _orange, size: 30),
+          ]),
+        ),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
+          child: const Text('● Live', style: TextStyle(fontWeight: FontWeight.w800)),
+        ),
+        icon(Icons.tune_rounded),
+      ]),
+      sportPills(orangeAll: true),
+      days(),
+      if (gs.isNotEmpty) group('Your teams', Icons.star_rounded, gs.take(1).toList()),
+      if (gs.length > 1) group(gs[1].league, Icons.flag_rounded, gs.skip(1).toList()),
+    ],
     if (style == 'board') ...[
+      top([
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white24)),
+          child: const Text('VPN', style: TextStyle(fontWeight: FontWeight.w800)),
+        ),
+        icon(Icons.grid_view_rounded, orange: true),
+        icon(Icons.refresh_rounded),
+        icon(Icons.search_rounded),
+      ]),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+        child: Row(children: [
+          for (final (t, on) in [('All', true), ('Football', false), ('Basketball', false)])
+            Container(
+              margin: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              decoration: BoxDecoration(color: on ? _orange : Colors.transparent, borderRadius: BorderRadius.circular(22), border: on ? null : Border.all(color: Colors.white24)),
+              child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      // the day's large game, then the games in rows
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: Align(alignment: Alignment.centerLeft, child: Text('THE DAY\'S GAMES', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2))),
@@ -266,6 +438,18 @@ Widget sportsPhone(String style) {
       for (final g in gs.skip(1)) row(g),
     ],
   ]);
+}
+
+class _Slant extends CustomClipper<Path> {
+  @override
+  Path getClip(Size s) => Path()
+    ..moveTo(s.width * 0.6, 0)
+    ..lineTo(s.width, 0)
+    ..lineTo(s.width, s.height)
+    ..lineTo(s.width * 0.42, s.height)
+    ..close();
+  @override
+  bool shouldReclip(_) => false;
 }
 
 Widget boardHero(Game g) => Container(
@@ -307,6 +491,45 @@ Widget boardHero(Game g) => Container(
         ),
       ]),
     );
+
+/// Live TV as cards two across, or as a list: drawn with your own channels (the owner, 2026-12-13).
+Widget livePhone(bool grid) {
+  final chans = <Channel>[];
+  for (final g in Live.i.groups) {
+    for (final c in g.channels) {
+      if (c.logo.isNotEmpty) chans.add(c);
+      if (chans.length >= 8) break;
+    }
+    if (chans.length >= 8) break;
+  }
+  return _phone([
+    const Padding(
+      padding: EdgeInsets.fromLTRB(16, 6, 16, 10),
+      child: Align(alignment: Alignment.centerLeft, child: Text('Live TV', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900))),
+    ),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+      child: Row(children: [
+        for (final (t, on) in [('All', true), ('Sports', false), ('News', false), ('Movies', false)])
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(color: on ? _orange : const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
+            child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+      ]),
+    ),
+    if (grid)
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Wrap(spacing: 10, runSpacing: 10, children: [
+          for (final c in chans.take(6)) SizedBox(width: 161, height: 164, child: ChannelCard(c, [c], tap: () {}, hold: () {})),
+        ]),
+      )
+    else
+      for (final c in chans) ChannelLine(c, [c], tap: () {}, hold: () {}),
+  ]);
+}
 
 /// The posters as they'll be, live above their settings: Continue watching and one row, at their real size.
 class PostersLive extends StatelessWidget {

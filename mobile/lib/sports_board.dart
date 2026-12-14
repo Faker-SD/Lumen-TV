@@ -83,7 +83,8 @@ class _SportsBoardState extends State<SportsBoard> {
 
   /// Which look (the owner, 2026-12-07): 'cards', every game a card in its teams' colours (his second picture),
   /// or 'featured', the game that matters large at the top (his first). Both kept, chosen in the settings key.
-  String look = 'hub';
+  // chosen in Settings → Sports now, not inside the board (the owner, 2026-12-13)
+  String get look => AppPrefs.i.boardLook;
 
   @override
   void initState() {
@@ -96,11 +97,9 @@ class _SportsBoardState extends State<SportsBoard> {
       if (mounted) {
         setState(() {
           grid = p.getBool('board_grid') ?? false;
-          look = p.getString('board_look') ?? 'hub';
           // the Live hub shown once to everyone on its arrival (the owner, 2026-12-07: "ponme este ahora"); their
           // own choice after that is kept
           if (p.getBool('board_hub_shown') != true) {
-            look = 'hub';
             p.setBool('board_hub_shown', true);
             p.setString('board_look', 'hub');
             AppPrefs.i.setBoardLook('hub');
@@ -135,21 +134,6 @@ class _SportsBoardState extends State<SportsBoard> {
                 onTap: () => Navigator.pop(c, '_leagues')),
             ListTile(leading: const Icon(Icons.refresh_rounded), title: const Text('Read the scores again', style: TextStyle(fontWeight: FontWeight.w700)), onTap: () => Navigator.pop(c, '_refresh')),
             const Divider(color: Colors.white12),
-            const ListTile(title: Text('Look', style: TextStyle(fontWeight: FontWeight.w800))),
-            for (final l in const [
-              ('hub', 'Live hub', 'The live games as circles at the top, big cards with the score and who leads'),
-              ('cards', 'Live cards', 'Every game a card in its teams\' colours'),
-              ('featured', 'Featured', 'The game that matters most large at the top'),
-              ('board', 'Board', 'Each game\'s sides in their colours, the score and the minute at the right'),
-            ])
-              ListTile(
-                leading: Icon(l.$1 == 'hub' ? Icons.radio_button_checked_rounded : l.$1 == 'cards' ? Icons.view_day_rounded : l.$1 == 'board' ? Icons.view_list_rounded : Icons.star_rounded, color: look == l.$1 ? Ink2.accent : Colors.white70),
-                title: Text(l.$2, style: TextStyle(fontWeight: FontWeight.w700, color: look == l.$1 ? Ink2.accent : Colors.white)),
-                subtitle: Text(l.$3, style: const TextStyle(color: Ink2.soft)),
-                trailing: look == l.$1 ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
-                onTap: () => Navigator.pop(c, '_look:${l.$1}'),
-              ),
-            const Divider(color: Colors.white12),
             const ListTile(title: Text('Sort games', style: TextStyle(fontWeight: FontWeight.w800))),
             for (final e in _sorts.entries)
               ListTile(
@@ -159,8 +143,6 @@ class _SportsBoardState extends State<SportsBoard> {
                 trailing: sortBy == e.key ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
                 onTap: () => Navigator.pop(c, e.key),
               ),
-            const Divider(color: Colors.white12),
-            ListTile(leading: const Text('⇄', style: TextStyle(fontSize: 20)), title: const Text('The old look'), onTap: () => Navigator.pop(c, '_old')),
           ]),
         ),
       ),
@@ -171,9 +153,7 @@ class _SportsBoardState extends State<SportsBoard> {
     } else if (v == '_refresh') {
       _refresh();
     } else if (v.startsWith('_look:')) {
-      setState(() => look = v.substring(6));
-      (await SharedPreferences.getInstance()).setString('board_look', look);
-      AppPrefs.i.setBoardLook(look);
+      AppPrefs.i.setBoardLook(v.substring(6));
     } else if (v == '_old') {
       Sports.i.setStyle('cards');
     } else {
@@ -339,7 +319,7 @@ class _SportsBoardState extends State<SportsBoard> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Sports.i,
+      listenable: Listenable.merge([Sports.i, AppPrefs.i]),
       builder: (context, _) {
         final s = Sports.i;
         // Tables: no day (a table doesn't change with it), the competitions of yesterday, today and tomorrow

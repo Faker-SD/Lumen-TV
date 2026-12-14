@@ -14,6 +14,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'menu_look.dart';
 import 'mini_player.dart';
 import 'multi.dart';
 import 'addon_events.dart';
@@ -770,8 +771,6 @@ class _SportsPageState extends State<SportsPage> {
                         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SportsSearchPage())),
                         icon: const Icon(Icons.search_rounded)),
                     IconButton(onPressed: () => s.load(force: true), icon: const Icon(Icons.refresh_rounded)),
-                    // the new look, as on the TV
-                    IconButton(tooltip: 'The new look', onPressed: () => s.setStyle('board'), icon: const Text('⇄', style: TextStyle(fontSize: 20))),
                     IconButton(
                         tooltip: 'Choose sports and leagues',
                         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChoosePage())),
@@ -3127,9 +3126,23 @@ class _ChoosePageState extends State<ChoosePage> {
   }
 
   Widget _heading(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-        child: Text(t, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+        child: Text(t.toUpperCase(), style: const TextStyle(color: Colors.white54, letterSpacing: 0.8, fontWeight: FontWeight.w600, fontSize: 12.5)),
       );
+
+  static const _sportTint = {
+    'Soccer': Color(0xFF30D158),
+    'Football': Color(0xFFB4772F),
+    'Basketball': Color(0xFFFF9F0A),
+    'Baseball': Color(0xFFFF453A),
+    'Hockey': Color(0xFF64D2FF),
+    'Fighting': Color(0xFFBF5AF2),
+    'Rugby': Color(0xFF5E5CE6),
+    'Aussie rules': Color(0xFFE5B800),
+    'Racing': Color(0xFFFF375F),
+    'Golf': Color(0xFF34C759),
+    'Tennis': Color(0xFF9CC23A),
+  };
 
   Widget _row(League l, int k, {required bool drag}) {
     final on = !hidden.contains(l.name);
@@ -3143,10 +3156,23 @@ class _ChoosePageState extends State<ChoosePage> {
           borderRadius: BorderRadius.circular(16),
           onTap: () => setState(() => on ? hidden.add(l.name) : hidden.remove(l.name)),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+            padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
             child: Row(children: [
-              Opacity(opacity: on ? 1 : 0.4, child: _badge(l)),
-              const SizedBox(width: 14),
+              if (drag)
+                ReorderableDragStartListener(index: k, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_indicator_rounded, color: Colors.white38)))
+              else
+                const SizedBox(width: 8),
+              Opacity(
+                opacity: on ? 1 : 0.4,
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(10)),
+                  child: _badge(l),
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? Colors.white : Colors.white38)),
@@ -3154,10 +3180,7 @@ class _ChoosePageState extends State<ChoosePage> {
                 ]),
               ),
               Switch(value: on, activeTrackColor: _lime, onChanged: (v) => setState(() => v ? hidden.remove(l.name) : hidden.add(l.name))),
-              if (drag)
-                ReorderableDragStartListener(index: k, child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.drag_handle_rounded, color: Colors.white38)))
-              else
-                const SizedBox(width: 8),
+              const SizedBox(width: 4),
             ]),
           ),
         ),
@@ -3210,20 +3233,31 @@ class _ChoosePageState extends State<ChoosePage> {
           borderRadius: BorderRadius.circular(22),
           clipBehavior: ui.Clip.antiAlias,
           child: Column(children: [
+            // a newer look (the owner, 2026-12-13): each sport on its own coloured square, how many of its leagues
+            // are on under its name
             for (var k = 0; k < sports.length; k++) ...[
-              if (k > 0) const Divider(height: 1, indent: 60, color: Colors.white10),
-              SwitchListTile(
-                contentPadding: const EdgeInsets.fromLTRB(16, 2, 10, 2),
-                secondary: Icon(sportIcons[sports[k]] ?? Icons.sports_rounded, color: _lime),
-                title: Text(sportNames[sports[k]] ?? sports[k], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                value: order.any((l) => l.sport == sports[k] && !hidden.contains(l.name)),
-                activeTrackColor: _lime,
-                onChanged: (on) => setState(() {
-                  for (final l in order.where((l) => l.sport == sports[k])) {
-                    on ? hidden.remove(l.name) : hidden.add(l.name);
-                  }
-                }),
-              ),
+              if (k > 0) const Divider(height: 1, thickness: 0.5, indent: 62, color: Colors.white12),
+              Builder(builder: (_) {
+                final all = order.where((l) => l.sport == sports[k]).toList();
+                final n = all.where((l) => !hidden.contains(l.name)).length;
+                return MenuRow(
+                  dim: n == 0,
+                  lead: [MenuIcon(sportIcons[sports[k]] ?? Icons.sports_rounded, _sportTint[sports[k]] ?? Ink2.accent)],
+                  title: sportNames[sports[k]] ?? sports[k],
+                  sub: n == 0 ? 'Off' : '$n of ${all.length} leagues on',
+                  trail: [
+                    Switch(
+                      value: n > 0,
+                      activeTrackColor: _lime,
+                      onChanged: (on) => setState(() {
+                        for (final l in all) {
+                          on ? hidden.remove(l.name) : hidden.add(l.name);
+                        }
+                      }),
+                    ),
+                  ],
+                );
+              }),
             ],
           ]),
         ),
@@ -3231,13 +3265,13 @@ class _ChoosePageState extends State<ChoosePage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 2),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            const Expanded(child: Text('Leagues', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+            const Expanded(child: Text('LEAGUES', style: TextStyle(color: Colors.white54, letterSpacing: 0.8, fontWeight: FontWeight.w600, fontSize: 12.5))),
             Text('$onCount of ${order.length} on', style: const TextStyle(color: Colors.white38, fontSize: 13)),
           ]),
         ),
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 2, 20, 10),
-          child: Text('Turned off, their games don\'t show and Sports loads quicker. Hold ☰ and drag to change the order.',
+          child: Text('Turned off, their games don\'t show and Sports loads quicker. Hold ⠿ and drag to change the order.',
               style: TextStyle(color: Colors.white38, fontSize: 12.5)),
         ),
       ] else

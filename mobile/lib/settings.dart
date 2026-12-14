@@ -444,6 +444,31 @@ class _SettingsPageState extends State<SettingsPage> {
                         chosen: Sports.i.style,
                         pick: (id) => Sports.i.setStyle(id),
                       ),
+                      // the board's own looks, here now and not inside Sports (the owner, 2026-12-13)
+                      if (Sports.i.style == 'board') ...[
+                        const SizedBox(height: 14),
+                        const Text('The board\'s look', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 8),
+                        MenuGroup([
+                          for (final l in const [
+                            ('hub', 'Live hub', 'Live games as circles on top, big cards with the score', Icons.radio_button_checked_rounded, Color(0xFFFF453A)),
+                            ('cards', 'Live cards', 'Every game a card in its teams\' colours', Icons.view_day_rounded, Color(0xFF0A84FF)),
+                            ('featured', 'Featured', 'The game that matters most large on top, then rows', Icons.star_rounded, Color(0xFFFF9F0A)),
+                            ('board', 'Board', 'Each game\'s sides in their colours, the minute at the right', Icons.view_list_rounded, Color(0xFF30D158)),
+                          ])
+                            MenuRow(
+                              lead: [MenuIcon(l.$4, l.$5)],
+                              title: l.$2,
+                              sub: l.$3,
+                              onTap: () => p.setBoardLook(l.$1),
+                              trail: [
+                                Icon(p.boardLook == l.$1 ? Icons.check_circle_rounded : Icons.circle_outlined,
+                                    color: p.boardLook == l.$1 ? Ink2.accent : Colors.white24),
+                                const SizedBox(width: 8),
+                              ],
+                            ),
+                        ]),
+                      ],
                     ]),
                   ),
                   _Nav(Icons.restart_alt_rounded, 'Removed channels', 'Bring back every channel you removed from games', () async {
@@ -454,6 +479,13 @@ class _SettingsPageState extends State<SettingsPage> {
                   }),
                 ]),
               ] else if (widget.section == 'live') ...[
+                // how Live TV shows its channels, seen before choosing (the owner, 2026-12-13)
+                _head('Look'),
+                LookCards(
+                  looks: [('grid', 'Cards', livePhone(true)), ('list', 'List', livePhone(false))],
+                  chosen: p.liveGrid ? 'grid' : 'list',
+                  pick: (id) => p.setLiveGrid(id == 'grid'),
+                ),
                 _head('Live TV'),
                 _Card([
                   _Nav(

@@ -802,7 +802,8 @@ class _LivePageState extends State<LivePage> {
   Map<String, List<Channel>> byCountry = {};
 
   /// The channels as cards (the owner's picture, 2026-12-07) or as lines; kept.
-  bool grid = true;
+  // set here or in Settings → Live TV, with its preview (the owner, 2026-12-13)
+  bool get grid => AppPrefs.i.liveGrid;
 
   /// The tab at the top: 0 Countries, 1 Categories (every country), 2 Favorites.
   int seg = 0;
@@ -869,7 +870,6 @@ class _LivePageState extends State<LivePage> {
       if (mounted) {
         setState(() {
           country = p.getString('live_country') ?? '';
-          grid = p.getBool('live_grid') ?? true;
           seg = country == _favs ? 2 : country == _all ? 1 : 0;
         });
       }
@@ -908,7 +908,7 @@ class _LivePageState extends State<LivePage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([Live.i, Store.i]),
+      listenable: Listenable.merge([Live.i, Store.i, AppPrefs.i]),
       builder: (context, _) {
         if (Store.i.lists.isEmpty) {
           return _Empty('No Live TV list here yet. Add one here, or sign in to your Lumen account to bring your TV\'s.', add: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddListPage())));
@@ -1071,8 +1071,7 @@ class _LivePageState extends State<LivePage> {
                               for (final g in [false, true])
                                 GestureDetector(
                                   onTap: () async {
-                                    setState(() => grid = g);
-                                    (await SharedPreferences.getInstance()).setBool('live_grid', g);
+                                    AppPrefs.i.setLiveGrid(g);
                                   },
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

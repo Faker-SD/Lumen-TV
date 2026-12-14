@@ -77,6 +77,7 @@ class AppPrefs extends ChangeNotifier {
     homeOff = (p.getStringList('home_off') ?? []).toSet();
     homeLook = p.getString('home_look') ?? 'hub';
     boardLook = p.getString('board_look') ?? 'hub';
+    liveGrid = p.getBool('live_grid') ?? true;
     // the new Home shown once on its arrival; the owner's own choice after that is kept
     if (p.getBool('home_hub_shown') != true) {
       homeLook = 'hub';
@@ -113,8 +114,16 @@ class AppPrefs extends ChangeNotifier {
   String boardLook = 'hub';
   bool get rowLook => boardLook == 'featured';
 
+  bool liveGrid = true;
+  void setLiveGrid(bool v) {
+    liveGrid = v;
+    _p?.setBool('live_grid', v);
+    notifyListeners();
+  }
+
   void setBoardLook(String v) {
     boardLook = v;
+    _p?.setString('board_look', v);
     notifyListeners();
   }
 
