@@ -39,7 +39,7 @@ final class AddonEvents {
         Set<String> seen = new HashSet<>();
         for (Stremio.Addon a : Stremio.installed(c)) {
             for (Stremio.Catalog k : a.catalogs) {
-                if (!Stremio.live(k.type) || !k.browsable()) continue;
+                if (!Stremio.live(a, k) || !k.browsable()) continue;
                 List<Stremio.Preview> got;
                 try {
                     got = Stremio.catalog(a, k, null, 0);
@@ -67,7 +67,7 @@ final class AddonEvents {
         List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
         for (final Stremio.Addon a : addons) {
             for (final Stremio.Catalog k : a.catalogs) {
-                if (!Stremio.live(k.type) || !k.browsable()) continue;
+                if (!Stremio.live(a, k) || !k.browsable()) continue;
                 jobs.add(pool.submit(() -> {
                     try {
                         for (Stremio.Preview p : Stremio.catalog(a, k, null, 0)) {

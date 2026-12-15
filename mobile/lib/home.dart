@@ -60,10 +60,8 @@ class _Row {
 
   /// A row of live things (events, channels: not films or series), whose games come and go: asked again by
   /// itself every few minutes (the owner, 2026-12-04, had to tap Read again on its add-on).
-  bool get live {
-    final p = key.split('|');
-    return p.length >= 3 && !const {'movie', 'series', 'anime'}.contains(p[1]);
-  }
+  /// Its add-on's catalog is live (liveCatalogOf: its kind, or its name when its games are listed as films).
+  bool live = false;
 
   /// Asked again without emptying the row (what's on it stays till the new answer comes).
   Future<bool> quietly() async {
@@ -136,7 +134,7 @@ class _MoviesPageState extends State<MoviesPage> {
     for (final a in Store.i.addons) {
       for (final c in a.catalogs) {
         Future<List<Preview>> ask() => catalogOrFail(a, c);
-        final r = _Row(_rowName(c), catalogKept(a, c), ask);
+        final r = _Row(_rowName(c), catalogKept(a, c), ask)..live = liveCatalogOf(a, c);
         r.key = 'cat:${a.url}|${c.type}|${c.id}';
         rows.add(r);
         byId[r.key] = r;
@@ -517,7 +515,9 @@ class _CatalogRowForState extends State<CatalogRowFor> {
       final c = a == null ? null : firstOr(a.catalogs, (x) => x.type == parts[1] && x.id == parts.sublist(2).join('|'));
       if (a == null || c == null) return const SizedBox.shrink();
       Future<List<Preview>> ask() => catalogOrFail(a, c);
-      r = _Row(widget.name ?? catalogLabel(c), catalogKept(a, c), ask)..key = widget.k;
+      r = _Row(widget.name ?? catalogLabel(c), catalogKept(a, c), ask)
+        ..key = widget.k
+        ..live = liveCatalogOf(a, c);
     }
     return _CatalogRow(r!);
   }

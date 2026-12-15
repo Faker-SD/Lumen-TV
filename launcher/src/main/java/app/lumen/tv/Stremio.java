@@ -453,7 +453,7 @@ final class Stremio {
         String url = route(a.base(), "catalog", k.type, k.id, ex);
         // a live catalog (events, channels): its games come and go, so kept 2 minutes, never from the disk
         // (the owner, 2026-12-04, had to update the add-on by hand to see them again)
-        JSONObject o = search != null ? json(url) : page(url, live(k.type));
+        JSONObject o = search != null ? json(url) : page(url, live(a, k));
         List<Preview> out = new ArrayList<>();
         JSONArray metas = o.optJSONArray("metas");
         for (int i = 0; metas != null && i < metas.length(); i++) {
@@ -504,6 +504,18 @@ final class Stremio {
     static boolean live(String type) {
         return !type.equals("movie") && !type.equals("series") && !type.equals("anime");
     }
+
+    /** A catalog of live things that come and go: any kind but films and series, and a film or series kind too when
+     *  its name, id or its add-on's name says live, sports, events or channels (the owner, 2026-12-15: two Live Sports
+     *  add-ons weren't read again; some list their games as films). */
+    static boolean live(Addon a, Catalog k) {
+        if (live(k.type)) return true;
+        String w = " " + (a.name + " " + k.name + " " + k.id).toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", " ") + " ";
+        return LIVE_WORDS.matcher(w).find();
+    }
+
+    private static final java.util.regex.Pattern LIVE_WORDS =
+            java.util.regex.Pattern.compile(" (live|sports?|events?|channels?|tv|ppv|deportes|vivo|matches|games) ");
 
     private static final long LIVE_MS = 2 * 60_000L;
 

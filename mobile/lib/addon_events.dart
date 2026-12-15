@@ -12,7 +12,6 @@ class AddonEvents {
   DateTime _at = DateTime(2000);
   Future<List<(Addon, Preview)>>? _asking;
 
-  static bool liveCatalog(Catalog c) => !const {'movie', 'series', 'anime'}.contains(c.type);
 
   /// Every live catalog of every add-on that's on, kept 3 minutes.
   Future<List<(Addon, Preview)>> all() {
@@ -21,7 +20,7 @@ class AddonEvents {
       final out = <(Addon, Preview)>[];
       final asks = <Future<void>>[];
       for (final a in Store.i.addons) {
-        for (final c in a.catalogs.where(liveCatalog)) {
+        for (final c in a.catalogs.where((c) => liveCatalogOf(a, c))) {
           // a slow add-on isn't waited for past 8 seconds (the owner, 2026-12-08: Multi said Finding, then nothing)
           asks.add(catalog(a, c).timeout(const Duration(seconds: 8), onTimeout: () => const <Preview>[]).then((l) {
             for (final p in l) {

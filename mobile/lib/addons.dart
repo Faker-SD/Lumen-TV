@@ -433,11 +433,21 @@ Future<List<Preview>> catalog(Addon a, Catalog c, {String genre = '', int skip =
   }
 }
 
+/// Whether a catalog lists live things (games, events, channels) that come and go, so it's asked again often and
+/// matched to games: any kind but films and series, and also a film or series kind when its own name, id or its
+/// add-on's name says live, sports, events or channels (the owner, 2026-12-15: two Live Sports add-ons weren't
+/// read again; some list their games as films).
+bool liveCatalogOf(Addon a, Catalog c) {
+  if (!const {'movie', 'series', 'anime'}.contains(c.type)) return true;
+  final words = ' ${'${a.name} ${c.name} ${c.id}'.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ')} ';
+  return RegExp(r' (live|sports?|events?|channels?|tv|ppv|deportes|vivo|matches|games) ').hasMatch(words);
+}
+
 /// A film or series catalog's titles as last seen, at once, while a fresh answer is asked and kept for next time
 /// (the owner, 2026-12-13: make everything load faster). Kept a day; a live catalog (games, channels) is always
 /// asked, since what's on changes.
 Future<List<Preview>> catalogKept(Addon a, Catalog c) async {
-  if (!const {'movie', 'series', 'anime'}.contains(c.type)) return catalogOrFail(a, c);
+  if (liveCatalogOf(a, c)) return catalogOrFail(a, c);
   final f = await _keptFile('${a.url}|${c.type}|${c.id}|${c.mustGenre}');
   Future<List<Preview>> fresh() async {
     final l = await catalogOrFail(a, c);
