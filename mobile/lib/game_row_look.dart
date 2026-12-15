@@ -67,11 +67,16 @@ class DarkGameCard extends StatelessWidget {
               ]),
             ),
             if (scores)
+              // a basketball score (112) on one line, smaller if it must (the owner, 2026-12-15: it broke in two)
               SizedBox(
-                width: 36 * k,
-                child: Text(home ? g.homeScore : g.awayScore,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 24 * k, fontWeight: FontWeight.w900, color: dim ? Colors.white60 : Colors.white, fontFeatures: const [FontFeature.tabularFigures()])),
+                width: 52 * k,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(home ? g.homeScore : g.awayScore,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 24 * k, fontWeight: FontWeight.w900, color: dim ? Colors.white60 : Colors.white, fontFeatures: const [FontFeature.tabularFigures()])),
+                ),
               ),
           ]),
         ),
