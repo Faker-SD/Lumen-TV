@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'box_score.dart';
 import 'player_photos.dart';
 import 'sports_board.dart' show ColorTable, teamColor;
 import 'sports_brain.dart';
@@ -43,7 +44,9 @@ class MatchInfo {
   final List<Lineup> lineups;
   final List<TableRow> table;
   final String tableName, venue;
-  MatchInfo(this.events, this.lineups, this.table, this.tableName, this.venue);
+  /// Each player's numbers (basketball and the like), each side; empty when ESPN gives none.
+  final List<BoxTeam> box;
+  MatchInfo(this.events, this.lineups, this.table, this.tableName, this.venue, {this.box = const []});
 
   List<Ev> goals(String teamId) => events.where((e) => (e.kind == 'goal' || e.kind == 'pen' || e.kind == 'own') && e.teamId == teamId).toList().reversed.toList();
 }
@@ -136,7 +139,7 @@ MatchInfo? parseSummary(String body, Game g) {
   }
   final (table, tableName) = _tableOf(root['standings'], g);
   final venue = _s(_m(_m(root['gameInfo'])['venue'])['fullName']);
-  return MatchInfo(events, lineups, table, tableName, venue);
+  return MatchInfo(events, lineups, table, tableName, venue, box: parseBox(root));
 }
 
 (List<TableRow>, String) _tableOf(Object? standings, Game g) {
@@ -196,7 +199,7 @@ Future<MatchInfo?> matchInfo(Game g) async {
       final t = await http.get(Uri.parse('https://site.api.espn.com/apis/v2/sports/${g.path}/standings')).timeout(const Duration(seconds: 15));
       if (t.statusCode != 200) return m;
       final (table, name) = _tableOf(jsonDecode(utf8.decode(t.bodyBytes)), g);
-      return table.isEmpty ? m : MatchInfo(m.events, m.lineups, table, name, m.venue);
+      return table.isEmpty ? m : MatchInfo(m.events, m.lineups, table, name, m.venue, box: m.box);
     } catch (_) {
       return m;
     }
@@ -236,6 +239,8 @@ class ActionsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // no goals list but each player's numbers (basketball and the like): those (the owner, 2026-12-15)
+    if (info.events.isEmpty && info.box.isNotEmpty) return BoxScoreTab(info.box, g);
     if (info.events.isEmpty) return const _Empty('Nothing yet: goals, cards and changes show here as they happen.');
     bool home(Ev e) => e.teamId == g.homeId || (e.teamId != g.awayId && e.teamId.isEmpty);
     // the score each goal made, oldest first; an own goal counted for the side its line names, or the other if

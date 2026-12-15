@@ -115,9 +115,13 @@ class GameScoreCard extends StatelessWidget {
             ]),
           ),
           // the same width and figures for both sides, so the two scores sit one over the other
+          // room for a basketball score (112) on one line, smaller if it must (the owner, 2026-12-15: it broke in two)
           SizedBox(
-            width: 40,
-            child: Text(score, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
+            width: 58,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(score, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
+            ),
           ),
         ]),
       ),
