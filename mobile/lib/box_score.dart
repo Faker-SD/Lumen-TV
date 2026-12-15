@@ -47,7 +47,7 @@ List<BoxTeam> parseBox(Map root) {
         final a = _m(z), who = _m(a['athlete']);
         final stats = [for (final v in _l(a['stats'])) _s(v)];
         players.add(BoxPlayer(_s(who['displayName']), _s(who['shortName']), _s(who['jersey']), _s(_m(who['position'])['abbreviation']),
-            _s(_m(who['headshot'])['href']), a['starter'] == true, a['didNotPlay'] != true && stats.isNotEmpty));
+            _s(_m(who['headshot'])['href']), a['starter'] == true, a['didNotPlay'] != true && stats.isNotEmpty, stats));
       }
       if (players.isEmpty) continue;
       groups.add(BoxGroup(_s(st['text'] ?? st['name']).replaceAll(RegExp(r'(?<=[a-z])(?=[A-Z])'), ' '), labels,
