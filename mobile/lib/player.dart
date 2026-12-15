@@ -66,7 +66,7 @@ class _PlayerPageState extends State<PlayerPage> {
   int at = 0;
 
   /// Left with the back key: on in the small window when it closes.
-  bool _toMini = false;
+  final bool _toMini = false;
   /// Why a downloaded file won't play, in plain words, shown in place of Loading.
   String? _why;
   bool shown = true, ready = false, locked = false, playing = false, phone = true, askingSubs = true, buffering = true;
@@ -1095,11 +1095,10 @@ class _PlayerPageState extends State<PlayerPage> {
     final line = ep != null ? 'S${ep.season} E${ep.episode}${ep.title.isEmpty ? '' : '  •  ${ep.title}'}' : widget.what;
     final next = _nextEp;
     // an iPad: sideways as a phone opens it, by turning the picture (owner, 2026-12-01)
-    // the back key (or a swipe back): on in the small window (the owner, 2026-12-12)
+    // the back key (or a swipe back) inside the app closes it: no small window unless asked for with its button,
+    // or the app put away, where the phone's own picture-in-picture takes over (the owner, 2026-12-14)
     return PopScope(
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _toMini = true;
-      },
+      onPopInvokedWithResult: (didPop, _) {},
       child: IpadTurn(
       sideways: !widget.live,
       child: Scaffold(

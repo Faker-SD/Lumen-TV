@@ -37,7 +37,7 @@ class LivePlayerPage extends StatefulWidget {
 
 class _LivePlayerPageState extends State<LivePlayerPage> {
   /// Left with the back key: on in the small window when it closes.
-  bool _toMini = false;
+  final bool _toMini = false;
 
   late final Player player = Player(configuration: const PlayerConfiguration(bufferSize: 64 * 1024 * 1024));
   late final VideoController video = VideoController(player);
@@ -437,11 +437,10 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     final part = show == null ? 0.0 : ((n - show.start) / (show.end - show.start)).clamp(0.0, 1.0);
     final left = show == null ? 0 : ((show.end - n) / 60000).round();
     final fav = ChannelPrefs.i.fav(ch);
-    // the back key (or a swipe back): on in the small window (the owner, 2026-12-12)
+    // the back key (or a swipe back) inside the app closes it: no small window unless asked for with its button,
+    // or the app put away, where the phone's own picture-in-picture takes over (the owner, 2026-12-14)
     return PopScope(
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _toMini = true;
-      },
+      onPopInvokedWithResult: (didPop, _) {},
       child: Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
