@@ -11,7 +11,7 @@ import 'prefs.dart' hide timeOf;
 import 'profiles.dart';
 import 'sports.dart' hide clockOf;
 import 'sports_board.dart' show teamColor;
-import 'sports_board_look.dart' show clockOf, timeOf, leagueMark, gameWeight;
+import 'sports_board_look.dart' show clockOf, timeOf, leagueMark;
 import 'sports_brain.dart';
 import 'game_row_look.dart';
 import 'store.dart';
@@ -47,12 +47,24 @@ class HomeHub extends StatelessWidget {
 
   void _game(BuildContext context, Game g) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(g)));
 
-  /// The games for the spotlight: a followed team's first, then the live ones by weight, then the next to start.
-  List<Game> _spotGames() {
-    final mine = today.where((g) => Sports.i.follows(g) && g.state != 'post').toList();
-    final live = today.where((g) => g.live && !mine.contains(g)).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
-    final soon = today.where((g) => g.state == 'pre' && !mine.contains(g)).toList()..sort((a, b) => gameWeight(b) - gameWeight(a));
-    return [...mine, ...live, ...soon].take(4).toList();
+  /// The games for the spotlight (the owner, 2026-12-15): a followed team's first, then the sport that comes first
+  /// in his order of competitions, its games as they start (the one on now, else the earliest still to come); a
+  /// sport with nothing left today gives way to the next one.
+  List<Game> _spotGames() => spotGames(today, Sports.i.follows, Sports.i.ordered.map((l) => l.sport));
+
+  static List<Game> spotGames(List<Game> today, bool Function(Game) follows, Iterable<String> sportsInOrder) {
+    final rank = <String, int>{};
+    for (final s in sportsInOrder) {
+      rank.putIfAbsent(s, () => rank.length);
+    }
+    final left = today.where((g) => g.state != 'post').toList();
+    final mine = left.where(follows).toList()..sort((a, b) => a.startMs - b.startMs);
+    final rest = left.where((g) => !mine.contains(g)).toList()
+      ..sort((a, b) {
+        final r = (rank[a.sport] ?? 999) - (rank[b.sport] ?? 999);
+        return r != 0 ? r : a.startMs - b.startMs;
+      });
+    return [...mine, ...rest].take(4).toList();
   }
 
   static Widget _heading(String t, {String? more, VoidCallback? onMore, String? mark}) => Padding(
