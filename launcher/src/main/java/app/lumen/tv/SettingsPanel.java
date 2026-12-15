@@ -2341,6 +2341,15 @@ final class SettingsPanel {
                 dl.leftMargin = Ui.dp(5);
                 ((FrameLayout) rows.getChildAt(rows.getChildCount() - 1)).addView(dot, dl);
             }
+            // Lumen closed and opened again, above taking it off the TV (the owner, 2026-12-14)
+            add(act.getString(R.string.ws_restart), act.getString(R.string.ws_restart_sub), "restart", () -> {
+                android.content.Intent i = act.getPackageManager().getLaunchIntentForPackage(act.getPackageName());
+                if (i != null) {
+                    i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    act.startActivity(i);
+                }
+                Runtime.getRuntime().exit(0);
+            });
             add(act.getString(R.string.remove_aura), confirmRemove ? act.getString(R.string.press_ok_again) : act.getString(R.string.puts_the_tv_back_first), "remove", this::removeAura);
         }
         if (keep != null) {
