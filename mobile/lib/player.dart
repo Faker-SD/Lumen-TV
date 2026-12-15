@@ -182,6 +182,18 @@ class _PlayerPageState extends State<PlayerPage> {
         if (mounted && !_hasPicture) setState(() => _why = "The phone couldn't open this file. It may be in a format the phone can't play.");
         return;
       }
+      // a live game: mpv says "error" for a bad piece now and then (a segment, a track) while the game goes on;
+      // given up only if it really stopped (the owner, 2026-12-14: a flash of the game, then "didn't start")
+      if (_liveLike) {
+        final was = at, p0 = player.state.position;
+        Future.delayed(const Duration(milliseconds: 2500), () {
+          if (!mounted || at != was) return;
+          if (_hasPicture && player.state.position > p0) return;
+          if (_handPicked()) return;
+          _next();
+        });
+        return;
+      }
       if (_handPicked()) return;
       _next();
     }));
