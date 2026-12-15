@@ -1123,6 +1123,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     it.desc = x.title;
                     it.bytes = x.videoSize;
                     it.pack = packOf(x);
+                    it.subs = x.subs;
                     links.add(it);
                 }
             }
@@ -4522,6 +4523,7 @@ final class PlayHub extends android.content.ContextWrapper {
             it.desc = s.title;
             it.bytes = s.videoSize;
             it.pack = packOf(s);
+            it.subs = s.subs;
             one.add(it);
             // in Lumen's player: remembered as the title it is, so subtitles and episodes are found for it
             Progress.Entry e = pendingEntry != null && id.equals(pendingEntry.videoId) ? pendingEntry : null;

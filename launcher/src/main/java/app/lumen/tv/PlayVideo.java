@@ -98,6 +98,8 @@ public class PlayVideo extends Activity {
         String pack = "";
         /** A live channel's language ("en", "es"…; "" not known), for the player's Language button. */
         String lang = "";
+        /** Subtitles the source carries itself ({url, lang, add-on}). */
+        List<String[]> subs = new ArrayList<>();
 
         Item(String title, String url, String logo, String kicker, boolean live, Map<String, String> headers) {
             this.title = title;
@@ -2099,11 +2101,28 @@ public class PlayVideo extends Activity {
         final String type = watching.type, id = watching.videoId;
         new SafeThread(() -> {
             List<String[]> got = new ArrayList<>();
-            for (Stremio.Addon a : Stremio.installed(this)) {
-                if (!a.serves("subtitles", type, id)) continue;
+            // what the source carries itself first, as Nuvio shows them (the owner, 2026-12-14: none in Lumen)
+            for (Item it : queue) got.addAll(it.subs);
+            // a title known by another name (tmdb:…): its IMDb one too, the one subtitle add-ons answer to
+            String imdbId = id;
+            if (!id.startsWith("tt") && id.startsWith("tmdb:")) {
                 try {
-                    got.addAll(Stremio.subtitles(a, type, id));
+                    String[] parts = id.split(":");
+                    String tt = Tmdb.imdb(this, "tmdb:" + (type.equals("series") ? "tv" : "movie") + ":" + parts[1]);
+                    if (tt != null && tt.startsWith("tt")) imdbId = parts.length >= 4 ? tt + ":" + parts[2] + ":" + parts[3] : tt;
                 } catch (IOException | RuntimeException ignored) {
+                }
+            }
+            java.util.Set<String> seenUrl = new java.util.HashSet<>();
+            for (String[] x : got) seenUrl.add(x[0]);
+            for (Stremio.Addon a : Stremio.installed(this)) {
+                for (String ask : imdbId.equals(id) ? new String[]{id} : new String[]{id, imdbId}) {
+                    if (!a.serves("subtitles", type, ask)) continue;
+                    try {
+                        for (String[] x : Stremio.subtitles(a, type, ask)) if (seenUrl.add(x[0])) got.add(x);
+                    } catch (IOException | RuntimeException ignored) {
+                    }
+                    break;
                 }
             }
             final List<String[]> all = got;

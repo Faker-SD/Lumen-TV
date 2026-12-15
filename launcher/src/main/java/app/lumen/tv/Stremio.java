@@ -248,6 +248,8 @@ final class Stremio {
         final String bingeGroup;
         final List<String> trackers = new ArrayList<>();
         final java.util.Map<String, String> headers = new java.util.LinkedHashMap<>();
+        /** Subtitles the stream itself carries ({url, lang, add-on}), as Nuvio shows them. */
+        final List<String[]> subs = new ArrayList<>();
 
         Stream(String addon, JSONObject o) {
             this.addon = addon;
@@ -262,6 +264,11 @@ final class Stremio {
             for (int i = 0; src != null && i < src.length(); i++) {
                 String s = src.optString(i);
                 if (s.startsWith("tracker:")) trackers.add(s.substring(8));
+            }
+            JSONArray sb = o.optJSONArray("subtitles");
+            for (int i = 0; sb != null && i < sb.length(); i++) {
+                JSONObject x = sb.optJSONObject(i);
+                if (x != null && !x.optString("url", "").isEmpty()) subs.add(new String[]{x.optString("url"), x.optString("lang", x.optString("id", "")), addon});
             }
             JSONObject hints = o.optJSONObject("behaviorHints");
             filename = hints != null ? hints.optString("filename", "") : "";
