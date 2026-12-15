@@ -564,6 +564,9 @@ class _PlayerPageState extends State<PlayerPage> {
     _nextTick?.cancel();
     _stall?.stop();
     _filmTick?.cancel();
+    // the copy waiting for iOS's small window goes with the player (the owner, 2026-12-15: a game backed out of
+    // came up in the small window once Lumen was put away)
+    autoPip.dispose();
     if (_party != null) {
       Party.i.detach(_party!);
       Party.i.removeListener(_partyChanged);

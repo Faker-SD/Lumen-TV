@@ -171,8 +171,13 @@ class AutoPip {
   String _url = '';
   Map<String, String> _headers = const {};
 
+  /// Closed: no longer armed, even by a source that answers after the player was gone (the owner, 2026-12-15: a
+  /// game backed out of came up in the small window when Lumen was put away later).
+  bool _dead = false, _armed = false;
+
   void arm(String url, {Map<String, String> headers = const {}}) {
-    if (!Platform.isIOS || url.isEmpty || url.startsWith('/')) return;
+    if (_dead || !Platform.isIOS || url.isEmpty || url.startsWith('/')) return;
+    _armed = true;
     _url = url;
     _headers = headers;
     LumenCast.onPipAuto = () {
@@ -194,9 +199,11 @@ class AutoPip {
   }
 
   void dispose() {
+    _dead = true;
     _life?.dispose();
     _life = null;
-    if (!inPip) LumenCast.pipDisarm();
+    if (_armed && !inPip) LumenCast.pipDisarm();
+    _armed = false;
   }
 }
 
