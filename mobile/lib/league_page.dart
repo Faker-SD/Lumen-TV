@@ -96,10 +96,8 @@ class _LeaguePageState extends State<LeaguePage> {
     // the competition by its address: the page may hold another copy of it (Fixtures and Form came up empty)
     var k = leagues.indexWhere((x) => x.path == widget.l.path && x.name == widget.l.name);
     if (k < 0) k = leagues.indexWhere((x) => x.path == widget.l.path);
-    if (k < 0) {
-      if (mounted) setState(() => games = []);
-      return;
-    }
+    // one Lumen doesn't list (opened from a team's game, the owner 2026-12-16) is read by its own address
+    final lg0 = k >= 0 ? leagues[k] : widget.l;
     try {
       final asks = <Future<http.Response?>>[];
       for (var d = -45; d <= 21; d += 7) {
@@ -113,7 +111,7 @@ class _LeaguePageState extends State<LeaguePage> {
       for (final r in await Future.wait(asks)) {
         if (r == null || r.statusCode != 200) continue;
         final body = utf8.decode(r.bodyBytes);
-        for (final g in parseBoard(['$k', body])) {
+        for (final g in parseBoard(boardFor(lg0, body))) {
           if (seen.add(g.eventId.isEmpty ? '${g.home}|${g.away}|${g.startMs}' : g.eventId)) got.add(g);
         }
         if (lg.isEmpty) {
@@ -132,7 +130,7 @@ class _LeaguePageState extends State<LeaguePage> {
               final r = await http.get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${widget.l.path}/scoreboard?dates=${_d(day)}')).timeout(const Duration(seconds: 15));
               if (r.statusCode != 200) continue;
               final body = utf8.decode(r.bodyBytes);
-              for (final g in parseBoard(['$k', body])) {
+              for (final g in parseBoard(boardFor(lg0, body))) {
                 if (seen.add(g.eventId.isEmpty ? '${g.home}|${g.away}|${g.startMs}' : g.eventId)) got.add(g);
               }
               if (lg.isEmpty) {
@@ -192,6 +190,26 @@ class _LeaguePageState extends State<LeaguePage> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(backgroundColor: Colors.black, actions: [
+        // on Sports or not, without following it first (the owner, 2026-12-16: a competition his team plays in)
+        ListenableBuilder(
+          listenable: Sports.i,
+          builder: (context, _) {
+            final on = Sports.i.inSports(widget.l);
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF22252B), foregroundColor: Colors.white),
+                onPressed: () {
+                  Sports.i.putInSports(widget.l, !on);
+                  toast(context, on ? '${widget.l.name} taken off Sports' : '${widget.l.name} is on Sports',
+                      icon: on ? Icons.remove_circle_outline_rounded : Icons.check_circle_rounded);
+                },
+                icon: Icon(on ? Icons.check_rounded : Icons.add_rounded, size: 18),
+                label: Text(on ? 'In Sports' : 'Add to Sports', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            );
+          },
+        ),
         ListenableBuilder(
           listenable: Sports.i,
           builder: (context, _) {

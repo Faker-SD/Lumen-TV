@@ -12,6 +12,7 @@ import 'ui.dart';
 /// From ESPN's team schedule (results, and fixture=true for the games to come), as Sports uses.
 class TeamPage extends StatefulWidget {
   final String id, name, logo, path;
+
   /// The competition's name, when it came with the team (search shows it).
   final String league;
   const TeamPage({super.key, required this.id, required this.name, required this.logo, required this.path, this.league = ''});
@@ -36,19 +37,51 @@ class _TeamPageState extends State<TeamPage> {
     _load();
   }
 
+  /// A soccer team's games in every competition it plays (ESPN's "soccer/all"), each with its own competition (the
+  /// owner, 2026-12-16: PSG on in the Intercontinental Cup didn't show, only Ligue 1); its own league's alone if that
+  /// gives nothing.
   Future<List<Game>> _ask(bool fixture) async {
+    if (widget.path.startsWith('soccer/')) {
+      final all = await _askAt('soccer/all', fixture);
+      if (all.isNotEmpty) return all;
+    }
+    return _askAt(widget.path, fixture);
+  }
+
+  Future<List<Game>> _askAt(String path, bool fixture) async {
     try {
       final r = await http
-          .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${widget.path}/teams/${widget.id}/schedule${fixture ? '?fixture=true' : ''}'))
+          .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/$path/teams/${widget.id}/schedule${fixture ? '?fixture=true' : ''}'))
           .timeout(const Duration(seconds: 15));
       if (r.statusCode != 200) return [];
       final l = _league;
-      final k = leagues.indexOf(l);
-      return parseBoard([k >= 0 ? '$k' : l.path, utf8.decode(r.bodyBytes), l.name, l.sport]);
+      final body = utf8.decode(r.bodyBytes);
+      final games = parseBoard(boardFor(l, body));
+      if (path == widget.path) return games;
+      // each game's own competition, from the event
+      final of = <String, Map>{};
+      try {
+        final j = jsonDecode(body);
+        for (final e in (j is Map && j['events'] is List ? j['events'] as List : const [])) {
+          if (e is Map && e['league'] is Map) of['${e['id']}'] = e['league'] as Map;
+        }
+      } catch (_) {}
+      for (final g in games) {
+        final lg = of[g.eventId];
+        final slug = '${lg?['slug'] ?? ''}';
+        if (slug.isEmpty) continue;
+        g.path = 'soccer/$slug';
+        final known = leagues.where((x) => x.path == g.path).firstOrNull;
+        g.league = known?.name ?? '${lg?['name'] ?? lg?['abbreviation'] ?? slug}';
+      }
+      return games;
     } catch (_) {
       return [];
     }
   }
+
+  /// A game's competition as a League, to open it and put it on Sports.
+  League _leagueOf(Game g) => leagues.where((x) => x.path == g.path).firstOrNull ?? League(g.path, g.league, _league.sport);
 
   Future<void> _load() async {
     final got = await Future.wait([_ask(false), _ask(true)]);
@@ -117,7 +150,10 @@ class _TeamPageState extends State<TeamPage> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(4, 6, 26, 10),
                   child: Text(t,
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: (t == 'Overview' && tab == 0) || (t == 'Matches' && tab == 1) ? Colors.white : Colors.white38)),
+                      style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: (t == 'Overview' && tab == 0) || (t == 'Matches' && tab == 1) ? Colors.white : Colors.white38)),
                 ),
               ),
           ]),
@@ -125,7 +161,7 @@ class _TeamPageState extends State<TeamPage> {
         if (past == null)
           const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
         else if (tab == 0) ...[
-          if (coming!.isNotEmpty) _card('Next match', [_line(coming!.first, big: true)]),
+          if (coming!.isNotEmpty) _card(coming!.first.live ? 'Playing now' : 'Next match', [_line(coming!.first, big: true)]),
           if (past!.isNotEmpty)
             _card('Team form', [
               Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
@@ -133,7 +169,8 @@ class _TeamPageState extends State<TeamPage> {
               ]),
             ]),
           if (coming!.length > 1) _card('Coming up', [for (final g in coming!.skip(1).take(3)) _line(g)]),
-          if (coming!.isEmpty && past!.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('No games found for this team.', style: TextStyle(color: Colors.white60))),
+          if (coming!.isEmpty && past!.isEmpty)
+            const Padding(padding: EdgeInsets.all(30), child: Text('No games found for this team.', style: TextStyle(color: Colors.white60))),
         ] else ...[
           if (coming!.isNotEmpty) _card('Upcoming matches', [for (final g in coming!) _line(g)]),
           if (past!.isNotEmpty) _card('Results', [for (final g in past!.take(20)) _line(g)]),
@@ -169,10 +206,16 @@ class _TeamPageState extends State<TeamPage> {
               Text(_date(g), style: const TextStyle(color: Colors.white54, fontSize: 13)),
               const Spacer(),
               if (g.league.isNotEmpty && g.league != _league.name)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(12)),
-                  child: Text(g.league.toUpperCase(), style: const TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w700)),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(_leagueOf(g)))),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(12)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(g.league.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700)),
+                      const Icon(Icons.chevron_right_rounded, size: 14, color: Colors.white54),
+                    ]),
+                  ),
                 ),
             ]),
             const SizedBox(height: 8),
@@ -183,7 +226,8 @@ class _TeamPageState extends State<TeamPage> {
               SizedBox(
                 width: 76,
                 child: Text(g.state == 'pre' ? clockOf(g.startMs) : scoreOf(g, sep: ' - '),
-                    textAlign: TextAlign.center, style: TextStyle(fontSize: big ? 17 : 15, fontWeight: FontWeight.w700, color: g.live ? const Color(0xFFFF5A5F) : Colors.white)),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: big ? 17 : 15, fontWeight: FontWeight.w700, color: g.live ? const Color(0xFFFF5A5F) : Colors.white)),
               ),
               TeamBadge(g.awayLogo, size: big ? 34 : 28),
               const SizedBox(width: 8),
@@ -197,7 +241,11 @@ class _TeamPageState extends State<TeamPage> {
     final h = int.tryParse(g.homeScore) ?? 0, a = int.tryParse(g.awayScore) ?? 0;
     final home = g.homeId == widget.id;
     final mine = home ? h : a, theirs = home ? a : h;
-    final c = mine > theirs ? const Color(0xFF2E9E5B) : mine == theirs ? const Color(0xFF6B6F78) : const Color(0xFFD9443F);
+    final c = mine > theirs
+        ? const Color(0xFF2E9E5B)
+        : mine == theirs
+            ? const Color(0xFF6B6F78)
+            : const Color(0xFFD9443F);
     return GestureDetector(
       onTap: () => _open(g),
       child: Column(children: [
@@ -270,7 +318,10 @@ class _SportsSearchPageState extends State<SportsSearchPage> {
         ),
       ),
       body: ListView(padding: const EdgeInsets.only(bottom: 60), children: [
-        if (comps.isNotEmpty) const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 4), child: Text('COMPETITIONS', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w800))),
+        if (comps.isNotEmpty)
+          const Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Text('COMPETITIONS', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w800))),
         for (final l in comps)
           ListTile(
             leading: const Icon(Icons.emoji_events_rounded),
@@ -278,7 +329,10 @@ class _SportsSearchPageState extends State<SportsSearchPage> {
             subtitle: Text(l.sport, style: const TextStyle(color: Colors.white54)),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(l))),
           ),
-        if (teams != null && teams!.isNotEmpty) const Padding(padding: EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text('TEAMS', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w800))),
+        if (teams != null && teams!.isNotEmpty)
+          const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text('TEAMS', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w800))),
         for (final t in teams ?? const <Map>[])
           Builder(builder: (context) {
             final id = RegExp(r't:(\d+)').firstMatch('${t['uid'] ?? ''}')?.group(1) ?? '';
@@ -294,7 +348,8 @@ class _SportsSearchPageState extends State<SportsSearchPage> {
                   builder: (_) => TeamPage(id: id, name: '${t['displayName'] ?? ''}', logo: logo, path: path, league: '${t['subtitle'] ?? ''}'))),
             );
           }),
-        if (teams != null && teams!.isEmpty && comps.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('Nothing found.', style: TextStyle(color: Colors.white54)))),
+        if (teams != null && teams!.isEmpty && comps.isEmpty)
+          const Padding(padding: EdgeInsets.all(30), child: Center(child: Text('Nothing found.', style: TextStyle(color: Colors.white54)))),
       ]),
     );
   }

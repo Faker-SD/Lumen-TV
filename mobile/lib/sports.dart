@@ -130,6 +130,7 @@ class Sports extends ChangeNotifier {
     _hiddenRead = true;
     final p = await SharedPreferences.getInstance();
     hidden = (p.getStringList('sports_hidden') ?? []).toSet();
+    _readAdded(p.getStringList('leagues_added') ?? const []);
     style = p.getString('sports_style') ?? 'cards';
     leagueOrder = p.getStringList('league_order') ?? [];
     try {
@@ -232,7 +233,7 @@ class Sports extends ChangeNotifier {
 
   List<Game> _read(String path, String body) {
     final k = leagues.indexWhere((l) => l.path == path);
-    if (k >= 0) return parseBoard(['$k', body]);
+    if (k >= 0) return parseBoard(boardFor(leagues[k], body));
     // a competition Lumen doesn't list: its sport named as the listed ones of the same kind are
     final kind = path.split('/').first;
     final like = leagues.where((l) => l.path.startsWith('$kind/')).firstOrNull;
@@ -364,6 +365,42 @@ class Sports extends ChangeNotifier {
     return g;
   }
 
+  /// Competitions the owner added himself from a team's game ("path\tname\tsport"), after Lumen's own.
+  void _readAdded(List<String> kept) {
+    leagues
+      ..clear()
+      ..addAll(builtInLeagues);
+    for (final x in kept) {
+      final f = x.split('\t');
+      if (f.length >= 3 && !leagues.any((l) => l.path == f[0])) leagues.add(League(f[0], f[1], f[2]));
+    }
+  }
+
+  /// Whether a competition is on Sports: Lumen's own or added, and not taken out.
+  bool inSports(League l) {
+    final k = leagues.indexWhere((x) => x.path == l.path);
+    return k >= 0 && !hidden.contains(leagues[k].name);
+  }
+
+  /// A competition put on Sports (the owner, 2026-12-16: one a followed team plays in, without following it): one
+  /// Lumen doesn't list is added at the end of the list, one taken out is brought back. Off takes it out again.
+  Future<void> putInSports(League l, bool on) async {
+    await _readHidden();
+    final k = leagues.indexWhere((x) => x.path == l.path);
+    final name = k >= 0 ? leagues[k].name : l.name;
+    if (on && k < 0) {
+      leagues.add(l);
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList('leagues_added', [
+        for (final x in leagues.skip(builtInLeagues.length)) '${x.path}\t${x.name}\t${x.sport}',
+      ]);
+    }
+    final h = {...hidden};
+    on ? h.remove(name) : h.add(name);
+    await setHidden(h);
+    if (on) load(force: true);
+  }
+
   Future<void> setHidden(Set<String> h) async {
     final back = hidden.difference(h).isNotEmpty;
     hidden = h;
@@ -397,7 +434,7 @@ class Sports extends ChangeNotifier {
               .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/scoreboard?limit=300&dates=$date'))
               .timeout(const Duration(seconds: 8));
           if (r.statusCode != 200) continue;
-          final l = r.body.length > 300000 ? await compute(parseBoard, ['$k', r.body]) : parseBoard(['$k', r.body]);
+          final l = r.body.length > 300000 ? await compute(parseBoard, boardFor(leagues[k], r.body)) : parseBoard(boardFor(leagues[k], r.body));
           got.addAll(l.where((g) => g.live));
         } catch (_) {}
       }
@@ -434,7 +471,7 @@ class Sports extends ChangeNotifier {
           if (r.statusCode != 200) continue;
           final body = r.body;
           if (!logos.containsKey(leagues[k].name)) keepLogo(leagues[k].name, body);
-          all.addAll(body.length > 300000 ? await compute(parseBoard, ['$k', body]) : parseBoard(['$k', body]));
+          all.addAll(body.length > 300000 ? await compute(parseBoard, boardFor(leagues[k], body)) : parseBoard(boardFor(leagues[k], body)));
           // the first dozen leagues in: shown, the rest joining after
           if (!told && onPart != null && next >= 12 && all.isNotEmpty) {
             told = true;

@@ -10,7 +10,8 @@ class League {
   const League(this.path, this.name, this.sport);
 }
 
-const leagues = <League>[
+/// The competitions Lumen knows; the ones the owner added himself join at the end (addedLeagues).
+const builtInLeagues = <League>[
   League('soccer/mex.1', 'Liga MX', 'Soccer'),
   League('soccer/uefa.champions', 'Champions League', 'Soccer'),
   League('soccer/eng.1', 'Premier League', 'Soccer'),
@@ -121,6 +122,15 @@ const leagues = <League>[
   League('tennis/atp', 'ATP', 'Tennis'),
   League('tennis/wta', 'WTA', 'Tennis'),
 ];
+
+/// Lumen's competitions and, after them, the ones added from a team's game (the owner, 2026-12-16: PSG in the
+/// Intercontinental Cup); see Sports.addLeague.
+final List<League> leagues = [...builtInLeagues];
+
+/// A competition's scoreboard for parseBoard by its path, name and sport (not its place in the list, so one added
+/// later reads the same inside another isolate).
+List<String> boardFor(League l, String body) => [l.path, body, l.name, l.sport];
+
 
 class Game {
   String id = '', eventId = '', path = '', homeId = '', awayId = '';
