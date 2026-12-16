@@ -124,20 +124,44 @@ class _MoviesPageState extends State<MoviesPage> {
     });
   }
 
+  /// Remade from scratch (pulled down at the top), not only when the add-ons changed.
+  bool _remake = false;
+
   void _rows() {
     // the catalogs too: an add-on read again with new catalogs (Bingecat's 21) makes the rows again
     final key = Store.i.addons.map((a) => '${a.url}#${a.catalogs.map((c) => '${c.type}/${c.id}').join(',')}').join('|');
-    if (key == forAddons) return;
+    if (key == forAddons && !_remake) return;
     forAddons = key;
+    // a row already there is kept with what it shows: the add-ons read again (at a sync, at each start) made every
+    // row again, empty till its add-on answered, and a live one could stay away (the owner, 2026-12-15: Live Now came
+    // and went); one whose add-on didn't answer this time keeps its rows till it does
+    final was = _remake ? <String, _Row>{} : byId;
+    _remake = false;
     rows = [];
     byId = {};
     for (final a in Store.i.addons) {
+      if (a.quietNow) {
+        for (final e in was.entries) {
+          if (e.key.startsWith('cat:${a.url}|')) {
+            rows.add(e.value);
+            byId[e.key] = e.value;
+          }
+        }
+        continue;
+      }
       for (final c in a.catalogs) {
-        Future<List<Preview>> ask() => catalogOrFail(a, c);
+        final k = 'cat:${a.url}|${c.type}|${c.id}';
+        final kept = was[k];
+        if (kept != null) {
+          rows.add(kept);
+          byId[k] = kept;
+          continue;
+        }
+        Future<List<Preview>> ask() => liveCatalogOf(a, c) ? catalogOrFail(a, c).then(notCalledOff) : catalogOrFail(a, c);
         final r = _Row(_rowName(c), catalogKept(a, c), ask)..live = liveCatalogOf(a, c);
-        r.key = 'cat:${a.url}|${c.type}|${c.id}';
+        r.key = k;
         rows.add(r);
-        byId[r.key] = r;
+        byId[k] = r;
       }
     }
     _named();
@@ -458,7 +482,7 @@ class _MoviesPageState extends State<MoviesPage> {
           backgroundColor: Ink2.bg,
           body: Stack(children: [
             RefreshIndicator(
-              onRefresh: () async => setState(() => forAddons = ''),
+              onRefresh: () async => setState(() => _remake = true),
               child: ListView(controller: tabScrolls[3], padding: EdgeInsets.zero, children: [
                 if (off.contains('hero') || !order.contains('hero') || order.first != 'hero') SizedBox(height: MediaQuery.of(context).padding.top + 56),
                 for (var n = 0; n < order.length; n++) ...[
@@ -514,7 +538,7 @@ class _CatalogRowForState extends State<CatalogRowFor> {
       final a = firstOr(Store.i.addons, (x) => x.url == parts[0]);
       final c = a == null ? null : firstOr(a.catalogs, (x) => x.type == parts[1] && x.id == parts.sublist(2).join('|'));
       if (a == null || c == null) return const SizedBox.shrink();
-      Future<List<Preview>> ask() => catalogOrFail(a, c);
+      Future<List<Preview>> ask() => liveCatalogOf(a, c) ? catalogOrFail(a, c).then(notCalledOff) : catalogOrFail(a, c);
       r = _Row(widget.name ?? catalogLabel(c), catalogKept(a, c), ask)
         ..key = widget.k
         ..live = liveCatalogOf(a, c);

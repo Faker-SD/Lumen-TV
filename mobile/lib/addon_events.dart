@@ -24,7 +24,7 @@ class AddonEvents {
           // a slow add-on isn't waited for past 8 seconds (the owner, 2026-12-08: Multi said Finding, then nothing)
           asks.add(catalog(a, c).timeout(const Duration(seconds: 8), onTimeout: () => const <Preview>[]).then((l) {
             for (final p in l) {
-              out.add((a, p));
+              if (!calledOff(p)) out.add((a, p));
             }
           }, onError: (_) {}));
         }

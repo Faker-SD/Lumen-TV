@@ -433,6 +433,16 @@ Future<List<Preview>> catalog(Addon a, Catalog c, {String genre = '', int skip =
   }
 }
 
+/// A live event its add-on says won't be played (postponed, cancelled, suspended): left off the rows and game pages
+/// (the owner, 2026-12-15: a postponed game stayed in Live Now).
+bool calledOff(Preview p) {
+  final r = p.raw;
+  final t = [p.name, r['title'], p.description, p.year, r['status'], r['state'], ...p.genres].map((e) => '${e ?? ''}').join(' ').toLowerCase();
+  return RegExp(r'\b(postponed|postpone|cancell?ed|suspended|abandoned|aplazado|pospuesto|suspendido|cancelado)\b').hasMatch(t);
+}
+
+List<Preview> notCalledOff(List<Preview> l) => l.any(calledOff) ? l.where((p) => !calledOff(p)).toList() : l;
+
 /// Whether a catalog lists live things (games, events, channels) that come and go, so it's asked again often and
 /// matched to games: any kind but films and series, and also a film or series kind when its own name, id or its
 /// add-on's name says live, sports, events or channels (the owner, 2026-12-15: two Live Sports add-ons weren't
@@ -447,7 +457,7 @@ bool liveCatalogOf(Addon a, Catalog c) {
 /// (the owner, 2026-12-13: make everything load faster). Kept a day; a live catalog (games, channels) is always
 /// asked, since what's on changes.
 Future<List<Preview>> catalogKept(Addon a, Catalog c) async {
-  if (liveCatalogOf(a, c)) return catalogOrFail(a, c);
+  if (liveCatalogOf(a, c)) return catalogOrFail(a, c).then(notCalledOff);
   final f = await _keptFile('${a.url}|${c.type}|${c.id}|${c.mustGenre}');
   Future<List<Preview>> fresh() async {
     final l = await catalogOrFail(a, c);

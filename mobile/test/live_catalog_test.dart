@@ -20,4 +20,12 @@ void main() {
     final d = Catalog('series', 'tvdb', 'Trending series');
     expect(liveCatalogOf(addon('TMDB Addon', d), d), isFalse);
   });
+  test('a postponed or cancelled event is left off; others stay', () {
+    final l = [
+      Preview({'id': 'a', 'name': 'Arsenal vs Chelsea', 'description': 'POSTPONED'}),
+      Preview({'id': 'b', 'name': 'Lakers vs Suns', 'releaseInfo': 'LIVE'}),
+      Preview({'id': 'c', 'name': 'Napoli vs Roma (Cancelled)'}),
+    ];
+    expect(notCalledOff(l).map((p) => p.id), ['b']);
+  });
 }
