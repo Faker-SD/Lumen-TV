@@ -738,26 +738,47 @@ class _CatalogRow extends StatefulWidget {
   State<_CatalogRow> createState() => _CatalogRowState();
 }
 
-class _CatalogRowState extends State<_CatalogRow> {
+class _CatalogRowState extends State<_CatalogRow> with WidgetsBindingObserver {
   Timer? _fresh;
 
   @override
   void initState() {
     super.initState();
-    // a live row: its games read again every 3 minutes while it's on screen, and at once when it was long ago
+    // a live row: its games read again every 3 minutes while it's on screen, and at once when it was long ago;
+    // every 45 seconds while it came back empty or unanswered, and again when Lumen is opened after a while (the
+    // owner, 2026-12-15: a Live Now row came and went, and came back only when he turned it off and on)
     if (widget.r.live) {
+      WidgetsBinding.instance.addObserver(this);
       if (DateTime.now().difference(widget.r.at).inMinutes >= 3) _again();
-      _fresh = Timer.periodic(const Duration(minutes: 3), (_) => _again());
+      _fresh = Timer.periodic(const Duration(seconds: 45), (_) {
+        final r = widget.r;
+        final bare = r.error != null || (r.list?.isEmpty ?? false);
+        if (bare || DateTime.now().difference(r.at).inSeconds >= 170) _again();
+      });
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed && DateTime.now().difference(widget.r.at).inSeconds >= 60) _again();
+  }
+
+  bool _asking = false;
+
   Future<void> _again() async {
-    if (await widget.r.quietly() && mounted) setState(() {});
+    if (_asking) return;
+    _asking = true;
+    try {
+      if (await widget.r.quietly() && mounted) setState(() {});
+    } finally {
+      _asking = false;
+    }
   }
 
   @override
   void dispose() {
     _fresh?.cancel();
+    if (widget.r.live) WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
