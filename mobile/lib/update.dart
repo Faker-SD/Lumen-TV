@@ -61,6 +61,12 @@ const String featherSource = 'https://github.com/Faker-SD/lumen-tv/releases/down
 /// Lumen added to Feather's Sources, by Feather's own link; true when Feather opened.
 Future<bool> openInFeather() => launchUrl(Uri.parse('feather://source/$featherSource'), mode: LaunchMode.externalApplication).catchError((_) => false);
 
+/// The new .ipa handed straight to Feather (its own "feather://install/<url>" link): it asks "Download and install?"
+/// and keeps it ready to sign and install; adding the source again only said it was already there (the owner,
+/// 2026-12-15). True when Feather opened.
+Future<bool> installInFeather(String ipa) =>
+    launchUrl(Uri.parse('feather://install/$ipa'), mode: LaunchMode.externalApplication).catchError((_) => false);
+
 /// "A new version is here": installed over this one from Feather, or its .ipa downloaded. A newer look (the
 /// owner, 2026-12-13: it looked plain): a sheet from the bottom, the new number large, what's new, one big key.
 Future<void> offerUpdate(BuildContext context, NewVersion v) async {
@@ -134,7 +140,7 @@ Future<void> offerUpdate(BuildContext context, NewVersion v) async {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: () async {
               Navigator.pop(c);
-              if (!await openInFeather()) launchUrl(Uri.parse(v.ipa), mode: LaunchMode.externalApplication);
+              if (!await installInFeather(v.ipa)) launchUrl(Uri.parse(v.ipa), mode: LaunchMode.externalApplication);
             },
             icon: const Icon(Icons.system_update_rounded),
             label: const Text('Update in Feather', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
