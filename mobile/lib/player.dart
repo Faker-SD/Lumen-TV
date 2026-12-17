@@ -823,22 +823,50 @@ class _PlayerPageState extends State<PlayerPage> {
   /// This one into Multi, with its other sources to change to there, and Multi opened: this player closes then.
   void _toMulti(String label) {
     final s = widget.sources[at];
+    var added = false;
     if (!Multi.i.has(s) && !Multi.i.hasGame(label)) {
       if (!Multi.i.toggle(s, label, Multi.maxFor(context), alts: widget.sources, type: widget.title.type, id: widget.videoId)) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Multi holds ${Multi.maxFor(context)} at once. Take one out first.')));
         return;
       }
+      added = true;
     }
+    _sent = (s.url, added);
     Multi.i.open();
   }
 
-  /// Multi opened over it: this player closes, its stream not left going on behind (the owner, 2026-12-06).
+  /// Multi opened from this player's own key: the game this player put in, and whether it was put in just now.
+  /// Back out of Multi comes back here, full screen, playing again; Multi holding nothing but that game, it's taken
+  /// out (the owner, 2026-12-16: Multi pressed by mistake went back to the game's page, its pill left behind).
+  (String, bool)? _sent;
+  bool _underMulti = false;
+
+  /// Multi opened over it: this player stops, its stream not left going on behind (the owner, 2026-12-06); opened
+  /// from anywhere else, this player closes.
   void _multi() {
-    if (!Multi.i.showing || !mounted) return;
-    final r = ModalRoute.of(context);
+    if (!mounted) return;
+    if (!Multi.i.showing) {
+      if (!_underMulti) return;
+      _underMulti = false;
+      final sent = _sent;
+      _sent = null;
+      if (sent != null && sent.$2 && Multi.i.items.length == 1 && Multi.i.items.first.source.url == sent.$1) Multi.i.clear();
+      _stall?.userPaused = false;
+      // a stream Multi just closed may still be counted by its add-on a moment
+      Future.delayed(Multi.settle, () {
+        if (mounted && !Multi.i.showing) _open(_liveLike ? 0 : pos.inMilliseconds);
+      });
+      return;
+    }
+    if (_underMulti) return;
     _stall?.userPaused = true;
     player.stop();
     Multi.i.closedAt = DateTime.now();
+    if (_sent != null) {
+      _underMulti = true;
+      return;
+    }
+    final r = ModalRoute.of(context);
     if (r != null && r.isActive) Navigator.of(context).removeRoute(r);
   }
 

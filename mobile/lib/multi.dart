@@ -198,8 +198,11 @@ class MultiPill extends StatelessWidget {
               child: InkWell(
                 customBorder: const StadiumBorder(),
                 onTap: Multi.i.open,
-                // hold: empty it
-                onLongPress: Multi.i.clear,
+                // hold: empty it, felt (the owner, 2026-12-16: holding it didn't take it away)
+                onLongPress: () {
+                  HapticFeedback.mediumImpact();
+                  Multi.i.clear();
+                },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
