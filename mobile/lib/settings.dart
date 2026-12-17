@@ -377,6 +377,18 @@ class _SettingsPageState extends State<SettingsPage> {
       works: mdblistWorks,
       save: AppPrefs.i.setMdblistKey);
 
+  /// Where it's looked for (the owner, 2026-12-17: it was only in Collections): a film's page's clean poster,
+  /// its logo, where else it streams and its details.
+  Future<void> _tmdbKey() => _key(
+      title: 'TMDB key',
+      help:
+          'A film\'s page shows its poster with no words on it, its logo, where else it streams and its details, with your own free key: '
+          'themoviedb.org → Settings → API (the API key or the read access token). It goes to your TV with sync.',
+      hint: 'Your TMDB key',
+      now: AppPrefs.i.tmdbKey,
+      works: tmdbWorks,
+      save: AppPrefs.i.setTmdbKey);
+
   Future<void> _wipe() async {
     final yes = await showDialog<bool>(
       context: context,
@@ -621,6 +633,11 @@ class _SettingsPageState extends State<SettingsPage> {
                           ? 'Your own MDBList key, for TMDB, Rotten Tomatoes, Metacritic…'
                           : 'Key set · ends in ${p.mdblistKey.length > 4 ? p.mdblistKey.substring(p.mdblistKey.length - 4) : p.mdblistKey}',
                       _omdbKey),
+                  _Nav(Icons.movie_filter_rounded, 'Pictures and details · TMDB',
+                      p.tmdbKey.isEmpty
+                          ? 'Your own TMDB key, for clean posters, logos and where else it streams'
+                          : 'Key set · ends in ${p.tmdbKey.length > 4 ? p.tmdbKey.substring(p.tmdbKey.length - 4) : p.tmdbKey}',
+                      _tmdbKey),
                 ]),
                 // Continue watching's own choices here too, where they're looked for (owner, 2026-12-01)
                 _head('Continue watching'),
