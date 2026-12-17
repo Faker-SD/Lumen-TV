@@ -887,7 +887,8 @@ class PosterCard extends StatelessWidget {
         // opens at once (a third of a second at most for what's not here yet); the page fills in in one go
         // (the owner, 2026-12-17: waiting for all of it took a second or two)
         try {
-          await Ready.prepare(context, t).timeout(const Duration(milliseconds: 300), onTimeout: () {});
+          // opens at once; the page shows its picture the moment it's here (the owner, 2026-12-17)
+          Ready.prepare(context, t);
         } finally {
           PosterHero.busy = false;
         }

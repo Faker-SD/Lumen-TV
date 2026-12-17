@@ -185,7 +185,7 @@ class _DetailsPageState extends State<DetailsPage> {
         if (mounted) watch(context, widget.p, widget.p.id, replace: true);
       });
     }
-    Future.delayed(const Duration(milliseconds: 2500), () {
+    Future.delayed(const Duration(milliseconds: 2000), () {
       if (mounted && !_isWhole) setState(() => waitedEnough = true);
     });
     Seen.i.load().then((_) {
@@ -269,7 +269,7 @@ class _DetailsPageState extends State<DetailsPage> {
 
   /// All of the page's first things here: they show together, once (the owner, 2026-12-17: the page opens at once
   /// now, and fills in in one go, not one thing after another).
-  bool get _isWhole => waitedEnough || (m != null && tmdbDone && scoresDone && picReady);
+  bool get _isWhole => waitedEnough || (m != null && tmdbDone && scoresDone);
 
   Widget _whole(Widget w) => AnimatedOpacity(opacity: _isWhole ? 1 : 0, duration: const Duration(milliseconds: 220), child: w);
 
@@ -412,21 +412,23 @@ class _DetailsPageState extends State<DetailsPage> {
         // while it comes (the film's details came with another poster address, and the row's, words printed on it,
         // stayed: the owner, 2026-12-17)
         final phonePic = !wide && (art ?? '').isNotEmpty && (art == t.poster || art == widget.p.poster);
-        final whole = _isWhole;
         final clean = !phonePic || (!tmdbDone && AppPrefs.i.tmdbKey.isNotEmpty) ? '' : Ready.pictureOf(t, more2);
         final pictures = Stack(fit: StackFit.expand, children: [
-          if (phonePic && (art ?? '').isNotEmpty)
-            netImage(posterRes(art!, 400), fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink())
-          else
+          // on a phone nothing under it: the page's colour a moment, then its best picture once, never the row's
+          // poster first and another after (the owner, 2026-12-17)
+          if (!phonePic)
             sharpImage(art ?? '', alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
-          if (clean.isNotEmpty && whole)
+          if (clean.isNotEmpty && (picReady || waitedEnough))
             netImage(clean,
                 key: ValueKey(clean),
                 fit: BoxFit.cover,
                 alignment: clean.contains('/background/') || clean.contains('/w1280/') ? Alignment.center : Alignment.topCenter,
                 filterQuality: FilterQuality.high,
                 errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                frameBuilder: (c, w, frame, sync) => sync ? w : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 350), child: w)),
+                frameBuilder: (c, w, frame, sync) => TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: frame == null && !sync ? 0 : 1),
+                    duration: const Duration(milliseconds: 280),
+                    builder: (c, v, _) => Opacity(opacity: v, child: w))),
         ]);
         final logo = (more2?.logo ?? '').isNotEmpty ? more2!.logo : t.logo;
         return Scaffold(
@@ -457,10 +459,10 @@ class _DetailsPageState extends State<DetailsPage> {
                 left: 24,
                 right: 24,
                 bottom: 14,
-                child: _whole(Column(children: [
+                child: Column(children: [
                   // a place of its own size from the start: the name, then the logo, then the name again made the
                   // page jump while it filled in (the owner, 2026-12-17)
-                  SizedBox(
+                  _whole(SizedBox(
                     height: wide ? 120 : 96,
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 250),
@@ -468,11 +470,11 @@ class _DetailsPageState extends State<DetailsPage> {
                       child: m == null || (!tmdbDone && AppPrefs.i.tmdbKey.isNotEmpty)
                           ? const SizedBox.shrink()
                           : logo.isNotEmpty
-                          ? netImage(logo,
-                              key: ValueKey(logo), height: wide ? 120 : 96, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: _name(t)))
+                              ? netImage(logo,
+                                  key: ValueKey(logo), height: wide ? 120 : 96, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: _name(t)))
                               : Center(key: const ValueKey('name'), child: FittedBox(fit: BoxFit.scaleDown, child: _name(t))),
                     ),
-                  ),
+                  )),
                   const SizedBox(height: 12),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Flexible(
@@ -487,7 +489,7 @@ class _DetailsPageState extends State<DetailsPage> {
                         child: Text(omdb['Rated']!, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                       ),
                   ]),
-                ])),
+                ]),
               ),
             ]),
             Padding(
@@ -552,7 +554,7 @@ class _DetailsPageState extends State<DetailsPage> {
                   ),
                 )),
                 if ((widget.p.description.isNotEmpty ? widget.p.description : t.description).isNotEmpty)
-                  _whole(GestureDetector(
+                  (GestureDetector(
                     onTap: () => setState(() => more = !more),
                     child: Padding(
                       padding: const EdgeInsets.only(top: 14),
@@ -565,7 +567,7 @@ class _DetailsPageState extends State<DetailsPage> {
                     ),
                   )),
                 const SizedBox(height: 12),
-                _whole(Text(
+                (Text(
                     [
                       if (t.year.isNotEmpty) t.year,
                       if (t.runtime.isNotEmpty) runtime(),
