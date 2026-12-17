@@ -1324,8 +1324,13 @@ class _GamePageState extends State<GamePage> {
     Sports.i.addListener(_scores);
     Multi.i.addListener(_multi);
     // what happens in a game on: read again every minute
-    fresh = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (g.live) _info();
+    // and the add-ons' events every 30 seconds while none came, else as they're kept (3 minutes): a slow add-on
+    // joins once it answers (the owner, 2026-12-16)
+    var ticks = 0;
+    fresh = Timer.periodic(const Duration(seconds: 30), (_) {
+      ticks++;
+      if (g.live && ticks.isEven) _info();
+      if (g.state != 'post') _addonEvents();
     });
   }
 
@@ -1444,7 +1449,10 @@ class _GamePageState extends State<GamePage> {
 
   Future<void> _addonEvents() async {
     final l = await AddonEvents.i.forGame(g);
-    if (mounted) setState(() => fromAddons = l);
+    // the same ones again change nothing; none for a moment keeps what was found
+    String ids(List<(Addon, Preview)> x) => x.map((e) => '${e.$1.url}|${e.$2.id}').join(',');
+    if (!mounted || ids(l) == ids(fromAddons) || (l.isEmpty && fromAddons.isNotEmpty)) return;
+    setState(() => fromAddons = l);
   }
 
   /// Multi up: the picture here stops (two streams for nothing); Multi closed: it plays again.

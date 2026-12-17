@@ -12,17 +12,46 @@ class AddonEvents {
   DateTime _at = DateTime(2000);
   Future<List<(Addon, Preview)>>? _asking;
 
+  /// Asked again sooner when an add-on didn't answer in time last round.
+  bool _short = false;
 
-  /// Every live catalog of every add-on that's on, kept 3 minutes.
+  /// Each live catalog's last good answer: one that's slow or comes back empty for a moment is shown with what it
+  /// had (the owner, 2026-12-16: a game's Add-ons came up empty, as Movies' Live Now did the day before).
+  final Map<String, (List<Preview>, DateTime)> _last = {};
+
+  Future<List<Preview>> _ask(Addon a, Catalog c) {
+    final k = '${a.url}|${c.type}|${c.id}';
+    List<Preview>? had() {
+      final w = _last[k];
+      return w != null && DateTime.now().difference(w.$2).inMinutes < 30 ? w.$1 : null;
+    }
+
+    // the answer kept whenever it comes, even after we stopped waiting for it
+    final asked = catalog(a, c).then((l) {
+      if (l.isNotEmpty) _last[k] = (l, DateTime.now());
+      return l;
+    });
+    return asked.timeout(const Duration(seconds: 8), onTimeout: () {
+      _short = true;
+      return had() ?? const <Preview>[];
+    }).then((l) => l.isEmpty ? (had() ?? l) : l, onError: (_) {
+      _short = true;
+      return had() ?? const <Preview>[];
+    });
+  }
+
+  /// Every live catalog of every add-on that's on, kept 3 minutes (30 seconds when one didn't answer in time).
   Future<List<(Addon, Preview)>> all() {
-    if (DateTime.now().difference(_at).inMinutes < 3) return Future.value(_all);
+    final age = DateTime.now().difference(_at).inSeconds;
+    if (age < (_short ? 30 : 180)) return Future.value(_all);
     return _asking ??= () async {
+      _short = false;
       final out = <(Addon, Preview)>[];
       final asks = <Future<void>>[];
       for (final a in Store.i.addons) {
         for (final c in a.catalogs.where((c) => liveCatalogOf(a, c))) {
           // a slow add-on isn't waited for past 8 seconds (the owner, 2026-12-08: Multi said Finding, then nothing)
-          asks.add(catalog(a, c).timeout(const Duration(seconds: 8), onTimeout: () => const <Preview>[]).then((l) {
+          asks.add(_ask(a, c).then((l) {
             for (final p in l) {
               if (!calledOff(p)) out.add((a, p));
             }
