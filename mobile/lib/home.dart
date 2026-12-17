@@ -18,7 +18,6 @@ import 'seen.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
-import 'tmdb_more.dart';
 import 'zoom_route.dart';
 
 /// Movies: a title large at the top, Continue watching, then every add-on's catalogs as rows.
@@ -877,13 +876,20 @@ class PosterCard extends StatelessWidget {
     final ph = wide ? pw * 1.5 * 0.75 : pw * 1.5;
     final cw = wide ? ph * 16 / 9 : pw;
     final art = wide && t.background.isNotEmpty ? t.background : t.poster;
-    // this card's own place (stable while it's on screen): its picture flies into the page it opens and back
-    final tag = context;
+    // this card's picture's own place (stable while it's on screen): the page grows out of it and goes back into it
+    final tag = GlobalObjectKey(context);
     return GestureDetector(
-      onTap: () {
+      onTap: () async {
+        if (PosterHero.busy) return;
+        PosterHero.busy = true;
+        // everything the page shows first asked before it opens, so it opens whole (the owner, 2026-12-17)
+        try {
+          await Ready.prepare(context, t);
+        } finally {
+          PosterHero.busy = false;
+        }
+        if (!context.mounted) return;
         PosterHero.next = tag;
-        // TMDB's details asked already, so the page has its picture the moment it opens
-        if (t.id.isNotEmpty) tmdbMore(t.id, t.type, name: t.name, year: t.year);
         onTap();
         // not a page that took it (a live event plays at once): forgotten
         Future.delayed(const Duration(seconds: 2), () {
@@ -896,8 +902,8 @@ class PosterCard extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
-            Hero(
-              tag: tag,
+            KeyedSubtree(
+              key: tag,
               child: ValueListenableBuilder<Object?>(
                 valueListenable: PosterHero.open,
                 builder: (c, open, _) => open == tag

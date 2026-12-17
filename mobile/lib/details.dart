@@ -196,7 +196,7 @@ class _DetailsPageState extends State<DetailsPage> {
       final was = Store.i.progress[widget.p.id];
       if (was != null && was.videoId.isNotEmpty) _warm(was.videoId);
     }
-    meta(Store.i.addons, widget.p.type, widget.p.id).then((got) {
+    Ready.metaOf(widget.p).then((got) {
       if (!mounted) return;
       setState(() {
         m = got;
@@ -263,7 +263,7 @@ class _DetailsPageState extends State<DetailsPage> {
 
   /// TMDB, Rotten Tomatoes, Metacritic and more, the age rating and the country, with the owner's own MDBList key (Settings).
   Future<void> _omdb(String id) async {
-    final got = await mdblist(AppPrefs.i.mdblistKey, id, widget.p.type);
+    final got = await Ready.scoresOf(widget.p);
     if (mounted && got.isNotEmpty) setState(() => omdb = got);
   }
 
@@ -317,11 +317,7 @@ class _DetailsPageState extends State<DetailsPage> {
           tmdbDone = true;
         });
         // the page's colour from its picture (the app the owner showed: blue behind a blue poster)
-        final pic = (x?.poster ?? '').isNotEmpty
-            ? x!.poster
-            : RegExp(r'^tt\d+$').hasMatch(t.id)
-                ? 'https://images.metahub.space/background/large/${t.id}/img'
-                : (_art ?? '');
+        final pic = Ready.pictureOf(t, x).isNotEmpty ? Ready.pictureOf(t, x) : (_art ?? '');
         if (pic.isNotEmpty) {
           tintOf(pic).then((c) {
             if (mounted && c != null) setState(() => tint = c);
@@ -381,7 +377,6 @@ class _DetailsPageState extends State<DetailsPage> {
         // (the owner, 2026-12-14)
         final art = _art ??= (wide || t.poster.isEmpty ? t.backdrop : t.poster).isEmpty ? null : (wide || t.poster.isEmpty ? t.backdrop : t.poster);
         final bg = tint ?? Colors.black;
-        final hero = PosterHero.of(context);
         // the page's own picture (the owner, 2026-12-17): never the row's poster, which some add-ons print the
         // title and ratings on (then ours came over them again): TMDB's with no words (his key), else the film's
         // clean poster at its largest; the row's poster only while that comes, so it flies up whole
@@ -389,18 +384,7 @@ class _DetailsPageState extends State<DetailsPage> {
         // while it comes (the film's details came with another poster address, and the row's, words printed on it,
         // stayed: the owner, 2026-12-17)
         final phonePic = !wide && (art ?? '').isNotEmpty && (art == t.poster || art == widget.p.poster);
-        final clean = !phonePic
-            ? ''
-            : (more2?.poster ?? '').isNotEmpty
-                ? more2!.poster
-                : (!tmdbDone && AppPrefs.i.tmdbKey.isNotEmpty)
-                    ? ''
-                    // no TMDB key: the film's still with nothing on it (its backdrop), never a poster with words
-                    : RegExp(r'^tt\d+$').hasMatch(t.id)
-                        ? 'https://images.metahub.space/background/large/${t.id}/img'
-                        : t.backdrop.isNotEmpty
-                            ? hiRes(t.backdrop, across: true)
-                            : '';
+        final clean = !phonePic || (!tmdbDone && AppPrefs.i.tmdbKey.isNotEmpty) ? '' : Ready.pictureOf(t, more2);
         final pictures = Stack(fit: StackFit.expand, children: [
           if (phonePic && (art ?? '').isNotEmpty)
             netImage(posterRes(art!, 400), fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink())
@@ -428,7 +412,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 // the trailer over the picture, muted, as Nuvio's (the owner, 2026-12-03)
                 child: TrailerBack(
                   ytId: Looks.i.showTrailers && trailers.isNotEmpty ? trailers.first[0] : null,
-                  child: hero == null ? pictures : Hero(tag: hero, child: pictures),
+                  child: pictures,
                 ),
               ),
               Positioned.fill(
@@ -1007,4 +991,52 @@ class _Score extends StatelessWidget {
           Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
         ]),
       );
+}
+
+/// Everything a title's page shows at first, asked before it opens, so it opens whole: its picture, logo, ratings
+/// and text at once, and nothing changes or moves after (the owner, 2026-12-17: they came one after another).
+class Ready {
+  static final Map<String, Future<Meta?>> _metas = {};
+  static final Map<String, Future<Map<String, String>>> _scores = {};
+
+  static Future<Meta?> metaOf(Preview p) {
+    final k = '${p.type}|${p.id}';
+    final f = _metas[k] ??= meta(Store.i.addons, p.type, p.id);
+    f.then((x) {
+      if (x == null && identical(_metas[k], f)) _metas.remove(k);
+    });
+    return f;
+  }
+
+  static Future<Map<String, String>> scoresOf(Preview p) {
+    final k = '${p.type}|${p.id}|${AppPrefs.i.mdblistKey}';
+    final f = _scores[k] ??= mdblist(AppPrefs.i.mdblistKey, p.id, p.type);
+    f.then((x) {
+      if (x.isEmpty && identical(_scores[k], f)) _scores.remove(k);
+    });
+    return f;
+  }
+
+  /// The page's picture on a phone: TMDB's poster with no words, else the film's still; '' when it has neither.
+  static String pictureOf(Preview t, TmdbMore? more) {
+    if ((more?.poster ?? '').isNotEmpty) return more!.poster;
+    if (RegExp(r'^tt\d+$').hasMatch(t.id)) return 'https://images.metahub.space/background/large/${t.id}/img';
+    if (t.backdrop.isNotEmpty) return hiRes(t.backdrop, across: true);
+    return '';
+  }
+
+  /// All of it asked, the picture loaded and its colour found: at most about a second and a half, then the page
+  /// opens with what came.
+  static Future<void> prepare(BuildContext c, Preview p) async {
+    if (p.id.isEmpty || !const {'movie', 'series', 'anime'}.contains(p.type)) return;
+    Future<void> picture() async {
+      final more = await tmdbMore(p.id, p.type, name: p.name, year: p.year);
+      final pic = pictureOf(p, more);
+      if (pic.isEmpty || !c.mounted) return;
+      await Future.wait([precacheImage(KeptNetImage(pic), c), tintOf(pic)]);
+    }
+
+    await Future.wait([metaOf(p), scoresOf(p), picture()].map((f) => f.catchError((_) => null)))
+        .timeout(const Duration(milliseconds: 1600), onTimeout: () => const []);
+  }
 }
