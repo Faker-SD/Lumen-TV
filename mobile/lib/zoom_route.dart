@@ -1,14 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-/// A film's or series' page grows out of the poster that was tapped and shrinks back into it, and is pulled down to
-/// close, as in the app the owner showed (2026-12-16).
+/// A film's or series' page as in the app the owner showed (2026-12-17): it comes up softly, and it's taken by the
+/// finger and thrown to the right to close, shrinking into a card as it goes, the page under it showing; let go
+/// short of that, it comes back. Nothing grows from the poster (that looked glitchy, the owner said).
 class ZoomRoute<T> extends PageRoute<T> {
-  /// Where the screen was last touched (the root's Listener keeps it): the page grows from there.
-  static Offset lastTap = Offset.zero;
-
   final WidgetBuilder builder;
-  final Offset from;
-  ZoomRoute({required this.builder, super.settings}) : from = lastTap;
+  ZoomRoute({required this.builder, super.settings});
 
   @override
   bool get opaque => false;
@@ -19,83 +18,94 @@ class ZoomRoute<T> extends PageRoute<T> {
   @override
   bool get maintainState => true;
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 420);
+  Duration get transitionDuration => const Duration(milliseconds: 300);
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 320);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 260);
 
   @override
-  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) => PullToClose(child: builder(context));
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) => SwipeAway(child: builder(context));
 
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
-    final size = MediaQuery.sizeOf(context);
-    final grow = CurvedAnimation(parent: animation, curve: Curves.easeOutQuart, reverseCurve: Curves.easeInCubic);
-    final fade = CurvedAnimation(parent: animation, curve: const Interval(0, 0.35, curve: Curves.easeOut));
-    // from the tapped spot (the middle when nothing was tapped)
-    final at = from == Offset.zero ? Alignment.center : Alignment((from.dx / size.width) * 2 - 1, (from.dy / size.height) * 2 - 1);
-    return AnimatedBuilder(
-      animation: grow,
-      child: child,
-      builder: (c, child) {
-        final v = grow.value;
-        return Opacity(
-          opacity: fade.value,
-          child: Transform.scale(
-            scale: 0.3 + 0.7 * v,
-            alignment: at,
-            child: ClipRRect(borderRadius: BorderRadius.circular(28 * (1 - v)), child: child),
-          ),
-        );
-      },
+    final a = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return FadeTransition(
+      opacity: a,
+      child: SlideTransition(position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a), child: child),
     );
   }
 }
 
-/// The page pulled down from its top shrinks with the finger and closes once let go far enough; not far enough, it
-/// comes back.
-class PullToClose extends StatefulWidget {
+/// Dragged sideways to the right: the page follows the finger, smaller and rounded; past a third of the screen (or
+/// thrown) it closes, else it springs back.
+class SwipeAway extends StatefulWidget {
   final Widget child;
-  const PullToClose({required this.child, super.key});
+  const SwipeAway({required this.child, super.key});
   @override
-  State<PullToClose> createState() => _PullToCloseState();
+  State<SwipeAway> createState() => _SwipeAwayState();
 }
 
-class _PullToCloseState extends State<PullToClose> {
-  final pulled = ValueNotifier<double>(0);
-  bool closing = false;
+class _SwipeAwayState extends State<SwipeAway> with SingleTickerProviderStateMixin {
+  late final AnimationController back = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
+  double dx = 0, dy = 0;
+  bool gone = false;
 
-  bool _on(ScrollNotification n) {
-    if (n.depth != 0 || n.metrics.axis != Axis.vertical || closing) return false;
-    final over = (-n.metrics.pixels + n.metrics.minScrollExtent).clamp(0.0, 400.0);
-    pulled.value = over;
-    // let go past 110 points: closed
-    if (n is ScrollUpdateNotification && n.dragDetails == null && over > 110) {
-      closing = true;
-      Navigator.of(context).maybePop();
-    }
-    return false;
+  @override
+  void initState() {
+    super.initState();
+    back.addListener(() {
+      if (!mounted) return;
+      setState(() {
+        dx = _fromX * (1 - back.value);
+        dy = _fromY * (1 - back.value);
+      });
+    });
   }
+
+  double _fromX = 0, _fromY = 0;
 
   @override
   void dispose() {
-    pulled.dispose();
+    back.dispose();
     super.dispose();
   }
 
+  void _end(DragEndDetails d) {
+    if (gone) return;
+    final w = MediaQuery.sizeOf(context).width;
+    if (dx > w / 3 || (d.primaryVelocity ?? 0) > 700) {
+      gone = true;
+      Navigator.of(context).maybePop();
+      return;
+    }
+    _fromX = dx;
+    _fromY = dy;
+    back.forward(from: 0);
+  }
+
   @override
-  Widget build(BuildContext context) => NotificationListener<ScrollNotification>(
-        onNotification: _on,
-        child: ValueListenableBuilder<double>(
-          valueListenable: pulled,
-          child: widget.child,
-          builder: (c, v, child) {
-            if (v <= 0) return child!;
-            final k = (v / 400).clamp(0.0, 1.0);
-            return Transform.scale(
-              scale: 1 - k * 0.18,
-              child: ClipRRect(borderRadius: BorderRadius.circular(40 * k), child: child),
-            );
-          },
-        ),
-      );
+  Widget build(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    final p = (dx / w).clamp(0.0, 1.0);
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: (_) => back.stop(),
+      onHorizontalDragUpdate: (d) {
+        if (gone) return;
+        setState(() {
+          dx = math.max(0, dx + d.delta.dx);
+          dy = (dy + d.delta.dy * 0.5).clamp(-80.0, 160.0);
+        });
+      },
+      onHorizontalDragEnd: _end,
+      child: p == 0 && dy == 0
+          ? widget.child
+          : Transform.translate(
+              offset: Offset(dx * 0.75, dy + 40 * p),
+              child: Transform.scale(
+                scale: 1 - 0.28 * p,
+                child: ClipRRect(borderRadius: BorderRadius.circular(36 * math.min(1, p * 4)), child: widget.child),
+              ),
+            ),
+    );
+  }
 }

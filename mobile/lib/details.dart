@@ -24,7 +24,8 @@ import 'tmdb_more.dart';
 import 'zoom_route.dart';
 
 /// Plays {@code videoId} of {@code title}: its sources asked, the first one opened (the rest to change to).
-Future<void> watch(BuildContext context, Preview title, String videoId, {String what = '', Episode? ep, int startMs = 0, bool pick = false, bool fromStart = false, bool replace = false}) async {
+Future<void> watch(BuildContext context, Preview title, String videoId,
+    {String what = '', Episode? ep, int startMs = 0, bool pick = false, bool fromStart = false, bool replace = false}) async {
   // opened from anywhere (Movies, Search), not Continue watching: still from where it was left (owner, 2026-12-01)
   final kept = Store.i.progress[title.id];
   if (startMs == 0 && !fromStart && kept != null && kept.videoId == videoId && kept.posMs > 0 && !kept.finished) startMs = kept.posMs;
@@ -134,7 +135,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId, {String 
                 ]),
                 subtitle: Text('${list[i].addon} · ${list[i].title.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis),
                 // something live: + Multi by each source (the owner, 2026-12-06)
-                
+
                 onTap: () => Navigator.pop(c, i),
               ),
           ]),
@@ -243,7 +244,9 @@ class _DetailsPageState extends State<DetailsPage> {
       } catch (_) {}
     }
   }
+
   bool more = false;
+
   /// More of the cast, from Wikidata, when the add-on gave a few.
   List<String>? moreCast;
   Future<List<Preview>>? like;
@@ -267,7 +270,10 @@ class _DetailsPageState extends State<DetailsPage> {
     for (final a in Store.i.addons) {
       for (final c in a.catalogs) {
         if (c.type != t.type || c.genres.isEmpty) continue;
-        final asks = [for (final g in t.genres.take(3)) if (c.genres.contains(g)) catalog(a, c, genre: g)];
+        final asks = [
+          for (final g in t.genres.take(3))
+            if (c.genres.contains(g)) catalog(a, c, genre: g)
+        ];
         for (final l in await Future.wait(asks)) {
           for (final x in l) {
             if (x.id != t.id) seen[x.id] = x;
@@ -359,8 +365,7 @@ class _DetailsPageState extends State<DetailsPage> {
           backgroundColor: Colors.black,
           extendBodyBehindAppBar: true,
           appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
-          // bounces at the top, so the page can be pulled down to close (ZoomRoute)
-          body: ListView(padding: EdgeInsets.zero, physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()), children: [
+          body: ListView(padding: EdgeInsets.zero, children: [
             Stack(children: [
               SizedBox(
                 height: wide ? size.height * 0.62 : size.height * 0.74,
@@ -377,7 +382,8 @@ class _DetailsPageState extends State<DetailsPage> {
                           alignment: Alignment.topCenter,
                           filterQuality: FilterQuality.high,
                           errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                          frameBuilder: (c, w, frame, sync) => sync ? w : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 300), child: w)),
+                          frameBuilder: (c, w, frame, sync) =>
+                              sync ? w : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 300), child: w)),
                   ]),
                 ),
               ),
@@ -385,14 +391,30 @@ class _DetailsPageState extends State<DetailsPage> {
                 child: Container(
                     decoration: const BoxDecoration(
                         gradient: LinearGradient(
-                            begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Colors.black, Color(0xB3000000), Color(0x00000000)], stops: [0, 0.3, 0.6]))),
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [Colors.black, Color(0xB3000000), Color(0x00000000)],
+                            stops: [0, 0.3, 0.6]))),
               ),
               Positioned(
                 left: 24,
                 right: 24,
                 bottom: 14,
                 child: Column(children: [
-                  if (t.logo.isNotEmpty) netImage(t.logo, height: wide ? 120 : 96, errorBuilder: (_, __, ___) => _name(t)) else _name(t),
+                  // a place of its own size from the start: the name, then the logo, then the name again made the
+                  // page jump while it filled in (the owner, 2026-12-17)
+                  SizedBox(
+                    height: wide ? 120 : 96,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: t.logo.isNotEmpty
+                          ? netImage(t.logo,
+                              key: ValueKey(t.logo), height: wide ? 120 : 96, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: _name(t)))
+                          : m == null && widget.p.logo.isEmpty
+                              ? const SizedBox.shrink()
+                              : Center(key: const ValueKey('name'), child: FittedBox(fit: BoxFit.scaleDown, child: _name(t))),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Flexible(
@@ -414,7 +436,10 @@ class _DetailsPageState extends State<DetailsPage> {
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
               child: Column(children: [
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  if (!series) _downloadButton(t, t.id, null, size: 54) else RoundIcon(Icons.smart_display_rounded, () => _trailer(trailers), tip: 'Trailer', size: 54),
+                  if (!series)
+                    _downloadButton(t, t.id, null, size: 54)
+                  else
+                    RoundIcon(Icons.smart_display_rounded, () => _trailer(trailers), tip: 'Trailer', size: 54),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Material(
@@ -429,7 +454,9 @@ class _DetailsPageState extends State<DetailsPage> {
                           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                             const Icon(Icons.play_arrow_rounded, color: Colors.black, size: 30),
                             const SizedBox(width: 6),
-                            Flexible(child: Text(was == null && !series ? 'Watch now' : _playLabel(t, was), style: const TextStyle(color: Colors.black, fontSize: 19, fontWeight: FontWeight.w800))),
+                            Flexible(
+                                child: Text(was == null && !series ? 'Watch now' : _playLabel(t, was),
+                                    style: const TextStyle(color: Colors.black, fontSize: 19, fontWeight: FontWeight.w800))),
                           ]),
                         ),
                       ),
@@ -444,27 +471,35 @@ class _DetailsPageState extends State<DetailsPage> {
                   }, tip: 'My list', size: 54),
                 ]),
                 const SizedBox(height: 18),
-                // one line: the first four that it has (the owner, 2026-12-16)
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (final x in [
-                      if (omdb['TMDB'] != null) _Score('TMDB', omdb['TMDB']!, const Color(0xFF4DB6E8)),
-                      if ((omdb['IMDb'] ?? t.rating).isNotEmpty) _Score('IMDb', omdb['IMDb'] ?? t.rating, const Color(0xFFF5C518)),
-                      if (omdb['RT'] != null) _Score('RT', omdb['RT']!, const Color(0xFFFA320A)),
-                      if (omdb['Metacritic'] != null) _Score('Metacritic', omdb['Metacritic']!, const Color(0xFFFFCC33)),
-                      if (omdb['Popcorn'] != null) _Score('🍿', omdb['Popcorn']!, const Color(0xFFFA320A)),
-                      if (omdb['Letterboxd'] != null) _Score('Letterboxd', omdb['Letterboxd']!, const Color(0xFF40BCF4)),
-                    ].take(4))
-                      Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: x),
-                  ]),
+                // one line: the first four that it has (the owner, 2026-12-16), in a place of its own height
+                SizedBox(
+                  height: 36,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: FittedBox(
+                      key: ValueKey('${omdb.length}'),
+                      fit: BoxFit.scaleDown,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        for (final x in [
+                          if (omdb['TMDB'] != null) _Score('TMDB', omdb['TMDB']!, const Color(0xFF4DB6E8)),
+                          if ((omdb['IMDb'] ?? t.rating).isNotEmpty) _Score('IMDb', omdb['IMDb'] ?? t.rating, const Color(0xFFF5C518)),
+                          if (omdb['RT'] != null) _Score('RT', omdb['RT']!, const Color(0xFFFA320A)),
+                          if (omdb['Metacritic'] != null) _Score('Metacritic', omdb['Metacritic']!, const Color(0xFFFFCC33)),
+                          if (omdb['Popcorn'] != null) _Score('🍿', omdb['Popcorn']!, const Color(0xFFFA320A)),
+                          if (omdb['Letterboxd'] != null) _Score('Letterboxd', omdb['Letterboxd']!, const Color(0xFF40BCF4)),
+                        ].take(4))
+                          Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: x),
+                      ]),
+                    ),
+                  ),
                 ),
-                if (t.description.isNotEmpty)
+                if ((widget.p.description.isNotEmpty ? widget.p.description : t.description).isNotEmpty)
                   GestureDetector(
                     onTap: () => setState(() => more = !more),
                     child: Padding(
                       padding: const EdgeInsets.only(top: 14),
-                      child: Text(t.description,
+                      // the text it opened with stays (another one came in a moment later)
+                      child: Text(widget.p.description.isNotEmpty ? widget.p.description : t.description,
                           textAlign: TextAlign.center,
                           maxLines: more ? 40 : 3,
                           overflow: TextOverflow.ellipsis,
@@ -502,24 +537,26 @@ class _DetailsPageState extends State<DetailsPage> {
                     // their films and series
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActorPage(cast[k][0], cast[k][2]))),
                     child: SizedBox(
-                    width: 96,
-                    child: Column(children: [
-                      ClipOval(
-                        child: Container(
-                          width: 88,
-                          height: 88,
-                          color: Colors.white10,
-                          child: cast[k][2].isEmpty
-                              ? const Icon(Icons.person_rounded, size: 44, color: Colors.white38)
-                              : netImage(cast[k][2], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 44, color: Colors.white38)),
+                      width: 96,
+                      child: Column(children: [
+                        ClipOval(
+                          child: Container(
+                            width: 88,
+                            height: 88,
+                            color: Colors.white10,
+                            child: cast[k][2].isEmpty
+                                ? const Icon(Icons.person_rounded, size: 44, color: Colors.white38)
+                                : netImage(cast[k][2],
+                                    fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 44, color: Colors.white38)),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(cast[k][0], maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      if (cast[k][1].isNotEmpty)
-                        Text(cast[k][1], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
-                    ]),
-                  ),
+                        const SizedBox(height: 8),
+                        Text(cast[k][0],
+                            maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        if (cast[k][1].isNotEmpty)
+                          Text(cast[k][1], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
+                      ]),
+                    ),
                   ),
                 ),
               ),
@@ -541,7 +578,10 @@ class _DetailsPageState extends State<DetailsPage> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(14),
                           child: Stack(alignment: Alignment.center, children: [
-                            netImage('https://img.youtube.com/vi/${trailers[k][0]}/hqdefault.jpg', width: 270, height: 152, fit: BoxFit.cover,
+                            netImage('https://img.youtube.com/vi/${trailers[k][0]}/hqdefault.jpg',
+                                width: 270,
+                                height: 152,
+                                fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => Container(width: 270, height: 152, color: Colors.white10)),
                             Container(
                               padding: const EdgeInsets.all(8),
@@ -586,10 +626,18 @@ class _DetailsPageState extends State<DetailsPage> {
                         borderRadius: BorderRadius.circular(14),
                         child: more2!.providers[k].$2.isEmpty
                             ? Container(width: 56, height: 56, color: Colors.white10)
-                            : netImage(more2!.providers[k].$2, width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 56, height: 56, color: Colors.white10)),
+                            : netImage(more2!.providers[k].$2,
+                                width: 56,
+                                height: 56,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(width: 56, height: 56, color: Colors.white10)),
                       ),
                       const SizedBox(height: 6),
-                      Text(more2!.providers[k].$1, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+                      Text(more2!.providers[k].$1,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
                     ]),
                   ),
                 ),
@@ -685,7 +733,8 @@ class _DetailsPageState extends State<DetailsPage> {
     launchUrl(Uri.parse('https://www.youtube.com/watch?v=${trailers.first[0]}'), mode: LaunchMode.externalApplication);
   }
 
-  Widget _heading(String s) => Padding(padding: const EdgeInsets.fromLTRB(20, 30, 20, 12), child: Text(s, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)));
+  Widget _heading(String s) =>
+      Padding(padding: const EdgeInsets.fromLTRB(20, 30, 20, 12), child: Text(s, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)));
 
   Widget _name(Preview t) => Text(t.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900));
 
@@ -749,7 +798,6 @@ class _DetailsPageState extends State<DetailsPage> {
                 if (k == lastK) const LastPlayedTag(),
               ]),
               subtitle: Text('${list[k].addon} · ${list[k].title.replaceAll('\n', ' ')}', maxLines: 2, overflow: TextOverflow.ellipsis),
-              
               onTap: () => Navigator.pop(c, k),
             ),
         ]),
@@ -757,7 +805,8 @@ class _DetailsPageState extends State<DetailsPage> {
     );
     if (i == null || !mounted) return;
     final chosen = [list[i], ...list.where((x) => x != list[i])];
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerPage(title: t, videoId: videoId, sources: chosen, ep: ep, what: ep == null ? '' : 'S${ep.season} E${ep.episode}')));
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => PlayerPage(title: t, videoId: videoId, sources: chosen, ep: ep, what: ep == null ? '' : 'S${ep.season} E${ep.episode}')));
   }
 
   /// The copies ready to download, to pick from: quality, size and where it's from (the owner, 2026-12-03).
@@ -782,11 +831,13 @@ class _DetailsPageState extends State<DetailsPage> {
                   width: 52,
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: x.quality >= 2160 ? const Color(0xFFFF6A3D) : const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(8)),
+                  decoration:
+                      BoxDecoration(color: x.quality >= 2160 ? const Color(0xFFFF6A3D) : const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(8)),
                   child: Text(x.qualityLabel.isEmpty ? '?' : x.qualityLabel, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                 ),
                 title: Text(x.size.isEmpty ? 'Size not said' : x.size, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(x.filename.isNotEmpty ? x.filename : x.title.split('\n').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                subtitle: Text(x.filename.isNotEmpty ? x.filename : x.title.split('\n').first,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),
                 trailing: Text(x.addon, style: const TextStyle(color: Colors.white38, fontSize: 11)),
                 onTap: () => Navigator.pop(c, x),
               ),
@@ -798,7 +849,11 @@ class _DetailsPageState extends State<DetailsPage> {
 
   Widget _downloadButton(Preview t, String videoId, Episode? ep, {double size = 44}) {
     final d = Downloads.i.of(t.id, videoId);
-    final icon = d == null ? Icons.download_rounded : d.done ? Icons.download_done_rounded : Icons.downloading_rounded;
+    final icon = d == null
+        ? Icons.download_rounded
+        : d.done
+            ? Icons.download_done_rounded
+            : Icons.downloading_rounded;
     return RoundIcon(icon, () async {
       if (d != null) {
         if (d.done) Downloads.i.play(context, d);
@@ -829,7 +884,8 @@ class _DetailsPageState extends State<DetailsPage> {
             for (final x in ss)
               PopupMenuItem<int>(
                 value: x,
-                child: Text(x == 0 ? 'Specials' : 'Season $x', style: TextStyle(fontWeight: x == season ? FontWeight.w900 : FontWeight.w600, color: x == season ? Ink2.blue : Colors.white)),
+                child: Text(x == 0 ? 'Specials' : 'Season $x',
+                    style: TextStyle(fontWeight: x == season ? FontWeight.w900 : FontWeight.w600, color: x == season ? Ink2.blue : Colors.white)),
               ),
           ],
           child: Container(
@@ -859,13 +915,17 @@ class _DetailsPageState extends State<DetailsPage> {
                   child: Stack(fit: StackFit.expand, children: [
                     Pic(e.thumbnail, width: 150, height: 85),
                     if (Seen.i.watched(mm.id, e, mm.episodes))
-                      const Positioned(top: 6, right: 6, child: CircleAvatar(radius: 10, backgroundColor: Ink2.blue, child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),
+                      const Positioned(
+                          top: 6,
+                          right: 6,
+                          child: CircleAvatar(radius: 10, backgroundColor: Ink2.blue, child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),
                     if (Seen.i.of(e.id) != null)
                       Positioned(
                         left: 0,
                         right: 0,
                         bottom: 0,
-                        child: LinearProgressIndicator(value: Seen.i.of(e.id)!.clamp(0.04, 1.0).toDouble(), minHeight: 3, color: Ink2.blue, backgroundColor: Colors.black45),
+                        child: LinearProgressIndicator(
+                            value: Seen.i.of(e.id)!.clamp(0.04, 1.0).toDouble(), minHeight: 3, color: Ink2.blue, backgroundColor: Colors.black45),
                       ),
                   ]),
                 ),
@@ -887,7 +947,6 @@ class _DetailsPageState extends State<DetailsPage> {
   }
 }
 
-
 /// "IMDb 8.3" as Vesper-like badges: the source in its colour, the score after.
 class _Score extends StatelessWidget {
   final String source, value;
@@ -904,4 +963,3 @@ class _Score extends StatelessWidget {
         ]),
       );
 }
-

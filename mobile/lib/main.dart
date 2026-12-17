@@ -33,7 +33,6 @@ import 'sync.dart';
 import 'pair_page.dart';
 import 'tab_order.dart';
 import 'welcome.dart';
-import 'zoom_route.dart';
 
 /// A step of opening, waited for a few seconds at most: with no internet (aeroplane mode), one that asks the
 /// network kept Lumen from opening at all (the owner, 2026-12-03); it finishes in its own time.
@@ -127,10 +126,7 @@ class LumenApp extends StatelessWidget {
         ),
       ),
       // (the orange Multi button over every page is gone: Multi is opened inside a game or at the top, the owner 2026-12-16)
-      builder: (c, child) => Listener(
-          // where the screen was touched: a film's page grows from there
-          onPointerDown: (e) => ZoomRoute.lastTap = e.position,
-          child: Stack(children: [child ?? const SizedBox.shrink(), const Positioned.fill(child: CastPill()), const Positioned.fill(child: MiniPlayer())])),
+      builder: (c, child) => Stack(children: [child ?? const SizedBox.shrink(), const Positioned.fill(child: CastPill()), const Positioned.fill(child: MiniPlayer())]),
       home: const Shell(),
       // lumen://lumen/pair?tv=…: the TV's account code, opened by the phone's camera
       onGenerateRoute: (st) {
