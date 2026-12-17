@@ -1,0 +1,137 @@
+import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
+
+import 'collections.dart' show tmdbGet;
+import 'prefs.dart';
+
+/// A film's or series' page filled in from TMDB with the owner's own key (Settings), as the app he showed
+/// (the owner, 2026-12-16): its poster at full size, where else it streams, and its details.
+class TmdbMore {
+  /// The poster at TMDB's full size ('' when it has none).
+  String poster = '';
+
+  /// Where it streams in the owner's country (or the US): name and logo.
+  final providers = <(String, String)>[];
+
+  /// The details, in order: (label, value).
+  final info = <(String, String)>[];
+
+  /// The director (films) or creators (series), first in Cast & crew.
+  final crew = <(String, String)>[];
+}
+
+final Map<String, Future<TmdbMore?>> _asked = {};
+
+/// TMDB's details of an IMDb (tt…) or TMDB (tmdb:…) title; null without a key or when TMDB doesn't know it.
+Future<TmdbMore?> tmdbMore(String id, String type) => _asked['$type|$id'] ??= _more(id, type);
+
+Future<TmdbMore?> _more(String id, String type) async {
+  if (AppPrefs.i.tmdbKey.isEmpty) return null;
+  final tv = type == 'series';
+  try {
+    var tmdb = id.startsWith('tmdb:') ? id.substring(5).split(':').first : '';
+    if (tmdb.isEmpty && RegExp(r'^tt\d+$').hasMatch(id)) {
+      final r = await tmdbGet('/find/$id', {'external_source': 'imdb_id'});
+      if (r.statusCode != 200) return null;
+      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
+      final l = (j[tv ? 'tv_results' : 'movie_results'] as List?) ?? const [];
+      if (l.isEmpty) return null;
+      tmdb = '${(l.first as Map)['id']}';
+    }
+    if (tmdb.isEmpty) return null;
+    final r = await tmdbGet('/${tv ? 'tv' : 'movie'}/$tmdb', {'append_to_response': 'credits,watch/providers'});
+    if (r.statusCode != 200) return null;
+    final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
+    final out = TmdbMore();
+    final pp = '${j['poster_path'] ?? ''}';
+    if (pp.isNotEmpty) out.poster = 'https://image.tmdb.org/t/p/original$pp';
+
+    // where it streams: the owner's country first, else the US
+    final all = ((j['watch/providers'] as Map?)?['results'] as Map?) ?? const {};
+    final here = PlatformDispatcher.instance.locale.countryCode ?? '';
+    final at = (all[here] ?? all['US']) as Map?;
+    final seen = <String>{};
+    for (final k in const ['flatrate', 'free', 'ads']) {
+      for (final p in (at?[k] as List?) ?? const []) {
+        if (p is Map && seen.add('${p['provider_name']}')) {
+          out.providers.add(('${p['provider_name']}', p['logo_path'] == null ? '' : 'https://image.tmdb.org/t/p/w154${p['logo_path']}'));
+        }
+      }
+    }
+
+    String names(List? l, {bool Function(Map)? where}) =>
+        [for (final x in l ?? const []) if (x is Map && (where == null || where(x))) '${x['name']}'].toSet().take(4).join(', ');
+    final crew = ((j['credits'] as Map?)?['crew'] as List?) ?? const [];
+    final cast = ((j['credits'] as Map?)?['cast'] as List?) ?? const [];
+    String face(Map x) => x['profile_path'] == null ? '' : 'https://image.tmdb.org/t/p/w185${x['profile_path']}';
+    if (tv) {
+      for (final x in (j['created_by'] as List?) ?? const []) {
+        if (x is Map) out.crew.add(('${x['name']}', face(x)));
+      }
+    } else {
+      for (final x in crew) {
+        if (x is Map && x['job'] == 'Director') out.crew.add(('${x['name']}', face(x)));
+      }
+    }
+    final directors = tv ? names(j['created_by'] as List?) : names(crew, where: (x) => x['job'] == 'Director');
+    final writers = names(crew, where: (x) => x['department'] == 'Writing');
+    final producers = names(crew, where: (x) => x['job'] == 'Producer');
+    final released = '${j[tv ? 'first_air_date' : 'release_date'] ?? ''}';
+    final mins = tv ? (((j['episode_run_time'] as List?) ?? const []).firstOrNull as num?)?.toInt() ?? 0 : (j['runtime'] as num?)?.toInt() ?? 0;
+    final revenue = (j['revenue'] as num?)?.toInt() ?? 0;
+    final budget = (j['budget'] as num?)?.toInt() ?? 0;
+    void add(String k, String v) {
+      if (v.trim().isNotEmpty && v != 'null') out.info.add((k, v.trim()));
+    }
+
+    add('Original title', '${j[tv ? 'original_name' : 'original_title'] ?? ''}' == '${j[tv ? 'name' : 'title'] ?? ''}' ? '' : '${j[tv ? 'original_name' : 'original_title'] ?? ''}');
+    add(tv ? 'Created by' : 'Director', directors);
+    add('Writers', writers);
+    add('Producers', producers);
+    add('Starring', names(cast.take(4).toList()));
+    add('Genres', names(j['genres'] as List?));
+    add(tv ? 'First aired' : 'Release date', _date(released));
+    if (tv) {
+      add('Seasons', '${j['number_of_seasons'] ?? ''}');
+      add('Episodes', '${j['number_of_episodes'] ?? ''}');
+      add('Status', '${j['status'] ?? ''}');
+      add('Network', names(j['networks'] as List?));
+    }
+    if (mins > 0) add('Runtime', mins >= 60 ? '${mins ~/ 60}h ${mins % 60}m' : '${mins}m');
+    add('Original language', _language('${j['original_language'] ?? ''}', j['spoken_languages'] as List?));
+    add('Production countries', names(j['production_countries'] as List?));
+    add('Studios', names(j['production_companies'] as List?));
+    if (budget > 0) add('Budget', _money(budget));
+    if (revenue > 0) add('Revenue', _money(revenue));
+    return out;
+  } catch (_) {
+    return null;
+  }
+}
+
+String _date(String d) {
+  final p = d.split('-');
+  if (p.length != 3) return d;
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  final k = (int.tryParse(p[1]) ?? 0) - 1;
+  if (k < 0 || k > 11) return d;
+  return '${m[k]} ${int.tryParse(p[2]) ?? p[2]}, ${p[0]}';
+}
+
+String _language(String code, List? spoken) {
+  for (final x in spoken ?? const []) {
+    if (x is Map && x['iso_639_1'] == code) return '${x['english_name'] ?? x['name'] ?? code}';
+  }
+  return code.toUpperCase();
+}
+
+/// $16,500,000
+String _money(int n) {
+  final s = '$n';
+  final b = StringBuffer(r'$');
+  for (var k = 0; k < s.length; k++) {
+    if (k > 0 && (s.length - k) % 3 == 0) b.write(',');
+    b.write(s[k]);
+  }
+  return b.toString();
+}

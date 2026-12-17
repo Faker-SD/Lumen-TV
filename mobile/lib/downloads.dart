@@ -18,6 +18,7 @@ import 'player.dart';
 import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'zoom_route.dart';
 
 /// One download: which title it is (kept in the task), and how it stands.
 class Dl {
@@ -630,7 +631,7 @@ class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
                   _loadMeta(d);
                 }),
                 PillButton(Icons.open_in_new_rounded, 'Open its page', () {
-                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(Preview({'id': d.metaId, 'type': d.type, 'name': d.name, 'poster': d.poster, 'background': d.backdrop}))));
+                  Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(Preview({'id': d.metaId, 'type': d.type, 'name': d.name, 'poster': d.poster, 'background': d.backdrop}))));
                 }),
                 PillButton(Icons.delete_outline_rounded, 'Delete all', () async {
                   final yes = await showDialog<bool>(

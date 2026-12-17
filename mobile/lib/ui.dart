@@ -125,13 +125,17 @@ class Pic extends StatelessWidget {
           : Text(label, maxLines: 5, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
     );
     final kept = url.startsWith('/') ? url : keep ? PosterCache.local(url) : null;
+    // as sharp as the screen shows it (the owner, 2026-12-16: another app's posters looked sharper): its larger
+    // copy where the host keeps one, read at the screen's own pixels (it was twice the size, on a 3× iPhone)
+    final px = (width * MediaQuery.devicePixelRatioOf(context)).round();
+    final src = posterRes(url, px);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: url.isEmpty
           ? box
           : kept != null
-          ? Image.file(File(kept), width: width, height: height, fit: BoxFit.cover, cacheWidth: (width * 2).round(), errorBuilder: (_, __, ___) => box)
-          : netImage(url, width: width, height: height, fit: BoxFit.cover, cacheWidth: (width * 2).round(),
+          ? Image.file(File(kept), width: width, height: height, fit: BoxFit.cover, cacheWidth: px, errorBuilder: (_, __, ___) => box)
+          : netImage(src, width: width, height: height, fit: BoxFit.cover, cacheWidth: px, filterQuality: FilterQuality.medium,
               errorBuilder: (_, __, ___) => box, loadingBuilder: (c, w, p) => p == null ? w : box),
     );
   }

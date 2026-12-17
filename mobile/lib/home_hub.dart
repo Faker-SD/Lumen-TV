@@ -17,6 +17,7 @@ import 'game_row_look.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'zoom_route.dart';
 
 // Home's "Hub" look, as the owner's picture (2026-12-08) and at its sizes: a greeting with only the profile at the
 // top (Settings is in its sheet; Search stays in the bar below); a spotlight turning between a game and a film, a
@@ -445,7 +446,7 @@ class _FilmSlide extends StatelessWidget {
   const _FilmSlide(this.t);
   @override
   Widget build(BuildContext context) {
-    void open() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
+    void open() => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)));
     return ListenableBuilder(
       listenable: Store.i,
       builder: (context, _) {
@@ -649,7 +650,7 @@ class _Poster extends StatelessWidget {
   const _Poster(this.t);
   @override
   Widget build(BuildContext context) => GestureDetector(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))),
+        onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t))),
         child: SizedBox(
           width: 84,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

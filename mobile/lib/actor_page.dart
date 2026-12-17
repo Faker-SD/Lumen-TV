@@ -8,6 +8,7 @@ import 'details.dart';
 import 'home.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'zoom_route.dart';
 
 /// The films and series an actor has been in, from Wikidata (free, no key; only the actor's name is asked),
 /// newest first, each opening its page. Pictures from Metahub by the IMDb id, as the rows use.
@@ -87,7 +88,7 @@ class _ActorPageState extends State<ActorPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Wrap(runSpacing: 6, children: [
                     for (final t in part.$2)
-                      PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                      PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)))),
                   ]),
                 ),
               ],

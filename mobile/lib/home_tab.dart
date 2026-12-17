@@ -16,6 +16,7 @@ import 'sports_brain.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'zoom_route.dart';
 
 /// Home: what's popular large and turning by itself, Continue watching, today's games, the top ten.
 class HomeTab extends StatefulWidget {
@@ -113,7 +114,7 @@ class _HomeTabState extends State<HomeTab> {
                   height: Looks.i.rowH,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
                     for (final r in Store.i.library)
-                      PosterCard(Preview(r), sub: '${r['releaseInfo'] ?? ''}', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(Preview(r))))),
+                      PosterCard(Preview(r), sub: '${r['releaseInfo'] ?? ''}', onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(Preview(r))))),
                   ]),
                 ),
               ],
@@ -282,7 +283,7 @@ class _Slide extends StatelessWidget {
   const _Slide(this.t, {this.compact = false});
   @override
   Widget build(BuildContext context) {
-    final open = () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
+    final open = () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)));
     if (compact) return _small(context, open);
     final poster = MediaQuery.of(context).size.width < 700 && t.poster.isNotEmpty;
     return GestureDetector(
@@ -387,7 +388,7 @@ class _TopTen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 itemCount: l.length,
                 itemBuilder: (c, k) => GestureDetector(
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(l[k]))),
+                  onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(l[k]))),
                   child: SizedBox(
                     width: 170,
                     child: Stack(children: [

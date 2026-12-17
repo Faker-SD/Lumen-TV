@@ -18,6 +18,7 @@ import 'seen.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'zoom_route.dart';
 
 /// Movies: a title large at the top, Continue watching, then every add-on's catalogs as rows.
 class MoviesPage extends StatefulWidget {
@@ -439,7 +440,7 @@ class _MoviesPageState extends State<MoviesPage> {
             height: Looks.i.rowH,
             child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
               for (final r in Store.i.library)
-                PosterCard(Preview(r), sub: '${r['releaseInfo'] ?? ''}', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(Preview(r))))),
+                PosterCard(Preview(r), sub: '${r['releaseInfo'] ?? ''}', onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(Preview(r))))),
             ]),
           ),
         ]);
@@ -676,7 +677,7 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
     case 'resume':
       resumeTitle(context, p);
     case 'details':
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
+      Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)));
     case 'pick':
       await watch(context, t, p.videoId, what: p.what, startMs: p.posMs, pick: true);
     case 'start':
@@ -706,7 +707,7 @@ void resumeTitle(BuildContext context, Progress p) {
   // its page first, Resume on it (owner, 2026-11-30); straight into the film when set so in Settings → Home
   // an episode finished, the next not known when it was left: its page, which offers the next one
   if (!AppPrefs.i.resumeAtOnce || p.finished) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)));
+    Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)));
     return;
   }
   watch(context, t, p.videoId, what: p.what, startMs: p.posMs);
@@ -740,7 +741,7 @@ class LibraryPage extends StatelessWidget {
                 SizedBox(
                   height: Looks.i.rowH,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-                    for (final t in l) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                    for (final t in l) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)))),
                   ]),
                 ),
               ]);
@@ -850,7 +851,7 @@ class _CatalogRowState extends State<_CatalogRow> with WidgetsBindingObserver {
             ? const Center(child: CircularProgressIndicator())
             : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
                 for (final t in list.take(30))
-                  PosterCard(t, sub: t.year, wide: wide, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                  PosterCard(t, sub: t.year, wide: wide, onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)))),
               ]),
       ),
     ]);
@@ -1057,7 +1058,7 @@ class _SearchPageState extends State<SearchPage> {
                             crossAxisCount: (MediaQuery.of(context).size.width / 130).floor().clamp(2, 10),
                             childAspectRatio: 120 / 230,
                             children: [
-                              for (final t in s.data!) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                              for (final t in s.data!) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)))),
                             ],
                           ),
                         );
@@ -1077,7 +1078,7 @@ class _SearchPageState extends State<SearchPage> {
                             sliver: SliverGrid.count(
                               crossAxisCount: (MediaQuery.of(context).size.width / 130).floor().clamp(2, 10),
                               childAspectRatio: 120 / 230,
-                              children: [for (final t in part) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t))))],
+                              children: [for (final t in part) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t))))],
                             ),
                           );
                       return CustomScrollView(slivers: [
@@ -1217,7 +1218,7 @@ class _GenrePageState extends State<GenrePage> {
                     childAspectRatio: 120 / 230,
                     padding: const EdgeInsets.all(12),
                     children: [
-                      for (final t in items) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(t)))),
+                      for (final t in items) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)))),
                     ],
                   ),
                 ),

@@ -15,6 +15,7 @@ import 'store.dart';
 import 'ui.dart';
 import 'menu_look.dart';
 import 'net_image.dart';
+import 'zoom_route.dart';
 
 /// Collections, as Nuvio makes them: each a row of folders (a cover, maybe a title picture), each folder
 /// a mix of sources: an add-on's catalog, or a TMDB "discover" (genres, years, languages, ratings…).
@@ -235,6 +236,9 @@ Future<(List<Preview>, String)> folderTitles(Map f, int page) async {
   return (out, why);
 }
 
+/// TMDB asked with the owner's own key (Settings), for a film's page too.
+Future<http.Response> tmdbGet(String path, Map<String, String> q) => _tmdbGet(path, q);
+
 Future<http.Response> _tmdbGet(String path, Map<String, String> q) {
   final key = AppPrefs.i.tmdbKey;
   final bearer = key.startsWith('eyJ');
@@ -316,7 +320,7 @@ Future<void> openTitle(BuildContext context, Preview t) async {
       if (imdb.startsWith('tt')) go = Preview({...t.raw, 'id': imdb});
     } catch (_) {}
   }
-  if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(go)));
+  if (context.mounted) Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(go)));
 }
 
 /// A collection on the Movies page: its title, then its folders as covers to tap.

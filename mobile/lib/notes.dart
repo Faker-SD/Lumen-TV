@@ -12,6 +12,7 @@ import 'details.dart';
 import 'sports.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'zoom_route.dart';
 
 /// Notices on this phone, made here and kept here (nothing is sent anywhere for them): a new episode of a
 /// series in My list or Continue watching, the moment it comes out, and a game of a team you follow, as it
@@ -173,7 +174,7 @@ class Notes extends ChangeNotifier {
     if (what.startsWith('series:')) {
       final id = what.substring(7);
       final kept = firstOr(Store.i.library, (m) => '${m['id']}' == id);
-      nav.push(MaterialPageRoute(builder: (_) => DetailsPage(Preview(kept ?? {'id': id, 'type': 'series'}))));
+      nav.push(ZoomRoute(builder: (_) => DetailsPage(Preview(kept ?? {'id': id, 'type': 'series'}))));
     } else if (what.startsWith('game:')) {
       final id = what.substring(5);
       final g = firstOr([...Sports.i.today, ...Sports.i.tomorrow], (x) => x.id == id);

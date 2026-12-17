@@ -147,9 +147,24 @@ Image netImage(
 /// on the phone): TMDB's w92–w500 to w780 (w1280 across), IMDb's SX300 to SX1000, MetaHub's small to medium.
 String hiRes(String u, {bool across = false}) {
   if (u.isEmpty) return u;
-  if (u.contains('image.tmdb.org/t/p/')) return u.replaceFirst(RegExp(r'/t/p/w\d+/'), across ? '/t/p/w1280/' : '/t/p/w780/');
+  if (u.contains('image.tmdb.org/t/p/')) return u.replaceFirst(RegExp(r'/t/p/w\d+/'), across ? '/t/p/w1280/' : '/t/p/original/');
   if (u.contains('media-amazon.com/images/')) return u.replaceFirst(RegExp(r'\._V1_[^/]*\.(jpg|png)$'), '._V1_SX1000.jpg');
   if (u.contains('metahub.space/')) return u.replaceFirst('/small/', '/medium/');
+  return u;
+}
+
+/// A poster's copy big enough for [px] screen pixels across: TMDB w342 → w500 (w780 past 500), MetaHub small or
+/// medium → large past 300, IMDb's to about that width.
+String posterRes(String u, int px) {
+  if (u.isEmpty) return u;
+  if (u.contains('image.tmdb.org/t/p/w')) {
+    final m = RegExp(r'/t/p/w(\d+)/').firstMatch(u);
+    final have = int.tryParse(m?.group(1) ?? '') ?? 0;
+    if (have >= px) return u;
+    return u.replaceFirst(RegExp(r'/t/p/w\d+/'), px > 500 ? '/t/p/w780/' : '/t/p/w500/');
+  }
+  if (u.contains('metahub.space/poster/')) return px > 300 ? u.replaceFirst(RegExp(r'/poster/(small|medium)/'), '/poster/large/') : u.replaceFirst('/poster/small/', '/poster/medium/');
+  if (u.contains('media-amazon.com/images/')) return u.replaceFirst(RegExp(r'\._V1_[^/]*\.(jpg|png)$'), '._V1_SX${px < 400 ? 400 : 600}.jpg');
   return u;
 }
 

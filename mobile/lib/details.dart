@@ -20,6 +20,8 @@ import 'source_race.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'tmdb_more.dart';
+import 'zoom_route.dart';
 
 /// Plays {@code videoId} of {@code title}: its sources asked, the first one opened (the rest to change to).
 Future<void> watch(BuildContext context, Preview title, String videoId, {String what = '', Episode? ep, int startMs = 0, bool pick = false, bool fromStart = false, bool replace = false}) async {
@@ -246,6 +248,12 @@ class _DetailsPageState extends State<DetailsPage> {
   List<String>? moreCast;
   Future<List<Preview>>? like;
 
+  /// The same series' other films (Rocky: II, III…, Creed).
+  Future<List<Preview>>? saga;
+
+  /// TMDB's poster at full size, where else it streams and its details (with the owner's TMDB key).
+  TmdbMore? more2;
+
   /// TMDB, Rotten Tomatoes, Metacritic and more, the age rating and the country, with the owner's own MDBList key (Settings).
   Future<void> _omdb(String id) async {
     final got = await mdblist(AppPrefs.i.mdblistKey, id, widget.p.type);
@@ -254,7 +262,7 @@ class _DetailsPageState extends State<DetailsPage> {
 
   /// Related: the titles of its genres that share the most of them with it, the best rated first.
   Future<List<Preview>> _like(Preview t) async {
-    if (t.genres.isEmpty) return t.type == 'movie' ? await sequelsOf(t.id) : [];
+    if (t.genres.isEmpty) return [];
     final seen = <String, Preview>{};
     for (final a in Store.i.addons) {
       for (final c in a.catalogs) {
@@ -278,10 +286,9 @@ class _DetailsPageState extends State<DetailsPage> {
     }
 
     final out = seen.values.toList()..sort((a, b) => score(b).compareTo(score(a)));
-    // the same series' other films first (Rocky: II, III…, Creed), then the rest as before
-    final saga = t.type == 'movie' ? await sequelsOf(t.id) : const <Preview>[];
-    final ids = saga.map((x) => x.id).toSet();
-    return [...saga, ...out.where((x) => !ids.contains(x.id)).take(20)];
+    // the same series' other films have their own row (In the same collection, the owner 2026-12-16)
+    final ids = (await (saga ?? Future.value(const <Preview>[]))).map((x) => x.id).toSet();
+    return out.where((x) => !ids.contains(x.id)).take(20).toList();
   }
 
   @override
@@ -291,7 +298,11 @@ class _DetailsPageState extends State<DetailsPage> {
     final size = MediaQuery.of(context).size;
     final wide = size.width > 700;
     if (m != null && like == null) {
+      saga = t.type == 'movie' ? sequelsOf(t.id) : Future.value(const <Preview>[]);
       like = _like(t);
+      tmdbMore(t.id, t.type).then((x) {
+        if (mounted && x != null) setState(() => more2 = x);
+      });
       _omdb(t.id);
     }
     final raw = t.raw;
@@ -316,6 +327,11 @@ class _DetailsPageState extends State<DetailsPage> {
       castOf(t.id).then((l) {
         if (mounted && l.isNotEmpty) setState(() => moreCast = l);
       });
+    }
+    // the director (or creators) first, as Cast & crew (TMDB, with the owner's key)
+    for (final d in (more2?.crew ?? const <(String, String)>[]).reversed) {
+      cast.removeWhere((c) => c[0] == d.$1);
+      cast.insert(0, [d.$1, t.type == 'series' ? 'Creator' : 'Director', d.$2]);
     }
     final named = cast.map((c) => c[0].toLowerCase()).toSet();
     for (final n in moreCast ?? const <String>[]) {
@@ -343,7 +359,8 @@ class _DetailsPageState extends State<DetailsPage> {
           backgroundColor: Colors.black,
           extendBodyBehindAppBar: true,
           appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
-          body: ListView(padding: EdgeInsets.zero, children: [
+          // bounces at the top, so the page can be pulled down to close (ZoomRoute)
+          body: ListView(padding: EdgeInsets.zero, physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()), children: [
             Stack(children: [
               SizedBox(
                 height: wide ? size.height * 0.62 : size.height * 0.74,
@@ -351,7 +368,17 @@ class _DetailsPageState extends State<DetailsPage> {
                 // the trailer over the picture, muted, as Nuvio's (the owner, 2026-12-03)
                 child: TrailerBack(
                   ytId: Looks.i.showTrailers && trailers.isNotEmpty ? trailers.first[0] : null,
-                  child: sharpImage(art ?? '', alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                  child: Stack(fit: StackFit.expand, children: [
+                    sharpImage(art ?? '', alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+                    // TMDB's poster at its full size over it once here: sharp across the phone (the owner, 2026-12-16)
+                    if (!wide && art == t.poster && (more2?.poster ?? '').isNotEmpty)
+                      netImage(more2!.poster,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          filterQuality: FilterQuality.high,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                          frameBuilder: (c, w, frame, sync) => sync ? w : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 300), child: w)),
+                  ]),
                 ),
               ),
               Positioned.fill(
@@ -417,14 +444,21 @@ class _DetailsPageState extends State<DetailsPage> {
                   }, tip: 'My list', size: 54),
                 ]),
                 const SizedBox(height: 18),
-                Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-                  if (omdb['TMDB'] != null) _Score('TMDB', omdb['TMDB']!, const Color(0xFF4DB6E8)),
-                  if ((omdb['IMDb'] ?? t.rating).isNotEmpty) _Score('IMDb', omdb['IMDb'] ?? t.rating, const Color(0xFFF5C518)),
-                  if (omdb['RT'] != null) _Score('RT', omdb['RT']!, const Color(0xFFFA320A)),
-                  if (omdb['Popcorn'] != null) _Score('🍿', omdb['Popcorn']!, const Color(0xFFFA320A)),
-                  if (omdb['Metacritic'] != null) _Score('Metacritic', omdb['Metacritic']!, const Color(0xFFFFCC33)),
-                  if (omdb['Letterboxd'] != null) _Score('Letterboxd', omdb['Letterboxd']!, const Color(0xFF40BCF4)),
-                ]),
+                // one line: the first four that it has (the owner, 2026-12-16)
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (final x in [
+                      if (omdb['TMDB'] != null) _Score('TMDB', omdb['TMDB']!, const Color(0xFF4DB6E8)),
+                      if ((omdb['IMDb'] ?? t.rating).isNotEmpty) _Score('IMDb', omdb['IMDb'] ?? t.rating, const Color(0xFFF5C518)),
+                      if (omdb['RT'] != null) _Score('RT', omdb['RT']!, const Color(0xFFFA320A)),
+                      if (omdb['Metacritic'] != null) _Score('Metacritic', omdb['Metacritic']!, const Color(0xFFFFCC33)),
+                      if (omdb['Popcorn'] != null) _Score('🍿', omdb['Popcorn']!, const Color(0xFFFA320A)),
+                      if (omdb['Letterboxd'] != null) _Score('Letterboxd', omdb['Letterboxd']!, const Color(0xFF40BCF4)),
+                    ].take(4))
+                      Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: x),
+                  ]),
+                ),
                 if (t.description.isNotEmpty)
                   GestureDetector(
                     onTap: () => setState(() => more = !more),
@@ -455,6 +489,41 @@ class _DetailsPageState extends State<DetailsPage> {
                 if (series && m != null) ..._episodes(m!),
               ]),
             ),
+            if (cast.isNotEmpty && Looks.i.showCast) ...[
+              _heading('Cast & crew'),
+              SizedBox(
+                height: 170,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: cast.length > 25 ? 25 : cast.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (c, k) => GestureDetector(
+                    // their films and series
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActorPage(cast[k][0], cast[k][2]))),
+                    child: SizedBox(
+                    width: 96,
+                    child: Column(children: [
+                      ClipOval(
+                        child: Container(
+                          width: 88,
+                          height: 88,
+                          color: Colors.white10,
+                          child: cast[k][2].isEmpty
+                              ? const Icon(Icons.person_rounded, size: 44, color: Colors.white38)
+                              : netImage(cast[k][2], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 44, color: Colors.white38)),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(cast[k][0], maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      if (cast[k][1].isNotEmpty)
+                        Text(cast[k][1], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
+                    ]),
+                  ),
+                  ),
+                ),
+              ),
+            ],
             if (trailers.isNotEmpty && Looks.i.showTrailers) ...[
               _heading('Trailers & Videos'),
               SizedBox(
@@ -489,42 +558,44 @@ class _DetailsPageState extends State<DetailsPage> {
                 ),
               ),
             ],
-            if (cast.isNotEmpty && Looks.i.showCast) ...[
-              _heading('Cast'),
+            if (saga != null)
+              FutureBuilder<List<Preview>>(
+                future: saga,
+                builder: (c, s) {
+                  final l = s.data ?? [];
+                  if (l.isEmpty) return const SizedBox.shrink();
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    _heading('In the same collection'),
+                    _posters(l),
+                  ]);
+                },
+              ),
+            if ((more2?.providers ?? const []).isNotEmpty) ...[
+              _heading('Also available on'),
               SizedBox(
-                height: 170,
+                height: 96,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: cast.length > 25 ? 25 : cast.length,
+                  itemCount: more2!.providers.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 14),
-                  itemBuilder: (c, k) => GestureDetector(
-                    // their films and series
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActorPage(cast[k][0], cast[k][2]))),
-                    child: SizedBox(
-                    width: 96,
+                  itemBuilder: (c, k) => SizedBox(
+                    width: 66,
                     child: Column(children: [
-                      ClipOval(
-                        child: Container(
-                          width: 88,
-                          height: 88,
-                          color: Colors.white10,
-                          child: cast[k][2].isEmpty
-                              ? const Icon(Icons.person_rounded, size: 44, color: Colors.white38)
-                              : netImage(cast[k][2], fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 44, color: Colors.white38)),
-                        ),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: more2!.providers[k].$2.isEmpty
+                            ? Container(width: 56, height: 56, color: Colors.white10)
+                            : netImage(more2!.providers[k].$2, width: 56, height: 56, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 56, height: 56, color: Colors.white10)),
                       ),
-                      const SizedBox(height: 8),
-                      Text(cast[k][0], maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      if (cast[k][1].isNotEmpty)
-                        Text(cast[k][1], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
+                      const SizedBox(height: 6),
+                      Text(more2!.providers[k].$1, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
                     ]),
-                  ),
                   ),
                 ),
               ),
             ],
-            if (like != null && Looks.i.showLike)
+            if (Looks.i.showLike)
               FutureBuilder<List<Preview>>(
                 future: like,
                 builder: (c, s) {
@@ -532,34 +603,81 @@ class _DetailsPageState extends State<DetailsPage> {
                   if (l.isEmpty) return const SizedBox.shrink();
                   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     _heading('You might like'),
-                    SizedBox(
-                      height: Looks.i.rowH,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        itemCount: l.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 12),
-                        itemBuilder: (c, k) => GestureDetector(
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(l[k]))),
-                          child: SizedBox(
-                            width: 128,
-                            child: Column(children: [
-                              Pic(l[k].poster, width: 128, height: 190, radius: 14),
-                              const SizedBox(height: 6),
-                              Text(l[k].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
-                            ]),
-                          ),
-                        ),
-                      ),
-                    ),
+                    _posters(l),
                   ]);
                 },
               ),
+            // its details, as the app the owner showed (2026-12-16): TMDB's with his key, else what the add-on gave
+            ..._information(t),
             const SizedBox(height: 50),
           ]),
         );
       },
     );
+  }
+
+  /// A row of posters that open their page.
+  Widget _posters(List<Preview> l) => SizedBox(
+        height: Looks.i.rowH,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          itemCount: l.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (c, k) => GestureDetector(
+            onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(l[k]))),
+            child: SizedBox(
+              width: 128,
+              child: Column(children: [
+                Pic(l[k].poster, width: 128, height: 190, radius: 14),
+                const SizedBox(height: 6),
+                Text(l[k].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  /// Information: label over value, one under the other.
+  List<Widget> _information(Preview t) {
+    final raw = t.raw;
+    String list(Object? v) => v is List ? v.map((e) => '$e').where((e) => e.isNotEmpty).take(4).join(', ') : '${v ?? ''}';
+    final rows = <(String, String)>[
+      ...?more2?.info,
+    ];
+    if (rows.isEmpty) {
+      void add(String k, String v) {
+        if (v.trim().isNotEmpty && v != 'null') rows.add((k, v.trim()));
+      }
+
+      add(t.type == 'series' ? 'Created by' : 'Director', list(raw['director']));
+      add('Writers', list(raw['writer']));
+      add('Starring', list(raw['cast']));
+      add('Genres', t.genres.join(', '));
+      add('Released', '${raw['released'] ?? ''}'.split('T').first);
+      add('Runtime', t.runtime);
+      add('Country', '${raw['country'] ?? omdb['Country'] ?? ''}');
+      add('Language', '${raw['language'] ?? ''}');
+      add('Awards', '${raw['awards'] ?? ''}');
+    }
+    if (rows.isEmpty) return const [];
+    return [
+      _heading('Information'),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r.$1, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+                const SizedBox(height: 2),
+                Text(r.$2, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+        ]),
+      ),
+    ];
   }
 
   void _trailer(List<List<String>> trailers) {

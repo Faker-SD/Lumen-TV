@@ -36,6 +36,7 @@ import 'team_page.dart';
 import 'tv_send.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'zoom_route.dart';
 
 const _lime = Color(0xFFFF6A3D);
 
@@ -1468,7 +1469,7 @@ class _GamePageState extends State<GamePage> {
     stall?.userPaused = true;
     await player?.stop();
     if (!mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailsPage(p)));
+    await Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(p)));
     // the event's page hands over to its player (in its place): that ends the wait above while the add-on's game
     // still plays (the owner, 2026-12-06: the channel came back on behind it); it plays again only once this page
     // is the one in front again
