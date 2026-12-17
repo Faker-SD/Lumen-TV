@@ -1360,26 +1360,9 @@ class _GamePageState extends State<GamePage> {
             ),
             title: Text(e.$2.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(e.$1.name, style: const TextStyle(color: Ink2.soft)),
-            // Multi: its sources to put in, two or four at once (the owner, 2026-12-06)
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              GestureDetector(
-                onTap: () => _multiPick(e.$2),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: Ink2.accent, width: 1.5)),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.grid_view_rounded, size: 14, color: Colors.white),
-                    SizedBox(width: 5),
-                    Text('Multi', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
-                  ]),
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.play_arrow_rounded),
-            ]),
+            // no Multi key by each one: Multi is opened inside the game or at the top (the owner, 2026-12-16)
+            trailing: const Icon(Icons.play_arrow_rounded),
             onTap: () => _openEvent(e.$2),
-            // hold: straight into Multi, its best source; held again, its next one (the owner, 2026-12-06)
-            onLongPress: () => _multiQuick(e.$2),
           ),
         const SizedBox(height: 6),
       ]),
@@ -1473,76 +1456,6 @@ class _GamePageState extends State<GamePage> {
         if (feeds != null && k < feeds!.length) _play(k, _beforeMultiV);
       });
     }
-  }
-
-  /// Held: the event's best source not in Multi yet goes in.
-  Future<void> _multiQuick(Preview p) async {
-    final m = ScaffoldMessenger.of(context);
-    final max = Multi.maxFor(context);
-    if (Multi.i.items.length >= max) {
-      m.showSnackBar(SnackBar(content: Text('Multi holds $max at once. Take one out first.')));
-      return;
-    }
-    // one game once (the owner, 2026-12-07)
-    if (Multi.i.hasGame(p.name)) {
-      m.showSnackBar(const SnackBar(content: Text('This game is in Multi already.')));
-      return;
-    }
-    m.showSnackBar(const SnackBar(content: Text('Finding a source…'), duration: Duration(seconds: 2)));
-    final all = await sources(Store.i.addons, p.type, p.id);
-    final first = multiPick(all);
-    final l = [if (first != null) first];
-    if (!mounted) return;
-    m.hideCurrentSnackBar();
-    if (l.isEmpty) {
-      m.showSnackBar(const SnackBar(content: Text('No other source plays for this one.')));
-      return;
-    }
-    Multi.i.toggle(l.first, p.name, max, alts: all, type: p.type, id: p.id);
-    m.showSnackBar(SnackBar(content: Text('In Multi (${Multi.i.items.length}).')));
-  }
-
-  /// An add-on's event's sources, each with + Multi.
-  Future<void> _multiPick(Preview p) async {
-    final got = sources(Store.i.addons, p.type, p.id);
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF141416),
-      isScrollControlled: true,
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
-          child: FutureBuilder<List<Source>>(
-            future: got,
-            builder: (c, snap) {
-              final l = [
-                for (final x in snap.data ?? const <Source>[])
-                  if (!x.unplayable) x
-              ];
-              return ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: [
-                ListTile(
-                  title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle:
-                      Text('Put up to ${Multi.maxFor(c)} in Multi, then press the orange Multi button.', style: const TextStyle(color: Ink2.soft)),
-                ),
-                if (snap.connectionState != ConnectionState.done)
-                  const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
-                if (snap.connectionState == ConnectionState.done && l.isEmpty)
-                  const Padding(padding: EdgeInsets.all(20), child: Text('No source plays for this one.')),
-                for (final x in l)
-                  ListTile(
-                    title: Text(x.name.replaceAll('\n', ' ').trim().isEmpty ? x.addon : x.name.replaceAll('\n', ' '),
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle:
-                        Text(x.title.replaceAll('\n', ' '), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft)),
-                    trailing: MultiAddButton(x, p.name, alts: l),
-                  ),
-              ]);
-            },
-          ),
-        ),
-      ),
-    );
   }
 
   /// An add-on's event: its page, where its links are (the preview at the top stops first).
