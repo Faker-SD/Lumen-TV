@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' as ui;
+
+import 'package:flutter/painting.dart';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'collections.dart' show tmdbGet;
@@ -7,8 +11,12 @@ import 'prefs.dart';
 /// A film's or series' page filled in from TMDB with the owner's own key (Settings), as the app he showed
 /// (the owner, 2026-12-16): its poster at full size, where else it streams, and its details.
 class TmdbMore {
-  /// The poster at TMDB's full size ('' when it has none).
+  /// The poster at TMDB's full size ('' when it has none): the one with no words on it first, as the app the owner
+  /// showed uses (2026-12-17), the title being the logo under it.
   String poster = '';
+
+  /// The title's logo (English), '' when TMDB has none.
+  String logo = '';
 
   /// Where it streams in the owner's country (or the US): name and logo.
   final providers = <(String, String)>[];
@@ -39,12 +47,23 @@ Future<TmdbMore?> _more(String id, String type) async {
       tmdb = '${(l.first as Map)['id']}';
     }
     if (tmdb.isEmpty) return null;
-    final r = await tmdbGet('/${tv ? 'tv' : 'movie'}/$tmdb', {'append_to_response': 'credits,watch/providers'});
+    final r = await tmdbGet('/${tv ? 'tv' : 'movie'}/$tmdb', {'append_to_response': 'credits,watch/providers,images', 'include_image_language': 'null,en'});
     if (r.statusCode != 200) return null;
     final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
     final out = TmdbMore();
     final pp = '${j['poster_path'] ?? ''}';
     if (pp.isNotEmpty) out.poster = 'https://image.tmdb.org/t/p/original$pp';
+    final im = (j['images'] as Map?) ?? const {};
+    List<Map> best(Object? l, String? lang) {
+      final x = [for (final e in (l as List?) ?? const []) if (e is Map && e['iso_639_1'] == lang) e]
+        ..sort((a, b) => ((b['vote_average'] as num?) ?? 0).compareTo((a['vote_average'] as num?) ?? 0));
+      return x;
+    }
+
+    final bare = best(im['posters'], null);
+    if (bare.isNotEmpty) out.poster = 'https://image.tmdb.org/t/p/original${bare.first['file_path']}';
+    final logos = best(im['logos'], 'en');
+    if (logos.isNotEmpty) out.logo = 'https://image.tmdb.org/t/p/w500${logos.first['file_path']}';
 
     // where it streams: the owner's country first, else the US
     final all = ((j['watch/providers'] as Map?)?['results'] as Map?) ?? const {};
@@ -134,4 +153,40 @@ String _money(int n) {
     b.write(s[k]);
   }
   return b.toString();
+}
+
+/// A picture's colour, dark, for the page behind it (the app the owner showed is blue behind a blue poster).
+final Map<String, Future<Color?>> _tints = {};
+Future<Color?> tintOf(String url) => _tints[url] ??= _tint(url);
+
+Future<Color?> _tint(String url) async {
+  try {
+    final c = Completer<ui.Image>();
+    final s = ResizeImage(NetworkImage(url), width: 12).resolve(ImageConfiguration.empty);
+    late ImageStreamListener l;
+    l = ImageStreamListener((i, _) {
+      if (!c.isCompleted) c.complete(i.image);
+      s.removeListener(l);
+    }, onError: (e, _) {
+      if (!c.isCompleted) c.completeError(e);
+      s.removeListener(l);
+    });
+    s.addListener(l);
+    final img = await c.future.timeout(const Duration(seconds: 8));
+    final d = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (d == null) return null;
+    var r = 0, g = 0, b = 0, n = 0;
+    // the lower half: where the page goes on from the picture
+    for (var k = d.lengthInBytes ~/ 2; k + 3 < d.lengthInBytes; k += 4) {
+      r += d.getUint8(k);
+      g += d.getUint8(k + 1);
+      b += d.getUint8(k + 2);
+      n++;
+    }
+    if (n == 0) return null;
+    final h = HSLColor.fromColor(Color.fromARGB(255, r ~/ n, g ~/ n, b ~/ n));
+    return h.withLightness(0.14).withSaturation((h.saturation * 0.7).clamp(0.0, 0.5)).toColor();
+  } catch (_) {
+    return null;
+  }
 }

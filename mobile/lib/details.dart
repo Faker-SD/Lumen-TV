@@ -256,6 +256,10 @@ class _DetailsPageState extends State<DetailsPage> {
 
   /// TMDB's poster at full size, where else it streams and its details (with the owner's TMDB key).
   TmdbMore? more2;
+  bool tmdbDone = false;
+
+  /// The page's colour, from its picture; black till it's known.
+  Color? tint;
 
   /// TMDB, Rotten Tomatoes, Metacritic and more, the age rating and the country, with the owner's own MDBList key (Settings).
   Future<void> _omdb(String id) async {
@@ -307,7 +311,18 @@ class _DetailsPageState extends State<DetailsPage> {
       saga = t.type == 'movie' ? sequelsOf(t.id) : Future.value(const <Preview>[]);
       like = _like(t);
       tmdbMore(t.id, t.type).then((x) {
-        if (mounted && x != null) setState(() => more2 = x);
+        if (!mounted) return;
+        setState(() {
+          more2 = x;
+          tmdbDone = true;
+        });
+        // the page's colour from its picture (the app the owner showed: blue behind a blue poster)
+        final pic = (x?.poster ?? '').isNotEmpty ? x!.poster : (_art ?? '');
+        if (pic.isNotEmpty) {
+          tintOf(pic).then((c) {
+            if (mounted && c != null) setState(() => tint = c);
+          });
+        }
       });
       _omdb(t.id);
     }
@@ -361,8 +376,25 @@ class _DetailsPageState extends State<DetailsPage> {
         // the picture the page opened with stays: changing to the film's own details' picture flashed black
         // (the owner, 2026-12-14)
         final art = _art ??= (wide || t.poster.isEmpty ? t.backdrop : t.poster).isEmpty ? null : (wide || t.poster.isEmpty ? t.backdrop : t.poster);
+        final bg = tint ?? Colors.black;
+        final hero = PosterHero.of(context);
+        final pictures = Stack(fit: StackFit.expand, children: [
+          // the row's own picture first (already here), so it flies up whole
+          if ((art ?? '').isNotEmpty && art == t.poster)
+            netImage(posterRes(art!, 400), fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          sharpImage(art ?? '', alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+          // TMDB's poster with no words on it, at full size, over it once here (the owner, 2026-12-16/17)
+          if (!wide && art == t.poster && (more2?.poster ?? '').isNotEmpty)
+            netImage(more2!.poster,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                frameBuilder: (c, w, frame, sync) => sync ? w : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 350), child: w)),
+        ]);
+        final logo = (more2?.logo ?? '').isNotEmpty ? more2!.logo : t.logo;
         return Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: bg,
           extendBodyBehindAppBar: true,
           appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
           body: ListView(padding: EdgeInsets.zero, children: [
@@ -373,27 +405,16 @@ class _DetailsPageState extends State<DetailsPage> {
                 // the trailer over the picture, muted, as Nuvio's (the owner, 2026-12-03)
                 child: TrailerBack(
                   ytId: Looks.i.showTrailers && trailers.isNotEmpty ? trailers.first[0] : null,
-                  child: Stack(fit: StackFit.expand, children: [
-                    sharpImage(art ?? '', alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
-                    // TMDB's poster at its full size over it once here: sharp across the phone (the owner, 2026-12-16)
-                    if (!wide && art == t.poster && (more2?.poster ?? '').isNotEmpty)
-                      netImage(more2!.poster,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.topCenter,
-                          filterQuality: FilterQuality.high,
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                          frameBuilder: (c, w, frame, sync) =>
-                              sync ? w : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 300), child: w)),
-                  ]),
+                  child: hero == null ? pictures : Hero(tag: hero, child: pictures),
                 ),
               ),
               Positioned.fill(
                 child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                         gradient: LinearGradient(
                             begin: Alignment.bottomCenter,
                             end: Alignment.topCenter,
-                            colors: [Colors.black, Color(0xB3000000), Color(0x00000000)],
+                            colors: [bg, bg.withValues(alpha: 0.7), bg.withValues(alpha: 0)],
                             stops: [0, 0.3, 0.6]))),
               ),
               Positioned(
@@ -407,11 +428,12 @@ class _DetailsPageState extends State<DetailsPage> {
                     height: wide ? 120 : 96,
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 250),
-                      child: t.logo.isNotEmpty
-                          ? netImage(t.logo,
-                              key: ValueKey(t.logo), height: wide ? 120 : 96, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: _name(t)))
-                          : m == null && widget.p.logo.isEmpty
-                              ? const SizedBox.shrink()
+                      // shown once the film's details and TMDB's have come: one logo, not one and then another
+                      child: m == null || (!tmdbDone && AppPrefs.i.tmdbKey.isNotEmpty)
+                          ? const SizedBox.shrink()
+                          : logo.isNotEmpty
+                          ? netImage(logo,
+                              key: ValueKey(logo), height: wide ? 120 : 96, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Center(child: _name(t)))
                               : Center(key: const ValueKey('name'), child: FittedBox(fit: BoxFit.scaleDown, child: _name(t))),
                     ),
                   ),

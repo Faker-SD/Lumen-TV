@@ -18,6 +18,7 @@ import 'seen.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'tmdb_more.dart';
 import 'zoom_route.dart';
 
 /// Movies: a title large at the top, Continue watching, then every add-on's catalogs as rows.
@@ -876,15 +877,34 @@ class PosterCard extends StatelessWidget {
     final ph = wide ? pw * 1.5 * 0.75 : pw * 1.5;
     final cw = wide ? ph * 16 / 9 : pw;
     final art = wide && t.background.isNotEmpty ? t.background : t.poster;
+    // this card's own place (stable while it's on screen): its picture flies into the page it opens and back
+    final tag = context;
     return GestureDetector(
-      onTap: onTap,
+      onTap: () {
+        PosterHero.next = tag;
+        // TMDB's details asked already, so the page has its picture the moment it opens
+        if (t.id.isNotEmpty) tmdbMore(t.id, t.type);
+        onTap();
+        // not a page that took it (a live event plays at once): forgotten
+        Future.delayed(const Duration(seconds: 2), () {
+          if (PosterHero.next == tag) PosterHero.next = null;
+        });
+      },
       onLongPress: onHold,
       child: Container(
         width: cw,
         margin: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
-            Pic(art, width: cw, height: ph, label: t.name, radius: Looks.i.corners),
+            Hero(
+              tag: tag,
+              child: ValueListenableBuilder<Object?>(
+                valueListenable: PosterHero.open,
+                builder: (c, open, _) => open == tag
+                    ? SizedBox(width: cw, height: ph)
+                    : Pic(art, width: cw, height: ph, label: t.name, radius: Looks.i.corners),
+              ),
+            ),
             // the rating on every poster: the catalog's, else asked once of the add-on's details
             ListenableBuilder(
               listenable: Listenable.merge([Ratings.i, Looks.i]),

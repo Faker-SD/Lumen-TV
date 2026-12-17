@@ -7,7 +7,23 @@ import 'package:flutter/material.dart';
 /// short of that, it comes back. Nothing grows from the poster (that looked glitchy, the owner said).
 class ZoomRoute<T> extends PageRoute<T> {
   final WidgetBuilder builder;
-  ZoomRoute({required this.builder, super.settings});
+
+  /// The poster it was opened from (PosterHero.next), whose picture leaves its place and goes back into it.
+  final Object? hero;
+  ZoomRoute({required this.builder, super.settings}) : hero = PosterHero.next {
+    PosterHero.next = null;
+  }
+
+  @override
+  void install() {
+    super.install();
+    if (hero == null) return;
+    PosterHero.open.value = hero;
+    // its place stays empty till the picture has flown back into it
+    animation!.addStatusListener((s) {
+      if (s == AnimationStatus.dismissed && PosterHero.open.value == hero) PosterHero.open.value = null;
+    });
+  }
 
   @override
   bool get opaque => false;
@@ -23,7 +39,8 @@ class ZoomRoute<T> extends PageRoute<T> {
   Duration get reverseTransitionDuration => const Duration(milliseconds: 260);
 
   @override
-  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) => SwipeAway(child: builder(context));
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
+      PosterHero(tag: hero, child: SwipeAway(child: builder(context)));
 
   @override
   Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
@@ -108,4 +125,22 @@ class _SwipeAwayState extends State<SwipeAway> with SingleTickerProviderStateMix
             ),
     );
   }
+}
+
+/// The poster a page was opened from: its picture flies up into the page, and back into its place in the row when
+/// the page is closed; its place stays empty meanwhile (the owner, 2026-12-17, as the app he showed).
+class PosterHero extends InheritedWidget {
+  /// The poster being tapped (set by the poster just before it opens the page).
+  static Object? next;
+
+  /// The poster whose page is open: its place shows empty.
+  static final open = ValueNotifier<Object?>(null);
+
+  final Object? tag;
+  const PosterHero({required this.tag, required super.child, super.key});
+
+  static Object? of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<PosterHero>()?.tag;
+
+  @override
+  bool updateShouldNotify(PosterHero old) => old.tag != tag;
 }
