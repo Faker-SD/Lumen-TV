@@ -317,7 +317,11 @@ class _DetailsPageState extends State<DetailsPage> {
           tmdbDone = true;
         });
         // the page's colour from its picture (the app the owner showed: blue behind a blue poster)
-        final pic = (x?.poster ?? '').isNotEmpty ? x!.poster : (_art ?? '');
+        final pic = (x?.poster ?? '').isNotEmpty
+            ? x!.poster
+            : RegExp(r'^tt\d+$').hasMatch(t.id)
+                ? 'https://images.metahub.space/background/large/${t.id}/img'
+                : (_art ?? '');
         if (pic.isNotEmpty) {
           tintOf(pic).then((c) {
             if (mounted && c != null) setState(() => tint = c);
@@ -378,16 +382,32 @@ class _DetailsPageState extends State<DetailsPage> {
         final art = _art ??= (wide || t.poster.isEmpty ? t.backdrop : t.poster).isEmpty ? null : (wide || t.poster.isEmpty ? t.backdrop : t.poster);
         final bg = tint ?? Colors.black;
         final hero = PosterHero.of(context);
+        // the page's own picture (the owner, 2026-12-17): never the row's poster, which some add-ons print the
+        // title and ratings on (then ours came over them again): TMDB's with no words (his key), else the film's
+        // clean poster at its largest; the row's poster only while that comes, so it flies up whole
+        final phonePic = !wide && art == t.poster;
+        final clean = !phonePic
+            ? ''
+            : (more2?.poster ?? '').isNotEmpty
+                ? more2!.poster
+                : (!tmdbDone && AppPrefs.i.tmdbKey.isNotEmpty)
+                    ? ''
+                    // no TMDB key: the film's still with nothing on it (its backdrop), never a poster with words
+                    : RegExp(r'^tt\d+$').hasMatch(t.id)
+                        ? 'https://images.metahub.space/background/large/${t.id}/img'
+                        : t.backdrop.isNotEmpty
+                            ? hiRes(t.backdrop, across: true)
+                            : hiRes(art ?? '');
         final pictures = Stack(fit: StackFit.expand, children: [
-          // the row's own picture first (already here), so it flies up whole
-          if ((art ?? '').isNotEmpty && art == t.poster)
-            netImage(posterRes(art!, 400), fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-          sharpImage(art ?? '', alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
-          // TMDB's poster with no words on it, at full size, over it once here (the owner, 2026-12-16/17)
-          if (!wide && art == t.poster && (more2?.poster ?? '').isNotEmpty)
-            netImage(more2!.poster,
+          if (phonePic && (art ?? '').isNotEmpty)
+            netImage(posterRes(art!, 400), fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink())
+          else
+            sharpImage(art ?? '', alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+          if (clean.isNotEmpty)
+            netImage(clean,
+                key: ValueKey(clean),
                 fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
+                alignment: clean.contains('/background/') || clean.contains('/w1280/') ? Alignment.center : Alignment.topCenter,
                 filterQuality: FilterQuality.high,
                 errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                 frameBuilder: (c, w, frame, sync) => sync ? w : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 350), child: w)),
