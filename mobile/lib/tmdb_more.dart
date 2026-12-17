@@ -31,9 +31,19 @@ class TmdbMore {
 final Map<String, Future<TmdbMore?>> _asked = {};
 
 /// TMDB's details of an IMDb (tt…) or TMDB (tmdb:…) title; null without a key or when TMDB doesn't know it.
-Future<TmdbMore?> tmdbMore(String id, String type) => _asked['$type|$id'] ??= _more(id, type);
+/// A title with neither id TMDB knows is looked up by its name and year.
+Future<TmdbMore?> tmdbMore(String id, String type, {String name = '', String year = ''}) {
+  final k = '$type|$id';
+  final f = _asked[k] ??= _more(id, type, name, year);
+  // nothing found (no key yet, TMDB not answering) is asked again next time (the owner, 2026-12-17: his key was put in
+  // and the pages stayed as before)
+  f.then((x) {
+    if (x == null && identical(_asked[k], f)) _asked.remove(k);
+  });
+  return f;
+}
 
-Future<TmdbMore?> _more(String id, String type) async {
+Future<TmdbMore?> _more(String id, String type, String name, String year) async {
   if (AppPrefs.i.tmdbKey.isEmpty) return null;
   final tv = type == 'series';
   try {
@@ -45,6 +55,14 @@ Future<TmdbMore?> _more(String id, String type) async {
       final l = (j[tv ? 'tv_results' : 'movie_results'] as List?) ?? const [];
       if (l.isEmpty) return null;
       tmdb = '${(l.first as Map)['id']}';
+    }
+    if (tmdb.isEmpty && name.isNotEmpty) {
+      final y = RegExp(r'\d{4}').firstMatch(year)?.group(0) ?? '';
+      final r = await tmdbGet('/search/${tv ? 'tv' : 'movie'}', {'query': name, if (y.isNotEmpty) (tv ? 'first_air_date_year' : 'year'): y});
+      if (r.statusCode == 200) {
+        final l = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['results'] as List?) ?? const [];
+        if (l.isNotEmpty) tmdb = '${(l.first as Map)['id']}';
+      }
     }
     if (tmdb.isEmpty) return null;
     final r = await tmdbGet('/${tv ? 'tv' : 'movie'}/$tmdb', {'append_to_response': 'credits,watch/providers,images', 'include_image_language': 'null,en'});

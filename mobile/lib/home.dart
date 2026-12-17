@@ -883,7 +883,7 @@ class PosterCard extends StatelessWidget {
       onTap: () {
         PosterHero.next = tag;
         // TMDB's details asked already, so the page has its picture the moment it opens
-        if (t.id.isNotEmpty) tmdbMore(t.id, t.type);
+        if (t.id.isNotEmpty) tmdbMore(t.id, t.type, name: t.name, year: t.year);
         onTap();
         // not a page that took it (a live event plays at once): forgotten
         Future.delayed(const Duration(seconds: 2), () {

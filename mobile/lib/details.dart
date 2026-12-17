@@ -310,7 +310,7 @@ class _DetailsPageState extends State<DetailsPage> {
     if (m != null && like == null) {
       saga = t.type == 'movie' ? sequelsOf(t.id) : Future.value(const <Preview>[]);
       like = _like(t);
-      tmdbMore(t.id, t.type).then((x) {
+      tmdbMore(t.id, t.type, name: t.name, year: t.year).then((x) {
         if (!mounted) return;
         setState(() {
           more2 = x;
@@ -385,7 +385,10 @@ class _DetailsPageState extends State<DetailsPage> {
         // the page's own picture (the owner, 2026-12-17): never the row's poster, which some add-ons print the
         // title and ratings on (then ours came over them again): TMDB's with no words (his key), else the film's
         // clean poster at its largest; the row's poster only while that comes, so it flies up whole
-        final phonePic = !wide && art == t.poster;
+        // on a phone the page's picture is always its own clean one: the row's poster (art) is only shown under it
+        // while it comes (the film's details came with another poster address, and the row's, words printed on it,
+        // stayed: the owner, 2026-12-17)
+        final phonePic = !wide && (art ?? '').isNotEmpty && (art == t.poster || art == widget.p.poster);
         final clean = !phonePic
             ? ''
             : (more2?.poster ?? '').isNotEmpty
@@ -397,7 +400,7 @@ class _DetailsPageState extends State<DetailsPage> {
                         ? 'https://images.metahub.space/background/large/${t.id}/img'
                         : t.backdrop.isNotEmpty
                             ? hiRes(t.backdrop, across: true)
-                            : hiRes(art ?? '');
+                            : '';
         final pictures = Stack(fit: StackFit.expand, children: [
           if (phonePic && (art ?? '').isNotEmpty)
             netImage(posterRes(art!, 400), fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink())
