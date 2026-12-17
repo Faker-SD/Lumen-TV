@@ -879,12 +879,15 @@ class PosterCard extends StatelessWidget {
     // this card's picture's own place (stable while it's on screen): the page grows out of it and goes back into it
     final tag = GlobalObjectKey(context);
     return GestureDetector(
+      // its page's things asked from the moment the finger touches it
+      onTapDown: (_) => Ready.prepare(context, t),
       onTap: () async {
         if (PosterHero.busy) return;
         PosterHero.busy = true;
-        // everything the page shows first asked before it opens, so it opens whole (the owner, 2026-12-17)
+        // opens at once (a third of a second at most for what's not here yet); the page fills in in one go
+        // (the owner, 2026-12-17: waiting for all of it took a second or two)
         try {
-          await Ready.prepare(context, t);
+          await Ready.prepare(context, t).timeout(const Duration(milliseconds: 300), onTimeout: () {});
         } finally {
           PosterHero.busy = false;
         }

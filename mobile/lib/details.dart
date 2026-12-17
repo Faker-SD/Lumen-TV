@@ -185,6 +185,9 @@ class _DetailsPageState extends State<DetailsPage> {
         if (mounted) watch(context, widget.p, widget.p.id, replace: true);
       });
     }
+    Future.delayed(const Duration(milliseconds: 2500), () {
+      if (mounted && !_isWhole) setState(() => waitedEnough = true);
+    });
     Seen.i.load().then((_) {
       if (mounted) setState(() {});
     });
@@ -261,10 +264,23 @@ class _DetailsPageState extends State<DetailsPage> {
   /// The page's colour, from its picture; black till it's known.
   Color? tint;
 
+  /// Its ratings asked (or no key to ask with); its clean picture loaded (or none); waited long enough.
+  bool scoresDone = AppPrefs.i.mdblistKey.isEmpty, picReady = false, waitedEnough = false;
+
+  /// All of the page's first things here: they show together, once (the owner, 2026-12-17: the page opens at once
+  /// now, and fills in in one go, not one thing after another).
+  bool get _isWhole => waitedEnough || (m != null && tmdbDone && scoresDone && picReady);
+
+  Widget _whole(Widget w) => AnimatedOpacity(opacity: _isWhole ? 1 : 0, duration: const Duration(milliseconds: 220), child: w);
+
   /// TMDB, Rotten Tomatoes, Metacritic and more, the age rating and the country, with the owner's own MDBList key (Settings).
   Future<void> _omdb(String id) async {
     final got = await Ready.scoresOf(widget.p);
-    if (mounted && got.isNotEmpty) setState(() => omdb = got);
+    if (!mounted) return;
+    setState(() {
+      if (got.isNotEmpty) omdb = got;
+      scoresDone = true;
+    });
   }
 
   /// Related: the titles of its genres that share the most of them with it, the best rated first.
@@ -317,7 +333,19 @@ class _DetailsPageState extends State<DetailsPage> {
           tmdbDone = true;
         });
         // the page's colour from its picture (the app the owner showed: blue behind a blue poster)
-        final pic = Ready.pictureOf(t, x).isNotEmpty ? Ready.pictureOf(t, x) : (_art ?? '');
+        final clean = Ready.pictureOf(t, x);
+        if (clean.isEmpty || MediaQuery.sizeOf(context).width > 700) {
+          setState(() => picReady = true);
+        } else {
+          final logo = (x?.logo ?? '').isNotEmpty ? x!.logo : t.logo;
+          Future.wait([
+            precacheImage(KeptNetImage(clean), context),
+            if (logo.startsWith('http')) precacheImage(KeptNetImage(logo), context),
+          ]).whenComplete(() {
+            if (mounted) setState(() => picReady = true);
+          });
+        }
+        final pic = clean.isNotEmpty ? clean : (_art ?? '');
         if (pic.isNotEmpty) {
           tintOf(pic).then((c) {
             if (mounted && c != null) setState(() => tint = c);
@@ -384,13 +412,14 @@ class _DetailsPageState extends State<DetailsPage> {
         // while it comes (the film's details came with another poster address, and the row's, words printed on it,
         // stayed: the owner, 2026-12-17)
         final phonePic = !wide && (art ?? '').isNotEmpty && (art == t.poster || art == widget.p.poster);
+        final whole = _isWhole;
         final clean = !phonePic || (!tmdbDone && AppPrefs.i.tmdbKey.isNotEmpty) ? '' : Ready.pictureOf(t, more2);
         final pictures = Stack(fit: StackFit.expand, children: [
           if (phonePic && (art ?? '').isNotEmpty)
             netImage(posterRes(art!, 400), fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox.shrink())
           else
             sharpImage(art ?? '', alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
-          if (clean.isNotEmpty)
+          if (clean.isNotEmpty && whole)
             netImage(clean,
                 key: ValueKey(clean),
                 fit: BoxFit.cover,
@@ -428,7 +457,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 left: 24,
                 right: 24,
                 bottom: 14,
-                child: Column(children: [
+                child: _whole(Column(children: [
                   // a place of its own size from the start: the name, then the logo, then the name again made the
                   // page jump while it filled in (the owner, 2026-12-17)
                   SizedBox(
@@ -458,7 +487,7 @@ class _DetailsPageState extends State<DetailsPage> {
                         child: Text(omdb['Rated']!, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                       ),
                   ]),
-                ]),
+                ])),
               ),
             ]),
             Padding(
@@ -501,7 +530,7 @@ class _DetailsPageState extends State<DetailsPage> {
                 ]),
                 const SizedBox(height: 18),
                 // one line: the first four that it has (the owner, 2026-12-16), in a place of its own height
-                SizedBox(
+                _whole(SizedBox(
                   height: 36,
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
@@ -521,9 +550,9 @@ class _DetailsPageState extends State<DetailsPage> {
                       ]),
                     ),
                   ),
-                ),
+                )),
                 if ((widget.p.description.isNotEmpty ? widget.p.description : t.description).isNotEmpty)
-                  GestureDetector(
+                  _whole(GestureDetector(
                     onTap: () => setState(() => more = !more),
                     child: Padding(
                       padding: const EdgeInsets.only(top: 14),
@@ -534,16 +563,16 @@ class _DetailsPageState extends State<DetailsPage> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(height: 1.4, color: Color(0xCCFFFFFF), fontSize: 15.5)),
                     ),
-                  ),
+                  )),
                 const SizedBox(height: 12),
-                Text(
+                _whole(Text(
                     [
                       if (t.year.isNotEmpty) t.year,
                       if (t.runtime.isNotEmpty) runtime(),
                       if (omdb['Country'] != null) omdb['Country']!.split(',').first,
                     ].join('  ·  '),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white60, fontSize: 15)),
+                    style: const TextStyle(color: Colors.white60, fontSize: 15))),
                 if (was != null)
                   TextButton.icon(
                     onPressed: () => Store.i.forget(t.id),
