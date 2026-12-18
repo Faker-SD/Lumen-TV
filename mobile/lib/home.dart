@@ -9,7 +9,6 @@ import 'collections.dart';
 import 'details.dart';
 import 'jellyfin.dart';
 import 'jellyfin_page.dart';
-import 'home_tab.dart' show HomeCarousel;
 import 'iptv_vod.dart';
 import 'looks.dart';
 import 'menu_look.dart';
@@ -18,6 +17,7 @@ import 'seen.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'home_cine.dart' show CineHero;
 import 'zoom_route.dart';
 
 /// Movies: a title large at the top, Continue watching, then every add-on's catalogs as rows.
@@ -461,7 +461,8 @@ class _MoviesPageState extends State<MoviesPage> {
     switch (k) {
       case 'hero':
         // the same big spotlight as Home's (owner, 2026-12-03: Movies' was smaller)
-        return rows.isEmpty ? const SizedBox.shrink() : HomeCarousel(rows.first.items, rows.length > 1 ? rows[1].items : null);
+        // Home's Cine film large at the top (the owner, 2026-12-18: that one for Movies, Movies' old one for Home)
+        return rows.isEmpty ? const SizedBox.shrink() : CineHero(movies: rows.first.items, title: 'Movies', profile: false);
       case 'genres':
         return _Genres(names['genres'] ?? 'Genres');
       case 'mylist':

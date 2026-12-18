@@ -185,7 +185,23 @@ class HomeHub extends StatelessWidget {
           backgroundColor: Ink2.bg,
           body: ListView(controller: tabScrolls[0], padding: EdgeInsets.only(top: cine ? 0 : MediaQuery.of(context).padding.top + 10, bottom: 110), children: [
             // Cine: a film large at the top in place of the greeting and the spotlight (the owner, 2026-12-18)
-            if (cine) ...[CineHero(movies: films ? movies : null), const SizedBox(height: 6)],
+            if (cine) ...[
+              Stack(children: [
+                HomeSpot(movies: films ? movies : null, series: films ? series : null, today: today, follows: Sports.i.follows, open: (g) => _game(context, g)),
+                // Lumen and the profile over it
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 8,
+                  left: 20,
+                  right: 20,
+                  child: Row(children: [
+                    const Text('Lumen', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5, shadows: [Shadow(blurRadius: 12, color: Colors.black54)])),
+                    const Spacer(),
+                    GestureDetector(onTap: () => showProfiles(context), child: ProfileFace(me, size: 38)),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 6),
+            ],
             // the greeting, Settings and the profile
             if (!cine)
             Padding(

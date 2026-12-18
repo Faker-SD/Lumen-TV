@@ -255,7 +255,7 @@ class _HomeCarouselState extends State<HomeCarousel> {
           controller: page,
           itemCount: items.length,
           onPageChanged: (i) => setState(() => at = i),
-          itemBuilder: (c, i) => _Slide(items[i], compact: widget.compact),
+          itemBuilder: (c, i) => HomeCarouselSlide(items[i], compact: widget.compact),
         ),
         Positioned(
           left: 0,
@@ -277,10 +277,11 @@ class _HomeCarouselState extends State<HomeCarousel> {
   }
 }
 
-class _Slide extends StatelessWidget {
+/// One title of the tall spotlight (Home's now, with games between: home_cine.dart).
+class HomeCarouselSlide extends StatelessWidget {
   final Preview t;
   final bool compact;
-  const _Slide(this.t, {this.compact = false});
+  const HomeCarouselSlide(this.t, {super.key, this.compact = false});
   @override
   Widget build(BuildContext context) {
     final open = () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)));

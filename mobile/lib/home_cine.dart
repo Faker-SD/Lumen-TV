@@ -4,10 +4,16 @@ import 'package:flutter/material.dart';
 
 import 'addons.dart';
 import 'details.dart';
+import 'home_tab.dart' show HomeCarouselSlide;
 import 'net_image.dart';
 import 'profiles.dart';
+import 'sports.dart' show TeamBadge;
+import 'sports_board.dart' show teamColor;
+import 'sports_board_look.dart' show clockOf, timeOf;
+import 'sports_brain.dart';
 import 'store.dart';
 import 'tmdb_more.dart';
+import 'ui.dart';
 import 'zoom_route.dart';
 
 /// Home's "Cine" look (the owner chose it, 2026-12-18, option A of four): a film large at the top, almost the whole
@@ -15,7 +21,11 @@ import 'zoom_route.dart';
 /// "Lumen" and the profile over it. The rows under it are the Hub's (Continue watching, Live now, Trending, Top 10…).
 class CineHero extends StatefulWidget {
   final Future<List<Preview>>? movies;
-  const CineHero({required this.movies, super.key});
+
+  /// The word at its top left, and the profile at its right (Movies has its Customize key there instead).
+  final String title;
+  final bool profile;
+  const CineHero({required this.movies, this.title = 'Lumen', this.profile = true, super.key});
   @override
   State<CineHero> createState() => _CineHeroState();
 }
@@ -70,9 +80,9 @@ class _CineHeroState extends State<CineHero> {
               left: 20,
               right: 20,
               child: Row(children: [
-                const Text('Lumen', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5, shadows: [Shadow(blurRadius: 12, color: Colors.black54)])),
+                Text(widget.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5, shadows: [Shadow(blurRadius: 12, color: Colors.black54)])),
                 const Spacer(),
-                GestureDetector(onTap: () => showProfiles(context), child: ProfileFace(Profiles.i.me, size: 38)),
+                if (widget.profile) GestureDetector(onTap: () => showProfiles(context), child: ProfileFace(Profiles.i.me, size: 38)),
               ]),
             ),
             // which one of how many
@@ -212,5 +222,215 @@ class _SlideState extends State<_Slide> {
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 34, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: 1)),
+      );
+}
+
+
+/// Home's spotlight (the owner, 2026-12-18): tall, a game and a film by turns. A followed team's game first, then a
+/// film, then today's games as they come (on now, then the ones still to start, then the ones over, with their
+/// result), each with a film between.
+class HomeSpot extends StatefulWidget {
+  final Future<List<Preview>>? movies, series;
+  final List<Game> today;
+  final bool Function(Game) follows;
+  final void Function(Game) open;
+  const HomeSpot({required this.movies, required this.series, required this.today, required this.follows, required this.open, super.key});
+
+  /// The games in the spotlight's order, at most four.
+  static List<Game> order(List<Game> today, bool Function(Game) follows) {
+    final mine = today.where(follows).toList()..sort((a, b) => a.startMs - b.startMs);
+    final rest = today.where((g) => !follows(g)).toList();
+    final live = rest.where((g) => g.live).toList()..sort((a, b) => a.startMs - b.startMs);
+    final soon = rest.where((g) => g.state == 'pre').toList()..sort((a, b) => a.startMs - b.startMs);
+    final over = rest.where((g) => g.state == 'post').toList()..sort((a, b) => b.startMs - a.startMs);
+    return [...mine, ...live, ...soon, ...over].take(4).toList();
+  }
+
+  @override
+  State<HomeSpot> createState() => _HomeSpotState();
+}
+
+class _HomeSpotState extends State<HomeSpot> {
+  final page = PageController();
+  List<Preview> films = [];
+  int at = 0, count = 0;
+  Timer? turn;
+  Object? forLists;
+
+  Future<void> _load() async {
+    final m = await (widget.movies ?? Future.value(<Preview>[])), s = await (widget.series ?? Future.value(<Preview>[]));
+    final out = <Preview>[];
+    for (var k = 0; k < 4; k++) {
+      if (k < m.length) out.add(m[k]);
+      if (k < s.length) out.add(s[k]);
+    }
+    if (mounted) setState(() => films = out);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    turn = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (count > 1 && page.hasClients) page.animateToPage((at + 1) % count, duration: const Duration(milliseconds: 600), curve: Curves.easeInOutCubic);
+    });
+  }
+
+  @override
+  void dispose() {
+    turn?.cancel();
+    page.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final key = Object.hash(widget.movies, widget.series);
+    if (key != forLists) {
+      forLists = key;
+      _load();
+    }
+    final h = MediaQuery.sizeOf(context).height * 0.62;
+    final games = HomeSpot.order(widget.today, widget.follows);
+    final slides = <Widget>[];
+    for (var k = 0; k < (games.length > films.length ? games.length : films.length); k++) {
+      if (k < games.length) slides.add(_GameBig(games[k], mine: widget.follows(games[k]), open: () => widget.open(games[k])));
+      if (k < films.length) slides.add(HomeCarouselSlide(films[k]));
+    }
+    count = slides.length;
+    if (slides.isEmpty) return SizedBox(height: h, child: const Center(child: CircularProgressIndicator()));
+    if (at >= slides.length) at = 0;
+    return SizedBox(
+      height: h,
+      child: Stack(children: [
+        PageView(controller: page, onPageChanged: (i) => setState(() => at = i), children: slides),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 10,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 0; i < slides.length; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: i == at ? 22 : 7,
+                height: 7,
+                decoration: BoxDecoration(color: i == at ? Ink2.accent : Colors.white38, borderRadius: BorderRadius.circular(4)),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// A game, the spotlight's whole height: its two teams' colours behind, their crests large, the score (or the time
+/// it starts, or Final with the result), the competition, and Watch live / Open the game / See the result.
+class _GameBig extends StatelessWidget {
+  final Game g;
+  final bool mine;
+  final VoidCallback open;
+  const _GameBig(this.g, {required this.mine, required this.open});
+
+  static const _red = Color(0xFFE5304A);
+
+  @override
+  Widget build(BuildContext context) {
+    final hc = teamColor(g.homeColor, const Color(0xFF24345E)), ac = teamColor(g.awayColor, const Color(0xFF5E2434));
+    final over = g.state == 'post', on = g.live;
+    final scores = g.state != 'pre' && g.homeScore.isNotEmpty;
+    final status = on ? clockOf(g).replaceAll(' • ', ' · ') : over ? 'Final' : timeOf(g);
+    Widget side(String logo, String name) => Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 104,
+              height: 104,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.10), shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
+              child: TeamBadge(logo, size: 76),
+            ),
+            const SizedBox(height: 12),
+            Text(name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.15)),
+          ]),
+        );
+    return GestureDetector(
+      onTap: open,
+      child: Stack(fit: StackFit.expand, children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color.lerp(hc, Colors.black, 0.25)!, Color.lerp(hc, ac, 0.5)!.withValues(alpha: 0.9), Color.lerp(ac, Colors.black, 0.25)!],
+            ),
+          ),
+        ),
+        // the two crests, faint and large, behind
+        Positioned(left: -60, top: 40, child: Opacity(opacity: 0.12, child: TeamBadge(g.homeLogo, size: 260))),
+        Positioned(right: -60, bottom: 90, child: Opacity(opacity: 0.12, child: TeamBadge(g.awayLogo, size: 260))),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, 0.2, 0.62, 1],
+              colors: [const Color(0x99000000), const Color(0x22000000), const Color(0x22000000), Ink2.bg],
+            ),
+          ),
+        ),
+        Positioned(
+          left: 20,
+          right: 20,
+          bottom: 34,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            // where it stands, and the competition
+            Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+              if (mine) _chip('YOUR TEAM', Ink2.accent, Colors.white),
+              _chip(on ? '● LIVE' : over ? 'FINAL' : 'TODAY', on ? _red : Colors.white.withValues(alpha: 0.16), Colors.white),
+              _chip(g.league.toUpperCase(), Colors.black.withValues(alpha: 0.35), Colors.white70),
+            ]),
+            const SizedBox(height: 26),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              side(g.homeLogo, g.home),
+              SizedBox(
+                width: 118,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 26),
+                  child: Column(children: [
+                    Text(scores ? '${g.homeScore} – ${g.awayScore}' : 'vs',
+                        maxLines: 1,
+                        style: TextStyle(fontSize: scores ? 40 : 30, fontWeight: FontWeight.w900, letterSpacing: -1, color: scores ? Colors.white : Colors.white70)),
+                    const SizedBox(height: 6),
+                    Text(status,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: on ? const Color(0xFFFF8A96) : Colors.white70)),
+                  ]),
+                ),
+              ),
+              side(g.awayLogo, g.away),
+            ]),
+            const SizedBox(height: 26),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+                minimumSize: const Size(220, 50),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              onPressed: open,
+              icon: Icon(over ? Icons.scoreboard_rounded : Icons.play_arrow_rounded, size: 24),
+              label: Text(on ? 'Watch live' : over ? 'See the result' : 'Open the game'),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _chip(String t, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+        child: Text(t, style: TextStyle(color: fg, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
       );
 }
