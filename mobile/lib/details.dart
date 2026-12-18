@@ -670,39 +670,7 @@ class _DetailsPageState extends State<DetailsPage> {
                   ]);
                 },
               ),
-            if ((more2?.providers ?? const []).isNotEmpty) ...[
-              _heading('Also available on'),
-              SizedBox(
-                height: 96,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: more2!.providers.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 14),
-                  itemBuilder: (c, k) => SizedBox(
-                    width: 66,
-                    child: Column(children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: more2!.providers[k].$2.isEmpty
-                            ? Container(width: 56, height: 56, color: Colors.white10)
-                            : netImage(more2!.providers[k].$2,
-                                width: 56,
-                                height: 56,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Container(width: 56, height: 56, color: Colors.white10)),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(more2!.providers[k].$1,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
-                    ]),
-                  ),
-                ),
-              ),
-            ],
+            // (no "Also available on": the owner took it off, 2026-12-18)
             if (Looks.i.showLike)
               FutureBuilder<List<Preview>>(
                 future: like,
