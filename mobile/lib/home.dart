@@ -1014,18 +1014,38 @@ class _SearchPageState extends State<SearchPage> {
   /// Before anything is typed: the first add-on's popular movies or series to browse (as Nuvio's Discover).
   String kind = 'movie';
   final Map<String, Future<List<Preview>>> _discover = {};
-  Future<List<Preview>> _browse(String k) => _discover[k] ??= () async {
-        for (final a in Store.i.addons) {
-          for (final c in a.catalogs) {
-            if (c.type != k) continue;
-            try {
-              final l = await catalogOrFail(a, c);
-              if (l.isNotEmpty) return l;
-            } catch (_) {}
-          }
-        }
-        return <Preview>[];
-      }();
+  Future<List<Preview>> _browse(String k) => _discover[k] ??= _newest(k);
+
+  /// The newest films (the owner, 2026-12-18): an add-on's "new" or "latest" catalog; else this year's (and last
+  /// year's) from a catalog by year; else the first catalog, newest first.
+  Future<List<Preview>> _newest(String k) async {
+    final cats = [for (final a in Store.i.addons) for (final c in a.catalogs) if (c.type == k && !liveCatalogOf(a, c)) (a, c)];
+    final fresh = RegExp(r'\b(new|newest|latest|recent|estrenos?|nuevas?|now ?playing|in ?theaters)\b');
+    for (final (a, c) in cats) {
+      if (!fresh.hasMatch('${c.name} ${c.id}'.toLowerCase().replaceAll(RegExp(r'[_\-.]'), ' '))) continue;
+      try {
+        final l = await catalogOrFail(a, c);
+        if (l.isNotEmpty) return l;
+      } catch (_) {}
+    }
+    final y = DateTime.now().year;
+    for (final (a, c) in cats) {
+      if (!c.genres.contains('$y')) continue;
+      try {
+        final got = [...await catalogOrFail(a, c, genre: '$y'), if (c.genres.contains('${y - 1}')) ...await catalogOrFail(a, c, genre: '${y - 1}')];
+        if (got.isNotEmpty) return got;
+      } catch (_) {}
+    }
+    for (final (a, c) in cats) {
+      try {
+        final l = await catalogOrFail(a, c);
+        if (l.isEmpty) continue;
+        int year(Preview p) => int.tryParse(RegExp(r'\d{4}').firstMatch(p.year)?.group(0) ?? '') ?? 0;
+        return [...l]..sort((p, q) => year(q).compareTo(year(p)));
+      } catch (_) {}
+    }
+    return <Preview>[];
+  }
   Timer? wait;
   final box = TextEditingController();
 
@@ -1106,34 +1126,9 @@ class _SearchPageState extends State<SearchPage> {
             child: found == null
                 // the recent searches, when kept (Settings → The app → Appearance)
                 ? CustomScrollView(slivers: [
-                    if (Looks.i.recent && Looks.i.searches.isNotEmpty)
-                      const SliverToBoxAdapter(
-                          child: Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 6), child: Text('Recent', style: TextStyle(color: Ink2.soft, fontWeight: FontWeight.w800)))),
-                    if (Looks.i.recent)
-                      SliverList.list(children: [
-                        for (final q in Looks.i.searches.take(5))
-                          ListTile(
-                            dense: true,
-                            leading: const Icon(Icons.history_rounded, color: Ink2.faint),
-                            title: Text(q),
-                            onTap: () {
-                              box.text = q;
-                              setState(() => found = search(Store.i.addons, q));
-                            },
-                          ),
-                      ]),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                        child: Row(children: [
-                          for (final k in const [('movie', 'Movies'), ('series', 'Series')])
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(label: Text(k.$2), selected: kind == k.$1, onSelected: (_) => setState(() => kind = k.$1)),
-                            ),
-                        ]),
-                      ),
-                    ),
+                    // no recent searches, no Movies/Series keys: the search box, then the newest films (the owner,
+                    // 2026-12-18)
+                    const SliverToBoxAdapter(child: SizedBox(height: 6)),
                     FutureBuilder<List<Preview>>(
                       future: _browse(kind),
                       builder: (context, s) {
