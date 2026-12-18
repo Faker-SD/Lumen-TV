@@ -185,6 +185,20 @@ class _DetailsPageState extends State<DetailsPage> {
         if (mounted) watch(context, widget.p, widget.p.id, replace: true);
       });
     }
+    // the page's picture asked by itself at once (not after its details), loaded, then shown; its colour from it
+    Ready.pictureFor(widget.p).then((u) async {
+      if (!mounted) return;
+      setState(() => picUrl = u);
+      if (u.isEmpty) {
+        setState(() => picReady = true);
+        return;
+      }
+      tintOf(u).then((c) {
+        if (mounted && c != null) setState(() => tint = c);
+      });
+      await precacheImage(KeptNetImage(u), context).catchError((_) {});
+      if (mounted) setState(() => picReady = true);
+    });
     Future.delayed(const Duration(milliseconds: 2000), () {
       if (mounted && !_isWhole) setState(() => waitedEnough = true);
     });
@@ -267,6 +281,9 @@ class _DetailsPageState extends State<DetailsPage> {
   /// Its ratings asked (or no key to ask with); its clean picture loaded (or none); waited long enough.
   bool scoresDone = AppPrefs.i.mdblistKey.isEmpty, picReady = false, waitedEnough = false;
 
+  /// The page's own picture (Ready.pictureFor), '' till it's known.
+  String picUrl = '';
+
   /// All of the page's first things here: they show together, once (the owner, 2026-12-17: the page opens at once
   /// now, and fills in in one go, not one thing after another).
   bool get _isWhole => waitedEnough || (m != null && tmdbDone && scoresDone);
@@ -332,25 +349,6 @@ class _DetailsPageState extends State<DetailsPage> {
           more2 = x;
           tmdbDone = true;
         });
-        // the page's colour from its picture (the app the owner showed: blue behind a blue poster)
-        final clean = Ready.pictureOf(t, x);
-        if (clean.isEmpty || MediaQuery.sizeOf(context).width > 700) {
-          setState(() => picReady = true);
-        } else {
-          final logo = (x?.logo ?? '').isNotEmpty ? x!.logo : t.logo;
-          Future.wait([
-            precacheImage(KeptNetImage(clean), context),
-            if (logo.startsWith('http')) precacheImage(KeptNetImage(logo), context),
-          ]).whenComplete(() {
-            if (mounted) setState(() => picReady = true);
-          });
-        }
-        final pic = clean.isNotEmpty ? clean : (_art ?? '');
-        if (pic.isNotEmpty) {
-          tintOf(pic).then((c) {
-            if (mounted && c != null) setState(() => tint = c);
-          });
-        }
       });
       _omdb(t.id);
     }
@@ -412,7 +410,7 @@ class _DetailsPageState extends State<DetailsPage> {
         // while it comes (the film's details came with another poster address, and the row's, words printed on it,
         // stayed: the owner, 2026-12-17)
         final phonePic = !wide && (art ?? '').isNotEmpty && (art == t.poster || art == widget.p.poster);
-        final clean = !phonePic || (!tmdbDone && AppPrefs.i.tmdbKey.isNotEmpty) ? '' : Ready.pictureOf(t, more2);
+        final clean = phonePic ? picUrl : '';
         final pictures = Stack(fit: StackFit.expand, children: [
           // on a phone nothing under it: the page's colour a moment, then its best picture once, never the row's
           // poster first and another after (the owner, 2026-12-17)
@@ -1024,13 +1022,44 @@ class Ready {
     return '';
   }
 
+  /// The page's picture on a phone, by itself: TMDB's poster with no words (kept on the phone once found), else the
+  /// film's still.
+  static Future<String> pictureFor(Preview p) async {
+    final u = await tmdbPicture(p.id, p.type, name: p.name, year: p.year);
+    return u.isNotEmpty ? u : pictureOf(p, null);
+  }
+
+  static int _warming = 0;
+  static final Set<String> _warmed = {};
+
+  /// A poster that stayed on screen a moment: its page's picture found and loaded already, a few at a time, so its
+  /// page opens with it (the owner, 2026-12-18).
+  static void warm(BuildContext c, Preview p) {
+    if (p.id.isEmpty || !const {'movie', 'series'}.contains(p.type) || AppPrefs.i.tmdbKey.isEmpty) return;
+    final k = '${p.type}|${p.id}';
+    if (_warmed.contains(k)) return;
+    Future.delayed(const Duration(milliseconds: 700), () async {
+      if (!c.mounted || _warmed.contains(k) || _warming >= 3) return;
+      _warmed.add(k);
+      _warming++;
+      try {
+        final u = await pictureFor(p);
+        if (u.isNotEmpty && c.mounted) await precacheImage(KeptNetImage(u), c).catchError((_) {});
+      } catch (_) {
+        _warmed.remove(k);
+      } finally {
+        _warming--;
+      }
+    });
+  }
+
   /// All of it asked, the picture loaded and its colour found: at most about a second and a half, then the page
   /// opens with what came.
   static Future<void> prepare(BuildContext c, Preview p) async {
     if (p.id.isEmpty || !const {'movie', 'series', 'anime'}.contains(p.type)) return;
     Future<void> picture() async {
-      final more = await tmdbMore(p.id, p.type, name: p.name, year: p.year);
-      final pic = pictureOf(p, more);
+      tmdbMore(p.id, p.type, name: p.name, year: p.year);
+      final pic = await pictureFor(p);
       if (pic.isEmpty || !c.mounted) return;
       await Future.wait([precacheImage(KeptNetImage(pic), c), tintOf(pic)]);
     }

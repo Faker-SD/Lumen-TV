@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'collections.dart' show tmdbGet;
 import 'prefs.dart';
 
@@ -43,18 +45,33 @@ Future<TmdbMore?> tmdbMore(String id, String type, {String name = '', String yea
   return f;
 }
 
-Future<TmdbMore?> _more(String id, String type, String name, String year) async {
-  if (AppPrefs.i.tmdbKey.isEmpty) return null;
+/// TMDB's own number for a title, found once (kept on the phone).
+final Map<String, Future<String>> _ids = {};
+
+Future<String> _tmdbId(String id, String type, String name, String year) {
+  final k = '$type|$id';
+  final f = _ids[k] ??= _findId(id, type, name, year);
+  f.then((x) {
+    if (x.isEmpty && identical(_ids[k], f)) _ids.remove(k);
+  });
+  return f;
+}
+
+Future<String> _findId(String id, String type, String name, String year) async {
+  if (id.startsWith('tmdb:')) return id.substring(5).split(':').first;
+  final p = await SharedPreferences.getInstance();
+  final kept = p.getString('tmdbid|$type|$id') ?? '';
+  if (kept.isNotEmpty) return kept;
   final tv = type == 'series';
+  var tmdb = '';
   try {
-    var tmdb = id.startsWith('tmdb:') ? id.substring(5).split(':').first : '';
-    if (tmdb.isEmpty && RegExp(r'^tt\d+$').hasMatch(id)) {
+    if (RegExp(r'^tt\d+$').hasMatch(id)) {
       final r = await tmdbGet('/find/$id', {'external_source': 'imdb_id'});
-      if (r.statusCode != 200) return null;
-      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
-      final l = (j[tv ? 'tv_results' : 'movie_results'] as List?) ?? const [];
-      if (l.isEmpty) return null;
-      tmdb = '${(l.first as Map)['id']}';
+      if (r.statusCode == 200) {
+        final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
+        final l = (j[tv ? 'tv_results' : 'movie_results'] as List?) ?? const [];
+        if (l.isNotEmpty) tmdb = '${(l.first as Map)['id']}';
+      }
     }
     if (tmdb.isEmpty && name.isNotEmpty) {
       final y = RegExp(r'\d{4}').firstMatch(year)?.group(0) ?? '';
@@ -64,6 +81,58 @@ Future<TmdbMore?> _more(String id, String type, String name, String year) async 
         if (l.isNotEmpty) tmdb = '${(l.first as Map)['id']}';
       }
     }
+  } catch (_) {}
+  if (tmdb.isNotEmpty) p.setString('tmdbid|$type|$id', tmdb);
+  return tmdb;
+}
+
+/// The page's picture alone, asked by itself (a small answer, not the whole of its details) and kept on the phone:
+/// TMDB's poster with no words at w780, '' when there's none (the owner, 2026-12-18: the dark moment was too long).
+final Map<String, Future<String>> _pics = {};
+
+Future<String> tmdbPicture(String id, String type, {String name = '', String year = ''}) {
+  if (AppPrefs.i.tmdbKey.isEmpty || id.isEmpty) return Future.value('');
+  final k = '$type|$id';
+  final f = _pics[k] ??= _picture(id, type, name, year);
+  f.then((x) {
+    if (x.isEmpty && identical(_pics[k], f)) _pics.remove(k);
+  });
+  return f;
+}
+
+Future<String> _picture(String id, String type, String name, String year) async {
+  final p = await SharedPreferences.getInstance();
+  final kept = p.getString('tmdbpic|$type|$id') ?? '';
+  if (kept.isNotEmpty) return kept;
+  try {
+    final tmdb = await _tmdbId(id, type, name, year);
+    if (tmdb.isEmpty) return '';
+    final r = await tmdbGet('/${type == 'series' ? 'tv' : 'movie'}/$tmdb/images', {'include_image_language': 'null,en'});
+    if (r.statusCode != 200) return '';
+    final im = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
+    final out = _bestPoster(im);
+    if (out.isNotEmpty) p.setString('tmdbpic|$type|$id', out);
+    return out;
+  } catch (_) {
+    return '';
+  }
+}
+
+String _bestPoster(Map im) {
+  List<Map> best(Object? l, String? lang) => [for (final e in (l as List?) ?? const []) if (e is Map && e['iso_639_1'] == lang) e]
+    ..sort((a, b) => ((b['vote_average'] as num?) ?? 0).compareTo((a['vote_average'] as num?) ?? 0));
+  final bare = best(im['posters'], null);
+  if (bare.isNotEmpty) return 'https://image.tmdb.org/t/p/w780${bare.first['file_path']}';
+  final en = best(im['posters'], 'en');
+  if (en.isNotEmpty) return 'https://image.tmdb.org/t/p/w780${en.first['file_path']}';
+  return '';
+}
+
+Future<TmdbMore?> _more(String id, String type, String name, String year) async {
+  if (AppPrefs.i.tmdbKey.isEmpty) return null;
+  final tv = type == 'series';
+  try {
+    var tmdb = await _tmdbId(id, type, name, year);
     if (tmdb.isEmpty) return null;
     final r = await tmdbGet('/${tv ? 'tv' : 'movie'}/$tmdb', {'append_to_response': 'credits,watch/providers,images', 'include_image_language': 'null,en'});
     if (r.statusCode != 200) return null;

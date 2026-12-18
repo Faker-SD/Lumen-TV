@@ -878,6 +878,8 @@ class PosterCard extends StatelessWidget {
     final art = wide && t.background.isNotEmpty ? t.background : t.poster;
     // this card's picture's own place (stable while it's on screen): the page grows out of it and goes back into it
     final tag = GlobalObjectKey(context);
+    // its page's picture readied while it's on screen
+    Ready.warm(context, t);
     return GestureDetector(
       // its page's things asked from the moment the finger touches it
       onTapDown: (_) => Ready.prepare(context, t),
