@@ -64,6 +64,37 @@ class _Row {
   /// Its add-on's catalog is live (liveCatalogOf: its kind, or its name when its games are listed as films).
   bool live = false;
 
+  /// Its next titles after the ones it has (its add-on's catalog from there), null for a row that has no more;
+  /// scrolled to its end, the row asks for them (the owner, 2026-12-18: as on the TV).
+  Future<List<Preview>> Function(int skip)? next;
+
+  /// No more to ask for; asking now.
+  bool end = false, growing = false;
+
+  /// Its next titles added at its end; false when none came (its end).
+  Future<bool> grow() async {
+    final have = list;
+    if (next == null || end || growing || have == null || have.isEmpty) return false;
+    growing = true;
+    try {
+      final got = await next!(have.length);
+      final ids = have.map((e) => e.id).toSet();
+      final fresh = got.where((e) => ids.add(e.id)).toList();
+      if (fresh.isEmpty) {
+        end = true;
+        return false;
+      }
+      list = [...have, ...fresh];
+      items = Future.value(list!);
+      return true;
+    } catch (_) {
+      end = true;
+      return false;
+    } finally {
+      growing = false;
+    }
+  }
+
   /// Asked again without emptying the row (what's on it stays till the new answer comes).
   Future<bool> quietly() async {
     at = DateTime.now();
@@ -160,6 +191,7 @@ class _MoviesPageState extends State<MoviesPage> {
         }
         Future<List<Preview>> ask() => liveCatalogOf(a, c) ? catalogOrFail(a, c).then(notCalledOff) : catalogOrFail(a, c);
         final r = _Row(_rowName(c), catalogKept(a, c), ask)..live = liveCatalogOf(a, c);
+        if (!r.live) r.next = (skip) => catalogOrFail(a, c, skip: skip);
         r.key = k;
         rows.add(r);
         byId[k] = r;
@@ -541,6 +573,7 @@ class _CatalogRowForState extends State<CatalogRowFor> {
       if (a == null || c == null) return const SizedBox.shrink();
       Future<List<Preview>> ask() => liveCatalogOf(a, c) ? catalogOrFail(a, c).then(notCalledOff) : catalogOrFail(a, c);
       r = _Row(widget.name ?? catalogLabel(c), catalogKept(a, c), ask)
+        ..next = liveCatalogOf(a, c) ? null : ((skip) => catalogOrFail(a, c, skip: skip))
         ..key = widget.k
         ..live = liveCatalogOf(a, c);
     }
@@ -849,10 +882,31 @@ class _CatalogRowState extends State<_CatalogRow> with WidgetsBindingObserver {
         height: Looks.i.rowH,
         child: list.isEmpty
             ? const Center(child: CircularProgressIndicator())
-            : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-                for (final t in list.take(30))
-                  PosterCard(t, sub: t.year, wide: wide, onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)))),
-              ]),
+            : r.next == null
+                ? ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+                    for (final t in list.take(30))
+                      PosterCard(t, sub: t.year, wide: wide, onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)))),
+                  ])
+                // more as it's scrolled to its end, as on the TV (the owner, 2026-12-18)
+                : ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: list.length + (r.end ? 0 : 1),
+                    itemBuilder: (c, k) {
+                      if (k >= list.length - 8 && !r.end && !r.growing) {
+                        Future.microtask(() async {
+                          if (await r.grow() || r.end) {
+                            if (mounted) setState(() {});
+                          }
+                        });
+                      }
+                      if (k >= list.length) {
+                        return SizedBox(width: 60, child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white.withValues(alpha: 0.5)))));
+                      }
+                      final t = list[k];
+                      return PosterCard(t, sub: t.year, wide: wide, onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t))));
+                    },
+                  ),
       ),
     ]);
   }

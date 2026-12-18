@@ -205,10 +205,14 @@ class Collections extends ChangeNotifier {
 }
 
 /// A folder's titles, its sources mixed one by one (one source's first, the next's first…), page by page.
-Future<(List<Preview>, String)> folderTitles(Map f, int page) async {
+/// [had]: how many each of its sources has given so far, so an add-on is asked from there (its pages are of its
+/// own size, often not 100: asked at 100 a time, titles were skipped and the folder ended early).
+Future<(List<Preview>, String)> folderTitles(Map f, int page, {Map<int, int>? had}) async {
   final asks = <Future<List<Preview>>>[];
   var why = '';
-  for (final s in ((f['sources'] ?? []) as List).whereType<Map>()) {
+  final sources = ((f['sources'] ?? []) as List).whereType<Map>().toList();
+  for (var i = 0; i < sources.length; i++) {
+    final s = sources[i];
     if (s['provider'] == 'tmdb') {
       if (AppPrefs.i.tmdbKey.isEmpty) {
         why = 'Part of this folder comes from TMDB: put your TMDB key in Settings → Movies → Collections.';
@@ -223,7 +227,11 @@ Future<(List<Preview>, String)> folderTitles(Map f, int page) async {
         continue;
       }
       final cat = Catalog('${s['type'] ?? 'movie'}', '${s['catalogId'] ?? ''}', '${s['catalogName'] ?? ''}');
-      asks.add(catalogOrFail(a, cat, genre: '${s['genre'] ?? ''}', skip: (page - 1) * 100).catchError((_) => <Preview>[]));
+      final skip = had == null ? (page - 1) * 100 : (had[i] ?? 0);
+      asks.add(catalogOrFail(a, cat, genre: '${s['genre'] ?? ''}', skip: skip).then((l) {
+        if (had != null) had[i] = skip + l.length;
+        return l;
+      }).catchError((_) => <Preview>[]));
     }
   }
   final got = await Future.wait(asks);
@@ -503,6 +511,9 @@ class _FolderPageState extends State<FolderPage> {
   final seen = <String>{};
   int page = 0;
   bool busy = false, end = false;
+
+  /// How many each source has given so far.
+  final had = <int, int>{};
   String why = '';
 
   @override
@@ -515,15 +526,17 @@ class _FolderPageState extends State<FolderPage> {
     if (busy || end) return;
     setState(() => busy = true);
     page++;
-    final (l, w) = await folderTitles(widget.f, page);
+    final (l, w) = await folderTitles(widget.f, page, had: had);
     if (!mounted) return;
     setState(() {
       busy = false;
       why = w;
       final fresh = l.where((t) => seen.add(t.id)).toList();
-      if (fresh.isEmpty || page >= 10) end = true;
+      if (fresh.isEmpty || page >= 60) end = true;
       items.addAll(fresh);
     });
+    // too few to scroll: the next ones at once (scrolling is what asks for more)
+    if (!end && items.length < 30) _more();
   }
 
   @override
@@ -543,6 +556,7 @@ class _FolderPageState extends State<FolderPage> {
               items.clear();
               seen.clear();
               page = 0;
+              had.clear();
               end = false;
               busy = false;
             });
