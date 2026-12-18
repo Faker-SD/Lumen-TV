@@ -435,7 +435,7 @@ class Sports extends ChangeNotifier {
               .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/scoreboard?limit=300&dates=$date'))
               .timeout(const Duration(seconds: 8));
           if (r.statusCode != 200) continue;
-          final l = r.body.length > 300000 ? await compute(parseBoard, boardFor(leagues[k], r.body)) : parseBoard(boardFor(leagues[k], r.body));
+          final l = r.body.length > 60000 ? await compute(parseBoard, boardFor(leagues[k], r.body)) : parseBoard(boardFor(leagues[k], r.body));
           got.addAll(l.where((g) => g.live));
         } catch (_) {}
       }
@@ -472,7 +472,7 @@ class Sports extends ChangeNotifier {
           if (r.statusCode != 200) continue;
           final body = r.body;
           if (!logos.containsKey(leagues[k].name)) keepLogo(leagues[k].name, body);
-          all.addAll(body.length > 300000 ? await compute(parseBoard, boardFor(leagues[k], body)) : parseBoard(boardFor(leagues[k], body)));
+          all.addAll(body.length > 60000 ? await compute(parseBoard, boardFor(leagues[k], body)) : parseBoard(boardFor(leagues[k], body)));
           // the first dozen leagues in: shown, the rest joining after
           if (!told && onPart != null && next >= 12 && all.isNotEmpty) {
             told = true;

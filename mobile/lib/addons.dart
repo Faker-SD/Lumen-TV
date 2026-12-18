@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show compute;
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -315,13 +318,21 @@ Future<Map<String, dynamic>> _getOrWhy(String url, {int seconds = 20}) async {
       }
       if (r.statusCode != 200) throw AddonTrouble(_said(r.statusCode));
       try {
-        final j = jsonDecode(utf8.decode(r.bodyBytes));
+        final j = await decodeJson(r.bodyBytes);
         if (j is Map<String, dynamic>) return j;
       } catch (_) {}
       throw AddonTrouble('Its add-on answered with a page, not the row. Open its settings page and save it again.');
     }
   });
 }
+
+Object? _decodeBytes(Uint8List b) => jsonDecode(utf8.decode(b));
+
+String _encode(Object? o) => jsonEncode(o);
+
+/// JSON read off the screen's own thread when it's big (a catalog of 100 titles with their texts): read on it,
+/// the app stuttered while it started and filled its rows (the owner, 2026-12-18).
+Future<Object?> decodeJson(Uint8List b) => b.length > 30000 ? compute(_decodeBytes, b) : Future.value(_decodeBytes(b));
 
 Future<Map<String, dynamic>?> _get(String url, {int seconds = 20}) async {
   try {
@@ -462,14 +473,15 @@ Future<List<Preview>> catalogKept(Addon a, Catalog c) async {
   Future<List<Preview>> fresh() async {
     final l = await catalogOrFail(a, c);
     if (l.isNotEmpty && f != null) {
-      f.writeAsString(jsonEncode([for (final p in l) p.raw])).catchError((_) => f);
+      // written off the screen's thread too
+      compute(_encode, [for (final p in l) p.raw]).then((t) => f.writeAsString(t)).catchError((_) => f);
     }
     return l;
   }
 
   if (f != null && f.existsSync() && DateTime.now().difference(f.lastModifiedSync()).inHours < 24) {
     try {
-      final l = (jsonDecode(await f.readAsString()) as List).whereType<Map>().map((e) => Preview(Map<String, dynamic>.from(e))).toList();
+      final l = (await decodeJson(await f.readAsBytes()) as List).whereType<Map>().map((e) => Preview(Map<String, dynamic>.from(e))).toList();
       if (l.isNotEmpty) {
         fresh().catchError((_) => <Preview>[]);
         return l;
