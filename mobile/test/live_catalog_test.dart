@@ -22,10 +22,14 @@ void main() {
   });
   test('a postponed or cancelled event is left off; others stay', () {
     final l = [
-      Preview({'id': 'a', 'name': 'Arsenal vs Chelsea', 'description': 'POSTPONED'}),
+      Preview({'id': 'a', 'name': 'Arsenal vs Chelsea', 'releaseInfo': 'POSTPONED'}),
       Preview({'id': 'b', 'name': 'Lakers vs Suns', 'releaseInfo': 'LIVE'}),
       Preview({'id': 'c', 'name': 'Napoli vs Roma (Cancelled)'}),
     ];
     expect(notCalledOff(l).map((p) => p.id), ['b']);
+  });
+  test('words in every description do not take a whole row away', () {
+    final l = [for (var k = 0; k < 5; k++) Preview({'id': '$k', 'name': 'Game $k', 'description': 'Streams may be postponed or cancelled.'})];
+    expect(notCalledOff(l).length, 5);
   });
 }

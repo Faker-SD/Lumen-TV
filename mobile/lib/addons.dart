@@ -448,11 +448,19 @@ Future<List<Preview>> catalog(Addon a, Catalog c, {String genre = '', int skip =
 /// (the owner, 2026-12-15: a postponed game stayed in Live Now).
 bool calledOff(Preview p) {
   final r = p.raw;
-  final t = [p.name, r['title'], p.description, p.year, r['status'], r['state'], ...p.genres].map((e) => '${e ?? ''}').join(' ').toLowerCase();
+  // its name, its time line and its status only: not its description, which some add-ons fill with the same
+  // words for every game ("if the match is postponed…"), and a whole row went away (the owner, 2026-12-18)
+  final t = [p.name, r['title'], p.year, r['status'], r['state']].map((e) => '${e ?? ''}').join(' ').toLowerCase();
   return RegExp(r'\b(postponed|postpone|cancell?ed|suspended|abandoned|aplazado|pospuesto|suspendido|cancelado)\b').hasMatch(t);
 }
 
-List<Preview> notCalledOff(List<Preview> l) => l.any(calledOff) ? l.where((p) => !calledOff(p)).toList() : l;
+/// Without the ones called off; a row they'd all go from is kept whole (that's how the add-on words its games,
+/// not every game called off at once).
+List<Preview> notCalledOff(List<Preview> l) {
+  if (!l.any(calledOff)) return l;
+  final left = l.where((p) => !calledOff(p)).toList();
+  return left.isEmpty && l.length > 2 ? l : left;
+}
 
 /// Whether a catalog lists live things (games, events, channels) that come and go, so it's asked again often and
 /// matched to games: any kind but films and series, and also a film or series kind when its own name, id or its
