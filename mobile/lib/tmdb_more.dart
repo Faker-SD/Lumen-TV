@@ -70,7 +70,7 @@ Future<TmdbMore?> _more(String id, String type, String name, String year) async 
     final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
     final out = TmdbMore();
     final pp = '${j['poster_path'] ?? ''}';
-    if (pp.isNotEmpty) out.poster = 'https://image.tmdb.org/t/p/original$pp';
+    if (pp.isNotEmpty) out.poster = 'https://image.tmdb.org/t/p/w780$pp';
     final im = (j['images'] as Map?) ?? const {};
     List<Map> best(Object? l, String? lang) {
       final x = [for (final e in (l as List?) ?? const []) if (e is Map && e['iso_639_1'] == lang) e]
@@ -79,7 +79,7 @@ Future<TmdbMore?> _more(String id, String type, String name, String year) async 
     }
 
     final bare = best(im['posters'], null);
-    if (bare.isNotEmpty) out.poster = 'https://image.tmdb.org/t/p/original${bare.first['file_path']}';
+    if (bare.isNotEmpty) out.poster = 'https://image.tmdb.org/t/p/w780${bare.first['file_path']}';
     final logos = best(im['logos'], 'en');
     if (logos.isNotEmpty) out.logo = 'https://image.tmdb.org/t/p/w500${logos.first['file_path']}';
 

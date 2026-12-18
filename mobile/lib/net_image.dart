@@ -147,7 +147,7 @@ Image netImage(
 /// on the phone): TMDB's w92–w500 to w780 (w1280 across), IMDb's SX300 to SX1000, MetaHub's small to medium.
 String hiRes(String u, {bool across = false}) {
   if (u.isEmpty) return u;
-  if (u.contains('image.tmdb.org/t/p/')) return u.replaceFirst(RegExp(r'/t/p/w\d+/'), across ? '/t/p/w1280/' : '/t/p/original/');
+  if (u.contains('image.tmdb.org/t/p/')) return u.replaceFirst(RegExp(r'/t/p/w\d+/'), across ? '/t/p/w1280/' : '/t/p/w780/');
   if (u.contains('media-amazon.com/images/')) return u.replaceFirst(RegExp(r'\._V1_[^/]*\.(jpg|png)$'), '._V1_SX1000.jpg');
   if (u.contains('metahub.space/')) return u.replaceFirst('/small/', '/medium/');
   return u;
