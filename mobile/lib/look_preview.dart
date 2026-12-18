@@ -276,6 +276,33 @@ Widget homeHubPhone() {
 }
 
 /// Home, Classic: a title large, then rows of posters.
+/// Home's Cine look, small: a film large at the top with its name, Watch now; then the rows.
+Widget homeCinePhone() => _phone([
+      Stack(children: [
+        _pic(_going.isEmpty ? '' : _going.first.poster, w: 360, h: 380, r: 0),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Ink2.bg])),
+          ),
+        ),
+        const Positioned(left: 16, top: 10, child: Text('Lumen', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900))),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 18,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+              child: const Text('▶  Watch now', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ),
+      ]),
+      _title('Continue watching'),
+      _goingRow(),
+    ]);
+
 Widget homeClassicPhone() => _phone([
       Stack(children: [
         _pic(_going.isEmpty ? '' : _going.first.poster, w: 360, h: 300, r: 0),

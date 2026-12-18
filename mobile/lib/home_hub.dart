@@ -14,6 +14,7 @@ import 'sports_board.dart' show teamColor;
 import 'sports_board_look.dart' show clockOf, timeOf, leagueMark;
 import 'sports_brain.dart';
 import 'game_row_look.dart';
+import 'home_cine.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
@@ -179,10 +180,14 @@ class HomeHub extends StatelessWidget {
                 ),
               ],
             ];
+        final cine = AppPrefs.i.homeLook == 'cine';
         return Scaffold(
           backgroundColor: Ink2.bg,
-          body: ListView(controller: tabScrolls[0], padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 10, bottom: 110), children: [
+          body: ListView(controller: tabScrolls[0], padding: EdgeInsets.only(top: cine ? 0 : MediaQuery.of(context).padding.top + 10, bottom: 110), children: [
+            // Cine: a film large at the top in place of the greeting and the spotlight (the owner, 2026-12-18)
+            if (cine) ...[CineHero(movies: films ? movies : null), const SizedBox(height: 6)],
             // the greeting, Settings and the profile
+            if (!cine)
             Padding(
               padding: const EdgeInsets.fromLTRB(15, 4, 15, 10),
               child: Row(children: [
@@ -211,7 +216,7 @@ class HomeHub extends StatelessWidget {
               ]),
             ),
             // the spotlight: a game, a film, a game, a film (Settings → Home → Featured)
-            if (!AppPrefs.i.homeOff.contains('featured'))
+            if (!cine && !AppPrefs.i.homeOff.contains('featured'))
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: FutureBuilder<List<Preview>>(

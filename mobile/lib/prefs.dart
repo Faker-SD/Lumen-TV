@@ -85,6 +85,12 @@ class AppPrefs extends ChangeNotifier {
       await p.setString('home_look', 'hub');
       await p.setBool('home_hub_shown', true);
     }
+    // the Cine look shown once on its arrival (the owner chose it, 2026-12-18); his own choice after that is kept
+    if (p.getBool('home_cine_shown') != true) {
+      homeLook = 'cine';
+      await p.setString('home_look', 'cine');
+      await p.setBool('home_cine_shown', true);
+    }
     // "Your teams" and "Live now" on their own (2026-12-01): off at first, the mixed row stays as it was
     if (p.getBool('home_rows_split') != true) {
       homeOff.addAll(['teams', 'live']);
