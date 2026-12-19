@@ -194,8 +194,9 @@ class HomeHub extends StatelessWidget {
                   left: 20,
                   right: 20,
                   child: Row(children: [
-                    // Lumen's own icon in place of its name (the owner, 2026-12-18)
-                    ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.asset('assets/logo.png', width: 40, height: 40, filterQuality: FilterQuality.medium)),
+                    // its name, small (the owner, 2026-12-18: not the icon, not large)
+                    const Text('Lumen',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: Colors.white70, shadows: [Shadow(blurRadius: 10, color: Colors.black54)])),
                     const Spacer(),
                     GestureDetector(onTap: () => showProfiles(context), child: ProfileFace(me, size: 38)),
                   ]),
