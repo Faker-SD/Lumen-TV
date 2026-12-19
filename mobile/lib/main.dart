@@ -85,6 +85,7 @@ Future<void> main() async {
   Net.onBack.add(() {
     unawaited(Store.i.readQuietAgain().catchError((_) {}));
     unawaited(Sports.i.load(force: true).catchError((_) {}));
+    Sports.i.keepFresh();
     unawaited(Guides.i.load().catchError((_) {}));
     unawaited(Collections.i.load().catchError((_) {}));
   });
@@ -173,6 +174,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       if (playersOpen == 0) uprightOutsidePlayer();
       Net.check();
       _every();
+      // the scores at once when it's been half a minute (the owner, 2026-12-18)
+      unawaited(Sports.i.load(every: 30).catchError((_) {}));
     }
     if (st == AppLifecycleState.paused) _tick?.cancel();
   }

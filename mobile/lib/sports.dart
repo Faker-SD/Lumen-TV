@@ -62,16 +62,20 @@ class Sports extends ChangeNotifier {
   DateTime? at;
   Timer? _tick;
 
-  /// Every 90 seconds while there's a game on.
+  /// Read again from the moment the app opens, on every page (the owner, 2026-12-18: on Home the scores stayed as
+  /// they were): every 30 seconds while a game is on or one should have started, every 5 minutes otherwise.
   void keepFresh() {
-    _tick ??= Timer.periodic(const Duration(seconds: 90), (_) {
-      if (today.any((g) => g.live) || today.any((g) => g.state == 'pre' && g.startMs < DateTime.now().millisecondsSinceEpoch)) load();
+    _tick ??= Timer.periodic(const Duration(seconds: 30), (_) {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final on = today.any((g) => g.live) || today.any((g) => g.state == 'pre' && g.startMs < now);
+      load(every: on ? 25 : 290);
     });
   }
 
-  Future<void> load({bool force = false}) async {
+  /// [every]: not read again within that many seconds of the last time, unless [force].
+  Future<void> load({bool force = false, int every = 60}) async {
     if (loading) return;
-    if (!force && at != null && DateTime.now().difference(at!).inSeconds < 60) return;
+    if (!force && at != null && DateTime.now().difference(at!).inSeconds < every) return;
     loading = true;
     error = null;
     notifyListeners();
