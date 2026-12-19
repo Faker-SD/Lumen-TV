@@ -327,6 +327,9 @@ public class HomeKeys extends AccessibilityService {
     private long homeReadAt = -1;
     /** Bringing Aura back over the TV's own launcher, kept from ever becoming a tug of war. */
     private long bouncedAt, restUntil;
+
+    /** When the TV's own Settings (or its account screens) were last in front. */
+    private long settingsAt;
     /** Until when the TV's own home may come up once, unanswered: Aura opened the TV's settings. */
     private static long passUntil;
 
@@ -641,16 +644,24 @@ public class HomeKeys extends AccessibilityService {
         String cls = e.getClassName() != null ? e.getClassName().toString() : null;
         // Aura's home is up: whatever covered the wait for it goes (the cover's own window doesn't count)
         if (pkg.equals(getPackageName()) && HomeActivity.class.getName().equals(cls)) HomeCover.hide(true);
+        // the TV's own Settings in front: what it opens next (Google TV's "Add an account", which goes through its
+        // own profile and account screens) is let through for a while, not taken over by Aura's picker or sent
+        // back home (the owner, 2026-12-19: Add an account showed Lumen's Who's watching)
+        if (pkg.contains("tv.settings") || pkg.equals("com.android.settings") || pkg.contains("setupwraith")
+                || pkg.equals("com.google.android.gms") || pkg.contains("accountmanager")) settingsAt = SystemClock.uptimeMillis();
+        boolean fromSettings = settingsAt != 0 && SystemClock.uptimeMillis() - settingsAt < 3 * 60_000;
         // the TV's own launcher came up (Google TV's, say, which keeps Home): Aura goes back over it
         // Google TV's "who's watching" picker: this TV's firmware (Realtek's key service) opens it
         // straight from the remote's profile button, before any app sees the key, and Google TV
         // raises it by itself on waking. Aura's own picker takes its place
-        if (cls != null && pkg.equals(Safety.GOOGLE_TV_HOME) && cls.endsWith(".ProfileChooserActivity") && takeover()) {
+        if (cls != null && pkg.equals(Safety.GOOGLE_TV_HOME) && cls.endsWith(".ProfileChooserActivity") && !fromSettings && takeover()) {
             front = null;
             refilter();
             open("aura_profiles", "");
             return;
         }
+        // Google TV's own screens opened from its Settings (adding an account) stay up
+        if (fromSettings && pkg.equals(Safety.GOOGLE_TV_HOME) && cls != null && !others.contains(pkg + "/" + cls)) return;
         if (cls != null && others.contains(pkg + "/" + cls)) {
             // no app is in front now: no picture is taken of the launcher under an app's name
             front = null;
