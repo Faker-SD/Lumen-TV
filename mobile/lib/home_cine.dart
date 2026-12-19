@@ -32,23 +32,20 @@ class CineHero extends StatefulWidget {
 
 class _CineHeroState extends State<CineHero> {
   final page = PageController();
-  Timer? turn;
+  late final AutoTurn turner;
   int at = 0;
   int count = 0;
 
   @override
   void initState() {
     super.initState();
-    // on by itself every 8 seconds, but not while the finger is on it
-    turn = Timer.periodic(const Duration(seconds: 8), (_) {
-      if (!mounted || count < 2 || !page.hasClients) return;
-      page.animateToPage((at + 1) % count, duration: const Duration(milliseconds: 600), curve: Curves.easeInOutCubic);
-    });
+    // on by itself every 8 seconds from the last move, not while the finger is on it
+    turner = AutoTurn(page, () => count);
   }
 
   @override
   void dispose() {
-    turn?.cancel();
+    turner.dispose();
     page.dispose();
     super.dispose();
   }
@@ -68,12 +65,14 @@ class _CineHeroState extends State<CineHero> {
             if (films.isEmpty)
               const Positioned.fill(child: ColoredBox(color: Color(0xFF15161C)))
             else
-              PageView.builder(
+              NotificationListener<ScrollNotification>(
+                onNotification: turner.onScroll,
+                child: PageView.builder(
                 controller: page,
                 itemCount: films.length,
                 onPageChanged: (k) => setState(() => at = k),
                 itemBuilder: (c, k) => _Slide(films[k]),
-              ),
+              )),
             // Lumen and the profile, over the picture
             Positioned(
               top: top + 8,
@@ -254,7 +253,7 @@ class _HomeSpotState extends State<HomeSpot> {
   final page = PageController();
   List<Preview> films = [];
   int at = 0, count = 0;
-  Timer? turn;
+  late final AutoTurn turner;
   Object? forLists;
 
   Future<void> _load() async {
@@ -270,14 +269,12 @@ class _HomeSpotState extends State<HomeSpot> {
   @override
   void initState() {
     super.initState();
-    turn = Timer.periodic(const Duration(seconds: 8), (_) {
-      if (count > 1 && page.hasClients) page.animateToPage((at + 1) % count, duration: const Duration(milliseconds: 600), curve: Curves.easeInOutCubic);
-    });
+    turner = AutoTurn(page, () => count);
   }
 
   @override
   void dispose() {
-    turn?.cancel();
+    turner.dispose();
     page.dispose();
     super.dispose();
   }
@@ -302,7 +299,10 @@ class _HomeSpotState extends State<HomeSpot> {
     return SizedBox(
       height: h,
       child: Stack(children: [
-        PageView(controller: page, onPageChanged: (i) => setState(() => at = i), children: slides),
+        NotificationListener<ScrollNotification>(
+          onNotification: turner.onScroll,
+          child: PageView(controller: page, onPageChanged: (i) => setState(() => at = i), children: slides),
+        ),
         Positioned(
           left: 0,
           right: 0,
@@ -433,4 +433,40 @@ class _GameBig extends StatelessWidget {
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
         child: Text(t, style: TextStyle(color: fg, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
       );
+}
+
+
+/// A spotlight's own turning (the owner, 2026-12-18): every few seconds, counted again from the last time it moved,
+/// by itself or by the finger, and never while the finger holds it (it went on turning, and jumped fast, after he
+/// moved it by hand).
+class AutoTurn {
+  final PageController page;
+  final int Function() count;
+  final Duration every;
+  AutoTurn(this.page, this.count, {this.every = const Duration(seconds: 8)}) {
+    _t = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
+  }
+
+  Timer? _t;
+  DateTime _last = DateTime.now();
+  bool _held = false;
+
+  void _tick() {
+    if (_held || !page.hasClients || count() < 2 || DateTime.now().difference(_last) < every) return;
+    _last = DateTime.now();
+    final at = (page.page ?? 0).round();
+    page.animateToPage((at + 1) % count(), duration: const Duration(milliseconds: 600), curve: Curves.easeInOutCubic);
+  }
+
+  /// For a NotificationListener around the PageView.
+  bool onScroll(ScrollNotification n) {
+    if (n is ScrollStartNotification && n.dragDetails != null) _held = true;
+    if (n is ScrollEndNotification) {
+      _held = false;
+      _last = DateTime.now();
+    }
+    return false;
+  }
+
+  void dispose() => _t?.cancel();
 }

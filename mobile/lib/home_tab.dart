@@ -7,6 +7,7 @@ import 'collections.dart';
 import 'addons.dart';
 import 'details.dart';
 import 'home.dart';
+import 'home_cine.dart' show AutoTurn;
 import 'home_hub.dart';
 import 'game_row_look.dart';
 import 'looks.dart';
@@ -211,7 +212,7 @@ class _HomeCarouselState extends State<HomeCarousel> {
   final page = PageController();
   List<Preview> items = [];
   int at = 0;
-  Timer? turn;
+  late final AutoTurn turner;
   Object? forLists;
 
   Future<void> _load() async {
@@ -227,14 +228,12 @@ class _HomeCarouselState extends State<HomeCarousel> {
   @override
   void initState() {
     super.initState();
-    turn = Timer.periodic(const Duration(seconds: 7), (_) {
-      if (items.length > 1 && page.hasClients) page.animateToPage((at + 1) % items.length, duration: const Duration(milliseconds: 600), curve: Curves.easeInOut);
-    });
+    turner = AutoTurn(page, () => items.length, every: const Duration(seconds: 7));
   }
 
   @override
   void dispose() {
-    turn?.cancel();
+    turner.dispose();
     page.dispose();
     super.dispose();
   }
@@ -251,11 +250,14 @@ class _HomeCarouselState extends State<HomeCarousel> {
     return SizedBox(
       height: h,
       child: Stack(children: [
-        PageView.builder(
-          controller: page,
-          itemCount: items.length,
-          onPageChanged: (i) => setState(() => at = i),
-          itemBuilder: (c, i) => HomeCarouselSlide(items[i], compact: widget.compact),
+        NotificationListener<ScrollNotification>(
+          onNotification: turner.onScroll,
+          child: PageView.builder(
+            controller: page,
+            itemCount: items.length,
+            onPageChanged: (i) => setState(() => at = i),
+            itemBuilder: (c, i) => HomeCarouselSlide(items[i], compact: widget.compact),
+          ),
         ),
         Positioned(
           left: 0,
