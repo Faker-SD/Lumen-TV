@@ -342,11 +342,11 @@ class _GameBig extends StatelessWidget {
     Widget side(String logo, String name) => Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
-              width: 104,
-              height: 104,
-              padding: const EdgeInsets.all(14),
+              width: 92,
+              height: 92,
+              padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.10), shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
-              child: TeamBadge(logo, size: 76),
+              child: TeamBadge(logo, size: 66),
             ),
             const SizedBox(height: 12),
             Text(name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.15)),
@@ -392,13 +392,18 @@ class _GameBig extends StatelessWidget {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               side(g.homeLogo, g.home),
               SizedBox(
-                width: 118,
+                width: 132,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 26),
+                  padding: const EdgeInsets.only(top: 22),
                   child: Column(children: [
-                    Text(scores ? '${g.homeScore} – ${g.awayScore}' : 'vs',
-                        maxLines: 1,
-                        style: TextStyle(fontSize: scores ? 40 : 30, fontWeight: FontWeight.w900, letterSpacing: -1, color: scores ? Colors.white : Colors.white70)),
+                    // the whole score, made smaller where it's long (26 – 24, 112 – 108: the second was cut off)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(scores ? '${g.homeScore} – ${g.awayScore}' : 'vs',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(fontSize: scores ? 40 : 30, fontWeight: FontWeight.w900, letterSpacing: -1, color: scores ? Colors.white : Colors.white70)),
+                    ),
                     const SizedBox(height: 6),
                     Text(status,
                         maxLines: 1,
