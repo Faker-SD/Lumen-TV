@@ -69,9 +69,9 @@ class _CineHeroState extends State<CineHero> {
                 onNotification: turner.onScroll,
                 child: PageView.builder(
                 controller: page,
-                itemCount: films.length,
-                onPageChanged: (k) => setState(() => at = k),
-                itemBuilder: (c, k) => _Slide(films[k]),
+                // no end: past the last comes the first again (the owner, 2026-12-18)
+                onPageChanged: (k) => setState(() => at = k % films.length),
+                itemBuilder: (c, k) => _Slide(films[k % films.length]),
               )),
             // Lumen and the profile, over the picture
             Positioned(
@@ -301,7 +301,8 @@ class _HomeSpotState extends State<HomeSpot> {
       child: Stack(children: [
         NotificationListener<ScrollNotification>(
           onNotification: turner.onScroll,
-          child: PageView(controller: page, onPageChanged: (i) => setState(() => at = i), children: slides),
+          // no end: past the last comes the first again (the owner, 2026-12-18)
+          child: PageView.builder(controller: page, onPageChanged: (i) => setState(() => at = i % slides.length), itemBuilder: (c, i) => slides[i % slides.length]),
         ),
         Positioned(
           left: 0,
@@ -459,8 +460,8 @@ class AutoTurn {
   void _tick() {
     if (_held || !page.hasClients || count() < 2 || DateTime.now().difference(_last) < every) return;
     _last = DateTime.now();
-    final at = (page.page ?? 0).round();
-    page.animateToPage((at + 1) % count(), duration: const Duration(milliseconds: 600), curve: Curves.easeInOutCubic);
+    // on to the next, the first again after the last (the spotlights have no end)
+    page.nextPage(duration: const Duration(milliseconds: 600), curve: Curves.easeInOutCubic);
   }
 
   /// For a NotificationListener around the PageView.

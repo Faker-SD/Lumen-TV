@@ -254,9 +254,8 @@ class _HomeCarouselState extends State<HomeCarousel> {
           onNotification: turner.onScroll,
           child: PageView.builder(
             controller: page,
-            itemCount: items.length,
-            onPageChanged: (i) => setState(() => at = i),
-            itemBuilder: (c, i) => HomeCarouselSlide(items[i], compact: widget.compact),
+            onPageChanged: (i) => setState(() => at = i % items.length),
+            itemBuilder: (c, i) => HomeCarouselSlide(items[i % items.length], compact: widget.compact),
           ),
         ),
         Positioned(
