@@ -4303,6 +4303,15 @@ final class SettingsPanel {
         icon(ORANGE, R.drawable.ic_info, "trouble");
         icon(BLUE, R.drawable.ic_download, "updates");
         icon(RED, R.drawable.ic_trash, "remove");
+        // every row of the main list with its icon, so they all line up (the owner, 2026-12-21)
+        icon(GREEN, R.drawable.ic_w_cloud, "lumen");
+        icon(INDIGO, R.drawable.ic_laptop, "mirror");
+        icon(RED, R.drawable.mi_live_tv, "live");
+        icon(ORANGE, R.drawable.mi_video_library, "movies");
+        icon(GREEN, R.drawable.mi_sports_soccer, "sports");
+        icon(GREY, R.drawable.mi_tune, "more");
+        icon(TEAL, R.drawable.mi_refresh, "restart");
+        icon(BLUE, R.drawable.ic_person, "account");
     }
 
     private static void icon(int color, int res, String... tags) {
@@ -4504,7 +4513,7 @@ final class SettingsPanel {
         LinearLayout r = new LinearLayout(act);
         r.setGravity(Gravity.CENTER_VERTICAL);
         boolean picture = thumb != null || tag.startsWith("p:");
-        int[] ic = page.isEmpty() && !picture ? ICONS.get(tag) : null;
+        int[] ic = (page.isEmpty() || page.equals("more")) && !picture ? ICONS.get(tag) : null;
         r.setPadding(Ui.dp(picture ? 6 : ic != null ? 9 : 16), 0, Ui.dp(16), 0);
         if (ic != null) {
             // its icon on a small tile of its own colour, as on the main list of tvOS Settings
