@@ -285,6 +285,8 @@ final class AppRepo {
     static int bannerDensity(float density, boolean light) {
         float w = 148f * 1.1f * density * (light ? 0.95f : 1f);
         if (light && w <= DisplayMetrics.DENSITY_HIGH) return DisplayMetrics.DENSITY_HIGH;
+        // the sharpest an app has, unless the TV is a small one (the owner, 2026-12-21: logos looked low quality)
+        if (!light) return DisplayMetrics.DENSITY_XXXHIGH;
         if (w <= DisplayMetrics.DENSITY_XHIGH) return DisplayMetrics.DENSITY_XHIGH;
         if (w <= DisplayMetrics.DENSITY_XXHIGH) return DisplayMetrics.DENSITY_XXHIGH;
         return DisplayMetrics.DENSITY_XXXHIGH;

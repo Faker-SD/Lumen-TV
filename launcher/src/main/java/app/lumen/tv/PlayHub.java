@@ -579,7 +579,8 @@ final class PlayHub extends android.content.ContextWrapper {
         });
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(overPhoto
+        if (Scrim.solid) root.setBackgroundColor(0xFF000000);
+        else root.setBackground(overPhoto
                 ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0007090E, 0x6607090E, 0xA607090E})
                 : new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF121520, 0xFF07080C}));
         // on home, home's own tabs are above it: only the two icons here
@@ -980,7 +981,9 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private void paintBack() {
         if (!embedded) return;
-        if (whole && section == DISCOVER) root.setBackgroundColor(Prefs.of(this).getBoolean(PURE_KEY, false) ? 0xFF000000 : 0xFF050506);
+        // the Black wallpaper: every section on solid black, the same black as the top (the owner, 2026-12-21)
+        if (Scrim.solid) root.setBackgroundColor(0xFF000000);
+        else if (whole && section == DISCOVER) root.setBackgroundColor(Prefs.of(this).getBoolean(PURE_KEY, false) ? 0xFF000000 : 0xFF050506);
         else root.setBackground(section == DISCOVER || section == SEARCH ? new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xE6050506, 0xFA050506, 0xFF050506})
                 : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x0007090E, 0x6607090E, 0xA607090E}));
     }

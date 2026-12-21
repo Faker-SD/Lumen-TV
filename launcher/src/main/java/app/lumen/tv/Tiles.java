@@ -40,7 +40,8 @@ final class Tiles {
             return size() > 40;
         }
     };
-    private static final int MARK_PX = 320;
+    // sharper logos (the owner, 2026-12-21: they looked low quality): lifted larger, a small TV keeping 320
+    private static final int MARK_PX = 640;
     /**
      * Logos being lifted, each with what waits on it; main thread only. A lift costs a weak TV tens of
      * milliseconds, a row of new tiles hundreds: a card's are lifted on {@link #LIFTER}, never as focus moves.
@@ -219,14 +220,9 @@ final class Tiles {
 
     static Painter vivid(AppRepo.App a) {
         return (c, w, h) -> {
+            // one solid colour, the app's own (the owner, 2026-12-21: the light from above showed as rings)
             int base = saturate(a.color, 1.25f, 0.62f);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
-            p.setShader(new LinearGradient(0, 0, w * 0.7f, h, Ui.mix(base, 0xFFFFFFFF, 0.10f), Ui.mix(base, 0xFF000000, 0.45f),
-                    Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, h, p);
-            // a soft light from above, like a lamp on a glossy surface
-            p.setShader(new RadialGradient(w * 0.3f, -h * 0.35f, w * 0.85f, 0x3DFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, h, p);
+            c.drawColor(Ui.mix(base, 0xFF000000, 0.18f));
             mark(c, a, w, h);
         };
     }
@@ -390,7 +386,7 @@ final class Tiles {
         // a pane not laid out yet (or hidden, as the widgets are in the tvOS style) has nothing to draw into
         if (w <= 0 || h <= 0) return;
         // lifted at a modest size whatever the pane's, and scaled up to fit it
-        int lw = Math.min(w, MARK_PX), lh = Math.max(1, Math.round(h * lw / (float) w));
+        int lw = Math.min(w, Ui.light ? 320 : MARK_PX), lh = Math.max(1, Math.round(h * lw / (float) w));
         float k = w / (float) lw;
         String key = a.pkg + "@" + lw + "x" + lh;
         Bitmap logo;
@@ -417,9 +413,9 @@ final class Tiles {
             if (logo.getWidth() == lw && logo.getHeight() == lh) {
                 // a banner's mark: a little breathing room, so no mark touches the pane's rounded edge
                 c.scale(0.8f, 0.8f, lw / 2f, lh / 2f);
-                c.drawBitmap(logo, 0, 0, new Paint(Paint.FILTER_BITMAP_FLAG));
+                c.drawBitmap(logo, 0, 0, new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
             } else {
-                c.drawBitmap(logo, (lw - logo.getWidth()) / 2f, (lh - logo.getHeight()) / 2f, new Paint(Paint.FILTER_BITMAP_FLAG));
+                c.drawBitmap(logo, (lw - logo.getWidth()) / 2f, (lh - logo.getHeight()) / 2f, new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
             }
             c.restore();
             return;

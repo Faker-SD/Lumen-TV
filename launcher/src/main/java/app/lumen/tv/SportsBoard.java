@@ -142,7 +142,8 @@ final class SportsBoard {
         };
         // in from the screen's sides a little more (the owner, 2026-12-05: it ran too wide)
         root.setPadding(Ui.dp(30), Ui.dp(4), Ui.dp(30), 0);
-        if (phone) root.setBackgroundColor(0xFF0B0C10);
+        // solid black, the same as the top of the screen (the owner, 2026-12-21: a band of another colour showed)
+        if (phone || Scrim.solid) root.setBackgroundColor(0xFF000000);
         LinearLayout left = new LinearLayout(hub);
         left.setOrientation(LinearLayout.VERTICAL);
         modes = row(left, 0);
