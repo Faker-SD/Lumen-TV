@@ -1,9 +1,9 @@
 {
-  "version": "2.76",
-  "notes": "Add-ons have a switch that slides. A game's page asks your add-ons first and shows them before the channels.",
+  "version": "2.77",
+  "notes": "A game's page: an add-on's game plays at once. A channel previews first; press it again, or the preview, for full screen.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "2013aa4f529a532de5fc7300a13c72b59b64c32f900a6250f7e02d42f5443885",
-    "size": 30513572
+    "sha256": "9d6a05ccaa9b18c9cc764931aa5fdee08f4654461535a8abda8886d7ca09e216",
+    "size": 30511957
   }
 }
