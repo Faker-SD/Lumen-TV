@@ -1759,11 +1759,24 @@ final class PlayHub extends android.content.ContextWrapper {
             va.addUpdateListener(an -> {
                 followHero.getLayoutParams().height = (int) an.getAnimatedValue();
                 followHero.requestLayout();
+                // the row kept at its place as the spotlight grows or shrinks over it: its name was left above the
+                // screen after a collection (the owner, 2026-12-21)
+                sv.post(() -> {
+                    if (fitted == b) sv.scrollTo(0, Math.max(0, top.getTop()));
+                });
+            });
+            va.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator an) {
+                    sv.post(() -> {
+                        if (fitted == b) sv.smoothScrollTo(0, Math.max(0, top.getTop()));
+                    });
+                }
             });
             va.start();
         }
-        final int y = top.getTop();
-        sv.post(() -> sv.smoothScrollTo(0, Math.max(0, y)));
+        // where the row stands once laid out again, not where it stood before the spotlight changed
+        sv.post(() -> sv.smoothScrollTo(0, Math.max(0, top.getTop())));
     }
 
     /**
