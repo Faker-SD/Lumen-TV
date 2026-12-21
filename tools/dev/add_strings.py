@@ -4,6 +4,11 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    'addon_turn_off': ('Turn off', 'Apagar', 'Desligar', 'Ausschalten'),
+    'addon_turn_on': ('Turn on', 'Encender', 'Ligar', 'Einschalten'),
+    'addon_turned_off': ('Add-on off', 'Add-on apagado', 'Add-on desligado', 'Add-on ausgeschaltet'),
+    'addon_turned_on': ('Add-on on', 'Add-on encendido', 'Add-on ligado', 'Add-on eingeschaltet'),
+    'addon_is_off': ('Off: not asked for anything', 'Apagado: no se le pide nada', 'Desligado: nada é pedido a ele', 'Aus: wird nichts gefragt'),
     'rows_how': ('On / Off at the right shows or hides a row; ▲ ▼ move it.', 'On / Off a la derecha muestra u oculta la fila; ▲ ▼ la mueven.', 'On / Off à direita mostra ou oculta a linha; ▲ ▼ a movem.', 'On / Off rechts zeigt oder verbirgt die Reihe; ▲ ▼ verschieben sie.'),
     'rows_no_name': ('A collection with no name', 'Una colección sin nombre', 'Uma coleção sem nome', 'Eine Sammlung ohne Namen'),
     'rows_films': ('Films', 'Películas', 'Filmes', 'Filme'),

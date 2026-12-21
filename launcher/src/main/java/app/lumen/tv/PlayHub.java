@@ -4921,11 +4921,21 @@ final class PlayHub extends android.content.ContextWrapper {
     void addonMenu(final Stremio.Addon a, final Runnable then) {
         final Context app = getApplicationContext();
                 final boolean out = Progress.keptOutSet(app).contains(a.url);
-                String[] items = {getString(R.string.play_move_up), getString(R.string.play_update),
+                final boolean on = Stremio.isOn(app, a.url);
+                String[] items = {getString(on ? R.string.addon_turn_off : R.string.addon_turn_on), getString(R.string.play_move_up), getString(R.string.play_update),
                         getString(out ? R.string.addon_cw_in : R.string.addon_cw_out), getString(R.string.play_remove)};
                 new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                         .setTitle(a.name)
-                        .setItems(items, (d, w) -> {
+                        .setItems(items, (d0, w0) -> {
+                            // first: switched off or on, kept in its place (the owner, 2026-12-20)
+                            if (w0 == 0) {
+                                Stremio.setOn(app, a.url, !on);
+                                HomeFeeds.forget(HomeFeeds.MOVIES);
+                                toast(getString(on ? R.string.addon_turned_off : R.string.addon_turned_on));
+                                then.run();
+                                return;
+                            }
+                            final int w = w0 - 1;
                             if (w == 0) {
                                 Stremio.raise(app, a.url);
                                 then.run();
@@ -4950,14 +4960,16 @@ final class PlayHub extends android.content.ContextWrapper {
     private void fillAddons(LinearLayout into) {
         into.removeAllViews();
         final Context app = getApplicationContext();
-        List<Stremio.Addon> list = Stremio.installed(app);
+        List<Stremio.Addon> list = Stremio.all(app);
         boolean cinemeta = false;
         for (Stremio.Addon a : list) {
             if (a.url.equals(Stremio.CINEMETA)) cinemeta = true;
-            String sub = (a.needsSetup ? getString(R.string.play_needs_setup) + "\n" : "")
+            final boolean addonOn = Stremio.isOn(app, a.url);
+            String sub = (addonOn ? "" : getString(R.string.addon_is_off) + "\n") + (a.needsSetup ? getString(R.string.play_needs_setup) + "\n" : "")
                     + (Progress.keptOutSet(app).contains(a.url) ? getString(R.string.addon_cw_off_note) + "\n" : "")
                     + (a.description.isEmpty() ? "" : a.description + "\n") + a.gives();
-            View row = listRow(a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, a.logo, () -> addonMenu(a, () -> fillAddons(into)));
+            View row = listRow(a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, a.picture(), () -> addonMenu(a, () -> fillAddons(into)));
+            if (!addonOn) row.setAlpha(0.55f);
             into.addView(row);
             // how many catalogs, how many show in Movies, and whether it answers: green yes, amber empty, red no
             // and why (the owner, 2026-12-14: some loaded and some didn't, and nothing said which)

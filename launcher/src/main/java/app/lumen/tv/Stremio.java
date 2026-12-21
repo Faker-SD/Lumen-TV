@@ -80,6 +80,32 @@ final class Stremio {
         final List<Resource> resources = new ArrayList<>();
         final boolean needsSetup, configurable;
 
+        /** Its picture for a list: its logo, else its background, made whole when the add-on gives it from its own
+         *  address ("/logo.png"); a drawing the TV can't show (SVG) passed over (the owner, 2026-12-20: no pictures). */
+        String picture() {
+            for (String k : new String[]{"logo", "background", "icon"}) {
+                String u = manifest.optString(k, "").trim();
+                if (u.isEmpty() || u.toLowerCase(java.util.Locale.ROOT).contains(".svg") || u.startsWith("data:image/svg")) continue;
+                if (u.startsWith("//")) u = "https:" + u;
+                else if (u.startsWith("/")) {
+                    try {
+                        java.net.URL b = new java.net.URL(url);
+                        u = b.getProtocol() + "://" + b.getAuthority() + u;
+                    } catch (Exception e) {
+                        continue;
+                    }
+                } else if (!u.startsWith("http") && !u.startsWith("data:")) {
+                    try {
+                        u = new java.net.URL(new java.net.URL(url), u).toString();
+                    } catch (Exception e) {
+                        continue;
+                    }
+                }
+                return u;
+            }
+            return "";
+        }
+
         Addon(String url, JSONObject m) {
             this.url = url;
             manifest = m;
@@ -299,7 +325,34 @@ final class Stremio {
     // ---- the add-ons kept on this profile ----------------------------------------------------
 
     /** The add-ons installed, in their order; Cinemeta the first time. */
+    /** The add-ons that are on (the ones switched off in Settings are left out everywhere: the owner, 2026-12-20). */
     static synchronized List<Addon> installed(Context c) {
+        java.util.Set<String> off = offSet(c);
+        List<Addon> out = new ArrayList<>();
+        for (Addon a : all(c)) if (!off.contains(a.url)) out.add(a);
+        return out;
+    }
+
+    private static final String OFF = "play_addons_off";
+
+    /** The add-ons switched off: kept, in their place, but not asked for anything. */
+    static java.util.Set<String> offSet(Context c) {
+        return new java.util.HashSet<>(Prefs.of(c).getStringSet(OFF, java.util.Collections.emptySet()));
+    }
+
+    static boolean isOn(Context c, String url) {
+        return !offSet(c).contains(url);
+    }
+
+    static synchronized void setOn(Context c, String url, boolean on) {
+        java.util.Set<String> s = offSet(c);
+        if (on) s.remove(url);
+        else s.add(url);
+        Prefs.of(c).edit().putStringSet(OFF, s).apply();
+    }
+
+    /** Every add-on, on or off, in order. */
+    static synchronized List<Addon> all(Context c) {
         SharedPreferences sp = Prefs.of(c);
         List<Addon> out = new ArrayList<>();
         try {
@@ -348,7 +401,7 @@ final class Stremio {
         if (m.optString("id").isEmpty() || m.optJSONArray("resources") == null) throw new PlayNet.Failed("not an add-on", 0);
         Addon a = new Addon(url, m);
         synchronized (Stremio.class) {
-            List<Addon> list = installed(c);
+            List<Addon> list = all(c);
             boolean replaced = false;
             for (int i = 0; i < list.size(); i++) {
                 if (list.get(i).url.equals(url)) {
@@ -363,14 +416,14 @@ final class Stremio {
     }
 
     static synchronized void remove(Context c, String url) {
-        List<Addon> list = installed(c);
+        List<Addon> list = all(c);
         for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).url.equals(url)) list.remove(i);
         save(c, list);
     }
 
     /** Moves an add-on one place earlier: its streams and catalogs come first. */
     static synchronized void raise(Context c, String url) {
-        List<Addon> list = installed(c);
+        List<Addon> list = all(c);
         for (int i = 1; i < list.size(); i++) {
             if (list.get(i).url.equals(url)) {
                 Collections.swap(list, i, i - 1);

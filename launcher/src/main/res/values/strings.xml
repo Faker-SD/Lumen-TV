@@ -2428,4 +2428,11 @@ This stays open while this page is up.</string>
     <string name="ws_restart">Restart Lumen</string>
     <string name="ws_restart_sub">Closes Lumen and opens it again, for when something seems stuck</string>
     <string name="ws_restart_go">Restart</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="addon_turn_off">Turn off</string>
+    <string name="addon_turn_on">Turn on</string>
+    <string name="addon_turned_off">Add-on off</string>
+    <string name="addon_turned_on">Add-on on</string>
+    <string name="addon_is_off">Off: not asked for anything</string>
 </resources>
