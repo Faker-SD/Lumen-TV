@@ -1,9 +1,9 @@
 {
-  "version": "2.81",
-  "notes": "An add-on's game plays from that add-on at once, without waiting on the others. Installing an add-on says how it went.",
+  "version": "2.82",
+  "notes": "Back from an add-on's game keeps it playing in the game's preview. An add-on's game picks its best link.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "1f8dab0512541b00d65d614d85408718f5316db4bcc3a98d9641a1ffa44e29df",
-    "size": 30519355
+    "sha256": "323f8b1f5fef6ded4a5e600c69c55bb7101e93421d676f8affbd500e3351d4ba",
+    "size": 30518553
   }
 }
