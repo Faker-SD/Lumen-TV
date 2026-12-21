@@ -1,9 +1,9 @@
 {
-  "version": "2.88",
-  "notes": "Home: a much bigger spotlight, and games shown as a scoreboard.",
+  "version": "2.89",
+  "notes": "Sports Tables: every competition you have on, in your order.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "7369954c3d327044db35d7c2d77396d522545d63e42ccb03b87251e4e3572f7e",
-    "size": 30519442
+    "sha256": "5e0b19958774c46a2380e5cf78853a6689f3efd4618b67e5d2055c831ebb560c",
+    "size": 30517855
   }
 }
