@@ -4,6 +4,13 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "live_tab_countries": ("Countries", "Países", "Países", "Länder"),
+    "live_tab_categories": ("Categories", "Categorías", "Categorias", "Kategorien"),
+    "live_tab_favourites": ("Favorites", "Favoritos", "Favoritos", "Favoriten"),
+    "live_n_channels": ("%1$d channels", "%1$d canales", "%1$d canais", "%1$d Sender"),
+    "live_layout_title": ("Layout", "Diseño", "Layout", "Aufbau"),
+    "live_layout_top": ("Tabs and cards at the top", "Pestañas y tarjetas arriba", "Abas e cartões em cima", "Reiter und Karten oben"),
+    "live_layout_side": ("Countries in a column at the left", "Países en columna a la izquierda", "Países em coluna à esquerda", "Länder links als Spalte"),
     "help_background": ("What's behind everything: photographs that change, one of Lumen's wallpapers, or one plain colour.", "Lo que va detrás de todo: fotos que van cambiando, uno de los fondos de Lumen o un solo color.", "O que fica atrás de tudo: fotos que mudam, um dos fundos do Lumen ou uma cor só.", "Was hinter allem liegt: wechselnde Fotos, ein Lumen-Hintergrund oder eine einzige Farbe."),
     "help_daily": ("New high-quality photographs arrive each day and join the ones that change.", "Llegan fotos nuevas de alta calidad cada día y se suman a las que van cambiando.", "Fotos novas em alta qualidade chegam todo dia e entram na troca.", "Jeden Tag kommen neue hochwertige Fotos dazu."),
     "help_moments": ("The photo follows the sky outside: dawn, day, sunset and night pictures at their time.", "La foto sigue el cielo de afuera: fotos de amanecer, día, atardecer y noche a su hora.", "A foto acompanha o céu: amanhecer, dia, pôr do sol e noite na hora certa.", "Das Foto folgt dem Himmel: Morgen-, Tag-, Abend- und Nachtbilder zur passenden Zeit."),

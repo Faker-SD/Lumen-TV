@@ -403,6 +403,14 @@ final class SettingsPanel {
                     host.open(PlayHub.at(act, PlayHub.LIVE).putExtra(PlayHub.CLEAN_EXTRA, true), from != null ? from : rows);
                 });
                 w.section(act.getString(R.string.ws_how_they_look));
+                // the phone's layout at the top, or the countries in a column as before (the owner, 2026-12-21)
+                w.choices(LivePage.LAYOUT, act.getString(R.string.live_layout_title), null, new String[]{act.getString(R.string.live_layout_top), act.getString(R.string.live_layout_side)},
+                        LivePage.layout(act).equals("top") ? 0 : 1, i -> {
+                            sp.edit().putString(LivePage.LAYOUT, i == 0 ? "top" : "side").apply();
+                            HomeFeeds.forget(HomeFeeds.LIVE);
+                            // Live TV made again in the layout picked
+                            host.hub().recolour();
+                        });
                 final boolean asList = LivePage.isList(act);
                 w.choices(LivePage.VIEW, act.getString(R.string.set_live_view), act.getString(R.string.ws_view_sub), new String[]{act.getString(R.string.set_view_list), act.getString(R.string.set_view_grid)}, asList ? 0 : 1,
                         i -> sp.edit().putString(LivePage.VIEW, i == 0 ? "list" : "grid").apply());

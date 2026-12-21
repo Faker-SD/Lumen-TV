@@ -2517,4 +2517,12 @@ Solange diese Seite offen ist.</string>
     <string name="set_shown_all">Alle wieder sichtbar</string>
     <string name="set_shown_one">%1$s wieder sichtbar</string>
     <string name="set_sports_first">Welche Sportart zuerst?</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_tab_countries">Länder</string>
+    <string name="live_tab_categories">Kategorien</string>
+    <string name="live_tab_favourites">Favoriten</string>
+    <string name="live_layout_title">Aufbau</string>
+    <string name="live_layout_top">Reiter und Karten oben</string>
+    <string name="live_layout_side">Länder links als Spalte</string>
 </resources>

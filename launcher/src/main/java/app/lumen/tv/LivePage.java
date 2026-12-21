@@ -244,6 +244,24 @@ final class LivePage {
         note.setBackground(PlayHub.pill(Tint.a(0x26), 10));
         head.addView(note, PlayHub.lp(-2, -2, 14, 0, 0, 0));
         right.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        // the phone's layout (the owner, 2026-12-21): Countries, Categories, Favorites at the top, the cards of the
+        // one picked under them (each country with its flag and how many channels), its categories as pills, the
+        // channels; the column at the left stays for the look before it (Settings → Live TV → Channels)
+        top = layout(hub).equals("top");
+        tabsRow = new LinearLayout(hub);
+        cards = new LinearLayout(hub);
+        cards.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(40), Ui.dp(4));
+        cards.setClipChildren(false);
+        if (top) {
+            side.setVisibility(View.GONE);
+            right.addView(tabsRow, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+            HorizontalScrollView cs = new Smooth.Horizontal(hub);
+            cs.setHorizontalScrollBarEnabled(false);
+            cs.setClipToPadding(false);
+            cs.setClipChildren(false);
+            cs.addView(cards);
+            right.addView(cs, PlayHub.lp(-1, -2, 0, 0, 0, 8));
+        }
         HorizontalScrollView hs = new Smooth.Horizontal(hub);
         hs.setHorizontalScrollBarEnabled(false);
         groupRow = new LinearLayout(hub);
@@ -416,7 +434,16 @@ final class LivePage {
                 buildSide();
                 pick(keys.contains(was) ? was : ALL, null);
                 // inside home, focus stays on home's tab until Down
-                if (hub.mayTakeFocus()) side.requestFocus();
+                if (top) {
+                    // a country first, as the phone's (the one before, if there was one)
+                    if (!keys.contains(was) || was.equals(ALL)) for (String k : keys) if (tabOf(k) == 0) {
+                        pick(k, null);
+                        break;
+                    }
+                    tab = tabOf(country);
+                    buildTop();
+                }
+                if (hub.mayTakeFocus()) focusSide();
                 // the guides, when the lists have them: what's on comes under each channel once read
                 hub.net.execute(() -> {
                     Guide.ready(app);
@@ -503,7 +530,7 @@ final class LivePage {
             int sel = grid.getSelectedItemPosition();
             if (sel >= 0 && sel < shown.size()) peek.focus(shown.get(sel));
             hub.main.removeCallbacks(later);
-            int at = side.getSelectedItemPosition();
+            int at = top ? -1 : side.getSelectedItemPosition();
             if (at >= 0 && at < keys.size() && !keys.get(at).equals(country) && !keys.get(at).equals(FIND) && !keys.get(at).equals(SETTINGS)) {
                 pick(keys.get(at), null);
                 grid.setSelection(0);
@@ -549,6 +576,195 @@ final class LivePage {
 
     private Runnable later = () -> { };
 
+    // ---- the top layout: tabs, cards, as the phone's --------------------------------------------
+
+    static final String LAYOUT = "live_layout";
+
+    static String layout(Context c) {
+        return Prefs.of(c).getString(LAYOUT, "top");
+    }
+
+    private final boolean top;
+    private final LinearLayout tabsRow, cards;
+    /** 0 the countries, 1 the categories, 2 favourites and the rest. */
+    private int tab;
+
+    private int tabOf(String k) {
+        if (k.equals(ALL) || k.startsWith(KIND)) return 1;
+        if (k.equals(FAVS) || k.equals(RECENT) || k.equals(HIDDEN)) return 2;
+        if (k.equals(FIND) || k.equals(SETTINGS)) return -1;
+        return 0;
+    }
+
+    /** Focus where the countries are: the card picked in the top layout, the column otherwise. */
+    private void focusSide() {
+        if (!top) {
+            side.requestFocus();
+            return;
+        }
+        View on = cards.findViewWithTag(country);
+        if (on == null && cards.getChildCount() > 0) on = cards.getChildAt(0);
+        if (on != null) on.requestFocus();
+        else if (tabsRow.getChildCount() > 0) tabsRow.getChildAt(0).requestFocus();
+    }
+
+    private void buildTop() {
+        if (!top) return;
+        tabsRow.removeAllViews();
+        int[] names = {R.string.live_tab_countries, R.string.live_tab_categories, R.string.live_tab_favourites};
+        int[] icons = {R.drawable.mi_language, R.drawable.mi_live_tv, R.drawable.ic_star};
+        for (int i = 0; i < 3; i++) {
+            final int t = i;
+            tabsRow.addView(topKey(icons[i], hub.getString(names[i]), tab == i, () -> {
+                tab = t;
+                buildTop();
+                // its first card shown at once
+                for (String k : keys) if (tabOf(k) == t) {
+                    pick(k, null);
+                    buildCards();
+                    break;
+                }
+                View b = tabsRow.getChildAt(t);
+                if (b != null) b.requestFocus();
+            }), PlayHub.lp(-2, -2, 0, 0, 8, 0));
+        }
+        // the search for a channel, at the end of the tabs
+        tabsRow.addView(topKey(R.drawable.mi_search, hub.getString(R.string.live_find_channels), false, hub::findChannels), PlayHub.lp(-2, -2, 6, 0, 0, 0));
+        buildCards();
+    }
+
+    private View topKey(int icon, String text, final boolean on, final Runnable run) {
+        final LinearLayout b = new LinearLayout(hub);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(16), Ui.dp(6));
+        final ImageView ic = new ImageView(hub);
+        ic.setImageResource(icon);
+        b.addView(ic, PlayHub.lp(Ui.dp(14), Ui.dp(14), 0, 0, 7, 0));
+        final TextView t = Ui.text(hub, 11.5f, Ui.semibold, PlayHub.INK);
+        t.setText(text);
+        b.addView(t);
+        final int edge = PlayHub.ringColor(hub);
+        final Runnable paint = () -> {
+            boolean has = b.hasFocus();
+            GradientDrawable d = new GradientDrawable();
+            d.setCornerRadius(Ui.dpf(18));
+            d.setColor(on ? Tint.a(0x33) : has ? 0x26FFFFFF : 0x0FFFFFFF);
+            d.setStroke(Ui.dp(has ? 2 : 1), has ? edge : on ? Tint.main : 0x1FFFFFFF);
+            b.setBackground(d);
+            ic.setColorFilter(on ? Tint.main : 0xCCFFFFFF);
+        };
+        paint.run();
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setOnClickListener(v -> run.run());
+        b.setOnFocusChangeListener((v, has) -> paint.run());
+        return b;
+    }
+
+    /** The picked tab's cards: a country's flag, name and count; a category's or Favourites' name and count. */
+    private void buildCards() {
+        cards.removeAllViews();
+        for (final String k : keys) {
+            if (tabOf(k) != tab) continue;
+            cards.addView(card(k), PlayHub.lp(Ui.dp(132), Ui.dp(92), 0, 0, 10, 0));
+        }
+    }
+
+    private View card(final String k) {
+        final LinearLayout c = new LinearLayout(hub);
+        c.setTag(k);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER);
+        c.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
+        Countries.Country co = countryOf.get(k);
+        if (co != null) {
+            ImageView flag = new ImageView(hub);
+            flag.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            flag.setClipToOutline(true);
+            flag.setBackground(PlayHub.pill(0x00000000, 15));
+            hub.art.into(flag, co.flagUrl(), Ui.dp(64));
+            c.addView(flag, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
+        } else {
+            TextView mark = Ui.text(hub, 18, Ui.bold, PlayHub.INK);
+            mark.setGravity(Gravity.CENTER);
+            mark.setText(k.equals(FAVS) ? "★" : k.equals(RECENT) ? "⟲" : k.equals(HIDDEN) ? "⊘" : k.equals(ALL) ? "▦"
+                    : k.startsWith(KIND) ? Kinds.icon(k.substring(KIND.length())) : k.startsWith(PROMO) ? "▸" : "🌐");
+            c.addView(mark, new LinearLayout.LayoutParams(-2, Ui.dp(30)));
+        }
+        TextView n = Ui.text(hub, 11.5f, Ui.bold, PlayHub.INK);
+        n.setSingleLine(true);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        n.setGravity(Gravity.CENTER);
+        n.setText(name(k));
+        c.addView(n, PlayHub.lp(-1, -2, 0, 5, 0, 0));
+        int count = k.equals(FAVS) || k.equals(RECENT) ? -1 : k.equals(ALL) ? all.size() : k.equals(HIDDEN) ? hidden.size() : count(k);
+        if (count >= 0) {
+            TextView cn = Ui.text(hub, 9.5f, Ui.medium, PlayHub.SOFT);
+            cn.setGravity(Gravity.CENTER);
+            cn.setText(hub.getString(R.string.live_n_channels, count));
+            c.addView(cn, PlayHub.lp(-1, -2, 0, 1, 0, 0));
+        }
+        final int edge = PlayHub.ringColor(hub);
+        final Runnable paint = () -> {
+            boolean on = k.equals(country), has = c.hasFocus();
+            GradientDrawable d = new GradientDrawable();
+            d.setCornerRadius(Ui.dpf(14));
+            d.setColor(on ? Tint.a(0x2E) : has ? 0x1FFFFFFF : 0x0DFFFFFF);
+            d.setStroke(Ui.dp(has || on ? 2 : 1), has ? edge : on ? Tint.main : 0x1AFFFFFF);
+            c.setBackground(d);
+        };
+        paint.run();
+        c.setFocusable(true);
+        c.setClickable(true);
+        c.setOnClickListener(v -> {
+            pick(k, null);
+            repaintCards();
+            grid.requestFocus();
+        });
+        c.setOnLongClickListener(v -> {
+            countryMenu(k);
+            return true;
+        });
+        c.setOnFocusChangeListener((v, has) -> {
+            paint.run();
+            hub.main.removeCallbacks(later);
+            if (!has) return;
+            // the channels of the card under focus, a moment after it stops
+            later = () -> {
+                if (c.hasFocus() && !k.equals(country)) {
+                    pick(k, null);
+                    repaintCards();
+                }
+            };
+            hub.main.postDelayed(later, 250);
+        });
+        return c;
+    }
+
+    private void repaintCards() {
+        for (int i = 0; i < cards.getChildCount(); i++) {
+            View v = cards.getChildAt(i);
+            View.OnFocusChangeListener l = v.getOnFocusChangeListener();
+            GradientDrawable d = new GradientDrawable();
+            boolean on = country.equals(v.getTag()), has = v.hasFocus();
+            d.setCornerRadius(Ui.dpf(14));
+            d.setColor(on ? Tint.a(0x2E) : has ? 0x1FFFFFFF : 0x0DFFFFFF);
+            d.setStroke(Ui.dp(has || on ? 2 : 1), has ? PlayHub.ringColor(hub) : on ? Tint.main : 0x1AFFFFFF);
+            v.setBackground(d);
+        }
+    }
+
+    /** A card's name: a country's, a category's, Favourites and the rest. */
+    private String name(String k) {
+        if (k.equals(FAVS)) return hub.getString(R.string.play_favourites);
+        if (k.equals(RECENT)) return hub.getString(R.string.live_recent);
+        if (k.equals(ALL)) return hub.getString(R.string.play_all);
+        if (k.equals(HIDDEN)) return hub.getString(R.string.live_hidden);
+        if (k.equals(OTHER)) return hub.getString(R.string.live_other);
+        if (k.startsWith(KIND)) return hub.getString(Kinds.name(k.substring(KIND.length())));
+        return countryName(k);
+    }
+
     private void favourite(int i) {
         if (i < 0 || i >= shown.size()) return;
         boolean now = M3u.toggleFavourite(hub, shown.get(i).url);
@@ -580,7 +796,10 @@ final class LivePage {
         note.setText(R.string.play_loading);
         load();
         hub.main.postDelayed(() -> {
-            if (!hub.isDestroyed()) (shown.isEmpty() ? side : grid).requestFocus();
+            if (!hub.isDestroyed()) {
+                if (shown.isEmpty()) focusSide();
+                else grid.requestFocus();
+            }
         }, 400);
     }
 
@@ -761,7 +980,7 @@ final class LivePage {
         keys.add(top ? first : Math.min(keys.size(), last), k);
         saveSide();
         ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
-        side.requestFocus();
+        focusSide();
         side.setSelection(keys.indexOf(k));
     }
 
@@ -842,7 +1061,7 @@ final class LivePage {
     private void startMove(final String k) {
         moving = k;
         ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
-        side.requestFocus();
+        focusSide();
         side.setSelection(keys.indexOf(k));
         hub.toast(hub.getString(R.string.move_how));
         hub.grab = code -> {

@@ -2517,4 +2517,12 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="set_shown_all">Todos voltaram</string>
     <string name="set_shown_one">%1$s voltou</string>
     <string name="set_sports_first">Qual esporte vem primeiro?</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_tab_countries">Países</string>
+    <string name="live_tab_categories">Categorias</string>
+    <string name="live_tab_favourites">Favoritos</string>
+    <string name="live_layout_title">Layout</string>
+    <string name="live_layout_top">Abas e cartões em cima</string>
+    <string name="live_layout_side">Países em coluna à esquerda</string>
 </resources>
