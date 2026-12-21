@@ -214,6 +214,8 @@ final class Sports {
         final List<String> networks = new ArrayList<>();
         /** Who scored, and when ("L. Messi 23'"), each side's (soccer). */
         final List<String> homeGoals = new ArrayList<>(), awayGoals = new ArrayList<>();
+        /** Red cards each side has had (soccer), shown by its name (the owner, 2026-12-21). */
+        int homeReds, awayReds;
         /** ESPN's own highlight videos of it: name, picture, address (a video file, played here). */
         final List<String[]> clips = new ArrayList<>();
 
@@ -282,6 +284,9 @@ final class Sports {
         g.homeGoals.addAll(g.awayGoals);
         g.awayGoals.clear();
         g.awayGoals.addAll(x);
+        int r = g.homeReds;
+        g.homeReds = g.awayReds;
+        g.awayReds = r;
     }
 
     private static final long KEEP_MS = 90_000;
@@ -664,6 +669,11 @@ final class Sports {
                 String hid = h.optJSONObject("team") != null ? h.optJSONObject("team").optString("id") : "";
                 for (int k = 0; det != null && k < det.length(); k++) {
                     JSONObject d = det.optJSONObject(k);
+                    if (d != null && d.optBoolean("redCard", false)) {
+                        String rt = d.optJSONObject("team") != null ? d.optJSONObject("team").optString("id") : "";
+                        if (rt.equals(hid)) g.homeReds++;
+                        else if (!rt.isEmpty()) g.awayReds++;
+                    }
                     if (d == null || !d.optBoolean("scoringPlay", false)) continue;
                     JSONArray who = d.optJSONArray("athletesInvolved");
                     JSONObject p0 = who != null ? who.optJSONObject(0) : null;

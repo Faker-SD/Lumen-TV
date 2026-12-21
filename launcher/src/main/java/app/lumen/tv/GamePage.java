@@ -681,8 +681,13 @@ final class GamePage {
             n.setSingleLine(true);
             n.setEllipsize(TextUtils.TruncateAt.END);
             n.setText(i == 0 ? g.away : g.home);
-            r.addView(n, PlayHub.lp(0, -2, 10, 0, 6, 0));
-            ((LinearLayout.LayoutParams) n.getLayoutParams()).weight = 1f;
+            // its red cards just after the name (the owner, 2026-12-21)
+            SportsBoard.reds(n, i == 0 ? g.awayReds : g.homeReds);
+            LinearLayout hold = new LinearLayout(hub);
+            hold.setGravity(Gravity.CENTER_VERTICAL);
+            hold.addView(n, new LinearLayout.LayoutParams(-2, -2));
+            r.addView(hold, PlayHub.lp(0, -2, 10, 0, 6, 0));
+            ((LinearLayout.LayoutParams) hold.getLayoutParams()).weight = 1f;
             TextView sc = Ui.text(hub, 26, Ui.heavy, PlayHub.INK);
             sc.setIncludeFontPadding(false);
             sc.setText(scores ? (i == 0 ? g.awayScore : g.homeScore) : "");

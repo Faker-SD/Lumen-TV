@@ -2134,7 +2134,19 @@ final class PlayHub extends android.content.ContextWrapper {
                         }
                         if (pg == 1) {
                             if (added == 0) wait.setText(why != null ? why : getString(R.string.shelf_empty));
-                            else col.removeView(wait);
+                            else {
+                                col.removeView(wait);
+                                // the first title in focus: the page opened empty, and focus had landed wherever
+                                // Android put it, often the third line's fourth (the owner, 2026-12-21)
+                                sv.post(() -> {
+                                    if (!sv.isAttachedToWindow() || sv.getVisibility() != View.VISIBLE) return;
+                                    View first = firstFocusable(col);
+                                    if (first != null) {
+                                        first.requestFocus();
+                                        sv.scrollTo(0, 0);
+                                    }
+                                });
+                            }
                         }
                         if (added == 0 || pg >= 30) end[0] = true;
                         // kept two screens ahead, so going down never waits on a page (the owner, 2026-12-14: it

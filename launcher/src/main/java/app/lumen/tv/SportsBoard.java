@@ -826,8 +826,8 @@ final class SportsBoard {
             one.addView(ev, PlayHub.lp(-1, -2, 0, 3, 0, 0));
             teams.addView(one, new LinearLayout.LayoutParams(-1, Ui.dp(80)));
         } else {
-            teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, "", scores ? g.awayScore : "", 0xFF2A3350, 40, 13));
-            teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, "", scores ? g.homeScore : "", 0xFF4A2440, 40, 13));
+            teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, "", scores ? g.awayScore : "", 0xFF2A3350, 40, 13, g.awayReds));
+            teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, "", scores ? g.homeScore : "", 0xFF4A2440, 40, 13, g.homeReds));
         }
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
         c.addView(clock(g, 10, true), new LinearLayout.LayoutParams(Ui.dp(96), -1));
@@ -902,8 +902,8 @@ final class SportsBoard {
         LinearLayout teams = new LinearLayout(hub);
         teams.setOrientation(LinearLayout.VERTICAL);
         teams.setPadding(Ui.dp(12), Ui.dp(6), Ui.dp(12), Ui.dp(6));
-        teams.addView(phoneSide(g.away, g.awayShort, g.awayLogo, g.awayRecord, scores ? g.awayScore : "", over && a < h));
-        teams.addView(phoneSide(g.home, g.homeShort, g.homeLogo, g.homeRecord, scores ? g.homeScore : "", over && h < a));
+        teams.addView(phoneSide(g.away, g.awayShort, g.awayLogo, g.awayRecord, scores ? g.awayScore : "", over && a < h, g.awayReds));
+        teams.addView(phoneSide(g.home, g.homeShort, g.homeLogo, g.homeRecord, scores ? g.homeScore : "", over && h < a, g.homeReds));
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
         View line = new View(hub);
         line.setBackgroundColor(0x26FFFFFF);
@@ -964,7 +964,7 @@ final class SportsBoard {
         }
     }
 
-    private View phoneSide(String name, String shortName, String logo, String record, String score, boolean lost) {
+    private View phoneSide(String name, String shortName, String logo, String record, String score, boolean lost, int redCards) {
         LinearLayout r = new LinearLayout(hub);
         r.setGravity(Gravity.CENTER_VERTICAL);
         ImageView crest = new ImageView(hub);
@@ -977,7 +977,9 @@ final class SportsBoard {
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setText(name.isEmpty() ? shortName : name);
-        words.addView(n);
+        // its red cards just after the name (the owner, 2026-12-21)
+        reds(n, redCards);
+        words.addView(n, new LinearLayout.LayoutParams(-2, -2));
         if (!record.isEmpty()) {
             TextView w = Ui.text(hub, 9, Ui.medium, 0xFF9AA0AC);
             w.setText(record);
@@ -989,6 +991,26 @@ final class SportsBoard {
         r.addView(s);
         r.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(33)));
         return r;
+    }
+
+    /** Little red cards after a name, one per card shown, overlapping a little as on a sports app. */
+    static void reds(TextView name, int count) {
+        if (count <= 0) return;
+        int h = Math.round(name.getTextSize() * 0.82f), w = Math.round(h * 0.68f), step = Math.round(w * 0.55f);
+        int n = Math.min(count, 3);
+        android.graphics.drawable.Drawable[] cards = new android.graphics.drawable.Drawable[n];
+        for (int i = 0; i < n; i++) {
+            GradientDrawable c = new GradientDrawable();
+            c.setColor(0xFFE5232E);
+            c.setCornerRadius(Ui.dpf(1.5f));
+            c.setStroke(Math.max(1, Ui.dp(1) / 2), 0x66000000);
+            cards[i] = c;
+        }
+        android.graphics.drawable.LayerDrawable all = new android.graphics.drawable.LayerDrawable(cards);
+        for (int i = 0; i < n; i++) all.setLayerInset(i, i * step, 0, (n - 1 - i) * step, 0);
+        all.setBounds(0, 0, w + (n - 1) * step, h);
+        name.setCompoundDrawables(null, null, all, null);
+        name.setCompoundDrawablePadding(Ui.dp(6));
     }
 
     private static final int NAVY = 0xFF1B2150;
@@ -1010,7 +1032,7 @@ final class SportsBoard {
     }
 
     /** One side: a band in its colour fading across, the crest, the name and under it the record (and where it plays), the score. */
-    private View side(String name, String shortName, String logo, String color, String record, String where, String score, int fallback, int hDp, float size) {
+    private View side(String name, String shortName, String logo, String color, String record, String where, String score, int fallback, int hDp, float size, int redCards) {
         LinearLayout r = new LinearLayout(hub);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(Ui.dp(12), 0, Ui.dp(16), 0);
@@ -1027,7 +1049,9 @@ final class SportsBoard {
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setText(name.isEmpty() ? shortName : name);
-        words.addView(n);
+        // its red cards just after the name (the owner, 2026-12-21)
+        reds(n, redCards);
+        words.addView(n, new LinearLayout.LayoutParams(-2, -2));
         String sub = record + (where.isEmpty() ? "" : (record.isEmpty() ? "" : " · ") + where);
         if (!sub.isEmpty()) {
             TextView w = Ui.text(hub, size * 0.62f, Ui.medium, 0xD9FFFFFF);
@@ -1205,8 +1229,8 @@ final class SportsBoard {
             one.addView(ev, PlayHub.lp(-1, -2, 0, 4, 0, 0));
             teams.addView(one, new LinearLayout.LayoutParams(-1, Ui.dp(112)));
         } else {
-            teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, first, scores ? g.awayScore : "", 0xFF2A3350, 56, 17));
-            teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, second, scores ? g.homeScore : "", 0xFF4A2440, 56, 17));
+            teams.addView(side(g.away, g.awayShort, g.awayLogo, g.awayColor, g.awayRecord, first, scores ? g.awayScore : "", 0xFF2A3350, 56, 17, g.awayReds));
+            teams.addView(side(g.home, g.homeShort, g.homeLogo, g.homeColor, g.homeRecord, second, scores ? g.homeScore : "", 0xFF4A2440, 56, 17, g.homeReds));
         }
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
         c.addView(clock(g, 11, false), new LinearLayout.LayoutParams(Ui.dp(120), -1));
