@@ -2494,4 +2494,27 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_loading_channels">Deine Sender werden geladen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_league_ok">Heute kein Spiel. OK: Tabelle und Spiele</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="help_background">Was hinter allem liegt: wechselnde Fotos, ein Lumen-Hintergrund oder eine einzige Farbe.</string>
+    <string name="help_daily">Jeden Tag kommen neue hochwertige Fotos dazu.</string>
+    <string name="help_moments">Das Foto folgt dem Himmel: Morgen-, Tag-, Abend- und Nachtbilder zur passenden Zeit.</string>
+    <string name="help_sharp">Scharf zeigt das Foto klar. Weich macht es etwas unscharf, damit die Apps besser lesbar sind.</string>
+    <string name="help_scenes">Während Musik läuft, wird der Hintergrund zu Luftaufnahmen (Städte, Landschaften, Weltall). Sie werden gestreamt und brauchen Daten.</string>
+    <string name="help_scene_kind">Welche Luftaufnahmen gezeigt werden: alle oder nur Landschaften, Städte, Weltall oder Unterwasser.</string>
+    <string name="help_beat">Während Musik läuft, leuchtet der Hintergrund sanft mit dem Bass. Der Ton selbst wird nie gespeichert.</string>
+    <string name="help_saver">Was der Fernseher zeigt, wenn ihn niemand benutzt: Fotos mit ein paar Zeilen, berühmte Zitate, Luftaufnahmen oder Auto im Wechsel.</string>
+    <string name="help_aerials_auto">Lässt den Auto-Bildschirmschoner auch Luftaufnahmen zeigen. Sie brauchen Daten.</string>
+    <string name="help_fondo_move">Der Hintergrund bewegt sich sanft oder bleibt still.</string>
+    <string name="play_edit_list">Ändern (vom Handy)</string>
+    <string name="play_remove_ask">%1$s von diesem Fernseher entfernen?</string>
+    <string name="set_nothing_hidden">Nichts ist ausgeblendet</string>
+    <string name="set_show_them_all">Alle wieder zeigen</string>
+    <string name="set_show_one">%1$s wieder zeigen</string>
+    <string name="set_shown_all">Alle wieder sichtbar</string>
+    <string name="set_shown_one">%1$s wieder sichtbar</string>
+    <string name="set_sports_first">Welche Sportart zuerst?</string>
 </resources>

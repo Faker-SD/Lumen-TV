@@ -5146,11 +5146,14 @@ final class PlayHub extends android.content.ContextWrapper {
     /** A list's menu: Update, Guide, Remove; {@code then} after a change. */
     void listMenu(final M3u.Playlist p, final Runnable then) {
         final Context app = getApplicationContext();
-                String[] items = {getString(R.string.play_update), getString(R.string.play_guide), getString(R.string.play_remove)};
-                new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                        .setTitle(p.name)
-                        .setItems(items, (d, w) -> {
-                            if (w == 0) {
+                // change it (its address and login come from the phone, never typed here), read it again, its guide,
+                // remove it, asked once more (the owner, 2026-12-21: a list already there should be editable)
+                String[] items = {getString(R.string.play_edit_list), getString(R.string.play_update), getString(R.string.play_guide), getString(R.string.play_remove)};
+                TvPicker.show(act, p.name, items, 0, w0 -> {
+                            final int w = w0 - 1;
+                            if (w0 == 0) {
+                                openPhone();
+                            } else if (w == 0) {
                                 toast(getString(R.string.play_updating));
                                 net.execute(() -> {
                                     String err = null;
@@ -5169,14 +5172,15 @@ final class PlayHub extends android.content.ContextWrapper {
                             } else if (w == 1) {
                                 askGuide(p, then);
                             } else {
-                                M3u.remove(app, p.id);
-                                HomeFeeds.forget();
-                                toast(getString(R.string.play_removed));
-                                then.run();
+                                TvPicker.show(act, getString(R.string.play_remove_ask, p.name), new String[]{getString(R.string.play_remove), getString(R.string.play_cancel)}, 1, c -> {
+                                    if (c != 0) return;
+                                    M3u.remove(app, p.id);
+                                    HomeFeeds.forget();
+                                    toast(getString(R.string.play_removed));
+                                    then.run();
+                                });
                             }
-                        })
-                        .setNegativeButton(R.string.play_cancel, null)
-                        .show();
+                        });
     }
 
     private void fillLists(LinearLayout into) {

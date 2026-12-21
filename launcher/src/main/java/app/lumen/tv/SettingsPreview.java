@@ -151,6 +151,17 @@ final class SettingsPreview {
                 }
                 String[] names = {"ESPN", "Fox Sports", "TUDN", "Azteca 7", "Canal 5"};
                 String[] on = {"SportsCenter", "Premier League", "Liga MX", "Noticias", "Película"};
+                // Squares, when that's the view picked: three across, the logo over the name
+                if (!LivePage.isList(getContext())) {
+                    float gw = (w * 0.97f - x - w * 0.02f * 2) / 3f, gh = h * 0.2f;
+                    for (int i = 0; i < 6; i++) {
+                        float gx = x + (i % 3) * (gw + w * 0.02f), gy = h * 0.36f + (i / 3) * (gh + h * 0.03f);
+                        box(cv, gx, gy, gx + gw, gy + gh, h * 0.03f, i == 0 ? Tint.a(0x33) : 0x0FFFFFFF);
+                        box(cv, gx + gw * 0.3f, gy + gh * 0.14f, gx + gw * 0.7f, gy + gh * 0.56f, h * 0.015f, 0xFF181B22);
+                        text(cv, names[i % names.length], gx + gw / 2, gy + gh * 0.82f, h * 0.032f, 0xFFFFFFFF, true, Paint.Align.CENTER);
+                    }
+                    return;
+                }
                 for (int i = 0; i < names.length; i++) {
                     float y = h * 0.36f + i * h * 0.12f, r = w * 0.97f;
                     box(cv, x, y, r, y + h * 0.105f, h * 0.025f, 0x0FFFFFFF);

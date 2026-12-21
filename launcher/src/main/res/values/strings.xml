@@ -2494,4 +2494,27 @@ This stays open while this page is up.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_loading_channels">Loading your channels</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_league_ok">No game today. OK: its table and games</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="help_background">What\'s behind everything: photographs that change, one of Lumen\'s wallpapers, or one plain colour.</string>
+    <string name="help_daily">New high-quality photographs arrive each day and join the ones that change.</string>
+    <string name="help_moments">The photo follows the sky outside: dawn, day, sunset and night pictures at their time.</string>
+    <string name="help_sharp">Sharp shows the photo crisp. Soft blurs it a little, so the apps on it read more easily.</string>
+    <string name="help_scenes">While music plays on the TV, the background becomes aerial videos (cities, landscapes, space) instead of a photo. They stream, so they use internet data.</string>
+    <string name="help_scene_kind">Which aerial videos Music scenes shows: all of them, or only landscapes, cities, space or underwater.</string>
+    <string name="help_beat">While music plays, the background glows softly with the bass, as if it breathes with the song. Only a few numbers about the low notes are read; the sound itself is never kept.</string>
+    <string name="help_saver">What the TV shows when nobody uses it for a while: photographs with a few lines about each, famous quotes over them, aerial videos, or Auto, which takes turns.</string>
+    <string name="help_aerials_auto">Lets the Auto screensaver include aerial videos in its turns. They stream, so they use internet data.</string>
+    <string name="help_fondo_move">The wallpaper moves gently, or stays still.</string>
+    <string name="play_edit_list">Change it (from your phone)</string>
+    <string name="play_remove_ask">Remove %1$s from this TV?</string>
+    <string name="set_nothing_hidden">Nothing is hidden</string>
+    <string name="set_show_them_all">Show them all again</string>
+    <string name="set_show_one">Show %1$s again</string>
+    <string name="set_shown_all">All shown again</string>
+    <string name="set_shown_one">%1$s shown again</string>
+    <string name="set_sports_first">Which sport goes first?</string>
 </resources>

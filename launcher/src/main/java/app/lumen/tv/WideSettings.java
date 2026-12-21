@@ -206,6 +206,9 @@ final class WideSettings {
         scroll.scrollTo(0, 0);
     }
 
+    /** Told after the page is built again (a value changed): Settings' preview beside it follows. */
+    Runnable changed;
+
     /** The same page built again (a value changed), the row in focus kept. */
     void refresh() {
         View f = act.getCurrentFocus();
@@ -217,6 +220,7 @@ final class WideSettings {
         sideWanted = null;
         safeFill(shown);
         applySide();
+        if (changed != null) changed.run();
         scroll.post(() -> scroll.scrollTo(0, y));
         if (wantFocus != null) {
             View v = body.findViewWithTag(wantFocus);

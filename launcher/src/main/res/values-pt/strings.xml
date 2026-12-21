@@ -2494,4 +2494,27 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_loading_channels">Carregando seus canais</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_league_ok">Sem jogo hoje. OK: tabela e jogos</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="help_background">O que fica atrás de tudo: fotos que mudam, um dos fundos do Lumen ou uma cor só.</string>
+    <string name="help_daily">Fotos novas em alta qualidade chegam todo dia e entram na troca.</string>
+    <string name="help_moments">A foto acompanha o céu: amanhecer, dia, pôr do sol e noite na hora certa.</string>
+    <string name="help_sharp">Nítida mostra a foto clara. Suave desfoca um pouco para os apps ficarem mais legíveis.</string>
+    <string name="help_scenes">Enquanto toca música na TV, o fundo vira vídeos aéreos (cidades, paisagens, espaço) em vez de foto. Usam dados de internet.</string>
+    <string name="help_scene_kind">Quais vídeos aéreos aparecem: todos, ou só paisagens, cidades, espaço ou fundo do mar.</string>
+    <string name="help_beat">Enquanto toca música, o fundo brilha suave com o grave, como se respirasse com a música. O som nunca é guardado.</string>
+    <string name="help_saver">O que a TV mostra quando ninguém usa: fotos com algumas linhas, frases famosas, vídeos aéreos, ou Auto, que alterna.</string>
+    <string name="help_aerials_auto">Deixa o protetor Auto incluir vídeos aéreos. Usam dados de internet.</string>
+    <string name="help_fondo_move">O fundo se move suavemente, ou fica parado.</string>
+    <string name="play_edit_list">Alterar (pelo celular)</string>
+    <string name="play_remove_ask">Remover %1$s desta TV?</string>
+    <string name="set_nothing_hidden">Nada está oculto</string>
+    <string name="set_show_them_all">Mostrar todos de novo</string>
+    <string name="set_show_one">Mostrar %1$s de novo</string>
+    <string name="set_shown_all">Todos voltaram</string>
+    <string name="set_shown_one">%1$s voltou</string>
+    <string name="set_sports_first">Qual esporte vem primeiro?</string>
 </resources>

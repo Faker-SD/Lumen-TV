@@ -326,6 +326,14 @@ final class SettingsPanel {
         panel.addView(wide.view, l);
         wide.show(id);
         wide.view.post(wide::focusBody);
+        // the section's preview beside it the whole time, drawn again as a choice changes it (the owner, 2026-12-21)
+        final String kind = page.equals("live") ? "live" : "movies";
+        previewKind = "";
+        preview(kind);
+        wide.changed = () -> {
+            previewKind = "";
+            preview(kind);
+        };
     }
 
     private void hideWide() {
@@ -416,7 +424,8 @@ final class SettingsPanel {
                     String addr = Guide.address(pl);
                     String g = addr.isEmpty() ? act.getString(R.string.ws_no_guide)
                             : act.getString(pl.epg.isEmpty() ? R.string.ws_own_guide : R.string.ws_added_guide) + "\n" + shortGuide(addr);
-                    w.button("g:" + pl.id, pl.name, g, null, act.getString(R.string.ws_set_up_guide), () -> hub.askGuide(pl, w::refresh));
+                    // each list's guide as a row of its own, plainly there (the owner, 2026-12-21: they didn't show)
+                    w.link("g:" + pl.id, R.drawable.mi_event_note, pl.name, g, () -> hub.askGuide(pl, w::refresh));
                 }
                 w.section(act.getString(R.string.ws_guide));
                 int[] cnt = Guide.counts();
@@ -1332,6 +1341,23 @@ final class SettingsPanel {
         return 0;
     }
 
+    /** Hidden ones brought back: one picked, or all of them, said as it's done. */
+    private void bringBack(String title, final String key, final List<String> names, final String tag) {
+        final String[] items = new String[names.size() + 1];
+        items[0] = act.getString(R.string.set_show_them_all);
+        for (int i = 0; i < names.size(); i++) items[i + 1] = act.getString(R.string.set_show_one, names.get(i));
+        choose(title, items, 0, pw -> {
+            android.content.SharedPreferences p = Prefs.of(act);
+            java.util.Set<String> set = new java.util.HashSet<>(p.getStringSet(key, java.util.Collections.<String>emptySet()));
+            if (pw == 0) set.clear();
+            else set.remove(names.get(pw - 1));
+            p.edit().putStringSet(key, set).apply();
+            host.hud(R.drawable.ic_check, pw == 0 ? act.getString(R.string.set_shown_all) : act.getString(R.string.set_shown_one, names.get(pw - 1)));
+            build();
+            focusTag(tag);
+        });
+    }
+
     private String[] strs(int[] ids) {
         String[] out = new String[ids.length];
         for (int i = 0; i < ids.length; i++) out[i] = act.getString(ids[i]);
@@ -1852,35 +1878,41 @@ final class SettingsPanel {
                 focusTag("sp:auto");
             });
             section(act.getString(R.string.sl_lists));
-            int hs = sp.getStringSet("sports_hidden", java.util.Collections.<String>emptySet()).size();
-            add(act.getString(R.string.set_sports_hidden), hs == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_hidden_show, hs), "shidden", () -> {
-                sp.edit().remove("sports_hidden").apply();
-                build();
-                focusTag("shidden");
+            // each list asks which to bring back, not all at once with no word (the owner, 2026-12-21)
+            final List<String> hidSports = new java.util.ArrayList<>(sp.getStringSet("sports_hidden", java.util.Collections.<String>emptySet()));
+            add(act.getString(R.string.set_sports_hidden), hidSports.isEmpty() ? act.getString(R.string.set_none) : act.getString(R.string.set_hidden_show, hidSports.size()), "shidden", () -> {
+                if (hidSports.isEmpty()) {
+                    host.hud(R.drawable.ic_info, act.getString(R.string.set_nothing_hidden));
+                    return;
+                }
+                bringBack(act.getString(R.string.set_sports_hidden), "sports_hidden", hidSports, "shidden");
             });
-            int off = sp.getStringSet("sports_off_leagues", java.util.Collections.<String>emptySet()).size();
-            add(act.getString(R.string.set_comps_off), off == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_comps_on_all, off), "scomps", () -> {
-                sp.edit().remove("sports_off_leagues").apply();
-                build();
-                focusTag("scomps");
+            final List<String> offComps = new java.util.ArrayList<>(sp.getStringSet("sports_off_leagues", java.util.Collections.<String>emptySet()));
+            add(act.getString(R.string.set_comps_off), offComps.isEmpty() ? act.getString(R.string.set_none) : act.getString(R.string.set_comps_on_all, offComps.size()), "scomps", () -> {
+                if (offComps.isEmpty()) {
+                    host.hud(R.drawable.ic_info, act.getString(R.string.set_nothing_hidden));
+                    return;
+                }
+                bringBack(act.getString(R.string.set_comps_off), "sports_off_leagues", offComps, "scomps");
             });
-            add(act.getString(R.string.set_sports_order), act.getString(R.string.sports_order_reset), "sorder", () -> {
-                sp.edit().remove("sports_order").apply();
-                host.hud(R.drawable.ic_check, act.getString(R.string.sports_order_reset));
-            });
-            // what the server accepts: the account's answer, then one channel asked each way
-            add(act.getString(R.string.ct_title), act.getString(R.string.ct_sub), "ctest", () -> {
-                host.hud(R.drawable.ic_info, act.getString(R.string.ct_going));
-                final android.content.Context app = act.getApplicationContext();
-                new SafeThread(() -> {
-                    final String out = ChannelTest.run(app);
-                    act.runOnUiThread(() -> {
-                        if (act.isFinishing()) return;
-                        new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                                .setTitle(R.string.ct_title).setMessage(out).setPositiveButton(android.R.string.ok, null).show();
-                    });
-                }, "channel test").start();
-            });
+            // the sports in order: the list as it is now, the one picked goes first (it did nothing to be seen)
+            final List<String> sportsNow = new java.util.ArrayList<>();
+            for (String x : sp.getString("sports_order", "").split(",")) if (!x.isEmpty() && !sportsNow.contains(x)) sportsNow.add(x);
+            for (String lg : Sports.leaguesInOrder(act)) {
+                String spo = Sports.sportOf(lg);
+                if (!spo.isEmpty() && !sportsNow.contains(spo)) sportsNow.add(spo);
+            }
+            final String[] sportNames = new String[sportsNow.size()];
+            for (int i = 0; i < sportNames.length; i++) sportNames[i] = SportsPage.nameOf(act, sportsNow.get(i));
+            add(act.getString(R.string.set_sports_order), TextUtils.join(", ", java.util.Arrays.copyOf(sportNames, Math.min(3, sportNames.length))) + (sportNames.length > 3 ? "…" : ""), "sorder",
+                    () -> choose(act.getString(R.string.set_sports_first), sportNames, 0, pw -> {
+                        List<String> now = new java.util.ArrayList<>(sportsNow);
+                        String first = now.remove(pw);
+                        now.add(0, first);
+                        sp.edit().putString("sports_order", TextUtils.join(",", now)).apply();
+                        build();
+                        focusTag("sorder");
+                    }));
             boolean sound = Prefs.of(act).getBoolean(GamePage.SOUND, false);
             add(act.getString(R.string.set_preview_sound), act.getString(sound ? R.string.on : R.string.set_muted), GamePage.SOUND, () -> {
                 Prefs.of(act).edit().putBoolean(GamePage.SOUND, !sound).apply();
@@ -2013,6 +2045,9 @@ final class SettingsPanel {
                 host.applied("photos");
                 build();
                 focusTag("photos");
+                // the preview again once the new picture is on (it stayed as it was: the owner, 2026-12-21)
+                panel.postDelayed(this::previewAgain, 900);
+                panel.postDelayed(this::previewAgain, 2500);
             }));
             if (!Prefs.on(act, Prefs.BLACK)) {
                 String[] fondo = Fondos.chosen(act);
@@ -4435,7 +4470,8 @@ final class SettingsPanel {
         String kind = tag == null ? "" : tag.equals("tiles") || tag.equals("home") || tag.equals("grid") || tag.equals("layout") || tag.equals("apps:look") ? "home"
                 : tag.equals("wallpaper") || tag.equals("photos") ? "wall"
                 : tag.startsWith("sp:") || tag.equals("sports") ? "sport"
-                : tag.equals("live") ? "live" : tag.equals("movies") ? "movies" : "";
+                : tag.equals("live") || tag.equals("wp:sources") || tag.equals("wp:channels") || tag.equals("wp:guide") ? "live"
+                : tag.equals("movies") || tag.startsWith("wp:") ? "movies" : "";
         if (kind.isEmpty()) {
             if (preview.getVisibility() != View.GONE) {
                 preview.setVisibility(View.GONE);
@@ -4734,6 +4770,17 @@ final class SettingsPanel {
     static {
         // Settings
         HELP.put("role", R.string.help_role);
+        // what each row of Wallpaper does, said beside it (the owner, 2026-12-21: what are Music scenes, Beat glow…)
+        HELP.put("photos", R.string.help_background);
+        HELP.put(Prefs.DAILY, R.string.help_daily);
+        HELP.put(Prefs.MOMENTS, R.string.help_moments);
+        HELP.put(Prefs.PHOTO_SHARP, R.string.help_sharp);
+        HELP.put(Prefs.SCENES, R.string.help_scenes);
+        HELP.put(Prefs.SCENE_KIND, R.string.help_scene_kind);
+        HELP.put(Prefs.BEAT, R.string.help_beat);
+        HELP.put(Prefs.SAVER, R.string.help_saver);
+        HELP.put(Prefs.AERIALS_AUTO, R.string.help_aerials_auto);
+        HELP.put(Fondos.MOVE, R.string.help_fondo_move);
         HELP.put("profiles", R.string.help_profiles);
         HELP.put("wallpaper", R.string.help_wallpaper);
         HELP.put("drop", R.string.help_drop);

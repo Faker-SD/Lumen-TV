@@ -547,32 +547,48 @@ final class SportsBoard {
             list.addView(quiet(hub.getString(R.string.board_no_teams)));
             return;
         }
-        if (l.isEmpty()) {
+        if (l.isEmpty() && mode != 2 && mode != 3) {
             list.addView(quiet(Sports.trouble != null ? hub.getString(R.string.sports_trouble, Sports.trouble) : hub.getString(R.string.home_no_games)));
             return;
         }
         if (mode == 2 || mode == 3) {
-            // a competition each: its table, or the networks it's usually on, at the right
-            List<String> leagues = new ArrayList<>();
+            // every competition switched on, not only the day's (the owner, 2026-12-21: Serie A and the rest were
+            // missing), in the owner's order: his sports' order first (Soccer, Football, Basketball), his order of
+            // competitions inside; a competition playing today shows its game and table at the right, any one opens
+            // its own table on OK
             Map<String, Sports.Game> first = new HashMap<>();
-            for (Sports.Game g : l) if (!leagues.contains(g.league)) {
-                leagues.add(g.league);
-                first.put(g.league, g);
+            for (Sports.Game g : l) if (!first.containsKey(g.league)) first.put(g.league, g);
+            final List<String> rank = savedOrder();
+            List<String> order = Sports.leaguesInOrder(hub);
+            for (String lg : order) {
+                String sp = Sports.sportOf(lg);
+                if (!sp.isEmpty() && !rank.contains(sp)) rank.add(sp);
             }
-            // in the owner's order of competitions (Premier League, Champions League…), not as the day's games
-            // came (the owner, 2026-12-21: Primeira Liga, NBA, NFL, then the Premier League)
-            final List<String> order = Sports.leaguesInOrder(hub);
-            final List<String> came = new ArrayList<>(leagues);
-            java.util.Collections.sort(leagues, (a, b) -> {
-                int ia = order.indexOf(a), ib = order.indexOf(b);
-                if (ia != ib) return (ia < 0 ? 9999 : ia) - (ib < 0 ? 9999 : ib);
-                return came.indexOf(a) - came.indexOf(b);
+            java.util.Set<String> off = Prefs.of(hub).getStringSet(SportsPage.OFF_LEAGUES, java.util.Collections.<String>emptySet());
+            java.util.Set<String> away = hidden();
+            List<String> leagues = new ArrayList<>();
+            for (String lg : order) {
+                String sp = Sports.sportOf(lg);
+                if (off.contains(lg) || away.contains(sp) || (sport != null && !sport.equals(sp))) continue;
+                leagues.add(lg);
+            }
+            final List<String> was = new ArrayList<>(leagues);
+            java.util.Collections.sort(leagues, (x, y) -> {
+                int a = rank.indexOf(Sports.sportOf(x)), b = rank.indexOf(Sports.sportOf(y));
+                if (a != b) return (a < 0 ? 999 : a) - (b < 0 ? 999 : b);
+                return was.indexOf(x) - was.indexOf(y);
             });
             for (final String lg : leagues) {
                 final Sports.Game g = first.get(lg);
-                View r = leagueRow(lg, g);
+                final Sports.League league = leagueNamed(lg);
+                View r = leagueRow(lg, g != null ? g.sport : Sports.sportOf(lg));
+                r.setOnClickListener(v -> {
+                    if (league != null) hub.push(SportsTeams.leaguePage(hub, league));
+                });
                 r.setOnFocusChangeListener(PlayHub.chainFocus(r.getOnFocusChangeListener(), (v, has) -> {
-                    if (has) showSoon(g);
+                    if (!has) return;
+                    if (g != null) showSoon(g);
+                    else noGame(lg);
                 }));
                 list.addView(r, PlayHub.lp(-1, -2, 0, 0, 0, 4));
             }
@@ -971,7 +987,7 @@ final class SportsBoard {
     }
 
     /** A competition in Tables: its badge small, its name, its sport's icon at the end; compact (the owner, 2026-12-21). */
-    private View leagueRow(String league, Sports.Game g) {
+    private View leagueRow(String league, String sportName) {
         final LinearLayout r = new LinearLayout(hub);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(Ui.dp(10), Ui.dp(6), Ui.dp(12), Ui.dp(6));
@@ -980,7 +996,7 @@ final class SportsBoard {
         String logo = Sports.LEAGUE_LOGOS.get(league);
         if (logo != null) hub.art.into(badge, logo, Ui.dp(64));
         else {
-            badge.setImageResource(SportsPage.mark(g.sport));
+            badge.setImageResource(SportsPage.mark(sportName));
             badge.setColorFilter(0xFFFFFFFF);
         }
         r.addView(badge, PlayHub.lp(Ui.dp(22), Ui.dp(22), 0, 0, 10, 0));
@@ -990,12 +1006,11 @@ final class SportsBoard {
         n.setText(league);
         r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
         ImageView sp = new ImageView(hub);
-        sp.setImageResource(SportsPage.mark(g.sport));
+        sp.setImageResource(SportsPage.mark(sportName));
         sp.setColorFilter(0x99FFFFFF);
         r.addView(sp, PlayHub.lp(Ui.dp(13), Ui.dp(13), 8, 0, 0, 0));
         r.setFocusable(true);
         r.setClickable(true);
-        r.setOnClickListener(v -> { });
         final int edge = PlayHub.ringColor(hub);
         r.setBackground(ring(0x14FFFFFF, 0));
         r.setOnFocusChangeListener((v, has) -> {
@@ -1008,6 +1023,25 @@ final class SportsBoard {
         d.setCornerRadius(Ui.dpf(10));
         r.setBackground(d);
         return r;
+    }
+
+    private static Sports.League leagueNamed(String name) {
+        for (Sports.League x : Sports.LEAGUES) if (x.name.equals(name)) return x;
+        return null;
+    }
+
+    /** A competition with no game today in focus: its name at the right, and OK to see its table. */
+    private void noGame(String league) {
+        want = null;
+        shown = null;
+        hub.main.removeCallbacks(fill);
+        side.removeAllViews();
+        TextView n = Ui.text(hub, 20, Ui.heavy, PlayHub.INK);
+        n.setText(league);
+        side.addView(n, PlayHub.lp(-1, -2, 4, 6, 0, 6));
+        TextView w = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
+        w.setText(R.string.board_league_ok);
+        side.addView(w, PlayHub.lp(-1, -2, 4, 0, 0, 0));
     }
 
     private static int num(String s) {

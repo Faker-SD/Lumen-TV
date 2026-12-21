@@ -2494,4 +2494,27 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_loading_channels">Cargando tus canales</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="board_league_ok">Sin partido hoy. OK: su tabla y partidos</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="help_background">Lo que va detrás de todo: fotos que van cambiando, uno de los fondos de Lumen o un solo color.</string>
+    <string name="help_daily">Llegan fotos nuevas de alta calidad cada día y se suman a las que van cambiando.</string>
+    <string name="help_moments">La foto sigue el cielo de afuera: fotos de amanecer, día, atardecer y noche a su hora.</string>
+    <string name="help_sharp">Nítida muestra la foto clara. Suave la desenfoca un poco para que las apps encima se lean mejor.</string>
+    <string name="help_scenes">Mientras suena música en la tele, el fondo se vuelve videos aéreos (ciudades, paisajes, el espacio) en vez de una foto. Se transmiten, así que usan datos de internet.</string>
+    <string name="help_scene_kind">Qué videos aéreos muestra Escenas con música: todos, o solo paisajes, ciudades, el espacio o bajo el agua.</string>
+    <string name="help_beat">Mientras suena música, el fondo brilla suave con los bajos, como si respirara con la canción. Solo se leen unos números de los tonos bajos; el sonido nunca se guarda.</string>
+    <string name="help_saver">Lo que muestra la tele cuando nadie la usa un rato: fotos con unas líneas sobre cada una, frases famosas encima, videos aéreos, o Auto, que los va turnando.</string>
+    <string name="help_aerials_auto">Deja que el protector Auto incluya videos aéreos en sus turnos. Se transmiten, así que usan datos de internet.</string>
+    <string name="help_fondo_move">El fondo se mueve suavemente, o se queda quieto.</string>
+    <string name="play_edit_list">Cambiarla (desde tu teléfono)</string>
+    <string name="play_remove_ask">¿Quitar %1$s de esta tele?</string>
+    <string name="set_nothing_hidden">No hay nada escondido</string>
+    <string name="set_show_them_all">Mostrar todos otra vez</string>
+    <string name="set_show_one">Mostrar %1$s otra vez</string>
+    <string name="set_shown_all">Todos se muestran otra vez</string>
+    <string name="set_shown_one">%1$s se muestra otra vez</string>
+    <string name="set_sports_first">¿Qué deporte va primero?</string>
 </resources>
