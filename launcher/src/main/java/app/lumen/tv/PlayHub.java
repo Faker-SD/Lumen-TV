@@ -1725,6 +1725,8 @@ final class PlayHub extends android.content.ContextWrapper {
     /** The row the modern layout last fitted to the foot of the screen. */
     private View fitted;
     private int fittedH;
+    /** The posters' row height, the shortest fitted: the place every row takes under the spotlight. */
+    private int posterRowH;
 
     /**
      * The modern layout: {@code b} (a row, its name above it when it has one) put at the top of the page under the
@@ -1748,8 +1750,12 @@ final class PlayHub extends android.content.ContextWrapper {
         if (c.getPaddingBottom() < pageH) c.setPadding(c.getPaddingLeft(), c.getPaddingTop(), c.getPaddingRight(), pageH);
         ViewGroup.LayoutParams hl = followHero.getLayoutParams();
         int mt = hl instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) hl).topMargin + ((ViewGroup.MarginLayoutParams) hl).bottomMargin : 0;
+        // every row at the same place under the spotlight: a taller one (the collections' folders) doesn't shrink it and
+        // rise higher, it runs on below (the owner, 2026-12-21)
+        if (rowH > 0 && (posterRowH == 0 || rowH < posterRowH)) posterRowH = rowH;
+        int sameH = posterRowH > 0 ? Math.min(rowH, posterRowH) : rowH;
         // never so short that what it's about loses its lines
-        int want = Math.max(Ui.dp(250), pageH - rowH - mt);
+        int want = Math.max(Ui.dp(250), pageH - sameH - mt);
         if (Math.abs(hl.height - want) > 2) {
             final int from = hl.height;
             android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(from, want);

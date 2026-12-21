@@ -255,7 +255,7 @@ final class LivePage {
         listMode = isList(hub);
         grid.setNumColumns(listMode ? 1 : 3);
         grid.setHorizontalSpacing(Ui.dp(14));
-        grid.setVerticalSpacing(Ui.dp(listMode ? 6 : 14));
+        grid.setVerticalSpacing(Ui.dp(listMode ? 4 : 14));
         grid.setSelector(PlayHub.pill(Color.TRANSPARENT, 12));
         grid.setDrawSelectorOnTop(true);
         grid.setClipToPadding(false);
@@ -977,13 +977,13 @@ final class LivePage {
             } else {
                 row = new LinearLayout(hub);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(Ui.dp(12), Ui.dp(9), Ui.dp(12), Ui.dp(9));
+                row.setPadding(Ui.dp(10), Ui.dp(6), Ui.dp(10), Ui.dp(6));
                 ImageView flag = new ImageView(hub);
                 flag.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 flag.setClipToOutline(true);
                 flag.setBackground(PlayHub.pill(0x00000000, 4));
                 row.addView(flag, PlayHub.lp(Ui.dp(30), Ui.dp(20), 0, 0, 12, 0));
-                TextView n = Ui.text(hub, 13, Ui.semibold, PlayHub.INK);
+                TextView n = Ui.text(hub, 12, Ui.semibold, PlayHub.INK);
                 n.setSingleLine(true);
                 n.setEllipsize(TextUtils.TruncateAt.END);
                 row.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1070,7 +1070,7 @@ final class LivePage {
             row = new LinearLayout(hub);
             row.setTag("line");
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(6), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+            row.setPadding(Ui.dp(6), Ui.dp(4), Ui.dp(12), Ui.dp(4));
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(0x0AFFFFFF);
             bg.setCornerRadius(Ui.dpf(12));
@@ -1087,23 +1087,23 @@ final class LivePage {
             lb.setCornerRadius(Ui.dpf(8));
             logo.setBackground(lb);
             logo.setPadding(Ui.dp(5), Ui.dp(5), Ui.dp(5), Ui.dp(5));
-            pic.addView(logo, new FrameLayout.LayoutParams(Ui.dp(70), Ui.dp(44)));
-            TextView letter = Ui.text(hub, 16, Ui.bold, PlayHub.SOFT);
+            pic.addView(logo, new FrameLayout.LayoutParams(Ui.dp(56), Ui.dp(34)));
+            TextView letter = Ui.text(hub, 14, Ui.bold, PlayHub.SOFT);
             letter.setGravity(Gravity.CENTER);
-            pic.addView(letter, new FrameLayout.LayoutParams(Ui.dp(70), Ui.dp(44)));
+            pic.addView(letter, new FrameLayout.LayoutParams(Ui.dp(56), Ui.dp(34)));
             ImageView flag = new ImageView(hub);
             flag.setScaleType(ImageView.ScaleType.CENTER_CROP);
             pic.addView(flag, new FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(12), Gravity.BOTTOM | Gravity.END));
-            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(72), Ui.dp(46));
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(58), Ui.dp(36));
             pl.leftMargin = Ui.dp(4);
             row.addView(pic, pl);
             LinearLayout mid = new LinearLayout(hub);
             mid.setOrientation(LinearLayout.VERTICAL);
-            TextView name = Ui.text(hub, 14.5f, Ui.bold, PlayHub.INK);
+            TextView name = Ui.text(hub, 12.5f, Ui.bold, PlayHub.INK);
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
             mid.addView(name);
-            TextView on = Ui.text(hub, 11.5f, Ui.regular, 0x8AFFFFFF);
+            TextView on = Ui.text(hub, 10.5f, Ui.regular, 0x8AFFFFFF);
             on.setSingleLine(true);
             on.setEllipsize(TextUtils.TruncateAt.END);
             mid.addView(on, PlayHub.lp(-1, -2, 0, 2, 0, 0));
@@ -1195,6 +1195,9 @@ final class LivePage {
     };
 
     static boolean isList(Context c) {
+        // once: the list, as the phone's, even where squares had been chosen (the owner, 2026-12-21: no difference seen)
+        android.content.SharedPreferences p = Prefs.of(c);
+        if (!p.getBoolean("live_view_list_once", false)) p.edit().putBoolean("live_view_list_once", true).putString(VIEW, "list").apply();
         // a list unless squares were chosen, as the phone (the owner, 2026-12-21)
         return !"grid".equals(Prefs.of(c).getString(VIEW, "list"));
     }
