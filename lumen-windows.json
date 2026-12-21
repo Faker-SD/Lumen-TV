@@ -1,9 +1,9 @@
 {
-  "version": "2.92",
-  "notes": "Movies opens at once; bigger flags in Live TV; Sports Tables with the list at the left.",
+  "version": "2.93",
+  "notes": "Live TV: Customize countries and groups, drag the rows with the mouse.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "741ad2999a1a41cae12d01c4b99a6a3d16cfba5d3834c225b3a61fffa52e0751",
-    "size": 30527947
+    "sha256": "ca96d8eb4c1ea68b15d16ba8bc7b14530a428deccf42552371b68bc0e61a86d6",
+    "size": 30531581
   }
 }
