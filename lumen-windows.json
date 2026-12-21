@@ -1,9 +1,9 @@
 {
-  "version": "2.87",
-  "notes": "Continue watching keeps a series when an episode ends, on the TV too.",
+  "version": "2.88",
+  "notes": "Home: a much bigger spotlight, and games shown as a scoreboard.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "41e027796e2d7910993063d860f9cb6c9eccd5d7b64c488f87cab115f579a6d7",
-    "size": 30520877
+    "sha256": "7369954c3d327044db35d7c2d77396d522545d63e42ccb03b87251e4e3572f7e",
+    "size": 30519442
   }
 }
