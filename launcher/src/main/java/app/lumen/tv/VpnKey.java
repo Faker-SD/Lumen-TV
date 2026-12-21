@@ -85,6 +85,11 @@ final class VpnKey {
     }
 
     /** The key's words: a dot and whether it is on. */
+    /** Just the words, for a key that draws its own shield, as the phone's. */
+    static String word(Context c) {
+        return c.getString(on(c) ? R.string.vpn_on : R.string.vpn_off);
+    }
+
     static String label(Context c) {
         return on(c) ? "●  " + c.getString(R.string.vpn_on) : "○  " + c.getString(R.string.vpn_off);
     }

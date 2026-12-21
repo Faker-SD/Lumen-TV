@@ -420,6 +420,25 @@ final class SportsPage {
     }
 
     /** Each sport's picture, in place of its name. */
+    /** A sport's icon, the same as the phone's (the owner, 2026-12-21). */
+    static int mark(String s) {
+        switch (s) {
+            case "Soccer": return R.drawable.mi_sports_soccer;
+            case "Basketball": return R.drawable.mi_sports_basketball;
+            case "Football": return R.drawable.mi_sports_football;
+            case "Baseball": return R.drawable.mi_sports_baseball;
+            case "Hockey": case "Field hockey": case "Lacrosse": return R.drawable.mi_sports_hockey;
+            case "Fighting": return R.drawable.mi_sports_mma;
+            case "Volleyball": return R.drawable.mi_sports_volleyball;
+            case "Tennis": return R.drawable.mi_sports_tennis;
+            case "Golf": return R.drawable.mi_sports_golf;
+            case "Racing": return R.drawable.mi_sports_motorsports;
+            case "Rugby": case "Aussie rules": return R.drawable.mi_sports_rugby;
+            case "Cricket": return R.drawable.mi_sports_cricket;
+            default: return R.drawable.mi_emoji_events;
+        }
+    }
+
     static String icon(String s) {
         switch (s) {
             case "Soccer": return "⚽";

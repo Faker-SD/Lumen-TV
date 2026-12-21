@@ -339,6 +339,11 @@ final class Sports {
      * The games of a day at once, without asking ESPN: the copy in memory, else the one kept on disk from last
      * time (any age); null when there is none. Off the main thread.
      */
+    /** The day's games already in memory, or null: no disk, no network, so the main thread may ask. */
+    static List<Game> inMemory(int offset) {
+        return cached.get(offset);
+    }
+
     static List<Game> kept(int offset) {
         List<Game> mem = cached.get(offset);
         if (mem != null) return mem;
@@ -584,6 +589,13 @@ final class Sports {
         JSONObject lg = ls != null ? ls.optJSONObject(0) : null;
         JSONArray logos = lg != null ? lg.optJSONArray("logos") : null;
         String badge = logos != null && logos.optJSONObject(0) != null ? logos.optJSONObject(0).optString("href", "") : "";
+        // the badge made for dark backgrounds when there is one, as the phone's (the owner, 2026-12-21: the
+        // Premier League's dark badge vanished on the black)
+        for (int i = 0; logos != null && i < logos.length(); i++) {
+            JSONObject x = logos.optJSONObject(i);
+            JSONArray rel = x != null ? x.optJSONArray("rel") : null;
+            if (rel != null && rel.toString().contains("\"dark\"") && !x.optString("href", "").isEmpty()) badge = x.optString("href", "");
+        }
         if (!badge.isEmpty()) LEAGUE_LOGOS.put(l.name, withSmall(badge));
         JSONArray events = root.optJSONArray("events");
         for (int i = 0; events != null && i < events.length(); i++) {

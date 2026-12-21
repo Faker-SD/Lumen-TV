@@ -219,12 +219,23 @@ final class SportsBoard {
     }
 
     private View chip(String text, final boolean on, Runnable pick, int count, final boolean plain) {
+        return chip(0, text, on, pick, count, plain);
+    }
+
+    /** A key with the phone's own icon before its words (the owner, 2026-12-21: the same icons as the phone). */
+    private View chip(int icon, String text, final boolean on, Runnable pick, int count, final boolean plain) {
         final LinearLayout b = new LinearLayout(hub);
         b.setGravity(Gravity.CENTER_VERTICAL);
         // a little smaller, so more games fit (the owner, 2026-12-21: the left side was too big)
         b.setPadding(Ui.dp(plain ? 7 : 8), Ui.dp(2), Ui.dp(8), Ui.dp(2));
+        final ImageView ic = icon == 0 ? null : new ImageView(hub);
+        if (ic != null) {
+            ic.setImageResource(icon);
+            b.addView(ic, PlayHub.lp(Ui.dp(13), Ui.dp(13), 0, 0, 5, 0));
+        }
         final TextView t = Ui.text(hub, 9.5f, Ui.semibold, PlayHub.INK);
         t.setText(text);
+        b.setTag(t);
         b.addView(t);
         if (count > 0) {
             TextView n = Ui.text(hub, 8.5f, Ui.bold, 0xFFFFFFFF);
@@ -248,6 +259,7 @@ final class SportsBoard {
             if (has) bg.setStroke(Ui.dp(3), on && !plain ? 0xFFFFFFFF : edge);
             b.setBackground(bg);
             t.setTextColor(on || has ? 0xFFFFFFFF : plain ? 0xCCFFFFFF : PlayHub.INK);
+            if (ic != null) ic.setColorFilter(t.getCurrentTextColor());
         };
         paint.run();
         b.setFocusable(true);
@@ -272,21 +284,22 @@ final class SportsBoard {
         modes.removeAllViews();
         int n = 0;
         for (Sports.Game g : games) if (sport == null || g.sport.equals(sport)) n++;
-        String[] names = {"☆  " + hub.getString(R.string.board_my_sports), "▦  " + hub.getString(R.string.board_all_events),
-                "🏆  " + hub.getString(R.string.board_tables)};
+        String[] names = {hub.getString(R.string.board_my_sports), hub.getString(R.string.board_all_events),
+                hub.getString(R.string.board_tables)};
+        int[] marks = {R.drawable.ic_star, R.drawable.mi_live_tv, R.drawable.mi_emoji_events};
         // League Networks taken off (the owner, 2026-12-06: no use to him); My Sports too (the owner, 2026-12-07):
         // a team followed shows first in All Events, and on Home
         if (mode == 0) mode = 1;
         for (int i = 1; i < names.length; i++) {
             final int m = i;
-            modes.addView(chip(names[i], mode == m, () -> {
+            modes.addView(chip(marks[i], names[i], mode == m, () -> {
                 mode = m;
                 buildModes();
                 render();
             }, i == 1 ? live() : 0, false));
         }
         // Multi for the add-ons' games, as the phone's (the owner, 2026-12-06): orange, opens two places to fill
-        View multi = chip("⊞  " + hub.getString(R.string.multi), false, () -> {
+        View multi = chip(R.drawable.mi_grid_view, hub.getString(R.string.multi), false, () -> {
             stopPreview();
             hub.startActivity(new android.content.Intent(hub, MultiActivity.class));
         }, 0, false);
@@ -296,24 +309,26 @@ final class SportsBoard {
         }));
         modes.addView(multi);
         // whether a VPN is on, and a press opens the VPN app picked (held: pick another); to try (the owner, 2026-12-07)
-        final View vpn = chip(VpnKey.label(hub), false, () -> VpnKey.open(hub.act), 0, false);
+        final View vpn = chip(R.drawable.mi_shield, VpnKey.word(hub), false, () -> VpnKey.open(hub.act), 0, false);
         vpn.setOnLongClickListener(v -> {
             VpnKey.pick(hub.act, false);
             return true;
         });
-        final TextView vpnText = (TextView) ((LinearLayout) vpn).getChildAt(0);
+        final TextView vpnText = (TextView) vpn.getTag();
+        final ImageView vpnMark = (ImageView) ((LinearLayout) vpn).getChildAt(0);
         vpn.post(new Runnable() {
             @Override
             public void run() {
                 if (!vpn.isAttachedToWindow()) return;
-                vpnText.setText(VpnKey.label(hub));
+                vpnText.setText(VpnKey.word(hub));
                 vpnText.setTextColor(VpnKey.on(hub) ? 0xFF4ADE80 : vpn.hasFocus() ? 0xFFFFFFFF : PlayHub.INK);
+                vpnMark.setColorFilter(vpnText.getCurrentTextColor());
                 vpn.postDelayed(this, 3000);
             }
         });
         modes.addView(vpn);
         // every look behind one key (the owner, 2026-12-08)
-        modes.addView(chip("Look", false, () -> lookMenu(hub)));
+        modes.addView(chip(R.drawable.mi_palette, "Look", false, () -> lookMenu(hub), 0, false));
     }
 
     private void buildDays() {
@@ -339,19 +354,19 @@ final class SportsBoard {
 
     private void buildSports() {
         sportsRow.removeAllViews();
-        sportsRow.addView(chip("▦  " + hub.getString(R.string.ps_all), sport == null, () -> {
+        sportsRow.addView(chip(hub.getString(R.string.ps_all), sport == null, () -> {
             sport = null;
             buildSports();
             buildModes();
             render();
         }));
         for (final String s : sportOrder()) {
-            View c = chip(SportsPage.icon(s) + "  " + SportsPage.nameOf(hub, s), s.equals(sport), () -> {
+            View c = chip(SportsPage.mark(s), SportsPage.nameOf(hub, s), s.equals(sport), () -> {
                 sport = s;
                 buildSports();
                 buildModes();
                 render();
-            });
+            }, 0, false);
             // held: its menu, as on the classic page: move it, hide it (the owner, 2026-12-05)
             c.setOnLongClickListener(v -> {
                 sportMenu(s);
@@ -459,21 +474,28 @@ final class SportsBoard {
     private void load(boolean again) {
         final int mine = ++gen;
         final int d = day;
-        list.removeAllViews();
-        pills.clear();
-        list.addView(quiet(hub.getString(R.string.play_loading)));
+        // the games already at hand shown at once, no "Loading" first (the owner, 2026-12-21: Sports should
+        // open with its games already there)
+        final List<Sports.Game> ready = again ? null : Sports.inMemory(d);
+        if (ready != null && !ready.isEmpty()) {
+            show(ready);
+        } else {
+            list.removeAllViews();
+            pills.clear();
+            list.addView(quiet(hub.getString(R.string.play_loading)));
+        }
         // its own thread, not behind Movies' loads; the games kept from last time shown at once, then ESPN's
         // fresh ones; the days either side asked after (the owner, 2026-12-20: Today said Loading, Tomorrow slow)
         new SafeThread(() -> {
             if (again) Sports.forget(d);
             final List<Sports.Game> quick = again ? null : Sports.kept(d);
-            if (quick != null && !quick.isEmpty()) hub.main.post(() -> {
+            if (quick != null && !quick.isEmpty() && quick != ready) hub.main.post(() -> {
                 if (hub.isDestroyed() || mine != gen) return;
                 show(quick);
             });
             final List<Sports.Game> got = Sports.day(d);
             Sports.warmAround(d);
-            if (got == quick) return;
+            if (got == quick || got == ready) return;
             hub.main.post(() -> {
                 if (hub.isDestroyed() || mine != gen) return;
                 show(got);
@@ -644,7 +666,13 @@ final class SportsBoard {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
         final TextView r = Ui.text(hub, 12, Ui.bold, PlayHub.INK);
-        r.setText("↻");
+        // the phone's icon, not a sign (the owner, 2026-12-21)
+        r.setText("");
+        android.graphics.drawable.Drawable rMark = hub.getDrawable(R.drawable.mi_refresh).mutate();
+        rMark.setBounds(0, 0, Ui.dp(15), Ui.dp(15));
+        rMark.setTint(r.getCurrentTextColor());
+        r.setCompoundDrawables(rMark, null, null, null);
+        r.setPadding(Ui.dp(5), 0, 0, 0);
         r.setGravity(Gravity.CENTER);
         r.setContentDescription(hub.getString(R.string.board_refresh));
         r.setBackground(ring(0x14FFFFFF, 0x33FFFFFF));
@@ -667,7 +695,13 @@ final class SportsBoard {
         // Sort: orange when not the owner's own order
         final boolean sorted = !Prefs.of(hub).getString(SORT, "mine").equals("mine");
         final TextView so = Ui.text(hub, 12, Ui.bold, sorted ? 0xFFFF6A3D : PlayHub.INK);
-        so.setText("⇅");
+        // the phone's icon, not a sign (the owner, 2026-12-21)
+        so.setText("");
+        android.graphics.drawable.Drawable soMark = hub.getDrawable(R.drawable.mi_swap_vert).mutate();
+        soMark.setBounds(0, 0, Ui.dp(15), Ui.dp(15));
+        soMark.setTint(so.getCurrentTextColor());
+        so.setCompoundDrawables(soMark, null, null, null);
+        so.setPadding(Ui.dp(5), 0, 0, 0);
         so.setGravity(Gravity.CENTER);
         so.setContentDescription(hub.getString(R.string.board_sort));
         so.setBackground(ring(sorted ? 0x2EFF6A3D : 0x14FFFFFF, sorted ? 0xFFFF6A3D : 0x33FFFFFF));
@@ -892,12 +926,14 @@ final class SportsBoard {
             TextView k = Ui.text(hub, 11, Ui.bold, 0xFFFFFFFF);
             k.setText(g.clock);
             on.addView(k, PlayHub.lp(-2, -2, 8, 0, 0, 0));
-            right.addView(on);
+            // at the right, over the competition (the owner, 2026-12-21: it sat at the left)
+            right.addView(on, new LinearLayout.LayoutParams(-2, -2));
         } else {
             TextView st = Ui.text(hub, 11, Ui.semibold, 0xFFFFFFFF);
             st.setText(over ? hub.getString(R.string.board_final) : status(g));
             st.setSingleLine(true);
-            right.addView(st);
+            st.setGravity(Gravity.END);
+            right.addView(st, new LinearLayout.LayoutParams(-2, -2));
         }
         LinearLayout lg = new LinearLayout(hub);
         lg.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
@@ -905,8 +941,9 @@ final class SportsBoard {
         if (logo != null) {
             ImageView li = new ImageView(hub);
             li.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            lg.addView(li, PlayHub.lp(Ui.dp(20), Ui.dp(20), 0, 0, 6, 0));
-            hub.art.into(li, logo, Ui.dp(56));
+            // bigger (the owner, 2026-12-21), the badge made for dark backgrounds (Sports.parse)
+            lg.addView(li, PlayHub.lp(Ui.dp(26), Ui.dp(26), 0, 0, 7, 0));
+            hub.art.into(li, logo, Ui.dp(72));
         }
         TextView ln = Ui.text(hub, 10, Ui.medium, 0xFFB3B8C4);
         ln.setText(g.league);
