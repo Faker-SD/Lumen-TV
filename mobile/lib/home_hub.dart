@@ -198,6 +198,9 @@ class HomeHub extends StatelessWidget {
                     const Text('Lumen',
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: Colors.white70, shadows: [Shadow(blurRadius: 10, color: Colors.black54)])),
                     const Spacer(),
+                    // Settings beside the profile, as the other looks have it (the owner, 2026-12-21: it was gone here)
+                    RoundIcon(Icons.settings_rounded, openSettings, tip: 'Settings', size: 38, dark: true),
+                    const SizedBox(width: 10),
                     GestureDetector(onTap: () => showProfiles(context), child: ProfileFace(me, size: 38)),
                   ]),
                 ),
