@@ -1,9 +1,9 @@
 {
-  "version": "2.79",
-  "notes": "Add-ons on a game's page come quicker; the best match previews; no Back key. Movies: cards wait 3 s; pages closer to the left.",
+  "version": "2.81",
+  "notes": "An add-on's game plays from that add-on at once, without waiting on the others. Installing an add-on says how it went.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "7bd7820f5844b07e7281dc1c11e275814521ca88ebedb8ac23609edd3e744f79",
-    "size": 30518160
+    "sha256": "1f8dab0512541b00d65d614d85408718f5316db4bcc3a98d9641a1ffa44e29df",
+    "size": 30519355
   }
 }
