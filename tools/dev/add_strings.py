@@ -4,6 +4,7 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    'game_momentum': ('Momentum', 'Momentum', 'Momento', 'Momentum'),
     'board_final': ('Final', 'Final', 'Final', 'Endstand'),
     'addon_off_short': ('Off', 'Apagado', 'Desligado', 'Aus'),
     'addon_turn_off': ('Turn off', 'Apagar', 'Desligar', 'Ausschalten'),

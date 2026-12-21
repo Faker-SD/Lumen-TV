@@ -264,7 +264,80 @@ final class MatchInfo {
                 m.leaders.add(new String[]{teamId, c.optString("displayName", c.optString("name")), ath.optString("displayName"), first.optString("displayValue")});
             }
         }
+        beats(root, m);
         return m;
+    }
+
+    /**
+     * Soccer: each side's goals, shots and corners through the game from ESPN's commentary, for the momentum
+     * chart (the owner, 2026-12-21: soccer shows momentum, not game leaders), as Lumen for Windows draws it.
+     */
+    private static void beats(JSONObject root, MatchInfo m) {
+        java.util.Map<String, Boolean> away = new java.util.HashMap<>();
+        JSONObject header = root.optJSONObject("header");
+        JSONArray comps = header == null ? null : header.optJSONArray("competitions");
+        JSONObject comp = comps == null ? null : comps.optJSONObject(0);
+        JSONArray cs = comp == null ? null : comp.optJSONArray("competitors");
+        for (int i = 0; cs != null && i < cs.length(); i++) {
+            JSONObject c = cs.optJSONObject(i);
+            JSONObject t = c == null ? null : c.optJSONObject("team");
+            if (t != null) away.put(t.optString("displayName"), "away".equals(c.optString("homeAway")));
+        }
+        JSONArray com = root.optJSONArray("commentary");
+        for (int i = 0; com != null && i < com.length(); i++) {
+            JSONObject c = com.optJSONObject(i);
+            JSONObject play = c == null ? null : c.optJSONObject("play");
+            if (play == null) continue;
+            JSONObject ty = play.optJSONObject("type"), team = play.optJSONObject("team"), clock = play.optJSONObject("clock");
+            String kind = ty == null ? "" : ty.optString("type");
+            double w;
+            switch (kind) {
+                case "goal":
+                case "penalty---scored":
+                    w = 4;
+                    break;
+                case "shot-on-target":
+                    w = 3;
+                    break;
+                case "shot-off-target":
+                case "shot-blocked":
+                case "shot-hit-woodwork":
+                    w = 2;
+                    break;
+                case "corner-awarded":
+                    w = 1;
+                    break;
+                default:
+                    continue;
+            }
+            Boolean a = team == null ? null : away.get(team.optString("displayName"));
+            JSONObject time = c.optJSONObject("time");
+            double sec = clock != null && clock.has("value") ? clock.optDouble("value", -1) : time != null ? time.optDouble("value", -1) : -1;
+            if (a == null || sec < 0) continue;
+            m.beats.add(new double[]{sec / 60.0, a ? w : -w});
+        }
+    }
+
+    /** Soccer's beats for momentum: {minute, weight}, away's weight above nothing, home's below. */
+    final List<double[]> beats = new ArrayList<>();
+
+    /** The curve from -1 (home pressing) to 1 (away pressing), a point each half minute from kickoff to {@code end}. */
+    static float[] momentum(List<double[]> beats, double end) {
+        int n = (int) Math.ceil(end / 0.5) + 1;
+        float[] out = new float[n];
+        double top = 0;
+        for (int i = 0; i < n; i++) {
+            double t = i * 0.5, v = 0;
+            for (double[] b : beats) {
+                double d = (t - b[0]) / 2.5;
+                if (Math.abs(d) > 3) continue;
+                v += Math.exp(-d * d / 2) * b[1];
+            }
+            out[i] = (float) v;
+            top = Math.max(top, Math.abs(v));
+        }
+        if (top > 0) for (int i = 0; i < n; i++) out[i] /= top;
+        return out;
     }
 
     private static String val(java.util.Map<String, String> m, String k) {

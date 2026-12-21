@@ -832,12 +832,14 @@ final class SportsBoard {
         // in focus: an orange line round it, drawn over the teams' colours so it's seen (the owner, 2026-12-05), and
         // no growing
         final GradientDrawable edge = new GradientDrawable();
-        edge.setCornerRadius(Ui.dpf(18));
+        // the same roundness as the card itself, so the teams' strip sits inside the line (the owner, 2026-12-21)
+        final float round = Ui.dpf(phone && !(g.homeId.isEmpty() && g.awayId.isEmpty()) ? 14 : 18);
+        edge.setCornerRadius(round);
         edge.setStroke(Ui.dp(3), PlayHub.ringColor(hub));
         // the card's own line drawn over the teams' colours too, so its whole outline shows (the owner, 2026-12-05:
         // the blue and the red ran over it)
         final GradientDrawable rim = new GradientDrawable();
-        rim.setCornerRadius(Ui.dpf(18));
+        rim.setCornerRadius(round);
         rim.setStroke(Ui.dp(1), 0x59FFFFFF);
         outer.setForeground(rim);
         outer.setOnFocusChangeListener((v, has) -> {

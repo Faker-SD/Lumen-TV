@@ -248,6 +248,7 @@ final class Backdrop extends View implements Choreographer.FrameCallback {
     private void refreshWalls() {
         Context c = getContext();
         boolean daily = Prefs.on(c, Prefs.DAILY), only = Prefs.on(c, Prefs.MINE_ONLY), black = Prefs.on(c, Prefs.BLACK);
+        Scrim.solid = black;
         String[] fondo = Fondos.chosen(c);
         long stamp = ((((Daily.stamp(c) * 31 + Gallery.stamp(c)) * 31 + Mine.stamp(c)) * 4 + (daily ? 1 : 0) + (only ? 2 : 0)) * 2 + (black ? 1 : 0)) * 31
                 + (fondo == null ? 0 : fondo[0].hashCode());
@@ -1144,18 +1145,14 @@ final class Backdrop extends View implements Choreographer.FrameCallback {
     }
 
     /**
-     * Pure black with the faintest night-blue glow from the top left, so the glass still has
-     * something to frost; on an OLED screen almost every pixel stays off.
+     * Pure black, every pixel; on an OLED screen they all stay off.
      */
     private static Bitmap blackWall() {
         int w = 640, h = 360;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
+        // solid black, no blue glow and no grain (the owner, 2026-12-21: it wasn't a solid black)
         c.drawColor(Color.BLACK);
-        Paint p = new Paint(Paint.DITHER_FLAG);
-        p.setShader(new android.graphics.RadialGradient(w * 0.22f, -h * 0.1f, w * 0.85f,
-                new int[]{0xFF101827, 0xFF06080E, 0xFF000000}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, w, h, p);
         return b;
     }
 

@@ -22,6 +22,9 @@ import java.util.Random;
 final class Scrim extends View {
     private static final int BW = 160, BH = 90;
 
+    /** The wallpaper is pure black: no shade and no grain over it, a solid black (the owner, 2026-12-21). */
+    static volatile boolean solid;
+
     private final Paint side = new Paint(), floor = new Paint(), top = new Paint(), vignette = new Paint(), grain = new Paint();
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Bitmap baked = Bitmap.createBitmap(BW, BH, Bitmap.Config.ARGB_8888);
@@ -120,6 +123,7 @@ final class Scrim extends View {
     }
 
     void bake(Canvas c, int w, int h, float lumaTop, float lumaBottom, android.graphics.ColorFilter cf) {
+        if (solid) return;
         Paint s = new Paint(Paint.DITHER_FLAG), f = new Paint(Paint.DITHER_FLAG), t = new Paint(Paint.DITHER_FLAG),
                 v = new Paint(Paint.DITHER_FLAG);
         gradients(s, f, t, v, cover);
@@ -146,7 +150,7 @@ final class Scrim extends View {
 
     /** The shade as it is now, drawn into {@code c}: the photograph's canvas, the same size as this view. */
     void drawOver(Canvas c) {
-        if (dst.isEmpty()) return;
+        if (dst.isEmpty() || solid) return;
         c.drawBitmap(baked, null, dst, paint);
         c.drawRect(dst, grain);
     }

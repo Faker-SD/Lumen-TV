@@ -710,10 +710,8 @@ final class GamePage {
             t.setFocusable(true);
             t.setClickable(true);
             t.setOnClickListener(v -> pickTab(k));
-            t.setOnFocusChangeListener((v, has) -> {
-                if (has && tab != k) pickTab(k);
-                paintTabs();
-            });
+            // only OK picks a tab; resting on one just lights it (the owner, 2026-12-21)
+            t.setOnFocusChangeListener((v, has) -> paintTabs());
             tabs.addView(t, PlayHub.lp(-2, -2, 0, 0, 8, 0));
         }
         paintTabs();
@@ -775,10 +773,10 @@ final class GamePage {
     }
 
     private TextView head(int text) {
-        TextView h = Ui.text(hub, 11, Ui.bold, PlayHub.SOFT);
+        TextView h = Ui.text(hub, 10, Ui.bold, PlayHub.SOFT);
         h.setLetterSpacing(0.14f);
         h.setText(hub.getString(text).toUpperCase(java.util.Locale.getDefault()));
-        tabBody.addView(h, PlayHub.lp(-1, -2, 4, 6, 0, 6));
+        tabBody.addView(h, PlayHub.lp(-1, -2, 4, 2, 0, 3));
         return h;
     }
 
@@ -791,9 +789,9 @@ final class GamePage {
     private LinearLayout panel() {
         LinearLayout p = new LinearLayout(hub);
         p.setOrientation(LinearLayout.VERTICAL);
-        p.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
+        p.setPadding(Ui.dp(12), Ui.dp(6), Ui.dp(12), Ui.dp(6));
         p.setBackground(PlayHub.pill(0xFF171A23, 14));
-        tabBody.addView(p, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        tabBody.addView(p, PlayHub.lp(-1, -2, 0, 0, 0, 6));
         return p;
     }
 
@@ -801,7 +799,10 @@ final class GamePage {
         // over: its highlights first, played here (owner, 2026-12-01: not out to YouTube)
         if (g.state.equals("post") && !g.clips.isEmpty()) tabBody.addView(highlights(), PlayHub.lp(-1, -2, 0, 0, 0, 10));
         // NFL, NBA: the game's leaders first, each side under its crest (the owner, 2026-12-06)
-        if (info != null && !info.leaders.isEmpty()) leaders();
+        // soccer: momentum, not game leaders (the owner, 2026-12-21); the leaders stay for the NBA, NFL and the rest
+        boolean soccer = "soccer".equals(g.sport);
+        if (soccer && info != null && !info.beats.isEmpty()) momentum();
+        else if (!soccer && info != null && !info.leaders.isEmpty()) leaders();
         List<MatchInfo.Ev> goals = new ArrayList<>();
         if (info != null) for (MatchInfo.Ev e : info.events) if (e.kind.equals("goal") || e.kind.equals("pen") || e.kind.equals("own")) goals.add(e);
         if (!goals.isEmpty()) {
@@ -815,8 +816,8 @@ final class GamePage {
         }
         head(R.string.game_tab_info);
         LinearLayout p = panel();
-        p.addView(line(g.league + (info != null && !info.venue.isEmpty() ? "  ·  " + info.venue : "")));
-        p.addView(line(android.text.format.DateFormat.format("EEEE d MMMM, h:mm a", g.startMs).toString()));
+        p.addView(line(g.league + (info != null && !info.venue.isEmpty() ? "  ·  " + info.venue : "") + "  ·  "
+                + android.text.format.DateFormat.format("EEE d MMM, h:mm a", g.startMs)));
         if (!g.networks.isEmpty()) p.addView(line(hub.getString(R.string.game_on_networks, TextUtils.join(", ", g.networks))));
         // the two sides' places in the table, when it's there
         if (info != null) for (MatchInfo.Row r : info.table) {
@@ -848,7 +849,7 @@ final class GamePage {
                 LinearLayout row = new LinearLayout(hub);
                 for (int i = 0; i < 2; i++) {
                     if (next[i] == null) continue;
-                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(120), 1f);
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(96), 1f);
                     if (row.getChildCount() > 0) lp.leftMargin = Ui.dp(10);
                     row.addView(mini(next[i]), lp);
                 }
@@ -858,18 +859,62 @@ final class GamePage {
         });
     }
 
+    /** Momentum: who was pressing, minute by minute, away's colour above the line and home's below. */
+    private void momentum() {
+        head(R.string.game_momentum);
+        LinearLayout p = panel();
+        double most = 90;
+        for (double[] b : info.beats) most = Math.max(most, Math.ceil(b[0]));
+        final double end = most;
+        final float[] v = MatchInfo.momentum(info.beats, end);
+        final int up = SportsBoard.lift(team(g.awayColor, 0xFFB0B8C8)), down = SportsBoard.lift(team(g.homeColor, 0xFFFF6A3D));
+        final double last = g.live() || g.state.equals("post") ? end : 0;
+        View chart = new View(hub) {
+            final android.graphics.Paint a = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG),
+                    mid = new android.graphics.Paint();
+
+            @Override
+            protected void onDraw(android.graphics.Canvas c) {
+                int w = getWidth(), h = getHeight();
+                float cy = h / 2f;
+                mid.setColor(0x33FFFFFF);
+                c.drawRect(0, cy - 0.5f, w, cy + 0.5f, mid);
+                // half time
+                c.drawRect(w * 45f / (float) end - 0.5f, 0, w * 45f / (float) end + 0.5f, h, mid);
+                if (last <= 0 || v.length < 2) return;
+                float bw = w / (float) v.length;
+                for (int i = 0; i < v.length; i++) {
+                    float x = i * bw, y = v[i] * (cy - 2);
+                    a.setColor(y >= 0 ? up : down);
+                    if (y >= 0) c.drawRect(x, cy - y, x + bw + 0.5f, cy, a);
+                    else c.drawRect(x, cy, x + bw + 0.5f, cy - y, a);
+                }
+            }
+        };
+        p.addView(chart, new LinearLayout.LayoutParams(-1, Ui.dp(56)));
+        LinearLayout key = new LinearLayout(hub);
+        TextView l = Ui.text(hub, 10, Ui.bold, up);
+        l.setText("▲ " + (g.awayShort.isEmpty() ? g.away : g.awayShort));
+        TextView r = Ui.text(hub, 10, Ui.bold, down);
+        r.setText((g.homeShort.isEmpty() ? g.home : g.homeShort) + " ▼");
+        key.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
+        key.addView(r);
+        p.addView(key, PlayHub.lp(-1, -2, 0, 3, 0, 0));
+    }
+
     /** The leaders, category by category: away's at the left under its crest, home's at the right under its. */
     private void leaders() {
         head(R.string.game_leaders);
         LinearLayout p = panel();
         LinearLayout crests = new LinearLayout(hub);
         crests.setGravity(Gravity.CENTER_VERTICAL);
-        crests.addView(badge(hub, hub.art, g.awayLogo), new LinearLayout.LayoutParams(Ui.dp(36), Ui.dp(36)));
+        // small, so Overview fits without scrolling (the owner, 2026-12-21): crests of 24, a line a leader, four at most
+        crests.addView(badge(hub, hub.art, g.awayLogo), new LinearLayout.LayoutParams(Ui.dp(24), Ui.dp(24)));
         crests.addView(new View(hub), new LinearLayout.LayoutParams(0, 1, 1f));
-        crests.addView(badge(hub, hub.art, g.homeLogo), new LinearLayout.LayoutParams(Ui.dp(36), Ui.dp(36)));
-        p.addView(crests, PlayHub.lp(-1, -2, 0, 0, 0, 6));
+        crests.addView(badge(hub, hub.art, g.homeLogo), new LinearLayout.LayoutParams(Ui.dp(24), Ui.dp(24)));
+        p.addView(crests, PlayHub.lp(-1, -2, 0, 0, 0, 2));
         List<String> cats = new ArrayList<>();
-        for (String[] l : info.leaders) if (!cats.contains(l[1])) cats.add(l[1]);
+        for (String[] l : info.leaders) if (!cats.contains(l[1]) && cats.size() < 4) cats.add(l[1]);
         for (String cat : cats) {
             String[] a = null, h = null;
             for (String[] l : info.leaders) {
@@ -880,35 +925,45 @@ final class GamePage {
             LinearLayout r = new LinearLayout(hub);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.addView(leader(a, false), new LinearLayout.LayoutParams(0, -2, 1f));
-            TextView lb = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
+            TextView lb = Ui.text(hub, 10, Ui.medium, PlayHub.SOFT);
             lb.setText(cat);
             lb.setGravity(Gravity.CENTER);
+            lb.setSingleLine(true);
+            lb.setEllipsize(TextUtils.TruncateAt.END);
             r.addView(lb, new LinearLayout.LayoutParams(Ui.dp(110), -2));
             r.addView(leader(h, true), new LinearLayout.LayoutParams(0, -2, 1f));
-            p.addView(reach(r), PlayHub.lp(-1, -2, 0, 4, 0, 4));
+            p.addView(reach(r), PlayHub.lp(-1, -2, 0, 1, 0, 1));
         }
     }
 
     private View leader(String[] l, boolean right) {
+        // one line: the name and the number beside it
         LinearLayout c = new LinearLayout(hub);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(right ? Gravity.END : Gravity.START);
+        c.setGravity((right ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL);
         if (l == null) return c;
-        TextView n = Ui.text(hub, 12.5f, Ui.bold, PlayHub.INK);
+        TextView n = Ui.text(hub, 11, Ui.bold, PlayHub.INK);
         n.setText(l[2]);
-        n.setGravity(right ? Gravity.END : Gravity.START);
-        TextView v = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
+        n.setSingleLine(true);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        TextView v = Ui.text(hub, 11, Ui.bold, 0xFFFF6A3D);
         v.setText(l[3]);
-        v.setGravity(right ? Gravity.END : Gravity.START);
-        c.addView(n);
-        c.addView(v);
+        if (right) {
+            c.addView(v, PlayHub.lp(-2, -2, 0, 0, 6, 0));
+            c.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+            n.setGravity(Gravity.END);
+        } else {
+            c.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+            c.addView(v, PlayHub.lp(-2, -2, 6, 0, 0, 0));
+        }
         return c;
     }
 
     private TextView line(String text) {
-        TextView t = Ui.text(hub, 12, Ui.medium, PlayHub.INK);
+        TextView t = Ui.text(hub, 11, Ui.medium, PlayHub.INK);
         t.setText(text);
-        t.setPadding(Ui.dp(6), Ui.dp(3), Ui.dp(6), Ui.dp(3));
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setPadding(Ui.dp(6), Ui.dp(1), Ui.dp(6), Ui.dp(1));
         return reach(t);
     }
 
@@ -1257,7 +1312,9 @@ final class GamePage {
         f.setBackground(o);
         ImageView img = new ImageView(hub);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        f.addView(img, new FrameLayout.LayoutParams(Ui.dp(40), Ui.dp(40), Gravity.CENTER));
+        // the crest fills its circle, whatever size it's given (Overview's are smaller now)
+        f.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(2), Ui.dp(2));
+        f.addView(img, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         if (art != null) art.into(img, logo, Ui.dp(64));
         return f;
     }
