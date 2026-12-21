@@ -1,9 +1,9 @@
 {
-  "version": "2.82",
-  "notes": "Back from an add-on's game keeps it playing in the game's preview. An add-on's game picks its best link.",
+  "version": "2.83",
+  "notes": "Movies is black, as the rest of Lumen.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "323f8b1f5fef6ded4a5e600c69c55bb7101e93421d676f8affbd500e3351d4ba",
-    "size": 30518553
+    "sha256": "d8af544ee75654d0bcba4f0d1aa77f62fa9eb3bd824d5e15896ccfede7df5732",
+    "size": 30519800
   }
 }
