@@ -274,6 +274,9 @@ final class GamePage {
         });
     }
 
+    /** The add-on event last opened full screen from here, by name, so Back shows it in the preview. */
+    private String addonShown;
+
     private void backFromFull() {
         final Sports.Game next = PlayVideo.goGame;
         if (next != null) {
@@ -302,6 +305,21 @@ final class GamePage {
         }
         wentFull = false;
         backTries = 0;
+        // an add-on's event played full screen from here: its player goes on in the preview, as a channel's does
+        if (u != null && addonShown != null && u.equals(PlayVideo.handBackUrl) && PlayVideo.handBack != null) {
+            androidx.media3.exoplayer.ExoPlayer back = PlayVideo.handBack;
+            PlayVideo.handBack = null;
+            PlayVideo.handBackUrl = null;
+            PlayVideo.backToPreview = null;
+            M3u.Channel ch = new M3u.Channel();
+            ch.name = addonShown;
+            ch.url = u;
+            addonShown = null;
+            stopPreview();
+            adopt(back, ch, new ArrayList<>());
+            return;
+        }
+        addonShown = null;
         if (u == null || previewOrder.isEmpty() && shownFeeds == null) return;
         PlayVideo.backToPreview = null;
         List<M3u.Playlist> lists = M3u.lists(hub);
@@ -1346,6 +1364,11 @@ final class GamePage {
                     String pic = f.event.poster.isEmpty() ? f.event.raw.optString("logo", "") : f.event.poster;
                     View r = hub.listRow(f.event.name, f.addon, pic, () -> {
                         stopPreview();
+                        // Back from it: it goes on in the preview here (the owner, 2026-12-21)
+                        PlayVideo.addonGame = f.event.name;
+                        addonShown = f.event.name;
+                        wentFull = true;
+                        backTries = 0;
                         hub.details(f.event);
                     });
                     // the one stood on, orange, as the rest of the page (the owner, 2026-12-07: it didn't show)

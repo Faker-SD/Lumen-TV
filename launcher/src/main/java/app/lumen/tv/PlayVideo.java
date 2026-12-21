@@ -1072,6 +1072,8 @@ public class PlayVideo extends Activity {
     private final Map<Integer, Item> swapped = new java.util.HashMap<>();
     /** A game's channel left with Back: its page previews it again (owner, 2026-11-29). */
     static volatile String backToPreview;
+    /** Set by a game's page as it opens one of its add-on events: the event's name, so Back hands it to the preview. */
+    static volatile String addonGame;
     /** The full screen's player given back to the game page (Back from a game's channel), and what it plays. */
     static volatile ExoPlayer handBack;
     /** This screen's listener on its player, taken off when the player is handed back. */
@@ -2843,6 +2845,9 @@ public class PlayVideo extends Activity {
     protected void onDestroy() {
         // a game's channel: its page shows it again in the preview
         if (options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
+        // a game's add-on event, opened from its page: it goes on in that page's preview too (the owner, 2026-12-21)
+        if (addonGame != null && !queue.isEmpty() && !failed) backToPreview = item().url;
+        addonGame = null;
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
         boolean shifted = shift != null;
