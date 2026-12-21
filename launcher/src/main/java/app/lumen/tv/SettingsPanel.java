@@ -138,7 +138,7 @@ final class SettingsPanel {
         // (the owner, 2026-12-21)
         preview = new FrameLayout(a);
         preview.setVisibility(View.GONE);
-        LinearLayout.LayoutParams pvl = new LinearLayout.LayoutParams(Ui.dp(280), Ui.dp(158));
+        LinearLayout.LayoutParams pvl = new LinearLayout.LayoutParams(Ui.dp(300), Ui.dp(169));
         pvl.bottomMargin = Ui.dp(18);
         head.addView(preview, 0, pvl);
         TextView kicker = Ui.caps(a, 8, 0x99FFFFFF, 0.3f);
@@ -4326,7 +4326,8 @@ final class SettingsPanel {
     private void preview(String tag) {
         String kind = tag == null ? "" : tag.equals("tiles") || tag.equals("home") || tag.equals("grid") || tag.equals("layout") || tag.equals("apps:look") ? "home"
                 : tag.equals("wallpaper") || tag.equals("photos") ? "wall"
-                : tag.startsWith("sp:") || tag.equals("sports") ? "sport" : "";
+                : tag.startsWith("sp:") || tag.equals("sports") ? "sport"
+                : tag.equals("live") ? "live" : tag.equals("movies") ? "movies" : "";
         if (kind.isEmpty()) {
             if (preview.getVisibility() != View.GONE) {
                 preview.setVisibility(View.GONE);
@@ -4337,7 +4338,9 @@ final class SettingsPanel {
         }
         previewKind = kind;
         preview.removeAllViews();
-        preview.addView(kind.equals("sport") ? SettingsPreview.sport(act) : SettingsPreview.home(act, host.apps(), host.backdrop()), new FrameLayout.LayoutParams(-1, -1));
+        View pic = kind.equals("sport") ? SettingsPreview.sport(act) : kind.equals("live") ? SettingsPreview.live(act)
+                : kind.equals("movies") ? SettingsPreview.movies(act) : SettingsPreview.home(act, host.apps(), host.backdrop());
+        preview.addView(pic, new FrameLayout.LayoutParams(-1, -1));
         preview.setVisibility(View.VISIBLE);
         hero.setVisibility(View.GONE);
     }
@@ -4346,7 +4349,7 @@ final class SettingsPanel {
     private void previewAgain() {
         String k = previewKind;
         previewKind = "";
-        if (!k.isEmpty()) preview(k.equals("home") ? "home" : k.equals("wall") ? "wallpaper" : "sports");
+        if (!k.isEmpty()) preview(k.equals("home") ? "home" : k.equals("wall") ? "wallpaper" : k.equals("sport") ? "sports" : k);
     }
     private final android.graphics.drawable.GradientDrawable heroBg;
     private final android.widget.ImageView heroGlyph;
