@@ -249,6 +249,39 @@ final class AppRepo {
      * of that, hdpi on a 720p screen and xhdpi at 1080p: a tile is painted at its resting size, and
      * only the GPU enlarges it on focus.
      */
+    /**
+     * One app read alone, the moment it is installed, so it shows in home and All apps at once rather than
+     * after the whole list is read again (the owner, 2026-12-21). Null when it has nothing to open.
+     */
+    static App one(Context c, String pkg) {
+        PackageManager pm = c.getPackageManager();
+        Resources res = c.getResources();
+        boolean light = Perf.light(c);
+        float density = res.getDisplayMetrics().density;
+        for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
+            List<ResolveInfo> r;
+            try {
+                r = pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat).setPackage(pkg), 0);
+            } catch (RuntimeException e) {
+                continue;
+            }
+            if (r == null || r.isEmpty() || r.get(0).activityInfo == null) continue;
+            try {
+                App a = make(pm, res, r.get(0), cat, bannerDensity(density, light), bannerDensity(density, false), light);
+                if (a == null) return null;
+                a.art = Art.load(c, a.pkg);
+                List<App> just = new ArrayList<>();
+                just.add(a);
+                NewApps.mark(c, just);
+                Categories.warm(c, just);
+                return a;
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
     static int bannerDensity(float density, boolean light) {
         float w = 148f * 1.1f * density * (light ? 0.95f : 1f);
         if (light && w <= DisplayMetrics.DENSITY_HIGH) return DisplayMetrics.DENSITY_HIGH;

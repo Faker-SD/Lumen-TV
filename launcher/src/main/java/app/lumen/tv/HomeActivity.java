@@ -268,6 +268,14 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         public void onReceive(Context c, Intent i) {
             Vpn.forget();
             HomeKeys.packagesChanged();
+            // installed or removed (not an update): shown or taken away at once, wherever home is (the
+            // owner, 2026-12-21: a new app needed Lumen started again, a removed one lingered); the whole
+            // list is still read again after, as before
+            String what = i.getAction();
+            String one = i.getData() != null ? i.getData().getSchemeSpecificPart() : null;
+            boolean replacing = i.getBooleanExtra(Intent.EXTRA_REPLACING, false);
+            if (one != null && !replacing && Intent.ACTION_PACKAGE_REMOVED.equals(what)) takeApp(one);
+            if (one != null && !replacing && Intent.ACTION_PACKAGE_ADDED.equals(what)) addApp(one);
             // on a small TV an app updating itself behind a video (the store does it in the
             // evening) no longer rebuilds the whole app list under the video: it waits for home
             if (Perf.light(c) && !resumed) appsDirty = true;
@@ -2952,6 +2960,40 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         } else {
             worker.execute(read);
         }
+    }
+
+    /** An app removed: gone from home and All apps now. */
+    private void takeApp(String pkg) {
+        if (find(pkg) == null) return;
+        List<AppRepo.App> list = new ArrayList<>(apps.size());
+        for (AppRepo.App a : apps) if (!a.pkg.equals(pkg)) list.add(a);
+        showApps(list);
+    }
+
+    /** An app installed: read alone and shown now, in its place by name. */
+    private void addApp(final String pkg) {
+        final Context app = getApplicationContext();
+        new SafeThread(() -> {
+            final AppRepo.App a = AppRepo.one(app, pkg);
+            if (a == null) return;
+            runOnUiThread(() -> {
+                if (isDestroyed() || find(pkg) != null) return;
+                List<AppRepo.App> list = new ArrayList<>(apps);
+                java.text.Collator col = java.text.Collator.getInstance();
+                int at = 0;
+                while (at < list.size() && col.compare(list.get(at).label, a.label) < 0) at++;
+                list.add(at, a);
+                showApps(list);
+            });
+        }, "app-added").start();
+    }
+
+    private void showApps(List<AppRepo.App> list) {
+        savedApps = null;
+        apps = list;
+        cache = list;
+        populate();
+        refreshOverlays();
     }
 
     /** The open folder, find and Settings, made again from the new list of apps (one may have gone). */
