@@ -1305,6 +1305,14 @@ final class SettingsPanel {
         TvPicker.show(act, title, names, Math.max(0, Math.min(names.length - 1, at)), then);
     }
 
+    /** Where Background's list stands now: the photographs, a wallpaper, or a plain colour. */
+    private int currentBg(int fondos) {
+        if (Prefs.on(act, Prefs.BLACK)) return 1 + fondos + Math.max(0, Backdrop.solidIndex(act));
+        String[] fc = Fondos.chosen(act);
+        if (fc != null) for (int k = 0; k < fondos; k++) if (Fondos.ALL[k] == fc) return 1 + k;
+        return 0;
+    }
+
     private String[] strs(int[] ids) {
         String[] out = new String[ids.length];
         for (int i = 0; i < ids.length; i++) out[i] = act.getString(ids[i]);
@@ -1959,15 +1967,26 @@ final class SettingsPanel {
         } else if (page.equals("wallpaper")) {
             Ui.fit(title, act.getString(R.string.wallpaper), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.photographs_that_follow_the_sky));
-            toggle(act.getString(R.string.wallpaper), Prefs.BLACK, act.getString(R.string.pure_black), act.getString(R.string.photographs), "photos");
+            // one choice for what's behind everything: the photographs, one of Lumen's wallpapers, or one plain
+            // colour (the owner, 2026-12-21: Pure black apart from the wallpaper picked was confusing)
+            final List<String> bgNames = new java.util.ArrayList<>();
+            bgNames.add(act.getString(R.string.photographs));
+            for (String[] f : Fondos.ALL) bgNames.add(f[1]);
+            for (int id : Backdrop.SOLID_NAMES) bgNames.add(act.getString(id));
+            final int fondos = Fondos.ALL.length;
+            final int bgAt = currentBg(fondos);
+            add(act.getString(R.string.wall_background), bgNames.get(bgAt), "photos", () -> choose(act.getString(R.string.wall_background),
+                    bgNames.toArray(new String[0]), bgAt, pw -> {
+                android.content.SharedPreferences.Editor ed = Prefs.of(act).edit();
+                if (pw == 0) ed.putBoolean(Prefs.BLACK, false).putString(Fondos.KEY, "");
+                else if (pw <= fondos) ed.putBoolean(Prefs.BLACK, false).putString(Fondos.KEY, Fondos.ALL[pw - 1][0]);
+                else ed.putBoolean(Prefs.BLACK, true).putString(Fondos.KEY, "").putInt(Backdrop.SOLID, pw - 1 - fondos);
+                ed.apply();
+                host.applied("photos");
+                build();
+                focusTag("photos");
+            }));
             if (!Prefs.on(act, Prefs.BLACK)) {
-                // Lumen's own EmuScape wallpapers: the photographs, or one of them fixed on the wall
-                add(act.getString(R.string.fondo_title), Fondos.name(act), Fondos.KEY, () -> {
-                    Fondos.next(act);
-                    host.applied("photos");
-                    build();
-                    focusTag(Fondos.KEY);
-                });
                 String[] fondo = Fondos.chosen(act);
                 if (fondo != null && fondo[3] != null && android.os.Build.VERSION.SDK_INT >= 21) {
                     toggle(act.getString(R.string.fondo_moving), Fondos.MOVE, act.getString(R.string.on), act.getString(R.string.fondo_still), "photos");
@@ -2391,7 +2410,7 @@ final class SettingsPanel {
                 build();
                 focusTag("tint");
             }));
-            add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
+            add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(Backdrop.SOLID_NAMES[Backdrop.solidIndex(act)]) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
             int mine = Mine.count(act);
             add(act.getString(R.string.from_your_phone), mine > 0 ? act.getString(R.string.n_of_m_on_the_tv, mine, Mine.keep(act)) : act.getString(R.string.photos_gifs_apps), "drop", this::openDrop);
             toggle(act.getString(R.string.play_from_phones_pcs), Prefs.DLNA, act.getString(R.string.on_dlna), act.getString(R.string.off), "dlna");

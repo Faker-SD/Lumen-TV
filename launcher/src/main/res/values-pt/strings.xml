@@ -2483,4 +2483,12 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="tint_white">Branco</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="wall_background">Fundo</string>
+    <string name="bg_graphite">Grafite</string>
+    <string name="bg_navy">Azul-marinho</string>
+    <string name="bg_midnight">Roxo escuro</string>
+    <string name="bg_forest">Verde-floresta</string>
+    <string name="bg_wine">Vinho</string>
 </resources>

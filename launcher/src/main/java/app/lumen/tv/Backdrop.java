@@ -255,9 +255,10 @@ final class Backdrop extends View implements Choreographer.FrameCallback {
         Context c = getContext();
         boolean daily = Prefs.on(c, Prefs.DAILY), only = Prefs.on(c, Prefs.MINE_ONLY), black = Prefs.on(c, Prefs.BLACK);
         Scrim.solid = black;
+        solidColour = black ? solidOf(c) : 0xFF000000;
         String[] fondo = Fondos.chosen(c);
         long stamp = ((((Daily.stamp(c) * 31 + Gallery.stamp(c)) * 31 + Mine.stamp(c)) * 4 + (daily ? 1 : 0) + (only ? 2 : 0)) * 2 + (black ? 1 : 0)) * 31
-                + (fondo == null ? 0 : fondo[0].hashCode());
+                + (fondo == null ? 0 : fondo[0].hashCode()) + solidColour;
         if (stamp == wallStamp && !walls.isEmpty()) return;
         wallStamp = stamp;
         walls.clear();
@@ -1026,7 +1027,7 @@ final class Backdrop extends View implements Choreographer.FrameCallback {
     }
 
     private static String key(Wallpaper w) {
-        return w.onDisk() ? w.path : w.black ? "black" : w.file;
+        return w.onDisk() ? w.path : w.black ? "black" + solidColour : w.file;
     }
 
     /** {@code w} is still among the photographs (not removed with its source, or by hand). */
@@ -1157,9 +1158,26 @@ final class Backdrop extends View implements Choreographer.FrameCallback {
         int w = 640, h = 360;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        // solid black, no blue glow and no grain (the owner, 2026-12-21: it wasn't a solid black)
-        c.drawColor(Color.BLACK);
+        // solid, no blue glow and no grain (the owner, 2026-12-21: it wasn't a solid black); black or the plain
+        // colour picked
+        c.drawColor(solidColour);
         return b;
+    }
+
+    /** The plain colours Background offers after the wallpapers: black first, the last one Lumen's own colour, deep. */
+    static final String SOLID = "set_solid";
+    static final int[] SOLID_NAMES = {R.string.pure_black, R.string.bg_graphite, R.string.bg_navy, R.string.bg_midnight,
+            R.string.bg_forest, R.string.bg_wine, R.string.tint_title};
+    private static final int[] SOLIDS = {0xFF000000, 0xFF1C1C1F, 0xFF0B1630, 0xFF1A1033, 0xFF0E2418, 0xFF2A0D14, 0};
+    static volatile int solidColour = 0xFF000000;
+
+    static int solidIndex(Context c) {
+        return Math.max(0, Math.min(SOLIDS.length - 1, Prefs.of(c).getInt(SOLID, 0)));
+    }
+
+    static int solidOf(Context c) {
+        int i = solidIndex(c);
+        return SOLIDS[i] != 0 ? SOLIDS[i] : Ui.mix(Tint.main, 0xFF000000, 0.72f);
     }
 
     /**

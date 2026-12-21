@@ -2483,4 +2483,12 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="tint_white">Weiß</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="wall_background">Hintergrund</string>
+    <string name="bg_graphite">Graphit</string>
+    <string name="bg_navy">Marineblau</string>
+    <string name="bg_midnight">Mitternachtslila</string>
+    <string name="bg_forest">Waldgrün</string>
+    <string name="bg_wine">Weinrot</string>
 </resources>

@@ -4,6 +4,12 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "wall_background": ("Background", "Fondo", "Fundo", "Hintergrund"),
+    "bg_graphite": ("Graphite", "Grafito", "Grafite", "Graphit"),
+    "bg_navy": ("Navy", "Azul marino", "Azul-marinho", "Marineblau"),
+    "bg_midnight": ("Midnight purple", "Morado oscuro", "Roxo escuro", "Mitternachtslila"),
+    "bg_forest": ("Forest green", "Verde bosque", "Verde-floresta", "Waldgrün"),
+    "bg_wine": ("Wine", "Vino", "Vinho", "Weinrot"),
     "tint_white": ("White", "Blanco", "Branco", "Weiß"),
     "tint_title": ("Lumen's colour", "Color de Lumen", "Cor do Lumen", "Lumen-Farbe"),
     "tint_orange": ("Orange", "Naranja", "Laranja", "Orange"),
