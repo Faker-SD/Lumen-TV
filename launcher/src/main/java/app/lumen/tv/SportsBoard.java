@@ -220,8 +220,9 @@ final class SportsBoard {
     private View chip(String text, final boolean on, Runnable pick, int count, final boolean plain) {
         final LinearLayout b = new LinearLayout(hub);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setPadding(Ui.dp(plain ? 10 : 12), Ui.dp(5), Ui.dp(12), Ui.dp(5));
-        final TextView t = Ui.text(hub, 11.5f, Ui.semibold, PlayHub.INK);
+        // a little smaller, so more games fit (the owner, 2026-12-21: the left side was too big)
+        b.setPadding(Ui.dp(plain ? 8 : 10), Ui.dp(4), Ui.dp(10), Ui.dp(4));
+        final TextView t = Ui.text(hub, 10.5f, Ui.semibold, PlayHub.INK);
         t.setText(text);
         b.addView(t);
         if (count > 0) {
@@ -590,11 +591,11 @@ final class SportsBoard {
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();
         for (Sports.Game g : l) (g.live() ? live : g.state.equals("pre") ? later : over).add(g);
         if (!live.isEmpty()) head(hub.getString(R.string.board_live_now), live.size());
-        for (Sports.Game g : live) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 8));
+        for (Sports.Game g : live) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
         if (!later.isEmpty()) head(hub.getString(R.string.board_later), later.size());
-        for (Sports.Game g : later) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 8));
+        for (Sports.Game g : later) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
         if (!over.isEmpty()) head(hub.getString(R.string.board_over), over.size());
-        for (Sports.Game g : over) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 8));
+        for (Sports.Game g : over) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
         readAhead(l);
         Sports.Game top = !live.isEmpty() ? live.get(0) : !later.isEmpty() ? later.get(0) : over.get(0);
         if (shown == null || !l.contains(shown)) showSoon(top);
@@ -747,7 +748,7 @@ final class SportsBoard {
         final GradientDrawable frame = new GradientDrawable();
         if (phone && !(g.homeId.isEmpty() && g.awayId.isEmpty())) {
             frame.setColor(0xFF171A21);
-            frame.setCornerRadius(Ui.dpf(18));
+            frame.setCornerRadius(Ui.dpf(14));
             outer.setBackground(frame);
             outer.setClipToOutline(true);
             outer.addView(phoneBody(g), PlayHub.match());
@@ -863,34 +864,34 @@ final class SportsBoard {
         boolean over = g.state.equals("post");
         LinearLayout teams = new LinearLayout(hub);
         teams.setOrientation(LinearLayout.VERTICAL);
-        teams.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
+        teams.setPadding(Ui.dp(12), Ui.dp(6), Ui.dp(12), Ui.dp(6));
         teams.addView(phoneSide(g.away, g.awayShort, g.awayLogo, g.awayRecord, scores ? g.awayScore : "", over && a < h));
         teams.addView(phoneSide(g.home, g.homeShort, g.homeLogo, g.homeRecord, scores ? g.homeScore : "", over && h < a));
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
         View line = new View(hub);
         line.setBackgroundColor(0x26FFFFFF);
-        c.addView(line, PlayHub.lp(Ui.dp(1), -1, 0, 14, 0, 14));
+        c.addView(line, PlayHub.lp(Ui.dp(1), -1, 0, 10, 0, 10));
         // the right: how it stands over the competition's badge and name
         LinearLayout right = new LinearLayout(hub);
         right.setOrientation(LinearLayout.VERTICAL);
         right.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        right.setPadding(Ui.dp(14), 0, Ui.dp(16), 0);
+        right.setPadding(Ui.dp(12), 0, Ui.dp(14), 0);
         if (g.live()) {
             LinearLayout on = new LinearLayout(hub);
             on.setGravity(Gravity.CENTER_VERTICAL);
-            TextView pill = Ui.text(hub, 10, Ui.bold, 0xFFFFFFFF);
-            pill.setPadding(Ui.dp(8), Ui.dp(2), Ui.dp(8), Ui.dp(2));
+            TextView pill = Ui.text(hub, 9, Ui.bold, 0xFFFFFFFF);
+            pill.setPadding(Ui.dp(7), Ui.dp(1), Ui.dp(7), Ui.dp(1));
             pill.setText("● LIVE");
             pill.setBackground(PlayHub.pill(0xFFE5304A, 8));
             pills.put(g.id, pill);
             if (previewGame == g) playing(pill, true);
             on.addView(pill);
-            TextView k = Ui.text(hub, 13, Ui.bold, 0xFFFFFFFF);
+            TextView k = Ui.text(hub, 11, Ui.bold, 0xFFFFFFFF);
             k.setText(g.clock);
             on.addView(k, PlayHub.lp(-2, -2, 8, 0, 0, 0));
             right.addView(on);
         } else {
-            TextView st = Ui.text(hub, 13, Ui.semibold, 0xFFFFFFFF);
+            TextView st = Ui.text(hub, 11, Ui.semibold, 0xFFFFFFFF);
             st.setText(over ? hub.getString(R.string.board_final) : status(g));
             st.setSingleLine(true);
             right.addView(st);
@@ -901,17 +902,17 @@ final class SportsBoard {
         if (logo != null) {
             ImageView li = new ImageView(hub);
             li.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            lg.addView(li, PlayHub.lp(Ui.dp(26), Ui.dp(26), 0, 0, 8, 0));
+            lg.addView(li, PlayHub.lp(Ui.dp(20), Ui.dp(20), 0, 0, 6, 0));
             hub.art.into(li, logo, Ui.dp(56));
         }
-        TextView ln = Ui.text(hub, 12, Ui.medium, 0xFFB3B8C4);
+        TextView ln = Ui.text(hub, 10, Ui.medium, 0xFFB3B8C4);
         ln.setText(g.league);
         ln.setSingleLine(true);
         ln.setEllipsize(TextUtils.TruncateAt.END);
-        ln.setMaxWidth(Ui.dp(120));
+        ln.setMaxWidth(Ui.dp(104));
         lg.addView(ln);
-        right.addView(lg, PlayHub.lp(-2, -2, 0, 8, 0, 0));
-        c.addView(right, new LinearLayout.LayoutParams(Ui.dp(176), -1));
+        right.addView(lg, PlayHub.lp(-2, -2, 0, 5, 0, 0));
+        c.addView(right, new LinearLayout.LayoutParams(Ui.dp(146), -1));
         return c;
     }
 
@@ -928,25 +929,25 @@ final class SportsBoard {
         r.setGravity(Gravity.CENTER_VERTICAL);
         ImageView crest = new ImageView(hub);
         crest.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        r.addView(crest, PlayHub.lp(Ui.dp(30), Ui.dp(30), 0, 0, 14, 0));
+        r.addView(crest, PlayHub.lp(Ui.dp(22), Ui.dp(22), 0, 0, 10, 0));
         if (logo != null && !logo.isEmpty()) hub.art.into(crest, logo, Ui.dp(64));
         LinearLayout words = new LinearLayout(hub);
         words.setOrientation(LinearLayout.VERTICAL);
-        TextView n = Ui.text(hub, 14.5f, Ui.bold, 0xFFFFFFFF);
+        TextView n = Ui.text(hub, 12, Ui.bold, 0xFFFFFFFF);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setText(name.isEmpty() ? shortName : name);
         words.addView(n);
         if (!record.isEmpty()) {
-            TextView w = Ui.text(hub, 10.5f, Ui.medium, 0xFF9AA0AC);
+            TextView w = Ui.text(hub, 9, Ui.medium, 0xFF9AA0AC);
             w.setText(record);
             words.addView(w);
         }
         r.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView s = Ui.text(hub, 21, Ui.heavy, lost ? 0xFFB3B8C4 : 0xFFFFFFFF);
+        TextView s = Ui.text(hub, 16, Ui.heavy, lost ? 0xFFB3B8C4 : 0xFFFFFFFF);
         s.setText(score);
         r.addView(s);
-        r.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(44)));
+        r.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(33)));
         return r;
     }
 
