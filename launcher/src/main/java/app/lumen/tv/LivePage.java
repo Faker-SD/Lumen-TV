@@ -238,10 +238,10 @@ final class LivePage {
         t.setText(R.string.live_channels_title);
         t.setLetterSpacing(-0.02f);
         head.addView(t);
-        note = Ui.text(hub, 11, Ui.semibold, 0xFFFF6A3D);
+        note = Ui.text(hub, 11, Ui.semibold, Tint.main);
         note.setText(R.string.play_loading);
         note.setPadding(Ui.dp(9), Ui.dp(3), Ui.dp(9), Ui.dp(3));
-        note.setBackground(PlayHub.pill(0x26FF6A3D, 10));
+        note.setBackground(PlayHub.pill(Tint.a(0x26), 10));
         head.addView(note, PlayHub.lp(-2, -2, 14, 0, 0, 0));
         right.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 10));
         HorizontalScrollView hs = new Smooth.Horizontal(hub);
@@ -793,7 +793,7 @@ final class LivePage {
                 View b = groupRow.findViewWithTag(g);
                 if (b != null) {
                     b.requestFocus();
-                    b.setBackground(PlayHub.pill(Ui.withAlpha(PlayHub.ACCENT, 0xCC), 18));
+                    b.setBackground(PlayHub.pill(Ui.withAlpha(Tint.light(), 0xCC), 18));
                 }
                 return true;
             }
@@ -935,7 +935,7 @@ final class LivePage {
             // the phone's pills: the one picked orange, the rest dark with a line round
             final GradientDrawable rest = new GradientDrawable();
             rest.setCornerRadius(Ui.dpf(18));
-            rest.setColor(on ? 0xFFFF6A3D : 0x0FFFFFFF);
+            rest.setColor(on ? Tint.main : 0x0FFFFFFF);
             if (!on) rest.setStroke(Ui.dp(1), 0x33FFFFFF);
             b.setBackground(rest);
             b.setTextColor(0xFFFFFFFF);
@@ -943,7 +943,7 @@ final class LivePage {
                 if (has) {
                     GradientDrawable f = new GradientDrawable();
                     f.setCornerRadius(Ui.dpf(18));
-                    f.setColor(on ? 0xFFFF6A3D : 0x33FFFFFF);
+                    f.setColor(on ? Tint.main : 0x33FFFFFF);
                     f.setStroke(Ui.dp(2), 0xFFFFFFFF);
                     b.setBackground(f);
                 } else b.setBackground(rest);
@@ -1046,14 +1046,14 @@ final class LivePage {
             boolean on = k.equals(country);
             n.setTypeface(on ? Ui.bold : Ui.semibold);
             c.setText(k.equals(moving) ? "▲▼" : (count < 0 ? "" : String.valueOf(count)));
-            c.setBackground(count < 0 ? null : PlayHub.pill(on ? 0x40FF6A3D : 0x14FFFFFF, 8));
-            c.setTextColor(on ? 0xFFFF6A3D : PlayHub.SOFT);
+            c.setBackground(count < 0 ? null : PlayHub.pill(on ? Tint.a(0x40) : 0x14FFFFFF, 8));
+            c.setTextColor(on ? Tint.main : PlayHub.SOFT);
             flag.setVisibility(flag.getDrawable() == null && !(countryOf.containsKey(k)) ? View.GONE : View.VISIBLE);
             // a card each, as the phone's countries; the one picked lit orange
             GradientDrawable card = new GradientDrawable();
             card.setCornerRadius(Ui.dpf(12));
-            card.setColor(k.equals(moving) ? Ui.withAlpha(PlayHub.ACCENT, 0x66) : on ? 0x26FF6A3D : 0x0DFFFFFF);
-            card.setStroke(Ui.dp(1), on ? 0xFFFF6A3D : 0x1AFFFFFF);
+            card.setColor(k.equals(moving) ? Ui.withAlpha(Tint.light(), 0x66) : on ? Tint.a(0x26) : 0x0DFFFFFF);
+            card.setStroke(Ui.dp(1), on ? Tint.main : 0x1AFFFFFF);
             row.setBackground(card);
             return row;
         }
@@ -1111,7 +1111,7 @@ final class LivePage {
             ml.leftMargin = Ui.dp(12);
             row.addView(mid, ml);
             // its quality in orange, as the phone writes the copies
-            TextView q = Ui.text(hub, 10, Ui.heavy, 0xFFFF6A3D);
+            TextView q = Ui.text(hub, 10, Ui.heavy, Tint.main);
             q.setPadding(Ui.dp(4), Ui.dp(2), Ui.dp(4), Ui.dp(2));
             row.addView(q, PlayHub.lp(-2, -2, 10, 0, 0, 0));
             LinearLayout when = new LinearLayout(hub);

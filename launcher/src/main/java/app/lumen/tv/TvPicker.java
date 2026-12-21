@@ -77,17 +77,17 @@ final class TvPicker {
             final TextView name = Ui.text(a, 13.5f, Ui.semibold, 0xFFE8EAF0);
             name.setText(items[i]);
             row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
-            final TextView tick = Ui.text(a, 14, Ui.bold, 0xFFFF6A3D);
+            final TextView tick = Ui.text(a, 14, Ui.bold, Tint.main);
             tick.setText(i == checked ? "✓" : "");
             row.addView(tick);
             final Runnable paint = () -> {
                 boolean has = row.hasFocus();
                 GradientDrawable p = new GradientDrawable();
                 p.setCornerRadius(Ui.dpf(14));
-                p.setColor(has ? 0xFFFF6A3D : w == checked ? 0x24FF6A3D : 0x00000000);
+                p.setColor(has ? Tint.main : w == checked ? Tint.a(0x24) : 0x00000000);
                 row.setBackground(p);
                 name.setTextColor(has ? 0xFFFFFFFF : w == checked ? 0xFFFF8A63 : 0xFFE8EAF0);
-                tick.setTextColor(has ? 0xFFFFFFFF : 0xFFFF6A3D);
+                tick.setTextColor(has ? 0xFFFFFFFF : Tint.main);
             };
             paint.run();
             row.setOnFocusChangeListener((v, has) -> paint.run());

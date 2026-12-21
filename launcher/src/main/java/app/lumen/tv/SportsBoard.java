@@ -254,7 +254,7 @@ final class SportsBoard {
             GradientDrawable bg;
             // the day picked (Today): orange, as Lumen's own colour (the owner, 2026-12-05)
             // the one picked: orange, not white (the owner, 2026-12-06), a white edge on it in focus
-            if (on) bg = plain ? ring(0x00000000, edge) : ring(0xFFFF6A3D, 0);
+            if (on) bg = plain ? ring(0x00000000, edge) : ring(Tint.main, 0);
             else bg = plain ? ring(has ? 0x26FFFFFF : 0x00000000, 0) : ring(has ? 0x33FFFFFF : 0x14FFFFFF, 0x55FFFFFF);
             if (has) bg.setStroke(Ui.dp(3), on && !plain ? 0xFFFFFFFF : edge);
             b.setBackground(bg);
@@ -305,7 +305,7 @@ final class SportsBoard {
         }, 0, false);
         // as the other keys at rest, orange only in focus (the owner, 2026-12-07: too strong)
         multi.setOnFocusChangeListener(PlayHub.chainFocus(multi.getOnFocusChangeListener(), (v, has) -> {
-            if (has) v.setBackground(ring(0xFFFF6A3D, 0xFFFFFFFF));
+            if (has) v.setBackground(ring(Tint.main, 0xFFFFFFFF));
         }));
         modes.addView(multi);
         // whether a VPN is on, and a press opens the VPN app picked (held: pick another); to try (the owner, 2026-12-07)
@@ -694,7 +694,7 @@ final class SportsBoard {
         row.addView(r, PlayHub.lp(Ui.dp(26), Ui.dp(26), 6, 0, 0, 0));
         // Sort: orange when not the owner's own order
         final boolean sorted = !Prefs.of(hub).getString(SORT, "mine").equals("mine");
-        final TextView so = Ui.text(hub, 12, Ui.bold, sorted ? 0xFFFF6A3D : PlayHub.INK);
+        final TextView so = Ui.text(hub, 12, Ui.bold, sorted ? Tint.main : PlayHub.INK);
         // the phone's icon, not a sign (the owner, 2026-12-21)
         so.setText("");
         android.graphics.drawable.Drawable soMark = hub.getDrawable(R.drawable.mi_swap_vert).mutate();
@@ -704,10 +704,10 @@ final class SportsBoard {
         so.setPadding(Ui.dp(5), 0, 0, 0);
         so.setGravity(Gravity.CENTER);
         so.setContentDescription(hub.getString(R.string.board_sort));
-        so.setBackground(ring(sorted ? 0x2EFF6A3D : 0x14FFFFFF, sorted ? 0xFFFF6A3D : 0x33FFFFFF));
+        so.setBackground(ring(sorted ? Tint.a(0x2E) : 0x14FFFFFF, sorted ? Tint.main : 0x33FFFFFF));
         so.setFocusable(true);
         so.setClickable(true);
-        so.setOnFocusChangeListener((v, has) -> so.setBackground(ring(has ? 0x40FFFFFF : sorted ? 0x2EFF6A3D : 0x14FFFFFF, has ? 0xFFFFFFFF : sorted ? 0xFFFF6A3D : 0x33FFFFFF)));
+        so.setOnFocusChangeListener((v, has) -> so.setBackground(ring(has ? 0x40FFFFFF : sorted ? Tint.a(0x2E) : 0x14FFFFFF, has ? 0xFFFFFFFF : sorted ? Tint.main : 0x33FFFFFF)));
         so.setOnClickListener(v -> {
             final String[] keys = {"mine", "time", "late", "league", "teams"};
             final String[] names = {hub.getString(R.string.sort_mine), hub.getString(R.string.sort_time), hub.getString(R.string.sort_late), hub.getString(R.string.sort_league), hub.getString(R.string.sort_teams)};

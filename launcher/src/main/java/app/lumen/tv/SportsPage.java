@@ -475,7 +475,7 @@ final class SportsPage {
         boolean mv = tag.equals(moving);
         c.setText(mv ? "▲▼" : count < 0 ? "" : String.valueOf(count));
         r.addView(c, PlayHub.lp(-2, -2, 0, 2, 0, 0));
-        final int rest = mv ? Ui.withAlpha(PlayHub.ACCENT, 0x66) : on ? 0x33FFFFFF : Color.TRANSPARENT;
+        final int rest = mv ? Ui.withAlpha(Tint.light(), 0x66) : on ? 0x33FFFFFF : Color.TRANSPARENT;
         r.setBackground(PlayHub.pill(rest, 14));
         r.setFocusable(true);
         r.setClickable(true);
@@ -485,7 +485,7 @@ final class SportsPage {
             return true;
         });
         r.setOnFocusChangeListener((v, has) -> {
-            r.setBackground(PlayHub.pill(has ? (mv ? PlayHub.ACCENT : Ui.RING_TOP) : rest, 14));
+            r.setBackground(PlayHub.pill(has ? (mv ? Tint.light() : Ui.RING_TOP) : rest, 14));
             n.color(has ? 0xFF111111 : ink);
             c.setTextColor(has ? 0x99111111 : on ? color : PlayHub.FAINT);
         });
@@ -1084,7 +1084,7 @@ final class SportsPage {
             LinearLayout dots = new LinearLayout(hub);
             for (int i = 0; i < star.size(); i++) {
                 View d = new View(hub);
-                d.setBackground(PlayHub.pill(i == starAt ? 0xFFFF6A3D : 0x55FFFFFF, 3));
+                d.setBackground(PlayHub.pill(i == starAt ? Tint.main : 0x55FFFFFF, 3));
                 dots.addView(d, PlayHub.lp(Ui.dp(i == starAt ? 16 : 6), Ui.dp(6), 0, 0, 5, 0));
             }
             FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);

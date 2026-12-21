@@ -20,7 +20,6 @@ import java.util.List;
 final class SettingsPreview {
     private SettingsPreview() { }
 
-    private static final int ORANGE = 0xFFFF6A3D;
 
     /** A small screen: black, rounded, a fine line round it; {@code d} draws what's on it. */
     private abstract static class Screen extends View {
@@ -134,19 +133,19 @@ final class SettingsPreview {
                 float lx = w * 0.03f, lw = w * 0.24f, y0 = h * 0.15f, rh = h * 0.1f;
                 for (int i = 0; i < countries.length; i++) {
                     float y = y0 + i * (rh + h * 0.02f);
-                    box(cv, lx, y, lx + lw, y + rh, rh * 0.25f, i == 0 ? 0x40FF6A3D : 0x14FFFFFF);
+                    box(cv, lx, y, lx + lw, y + rh, rh * 0.25f, i == 0 ? Tint.a(0x40) : 0x14FFFFFF);
                     box(cv, lx + rh * 0.2f, y + rh * 0.28f, lx + rh * 0.2f + rh * 0.62f, y + rh * 0.72f, 2, flags[i]);
                     text(cv, countries[i], lx + rh * 1.05f, y + rh * 0.64f, rh * 0.36f, 0xFFFFFFFF, i == 0, Paint.Align.LEFT);
                 }
                 float x = lx + lw + w * 0.03f;
                 text(cv, "Channels", x, h * 0.21f, h * 0.06f, 0xFFFFFFFF, true, Paint.Align.LEFT);
-                box(cv, x + w * 0.17f, h * 0.16f, x + w * 0.3f, h * 0.22f, h * 0.03f, 0x40FF6A3D);
-                text(cv, "4,210", x + w * 0.235f, h * 0.205f, h * 0.035f, ORANGE, true, Paint.Align.CENTER);
+                box(cv, x + w * 0.17f, h * 0.16f, x + w * 0.3f, h * 0.22f, h * 0.03f, Tint.a(0x40));
+                text(cv, "4,210", x + w * 0.235f, h * 0.205f, h * 0.035f, Tint.main, true, Paint.Align.CENTER);
                 String[] pills = {"All", "Sports", "News", "Movies"};
                 float px = x;
                 for (int i = 0; i < pills.length; i++) {
                     float pw = w * 0.085f;
-                    box(cv, px, h * 0.26f, px + pw, h * 0.32f, h * 0.03f, i == 0 ? ORANGE : 0x1FFFFFFF);
+                    box(cv, px, h * 0.26f, px + pw, h * 0.32f, h * 0.03f, i == 0 ? Tint.main : 0x1FFFFFFF);
                     text(cv, pills[i], px + pw / 2, h * 0.303f, h * 0.03f, 0xFFFFFFFF, i == 0, Paint.Align.CENTER);
                     px += pw + w * 0.012f;
                 }
@@ -191,7 +190,7 @@ final class SettingsPreview {
                     if (i == 0) {
                         p.setStyle(Paint.Style.STROKE);
                         p.setStrokeWidth(Ui.dpf(1.5f));
-                        p.setColor(ORANGE);
+                        p.setColor(Tint.main);
                         cv.drawRoundRect(new RectF(x, y, x + pw, y + ph), pw * 0.1f, pw * 0.1f, p);
                         p.setStyle(Paint.Style.FILL);
                     }
@@ -213,7 +212,7 @@ final class SettingsPreview {
                 float kx = x0;
                 for (int i = 0; i < keys.length; i++) {
                     float kw = w * (i == 0 ? 0.11f : 0.075f);
-                    box(cv, kx, h * 0.14f, kx + kw, h * 0.14f + chip, chip / 2, i == 0 ? ORANGE : 0x26FFFFFF);
+                    box(cv, kx, h * 0.14f, kx + kw, h * 0.14f + chip, chip / 2, i == 0 ? Tint.main : 0x26FFFFFF);
                     text(cv, keys[i], kx + kw / 2, h * 0.14f + chip * 0.68f, chip * 0.45f, 0xFFFFFFFF, i == 0, Paint.Align.CENTER);
                     kx += kw + w * 0.01f;
                 }
@@ -223,7 +222,7 @@ final class SettingsPreview {
                     float kw = w * 0.085f;
                     if (i == 1) {
                         p.setStyle(Paint.Style.STROKE);
-                        p.setColor(ORANGE);
+                        p.setColor(Tint.main);
                         p.setStrokeWidth(Ui.dpf(1));
                         cv.drawRoundRect(new RectF(kx, h * 0.215f, kx + kw, h * 0.215f + chip), chip / 2, chip / 2, p);
                         p.setStyle(Paint.Style.FILL);

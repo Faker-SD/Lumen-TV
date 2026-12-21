@@ -19,7 +19,7 @@ import java.util.List;
  * OK on a game gives it the sound, holding OK opens its menu (big, reload, take out). A still picture opens again.
  */
 public class MultiActivity extends Activity {
-    private static final int ORANGE = 0xFFFF6A3D, MOST = 4;
+    private static final int MOST = 4;
     private static final String STACKED = "multi_stacked";
 
     private static final class Tile {
@@ -272,7 +272,7 @@ public class MultiActivity extends Activity {
         if (t.view == null) return;
         GradientDrawable d = new GradientDrawable();
         d.setColor(0x00000000);
-        d.setStroke(Ui.dp(3), chrome && t.view.hasFocus() ? ORANGE : 0x00000000);
+        d.setStroke(Ui.dp(3), chrome && t.view.hasFocus() ? Tint.main : 0x00000000);
         t.view.setForeground(d);
         t.lab.setText((k == sound ? "🔊  " : "🔇  ") + t.label);
         t.lab.animate().alpha(chrome ? 1f : 0f).setDuration(250).start();
@@ -313,9 +313,9 @@ public class MultiActivity extends Activity {
         final Runnable look = () -> {
             GradientDrawable d = new GradientDrawable();
             d.setColor(0x00000000);
-            d.setStroke(Ui.dp(v.hasFocus() ? 3 : 1), v.hasFocus() ? ORANGE : 0x1FFFFFFF);
+            d.setStroke(Ui.dp(v.hasFocus() ? 3 : 1), v.hasFocus() ? Tint.main : 0x1FFFFFFF);
             v.setForeground(d);
-            t.setTextColor(v.hasFocus() ? ORANGE : 0xFFFFFFFF);
+            t.setTextColor(v.hasFocus() ? Tint.main : 0xFFFFFFFF);
         };
         look.run();
         v.setOnFocusChangeListener((x, has) -> look.run());

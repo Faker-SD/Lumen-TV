@@ -51,7 +51,7 @@ final class SpeedSheet extends FrameLayout {
 
         // a warm disc with a bolt: the one bright thing on the card
         badge = new FrameLayout(c);
-        GradientDrawable disc = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFFFFD36B, 0xFFFF8A3D});
+        GradientDrawable disc = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFFFFD36B, Tint.light()});
         disc.setShape(GradientDrawable.OVAL);
         badge.setBackground(disc);
         ImageView bolt = ControlCenter.icon(c, R.drawable.ic_bolt);

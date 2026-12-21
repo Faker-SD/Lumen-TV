@@ -206,7 +206,7 @@ public class PlayVideo extends Activity {
         b.append("   ");
         int from = b.length();
         b.append(" LAST PLAYED ");
-        b.setSpan(new android.text.style.BackgroundColorSpan(0xFFFF6A3D), from, b.length(), 0);
+        b.setSpan(new android.text.style.BackgroundColorSpan(Tint.main), from, b.length(), 0);
         b.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFFFFF), from, b.length(), 0);
         b.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), from, b.length(), 0);
         b.setSpan(new android.text.style.RelativeSizeSpan(0.8f), from, b.length(), 0);
@@ -382,6 +382,7 @@ public class PlayVideo extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Tint.read(this);
         // home's tab is gone back to after this (the owner, 2026-12-07: Back always gave All apps)
         Prefs.device(this).edit().putLong(HomeActivity.PLAYER_AT, System.currentTimeMillis()).apply();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -471,7 +472,7 @@ public class PlayVideo extends Activity {
         dot = new View(this);
         GradientDrawable dg = new GradientDrawable();
         dg.setShape(GradientDrawable.OVAL);
-        dg.setColor(0xFFFF6A3D);
+        dg.setColor(Tint.main);
         dg.setStroke(Ui.dp(2), 0xFFFFFFFF);
         dot.setBackground(dg);
         dot.setElevation(Ui.dpf(3));
@@ -667,7 +668,7 @@ public class PlayVideo extends Activity {
             skipPill = Ui.text(this, 13, Ui.bold, 0xFFFFFFFF);
             skipPill.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8));
             GradientDrawable g = new GradientDrawable();
-            g.setColor(0xFFFF6A3D);
+            g.setColor(Tint.main);
             g.setStroke(Ui.dp(2), 0xFFFFFFFF);
             g.setCornerRadius(Ui.dpf(20));
             skipPill.setBackground(g);
@@ -694,7 +695,7 @@ public class PlayVideo extends Activity {
         }
         boolean ours = !controlsFocused();
         GradientDrawable g = new GradientDrawable();
-        g.setColor(ours ? 0xFFFF6A3D : 0x99141820);
+        g.setColor(ours ? Tint.main : 0x99141820);
         g.setCornerRadius(Ui.dpf(20));
         if (ours) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
         skipPill.setBackground(g);
@@ -1592,7 +1593,7 @@ public class PlayVideo extends Activity {
         buf.setColor(0x66FFFFFF);
         buf.setCornerRadius(Ui.dpf(2));
         GradientDrawable fill = new GradientDrawable();
-        fill.setColor(0xFFFF6A3D);
+        fill.setColor(Tint.main);
         fill.setCornerRadius(Ui.dpf(2));
         android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{track,
                 new android.graphics.drawable.ClipDrawable(buf, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL),
@@ -1701,7 +1702,7 @@ public class PlayVideo extends Activity {
             c.setFocusable(true);
             c.setClickable(true);
             c.setOnFocusChangeListener((v, has) -> {
-                c.setBackground(has ? circle(PlayerPanels.BLUE, 0) : null);
+                c.setBackground(has ? circle(Tint.main, 0) : null);
                 c.setColorFilter(has ? 0xFFFFFFFF : 0xD9FFFFFF);
             });
             c.setOnClickListener(v -> {
@@ -1720,7 +1721,7 @@ public class PlayVideo extends Activity {
         x.setFocusable(true);
         x.setClickable(true);
         x.setOnFocusChangeListener((v, has) -> {
-            x.setBackground(has ? circle(PlayerPanels.BLUE, 0) : null);
+            x.setBackground(has ? circle(Tint.main, 0) : null);
             x.setColorFilter(has ? 0xFFFFFFFF : 0xD9FFFFFF);
         });
         x.setOnClickListener(v -> {
@@ -1734,7 +1735,7 @@ public class PlayVideo extends Activity {
 
     private static GradientDrawable chip(boolean on) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(on ? PlayerPanels.BLUE : 0x33FFFFFF);
+        g.setColor(on ? Tint.main : 0x33FFFFFF);
         g.setCornerRadius(Ui.dpf(13));
         return g;
     }
@@ -1758,7 +1759,7 @@ public class PlayVideo extends Activity {
             click.run();
         });
         t.setOnFocusChangeListener((v, has) -> {
-            t.setBackground(has ? circle(PlayerPanels.BLUE, 0) : null);
+            t.setBackground(has ? circle(Tint.main, 0) : null);
             t.setColorFilter(has || play ? 0xFFFFFFFF : 0xD9FFFFFF);
         });
         int size = play ? Ui.dp(30) : Ui.dp(26);

@@ -2468,4 +2468,16 @@ Solange diese Seite offen ist.</string>
     <string name="set_general_sub">Hintergrund, Handy, Werbung, dieser Fernseher und mehr</string>
     <string name="set_general_note">Alles andere dieses Fernsehers an einem Ort.</string>
     <string name="set_all_apps">Alle Apps</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="tint_title">Lumen-Farbe</string>
+    <string name="tint_orange">Orange</string>
+    <string name="tint_red">Rot</string>
+    <string name="tint_pink">Pink</string>
+    <string name="tint_purple">Lila</string>
+    <string name="tint_blue">Blau</string>
+    <string name="tint_cyan">Himmelblau</string>
+    <string name="tint_teal">Türkis</string>
+    <string name="tint_green">Grün</string>
+    <string name="tint_gold">Gold</string>
 </resources>

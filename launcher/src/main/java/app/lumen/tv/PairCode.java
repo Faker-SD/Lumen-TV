@@ -42,7 +42,7 @@ public class PairCode extends Activity {
         head.setGravity(Gravity.CENTER);
         head.setText(R.string.send_code_title);
         col.addView(head);
-        big = Ui.text(this, 72, Ui.heavy, 0xFFFF6A3D);
+        big = Ui.text(this, 72, Ui.heavy, Tint.main);
         big.setGravity(Gravity.CENTER);
         big.setLetterSpacing(0.3f);
         col.addView(big, PlayHub.lp(-2, -2, 0, 18, 0, 18));

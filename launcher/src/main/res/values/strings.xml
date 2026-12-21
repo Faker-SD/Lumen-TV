@@ -2468,4 +2468,16 @@ This stays open while this page is up.</string>
     <string name="set_general_sub">Wallpaper, phone, ads, this TV and more</string>
     <string name="set_general_note">Everything else on this TV, in one place.</string>
     <string name="set_all_apps">All apps</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="tint_title">Lumen\'s colour</string>
+    <string name="tint_orange">Orange</string>
+    <string name="tint_red">Red</string>
+    <string name="tint_pink">Pink</string>
+    <string name="tint_purple">Purple</string>
+    <string name="tint_blue">Blue</string>
+    <string name="tint_cyan">Sky blue</string>
+    <string name="tint_teal">Teal</string>
+    <string name="tint_green">Green</string>
+    <string name="tint_gold">Gold</string>
 </resources>

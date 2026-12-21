@@ -434,7 +434,7 @@ final class PlayHub extends android.content.ContextWrapper {
         return at(c, DISCOVER).putExtra(FILM_TYPE, p.type).putExtra(FILM_ID, p.id).putExtra(FILM_NAME, p.name).putExtra(FILM_POSTER, p.poster);
     }
     private static final int ROWS_MAX = 18;
-    static final int INK = 0xFFFFFFFF, SOFT = 0xA6FFFFFF, FAINT = 0x66FFFFFF, ACCENT = 0xFFFF9A5C;
+    static final int INK = 0xFFFFFFFF, SOFT = 0xA6FFFFFF, FAINT = 0x66FFFFFF;
     /** dp: a poster's width in the rows, as Vesper's (its height half as much again). */
     static final int POSTER_W = 112;
     static final String POSTER_KEY = "movies_poster_w", NAMES_KEY = "movies_poster_names";
@@ -535,6 +535,14 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Settings changed how Movies look: its page made again, now if it's up (it was kept as it was). */
+    /** Lumen's colour changed: the pages kept are made again, the one showing now too. */
+    void recolour() {
+        forget();
+        main.post(() -> {
+            if (!isDestroyed() && stack.isEmpty()) show(section);
+        });
+    }
+
     void looksChanged() {
         forget();
         if (section == DISCOVER && stack.isEmpty()) main.post(() -> {
@@ -590,7 +598,7 @@ final class PlayHub extends android.content.ContextWrapper {
         busy = new LinearLayout(this);
         busy.setGravity(Gravity.CENTER_VERTICAL);
         busy.setPadding(Ui.dp(18), Ui.dp(7), Ui.dp(18), Ui.dp(7));
-        busy.setBackground(pill(Ui.withAlpha(ACCENT, 0x40), 16));
+        busy.setBackground(pill(Ui.withAlpha(Tint.light(), 0x40), 16));
         android.widget.ProgressBar spin = new android.widget.ProgressBar(this);
         spin.setIndeterminate(true);
         busy.addView(spin, new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18)));
@@ -2683,7 +2691,7 @@ final class PlayHub extends android.content.ContextWrapper {
         LinearLayout dots = new LinearLayout(this);
         for (int i = 0; i < picks.size(); i++) {
             View d = new View(this);
-            d.setBackground(pill(i == at ? 0xFFFF6A3D : 0x55FFFFFF, 2));
+            d.setBackground(pill(i == at ? Tint.main : 0x55FFFFFF, 2));
             dots.addView(d, lp(Ui.dp(i == at ? 18 : 8), Ui.dp(3), 0, 0, 5, 0));
         }
         FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
@@ -2944,7 +2952,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 FrameLayout under = new FrameLayout(this);
                 under.setBackground(track);
                 View fill = new View(this);
-                fill.setBackground(pill(0xFFFF6A3D, 2)); // blue, as the wide cards' (owner, 2026-12-01)
+                fill.setBackground(pill(Tint.main, 2)); // blue, as the wide cards' (owner, 2026-12-01)
                 under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(cwPosterW(this)) * e.done()), -1));
                 c.addView(under, 1, lp(Ui.dp(cwPosterW(this)), Ui.dp(4), 0, 6, 0, 0));
                 card.setTag("cw:" + e.metaId);
@@ -3353,10 +3361,12 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Its picture across, its name, IMDb, year, length and what it's about; OK still opens its page. */
     /** Settings → Movies → Look: the outline's colour round the poster in focus (blue unless chosen). */
     static final String RING_KEY = "movies_ring";
-    static final int[] RINGS = {0xFFFF6A3D, 0xFFFFFFFF, 0xFFF2B33D, 0xFFE5304A, 0xFF22C55E, 0xFF9B59B6};
+    static final int[] RINGS = {Tint.ORANGE, 0xFFFFFFFF, 0xFFF2B33D, 0xFFE5304A, 0xFF22C55E, 0xFF9B59B6};
 
     static int ringColor(Context c) {
-        return Prefs.of(c).getInt(RING_KEY, RINGS[0]);
+        // the first choice is Lumen's own colour, whichever it is now
+        int r = Prefs.of(c).getInt(RING_KEY, RINGS[0]);
+        return r == RINGS[0] ? Tint.main : r;
     }
 
     /** The poster opened out in its place: its old width, and how its lines were, to put back. */
@@ -4131,7 +4141,7 @@ final class PlayHub extends android.content.ContextWrapper {
         mic.setBackground(pill(0x33FFFFFF, 23));
         mic.setFocusable(true);
         mic.setContentDescription(getString(R.string.voice_say_title));
-        mic.setOnFocusChangeListener((v, has) -> v.setBackground(pill(has ? 0xFFFF6A3D : 0x33FFFFFF, 23)));
+        mic.setOnFocusChangeListener((v, has) -> v.setBackground(pill(has ? Tint.main : 0x33FFFFFF, 23)));
         mic.setOnClickListener(v -> {
             keyboardAway(box);
             try {
@@ -5812,7 +5822,7 @@ final class PlayHub extends android.content.ContextWrapper {
         b.setText(text);
         b.setGravity(Gravity.CENTER);
         b.setPadding(Ui.dp(20), Ui.dp(11), Ui.dp(20), Ui.dp(11));
-        final int rest = strong ? Ui.withAlpha(ACCENT, 0x55) : 0x24FFFFFF;
+        final int rest = strong ? Ui.withAlpha(Tint.light(), 0x55) : 0x24FFFFFF;
         b.setBackground(pill(rest, 22));
         b.setFocusable(true);
         b.setClickable(true);

@@ -66,7 +66,7 @@ final class Splash extends View {
         lit.setStrokeCap(Paint.Cap.ROUND);
         sun.setColor(0xFFFFF4D6);
         sun.setShadowLayer(Ui.dpf(12), 0, 0, 0xFFFFB347);
-        warm = new RadialGradient(0, 0, 1f, new int[]{0x80FFB067, 0x26FF8A3D, 0x00FF8A3D},
+        warm = new RadialGradient(0, 0, 1f, new int[]{0x80FFB067, Tint.a(0x26), Tint.a(0x00)},
                 new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
         glow.setShader(warm);
         loop = ValueAnimator.ofFloat(0f, 1f);

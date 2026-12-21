@@ -2468,4 +2468,16 @@ Funciona mientras esta página esté abierta.</string>
     <string name="set_general_sub">Fondo, teléfono, anuncios, esta tele y más</string>
     <string name="set_general_note">Todo lo demás de esta tele, en un solo lugar.</string>
     <string name="set_all_apps">Todas las apps</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="tint_title">Color de Lumen</string>
+    <string name="tint_orange">Naranja</string>
+    <string name="tint_red">Rojo</string>
+    <string name="tint_pink">Rosa</string>
+    <string name="tint_purple">Morado</string>
+    <string name="tint_blue">Azul</string>
+    <string name="tint_cyan">Celeste</string>
+    <string name="tint_teal">Turquesa</string>
+    <string name="tint_green">Verde</string>
+    <string name="tint_gold">Dorado</string>
 </resources>

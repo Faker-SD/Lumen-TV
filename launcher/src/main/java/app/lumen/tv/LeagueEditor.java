@@ -129,7 +129,7 @@ final class LeagueEditor {
         main.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
         // the switch: orange when on
         FrameLayout sw = new FrameLayout(hub);
-        sw.setBackground(PlayHub.pill(on ? 0xFFFF6A3D : 0x33FFFFFF, 12));
+        sw.setBackground(PlayHub.pill(on ? Tint.main : 0x33FFFFFF, 12));
         View knob = new View(hub);
         knob.setBackground(PlayHub.pill(on ? 0xFF111111 : 0xFFFFFFFF, 9));
         sw.addView(knob, new FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(18), Gravity.CENTER_VERTICAL | (on ? Gravity.END : Gravity.START)));

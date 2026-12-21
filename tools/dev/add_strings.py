@@ -4,6 +4,16 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "tint_title": ("Lumen's colour", "Color de Lumen", "Cor do Lumen", "Lumen-Farbe"),
+    "tint_orange": ("Orange", "Naranja", "Laranja", "Orange"),
+    "tint_red": ("Red", "Rojo", "Vermelho", "Rot"),
+    "tint_pink": ("Pink", "Rosa", "Rosa", "Pink"),
+    "tint_purple": ("Purple", "Morado", "Roxo", "Lila"),
+    "tint_blue": ("Blue", "Azul", "Azul", "Blau"),
+    "tint_cyan": ("Sky blue", "Celeste", "Azul-celeste", "Himmelblau"),
+    "tint_teal": ("Teal", "Turquesa", "Turquesa", "Türkis"),
+    "tint_green": ("Green", "Verde", "Verde", "Grün"),
+    "tint_gold": ("Gold", "Dorado", "Dourado", "Gold"),
     'set_general': ('General', 'General', 'Geral', 'Allgemein'),
     'set_general_sub': ('Wallpaper, phone, ads, this TV and more', 'Fondo, teléfono, anuncios, esta tele y más', 'Fundo, telefone, anúncios, esta TV e mais', 'Hintergrund, Handy, Werbung, dieser Fernseher und mehr'),
     'set_general_note': ('Everything else on this TV, in one place.', 'Todo lo demás de esta tele, en un solo lugar.', 'Tudo o resto desta TV, num só lugar.', 'Alles andere dieses Fernsehers an einem Ort.'),

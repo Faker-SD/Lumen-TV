@@ -2352,6 +2352,13 @@ final class SettingsPanel {
             }
             if (more) {
             section(act.getString(R.string.you));
+            // Lumen's own colour, orange unless another is picked: everything orange takes it (the owner, 2026-12-21)
+            add(act.getString(R.string.tint_title), act.getString(Tint.NAMES[Tint.index()]), "tint", () -> {
+                Tint.set(act, Tint.COLOURS[(Tint.index() + 1) % Tint.COLOURS.length]);
+                host.applied("tint");
+                build();
+                focusTag("tint");
+            });
             add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
             int mine = Mine.count(act);
             add(act.getString(R.string.from_your_phone), mine > 0 ? act.getString(R.string.n_of_m_on_the_tv, mine, Mine.keep(act)) : act.getString(R.string.photos_gifs_apps), "drop", this::openDrop);

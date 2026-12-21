@@ -458,7 +458,7 @@ final class WideSettings {
     static android.graphics.drawable.Drawable switchLook(boolean on) {
         GradientDrawable track = new GradientDrawable();
         track.setCornerRadius(Ui.dpf(11));
-        track.setColor(on ? 0xFFFF6A3D : 0xFF3A3A3F);
+        track.setColor(on ? Tint.main : 0xFF3A3A3F);
         GradientDrawable knob = new GradientDrawable();
         knob.setShape(GradientDrawable.OVAL);
         knob.setColor(on ? 0xFFFFFFFF : 0xFF8A8A90);
@@ -513,7 +513,7 @@ final class WideSettings {
             });
             card.setOnFocusChangeListener((v, has) -> {
                 GradientDrawable g = box(has ? 0xFF33333A : 0xFF1A1A1E, 12);
-                g.setStroke(Ui.dp(2), has ? 0xFFFF6A3D : on ? 0xFF5CC8FF : 0x00000000);
+                g.setStroke(Ui.dp(2), has ? Tint.main : on ? 0xFF5CC8FF : 0x00000000);
                 card.setBackground(g);
             });
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -536,7 +536,7 @@ final class WideSettings {
             p.setText(labels[i]);
             p.setSingleLine(true);
             p.setPadding(Ui.dp(11), Ui.dp(6), Ui.dp(11), Ui.dp(6));
-            p.setBackground(box(on ? 0xFFFF6A3D : PILL, 999));
+            p.setBackground(box(on ? Tint.main : PILL, 999));
             p.setTag(tag + ":" + i);
             p.setFocusable(true);
             p.setClickable(true);
@@ -545,7 +545,7 @@ final class WideSettings {
                 refresh();
             });
             p.setOnFocusChangeListener((v, has) -> {
-                GradientDrawable g = box(on ? 0xFFFF6A3D : has ? 0xFF5A5A62 : PILL, 999);
+                GradientDrawable g = box(on ? Tint.main : has ? 0xFF5A5A62 : PILL, 999);
                 if (has) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
                 p.setBackground(g);
             });
@@ -684,7 +684,7 @@ final class WideSettings {
 
     private static void paintOrder(View r, boolean focus, boolean moving) {
         GradientDrawable g = box(moving ? 0xFF2C3346 : focus ? 0xFF35353C : CARD, 12);
-        if (moving) g.setStroke(Ui.dp(2), 0xFFFF6A3D);
+        if (moving) g.setStroke(Ui.dp(2), Tint.main);
         else if (focus) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
         r.setBackground(g);
         r.animate().scaleX(moving ? 1.02f : 1f).scaleY(moving ? 1.02f : 1f).setDuration(100).start();
@@ -739,7 +739,7 @@ final class WideSettings {
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
             g.setColor(colors[i]);
-            if (i == chosen) g.setStroke(Ui.dp(3), colors[i] == 0xFFFFFFFF ? 0xFFFF6A3D : 0xFFFFFFFF);
+            if (i == chosen) g.setStroke(Ui.dp(3), colors[i] == 0xFFFFFFFF ? Tint.main : 0xFFFFFFFF);
             d.setBackground(g);
             d.setTag(tag + ":" + i);
             d.setFocusable(true);

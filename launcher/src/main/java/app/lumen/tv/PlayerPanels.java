@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  * on the left), and Sources, Episodes and Info (a sheet on the right). Back closes the one open.
  */
 final class PlayerPanels {
-    static final int BLUE = 0xFFFF6A3D, SHEET = 0xF2181A1F, CARD = 0xFF22252B, PILL = 0xFF2C2F36, TEXT2 = 0x99FFFFFF;
+    static final int SHEET = 0xF2181A1F, CARD = 0xFF22252B, PILL = 0xFF2C2F36, TEXT2 = 0x99FFFFFF;
 
     private final PlayVideo pv;
     private FrameLayout layer;
@@ -95,17 +95,17 @@ final class PlayerPanels {
 
     /** A row of a list: blue when it's the one chosen, a light wash in focus (white edge too when both). */
     private static void paintRow(View v, boolean chosen, boolean focus) {
-        v.setBackground(box(chosen ? BLUE : focus ? 0x2EFFFFFF : 0, chosen && focus ? 0xFFFFFFFF : 0, 10));
+        v.setBackground(box(chosen ? Tint.main : focus ? 0x2EFFFFFF : 0, chosen && focus ? 0xFFFFFFFF : 0, 10));
     }
 
     /** A card of a sheet: its own grey, edged white in focus, blue when it's the one playing. */
     /** An episode's card: the one playing filled in Lumen's orange; in focus, a white outline. */
     private static void paintEpisode(View v, boolean current, boolean focus) {
-        v.setBackground(box(current ? 0xFFFF6A3D : CARD, focus ? 0xFFFFFFFF : 0, 12));
+        v.setBackground(box(current ? Tint.main : CARD, focus ? 0xFFFFFFFF : 0, 12));
     }
 
     private static void paintCard(View v, boolean current, boolean focus) {
-        v.setBackground(box(CARD, focus ? 0xFFFFFFFF : current ? BLUE : 0, 12));
+        v.setBackground(box(CARD, focus ? 0xFFFFFFFF : current ? Tint.main : 0, 12));
     }
 
     private void clickable(View v, Runnable click) {
@@ -122,11 +122,11 @@ final class PlayerPanels {
         p.setPadding(Ui.dp(12), Ui.dp(7), Ui.dp(12), Ui.dp(7));
         final boolean[] lit = {on};
         p.setTag(lit);
-        p.setBackground(box(on ? BLUE : PILL, 0, 10));
+        p.setBackground(box(on ? Tint.main : PILL, 0, 10));
         clickable(p, click);
         p.setOnFocusChangeListener((v, has) -> {
             boolean l = ((boolean[]) p.getTag())[0];
-            p.setBackground(box(has ? 0xFFFFFFFF : l ? BLUE : PILL, 0, 10));
+            p.setBackground(box(has ? 0xFFFFFFFF : l ? Tint.main : PILL, 0, 10));
             p.setTextColor(has ? 0xFF111111 : 0xFFFFFFFF);
         });
         return p;
@@ -134,7 +134,7 @@ final class PlayerPanels {
 
     private static void lit(TextView p, boolean on) {
         ((boolean[]) p.getTag())[0] = on;
-        if (!p.hasFocus()) p.setBackground(box(on ? BLUE : PILL, 0, 10));
+        if (!p.hasFocus()) p.setBackground(box(on ? Tint.main : PILL, 0, 10));
     }
 
     private LinearLayout.LayoutParams wrap() {
@@ -639,7 +639,7 @@ final class PlayerPanels {
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(PlayerSubs.COLORS[i]);
-        if (chosen) g.setStroke(Ui.dp(2), i == 0 ? BLUE : 0xFFFFFFFF);
+        if (chosen) g.setStroke(Ui.dp(2), i == 0 ? Tint.main : 0xFFFFFFFF);
         else if (i == 9) g.setStroke(Ui.dp(1), 0x40FFFFFF);
         return g;
     }
@@ -841,7 +841,7 @@ final class PlayerPanels {
             s.addView(hs, gap(fill(), 0, 12));
         }
         if (pv.gameLike()) {
-            TextView hold = t(10.5f, Ui.semibold, 0xFFFF6A3D);
+            TextView hold = t(10.5f, Ui.semibold, Tint.main);
             hold.setText(R.string.multi_hold_hint);
             s.addView(hold, gap(fill(), 0, 10));
         }
@@ -1079,7 +1079,7 @@ final class PlayerPanels {
                 ok.setImageResource(R.drawable.mi_check);
                 ok.setColorFilter(0xFFFFFFFF);
                 ok.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(2), Ui.dp(2));
-                ok.setBackground(box(0xFFFF6A3D, 0, 9));
+                ok.setBackground(box(Tint.main, 0, 9));
                 FrameLayout.LayoutParams ol = new FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(18), Gravity.TOP | Gravity.END);
                 ol.setMargins(0, Ui.dp(5), Ui.dp(5), 0);
                 pic.addView(ok, ol);
@@ -1090,7 +1090,7 @@ final class PlayerPanels {
                 track.setBackgroundColor(0x66000000);
                 pic.addView(track, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(3), Gravity.BOTTOM));
                 View fillLine = new View(pv);
-                fillLine.setBackgroundColor(0xFFFF6A3D);
+                fillLine.setBackgroundColor(Tint.main);
                 pic.addView(fillLine, new FrameLayout.LayoutParams(Math.round(Ui.dp(104) * part), Ui.dp(3), Gravity.BOTTOM | Gravity.START));
             }
             card.addView(pic, new LinearLayout.LayoutParams(Ui.dp(104), Ui.dp(60)));

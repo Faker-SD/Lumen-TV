@@ -204,7 +204,7 @@ final class DetailsPage {
         b.setBackground(PlayHub.pill(0xFFF2F2F5, 28));
         b.setTextColor(0xFF15161A);
         b.setOnFocusChangeListener((v, has) -> {
-            b.setBackground(PlayHub.pill(has ? 0xFFFF6A3D : 0xFFF2F2F5, 28));
+            b.setBackground(PlayHub.pill(has ? Tint.main : 0xFFF2F2F5, 28));
             b.setTextColor(has ? 0xFFFFFFFF : 0xFF15161A);
             v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
         });
@@ -553,7 +553,7 @@ final class DetailsPage {
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setColor(fill);
         d.setCornerRadius(Ui.dpf(22));
-        if (picked) d.setStroke(Ui.dp(3), light(fill) ? 0xFFFF6A3D : 0xFFFFFFFF);
+        if (picked) d.setStroke(Ui.dp(3), light(fill) ? Tint.main : 0xFFFFFFFF);
         return d;
     }
 
@@ -583,7 +583,7 @@ final class DetailsPage {
             ok.setImageResource(R.drawable.mi_check);
             ok.setColorFilter(0xFFFFFFFF);
             ok.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
-            ok.setBackground(PlayHub.pill(0xFFFF6A3D, 13));
+            ok.setBackground(PlayHub.pill(Tint.main, 13));
             android.widget.FrameLayout.LayoutParams ol = new android.widget.FrameLayout.LayoutParams(Ui.dp(26), Ui.dp(26), Gravity.TOP | Gravity.END);
             ol.setMargins(0, Ui.dp(10), Ui.dp(10), 0);
             card.addView(ok, ol);
@@ -647,7 +647,7 @@ final class DetailsPage {
             track.setBackgroundColor(0x40FFFFFF);
             card.addView(track, new android.widget.FrameLayout.LayoutParams(-1, Ui.dp(4), Gravity.BOTTOM));
             View fill = new View(hub);
-            fill.setBackgroundColor(0xFFFF6A3D);
+            fill.setBackgroundColor(Tint.main);
             card.addView(fill, new android.widget.FrameLayout.LayoutParams(Math.round(Ui.dp(W) * part), Ui.dp(4), Gravity.BOTTOM | Gravity.START));
         }
 

@@ -581,10 +581,10 @@ final class GamePage {
         GradientDrawable edge = new GradientDrawable();
         edge.setColor(0x00000000);
         edge.setCornerRadius(Ui.dpf(10));
-        edge.setStroke(Ui.dp(here ? 2 : 1), here ? 0xFFFF6A3D : 0x66FFFFFF);
+        edge.setStroke(Ui.dp(here ? 2 : 1), here ? Tint.main : 0x66FFFFFF);
         // over the sides where Android draws a layout's foreground (6.0 on); before, the edge stays behind them
         if (android.os.Build.VERSION.SDK_INT >= 23) c.setForeground(edge);
-        else fill.setStroke(Ui.dp(here ? 2 : 1), here ? 0xFFFF6A3D : 0x66FFFFFF);
+        else fill.setStroke(Ui.dp(here ? 2 : 1), here ? Tint.main : 0x66FFFFFF);
         int in = Ui.dp(here ? 2 : 1);
         c.setPadding(in, in, in, in);
         c.setClipToOutline(true);
@@ -693,6 +693,16 @@ final class GamePage {
             sc.setText(scores ? (i == 0 ? g.awayScore : g.homeScore) : "");
             r.addView(sc);
             c.addView(r, PlayHub.lp(-1, -2, 0, i == 0 ? 8 : 5, 0, 0));
+            // who scored for it, small, under its row (the owner, 2026-12-21)
+            List<String> goals = new ArrayList<>(i == 0 ? g.awayGoals : g.homeGoals);
+            if (!goals.isEmpty()) {
+                java.util.Collections.sort(goals, (x, y) -> minute(x) - minute(y));
+                TextView gl = Ui.text(hub, 10, Ui.medium, PlayHub.SOFT);
+                gl.setMaxLines(2);
+                gl.setEllipsize(TextUtils.TruncateAt.END);
+                gl.setText("⚽  " + TextUtils.join("  ·  ", goals));
+                c.addView(gl, PlayHub.lp(-1, -2, 12, 3, 4, 0));
+            }
         }
         TextView ck = Ui.text(hub, 12, Ui.bold, g.live() ? 0xFFFF5A6E : PlayHub.SOFT);
         ck.setText(g.live() ? "● " + g.clock : g.state.equals("post") ? hub.getString(R.string.game_final)
@@ -902,7 +912,7 @@ final class GamePage {
         for (double[] b : info.beats) most = Math.max(most, Math.ceil(b[0]));
         final double end = most;
         final float[] v = MatchInfo.momentum(info.beats, end);
-        final int up = SportsBoard.lift(team(g.awayColor, 0xFFB0B8C8)), down = SportsBoard.lift(team(g.homeColor, 0xFFFF6A3D));
+        final int up = SportsBoard.lift(team(g.awayColor, 0xFFB0B8C8)), down = SportsBoard.lift(team(g.homeColor, Tint.main));
         final double last = g.live() || g.state.equals("post") ? end : 0;
         View chart = new View(hub) {
             final android.graphics.Paint a = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG),
@@ -980,7 +990,7 @@ final class GamePage {
         n.setText(l[2]);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
-        TextView v = Ui.text(hub, 11, Ui.bold, 0xFFFF6A3D);
+        TextView v = Ui.text(hub, 11, Ui.bold, Tint.main);
         v.setText(l[3]);
         if (right) {
             c.addView(v, PlayHub.lp(-2, -2, 0, 0, 6, 0));
@@ -1023,7 +1033,11 @@ final class GamePage {
         names.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         names.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
         p.addView(names, PlayHub.lp(-1, -2, 0, 0, 0, 6));
-        int accent = PlayHub.accent(hub);
+        // each side's bar in its team's colour, growing out from the middle, as on the computer (the owner, 2026-12-21)
+        int ca = SportsBoard.lift(team(g.awayColor, 0xFF5C8DFF)), cb = SportsBoard.lift(team(g.homeColor, 0xFFFF6A8A));
+        if (Math.abs(Color.red(ca) - Color.red(cb)) + Math.abs(Color.green(ca) - Color.green(cb)) + Math.abs(Color.blue(ca) - Color.blue(cb)) < 90) cb = 0xFFE8E8EE;
+        a.setTextColor(ca);
+        b.setTextColor(cb);
         for (String[] st : info.stats) {
             LinearLayout r = new LinearLayout(hub);
             r.setGravity(Gravity.CENTER_VERTICAL);
@@ -1041,16 +1055,25 @@ final class GamePage {
             float x = num(st[1]), y = num(st[2]);
             if (x >= 0 && y >= 0 && x + y > 0) {
                 LinearLayout bar = new LinearLayout(hub);
-                View l = new View(hub), rr = new View(hub);
-                l.setBackground(PlayHub.pill(accent, 2));
-                rr.setBackground(PlayHub.pill(0x59FFFFFF, 2));
-                bar.addView(l, new LinearLayout.LayoutParams(0, -1, x));
-                View gap = new View(hub);
-                bar.addView(gap, new LinearLayout.LayoutParams(Ui.dp(4), -1));
-                bar.addView(rr, new LinearLayout.LayoutParams(0, -1, y));
-                p.addView(bar, PlayHub.lp(-1, Ui.dp(3), 0, 1, 0, 3));
+                bar.addView(half(x / (x + y), ca, x >= y, true), new LinearLayout.LayoutParams(0, -1, 1f));
+                bar.addView(new View(hub), new LinearLayout.LayoutParams(Ui.dp(6), -1));
+                bar.addView(half(y / (x + y), cb, y >= x, false), new LinearLayout.LayoutParams(0, -1, 1f));
+                p.addView(bar, PlayHub.lp(-1, Ui.dp(5), 0, 2, 0, 4));
             }
         }
+    }
+
+    /** One side's half of a stat's bar: a faint track, its share filled in its colour from the middle out. */
+    private View half(float share, int colour, boolean ahead, boolean left) {
+        LinearLayout h = new LinearLayout(hub);
+        h.setBackground(PlayHub.pill(0x1FFFFFFF, 3));
+        View fill = new View(hub), rest = new View(hub);
+        fill.setBackground(PlayHub.pill(ahead ? colour : Ui.withAlpha(colour, 0x99), 3));
+        float f = Math.max(0.02f, Math.min(1f, share));
+        if (left) h.addView(rest, new LinearLayout.LayoutParams(0, -1, 1f - f));
+        h.addView(fill, new LinearLayout.LayoutParams(0, -1, f));
+        if (!left) h.addView(rest, new LinearLayout.LayoutParams(0, -1, 1f - f));
+        return h;
     }
 
     private static float num(String s) {
@@ -1167,7 +1190,7 @@ final class GamePage {
         h.setLetterSpacing(0.1f);
         h.setText((info.tableName.isEmpty() ? g.league : info.tableName).toUpperCase(java.util.Locale.getDefault()));
         top.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
-        final TextView more = Ui.text(hub, 11, Ui.bold, GamePage.PLAYING);
+        final TextView more = Ui.text(hub, 11, Ui.bold, GamePage.playing());
         more.setText(wholeTable ? hub.getString(R.string.game_table_short) : hub.getString(R.string.game_table_full));
         more.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4));
         more.setFocusable(true);
@@ -1404,7 +1427,7 @@ final class GamePage {
                     r.setOnFocusChangeListener(PlayHub.chainFocus(r.getOnFocusChangeListener(), (v, has) -> {
                         GradientDrawable g = new GradientDrawable();
                         g.setCornerRadius(Ui.dpf(14));
-                        g.setColor(has ? 0xFFFF6A3D : 0x00000000);
+                        g.setColor(has ? Tint.main : 0x00000000);
                         v.setBackground(g);
                     }));
                     addonBox.addView(r, PlayHub.lp(-1, -2, 0, 0, 0, 6));
@@ -1892,7 +1915,7 @@ final class GamePage {
     private int gameCount;
 
     private TextView groupHead(String t, int n) {
-        TextView h = Ui.text(hub, 10.5f, Ui.heavy, 0xFFFF6A3D);
+        TextView h = Ui.text(hub, 10.5f, Ui.heavy, Tint.main);
         h.setLetterSpacing(0.14f);
         h.setText(t + "   " + n);
         h.setPadding(Ui.dp(4), 0, 0, 0);
@@ -2362,7 +2385,7 @@ final class GamePage {
             boolean has = b.hasFocus();
             GradientDrawable g = new GradientDrawable();
             g.setCornerRadius(Ui.dpf(22));
-            g.setColor(has ? 0xFFFF6A3D : 0x1FFFFFFF);
+            g.setColor(has ? Tint.main : 0x1FFFFFFF);
             if (!has) g.setStroke(Ui.dp(1), 0x40FFFFFF);
             b.setBackground(g);
             b.setTextColor(0xFFFFFFFF);
@@ -2512,7 +2535,9 @@ final class GamePage {
     private final java.util.Map<M3u.Channel, TextView> looks = new java.util.HashMap<>();
 
     /** The one previewing: blue (focus is orange). */
-    static final int PLAYING = 0xFFFF6A3D;
+    static int playing() {
+        return Tint.main;
+    }
 
     private void paintLooks() {
         for (java.util.Map.Entry<M3u.Channel, TextView> e : looks.entrySet()) {
@@ -2521,7 +2546,7 @@ final class GamePage {
             // the one previewing reads Playing, in blue, so it isn't taken for the one in focus (orange; the owner, 2026-12-05)
             if (!dead.contains(e.getKey())) {
                 e.getValue().setText(on ? hub.getString(R.string.game_playing_full) : "◱  " + hub.getString(R.string.game_preview));
-                e.getValue().setTextColor(on ? PLAYING : PlayHub.INK);
+                e.getValue().setTextColor(on ? playing() : PlayHub.INK);
             }
         }
         // the quality previewing: green (OK on it again: full screen); its card edged green
@@ -2536,11 +2561,11 @@ final class GamePage {
             android.graphics.drawable.Drawable d = e.getValue().getBackground();
             // the one playing: a soft orange, an orange edge, its name in orange (the owner, 2026-12-06)
             if (d instanceof GradientDrawable) {
-                ((GradientDrawable) d).setStroke(on ? Ui.dp(2) : 0, PLAYING);
+                ((GradientDrawable) d).setStroke(on ? Ui.dp(2) : 0, playing());
                 ((GradientDrawable) d).setColor(on ? (e.getValue().hasFocus() ? 0xFF4A2E22 : 0xFF2E2019) : e.getValue().hasFocus() ? 0xFF2A3042 : 0xFF1A1D26);
             }
             TextView nm = names.get(e.getKey());
-            if (nm != null) nm.setTextColor(on ? PLAYING : PlayHub.INK);
+            if (nm != null) nm.setTextColor(on ? playing() : PlayHub.INK);
         }
     }
 }

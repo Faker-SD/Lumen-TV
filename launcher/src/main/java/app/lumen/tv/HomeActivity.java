@@ -650,6 +650,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     @Override
     protected void onResume() {
         super.onResume();
+        Tint.read(this);
         resumed = true;
         resumedAt = SystemClock.uptimeMillis();
         handler.postDelayed(this::sideAway, 800);
@@ -8575,6 +8576,10 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             case "cards":
                 // the Smart Stack's choice of cards changed: deal them again
                 refreshWidgets(true);
+                break;
+            case "tint":
+                // Movies, Live TV and Sports made again in the new colour
+                if (panel != null) panel.recolour();
                 break;
             case "update":
                 updateDot.setVisibility(Updater.unseen(this) ? View.VISIBLE : View.GONE);
