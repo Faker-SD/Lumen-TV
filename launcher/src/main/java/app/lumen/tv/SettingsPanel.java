@@ -115,6 +115,11 @@ final class SettingsPanel {
         veil = new GlassFrame(a, h.backdrop(), 0, 0.5f);
         veil.edgeLight = false;
         panel.addView(veil, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // the whole screen dark under the list, so what was open behind (Movies' spotlight, a page) doesn't show
+        // through around it (the owner, 2026-12-21: Movies showed behind Settings, odd)
+        View shade = new View(a);
+        shade.setBackgroundColor(0xF00A0B0F);
+        panel.addView(shade, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         head = new LinearLayout(a) {
             @Override

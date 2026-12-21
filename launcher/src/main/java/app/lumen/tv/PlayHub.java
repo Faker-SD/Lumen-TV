@@ -847,10 +847,51 @@ final class PlayHub extends android.content.ContextWrapper {
         if (section == SPORTS && stack.isEmpty() && sportsPage != null && sportsPage.view().isAttachedToWindow() && sportsPage.focusFirstGame()) return true;
         // the board: its first game, not the buttons over the list (the owner, 2026-12-05)
         if (section == SPORTS && stack.isEmpty() && sportsBoard != null && sportsBoard.view().isAttachedToWindow() && sportsBoard.focusFirstGame()) return true;
+        // Movies: the first card of the first row (Continue watching's first), its row back at its start; Down
+        // from the tabs had landed on the fifth, under the tab (the owner, 2026-12-21)
+        if (section == DISCOVER && stack.isEmpty()) {
+            if (firstCard()) return true;
+            // the page still coming: its first card once it's there
+            wantFirstCard = true;
+            // only for a moment: a page made again much later doesn't take focus from wherever it went since
+            main.postDelayed(() -> wantFirstCard = false, 6000);
+        }
         View f = firstFocusable(content);
-        if (f == null) return false;
+        if (f == null) return wantFirstCard && section == DISCOVER;
         f.requestFocus();
         return true;
+    }
+
+    /** Set when Down came before Movies' rows: the first card takes focus as soon as they're there. */
+    private boolean wantFirstCard;
+
+    /** The first row's first card in focus, that row scrolled back to its start; false when there's no row yet. */
+    private boolean firstCard() {
+        HorizontalScrollView hs = firstRow(content);
+        if (hs == null || hs.getChildCount() == 0 || !(hs.getChildAt(0) instanceof ViewGroup)) return false;
+        ViewGroup strip = (ViewGroup) hs.getChildAt(0);
+        for (int i = 0; i < strip.getChildCount(); i++) {
+            View card = firstFocusable(strip.getChildAt(i));
+            if (card == null) continue;
+            wantFirstCard = false;
+            hs.scrollTo(0, 0);
+            card.requestFocus();
+            return true;
+        }
+        return false;
+    }
+
+    private static HorizontalScrollView firstRow(View v) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return null;
+        if (v instanceof HorizontalScrollView) return (HorizontalScrollView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                HorizontalScrollView h = firstRow(g.getChildAt(i));
+                if (h != null) return h;
+            }
+        }
+        return null;
     }
 
     /** Whether a page that has just loaded may take focus: always on its own screen, inside home only when focus is already in it. */
@@ -1429,6 +1470,10 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (!follow) col.addView(heroBox, lp(-1, Ui.dp(heroH()), -(whole ? EDGE_WHOLE : 40), -36, whole ? 0 : -40, 14));
                 heroBox.setVisibility(View.GONE);
                 if (!going.isEmpty() && !Shelves.off(app).contains("continue")) continueRow(col, going);
+                // Down pressed before the rows were there: the first card, once they're laid out
+                if (wantFirstCard) col.post(() -> {
+                    if (wantFirstCard && !isDestroyed() && section == DISCOVER) firstCard();
+                });
                 // downloads are for the phone and tablet app, not the TV (owner, 2026-11-29)
                 if (Downloads.ON_THIS_DEVICE) downloadsRow(col);
                 // where the spotlight's picture ends: at the first catalog row (Popular movies)
