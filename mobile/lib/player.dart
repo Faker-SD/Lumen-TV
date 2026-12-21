@@ -42,6 +42,9 @@ class PlayerPage extends StatefulWidget {
   final bool live;
   /// A Live TV channel's copies (FHD, HD, SD…): the first [variants] sources, one each, to choose in Resolution.
   final int variants;
+  /// The last live thing played (an add-on's game): its link and headers, so the game's page it was opened from
+  /// goes on playing it in its preview after Back (the owner, 2026-12-21). In memory only.
+  static ({String url, Map<String, String> headers})? lastLive;
   const PlayerPage(
       {super.key, required this.title, required this.videoId, required this.sources, this.what = '', this.startMs = 0, this.ep, this.meta, this.live = false, this.variants = 0});
   @override
@@ -353,6 +356,7 @@ class _PlayerPageState extends State<PlayerPage> {
       return;
     }
     _langsFirst().whenComplete(() => player.open(Media(s.url, httpHeaders: heads, start: Duration(milliseconds: startMs))));
+    if (_liveLike) PlayerPage.lastLive = (url: s.url, headers: heads);
     // games and live things only, not a film (the owner, 2026-12-13)
     if (_liveLike) autoPip.arm(s.url, headers: heads);
   }

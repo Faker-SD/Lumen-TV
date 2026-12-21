@@ -36,6 +36,7 @@ import 'team_page.dart';
 import 'tv_send.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'player.dart' show PlayerPage;
 import 'zoom_route.dart';
 
 const _lime = Color(0xFFFF6A3D);
@@ -1474,6 +1475,7 @@ class _GamePageState extends State<GamePage> {
     stall?.userPaused = true;
     await player?.stop();
     if (!mounted) return;
+    PlayerPage.lastLive = null;
     await Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(p)));
     // the event's page hands over to its player (in its place): that ends the wait above while the add-on's game
     // still plays (the owner, 2026-12-06: the channel came back on behind it); it plays again only once this page
@@ -1481,6 +1483,10 @@ class _GamePageState extends State<GamePage> {
     _whenBack(() {
       if (Multi.i.showing) return;
       away = false;
+      // the add-on's game played: it goes on here in the preview, with its sound (the owner, 2026-12-21)
+      final l = PlayerPage.lastLive;
+      PlayerPage.lastLive = null;
+      if (l != null) return _playAddon(p.name, l.url, l.headers);
       if (at >= 0 && feeds != null && at < feeds!.length) _play(at, v);
     });
   }
@@ -1543,7 +1549,7 @@ class _GamePageState extends State<GamePage> {
     // opened from another game's full screen, sideways, and nothing to play: the phone stands up again
     if (widget.full && !wentFull && (f.isEmpty || g.state == 'post')) uprightOutsidePlayer();
     // the best one previewed by itself, muted, while the game's on (the game hasn't begun: on a tap)
-    if (f.isNotEmpty && g.state != 'post' && feedAt < 0) {
+    if (f.isNotEmpty && g.state != 'post' && feedAt < 0 && addonLink == null) {
       // the first in the language chosen
       final w = _wanted;
       final k = w.isEmpty ? 0 : f.indexWhere((e) => _lang(e) == w);
@@ -1652,9 +1658,37 @@ class _GamePageState extends State<GamePage> {
     if (v != null && mounted) _play(feedAt, v);
   }
 
+  /// An add-on's game playing in the preview (back from it full screen): its name and link; null for a channel.
+  String? addonName;
+  ({String url, Map<String, String> headers})? addonLink;
+
+  void _playAddon(String name, String url, Map<String, String> headers) {
+    if (away) return;
+    player ??= quickLive(Player());
+    video ??= VideoController(player!);
+    (stall ??= StallWatch(player!, _reset)..start()).opened();
+    err?.cancel();
+    shows?.cancel();
+    shows = player!.stream.buffering.listen((b) {
+      if (mounted && b != waiting) setState(() => waiting = b);
+    });
+    waiting = true;
+    muted = false;
+    player!.setVolume(100);
+    player!.open(Media(url, httpHeaders: headers));
+    setState(() {
+      addonName = name;
+      addonLink = (url: url, headers: headers);
+      feedAt = -1;
+      failed = false;
+    });
+  }
+
   void _play(int feed, int version, {bool asHls = false}) {
     // nothing plays here while an add-on's game or Multi is in front (its stall watch, a retry, a refresh)
     if (away) return;
+    addonName = null;
+    addonLink = null;
     final f = feeds![feed];
     final c = _channel(f.index[version]);
     player ??= quickLive(Player());
@@ -1703,6 +1737,8 @@ class _GamePageState extends State<GamePage> {
 
   /// The channel opened again from its start (stuck or behind).
   void _reset() {
+    final a = addonLink;
+    if (a != null && feedAt < 0) return _playAddon(addonName ?? '', a.url, a.headers);
     if (feeds == null || feedAt < 0) return;
     _play(feedAt, versionAt, asHls: hls);
   }
@@ -1742,10 +1778,11 @@ class _GamePageState extends State<GamePage> {
 
   Future<void> _full() async {
     if (player == null || video == null) return;
+    if (feedAt < 0 && addonName == null) return;
     muted = false;
     player!.setVolume(100);
-    final f = feeds![feedAt];
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FullScreen(this, f.name)));
+    final name = feedAt >= 0 ? feeds![feedAt].name : addonName!;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FullScreen(this, name)));
     // back: the same channel, still playing, with its sound
     if (mounted) setState(() {});
   }
@@ -1869,7 +1906,7 @@ class _GamePageState extends State<GamePage> {
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
                             const CircularProgressIndicator(color: Colors.white),
                             const SizedBox(height: 10),
-                            Text('Loading ${feedAt >= 0 && feeds != null ? feeds![feedAt].name : ''}…',
+                            Text('Loading ${feedAt >= 0 && feeds != null ? feeds![feedAt].name : addonName ?? ''}…',
                                 style: const TextStyle(shadows: [Shadow(blurRadius: 6)])),
                           ]),
                         ),
