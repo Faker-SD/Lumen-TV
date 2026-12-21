@@ -1,9 +1,9 @@
 {
-  "version": "2.75",
-  "notes": "Multi: Add a game lists every game on now, from every league with its crests; your addons' events show their names, and are found by them.",
+  "version": "2.76",
+  "notes": "Add-ons have a switch that slides. A game's page asks your add-ons first and shows them before the channels.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "beb493d877e57b49e955d41b8f5a0861eb58dd0d0f184c95c7b93e7ca32ad1b9",
-    "size": 30512377
+    "sha256": "2013aa4f529a532de5fc7300a13c72b59b64c32f900a6250f7e02d42f5443885",
+    "size": 30513572
   }
 }
