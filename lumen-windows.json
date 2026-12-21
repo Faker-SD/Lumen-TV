@@ -1,9 +1,9 @@
 {
-  "version": "2.77",
-  "notes": "A game's page: an add-on's game plays at once. A channel previews first; press it again, or the preview, for full screen.",
+  "version": "2.79",
+  "notes": "Add-ons on a game's page come quicker; the best match previews; no Back key. Movies: cards wait 3 s; pages closer to the left.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "9d6a05ccaa9b18c9cc764931aa5fdee08f4654461535a8abda8886d7ca09e216",
-    "size": 30511957
+    "sha256": "7bd7820f5844b07e7281dc1c11e275814521ca88ebedb8ac23609edd3e744f79",
+    "size": 30518160
   }
 }
