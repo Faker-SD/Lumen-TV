@@ -1725,7 +1725,7 @@ final class PlayHub extends android.content.ContextWrapper {
     /** The row the modern layout last fitted to the foot of the screen. */
     private View fitted;
     private int fittedH;
-    /** The posters' row height, the shortest fitted: the place every row takes under the spotlight. */
+    /** The last catalog row's height: the place a collection's row takes under the spotlight too. */
     private int posterRowH;
 
     /**
@@ -1752,8 +1752,10 @@ final class PlayHub extends android.content.ContextWrapper {
         int mt = hl instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) hl).topMargin + ((ViewGroup.MarginLayoutParams) hl).bottomMargin : 0;
         // every row at the same place under the spotlight: a taller one (the collections' folders) doesn't shrink it and
         // rise higher, it runs on below (the owner, 2026-12-21)
-        if (rowH > 0 && (posterRowH == 0 || rowH < posterRowH)) posterRowH = rowH;
-        int sameH = posterRowH > 0 ? Math.min(rowH, posterRowH) : rowH;
+        // (a catalog's row fits as before, and is remembered; a collection takes the catalogs' place, not its own)
+        boolean collection = "collection".equals(b.getTag());
+        if (!collection && rowH > 0) posterRowH = rowH;
+        int sameH = collection && posterRowH > 0 ? posterRowH : rowH;
         // never so short that what it's about loses its lines
         int want = Math.max(Ui.dp(250), pageH - sameH - mt);
         if (Math.abs(hl.height - want) > 2) {
@@ -2070,6 +2072,7 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         hs.addView(strip);
         block.addView(hs);
+        block.setTag("collection");
         col.addView(block, lp(-1, -2, 0, 0, 0, 22));
     }
 
