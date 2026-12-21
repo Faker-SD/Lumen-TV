@@ -622,6 +622,8 @@ final class LivePage {
     private void buildTop() {
         if (!top) return;
         tabsRow.removeAllViews();
+        // Search first, then Countries, Categories, Favorites, then Customize (the owner, 2026-12-21)
+        tabsRow.addView(topKey(R.drawable.mi_search, hub.getString(R.string.live_find_channels), false, hub::findChannels), PlayHub.lp(-2, -2, 0, 0, 8, 0));
         int[] names = {R.string.live_tab_countries, R.string.live_tab_categories, R.string.live_tab_favourites};
         int[] icons = {R.drawable.mi_language, R.drawable.mi_live_tv, R.drawable.ic_star};
         for (int i = 0; i < 3; i++) {
@@ -635,12 +637,12 @@ final class LivePage {
                     buildCards();
                     break;
                 }
-                View b = tabsRow.getChildAt(t);
+                View b = tabsRow.getChildAt(t + 1);
                 if (b != null) b.requestFocus();
             }), PlayHub.lp(-2, -2, 0, 0, 8, 0));
         }
-        // the search for a channel, at the end of the tabs
-        tabsRow.addView(topKey(R.drawable.mi_search, hub.getString(R.string.live_find_channels), false, hub::findChannels), PlayHub.lp(-2, -2, 6, 0, 0, 0));
+        // which countries show, and which groups inside each
+        tabsRow.addView(topKey(R.drawable.mi_tune, hub.getString(R.string.live_customize), false, this::customize), PlayHub.lp(-2, -2, 6, 0, 0, 0));
         buildCards();
     }
 
@@ -736,20 +738,56 @@ final class LivePage {
             countryMenu(k);
             return true;
         });
-        c.setOnFocusChangeListener((v, has) -> {
-            paint.run();
-            hub.main.removeCallbacks(later);
-            if (!has) return;
-            // the channels of the card under focus, a moment after it stops
-            later = () -> {
-                if (c.hasFocus() && !k.equals(country)) {
-                    pick(k, null);
-                    repaintCards();
-                }
-            };
-            hub.main.postDelayed(later, 250);
-        });
+        // a country is picked with OK, not by passing over it (the owner, 2026-12-21)
+        c.setOnFocusChangeListener((v, has) -> paint.run());
         return c;
+    }
+
+    // ---- Customize: the countries shown, and the groups inside each ------------------------------
+
+    private void customize() {
+        Set<String> hco = set(hub, HID_CO);
+        final List<String> codes = new ArrayList<>();
+        for (String k : by.keySet()) if (!k.startsWith(PROMO) && !k.equals(OTHER)) codes.add(k);
+        for (String k : hco) if (!codes.contains(k)) codes.add(k);
+        Collections.sort(codes, (a, b) -> countryName(a).compareToIgnoreCase(countryName(b)));
+        String[] items = new String[codes.size()];
+        for (int i = 0; i < items.length; i++) items[i] = (hco.contains(codes.get(i)) ? "✕  " : "✓  ") + countryName(codes.get(i))
+                + (hco.contains(codes.get(i)) ? "  ·  " + hub.getString(R.string.hidden) : "");
+        TvPicker.show(hub.act, hub.getString(R.string.live_customize), items, 0, w -> countryChoices(codes.get(w)));
+    }
+
+    private void countryChoices(final String code) {
+        final boolean off = set(hub, HID_CO).contains(code);
+        String[] items = {hub.getString(off ? R.string.live_show_country : R.string.live_hide_country_short, countryName(code)), hub.getString(R.string.live_its_groups)};
+        TvPicker.show(hub.act, countryName(code), items, 0, w -> {
+            if (w == 0) {
+                change(HID_CO, code, !off);
+                hub.main.postDelayed(this::customize, 300);
+            } else groupChoices(code, 0);
+        });
+    }
+
+    private void groupChoices(final String code, int at) {
+        final Set<String> hg = set(hub, HID_GR);
+        final List<String> gs = new ArrayList<>();
+        Map<String, List<M3u.Channel>> groups = by.get(code);
+        if (groups != null) for (String g : groups.keySet()) if (!g.isEmpty()) gs.add(g);
+        for (String g : hg) {
+            Countries.Country k = Countries.of(g);
+            if (k != null && k.code.equals(code) && !gs.contains(g)) gs.add(g);
+        }
+        if (gs.isEmpty()) {
+            hub.toast(hub.getString(R.string.live_no_groups));
+            return;
+        }
+        String[] items = new String[gs.size()];
+        for (int i = 0; i < items.length; i++) items[i] = (hg.contains(gs.get(i)) ? "✕  " : "✓  ") + Countries.label(gs.get(i));
+        TvPicker.show(hub.act, countryName(code), items, Math.min(at, items.length - 1), w -> {
+            String g = gs.get(w);
+            change(HID_GR, g, !set(hub, HID_GR).contains(g));
+            hub.main.postDelayed(() -> groupChoices(code, w), 300);
+        });
     }
 
     private void repaintCards() {

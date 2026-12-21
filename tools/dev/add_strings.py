@@ -4,6 +4,10 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "live_customize": ("Customize", "Personalizar", "Personalizar", "Anpassen"),
+    "live_hide_country_short": ("Hide %1$s", "Esconder %1$s", "Ocultar %1$s", "%1$s ausblenden"),
+    "live_its_groups": ("Its groups: show or hide each", "Sus grupos: mostrar o esconder cada uno", "Seus grupos: mostrar ou ocultar", "Gruppen: einzeln zeigen oder ausblenden"),
+    "live_no_groups": ("This country has no groups of its own", "Este país no tiene grupos propios", "Este país não tem grupos", "Dieses Land hat keine eigenen Gruppen"),
     "league_no_table": ("No table for this competition right now", "Esta competición no tiene tabla ahora", "Sem tabela agora", "Gerade keine Tabelle"),
     "live_tab_countries": ("Countries", "Países", "Países", "Länder"),
     "live_tab_categories": ("Categories", "Categorías", "Categorias", "Kategorien"),

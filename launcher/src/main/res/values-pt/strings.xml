@@ -2528,4 +2528,10 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="league_no_table">Sem tabela agora</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_customize">Personalizar</string>
+    <string name="live_hide_country_short">Ocultar %1$s</string>
+    <string name="live_its_groups">Seus grupos: mostrar ou ocultar</string>
+    <string name="live_no_groups">Este país não tem grupos</string>
 </resources>
