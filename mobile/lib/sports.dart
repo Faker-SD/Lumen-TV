@@ -1323,9 +1323,10 @@ class _GamePageState extends State<GamePage> {
     // another player: the small window stops
     MiniPlay.i.close();
     _langs();
+    // the add-ons first: the owner watches them more than the channels now (2026-12-20)
+    _addonEvents();
     _find();
     _info();
-    _addonEvents();
     Sports.i.addListener(_scores);
     Multi.i.addListener(_multi);
     // what happens in a game on: read again every minute
