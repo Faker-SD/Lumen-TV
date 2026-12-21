@@ -1,9 +1,9 @@
 {
-  "version": "2.91",
-  "notes": "Live TV laid out as on the phone; no dark flash between pages; Sports Tables in your order.",
+  "version": "2.92",
+  "notes": "Movies opens at once; bigger flags in Live TV; Sports Tables with the list at the left.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "f34f791827ad272c310ecd90fa6c880c94c19b2f6eecd1ca3d8ef2e1b821ba46",
-    "size": 30525257
+    "sha256": "741ad2999a1a41cae12d01c4b99a6a3d16cfba5d3834c225b3a61fffa52e0751",
+    "size": 30527947
   }
 }
