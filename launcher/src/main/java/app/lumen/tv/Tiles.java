@@ -302,12 +302,9 @@ final class Tiles {
 
     static Painter midnight(AppRepo.App a) {
         return (c, w, h) -> {
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
-            p.setShader(new LinearGradient(0, 0, 0, h, 0xFF15181E, 0xFF07080B, Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, h, p);
+            // one solid colour, the app's own darkened (the owner, 2026-12-21: the glow from below showed as rings)
             int glow = saturate(a.color, 1.2f, 0.7f);
-            p.setShader(new RadialGradient(w * 0.5f, h * 1.25f, w * 0.75f, Ui.withAlpha(glow, 0x70), Ui.withAlpha(glow, 0), Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, w, h, p);
+            c.drawColor(Ui.mix(glow, 0xFF07080B, 0.45f));
             mark(c, a, w, h);
         };
     }

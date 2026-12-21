@@ -147,8 +147,8 @@ final class SportsBoard {
         LinearLayout left = new LinearLayout(hub);
         left.setOrientation(LinearLayout.VERTICAL);
         modes = row(left, 0);
-        days = row(left, 4);
-        sportsRow = row(left, 4);
+        days = row(left, 1);
+        sportsRow = row(left, 1);
         ScrollView sv = hub.scroller();
         list = new LinearLayout(hub);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -200,7 +200,7 @@ final class SportsBoard {
         hs.setClipToPadding(false);
         LinearLayout r = new LinearLayout(hub);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(2), Ui.dp(3), Ui.dp(30), Ui.dp(3));
+        r.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(30), Ui.dp(2));
         hs.addView(r);
         into.addView(hs, PlayHub.lp(-1, -2, 0, top, 0, 0));
         return r;
@@ -222,16 +222,16 @@ final class SportsBoard {
         final LinearLayout b = new LinearLayout(hub);
         b.setGravity(Gravity.CENTER_VERTICAL);
         // a little smaller, so more games fit (the owner, 2026-12-21: the left side was too big)
-        b.setPadding(Ui.dp(plain ? 8 : 10), Ui.dp(4), Ui.dp(10), Ui.dp(4));
-        final TextView t = Ui.text(hub, 10.5f, Ui.semibold, PlayHub.INK);
+        b.setPadding(Ui.dp(plain ? 7 : 8), Ui.dp(2), Ui.dp(8), Ui.dp(2));
+        final TextView t = Ui.text(hub, 9.5f, Ui.semibold, PlayHub.INK);
         t.setText(text);
         b.addView(t);
         if (count > 0) {
-            TextView n = Ui.text(hub, 10, Ui.bold, 0xFFFFFFFF);
+            TextView n = Ui.text(hub, 8.5f, Ui.bold, 0xFFFFFFFF);
             n.setText(String.valueOf(count));
             n.setGravity(Gravity.CENTER);
-            n.setMinWidth(Ui.dp(20));
-            n.setPadding(Ui.dp(5), Ui.dp(1), Ui.dp(5), Ui.dp(1));
+            n.setMinWidth(Ui.dp(16));
+            n.setPadding(Ui.dp(4), 0, Ui.dp(4), 0);
             n.setBackground(PlayHub.pill(0xFFE5304A, 10));
             b.addView(n, PlayHub.lp(-2, -2, 8, 0, 0, 0));
         }
@@ -545,7 +545,7 @@ final class SportsBoard {
         // how many competitions show, and where they're switched on and off
         java.util.Set<String> lg = new java.util.HashSet<>();
         for (Sports.Game g : l) lg.add(g.league);
-        list.addView(leaguesBar(lg.size()), PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        list.addView(leaguesBar(lg.size()), PlayHub.lp(-1, -2, 0, 0, 0, 6));
         // live first, then to come, then over
         // the first sport's games first (Soccer's, when it's first), then the next sport's; the competitions in the
         // owner's order inside (the owner, 2026-12-05)
@@ -605,7 +605,7 @@ final class SportsBoard {
     private void head(String title, int n) {
         LinearLayout r = new LinearLayout(hub);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = Ui.text(hub, 11.5f, Ui.bold, PlayHub.INK);
+        TextView t = Ui.text(hub, 9.5f, Ui.bold, PlayHub.INK);
         t.setLetterSpacing(0.08f);
         boolean live = title.equals(hub.getString(R.string.board_live_now));
         t.setText((live ? "●  " : "") + title.toUpperCase(Locale.getDefault()));
@@ -615,21 +615,21 @@ final class SportsBoard {
             t.setText(sp);
         }
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView c = Ui.text(hub, 11, Ui.medium, PlayHub.SOFT);
+        TextView c = Ui.text(hub, 9.5f, Ui.medium, PlayHub.SOFT);
         c.setText(hub.getResources().getQuantityString(R.plurals.board_games, n, n));
         r.addView(c);
-        list.addView(r, PlayHub.lp(-1, -2, 6, 6, 4, 6));
+        list.addView(r, PlayHub.lp(-1, -2, 6, 3, 4, 3));
     }
 
     /** "Showing 58 leagues   Edit League List ›": OK picks which competitions show. */
     private View leaguesBar(int n) {
         final LinearLayout b = new LinearLayout(hub);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9));
-        TextView a = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
+        b.setPadding(Ui.dp(10), Ui.dp(4), Ui.dp(10), Ui.dp(4));
+        TextView a = Ui.text(hub, 10, Ui.medium, PlayHub.SOFT);
         a.setText(hub.getResources().getQuantityString(R.plurals.board_showing, n, n));
         b.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView e = Ui.text(hub, 12.5f, Ui.bold, BLUE);
+        TextView e = Ui.text(hub, 10, Ui.bold, BLUE);
         e.setText(hub.getString(R.string.board_edit_leagues) + "  ›");
         b.addView(e);
         b.setBackground(ring(0x14FFFFFF, 0x33FFFFFF));
@@ -643,7 +643,7 @@ final class SportsBoard {
         LinearLayout row = new LinearLayout(hub);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
-        final TextView r = Ui.text(hub, 16, Ui.bold, PlayHub.INK);
+        final TextView r = Ui.text(hub, 12, Ui.bold, PlayHub.INK);
         r.setText("↻");
         r.setGravity(Gravity.CENTER);
         r.setContentDescription(hub.getString(R.string.board_refresh));
@@ -663,10 +663,10 @@ final class SportsBoard {
             focusRefresh = false;
             r.post(r::requestFocus);
         }
-        row.addView(r, PlayHub.lp(Ui.dp(40), Ui.dp(40), 8, 0, 0, 0));
+        row.addView(r, PlayHub.lp(Ui.dp(26), Ui.dp(26), 6, 0, 0, 0));
         // Sort: orange when not the owner's own order
         final boolean sorted = !Prefs.of(hub).getString(SORT, "mine").equals("mine");
-        final TextView so = Ui.text(hub, 16, Ui.bold, sorted ? 0xFFFF6A3D : PlayHub.INK);
+        final TextView so = Ui.text(hub, 12, Ui.bold, sorted ? 0xFFFF6A3D : PlayHub.INK);
         so.setText("⇅");
         so.setGravity(Gravity.CENTER);
         so.setContentDescription(hub.getString(R.string.board_sort));
@@ -688,7 +688,7 @@ final class SportsBoard {
             focusSort = false;
             so.post(so::requestFocus);
         }
-        row.addView(so, PlayHub.lp(Ui.dp(40), Ui.dp(40), 8, 0, 0, 0));
+        row.addView(so, PlayHub.lp(Ui.dp(26), Ui.dp(26), 6, 0, 0, 0));
         return row;
     }
 
@@ -1137,9 +1137,13 @@ final class SportsBoard {
         GradientDrawable bf = new GradientDrawable();
         bf.setColor(0xFF1B2150);
         bf.setCornerRadius(Ui.dpf(22));
-        bf.setStroke(Ui.dp(1), 0x40FFFFFF);
         big.setBackground(bf);
         big.setClipToOutline(true);
+        // its line drawn over what's inside, so it runs all the way round (the owner, 2026-12-21: only the right side had it)
+        GradientDrawable bl = new GradientDrawable();
+        bl.setCornerRadius(Ui.dpf(22));
+        bl.setStroke(Ui.dp(2), 0x80FFFFFF);
+        big.setForeground(bl);
         LinearLayout c = new LinearLayout(hub);
         LinearLayout teams = new LinearLayout(hub);
         teams.setOrientation(LinearLayout.VERTICAL);

@@ -927,9 +927,9 @@ final class GamePage {
         LinearLayout crests = new LinearLayout(hub);
         crests.setGravity(Gravity.CENTER_VERTICAL);
         // small, so Overview fits without scrolling (the owner, 2026-12-21): crests of 24, a line a leader, four at most
-        crests.addView(badge(hub, hub.art, g.awayLogo), new LinearLayout.LayoutParams(Ui.dp(24), Ui.dp(24)));
+        crests.addView(badge(hub, hub.art, g.awayLogo, 20), new LinearLayout.LayoutParams(Ui.dp(24), Ui.dp(24)));
         crests.addView(new View(hub), new LinearLayout.LayoutParams(0, 1, 1f));
-        crests.addView(badge(hub, hub.art, g.homeLogo), new LinearLayout.LayoutParams(Ui.dp(24), Ui.dp(24)));
+        crests.addView(badge(hub, hub.art, g.homeLogo, 20), new LinearLayout.LayoutParams(Ui.dp(24), Ui.dp(24)));
         p.addView(crests, PlayHub.lp(-1, -2, 0, 0, 0, 2));
         List<String> cats = new ArrayList<>();
         for (String[] l : info.leaders) if (!cats.contains(l[1]) && cats.size() < 4) cats.add(l[1]);
@@ -1323,6 +1323,11 @@ final class GamePage {
     }
 
     private static View badge(Context hub, Posters art, String logo) {
+        return badge(hub, art, logo, 40);
+    }
+
+    /** {@code size}: the crest's own size in dp, inside its circle (Overview's leaders take a small one). */
+    private static View badge(Context hub, Posters art, String logo, int size) {
         FrameLayout f = new FrameLayout(hub);
         GradientDrawable o = new GradientDrawable();
         o.setShape(GradientDrawable.OVAL);
@@ -1330,9 +1335,7 @@ final class GamePage {
         f.setBackground(o);
         ImageView img = new ImageView(hub);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        // the crest fills its circle, whatever size it's given (Overview's are smaller now)
-        f.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(2), Ui.dp(2));
-        f.addView(img, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        f.addView(img, new FrameLayout.LayoutParams(Ui.dp(size), Ui.dp(size), Gravity.CENTER));
         if (art != null) art.into(img, logo, Ui.dp(64));
         return f;
     }
