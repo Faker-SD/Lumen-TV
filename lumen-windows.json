@@ -1,9 +1,9 @@
 {
-  "version": "2.86",
-  "notes": "Home: the spotlight bigger again, and games shown as a scoreboard with each team's colours.",
+  "version": "2.87",
+  "notes": "Continue watching keeps a series when an episode ends, on the TV too.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "4b782cf3dd0c387059ebd1ccc5fdb478edfa61234f97e9301f6fa480446b3efe",
-    "size": 30521780
+    "sha256": "41e027796e2d7910993063d860f9cb6c9eccd5d7b64c488f87cab115f579a6d7",
+    "size": 30520877
   }
 }
