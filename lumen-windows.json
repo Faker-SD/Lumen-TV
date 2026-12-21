@@ -1,9 +1,9 @@
 {
-  "version": "2.89",
-  "notes": "Sports Tables: every competition you have on, in your order.",
+  "version": "2.91",
+  "notes": "Live TV laid out as on the phone; no dark flash between pages; Sports Tables in your order.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "5e0b19958774c46a2380e5cf78853a6689f3efd4618b67e5d2055c831ebb560c",
-    "size": 30517855
+    "sha256": "f34f791827ad272c310ecd90fa6c880c94c19b2f6eecd1ca3d8ef2e1b821ba46",
+    "size": 30525257
   }
 }
