@@ -222,7 +222,8 @@ final class Peek {
         later.removeAllViews();
         if (ch == null) {
             name.setText("");
-            now.setText(R.string.peek_pick_ok);
+            // nothing picked yet: no hint across the screen (the owner, 2026-12-21: it looked bad, cut at the edge)
+            now.setText("");
             when.setText("");
             bar.setVisibility(View.GONE);
             next.setVisibility(View.GONE);

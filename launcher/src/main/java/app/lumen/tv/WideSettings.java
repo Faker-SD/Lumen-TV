@@ -80,6 +80,8 @@ final class WideSettings {
         nl.topMargin = Ui.dp(14);
         left.addView(ns, nl);
         two.addView(left, new LinearLayout.LayoutParams(Ui.dp(196), ViewGroup.LayoutParams.MATCH_PARENT));
+        leftCol = left;
+        twoRow = two;
         // the page
         body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -101,6 +103,21 @@ final class WideSettings {
     }
 
     private final FrameLayout side;
+    private View leftCol;
+    private LinearLayout twoRow;
+    private boolean plain;
+
+    /**
+     * One page alone, in Settings' own list's place: no list of pages at the left, no title, no ground of its own
+     * (the owner, 2026-12-21: Live TV and Movies should stay in Lumen's settings, as Sports does).
+     */
+    void plain() {
+        plain = true;
+        leftCol.setVisibility(View.GONE);
+        view.setBackground(null);
+        twoRow.setPadding(0, 0, 0, 0);
+        ((LinearLayout.LayoutParams) scroll.getLayoutParams()).leftMargin = 0;
+    }
     private View sideWanted;
 
     /** A view beside this page, kept still while the page scrolls (a preview of what it changes). */
@@ -110,7 +127,8 @@ final class WideSettings {
 
     private void applySide() {
         side.removeAllViews();
-        if (sideWanted == null) {
+        // alone in Settings' list: Settings' own preview is beside it already
+        if (sideWanted == null || plain) {
             side.setVisibility(View.GONE);
             return;
         }
@@ -260,6 +278,7 @@ final class WideSettings {
 
     /** Back: from the page to its name at the left; from there, out (false). */
     boolean back() {
+        if (plain) return false;
         View f = act.getCurrentFocus();
         if (f != null && isIn(f, body)) {
             focusNav();

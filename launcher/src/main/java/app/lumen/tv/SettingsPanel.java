@@ -314,6 +314,20 @@ final class SettingsPanel {
         wide.view.post(wide::focusNav);
     }
 
+    /** One part of Live TV's or Movies' settings, in the list's place at the left, the preview still beside it. */
+    private void openPart(String id) {
+        hideWide();
+        wideFor = page + ":" + id;
+        wide = new WideSettings(act, "", this::fillWide);
+        wide.plain();
+        rightCol.setVisibility(View.INVISIBLE);
+        FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(Ui.dp(520), Ui.dp(532), Gravity.START | Gravity.CENTER_VERTICAL);
+        l.leftMargin = Ui.dp(36);
+        panel.addView(wide.view, l);
+        wide.show(id);
+        wide.view.post(wide::focusBody);
+    }
+
     private void hideWide() {
         if (wide == null) return;
         panel.removeView(wide.view);
@@ -1141,11 +1155,11 @@ final class SettingsPanel {
             return true;
         }
         if (wide != null) {
-            if (wide.back()) return true;
-            if (page.equals(entry)) return false;
-            String was = page;
-            go("");
-            focusTag(was);
+            // from a part back to Live TV's or Movies' list, on the part's row
+            String part = wideFor != null && wideFor.contains(":") ? wideFor.substring(wideFor.indexOf(':') + 1) : "";
+            hideWide();
+            build();
+            focusTag("wp:" + part);
             return true;
         }
         if (page.equals(entry) && !(page.equals("keys") && (newKey != null || teachingKey))) return false;
@@ -1380,11 +1394,8 @@ final class SettingsPanel {
     private final java.util.Map<String, String> inputNames = new java.util.HashMap<>();
 
     private void build() {
-        // Live TV and Movies: the whole screen, Vesper's way (owner, 2026-11-28)
-        if (page.equals("live") || page.equals("movies")) {
-            showWide(page);
-            return;
-        }
+        // Live TV and Movies: in this same list, as Sports is, not a screen of their own (the owner, 2026-12-21:
+        // "it should stay in Lumen's menu"); each part opens in the list's place (openPart)
         hideWide();
         String keep = focusedTag();
         final int sy = scroll.getScrollY();
@@ -1400,7 +1411,19 @@ final class SettingsPanel {
         help.setText("");
         // a page shows its own icon over its title; the main page's follows the row in focus
         hero(page);
-        if (page.equals("apps")) {
+        if (page.equals("live")) {
+            // only what's Live TV's own: no Lumen account, no Sports, no Playback (Movies has the player)
+            add(act.getString(R.string.ws_sources), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "wp:sources", () -> openPart("sources"));
+            add(act.getString(R.string.ws_channels), act.getString(R.string.ws_channels_sub), "wp:channels", () -> openPart("channels"));
+            add(act.getString(R.string.ws_guide), act.getString(R.string.ws_guide_sub), "wp:guide", () -> openPart("guide"));
+        } else if (page.equals("movies")) {
+            add(act.getString(R.string.ws_look), "", "wp:look", () -> openPart("look"));
+            add(act.getString(R.string.play_addons), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "wp:addons", () -> openPart("addons"));
+            add(act.getString(R.string.ws_media), "", "wp:media", () -> openPart("media"));
+            add(act.getString(R.string.ws_services), "", "wp:services", () -> openPart("services"));
+            add(act.getString(R.string.ws_player), "", "wp:player", () -> openPart("player"));
+            add(act.getString(R.string.ws_system), "", "wp:general", () -> openPart("general"));
+        } else if (page.equals("apps")) {
             Ui.fit(title, act.getString(R.string.apps), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.hidden_apps_leave_your_grid));
             // inputs hidden from home first (hold OK on an input's tile), by their name on this TV
@@ -4387,6 +4410,16 @@ final class SettingsPanel {
         icon(GREY, R.drawable.mi_tune, "more");
         icon(TEAL, R.drawable.mi_refresh, "restart");
         icon(BLUE, R.drawable.ic_person, "account");
+        // Live TV's and Movies' parts, in the same list (the owner, 2026-12-21)
+        icon(BLUE, R.drawable.mi_dns, "wp:sources");
+        icon(GREEN, R.drawable.mi_list, "wp:channels");
+        icon(ORANGE, R.drawable.mi_event_note, "wp:guide");
+        icon(PINK, R.drawable.mi_palette, "wp:look");
+        icon(VIOLET, R.drawable.mi_extension, "wp:addons");
+        icon(RED, R.drawable.mi_play_arrow, "wp:media");
+        icon(TEAL, R.drawable.mi_tune, "wp:services");
+        icon(INDIGO, R.drawable.mi_play_circle, "wp:player");
+        icon(GREY, R.drawable.mi_settings, "wp:general");
     }
 
     private static void icon(int color, int res, String... tags) {
@@ -4591,7 +4624,7 @@ final class SettingsPanel {
         LinearLayout r = new LinearLayout(act);
         r.setGravity(Gravity.CENTER_VERTICAL);
         boolean picture = thumb != null || tag.startsWith("p:");
-        int[] ic = (page.isEmpty() || page.equals("more")) && !picture ? ICONS.get(tag) : null;
+        int[] ic = (page.isEmpty() || page.equals("more") || page.equals("live") || page.equals("movies")) && !picture ? ICONS.get(tag) : null;
         r.setPadding(Ui.dp(picture ? 6 : ic != null ? 9 : 16), 0, Ui.dp(16), 0);
         if (ic != null) {
             // its icon on a small tile of its own colour, as on the main list of tvOS Settings

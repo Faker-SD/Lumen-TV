@@ -4,6 +4,7 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "live_loading_channels": ("Loading your channels", "Cargando tus canales", "Carregando seus canais", "Deine Sender werden geladen"),
     "wall_background": ("Background", "Fondo", "Fundo", "Hintergrund"),
     "bg_graphite": ("Graphite", "Grafito", "Grafite", "Graphit"),
     "bg_navy": ("Navy", "Azul marino", "Azul-marinho", "Marineblau"),

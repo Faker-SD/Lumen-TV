@@ -2491,4 +2491,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="bg_midnight">Morado oscuro</string>
     <string name="bg_forest">Verde bosque</string>
     <string name="bg_wine">Vino</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_loading_channels">Cargando tus canales</string>
 </resources>

@@ -2491,4 +2491,7 @@ Solange diese Seite offen ist.</string>
     <string name="bg_midnight">Mitternachtslila</string>
     <string name="bg_forest">Waldgrün</string>
     <string name="bg_wine">Weinrot</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_loading_channels">Deine Sender werden geladen</string>
 </resources>

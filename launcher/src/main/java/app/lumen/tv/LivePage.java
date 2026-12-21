@@ -286,7 +286,35 @@ final class LivePage {
     }
 
     View view() {
-        return root;
+        if (frame == null) {
+            // while the lists are read: only a quiet loader in the middle, then the whole page at once (the owner,
+            // 2026-12-21: the empty page with "Loading…" and a half hint looked bad)
+            frame = new FrameLayout(hub);
+            frame.setBackgroundColor(0xFF000000);
+            frame.addView(root, new FrameLayout.LayoutParams(-1, -1));
+            loader = new LinearLayout(hub);
+            loader.setOrientation(LinearLayout.VERTICAL);
+            loader.setGravity(Gravity.CENTER);
+            android.widget.ProgressBar pb = new android.widget.ProgressBar(hub);
+            pb.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Tint.main));
+            loader.addView(pb, new LinearLayout.LayoutParams(Ui.dp(34), Ui.dp(34)));
+            TextView w = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
+            w.setText(R.string.live_loading_channels);
+            loader.addView(w, PlayHub.lp(-2, -2, 0, 12, 0, 0));
+            frame.addView(loader, new FrameLayout.LayoutParams(-1, -1));
+            if (all == null || all.isEmpty()) root.setAlpha(0f);
+            else loader.setVisibility(View.GONE);
+        }
+        return frame;
+    }
+
+    private FrameLayout frame;
+    private LinearLayout loader;
+
+    /** The page in, all of it at once, the loader gone. */
+    private void ready() {
+        if (loader != null) loader.setVisibility(View.GONE);
+        if (root.getAlpha() < 1f) root.animate().alpha(1f).setDuration(180).start();
     }
 
     void quiet() {
@@ -375,6 +403,7 @@ final class LivePage {
                 byKind.putAll(kinds);
                 countryOf.clear();
                 countryOf.putAll(cs);
+                ready();
                 if (all.isEmpty() && hidden.isEmpty()) {
                     note.setText(R.string.play_no_lists);
                     shown = new ArrayList<>();
