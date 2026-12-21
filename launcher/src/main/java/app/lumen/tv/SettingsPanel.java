@@ -1297,17 +1297,31 @@ final class SettingsPanel {
                 .show();
     }
 
+    /**
+     * A setting with a few values: a list to pick one from, the one now marked, not OK stepping through them one by
+     * one (the owner, 2026-12-21: going to another colour took passing every one).
+     */
+    private void choose(String title, String[] names, int at, TvPicker.Pick then) {
+        TvPicker.show(act, title, names, Math.max(0, Math.min(names.length - 1, at)), then);
+    }
+
+    private String[] strs(int[] ids) {
+        String[] out = new String[ids.length];
+        for (int i = 0; i < ids.length; i++) out[i] = act.getString(ids[i]);
+        return out;
+    }
+
     /** Live TV's and Movies' player: Lumen's own, another app, or ask each time. */
     private void playerRow() {
         final String[] ways = {"internal", "external", "ask"};
         final int[] names = {R.string.play_player_internal, R.string.play_player_external, R.string.set_player_ask};
         String how = Prefs.of(act).getString(PlayHub.PLAYER, "internal");
         int at = Math.max(0, java.util.Arrays.asList(ways).indexOf(how));
-        add(act.getString(R.string.set_player), act.getString(names[at]), PlayHub.PLAYER, () -> {
-            Prefs.of(act).edit().putString(PlayHub.PLAYER, ways[(at + 1) % ways.length]).apply();
+        add(act.getString(R.string.set_player), act.getString(names[at]), PlayHub.PLAYER, () -> choose(act.getString(R.string.set_player), strs(names), at, w -> {
+            Prefs.of(act).edit().putString(PlayHub.PLAYER, ways[w]).apply();
             build();
             focusTag(PlayHub.PLAYER);
-        });
+        }));
     }
 
     /** Play's own page for a section (the lists and add-ons), from here. */
@@ -1428,32 +1442,31 @@ final class SettingsPanel {
                 focusTag("dockside");
             });
             int si = java.util.Arrays.asList(Prefs.TILE_STYLES).indexOf(Prefs.tileStyle(act));
-            add(act.getString(R.string.tiles), act.getString(Prefs.TILE_NAMES[Math.max(0, si)]), "tiles", () -> {
-                // OK steps through the styles; the grid changes straight away behind the panel
-                String next = Prefs.TILE_STYLES[(Math.max(0, si) + 1) % Prefs.TILE_STYLES.length];
-                Prefs.of(act).edit().putString(Prefs.TILE_STYLE, next).apply();
+            add(act.getString(R.string.tiles), act.getString(Prefs.TILE_NAMES[Math.max(0, si)]), "tiles", () -> choose(act.getString(R.string.tiles), strs(Prefs.TILE_NAMES), si, w -> {
+                // the grid changes straight away behind the panel
+                Prefs.of(act).edit().putString(Prefs.TILE_STYLE, Prefs.TILE_STYLES[w]).apply();
                 host.applied("tiles");
                 build();
                 focusTag("tiles");
-            });
+            }));
             int gi = Math.max(0, Prefs.gridCols(act) - 5);
-            add(act.getString(R.string.app_size), act.getString(Prefs.GRID_NAMES[gi]), "grid", () -> {
-                // OK steps through the sizes; the grid is laid out again behind the panel
-                Prefs.of(act).edit().putInt(Prefs.GRID, Prefs.GRID_COLS[(gi + 1) % Prefs.GRID_COLS.length]).apply();
+            add(act.getString(R.string.app_size), act.getString(Prefs.GRID_NAMES[gi]), "grid", () -> choose(act.getString(R.string.app_size), strs(Prefs.GRID_NAMES), gi, w -> {
+                // the grid is laid out again behind the panel
+                Prefs.of(act).edit().putInt(Prefs.GRID, Prefs.GRID_COLS[w]).apply();
                 host.applied("apps");
                 build();
                 focusTag("grid");
-            });
+            }));
             // the tvOS home is two rows, the rest in All Apps: only the Aura style's grid goes further
             if (!tvos) toggle(act.getString(R.string.apps_beyond_two_rows), Prefs.GRID_PAGES, act.getString(R.string.pages_to_the_side), act.getString(R.string.scroll_down), "apps");
             int ni = Math.max(0, java.util.Arrays.asList(Prefs.NAME_MODES).indexOf(Prefs.nameMode(act)));
-            add(act.getString(R.string.app_names), act.getString(Prefs.NAME_LABELS[ni]), "names", () -> {
-                String next = Prefs.NAME_MODES[(ni + 1) % Prefs.NAME_MODES.length];
+            add(act.getString(R.string.app_names), act.getString(Prefs.NAME_LABELS[ni]), "names", () -> choose(act.getString(R.string.app_names), strs(Prefs.NAME_LABELS), ni, w -> {
+                String next = Prefs.NAME_MODES[w];
                 Prefs.of(act).edit().putString(Prefs.NAME_MODE, next).putBoolean(Prefs.NAMES_ALWAYS, "always".equals(next)).apply();
                 host.applied("names");
                 build();
                 focusTag("names");
-            });
+            }));
             toggle(act.getString(R.string.parallax_icons), Prefs.PARALLAX, act.getString(R.string.on), act.getString(R.string.off), "parallax");
             section(act.getString(R.string.what_shows));
             int hiddenW = Prefs.hiddenWidgets(act).size();
@@ -1491,7 +1504,10 @@ final class SettingsPanel {
             // stillness for slow TVs; Auto decides from the TV's memory and chip
             String lm = Perf.mode(act);
             add(act.getString(R.string.light_mode), lm.equals("auto") ? act.getString(R.string.auto_value, Perf.lowEnd(act) ? act.getString(R.string.on_for_this_tv) : act.getString(R.string.off_for_this_tv)) : lm.equals("on") ? act.getString(R.string.on) : act.getString(R.string.off), "light", () -> {
-                String next = Perf.MODES[(java.util.Arrays.asList(Perf.MODES).indexOf(Perf.mode(act)) + 1) % Perf.MODES.length];
+                String[] lnames = {act.getString(R.string.auto_value, Perf.lowEnd(act) ? act.getString(R.string.on_for_this_tv) : act.getString(R.string.off_for_this_tv)),
+                        act.getString(R.string.on), act.getString(R.string.off)};
+                choose(act.getString(R.string.light_mode), lnames, java.util.Arrays.asList(Perf.MODES).indexOf(Perf.mode(act)), w -> {
+                String next = Perf.MODES[w];
                 Runnable set = () -> {
                     Perf.set(act, next);
                     host.applied("light");
@@ -1501,6 +1517,7 @@ final class SettingsPanel {
                 // off on a TV that needs it: asked once more, kindly, before the stutter comes back
                 if (next.equals("off") && Perf.lowEnd(act)) host.warnLightOff(set);
                 else set.run();
+                });
             });
             section(act.getString(R.string.remote));
             // switched by Aura where setup allowed it; elsewhere, Android's own Accessibility screen does it
@@ -1776,21 +1793,21 @@ final class SettingsPanel {
             final String[] cardKeys = {"phone", "rows", "colours"};
             final int[] cardNames = {R.string.sl_cards_phone, R.string.sl_cards_rows, R.string.sl_cards_colours};
             final int ci = Math.max(0, java.util.Arrays.asList(cardKeys).indexOf(cards));
-            add(act.getString(R.string.sl_cards), act.getString(cardNames[ci]), "sp:cards", () -> {
-                String next = cardKeys[(ci + 1) % cardKeys.length];
+            add(act.getString(R.string.sl_cards), act.getString(cardNames[ci]), "sp:cards", () -> choose(act.getString(R.string.sl_cards), strs(cardNames), ci, w -> {
+                String next = cardKeys[w];
                 sp.edit().putString(SportsBoard.CARDS, next).apply();
                 SportsBoard.readCards(act);
                 build();
                 focusTag("sp:cards");
-            });
+            }));
             final String[] sortKeys = {"mine", "time", "late", "league", "teams"};
             final int[] sortNames = {R.string.sort_mine, R.string.sort_time, R.string.sort_late, R.string.sort_league, R.string.sort_teams};
             final int so = Math.max(0, java.util.Arrays.asList(sortKeys).indexOf(sp.getString(SportsBoard.SORT, "mine")));
-            add(act.getString(R.string.board_sort), act.getString(sortNames[so]), "sp:sort", () -> {
-                sp.edit().putString(SportsBoard.SORT, sortKeys[(so + 1) % sortKeys.length]).apply();
+            add(act.getString(R.string.board_sort), act.getString(sortNames[so]), "sp:sort", () -> choose(act.getString(R.string.board_sort), strs(sortNames), so, w -> {
+                sp.edit().putString(SportsBoard.SORT, sortKeys[w]).apply();
                 build();
                 focusTag("sp:sort");
-            });
+            }));
             section(act.getString(R.string.sl_game));
             final boolean auto = sp.getBoolean(GamePage.AUTO, true);
             add(act.getString(R.string.ws_auto_preview), act.getString(auto ? R.string.on : R.string.off), "sp:auto", () -> {
@@ -1842,11 +1859,11 @@ final class SettingsPanel {
             final android.content.SharedPreferences mp = Prefs.of(act);
             final int[] accNames = {R.string.acc_white, R.string.acc_red, R.string.acc_blue, R.string.acc_purple, R.string.acc_green, R.string.acc_orange, R.string.acc_pink};
             final int acc = Math.max(0, Math.min(accNames.length - 1, mp.getInt(PlayHub.ACCENT_KEY, 0)));
-            add(act.getString(R.string.set_accent), act.getString(accNames[acc]), PlayHub.ACCENT_KEY, () -> {
-                mp.edit().putInt(PlayHub.ACCENT_KEY, (acc + 1) % accNames.length).apply();
+            add(act.getString(R.string.set_accent), act.getString(accNames[acc]), PlayHub.ACCENT_KEY, () -> choose(act.getString(R.string.set_accent), strs(accNames), acc, w -> {
+                mp.edit().putInt(PlayHub.ACCENT_KEY, w).apply();
                 build();
                 focusTag(PlayHub.ACCENT_KEY);
-            });
+            }));
             final boolean pure = mp.getBoolean(PlayHub.PURE_KEY, false);
             add(act.getString(R.string.set_pure_black), act.getString(pure ? R.string.on : R.string.off), PlayHub.PURE_KEY, () -> {
                 mp.edit().putBoolean(PlayHub.PURE_KEY, !pure).apply();
@@ -1856,11 +1873,11 @@ final class SettingsPanel {
             final String[] banners = {"changes", "still", "follow", "off"};
             final int[] bannerNames = {R.string.banner_changes, R.string.banner_still, R.string.banner_follow, R.string.off};
             final int bi = Math.max(0, java.util.Arrays.asList(banners).indexOf(PlayHub.banner(act)));
-            add(act.getString(R.string.set_banner), act.getString(bannerNames[bi]), PlayHub.BANNER_KEY, () -> {
-                mp.edit().putString(PlayHub.BANNER_KEY, banners[(bi + 1) % banners.length]).apply();
+            add(act.getString(R.string.set_banner), act.getString(bannerNames[bi]), PlayHub.BANNER_KEY, () -> choose(act.getString(R.string.set_banner), strs(bannerNames), bi, w -> {
+                mp.edit().putString(PlayHub.BANNER_KEY, banners[w]).apply();
                 build();
                 focusTag(PlayHub.BANNER_KEY);
-            });
+            }));
             final boolean wide = mp.getString(PlayHub.CW_KEY, "wide").equals("wide");
             add(act.getString(R.string.cw_title), act.getString(wide ? R.string.cw_wide : R.string.cw_poster), PlayHub.CW_KEY, () -> {
                 mp.edit().putString(PlayHub.CW_KEY, wide ? "poster" : "wide").apply();
@@ -1869,11 +1886,11 @@ final class SettingsPanel {
             });
             final int[] cornerNames = {R.string.corners_square, R.string.corners_soft, R.string.corners_round};
             final int ci = Math.max(0, Math.min(2, mp.getInt(PlayHub.CORNERS_KEY, 1)));
-            add(act.getString(R.string.set_corners), act.getString(cornerNames[ci]), PlayHub.CORNERS_KEY, () -> {
-                mp.edit().putInt(PlayHub.CORNERS_KEY, (ci + 1) % 3).apply();
+            add(act.getString(R.string.set_corners), act.getString(cornerNames[ci]), PlayHub.CORNERS_KEY, () -> choose(act.getString(R.string.set_corners), strs(cornerNames), ci, w -> {
+                mp.edit().putInt(PlayHub.CORNERS_KEY, w).apply();
                 build();
                 focusTag(PlayHub.CORNERS_KEY);
-            });
+            }));
             final boolean soon = mp.getBoolean(PlayHub.SOON_KEY, true);
             add(act.getString(R.string.set_hide_soon), act.getString(soon ? R.string.on : R.string.off), PlayHub.SOON_KEY, () -> {
                 mp.edit().putBoolean(PlayHub.SOON_KEY, !soon).apply();
@@ -1888,11 +1905,11 @@ final class SettingsPanel {
             int w = PlayHub.posterW(act), at = 1;
             for (int i = 0; i < sizes.length; i++) if (sizes[i] == w) at = i;
             final int now = at;
-            add(act.getString(R.string.set_poster_size), act.getString(names[now]), PlayHub.POSTER_KEY, () -> {
-                Prefs.of(act).edit().putInt(PlayHub.POSTER_KEY, sizes[(now + 1) % sizes.length]).apply();
+            add(act.getString(R.string.set_poster_size), act.getString(names[now]), PlayHub.POSTER_KEY, () -> choose(act.getString(R.string.set_poster_size), strs(names), now, pw -> {
+                Prefs.of(act).edit().putInt(PlayHub.POSTER_KEY, sizes[pw]).apply();
                 build();
                 focusTag(PlayHub.POSTER_KEY);
-            });
+            }));
             boolean named = Prefs.of(act).getBoolean(PlayHub.NAMES_KEY, true);
             add(act.getString(R.string.set_poster_names), act.getString(named ? R.string.shown : R.string.hidden_clean), PlayHub.NAMES_KEY, () -> {
                 Prefs.of(act).edit().putBoolean(PlayHub.NAMES_KEY, !named).apply();
@@ -1904,9 +1921,13 @@ final class SettingsPanel {
             for (int i = 0; i < tries.length; i++) if (tries[i] == t) ti = i;
             final int tnow = ti;
             add(act.getString(R.string.set_sources_tried), act.getString(R.string.set_n_sources, t), PlayVideo.TRIED_KEY, () -> {
-                Prefs.of(act).edit().putInt(PlayVideo.TRIED_KEY, tries[(tnow + 1) % tries.length]).apply();
-                build();
-                focusTag(PlayVideo.TRIED_KEY);
+                String[] tn = new String[tries.length];
+                for (int i = 0; i < tries.length; i++) tn[i] = act.getString(R.string.set_n_sources, tries[i]);
+                choose(act.getString(R.string.set_sources_tried), tn, tnow, pw -> {
+                    Prefs.of(act).edit().putInt(PlayVideo.TRIED_KEY, tries[pw]).apply();
+                    build();
+                    focusTag(PlayVideo.TRIED_KEY);
+                });
             });
             // subtitles, as Vesper's: only the languages chosen, in their order, and so many per language
             final List<String> subLangs = PlayerSubs.chosen(act);
@@ -1918,9 +1939,13 @@ final class SettingsPanel {
             for (int i = 0; i < mosts.length; i++) if (mosts[i] == most) mi = i;
             final int mnow = mi;
             add(act.getString(R.string.set_sub_most), most == 0 ? act.getString(R.string.set_sub_most_all) : act.getString(R.string.set_sub_most_n, most), PlayerSubs.MOST, () -> {
-                Prefs.of(act).edit().putInt(PlayerSubs.MOST, mosts[(mnow + 1) % mosts.length]).apply();
-                build();
-                focusTag(PlayerSubs.MOST);
+                String[] mn = new String[mosts.length];
+                for (int i = 0; i < mosts.length; i++) mn[i] = mosts[i] == 0 ? act.getString(R.string.set_sub_most_all) : act.getString(R.string.set_sub_most_n, mosts[i]);
+                choose(act.getString(R.string.set_sub_most), mn, mnow, pw -> {
+                    Prefs.of(act).edit().putInt(PlayerSubs.MOST, mosts[pw]).apply();
+                    build();
+                    focusTag(PlayerSubs.MOST);
+                });
             });
             int cw = Progress.all(act).size();
             add(act.getString(R.string.cw_title), cw == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_cw_clear, cw), "cw", () -> {
@@ -1970,12 +1995,11 @@ final class SettingsPanel {
                 if (Prefs.on(act, Prefs.SCENES)) {
                     // which aerials: all of them, or only landscapes, cities, space or underwater
                     final List<String> kinds = java.util.Arrays.asList(Aerials.KINDS);
-                    add(act.getString(R.string.scenes_up), act.getString(Aerials.KIND_NAMES[kinds.indexOf(Aerials.kind(act))]), Prefs.SCENE_KIND, () -> {
-                        String next = kinds.get((kinds.indexOf(Aerials.kind(act)) + 1) % kinds.size());
-                        Prefs.of(act).edit().putString(Prefs.SCENE_KIND, next).apply();
+                    add(act.getString(R.string.scenes_up), act.getString(Aerials.KIND_NAMES[kinds.indexOf(Aerials.kind(act))]), Prefs.SCENE_KIND, () -> choose(act.getString(R.string.scenes_up), strs(Aerials.KIND_NAMES), kinds.indexOf(Aerials.kind(act)), w -> {
+                        Prefs.of(act).edit().putString(Prefs.SCENE_KIND, kinds.get(w)).apply();
                         build();
                         focusTag(Prefs.SCENE_KIND);
-                    });
+                    }));
                     boolean can = BeatGlow.allowed(act);
                     add(act.getString(R.string.beat_glow), !can ? act.getString(R.string.beat_glow_needs)
                             : Prefs.on(act, Prefs.BEAT) ? act.getString(R.string.on) : act.getString(R.string.off), Prefs.BEAT, () -> {
@@ -1994,13 +2018,21 @@ final class SettingsPanel {
                     + (mode.equals("auto") ? " · " + act.getString(Prefs.aerialSaver(act, mode) ? R.string.photos_aerials_quotes_by_turns
                     : R.string.photographs_and_quotes_by_turns) : "");
             add(act.getString(R.string.screensaver), Prefs.aerialSaver(act, mode) ? act.getString(R.string.with_data, saverText) : saverText, Prefs.SAVER, () -> {
-                String next = modes.get((modes.indexOf(Prefs.saver(act)) + 1) % modes.size());
-                // aerials need Android 7: older TVs step past them
-                while (android.os.Build.VERSION.SDK_INT < 24 && next.startsWith("aerial")) next = modes.get((modes.indexOf(next) + 1) % modes.size());
-                Prefs.of(act).edit().putString(Prefs.SAVER, next).apply();
-                if (next.startsWith("aerial")) host.hud(R.drawable.ic_info, act.getString(R.string.aerials_use_data));
-                build();
-                focusTag(Prefs.SAVER);
+                // aerials need Android 7: older TVs aren't offered them
+                final List<String> can = new java.util.ArrayList<>();
+                List<String> cn = new java.util.ArrayList<>();
+                for (int i = 0; i < modes.size(); i++) {
+                    if (android.os.Build.VERSION.SDK_INT < 24 && modes.get(i).startsWith("aerial")) continue;
+                    can.add(modes.get(i));
+                    cn.add(act.getString(Prefs.SAVER_NAMES[i]));
+                }
+                choose(act.getString(R.string.screensaver), cn.toArray(new String[0]), can.indexOf(Prefs.saver(act)), w -> {
+                    String next = can.get(w);
+                    Prefs.of(act).edit().putString(Prefs.SAVER, next).apply();
+                    if (next.startsWith("aerial")) host.hud(R.drawable.ic_info, act.getString(R.string.aerials_use_data));
+                    build();
+                    focusTag(Prefs.SAVER);
+                });
             });
             // Auto can take the aerials into its turns: asked for, as they stream
             if (mode.equals("auto") && android.os.Build.VERSION.SDK_INT >= 24) {
@@ -2353,12 +2385,12 @@ final class SettingsPanel {
             if (more) {
             section(act.getString(R.string.you));
             // Lumen's own colour, orange unless another is picked: everything orange takes it (the owner, 2026-12-21)
-            add(act.getString(R.string.tint_title), act.getString(Tint.NAMES[Tint.index()]), "tint", () -> {
-                Tint.set(act, Tint.COLOURS[(Tint.index() + 1) % Tint.COLOURS.length]);
+            add(act.getString(R.string.tint_title), act.getString(Tint.NAMES[Tint.index()]), "tint", () -> choose(act.getString(R.string.tint_title), strs(Tint.NAMES), Tint.index(), pw -> {
+                Tint.set(act, Tint.COLOURS[pw]);
                 host.applied("tint");
                 build();
                 focusTag("tint");
-            });
+            }));
             add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
             int mine = Mine.count(act);
             add(act.getString(R.string.from_your_phone), mine > 0 ? act.getString(R.string.n_of_m_on_the_tv, mine, Mine.keep(act)) : act.getString(R.string.photos_gifs_apps), "drop", this::openDrop);
@@ -2374,14 +2406,16 @@ final class SettingsPanel {
             // Auto by the TV's country, or set: OK goes round the three
             String u = Weather.unit(act);
             add(act.getString(R.string.temperature), u.equals("c") ? act.getString(R.string.celsius_c) : u.equals("f") ? act.getString(R.string.fahrenheit_f)
-                    : act.getString(R.string.auto_value, Weather.fahrenheit(act) ? "°F" : "°C"), "wx:unit", () -> {
-                String next = Weather.UNITS[(java.util.Arrays.asList(Weather.UNITS).indexOf(Weather.unit(act)) + 1) % Weather.UNITS.length];
+                    : act.getString(R.string.auto_value, Weather.fahrenheit(act) ? "°F" : "°C"), "wx:unit", () -> choose(act.getString(R.string.temperature),
+                    new String[]{act.getString(R.string.auto_value, Weather.fahrenheit(act) ? "°F" : "°C"), act.getString(R.string.celsius_c), act.getString(R.string.fahrenheit_f)},
+                    java.util.Arrays.asList(Weather.UNITS).indexOf(Weather.unit(act)), wi -> {
+                String next = Weather.UNITS[wi];
                 Prefs.device(act).edit().putString(Weather.UNIT, next).apply();
                 // fetched again in the new unit straight away (temperatures and wind alike)
                 host.applied("weather");
                 build();
                 focusTag("wx:unit");
-            });
+            }));
             if (manual) add(act.getString(R.string.use_my_connections_city), "", "auto", () -> {
                 Prefs.device(act).edit().putBoolean("geo_manual", false).putLong("geo_at", 0).putLong("wx_at", 0).apply();
                 host.applied("weather");
@@ -2466,16 +2500,20 @@ final class SettingsPanel {
             String src = Picks.source(act);
             if (tmdb) {
                 add(act.getString(R.string.from), act.getString(Picks.SOURCE_NAMES[java.util.Arrays.asList(Picks.SOURCES).indexOf(src)]), "pk:src", () -> {
-                    List<String> can = new java.util.ArrayList<>(java.util.Arrays.asList("top", "trending"));
+                    final List<String> can = new java.util.ArrayList<>(java.util.Arrays.asList("top", "trending"));
                     if (Picks.signedIn(act)) can.add("watchlist");
-                    Prefs.device(act).edit().putString(Picks.SOURCE, can.get((can.indexOf(Picks.source(act)) + 1) % can.size())).apply();
-                    tasteChanged();
+                    String[] cn = new String[can.size()];
+                    for (int i = 0; i < cn.length; i++) cn[i] = act.getString(Picks.SOURCE_NAMES[java.util.Arrays.asList(Picks.SOURCES).indexOf(can.get(i))]);
+                    choose(act.getString(R.string.from), cn, can.indexOf(Picks.source(act)), w -> {
+                        Prefs.device(act).edit().putString(Picks.SOURCE, can.get(w)).apply();
+                        tasteChanged();
+                    });
                 });
                 int k = java.util.Arrays.asList(Picks.KINDS).indexOf(Picks.kind(act));
-                add(act.getString(R.string.films_or_shows), act.getString(Picks.KIND_NAMES[k]), "pk:kind", () -> {
-                    Prefs.device(act).edit().putString(Picks.KIND, Picks.KINDS[(k + 1) % Picks.KINDS.length]).apply();
+                add(act.getString(R.string.films_or_shows), act.getString(Picks.KIND_NAMES[k]), "pk:kind", () -> choose(act.getString(R.string.films_or_shows), strs(Picks.KIND_NAMES), k, w -> {
+                    Prefs.device(act).edit().putString(Picks.KIND, Picks.KINDS[w]).apply();
                     tasteChanged();
-                });
+                }));
             }
             // your watchlist is yours as it is: no filters on it
             if (!src.equals("watchlist")) {
@@ -2485,16 +2523,22 @@ final class SettingsPanel {
                     float r = Picks.rating(act);
                     add(act.getString(R.string.rated_at_least), String.format(java.util.Locale.getDefault(), "★ %.1f", r), "pk:rating", () -> {
                         int at = 0;
-                        for (int i = 0; i < Picks.RATINGS.length; i++) if (Math.abs(Picks.RATINGS[i] - r) < 0.01f) at = i;
-                        Prefs.device(act).edit().putFloat(Picks.RATING, Picks.RATINGS[(at + 1) % Picks.RATINGS.length]).apply();
-                        tasteChanged();
+                        String[] rn = new String[Picks.RATINGS.length];
+                        for (int i = 0; i < Picks.RATINGS.length; i++) {
+                            if (Math.abs(Picks.RATINGS[i] - r) < 0.01f) at = i;
+                            rn[i] = String.format(java.util.Locale.getDefault(), "★ %.1f", Picks.RATINGS[i]);
+                        }
+                        choose(act.getString(R.string.rated_at_least), rn, at, w -> {
+                            Prefs.device(act).edit().putFloat(Picks.RATING, Picks.RATINGS[w]).apply();
+                            tasteChanged();
+                        });
                     });
                 }
                 int e = java.util.Arrays.asList(Picks.ERAS).indexOf(Picks.era(act));
-                add(act.getString(R.string.years), act.getString(Picks.ERA_NAMES[e]), "pk:era", () -> {
-                    Prefs.device(act).edit().putString(Picks.ERA, Picks.ERAS[(e + 1) % Picks.ERAS.length]).apply();
+                add(act.getString(R.string.years), act.getString(Picks.ERA_NAMES[e]), "pk:era", () -> choose(act.getString(R.string.years), strs(Picks.ERA_NAMES), e, w -> {
+                    Prefs.device(act).edit().putString(Picks.ERA, Picks.ERAS[w]).apply();
                     tasteChanged();
-                });
+                }));
                 if (tmdb && src.equals("top")) {
                     add(act.getString(R.string.only_whats_on_my_apps), Picks.myApps(act) ? act.getString(R.string.on) : act.getString(R.string.off), "pk:apps", () -> {
                         Prefs.device(act).edit().putBoolean(Picks.MY_APPS, !Picks.myApps(act)).apply();

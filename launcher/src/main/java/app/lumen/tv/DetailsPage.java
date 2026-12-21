@@ -204,7 +204,7 @@ final class DetailsPage {
         b.setBackground(PlayHub.pill(0xFFF2F2F5, 28));
         b.setTextColor(0xFF15161A);
         b.setOnFocusChangeListener((v, has) -> {
-            b.setBackground(PlayHub.pill(has ? Tint.main : 0xFFF2F2F5, 28));
+            b.setBackground(PlayHub.pill(has ? Tint.fill() : 0xFFF2F2F5, 28));
             b.setTextColor(has ? 0xFFFFFFFF : 0xFF15161A);
             v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
         });
@@ -583,7 +583,7 @@ final class DetailsPage {
             ok.setImageResource(R.drawable.mi_check);
             ok.setColorFilter(0xFFFFFFFF);
             ok.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
-            ok.setBackground(PlayHub.pill(Tint.main, 13));
+            ok.setBackground(PlayHub.pill(Tint.fill(), 13));
             android.widget.FrameLayout.LayoutParams ol = new android.widget.FrameLayout.LayoutParams(Ui.dp(26), Ui.dp(26), Gravity.TOP | Gravity.END);
             ol.setMargins(0, Ui.dp(10), Ui.dp(10), 0);
             card.addView(ok, ol);

@@ -259,7 +259,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 c.setPadding(Ui.dp(13), Ui.dp(6), Ui.dp(13), Ui.dp(6));
                 c.setFocusable(true);
                 c.setClickable(true);
-                final int rest = on ? Tint.main : 0x24FFFFFF;
+                final int rest = on ? Tint.fill() : 0x24FFFFFF;
                 c.setBackground(pill(rest, 16));
                 c.setOnFocusChangeListener((v, has) -> {
                     c.setBackground(pill(has ? Ui.RING_TOP : rest, 16));
@@ -4146,7 +4146,7 @@ final class PlayHub extends android.content.ContextWrapper {
         mic.setBackground(pill(0x33FFFFFF, 23));
         mic.setFocusable(true);
         mic.setContentDescription(getString(R.string.voice_say_title));
-        mic.setOnFocusChangeListener((v, has) -> v.setBackground(pill(has ? Tint.main : 0x33FFFFFF, 23)));
+        mic.setOnFocusChangeListener((v, has) -> v.setBackground(pill(has ? Tint.fill() : 0x33FFFFFF, 23)));
         mic.setOnClickListener(v -> {
             keyboardAway(box);
             try {

@@ -95,13 +95,13 @@ final class PlayerPanels {
 
     /** A row of a list: blue when it's the one chosen, a light wash in focus (white edge too when both). */
     private static void paintRow(View v, boolean chosen, boolean focus) {
-        v.setBackground(box(chosen ? Tint.main : focus ? 0x2EFFFFFF : 0, chosen && focus ? 0xFFFFFFFF : 0, 10));
+        v.setBackground(box(chosen ? Tint.fill() : focus ? 0x2EFFFFFF : 0, chosen && focus ? 0xFFFFFFFF : 0, 10));
     }
 
     /** A card of a sheet: its own grey, edged white in focus, blue when it's the one playing. */
     /** An episode's card: the one playing filled in Lumen's orange; in focus, a white outline. */
     private static void paintEpisode(View v, boolean current, boolean focus) {
-        v.setBackground(box(current ? Tint.main : CARD, focus ? 0xFFFFFFFF : 0, 12));
+        v.setBackground(box(current ? Tint.fill() : CARD, focus ? 0xFFFFFFFF : 0, 12));
     }
 
     private static void paintCard(View v, boolean current, boolean focus) {
@@ -122,11 +122,11 @@ final class PlayerPanels {
         p.setPadding(Ui.dp(12), Ui.dp(7), Ui.dp(12), Ui.dp(7));
         final boolean[] lit = {on};
         p.setTag(lit);
-        p.setBackground(box(on ? Tint.main : PILL, 0, 10));
+        p.setBackground(box(on ? Tint.fill() : PILL, 0, 10));
         clickable(p, click);
         p.setOnFocusChangeListener((v, has) -> {
             boolean l = ((boolean[]) p.getTag())[0];
-            p.setBackground(box(has ? 0xFFFFFFFF : l ? Tint.main : PILL, 0, 10));
+            p.setBackground(box(has ? 0xFFFFFFFF : l ? Tint.fill() : PILL, 0, 10));
             p.setTextColor(has ? 0xFF111111 : 0xFFFFFFFF);
         });
         return p;
@@ -134,7 +134,7 @@ final class PlayerPanels {
 
     private static void lit(TextView p, boolean on) {
         ((boolean[]) p.getTag())[0] = on;
-        if (!p.hasFocus()) p.setBackground(box(on ? Tint.main : PILL, 0, 10));
+        if (!p.hasFocus()) p.setBackground(box(on ? Tint.fill() : PILL, 0, 10));
     }
 
     private LinearLayout.LayoutParams wrap() {

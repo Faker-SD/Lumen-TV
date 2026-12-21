@@ -935,7 +935,7 @@ final class LivePage {
             // the phone's pills: the one picked orange, the rest dark with a line round
             final GradientDrawable rest = new GradientDrawable();
             rest.setCornerRadius(Ui.dpf(18));
-            rest.setColor(on ? Tint.main : 0x0FFFFFFF);
+            rest.setColor(on ? Tint.fill() : 0x0FFFFFFF);
             if (!on) rest.setStroke(Ui.dp(1), 0x33FFFFFF);
             b.setBackground(rest);
             b.setTextColor(0xFFFFFFFF);
@@ -943,7 +943,7 @@ final class LivePage {
                 if (has) {
                     GradientDrawable f = new GradientDrawable();
                     f.setCornerRadius(Ui.dpf(18));
-                    f.setColor(on ? Tint.main : 0x33FFFFFF);
+                    f.setColor(on ? Tint.fill() : 0x33FFFFFF);
                     f.setStroke(Ui.dp(2), 0xFFFFFFFF);
                     b.setBackground(f);
                 } else b.setBackground(rest);

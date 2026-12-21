@@ -4,6 +4,7 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "tint_white": ("White", "Blanco", "Branco", "Weiß"),
     "tint_title": ("Lumen's colour", "Color de Lumen", "Cor do Lumen", "Lumen-Farbe"),
     "tint_orange": ("Orange", "Naranja", "Laranja", "Orange"),
     "tint_red": ("Red", "Rojo", "Vermelho", "Rot"),

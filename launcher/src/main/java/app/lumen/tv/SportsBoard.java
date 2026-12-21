@@ -254,7 +254,7 @@ final class SportsBoard {
             GradientDrawable bg;
             // the day picked (Today): orange, as Lumen's own colour (the owner, 2026-12-05)
             // the one picked: orange, not white (the owner, 2026-12-06), a white edge on it in focus
-            if (on) bg = plain ? ring(0x00000000, edge) : ring(Tint.main, 0);
+            if (on) bg = plain ? ring(0x00000000, edge) : ring(Tint.fill(), 0);
             else bg = plain ? ring(has ? 0x26FFFFFF : 0x00000000, 0) : ring(has ? 0x33FFFFFF : 0x14FFFFFF, 0x55FFFFFF);
             if (has) bg.setStroke(Ui.dp(3), on && !plain ? 0xFFFFFFFF : edge);
             b.setBackground(bg);
@@ -305,7 +305,7 @@ final class SportsBoard {
         }, 0, false);
         // as the other keys at rest, orange only in focus (the owner, 2026-12-07: too strong)
         multi.setOnFocusChangeListener(PlayHub.chainFocus(multi.getOnFocusChangeListener(), (v, has) -> {
-            if (has) v.setBackground(ring(Tint.main, 0xFFFFFFFF));
+            if (has) v.setBackground(ring(Tint.fill(), 0xFFFFFFFF));
         }));
         modes.addView(multi);
         // whether a VPN is on, and a press opens the VPN app picked (held: pick another); to try (the owner, 2026-12-07)

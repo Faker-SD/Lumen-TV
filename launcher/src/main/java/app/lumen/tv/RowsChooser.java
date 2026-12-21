@@ -161,7 +161,7 @@ final class RowsChooser {
         final Runnable paint = () -> {
             GradientDrawable p = new GradientDrawable();
             p.setCornerRadius(Ui.dpf(14));
-            p.setColor(b.hasFocus() ? Tint.main : 0x1AFFFFFF);
+            p.setColor(b.hasFocus() ? Tint.fill() : 0x1AFFFFFF);
             b.setBackground(p);
         };
         paint.run();

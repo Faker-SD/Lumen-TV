@@ -472,7 +472,7 @@ public class PlayVideo extends Activity {
         dot = new View(this);
         GradientDrawable dg = new GradientDrawable();
         dg.setShape(GradientDrawable.OVAL);
-        dg.setColor(Tint.main);
+        dg.setColor(Tint.fill());
         dg.setStroke(Ui.dp(2), 0xFFFFFFFF);
         dot.setBackground(dg);
         dot.setElevation(Ui.dpf(3));
@@ -668,7 +668,7 @@ public class PlayVideo extends Activity {
             skipPill = Ui.text(this, 13, Ui.bold, 0xFFFFFFFF);
             skipPill.setPadding(Ui.dp(16), Ui.dp(8), Ui.dp(16), Ui.dp(8));
             GradientDrawable g = new GradientDrawable();
-            g.setColor(Tint.main);
+            g.setColor(Tint.fill());
             g.setStroke(Ui.dp(2), 0xFFFFFFFF);
             g.setCornerRadius(Ui.dpf(20));
             skipPill.setBackground(g);
@@ -695,7 +695,7 @@ public class PlayVideo extends Activity {
         }
         boolean ours = !controlsFocused();
         GradientDrawable g = new GradientDrawable();
-        g.setColor(ours ? Tint.main : 0x99141820);
+        g.setColor(ours ? Tint.fill() : 0x99141820);
         g.setCornerRadius(Ui.dpf(20));
         if (ours) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
         skipPill.setBackground(g);
@@ -1702,7 +1702,7 @@ public class PlayVideo extends Activity {
             c.setFocusable(true);
             c.setClickable(true);
             c.setOnFocusChangeListener((v, has) -> {
-                c.setBackground(has ? circle(Tint.main, 0) : null);
+                c.setBackground(has ? circle(Tint.fill(), 0) : null);
                 c.setColorFilter(has ? 0xFFFFFFFF : 0xD9FFFFFF);
             });
             c.setOnClickListener(v -> {
@@ -1721,7 +1721,7 @@ public class PlayVideo extends Activity {
         x.setFocusable(true);
         x.setClickable(true);
         x.setOnFocusChangeListener((v, has) -> {
-            x.setBackground(has ? circle(Tint.main, 0) : null);
+            x.setBackground(has ? circle(Tint.fill(), 0) : null);
             x.setColorFilter(has ? 0xFFFFFFFF : 0xD9FFFFFF);
         });
         x.setOnClickListener(v -> {
@@ -1735,7 +1735,7 @@ public class PlayVideo extends Activity {
 
     private static GradientDrawable chip(boolean on) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(on ? Tint.main : 0x33FFFFFF);
+        g.setColor(on ? Tint.fill() : 0x33FFFFFF);
         g.setCornerRadius(Ui.dpf(13));
         return g;
     }
@@ -1759,7 +1759,7 @@ public class PlayVideo extends Activity {
             click.run();
         });
         t.setOnFocusChangeListener((v, has) -> {
-            t.setBackground(has ? circle(Tint.main, 0) : null);
+            t.setBackground(has ? circle(Tint.fill(), 0) : null);
             t.setColorFilter(has || play ? 0xFFFFFFFF : 0xD9FFFFFF);
         });
         int size = play ? Ui.dp(30) : Ui.dp(26);

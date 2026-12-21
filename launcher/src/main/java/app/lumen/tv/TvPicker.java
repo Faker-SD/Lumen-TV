@@ -84,7 +84,7 @@ final class TvPicker {
                 boolean has = row.hasFocus();
                 GradientDrawable p = new GradientDrawable();
                 p.setCornerRadius(Ui.dpf(14));
-                p.setColor(has ? Tint.main : w == checked ? Tint.a(0x24) : 0x00000000);
+                p.setColor(has ? Tint.fill() : w == checked ? Tint.a(0x24) : 0x00000000);
                 row.setBackground(p);
                 name.setTextColor(has ? 0xFFFFFFFF : w == checked ? 0xFFFF8A63 : 0xFFE8EAF0);
                 tick.setTextColor(has ? 0xFFFFFFFF : Tint.main);

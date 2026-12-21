@@ -2480,4 +2480,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="tint_teal">Turquesa</string>
     <string name="tint_green">Verde</string>
     <string name="tint_gold">Dorado</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="tint_white">Blanco</string>
 </resources>

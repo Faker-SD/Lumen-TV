@@ -2480,4 +2480,7 @@ This stays open while this page is up.</string>
     <string name="tint_teal">Teal</string>
     <string name="tint_green">Green</string>
     <string name="tint_gold">Gold</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="tint_white">White</string>
 </resources>

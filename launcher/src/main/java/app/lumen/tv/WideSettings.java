@@ -458,7 +458,7 @@ final class WideSettings {
     static android.graphics.drawable.Drawable switchLook(boolean on) {
         GradientDrawable track = new GradientDrawable();
         track.setCornerRadius(Ui.dpf(11));
-        track.setColor(on ? Tint.main : 0xFF3A3A3F);
+        track.setColor(on ? Tint.fill() : 0xFF3A3A3F);
         GradientDrawable knob = new GradientDrawable();
         knob.setShape(GradientDrawable.OVAL);
         knob.setColor(on ? 0xFFFFFFFF : 0xFF8A8A90);
@@ -536,7 +536,7 @@ final class WideSettings {
             p.setText(labels[i]);
             p.setSingleLine(true);
             p.setPadding(Ui.dp(11), Ui.dp(6), Ui.dp(11), Ui.dp(6));
-            p.setBackground(box(on ? Tint.main : PILL, 999));
+            p.setBackground(box(on ? Tint.fill() : PILL, 999));
             p.setTag(tag + ":" + i);
             p.setFocusable(true);
             p.setClickable(true);
@@ -545,7 +545,7 @@ final class WideSettings {
                 refresh();
             });
             p.setOnFocusChangeListener((v, has) -> {
-                GradientDrawable g = box(on ? Tint.main : has ? 0xFF5A5A62 : PILL, 999);
+                GradientDrawable g = box(on ? Tint.fill() : has ? 0xFF5A5A62 : PILL, 999);
                 if (has) g.setStroke(Ui.dp(2), 0xFFFFFFFF);
                 p.setBackground(g);
             });

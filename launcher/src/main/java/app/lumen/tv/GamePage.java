@@ -1427,7 +1427,7 @@ final class GamePage {
                     r.setOnFocusChangeListener(PlayHub.chainFocus(r.getOnFocusChangeListener(), (v, has) -> {
                         GradientDrawable g = new GradientDrawable();
                         g.setCornerRadius(Ui.dpf(14));
-                        g.setColor(has ? Tint.main : 0x00000000);
+                        g.setColor(has ? Tint.fill() : 0x00000000);
                         v.setBackground(g);
                     }));
                     addonBox.addView(r, PlayHub.lp(-1, -2, 0, 0, 0, 6));
@@ -2385,7 +2385,7 @@ final class GamePage {
             boolean has = b.hasFocus();
             GradientDrawable g = new GradientDrawable();
             g.setCornerRadius(Ui.dpf(22));
-            g.setColor(has ? Tint.main : 0x1FFFFFFF);
+            g.setColor(has ? Tint.fill() : 0x1FFFFFFF);
             if (!has) g.setStroke(Ui.dp(1), 0x40FFFFFF);
             b.setBackground(g);
             b.setTextColor(0xFFFFFFFF);
