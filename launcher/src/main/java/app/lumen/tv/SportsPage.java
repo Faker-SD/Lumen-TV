@@ -632,19 +632,40 @@ final class SportsPage {
         final int mine = ++gen;
         final int d = day;
         note.setText(R.string.play_loading);
-        hub.net.execute(() -> {
+        // its own thread, not behind Movies' loads; the games kept from last time shown at once, then ESPN's
+        // fresh ones; the days either side asked after (the owner, 2026-12-20: Today said Loading, Tomorrow slow)
+        new SafeThread(() -> {
             if (again) Sports.forget(d);
+            final List<Sports.Game> quick = again ? null : Sports.kept(d);
+            if (quick != null && !quick.isEmpty()) hub.main.post(() -> {
+                if (hub.isDestroyed() || mine != gen) return;
+                show(quick);
+            });
             final List<Sports.Game> got = Sports.day(d);
+            Sports.warmAround(d);
+            if (got == quick) return;
             hub.main.post(() -> {
                 if (hub.isDestroyed() || mine != gen) return;
-                games = got;
-                if (day != 0) liveOnly = false;
-                if (sport != null && !Sports.sportsIn(byDay()).contains(sport)) sport = null;
-                note.setText("");
-                buildSports();
-                render();
+                show(got);
             });
-        });
+        }, "sports-day").start();
+    }
+
+    private void show(List<Sports.Game> got) {
+        int at = -1;
+        View f = hub.getCurrentFocus();
+        while (f != null && f.getParent() instanceof View && f.getParent() != body) f = (View) f.getParent();
+        if (f != null && f.getParent() == body) at = body.indexOfChild(f);
+        games = got;
+        if (day != 0) liveOnly = false;
+        if (sport != null && !Sports.sportsIn(byDay()).contains(sport)) sport = null;
+        note.setText("");
+        buildSports();
+        render();
+        if (at >= 0 && body.getChildCount() > 0) {
+            View back = body.getChildAt(Math.min(at, body.getChildCount() - 1));
+            if (back != null) back.requestFocus();
+        }
     }
 
     private void render() {

@@ -798,6 +798,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private View board() {
         sportsPage = null;
+        Sports.keepOn(this);
         sportsBoard = new SportsBoard(this);
         return sportsBoard.view();
     }

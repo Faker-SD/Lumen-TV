@@ -1,5 +1,7 @@
 package app.lumen.tv;
 
+import android.content.Context;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -283,8 +285,100 @@ final class Sports {
     }
 
     private static final long KEEP_MS = 90_000;
-    private static final Map<Integer, List<Game>> cached = new HashMap<>();
-    private static final Map<Integer, Long> cachedAt = new HashMap<>();
+    private static final Map<Integer, List<Game>> cached = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Integer, Long> cachedAt = new java.util.concurrent.ConcurrentHashMap<>();
+    /** One lock a day: Tomorrow no longer waits behind Today (the owner, 2026-12-20: Sports slow to load). */
+    private static final Map<Integer, Object> locks = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Where ESPN's last answers are kept, so Sports opens with them at once and is then brought up to date. */
+    static volatile java.io.File diskDir;
+
+    static void keepOn(Context c) {
+        if (diskDir == null) diskDir = new java.io.File(c.getApplicationContext().getCacheDir(), "espn");
+    }
+
+    private static String dateOf(int offset) {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.add(java.util.Calendar.DAY_OF_YEAR, offset);
+        return new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(cal.getTime());
+    }
+
+    private static java.io.File fileOf(League l, String date) {
+        java.io.File d = diskDir;
+        return d == null ? null : new java.io.File(new java.io.File(d, date), l.path.replace('/', '_') + ".json");
+    }
+
+    private static void save(League l, String date, String body) {
+        java.io.File f = fileOf(l, date);
+        if (f == null) return;
+        try {
+            f.getParentFile().mkdirs();
+            java.io.File tmp = new java.io.File(f.getPath() + ".part");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) {
+                o.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            if (!tmp.renameTo(f)) tmp.delete();
+        } catch (IOException | RuntimeException ignored) {
+        }
+    }
+
+    /** Days kept on disk older than three days go. */
+    private static void prune() {
+        java.io.File d = diskDir;
+        java.io.File[] days = d == null ? null : d.listFiles();
+        if (days == null) return;
+        String oldest = dateOf(-3);
+        for (java.io.File day : days) {
+            if (day.getName().compareTo(oldest) >= 0) continue;
+            java.io.File[] in = day.listFiles();
+            if (in != null) for (java.io.File f : in) f.delete();
+            day.delete();
+        }
+    }
+
+    /**
+     * The games of a day at once, without asking ESPN: the copy in memory, else the one kept on disk from last
+     * time (any age); null when there is none. Off the main thread.
+     */
+    static List<Game> kept(int offset) {
+        List<Game> mem = cached.get(offset);
+        if (mem != null) return mem;
+        String date = dateOf(offset);
+        List<Game> all = new ArrayList<>();
+        boolean any = false;
+        for (League l : LEAGUES) {
+            java.io.File f = fileOf(l, date);
+            if (f == null || !f.isFile()) continue;
+            try {
+                byte[] b = new byte[(int) f.length()];
+                try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) {
+                    in.readFully(b);
+                }
+                all.addAll(parse(l, new String(b, java.nio.charset.StandardCharsets.UTF_8)));
+                any = true;
+            } catch (IOException | JSONException | RuntimeException ignored) {
+            }
+        }
+        if (!any) return null;
+        List<Game> out = tidy(all, offset);
+        // shown now; ESPN is still asked (no time set)
+        if (!cached.containsKey(offset)) cached.put(offset, out);
+        if (offset == 0 && lastToday == null) lastToday = out;
+        return out;
+    }
+
+    /** The days either side of [offset] asked in the background, so Yesterday and Tomorrow open at once. */
+    static void warmAround(final int offset) {
+        new SafeThread(() -> {
+            for (int d : new int[]{offset + 1, offset - 1}) {
+                Long at = cachedAt.get(d);
+                if (at != null && System.currentTimeMillis() - at < KEEP_MS) continue;
+                try {
+                    day(d);
+                } catch (RuntimeException ignored) {
+                }
+            }
+        }, "sports-warm").start();
+    }
 
     /** Asked again next time (the refresh button). */
     static synchronized void forget(int offset) {
@@ -327,21 +421,32 @@ final class Sports {
      * The games of a day ({@code offset} days from today, in the TV's time zone), every league
      * asked at once, at most a minute and a half old: live first, then by start, finished last.
      */
-    static synchronized List<Game> day(int offset) {
+    static List<Game> day(int offset) {
+        Object lock = locks.get(offset);
+        if (lock == null) {
+            locks.putIfAbsent(offset, new Object());
+            lock = locks.get(offset);
+        }
+        synchronized (lock) {
+            return dayNow(offset);
+        }
+    }
+
+    private static List<Game> dayNow(int offset) {
         long now = System.currentTimeMillis();
         Long at = cachedAt.get(offset);
         if (at != null && now - at < KEEP_MS) return cached.get(offset);
-        java.util.Calendar cal = java.util.Calendar.getInstance();
-        cal.add(java.util.Calendar.DAY_OF_YEAR, offset);
-        final String date = new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(cal.getTime());
-        ExecutorService pool = Compat.pool("sports", 8);
+        final String date = dateOf(offset);
+        if (offset == 0) prune();
+        // every competition at once (it was 8 at a time: the slowest held the rest)
+        ExecutorService pool = Compat.pool("sports", 24);
         List<java.util.concurrent.Callable<List<Game>>> jobs = new ArrayList<>();
         for (League l : LEAGUES) jobs.add(() -> league(l, date));
         List<Game> all = new ArrayList<>();
         int answered = 0, slow = 0;
         String first = null;
         try {
-            for (Future<List<Game>> f : pool.invokeAll(jobs, 25, TimeUnit.SECONDS)) {
+            for (Future<List<Game>> f : pool.invokeAll(jobs, 15, TimeUnit.SECONDS)) {
                 if (f.isCancelled()) {
                     slow++;
                     continue;
@@ -373,6 +478,15 @@ final class Sports {
         }
         trouble = null;
         if (answered < LEAGUES.length / 2) Trouble.note("SPORTS", answered + " of " + LEAGUES.length + " competitions answered" + (first != null ? "; " + first : ""));
+        List<Game> out = tidy(all, offset);
+        cached.put(offset, out);
+        cachedAt.put(offset, now);
+        if (offset == 0) lastToday = out;
+        return out;
+    }
+
+    /** One of each game, the finished ones of earlier days left out of today, in order. */
+    private static List<Game> tidy(List<Game> all, int offset) {
         // the same game in two competitions' feeds (a cup and its league) once
         Map<String, Game> one = new LinkedHashMap<>();
         for (Game g : all) one.put(g.startMs + "|" + norm(g.home) + "|" + norm(g.away), g);
@@ -390,9 +504,6 @@ final class Sports {
             out.add(g);
         }
         sort(out);
-        cached.put(offset, out);
-        cachedAt.put(offset, now);
-        if (offset == 0) lastToday = out;
         return out;
     }
 
@@ -437,7 +548,10 @@ final class Sports {
     private static List<Game> league(League l, String date) throws IOException {
         String url = "https://site.api.espn.com/apis/site/v2/sports/" + l.path + "/scoreboard?limit=300&dates=" + date;
         try {
-            return parse(l, PlayNet.text(url, 8 << 20));
+            String body = PlayNet.text(url, 8 << 20);
+            List<Game> got = parse(l, body);
+            save(l, date, body);
+            return got;
         } catch (JSONException e) {
             return new ArrayList<>();
         }

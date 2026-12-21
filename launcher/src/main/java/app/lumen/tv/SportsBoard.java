@@ -37,9 +37,22 @@ final class SportsBoard {
      */
     static final String CARDS = "sports_cards";
     static volatile boolean rows;
+    /**
+     * "phone": as the phone's cards (the owner, 2026-12-20: the dark strips didn't look good; the phone's do):
+     * near black, a thin strip in both sides' colours, the score, and at the right how it stands and the
+     * competition's badge and name. Set once in place of the strips; the other two stay in Look.
+     */
+    static volatile boolean phone;
 
     static void readCards(android.content.Context c) {
-        rows = "rows".equals(Prefs.of(c).getString(CARDS, "colours"));
+        android.content.SharedPreferences p = Prefs.of(c);
+        if (!p.getBoolean("sports_cards_phone_once", false)) {
+            String was = p.getString(CARDS, "");
+            p.edit().putBoolean("sports_cards_phone_once", true).putString(CARDS, was.equals("colours") ? "colours" : "phone").apply();
+        }
+        String k = p.getString(CARDS, "phone");
+        phone = "phone".equals(k);
+        rows = "rows".equals(k) || phone;
     }
 
     /**
@@ -52,15 +65,16 @@ final class SportsBoard {
                 (board ? "✓  " : "     ") + "Page: Board",
                 (!board ? "✓  " : "     ") + "Page: Classic",
                 (!rows ? "✓  " : "     ") + "Cards: Teams' colours",
-                (rows ? "✓  " : "     ") + "Cards: Dark, with colour strips"};
+                (rows && !phone ? "✓  " : "     ") + "Cards: Dark, with colour strips",
+                (phone ? "✓  " : "     ") + "Cards: As on the phone"};
         new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("Look")
                 .setItems(items, (d, w) -> {
                     if (w <= 1) {
                         Prefs.of(hub).edit().putString(LOOK, w == 0 ? "board" : "classic").apply();
                         switched(hub);
-                    } else if ((w == 3) != rows) {
-                        flipCards(hub);
+                    } else {
+                        setCards(hub, w == 2 ? "colours" : w == 3 ? "rows" : "phone");
                     }
                 })
                 .show();
@@ -68,8 +82,13 @@ final class SportsBoard {
 
     /** The other card look, everywhere, and Sports shown again in it. */
     static void flipCards(PlayHub hub) {
-        rows = !rows;
-        Prefs.of(hub).edit().putString(CARDS, rows ? "rows" : "colours").apply();
+        setCards(hub, rows ? "colours" : "rows");
+    }
+
+    static void setCards(PlayHub hub, String k) {
+        phone = k.equals("phone");
+        rows = phone || k.equals("rows");
+        Prefs.of(hub).edit().putString(CARDS, k).apply();
         switched(hub);
     }
 
@@ -123,6 +142,7 @@ final class SportsBoard {
         };
         // in from the screen's sides a little more (the owner, 2026-12-05: it ran too wide)
         root.setPadding(Ui.dp(30), Ui.dp(4), Ui.dp(30), 0);
+        if (phone) root.setBackgroundColor(0xFF0B0C10);
         LinearLayout left = new LinearLayout(hub);
         left.setOrientation(LinearLayout.VERTICAL);
         modes = row(left, 0);
@@ -440,18 +460,40 @@ final class SportsBoard {
         list.removeAllViews();
         pills.clear();
         list.addView(quiet(hub.getString(R.string.play_loading)));
-        hub.net.execute(() -> {
+        // its own thread, not behind Movies' loads; the games kept from last time shown at once, then ESPN's
+        // fresh ones; the days either side asked after (the owner, 2026-12-20: Today said Loading, Tomorrow slow)
+        new SafeThread(() -> {
             if (again) Sports.forget(d);
+            final List<Sports.Game> quick = again ? null : Sports.kept(d);
+            if (quick != null && !quick.isEmpty()) hub.main.post(() -> {
+                if (hub.isDestroyed() || mine != gen) return;
+                show(quick);
+            });
             final List<Sports.Game> got = Sports.day(d);
+            Sports.warmAround(d);
+            if (got == quick) return;
             hub.main.post(() -> {
                 if (hub.isDestroyed() || mine != gen) return;
-                games = got;
-                if (sport != null && !Sports.sportsIn(games).contains(sport)) sport = null;
-                buildSports();
-                buildModes();
-                render();
+                show(got);
             });
-        });
+        }, "sports-day").start();
+    }
+
+    private void show(List<Sports.Game> got) {
+        // the row stood on stays stood on when the fresh games replace the kept ones
+        int at = -1;
+        View f = hub.getCurrentFocus();
+        while (f != null && f.getParent() instanceof View && f.getParent() != list) f = (View) f.getParent();
+        if (f != null && f.getParent() == list) at = list.indexOfChild(f);
+        games = got;
+        if (sport != null && !Sports.sportsIn(games).contains(sport)) sport = null;
+        buildSports();
+        buildModes();
+        render();
+        if (at >= 0 && list.getChildCount() > 0) {
+            View back = list.getChildAt(Math.min(at, list.getChildCount() - 1));
+            if (back != null) back.requestFocus();
+        }
     }
 
     private TextView quiet(String text) {
@@ -703,6 +745,14 @@ final class SportsBoard {
     private View card(final Sports.Game g) {
         final FrameLayout outer = new FrameLayout(hub);
         final GradientDrawable frame = new GradientDrawable();
+        if (phone && !(g.homeId.isEmpty() && g.awayId.isEmpty())) {
+            frame.setColor(0xFF171A21);
+            frame.setCornerRadius(Ui.dpf(18));
+            outer.setBackground(frame);
+            outer.setClipToOutline(true);
+            outer.addView(phoneBody(g), PlayHub.match());
+            return wire(outer, g);
+        }
         frame.setColor(0xFF1B2150);
         frame.setCornerRadius(Ui.dpf(18));
         frame.setStroke(Ui.dp(1), 0x40FFFFFF);
@@ -746,6 +796,11 @@ final class SportsBoard {
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
         c.addView(clock(g, 10, true), new LinearLayout.LayoutParams(Ui.dp(96), -1));
         outer.addView(c, PlayHub.match());
+        return wire(outer, g);
+    }
+
+    /** A card's OK, hold and focus ring, whichever look it has. */
+    private View wire(final FrameLayout outer, final Sports.Game g) {
         outer.setFocusable(true);
         outer.setClickable(true);
         outer.setTag(GAME);
@@ -789,6 +844,110 @@ final class SportsBoard {
             if (has) showSoon(g);
         });
         return outer;
+    }
+
+    /** The phone's card: the strip in both colours, the two sides and their scores, a line, how it stands and the competition. */
+    private View phoneBody(Sports.Game g) {
+        LinearLayout c = new LinearLayout(hub);
+        // the strip down the left: the first side's colour over the second's
+        LinearLayout strip = new LinearLayout(hub);
+        strip.setOrientation(LinearLayout.VERTICAL);
+        View top = new View(hub), bottom = new View(hub);
+        top.setBackgroundColor(lift(GamePage.team(g.awayColor, 0xFF5C6B8A)));
+        bottom.setBackgroundColor(lift(GamePage.team(g.homeColor, 0xFF8A5C6B)));
+        strip.addView(top, new LinearLayout.LayoutParams(-1, 0, 1f));
+        strip.addView(bottom, new LinearLayout.LayoutParams(-1, 0, 1f));
+        c.addView(strip, new LinearLayout.LayoutParams(Ui.dp(5), -1));
+        boolean scores = !g.state.equals("pre") && !g.homeScore.isEmpty();
+        int a = num(g.awayScore), h = num(g.homeScore);
+        boolean over = g.state.equals("post");
+        LinearLayout teams = new LinearLayout(hub);
+        teams.setOrientation(LinearLayout.VERTICAL);
+        teams.setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10));
+        teams.addView(phoneSide(g.away, g.awayShort, g.awayLogo, g.awayRecord, scores ? g.awayScore : "", over && a < h));
+        teams.addView(phoneSide(g.home, g.homeShort, g.homeLogo, g.homeRecord, scores ? g.homeScore : "", over && h < a));
+        c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
+        View line = new View(hub);
+        line.setBackgroundColor(0x26FFFFFF);
+        c.addView(line, PlayHub.lp(Ui.dp(1), -1, 0, 14, 0, 14));
+        // the right: how it stands over the competition's badge and name
+        LinearLayout right = new LinearLayout(hub);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        right.setPadding(Ui.dp(14), 0, Ui.dp(16), 0);
+        if (g.live()) {
+            LinearLayout on = new LinearLayout(hub);
+            on.setGravity(Gravity.CENTER_VERTICAL);
+            TextView pill = Ui.text(hub, 10, Ui.bold, 0xFFFFFFFF);
+            pill.setPadding(Ui.dp(8), Ui.dp(2), Ui.dp(8), Ui.dp(2));
+            pill.setText("● LIVE");
+            pill.setBackground(PlayHub.pill(0xFFE5304A, 8));
+            pills.put(g.id, pill);
+            if (previewGame == g) playing(pill, true);
+            on.addView(pill);
+            TextView k = Ui.text(hub, 13, Ui.bold, 0xFFFFFFFF);
+            k.setText(g.clock);
+            on.addView(k, PlayHub.lp(-2, -2, 8, 0, 0, 0));
+            right.addView(on);
+        } else {
+            TextView st = Ui.text(hub, 13, Ui.semibold, 0xFFFFFFFF);
+            st.setText(over ? hub.getString(R.string.board_final) : status(g));
+            st.setSingleLine(true);
+            right.addView(st);
+        }
+        LinearLayout lg = new LinearLayout(hub);
+        lg.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        String logo = Sports.LEAGUE_LOGOS.get(g.league);
+        if (logo != null) {
+            ImageView li = new ImageView(hub);
+            li.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            lg.addView(li, PlayHub.lp(Ui.dp(26), Ui.dp(26), 0, 0, 8, 0));
+            hub.art.into(li, logo, Ui.dp(56));
+        }
+        TextView ln = Ui.text(hub, 12, Ui.medium, 0xFFB3B8C4);
+        ln.setText(g.league);
+        ln.setSingleLine(true);
+        ln.setEllipsize(TextUtils.TruncateAt.END);
+        ln.setMaxWidth(Ui.dp(120));
+        lg.addView(ln);
+        right.addView(lg, PlayHub.lp(-2, -2, 0, 8, 0, 0));
+        c.addView(right, new LinearLayout.LayoutParams(Ui.dp(176), -1));
+        return c;
+    }
+
+    private static int num(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (RuntimeException e) {
+            return -1;
+        }
+    }
+
+    private View phoneSide(String name, String shortName, String logo, String record, String score, boolean lost) {
+        LinearLayout r = new LinearLayout(hub);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView crest = new ImageView(hub);
+        crest.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        r.addView(crest, PlayHub.lp(Ui.dp(30), Ui.dp(30), 0, 0, 14, 0));
+        if (logo != null && !logo.isEmpty()) hub.art.into(crest, logo, Ui.dp(64));
+        LinearLayout words = new LinearLayout(hub);
+        words.setOrientation(LinearLayout.VERTICAL);
+        TextView n = Ui.text(hub, 14.5f, Ui.bold, 0xFFFFFFFF);
+        n.setSingleLine(true);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        n.setText(name.isEmpty() ? shortName : name);
+        words.addView(n);
+        if (!record.isEmpty()) {
+            TextView w = Ui.text(hub, 10.5f, Ui.medium, 0xFF9AA0AC);
+            w.setText(record);
+            words.addView(w);
+        }
+        r.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView s = Ui.text(hub, 21, Ui.heavy, lost ? 0xFFB3B8C4 : 0xFFFFFFFF);
+        s.setText(score);
+        r.addView(s);
+        r.setLayoutParams(new LinearLayout.LayoutParams(-1, Ui.dp(44)));
+        return r;
     }
 
     private static final int NAVY = 0xFF1B2150;

@@ -402,9 +402,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (LumenSync.signedIn(syncApp)) new SafeThread(() -> LumenSync.sync(syncApp), "sync").start();
         handler.postDelayed(syncEvery, SYNC_EVERY);
         // today's games asked early, so Sports opens with them ready
+        Sports.keepOn(this);
         worker.execute(() -> {
             try {
+                Sports.kept(0);
                 Sports.day(0);
+                Sports.warmAround(0);
             } catch (RuntimeException ignored) {
             }
         });
