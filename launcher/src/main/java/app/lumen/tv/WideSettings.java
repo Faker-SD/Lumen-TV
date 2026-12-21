@@ -398,6 +398,48 @@ final class WideSettings {
         r.setOnClickListener(v -> run.run());
     }
 
+    /**
+     * An add-on (the owner, 2026-12-20): its picture, name and what it gives; at its end a switch of its own, reached
+     * with right, that turns it on or off in its place; OK on the row opens its menu (move, update, remove).
+     */
+    void addon(String tag, Posters art, String picture, String title, String sub, final boolean on, final Toggle t, Runnable menu) {
+        final View sw = new View(act);
+        sw.setBackground(switchLook(on));
+        sw.setTag(tag + ":on");
+        sw.setFocusable(true);
+        sw.setClickable(true);
+        LinearLayout.LayoutParams swl = new LinearLayout.LayoutParams(Ui.dp(44), Ui.dp(24));
+        sw.setLayoutParams(swl);
+        FrameLayout hold = new FrameLayout(act);
+        hold.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
+        hold.addView(sw);
+        hold.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(56), Ui.dp(36)));
+        sw.setOnFocusChangeListener((v, has) -> hold.setBackground(has ? box(0x55FFFFFF, 14) : null));
+        sw.setOnClickListener(v -> {
+            t.set(!on);
+            // the page made again keeps the focus on this switch (its tag)
+            refresh();
+        });
+        LinearLayout r = row(tag, 0, title, sub, hold, true);
+        if (picture != null && !picture.isEmpty()) {
+            ImageView i = new ImageView(act);
+            i.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(40));
+            il.rightMargin = Ui.dp(13);
+            r.addView(i, 0, il);
+            art.into(i, picture, Ui.dp(40));
+        } else {
+            ImageView i = new ImageView(act);
+            i.setImageResource(R.drawable.mi_extension);
+            i.setColorFilter(0xCCFFFFFF);
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(22));
+            il.rightMargin = Ui.dp(13);
+            r.addView(i, 0, il);
+        }
+        if (!on) r.setAlpha(0.6f);
+        r.setOnClickListener(v -> menu.run());
+    }
+
     /** A switch, as Vesper's: white with the dot at the right when on. OK flips it. */
     void toggle(String tag, String title, String sub, final boolean on, final Toggle t) {
         View sw = new View(act);

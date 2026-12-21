@@ -629,10 +629,15 @@ final class SettingsPanel {
                 w.note(act.getString(R.string.ws_phone_note));
                 w.section(act.getString(R.string.ws_your_addons));
                 boolean cinemeta = false;
-                for (final Stremio.Addon a : Stremio.installed(act)) {
+                // every add-on, on or off, each with its own switch (the owner, 2026-12-20: one turned off went away)
+                for (final Stremio.Addon a : Stremio.all(act)) {
                     if (a.url.equals(Stremio.CINEMETA)) cinemeta = true;
-                    String sub = (a.needsSetup ? act.getString(R.string.play_needs_setup) + "  ·  " : "") + a.gives();
-                    w.link("ad:" + a.url, R.drawable.mi_extension, a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, () -> hub.addonMenu(a, w::refresh));
+                    final boolean on = Stremio.isOn(act, a.url);
+                    String sub = (on ? "" : act.getString(R.string.addon_off_short) + "  ·  ") + (a.needsSetup ? act.getString(R.string.play_needs_setup) + "  ·  " : "") + a.gives();
+                    w.addon("ad:" + a.url, hub.art, a.picture(), a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, on, v -> {
+                        Stremio.setOn(act, a.url, v);
+                        HomeFeeds.forget(HomeFeeds.MOVIES);
+                    }, () -> hub.addonMenu(a, w::refresh));
                 }
                 if (!cinemeta) w.button("cinemeta", act.getString(R.string.play_suggested), act.getString(R.string.play_cinemeta), null, act.getString(R.string.play_add),
                         () -> hub.installAddon(Stremio.CINEMETA, w::refresh));

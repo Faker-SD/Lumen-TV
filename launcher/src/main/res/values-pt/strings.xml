@@ -2435,4 +2435,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="addon_turned_off">Add-on desligado</string>
     <string name="addon_turned_on">Add-on ligado</string>
     <string name="addon_is_off">Desligado: nada é pedido a ele</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="addon_off_short">Desligado</string>
 </resources>
