@@ -2444,4 +2444,8 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_momentum">Momentum</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="tile_duo">Dos tonos</string>
+    <string name="tile_edge">Contorno</string>
 </resources>

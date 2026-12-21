@@ -110,10 +110,11 @@ final class Prefs {
     }
 
     static final String TILE_STYLE = "set_tile_style";
-    static final String[] TILE_STYLES = {"tvos", "glass", "vivid", "midnight", "original"};
-    static final int[] TILE_NAMES = {R.string.tile_apple_tv, R.string.tile_glass, R.string.tile_vivid, R.string.tile_midnight, R.string.tile_original};
+    // two more to try (the owner, 2026-12-21): Two-tone and Outline
+    static final String[] TILE_STYLES = {"tvos", "glass", "vivid", "midnight", "duo", "edge", "original"};
+    static final int[] TILE_NAMES = {R.string.tile_apple_tv, R.string.tile_glass, R.string.tile_vivid, R.string.tile_midnight, R.string.tile_duo, R.string.tile_edge, R.string.tile_original};
     /** The same, short enough for the welcome's small tiles. */
-    static final int[] TILE_SHORT_NAMES = {R.string.tile_apple_tv, R.string.tile_glass, R.string.tile_vivid, R.string.tile_midnight, R.string.tile_original_short};
+    static final int[] TILE_SHORT_NAMES = {R.string.tile_apple_tv, R.string.tile_glass, R.string.tile_vivid, R.string.tile_midnight, R.string.tile_duo, R.string.tile_edge, R.string.tile_original_short};
 
     /** Apps a row holds: large tiles, or more of your apps on screen at once, as on tvOS. */
     static final String GRID = "set_grid";

@@ -2444,4 +2444,8 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_momentum">Momentum</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="tile_duo">Zweifarbig</string>
+    <string name="tile_edge">Kontur</string>
 </resources>

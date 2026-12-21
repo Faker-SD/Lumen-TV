@@ -4,6 +4,8 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    'tile_duo': ('Two-tone', 'Dos tonos', 'Dois tons', 'Zweifarbig'),
+    'tile_edge': ('Outline', 'Contorno', 'Contorno', 'Kontur'),
     'game_momentum': ('Momentum', 'Momentum', 'Momento', 'Momentum'),
     'board_final': ('Final', 'Final', 'Final', 'Endstand'),
     'addon_off_short': ('Off', 'Apagado', 'Desligado', 'Aus'),

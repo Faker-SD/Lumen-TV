@@ -106,7 +106,8 @@ final class Tiles {
     static Painter forStyle(AppRepo.App a, String style) {
         if (a.art != null) return picture(a.art);
         if (style.equals("tvos")) return tvos(a);
-        return style.equals("glass") ? glass(a) : style.equals("vivid") ? vivid(a) : style.equals("midnight") ? midnight(a) : app(a);
+        return style.equals("glass") ? glass(a) : style.equals("vivid") ? vivid(a) : style.equals("midnight") ? midnight(a)
+                : style.equals("duo") ? duo(a) : style.equals("edge") ? edge(a) : app(a);
     }
 
     static Painter app(AppRepo.App a) {
@@ -297,6 +298,47 @@ final class Tiles {
             d.setBounds(Math.round(l), Math.round(t), Math.round(l) + s, Math.round(t) + s);
             d.draw(c);
             c.restore();
+        };
+    }
+
+    /**
+     * Two-tone: the tile cut on a slant, the app's colour bright above and deep below, two flat colours with a
+     * clean line between them and no blending, so nothing bands; its white mark over both.
+     */
+    static Painter duo(AppRepo.App a) {
+        return (c, w, h) -> {
+            int base = saturate(a.color, 1.2f, 0.6f);
+            c.drawColor(Ui.mix(base, 0xFF000000, 0.55f));
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(Ui.mix(base, 0xFF000000, 0.1f));
+            Path cut = new Path();
+            cut.moveTo(0, 0);
+            cut.lineTo(w, 0);
+            cut.lineTo(w, h * 0.38f);
+            cut.lineTo(0, h * 0.72f);
+            cut.close();
+            c.drawPath(cut, p);
+            mark(c, a, w, h);
+        };
+    }
+
+    /**
+     * Outline: black, the app's colour as a bright line round the inside and a band along the bottom, and its
+     * white mark in the middle. Calm, and sharp on any screen.
+     */
+    static Painter edge(AppRepo.App a) {
+        return (c, w, h) -> {
+            int col = saturate(a.color, 1.3f, 0.62f);
+            c.drawColor(0xFF09090B);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(col);
+            c.drawRect(0, h - h * 0.07f, w, h, p);
+            p.setStyle(Paint.Style.STROKE);
+            float sw = Math.max(2f, h * 0.022f);
+            p.setStrokeWidth(sw);
+            float r = h * 0.12f;
+            c.drawRoundRect(sw / 2f, sw / 2f, w - sw / 2f, h - sw / 2f, r, r, p);
+            mark(c, a, w, h);
         };
     }
 
