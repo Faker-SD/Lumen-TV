@@ -184,112 +184,113 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Discover's kind, catalogs and titles, into {@code col} (Search has them under its box, before typing). */
+    /**
+     * Before anything is typed: every genre in one line at the top, films and series of the one picked together
+     * under it (the owner, 2026-12-21: no Movie and Series keys, no catalog key, no menu over the whole screen).
+     */
     private void fillBrowse(final LinearLayout col) {
-        // Movies or Series, then the catalog and the genre each a button opening its list (owner, 2026-12-01:
-        // every catalog and genre spread out was too much)
-        final LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
+        final Context app = getApplicationContext();
+        // the first film catalog and the first series one, those with genres first
+        Object[] mv = null, sr = null;
+        for (int pass = 0; pass < 2; pass++) {
+            for (Stremio.Addon a : Stremio.installed(app)) {
+                for (Stremio.Catalog k : a.catalogs) {
+                    if (!k.browsable() || pass == 0 && k.genres.isEmpty()) continue;
+                    if (mv == null && k.type.equals("movie")) mv = new Object[]{a, k};
+                    if (sr == null && k.type.equals("series")) sr = new Object[]{a, k};
+                }
+            }
+        }
+        final Object[] films = mv, shows = sr;
+        final List<String> genres = new ArrayList<>();
+        if (films != null) genres.addAll(((Stremio.Catalog) films[1]).genres);
+        if (shows != null) for (String g : ((Stremio.Catalog) shows[1]).genres) if (!genres.contains(g)) genres.add(g);
+        HorizontalScrollView hs = new Smooth.Horizontal(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        final LinearLayout chips = new LinearLayout(this);
+        chips.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(40), Ui.dp(4));
+        chips.setClipChildren(false);
+        hs.addView(chips);
+        col.addView(hs, lp(-1, -2, 0, 0, 0, 12));
         final LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
-        col.addView(bar, lp(-1, -2, 0, 0, 0, 16));
         col.addView(grid);
-        final Context app = getApplicationContext();
-        final String[] kind = {"movie"};
-        final Object[] at = {null, null};
-        final String[] genre = {null};
-        final TextView catB = button("", false, () -> { });
-        final TextView genB = button("", false, () -> { });
+        final String[] picked = {null};
+        final int[] gen = {0};
         final Runnable load = () -> {
-            final Stremio.Addon a = (Stremio.Addon) at[0];
-            final Stremio.Catalog k = (Stremio.Catalog) at[1];
-            if (a == null || k == null) return;
-            final String gnr = genre[0];
+            final int mine = ++gen[0];
+            final String gnr = picked[0];
             grid.removeAllViews();
-            working(getString(R.string.play_loading));
+            TextView wait = Ui.text(this, 13, Ui.regular, FAINT);
+            wait.setText(R.string.play_loading);
+            grid.addView(wait);
             net.execute(() -> {
-                List<Stremio.Preview> got;
-                try {
-                    got = Stremio.catalog(a, k, null, 0, gnr);
-                } catch (Exception e) {
-                    got = new ArrayList<>();
+                List<Stremio.Preview> a = fetch(films, gnr), b = fetch(shows, gnr);
+                // the two taken in turn, so films and series both show near the top
+                final List<Stremio.Preview> l = new ArrayList<>();
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                for (int i = 0; i < Math.max(a.size(), b.size()); i++) {
+                    if (i < a.size() && seen.add(a.get(i).id)) l.add(a.get(i));
+                    if (i < b.size() && seen.add(b.get(i).id)) l.add(b.get(i));
                 }
-                final List<Stremio.Preview> l = got;
                 main.post(() -> {
-                    if (isDestroyed()) return;
-                    done();
-                    grid(grid, l);
+                    if (isDestroyed() || mine != gen[0]) return;
+                    grid.removeAllViews();
+                    if (l.isEmpty()) {
+                        TextView t = Ui.text(this, 13, Ui.regular, SOFT);
+                        t.setText(R.string.play_no_results);
+                        grid.addView(t);
+                    } else grid(grid, l);
                 });
             });
         };
-        final Runnable paint = () -> {
-            Stremio.Catalog k = (Stremio.Catalog) at[1];
-            Stremio.Addon a = (Stremio.Addon) at[0];
-            catB.setText((k == null ? "—" : k.name.isEmpty() ? a.name : k.name) + "   ▾");
-            genB.setText((genre[0] == null ? getString(R.string.genre_all) : genre[0]) + "   ▾");
-            genB.setVisibility(k != null && !k.genres.isEmpty() ? View.VISIBLE : View.GONE);
-        };
-        final Runnable firstCat = () -> {
-            at[0] = null;
-            at[1] = null;
-            genre[0] = null;
-            for (Stremio.Addon a : Stremio.installed(app)) {
-                for (Stremio.Catalog k : a.catalogs) {
-                    if (!k.browsable() || !k.type.equals(kind[0])) continue;
-                    at[0] = a;
-                    at[1] = k;
-                    break;
-                }
-                if (at[1] != null) break;
+        final Runnable[] paint = {null};
+        paint[0] = () -> {
+            chips.removeAllViews();
+            List<String> all = new ArrayList<>();
+            all.add(null);
+            all.addAll(genres);
+            for (final String g : all) {
+                final boolean on = g == null ? picked[0] == null : g.equals(picked[0]);
+                final TextView c = Ui.text(this, 11.5f, Ui.bold, INK);
+                c.setText(g == null ? getString(R.string.genre_all) : g);
+                c.setPadding(Ui.dp(13), Ui.dp(6), Ui.dp(13), Ui.dp(6));
+                c.setFocusable(true);
+                c.setClickable(true);
+                final int rest = on ? Tint.main : 0x24FFFFFF;
+                c.setBackground(pill(rest, 16));
+                c.setOnFocusChangeListener((v, has) -> {
+                    c.setBackground(pill(has ? Ui.RING_TOP : rest, 16));
+                    c.setTextColor(has ? 0xFF111111 : INK);
+                });
+                c.setOnClickListener(v -> {
+                    picked[0] = g;
+                    paint[0].run();
+                    load.run();
+                    for (int i = 0; i < chips.getChildCount(); i++) {
+                        View x = chips.getChildAt(i);
+                        if (((TextView) x).getText().toString().equals(g == null ? getString(R.string.genre_all) : g)) x.requestFocus();
+                    }
+                });
+                chips.addView(c, lp(-2, -2, 0, 0, 8, 0));
             }
-            paint.run();
-            load.run();
         };
-        catB.setOnClickListener(v -> {
-            final List<Object[]> cs = new ArrayList<>();
-            List<String> names = new ArrayList<>();
-            for (Stremio.Addon a : Stremio.installed(app)) for (Stremio.Catalog k : a.catalogs) {
-                if (!k.browsable() || !k.type.equals(kind[0])) continue;
-                cs.add(new Object[]{a, k});
-                names.add((k.name.isEmpty() ? a.name : k.name) + "   ·   " + a.name);
-            }
-            if (cs.isEmpty()) return;
-            new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                    .setItems(names.toArray(new String[0]), (d, w) -> {
-                        at[0] = cs.get(w)[0];
-                        at[1] = cs.get(w)[1];
-                        genre[0] = null;
-                        paint.run();
-                        load.run();
-                    }).show();
-        });
-        genB.setOnClickListener(v -> {
-            final Stremio.Catalog k = (Stremio.Catalog) at[1];
-            if (k == null || k.genres.isEmpty()) return;
-            final List<String> gs = new ArrayList<>();
-            gs.add(getString(R.string.genre_all));
-            gs.addAll(k.genres);
-            new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                    .setItems(gs.toArray(new String[0]), (d, w) -> {
-                        genre[0] = w == 0 ? null : gs.get(w);
-                        paint.run();
-                        load.run();
-                    }).show();
-        });
-        final TextView[] kinds = new TextView[2];
-        final String[][] kds = {{"movie", getString(R.string.hero_movie)}, {"series", getString(R.string.hero_series)}};
-        for (int i = 0; i < 2; i++) {
-            final String kd = kds[i][0];
-            kinds[i] = button(kds[i][1], i == 0, () -> {
-                kind[0] = kd;
-                firstCat.run();
-            });
-            bar.addView(kinds[i]);
+        paint[0].run();
+        load.run();
+    }
+
+    /** One catalog's first titles, of a genre when it has that one; none when it hasn't. */
+    private static List<Stremio.Preview> fetch(Object[] at, String genre) {
+        if (at == null) return new ArrayList<>();
+        Stremio.Catalog k = (Stremio.Catalog) at[1];
+        if (genre != null && !k.genres.contains(genre)) return new ArrayList<>();
+        try {
+            return Stremio.catalog((Stremio.Addon) at[0], k, null, 0, genre);
+        } catch (Exception e) {
+            return new ArrayList<>();
         }
-        View gap = new View(this);
-        bar.addView(gap, new LinearLayout.LayoutParams(Ui.dp(14), 1));
-        bar.addView(catB);
-        bar.addView(genB);
-        firstCat.run();
     }
 
 
@@ -4125,19 +4126,23 @@ final class PlayHub extends android.content.ContextWrapper {
         final String[] lastAsked = {""};
         ScrollView sv = scroller();
         LinearLayout col = column(sv);
-        heading(col, getString(R.string.play_search), null);
+        // small, at the top, no big title: more titles fit under it (the owner, 2026-12-21)
         EditText box = field(getString(R.string.play_search_hint), InputType.TYPE_CLASS_TEXT);
+        box.setTextSize(13);
+        box.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+        box.setBackground(pill(0x1FFFFFFF, 18));
+        box.setOnFocusChangeListener((v, has) -> v.setBackground(pill(has ? 0x40FFFFFF : 0x1FFFFFFF, 18)));
         box.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         // not the screen's whole width (owner, 2026-12-01): a box to press
         // a microphone beside the box: with the keyboard up, the remote's own goes to the keyboard and nothing was
         // heard (the owner, 2026-12-14)
         LinearLayout boxRow = new LinearLayout(this);
         boxRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        boxRow.addView(box, new LinearLayout.LayoutParams(Ui.dp(420), -2));
+        boxRow.addView(box, new LinearLayout.LayoutParams(Ui.dp(300), -2));
         android.widget.ImageView mic = new android.widget.ImageView(this);
         mic.setImageResource(R.drawable.ic_mic);
         mic.setColorFilter(0xFFFFFFFF);
-        mic.setPadding(Ui.dp(11), Ui.dp(11), Ui.dp(11), Ui.dp(11));
+        mic.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
         mic.setBackground(pill(0x33FFFFFF, 23));
         mic.setFocusable(true);
         mic.setContentDescription(getString(R.string.voice_say_title));
@@ -4153,8 +4158,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 say(getString(R.string.voice_say_title), true);
             }
         });
-        boxRow.addView(mic, lp(Ui.dp(46), Ui.dp(46), 10, 0, 0, 0));
-        col.addView(boxRow, lp(-1, -2, 0, 0, 0, 24));
+        boxRow.addView(mic, lp(Ui.dp(34), Ui.dp(34), 8, 0, 0, 0));
+        col.addView(boxRow, lp(-1, -2, 0, 0, 0, 12));
         final LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         col.addView(results, lp(-1, -2, 0, 0, 0, 0));
