@@ -1,9 +1,9 @@
 {
-  "version": "2.84",
-  "notes": "Continue watching: films show their wide picture, not a cut poster.",
+  "version": "2.85",
+  "notes": "Home: a bigger spotlight, nicer game slides, and bigger Live now cards.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "9d1ea002d81e0e3d07605d669ccdd16c25ea6f8492f999190716fb344caad650",
-    "size": 30517935
+    "sha256": "a418db89eefe80afb939b1eb891d6bb6d403bcb69530ec67cf599723489f168a",
+    "size": 30521175
   }
 }
