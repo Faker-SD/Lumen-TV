@@ -1,9 +1,9 @@
 {
-  "version": "2.83",
-  "notes": "Movies is black, as the rest of Lumen.",
+  "version": "2.84",
+  "notes": "Continue watching: films show their wide picture, not a cut poster.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "d8af544ee75654d0bcba4f0d1aa77f62fa9eb3bd824d5e15896ccfede7df5732",
-    "size": 30519800
+    "sha256": "9d1ea002d81e0e3d07605d669ccdd16c25ea6f8492f999190716fb344caad650",
+    "size": 30517935
   }
 }
