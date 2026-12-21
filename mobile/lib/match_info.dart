@@ -208,6 +208,22 @@ Future<MatchInfo?> matchInfo(Game g) async {
   }
 }
 
+/// A competition's table with no game of it at hand: its own standings (Tables shows every competition switched on,
+/// not only the day's: the owner, 2026-12-21).
+Future<MatchInfo?> leagueTable(String path, String name) async {
+  try {
+    final t = await http.get(Uri.parse('https://site.api.espn.com/apis/v2/sports/$path/standings')).timeout(const Duration(seconds: 15));
+    if (t.statusCode != 200) return null;
+    final g = Game()
+      ..path = path
+      ..league = name;
+    final (table, tableName) = _tableOf(jsonDecode(utf8.decode(t.bodyBytes)), g);
+    return MatchInfo(const [], const [], table, tableName, '');
+  } catch (_) {
+    return null;
+  }
+}
+
 // ---- the tabs -----------------------------------------------------------------------------
 
 

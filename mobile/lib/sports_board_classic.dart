@@ -544,23 +544,34 @@ class _ClassicBoardState extends State<ClassicBoard> {
   // ---- Tables: a competition's table in the teams' colours -----------------------------------
 
   List<Widget> _tables(List<Game> games, Map<String, int> rank) {
-    final leagues = <String>[];
-    for (final g in [...games]..sort((a, b) => (rank[a.league] ?? 999) - (rank[b.league] ?? 999))) {
-      if (!leagues.contains(g.league)) leagues.add(g.league);
+    // every competition switched on, not only the days' (the owner, 2026-12-21: Serie A and the rest were missing),
+    // his sports' order first (Soccer, Football, Basketball), his order of competitions inside
+    final s = Sports.i;
+    final sportRank = <String>[];
+    for (final l in s.ordered) {
+      if (!sportRank.contains(l.sport)) sportRank.add(l.sport);
     }
+    final all = [for (final l in s.ordered) if (!s.hidden.contains(l.name) && (sport == 'All' || l.sport == sport)) l];
+    final at = {for (final e in all.asMap().entries) e.value.name: e.key};
+    all.sort((a, b) {
+      final x = sportRank.indexOf(a.sport) - sportRank.indexOf(b.sport);
+      return x != 0 ? x : at[a.name]! - at[b.name]!;
+    });
+    final leagues = [for (final l in all) l.name];
     if (leagues.isEmpty) return [const Padding(padding: EdgeInsets.all(30), child: Text('No games here.', style: TextStyle(color: Ink2.soft)))];
     final pick = leagues.contains(tableLeague) ? tableLeague! : leagues.first;
-    final first = games.firstWhere((g) => g.league == pick);
+    final league = all.firstWhere((l) => l.name == pick);
+    final first = games.where((g) => g.league == pick).firstOrNull;
     if (!infos.containsKey(pick)) {
       infos[pick] = null;
-      matchInfo(first).then((m) {
+      (first != null ? matchInfo(first) : leagueTable(league.path, league.name)).then((m) {
         if (mounted) setState(() => infos[pick] = m);
       });
     }
     final info = infos[pick];
     // each team's colour: the competition's team list, the day's games over it
-    final colors = <String, String>{...?_leagueColors[first.path]};
-    _wantColors(first.path);
+    final colors = <String, String>{...?_leagueColors[league.path]};
+    _wantColors(league.path);
     for (final g in games) {
       if (g.homeColor.isNotEmpty) colors[g.homeId] = g.homeColor;
       if (g.awayColor.isNotEmpty) colors[g.awayId] = g.awayColor;
