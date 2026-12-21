@@ -1560,7 +1560,8 @@ final class SportsBoard {
         ImageView crest = new ImageView(hub);
         crest.setScaleType(ImageView.ScaleType.FIT_CENTER);
         row.addView(crest, PlayHub.lp(Ui.dp(head ? 0 : 16), Ui.dp(16), 0, 0, head ? 0 : 8, 0));
-        if (!logo.isEmpty()) hub.art.into(crest, logo, Ui.dp(40));
+        // sharper (the owner, 2026-12-21: the table's crests were blurry)
+        if (!logo.isEmpty()) hub.art.into(crest, logo, Ui.dp(64));
         TextView n = cell(team, s, ink, Gravity.START);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);

@@ -702,7 +702,7 @@ final class Sports {
     /** ESPN's own resizer first (a small PNG comes quicker), the full one after. */
     static String withSmall(String url) {
         String path = url.startsWith("https://a.espncdn.com/i/") ? url.substring("https://a.espncdn.com".length()) : "";
-        return path.isEmpty() ? url : "https://a.espncdn.com/combiner/i?img=" + path + "&w=96&h=96 | " + url;
+        return path.isEmpty() ? url : "https://a.espncdn.com/combiner/i?img=" + path + "&w=200&h=200 | " + url;
     }
 
     private static String logo(JSONObject side) {
