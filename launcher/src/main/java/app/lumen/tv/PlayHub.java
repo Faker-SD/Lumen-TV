@@ -4959,8 +4959,29 @@ final class PlayHub extends android.content.ContextWrapper {
                     + (Progress.keptOutSet(app).contains(a.url) ? getString(R.string.addon_cw_off_note) + "\n" : "")
                     + (a.description.isEmpty() ? "" : a.description + "\n") + a.gives();
             View row = listRow(a.name + (a.version.isEmpty() ? "" : "   v" + a.version), sub, a.picture(), () -> addonMenu(a, () -> fillAddons(into)));
-            if (!addonOn) row.setAlpha(0.55f);
             into.addView(row);
+            // its own switch at the end, reached with right (the owner, 2026-12-20: a switch, not a menu item)
+            final View sw = new View(this);
+            sw.setBackground(WideSettings.switchLook(addonOn));
+            sw.setFocusable(true);
+            sw.setClickable(true);
+            final FrameLayout hold = new FrameLayout(this);
+            hold.setPadding(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
+            hold.addView(sw, new FrameLayout.LayoutParams(Ui.dp(44), Ui.dp(24)));
+            sw.setOnFocusChangeListener((v, has) -> hold.setBackground(has ? pill(0x55FFFFFF, 14) : null));
+            final String url = a.url;
+            sw.setOnClickListener(v -> {
+                Stremio.setOn(app, url, !Stremio.isOn(app, url));
+                HomeFeeds.forget(HomeFeeds.MOVIES);
+                fillAddons(into);
+                View back = into.findViewWithTag("sw:" + url);
+                if (back != null) back.requestFocus();
+            });
+            sw.setTag("sw:" + url);
+            ((LinearLayout) row).addView(hold, new LinearLayout.LayoutParams(Ui.dp(56), Ui.dp(36)));
+            if (!addonOn) {
+                for (int i = 0; i < ((LinearLayout) row).getChildCount() - 1; i++) ((LinearLayout) row).getChildAt(i).setAlpha(0.55f);
+            }
             // how many catalogs, how many show in Movies, and whether it answers: green yes, amber empty, red no
             // and why (the owner, 2026-12-14: some loaded and some didn't, and nothing said which)
             try {

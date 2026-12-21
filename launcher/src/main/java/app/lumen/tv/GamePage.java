@@ -254,8 +254,9 @@ final class GamePage {
                 }
             }
         }
-        find();
+        // add-ons first: the owner watches them more than the channels now (2026-12-20)
         addonEvents();
+        find();
         // back from full screen: the channel left previews here again, the same game going on
         final android.view.ViewTreeObserver.OnWindowFocusChangeListener back = has -> {
             if (has) backFromFull();
@@ -1265,7 +1266,14 @@ final class GamePage {
     private void addonEvents() {
         final Context app = hub.getApplicationContext();
         new SafeThread(() -> {
-            final List<AddonEvents.Found> got = AddonEvents.forGame(app, g);
+            // every live catalog asked at once, not one after another (the owner, 2026-12-20: add-ons first and fast)
+            java.util.concurrent.ExecutorService pool = Compat.pool("game-addons", 6);
+            final List<AddonEvents.Found> got;
+            try {
+                got = AddonEvents.forGame(app, g, pool, 12000);
+            } finally {
+                pool.shutdownNow();
+            }
             if (got.isEmpty()) return;
             hub.main.post(() -> {
                 if (hub.isDestroyed() || !root.isAttachedToWindow()) return;

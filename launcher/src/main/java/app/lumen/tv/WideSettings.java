@@ -452,7 +452,7 @@ final class WideSettings {
         });
     }
 
-    private static android.graphics.drawable.Drawable switchLook(boolean on) {
+    static android.graphics.drawable.Drawable switchLook(boolean on) {
         GradientDrawable track = new GradientDrawable();
         track.setCornerRadius(Ui.dpf(11));
         track.setColor(on ? 0xFFFF6A3D : 0xFF3A3A3F);
