@@ -4,6 +4,7 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "league_no_table": ("No table for this competition right now", "Esta competición no tiene tabla ahora", "Sem tabela agora", "Gerade keine Tabelle"),
     "live_tab_countries": ("Countries", "Países", "Países", "Länder"),
     "live_tab_categories": ("Categories", "Categorías", "Categorias", "Kategorien"),
     "live_tab_favourites": ("Favorites", "Favoritos", "Favoritos", "Favoriten"),

@@ -254,7 +254,7 @@ final class LivePage {
         cards.setClipChildren(false);
         if (top) {
             side.setVisibility(View.GONE);
-            right.addView(tabsRow, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+            right.addView(tabsRow, PlayHub.lp(-1, -2, 0, 0, 0, 8));
             HorizontalScrollView cs = new Smooth.Horizontal(hub);
             cs.setHorizontalScrollBarEnabled(false);
             cs.setClipToPadding(false);
@@ -280,10 +280,21 @@ final class LivePage {
         grid.setPadding(Ui.dp(4), Ui.dp(6), Ui.dp(4), Ui.dp(40));
         grid.setVerticalScrollBarEnabled(false);
         grid.setSelector(ring());
-        right.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1f));
         // at the right, as Vesper's: the channel in focus previewed, its guide under it
         peek = new Peek(hub);
-        root.addView(peek.view, new LinearLayout.LayoutParams(Ui.dp(360), -1));
+        if (top) {
+            // as the computer's (the owner, 2026-12-21): the tabs, the countries and their categories across the whole
+            // width, and only under them the channels at the left and the preview at the right
+            LinearLayout split = new LinearLayout(hub);
+            split.addView(grid, new LinearLayout.LayoutParams(0, -1, 1f));
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, -1, 1.1f);
+            pl.leftMargin = Ui.dp(14);
+            split.addView(peek.view, pl);
+            right.addView(split, new LinearLayout.LayoutParams(-1, 0, 1f));
+        } else {
+            right.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1f));
+            root.addView(peek.view, new LinearLayout.LayoutParams(Ui.dp(360), -1));
+        }
         // Settings → View changed while this page is built: the list (or squares) at once
         Prefs.of(hub).registerOnSharedPreferenceChangeListener(viewChanged);
         // the chosen row glides to the middle, as a TV's guide does, instead of the grid jumping a row at its edge
@@ -636,11 +647,11 @@ final class LivePage {
     private View topKey(int icon, String text, final boolean on, final Runnable run) {
         final LinearLayout b = new LinearLayout(hub);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(16), Ui.dp(6));
+        b.setPadding(Ui.dp(11), Ui.dp(4), Ui.dp(13), Ui.dp(4));
         final ImageView ic = new ImageView(hub);
         ic.setImageResource(icon);
-        b.addView(ic, PlayHub.lp(Ui.dp(14), Ui.dp(14), 0, 0, 7, 0));
-        final TextView t = Ui.text(hub, 11.5f, Ui.semibold, PlayHub.INK);
+        b.addView(ic, PlayHub.lp(Ui.dp(12), Ui.dp(12), 0, 0, 6, 0));
+        final TextView t = Ui.text(hub, 10, Ui.semibold, PlayHub.INK);
         t.setText(text);
         b.addView(t);
         final int edge = PlayHub.ringColor(hub);
@@ -666,7 +677,7 @@ final class LivePage {
         cards.removeAllViews();
         for (final String k : keys) {
             if (tabOf(k) != tab) continue;
-            cards.addView(card(k), PlayHub.lp(Ui.dp(132), Ui.dp(92), 0, 0, 10, 0));
+            cards.addView(card(k), PlayHub.lp(Ui.dp(100), Ui.dp(68), 0, 0, 8, 0));
         }
     }
 
@@ -675,31 +686,31 @@ final class LivePage {
         c.setTag(k);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER);
-        c.setPadding(Ui.dp(8), Ui.dp(8), Ui.dp(8), Ui.dp(8));
+        c.setPadding(Ui.dp(6), Ui.dp(5), Ui.dp(6), Ui.dp(5));
         Countries.Country co = countryOf.get(k);
         if (co != null) {
             ImageView flag = new ImageView(hub);
             flag.setScaleType(ImageView.ScaleType.CENTER_CROP);
             flag.setClipToOutline(true);
-            flag.setBackground(PlayHub.pill(0x00000000, 15));
+            flag.setBackground(PlayHub.pill(0x00000000, 3));
             hub.art.into(flag, co.flagUrl(), Ui.dp(64));
-            c.addView(flag, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
+            c.addView(flag, new LinearLayout.LayoutParams(Ui.dp(26), Ui.dp(18)));
         } else {
-            TextView mark = Ui.text(hub, 18, Ui.bold, PlayHub.INK);
+            TextView mark = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
             mark.setGravity(Gravity.CENTER);
             mark.setText(k.equals(FAVS) ? "★" : k.equals(RECENT) ? "⟲" : k.equals(HIDDEN) ? "⊘" : k.equals(ALL) ? "▦"
                     : k.startsWith(KIND) ? Kinds.icon(k.substring(KIND.length())) : k.startsWith(PROMO) ? "▸" : "🌐");
-            c.addView(mark, new LinearLayout.LayoutParams(-2, Ui.dp(30)));
+            c.addView(mark, new LinearLayout.LayoutParams(-2, Ui.dp(18)));
         }
-        TextView n = Ui.text(hub, 11.5f, Ui.bold, PlayHub.INK);
+        TextView n = Ui.text(hub, 10, Ui.bold, PlayHub.INK);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setGravity(Gravity.CENTER);
         n.setText(name(k));
-        c.addView(n, PlayHub.lp(-1, -2, 0, 5, 0, 0));
+        c.addView(n, PlayHub.lp(-1, -2, 0, 4, 0, 0));
         int count = k.equals(FAVS) || k.equals(RECENT) ? -1 : k.equals(ALL) ? all.size() : k.equals(HIDDEN) ? hidden.size() : count(k);
         if (count >= 0) {
-            TextView cn = Ui.text(hub, 9.5f, Ui.medium, PlayHub.SOFT);
+            TextView cn = Ui.text(hub, 8.5f, Ui.medium, PlayHub.SOFT);
             cn.setGravity(Gravity.CENTER);
             cn.setText(hub.getString(R.string.live_n_channels, count));
             c.addView(cn, PlayHub.lp(-1, -2, 0, 1, 0, 0));
@@ -1164,9 +1175,10 @@ final class LivePage {
     }
 
     private TextView chip(String text, final String g) {
-        TextView b = hub.button(text, false, () -> pick(country, g));
-        b.setTextSize(11.5f);
-        b.setPadding(Ui.dp(13), Ui.dp(6), Ui.dp(13), Ui.dp(6));
+        // as the computer's in the top layout: smaller, the names as words (France Hd, not FRANCE HD)
+        TextView b = hub.button(top ? nice(text) : text, false, () -> pick(country, g));
+        b.setTextSize(top ? 10f : 11.5f);
+        b.setPadding(Ui.dp(top ? 10 : 13), Ui.dp(top ? 4 : 6), Ui.dp(top ? 10 : 13), Ui.dp(top ? 4 : 6));
         b.setTag(g == null ? ALL : g);
         b.setOnLongClickListener(v -> {
             groupMenu(g);
@@ -1174,6 +1186,15 @@ final class LivePage {
         });
         ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(8);
         return b;
+    }
+
+    private static String nice(String s) {
+        StringBuilder b = new StringBuilder();
+        for (String w : s.split(" ")) {
+            if (b.length() > 0) b.append(' ');
+            b.append(w.length() <= 1 ? w : w.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + w.substring(1).toLowerCase(java.util.Locale.ROOT));
+        }
+        return b.toString();
     }
 
     private void styleGroups() {

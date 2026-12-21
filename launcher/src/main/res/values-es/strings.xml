@@ -2525,4 +2525,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="live_layout_title">Diseño</string>
     <string name="live_layout_top">Pestañas y tarjetas arriba</string>
     <string name="live_layout_side">Países en columna a la izquierda</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="league_no_table">Esta competición no tiene tabla ahora</string>
 </resources>

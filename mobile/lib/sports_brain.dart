@@ -24,7 +24,6 @@ const builtInLeagues = <League>[
   League('soccer/bra.1', 'Brasileirão', 'Soccer'),
   League('soccer/uefa.europa', 'Europa League', 'Soccer'),
   League('soccer/uefa.europa.conf', 'Conference League', 'Soccer'),
-  League('soccer/fifa.world', 'World Cup', 'Soccer'),
   League('soccer/fifa.cwc', 'Club World Cup', 'Soccer'),
   League('football/nfl', 'NFL', 'Football'),
   League('basketball/nba', 'NBA', 'Basketball'),

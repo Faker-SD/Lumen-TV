@@ -2525,4 +2525,7 @@ This stays open while this page is up.</string>
     <string name="live_layout_title">Layout</string>
     <string name="live_layout_top">Tabs and cards at the top</string>
     <string name="live_layout_side">Countries in a column at the left</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="league_no_table">No table for this competition right now</string>
 </resources>

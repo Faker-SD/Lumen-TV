@@ -90,7 +90,6 @@ final class Sports {
             new League("baseball/world-baseball-classic", "World Baseball Classic", "Baseball"),
             new League("hockey/nhl", "NHL", "Hockey"),
             new League("hockey/mens-college-hockey", "NCAA Hockey", "Hockey"),
-            new League("soccer/fifa.world", "World Cup", "Soccer"),
             new League("soccer/fifa.cwc", "Club World Cup", "Soccer"),
             new League("soccer/uefa.champions", "Champions League", "Soccer"),
             new League("soccer/uefa.europa", "Europa League", "Soccer"),

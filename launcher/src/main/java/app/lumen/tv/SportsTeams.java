@@ -281,6 +281,45 @@ final class SportsTeams {
         return sv;
     }
 
+    interface Still {
+        boolean on();
+    }
+
+    /**
+     * A competition's standings as they are now, into {@code into}: Tables shows each one's table whether or not it
+     * plays today (the owner, 2026-12-21). {@code still} says whether it's still wanted when the reply comes.
+     */
+    static void standingsInto(final PlayHub hub, final LinearLayout into, final Sports.League l, final Still still) {
+        TextView wait = Ui.text(hub, 12, Ui.regular, PlayHub.SOFT);
+        wait.setText(R.string.play_loading);
+        into.addView(wait, PlayHub.lp(-1, -2, 4, 6, 0, 0));
+        hub.net.execute(() -> {
+            final java.util.LinkedHashMap<String, List<Line>> groups = new java.util.LinkedHashMap<>();
+            try {
+                JSONObject root = new JSONObject(PlayNet.text("https://site.api.espn.com/apis/v2/sports/" + l.path + "/standings", 8 << 20));
+                if (root.optJSONObject("standings") != null) read(root, l.name, groups);
+                JSONArray ch = root.optJSONArray("children");
+                for (int i = 0; ch != null && i < ch.length(); i++) {
+                    JSONObject c = ch.optJSONObject(i);
+                    if (c != null) read(c, c.optString("name"), groups);
+                }
+            } catch (Exception e) {
+                Trouble.caught("standings", e);
+            }
+            hub.main.post(() -> {
+                if (hub.isDestroyed() || !still.on()) return;
+                into.removeView(wait);
+                if (groups.isEmpty()) {
+                    TextView t = Ui.text(hub, 12, Ui.regular, PlayHub.SOFT);
+                    t.setText(R.string.league_no_table);
+                    into.addView(t, PlayHub.lp(-1, -2, 4, 6, 0, 0));
+                    return;
+                }
+                for (java.util.Map.Entry<String, List<Line>> e : groups.entrySet()) table(hub, into, l, groups.size() > 1 ? e.getKey() : null, e.getValue());
+            });
+        });
+    }
+
     private static String day(Calendar c) {
         return String.format(Locale.ROOT, "%04d%02d%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
     }

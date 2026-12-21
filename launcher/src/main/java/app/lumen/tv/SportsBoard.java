@@ -540,6 +540,9 @@ final class SportsBoard {
     }
 
     private void render() {
+        // a table has nothing to do with the day: no days over Tables (the owner, 2026-12-21)
+        days.setVisibility(mode == 2 || mode == 3 ? View.GONE : View.VISIBLE);
+        tableFor = null;
         list.removeAllViews();
         pills.clear();
         List<Sports.Game> l = picked();
@@ -585,10 +588,9 @@ final class SportsBoard {
                 r.setOnClickListener(v -> {
                     if (league != null) hub.push(SportsTeams.leaguePage(hub, league));
                 });
+                // the table alone, as it stands now, whether it plays today or not (the owner, 2026-12-21)
                 r.setOnFocusChangeListener(PlayHub.chainFocus(r.getOnFocusChangeListener(), (v, has) -> {
-                    if (!has) return;
-                    if (g != null) showSoon(g);
-                    else noGame(lg);
+                    if (has) tableOnly(lg, league);
                 }));
                 list.addView(r, PlayHub.lp(-1, -2, 0, 0, 0, 4));
             }
@@ -1028,6 +1030,26 @@ final class SportsBoard {
     private static Sports.League leagueNamed(String name) {
         for (Sports.League x : Sports.LEAGUES) if (x.name.equals(name)) return x;
         return null;
+    }
+
+    private String tableFor;
+
+    /** Tables: the competition's name and its table at the right, nothing about the day. */
+    private void tableOnly(final String name, final Sports.League league) {
+        want = null;
+        shown = null;
+        hub.main.removeCallbacks(fill);
+        if (name.equals(tableFor) && side.getChildCount() > 0) return;
+        tableFor = name;
+        side.removeAllViews();
+        TextView n = Ui.text(hub, 18, Ui.heavy, PlayHub.INK);
+        n.setText(name);
+        side.addView(n, PlayHub.lp(-1, -2, 4, 4, 0, 6));
+        if (league == null) return;
+        final LinearLayout box = new LinearLayout(hub);
+        box.setOrientation(LinearLayout.VERTICAL);
+        side.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        SportsTeams.standingsInto(hub, box, league, () -> name.equals(tableFor) && box.isAttachedToWindow());
     }
 
     /** A competition with no game today in focus: its name at the right, and OK to see its table. */

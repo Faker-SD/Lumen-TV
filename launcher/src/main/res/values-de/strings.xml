@@ -2525,4 +2525,7 @@ Solange diese Seite offen ist.</string>
     <string name="live_layout_title">Aufbau</string>
     <string name="live_layout_top">Reiter und Karten oben</string>
     <string name="live_layout_side">Länder links als Spalte</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="league_no_table">Gerade keine Tabelle</string>
 </resources>
