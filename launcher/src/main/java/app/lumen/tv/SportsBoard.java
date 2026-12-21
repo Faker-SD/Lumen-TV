@@ -66,7 +66,7 @@ final class SportsBoard {
                 (!board ? "✓  " : "     ") + "Page: Classic",
                 (!rows ? "✓  " : "     ") + "Cards: Teams' colours",
                 (rows && !phone ? "✓  " : "     ") + "Cards: Dark, with colour strips",
-                (phone ? "✓  " : "     ") + "Cards: As on the phone"};
+                (phone ? "✓  " : "     ") + "Cards: Modern"};
         new android.app.AlertDialog.Builder(hub.act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("Look")
                 .setItems(items, (d, w) -> {

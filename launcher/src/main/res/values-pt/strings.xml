@@ -2454,7 +2454,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="sl_board">Painel</string>
     <string name="sl_classic">Clássica</string>
     <string name="sl_cards">Cartões</string>
-    <string name="sl_cards_phone">Como no telefone</string>
+    <string name="sl_cards_phone">Moderno</string>
     <string name="sl_cards_rows">Escuros, com faixas de cor</string>
     <string name="sl_cards_colours">Cores das equipas</string>
     <string name="sl_game">Página do jogo</string>
@@ -2462,4 +2462,10 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_channels_title">Canais</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_general">Geral</string>
+    <string name="set_general_sub">Fundo, telefone, anúncios, esta TV e mais</string>
+    <string name="set_general_note">Tudo o resto desta TV, num só lugar.</string>
+    <string name="set_all_apps">Todas as apps</string>
 </resources>

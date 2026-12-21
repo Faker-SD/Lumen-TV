@@ -4,12 +4,16 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    'set_general': ('General', 'General', 'Geral', 'Allgemein'),
+    'set_general_sub': ('Wallpaper, phone, ads, this TV and more', 'Fondo, teléfono, anuncios, esta tele y más', 'Fundo, telefone, anúncios, esta TV e mais', 'Hintergrund, Handy, Werbung, dieser Fernseher und mehr'),
+    'set_general_note': ('Everything else on this TV, in one place.', 'Todo lo demás de esta tele, en un solo lugar.', 'Tudo o resto desta TV, num só lugar.', 'Alles andere dieses Fernsehers an einem Ort.'),
+    'set_all_apps': ('All apps', 'Todas las apps', 'Todas as apps', 'Alle Apps'),
     'live_channels_title': ('Channels', 'Canales', 'Canais', 'Sender'),
     'sl_page': ('Page', 'Página', 'Página', 'Seite'),
     'sl_board': ('Board', 'Tablero', 'Painel', 'Tafel'),
     'sl_classic': ('Classic', 'Clásica', 'Clássica', 'Klassisch'),
     'sl_cards': ('Cards', 'Tarjetas', 'Cartões', 'Karten'),
-    'sl_cards_phone': ('As on the phone', 'Como en el teléfono', 'Como no telefone', 'Wie auf dem Handy'),
+    'sl_cards_phone': ('Modern', 'Moderna', 'Moderno', 'Modern'),
     'sl_cards_rows': ('Dark, with colour strips', 'Oscuras, con franjas de color', 'Escuros, com faixas de cor', 'Dunkel, mit Farbstreifen'),
     'sl_cards_colours': ("Teams' colours", 'Colores de los equipos', 'Cores das equipas', 'Vereinsfarben'),
     'sl_game': ("A game's page", 'Página del partido', 'Página do jogo', 'Spielseite'),

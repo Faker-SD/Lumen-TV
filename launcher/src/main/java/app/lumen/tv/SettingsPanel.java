@@ -1215,7 +1215,9 @@ final class SettingsPanel {
             String was = page;
             if (was.equals("drop") || was.equals("backup") || was.equals("trouble")) stopDrop();
             disarm();
-            page = "";
+            // a page General leads to: back to General, on its row (the owner, 2026-12-21)
+            boolean underMore = java.util.Arrays.asList("wallpaper", "drop", "apps", "picks", "shield", "tv", "backup").contains(was);
+            page = underMore ? "more" : "";
             build();
             // back on the main list, on the row that led to the page
             slidePage(true);
@@ -2290,9 +2292,13 @@ final class SettingsPanel {
         } else if (page.equals("keys")) {
             buildKeys();
         } else {
-            Ui.fit(title, act.getString(R.string.settings), Ui.dp(300), 52, 30);
+            // the main list short (the owner, 2026-12-21): the account, Live TV, Movies, Sports, All apps, then one
+            // "General" page with the rest of the TV's settings, and Lumen's own at the foot
+            final boolean more = page.equals("more");
+            Ui.fit(title, act.getString(more ? R.string.set_general : R.string.settings), Ui.dp(300), 52, 30);
             Weather.Now w = Weather.now(act);
-            note.setText(act.getString(R.string.changes_apply_at_once_everything));
+            note.setText(act.getString(more ? R.string.set_general_note : R.string.changes_apply_at_once_everything));
+            if (!more) {
             // the Lumen account first of all (owner, 2026-11-29)
             add(act.getString(R.string.ls_title), LumenSync.signedIn(act)
                     ? act.getString(R.string.ls_on_as, LumenSync.user(act), Math.max(1, LumenSync.devices.size()))
@@ -2327,22 +2333,23 @@ final class SettingsPanel {
                 add(act.getString(R.string.play_live), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "live", () -> go("live"));
                 add(act.getString(R.string.home_tab_movies), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "movies", () -> go("movies"));
                 add(act.getString(R.string.home_tab_sports), act.getString(R.string.set_sports_sub), "sports", () -> go("sports"));
-                // the apps and the wallpaper beside them, the four places of Lumen in one list (the owner, 2026-12-21)
-                add(act.getString(R.string.apps), act.getString(R.string.name_tiles, act.getString(Prefs.TILE_NAMES[Math.max(0, java.util.Arrays.asList(Prefs.TILE_STYLES).indexOf(Prefs.tileStyle(act)))])), "home", () -> go("home"));
-                add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
+                // All apps' own look, apart (the owner, 2026-12-21)
+                add(act.getString(R.string.set_all_apps), act.getString(R.string.name_tiles, act.getString(Prefs.TILE_NAMES[Math.max(0, java.util.Arrays.asList(Prefs.TILE_STYLES).indexOf(Prefs.tileStyle(act)))])), "home", () -> go("home"));
                 if (AccountSync.ENABLED) add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "account", () -> {
                     go("live");
                     wideGo("account");
                 });
             }
+            // everything else in one page
+            add(act.getString(R.string.set_general), act.getString(R.string.set_general_sub), "more", () -> go("more"));
+            }
+            if (more) {
             section(act.getString(R.string.you));
-            if (Profiles.kids(act)) add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
+            add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
             int mine = Mine.count(act);
             add(act.getString(R.string.from_your_phone), mine > 0 ? act.getString(R.string.n_of_m_on_the_tv, mine, Mine.keep(act)) : act.getString(R.string.photos_gifs_apps), "drop", this::openDrop);
             toggle(act.getString(R.string.play_from_phones_pcs), Prefs.DLNA, act.getString(R.string.on_dlna), act.getString(R.string.off), "dlna");
             section(act.getString(R.string.home_screen_2));
-            if (Profiles.kids(act)) add(act.getString(R.string.home_screen), act.getString(R.string.name_tiles, act.getString(Prefs.TILE_NAMES[Math.max(0, java.util.Arrays.asList(Prefs.TILE_STYLES).indexOf(Prefs.tileStyle(act)))]
-                    )), "home", () -> go("home"));
             add(act.getString(R.string.hidden_apps), String.valueOf(Prefs.hidden(act).size()), "hidden", () -> go("apps"));
             if (!Profiles.kids(act)) add(act.getString(R.string.tonights_pick), !Prefs.on(act, Prefs.PICKS) ? act.getString(R.string.off) : Picks.tmdb(act) ? picksSummary() : act.getString(R.string.shows_value, Picks.genreSummary(act)),
                     "picks", () -> go("picks"));
@@ -2372,8 +2379,10 @@ final class SettingsPanel {
             if (!Profiles.kids(act)) add(act.getString(R.string.set_up_on_this_tv), act.getString(Adb.on(act) ? R.string.setup_card_done_pill : R.string.setup_card_start), "tv", () -> go("tv"));
             add(act.getString(R.string.animations), animLabel(), "anim", this::cycleAnim);
             add(act.getString(R.string.android_settings), "", "android", () -> host.open(new Intent(Settings.ACTION_SETTINGS), panel));
-            section("LUMEN");
             add(act.getString(R.string.your_setup), act.getString(R.string.save_to_your_phone_or), "backup", this::openBackup);
+            }
+            if (!more) {
+            section("LUMEN");
             int problems = Trouble.count(act);
             add(act.getString(R.string.problem_reports), problems == 0 ? act.getString(R.string.none_lately) : act.getResources().getQuantityString(R.plurals.n_notes_read_on_your_phone, problems, problems),
                     "trouble", this::openTrouble);
@@ -2402,6 +2411,7 @@ final class SettingsPanel {
                 Runtime.getRuntime().exit(0);
             });
             add(act.getString(R.string.remove_aura), confirmRemove ? act.getString(R.string.press_ok_again) : act.getString(R.string.puts_the_tv_back_first), "remove", this::removeAura);
+            }
         }
         if (keep != null) {
             boolean kept = false;

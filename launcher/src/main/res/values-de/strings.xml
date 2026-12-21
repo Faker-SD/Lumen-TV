@@ -2454,7 +2454,7 @@ Solange diese Seite offen ist.</string>
     <string name="sl_board">Tafel</string>
     <string name="sl_classic">Klassisch</string>
     <string name="sl_cards">Karten</string>
-    <string name="sl_cards_phone">Wie auf dem Handy</string>
+    <string name="sl_cards_phone">Modern</string>
     <string name="sl_cards_rows">Dunkel, mit Farbstreifen</string>
     <string name="sl_cards_colours">Vereinsfarben</string>
     <string name="sl_game">Spielseite</string>
@@ -2462,4 +2462,10 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_channels_title">Sender</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="set_general">Allgemein</string>
+    <string name="set_general_sub">Hintergrund, Handy, Werbung, dieser Fernseher und mehr</string>
+    <string name="set_general_note">Alles andere dieses Fernsehers an einem Ort.</string>
+    <string name="set_all_apps">Alle Apps</string>
 </resources>
