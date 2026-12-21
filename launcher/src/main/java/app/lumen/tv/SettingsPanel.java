@@ -165,9 +165,14 @@ final class SettingsPanel {
         help.setLineSpacing(Ui.dpf(4), 1f);
         help.setMinLines(4);
         head.addView(help, lp(0, 26));
+        // the list at the left, close to the edge, and the picture of what it changes at the right, as Live TV's and
+        // Movies' settings: no large "Settings" (the owner, 2026-12-21)
+        kicker.setVisibility(View.GONE);
+        title.setVisibility(View.GONE);
+        note.setVisibility(View.GONE);
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(Ui.dp(300), ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.START | Gravity.CENTER_VERTICAL);
-        hl.leftMargin = Ui.dp(112);
+                Gravity.END | Gravity.CENTER_VERTICAL);
+        hl.rightMargin = Ui.dp(70);
         panel.addView(head, hl);
 
         LinearLayout right = new LinearLayout(a);
@@ -243,8 +248,8 @@ final class SettingsPanel {
         right.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         // tall enough that the whole main list fits without scrolling: no row is ever cut at an edge
         // 13 rows of 35 dp with 4 dp between, and room to grow, inside a 540 dp-tall TV screen
-        FrameLayout.LayoutParams rl = new FrameLayout.LayoutParams(Ui.dp(424), Ui.dp(532), Gravity.END | Gravity.CENTER_VERTICAL);
-        rl.rightMargin = Ui.dp(78);
+        FrameLayout.LayoutParams rl = new FrameLayout.LayoutParams(Ui.dp(440), Ui.dp(532), Gravity.START | Gravity.CENTER_VERTICAL);
+        rl.leftMargin = Ui.dp(36);
         panel.addView(right, rl);
         panel.setVisibility(View.GONE);
     }
@@ -1363,6 +1368,8 @@ final class SettingsPanel {
         note.setMaxLines(page.equals("updates") ? 18 : 4);
         // the release notes have the whole column to themselves
         help.setVisibility(page.equals("updates") ? View.GONE : View.VISIBLE);
+        // the page's note only where it's the page's content (the release notes): no large heading otherwise
+        note.setVisibility(page.equals("updates") ? View.VISIBLE : View.GONE);
         help.setText("");
         // a page shows its own icon over its title; the main page's follows the row in focus
         hero(page);
