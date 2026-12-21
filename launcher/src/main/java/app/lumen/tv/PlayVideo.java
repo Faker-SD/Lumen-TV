@@ -847,8 +847,11 @@ public class PlayVideo extends Activity {
     /** The full player's buffer, also a game's and a channel's preview's: full screen carries that very player
      *  on (one connection), and the preview's smaller one (20 s, 16 MB) made games stall more (owner, 2026-12-01). */
     static DefaultLoadControl loadControl(Context c) {
+        // a quarter of what Lumen may hold, up to 160 MB: 48 MB was five seconds of a 4K Remux (80 Mbps) and ten of a
+        // 1080p one, so it stopped, filled, played, stopped again every few seconds (the owner, 2026-12-20, Friends
+        // Remux on the onn 4K); 16 MB at least on the smallest TVs, whose heap stays three quarters free
         long heap = Runtime.getRuntime().maxMemory() >> 20;
-        int cap = (int) Math.min(48L << 20, Math.max(16L << 20, (heap << 20) / 6));
+        int cap = (int) Math.min(160L << 20, Math.max(16L << 20, (heap << 20) / 4));
         return new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(15_000, 50_000, Math.max(1_000, Prefs.of(c).getInt(BUFFER_MS, 1_500)), 3_000)
                 .setTargetBufferBytes(cap)
