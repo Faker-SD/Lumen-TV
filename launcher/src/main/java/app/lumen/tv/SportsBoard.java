@@ -327,8 +327,7 @@ final class SportsBoard {
             }
         });
         modes.addView(vpn);
-        // every look behind one key (the owner, 2026-12-08)
-        modes.addView(chip(R.drawable.mi_palette, "Look", false, () -> lookMenu(hub), 0, false));
+        // the looks are in Settings → Sports now, with a preview: the key gone, more room (the owner, 2026-12-21)
     }
 
     private void buildDays() {
@@ -458,6 +457,12 @@ final class SportsBoard {
     /** The day's sports: the owner's order first (Soccer first, say), then the most games. */
     private List<String> sportOrder() {
         final List<String> mine = savedOrder();
+        // then each sport where its first competition is in the owner's order of competitions (Premier League first:
+        // Soccer first): Basketball, with more games, had come first (the owner, 2026-12-21)
+        for (String lg : Sports.leaguesInOrder(hub)) {
+            String sp = Sports.sportOf(lg);
+            if (!sp.isEmpty() && !mine.contains(sp)) mine.add(sp);
+        }
         final List<String> by = Sports.sportsIn(shownGames());
         List<String> out = new ArrayList<>(by);
         out.removeAll(hidden());
@@ -554,13 +559,22 @@ final class SportsBoard {
                 leagues.add(g.league);
                 first.put(g.league, g);
             }
+            // in the owner's order of competitions (Premier League, Champions League…), not as the day's games
+            // came (the owner, 2026-12-21: Primeira Liga, NBA, NFL, then the Premier League)
+            final List<String> order = Sports.leaguesInOrder(hub);
+            final List<String> came = new ArrayList<>(leagues);
+            java.util.Collections.sort(leagues, (a, b) -> {
+                int ia = order.indexOf(a), ib = order.indexOf(b);
+                if (ia != ib) return (ia < 0 ? 9999 : ia) - (ib < 0 ? 9999 : ib);
+                return came.indexOf(a) - came.indexOf(b);
+            });
             for (final String lg : leagues) {
                 final Sports.Game g = first.get(lg);
-                View r = hub.listRow(lg, SportsPage.icon(g.sport) + "  " + SportsPage.nameOf(hub, g.sport), "", () -> { });
+                View r = leagueRow(lg, g);
                 r.setOnFocusChangeListener(PlayHub.chainFocus(r.getOnFocusChangeListener(), (v, has) -> {
                     if (has) showSoon(g);
                 }));
-                list.addView(r, PlayHub.lp(-1, -2, 0, 0, 0, 6));
+                list.addView(r, PlayHub.lp(-1, -2, 0, 0, 0, 4));
             }
             return;
         }
@@ -954,6 +968,46 @@ final class SportsBoard {
         right.addView(lg, PlayHub.lp(-2, -2, 0, 5, 0, 0));
         c.addView(right, new LinearLayout.LayoutParams(Ui.dp(146), -1));
         return c;
+    }
+
+    /** A competition in Tables: its badge small, its name, its sport's icon at the end; compact (the owner, 2026-12-21). */
+    private View leagueRow(String league, Sports.Game g) {
+        final LinearLayout r = new LinearLayout(hub);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(Ui.dp(10), Ui.dp(6), Ui.dp(12), Ui.dp(6));
+        ImageView badge = new ImageView(hub);
+        badge.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        String logo = Sports.LEAGUE_LOGOS.get(league);
+        if (logo != null) hub.art.into(badge, logo, Ui.dp(64));
+        else {
+            badge.setImageResource(SportsPage.mark(g.sport));
+            badge.setColorFilter(0xFFFFFFFF);
+        }
+        r.addView(badge, PlayHub.lp(Ui.dp(22), Ui.dp(22), 0, 0, 10, 0));
+        TextView n = Ui.text(hub, 11.5f, Ui.semibold, 0xFFFFFFFF);
+        n.setSingleLine(true);
+        n.setEllipsize(TextUtils.TruncateAt.END);
+        n.setText(league);
+        r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+        ImageView sp = new ImageView(hub);
+        sp.setImageResource(SportsPage.mark(g.sport));
+        sp.setColorFilter(0x99FFFFFF);
+        r.addView(sp, PlayHub.lp(Ui.dp(13), Ui.dp(13), 8, 0, 0, 0));
+        r.setFocusable(true);
+        r.setClickable(true);
+        r.setOnClickListener(v -> { });
+        final int edge = PlayHub.ringColor(hub);
+        r.setBackground(ring(0x14FFFFFF, 0));
+        r.setOnFocusChangeListener((v, has) -> {
+            GradientDrawable d = ring(has ? 0x33FFFFFF : 0x14FFFFFF, 0);
+            d.setCornerRadius(Ui.dpf(10));
+            if (has) d.setStroke(Ui.dp(2), edge);
+            r.setBackground(d);
+        });
+        GradientDrawable d = ring(0x14FFFFFF, 0);
+        d.setCornerRadius(Ui.dpf(10));
+        r.setBackground(d);
+        return r;
     }
 
     private static int num(String s) {
