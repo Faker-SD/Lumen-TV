@@ -4,6 +4,7 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    'live_channels_title': ('Channels', 'Canales', 'Canais', 'Sender'),
     'sl_page': ('Page', 'Página', 'Página', 'Seite'),
     'sl_board': ('Board', 'Tablero', 'Painel', 'Tafel'),
     'sl_classic': ('Classic', 'Clásica', 'Clássica', 'Klassisch'),

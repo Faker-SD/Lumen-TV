@@ -2459,4 +2459,7 @@ This stays open while this page is up.</string>
     <string name="sl_cards_colours">Teams\' colours</string>
     <string name="sl_game">A game\'s page</string>
     <string name="sl_lists">What shows</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_channels_title">Channels</string>
 </resources>

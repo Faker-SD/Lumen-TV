@@ -2459,4 +2459,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="sl_cards_colours">Cores das equipas</string>
     <string name="sl_game">Página do jogo</string>
     <string name="sl_lists">O que aparece</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_channels_title">Canais</string>
 </resources>

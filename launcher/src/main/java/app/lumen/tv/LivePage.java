@@ -222,9 +222,12 @@ final class LivePage {
     LivePage(PlayHub hub) {
         this.hub = hub;
         root = new LinearLayout(hub);
+        // as the phone's Live TV (the owner, 2026-12-21): black, the countries as cards with their flags, the
+        // categories as pills, the channels as lines with what's on and until when
+        root.setBackgroundColor(0xFF000000);
         side = list();
-        side.setBackgroundColor(0x33000000);
-        root.addView(side, new LinearLayout.LayoutParams(Ui.dp(230), -1));
+        side.setDividerHeight(Ui.dp(6));
+        root.addView(side, new LinearLayout.LayoutParams(Ui.dp(240), -1));
         LinearLayout right = new LinearLayout(hub);
         right.setOrientation(LinearLayout.VERTICAL);
         right.setPadding(Ui.dp(28), Ui.dp(16), Ui.dp(28), 0);
@@ -232,11 +235,14 @@ final class LivePage {
         LinearLayout head = new LinearLayout(hub);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = Ui.text(hub, 24, Ui.heavy, PlayHub.INK);
-        t.setText(R.string.play_live);
+        t.setText(R.string.live_channels_title);
+        t.setLetterSpacing(-0.02f);
         head.addView(t);
-        note = Ui.text(hub, 12, Ui.regular, PlayHub.FAINT);
+        note = Ui.text(hub, 11, Ui.semibold, 0xFFFF6A3D);
         note.setText(R.string.play_loading);
-        head.addView(note, PlayHub.lp(-2, -2, 16, 0, 0, 0));
+        note.setPadding(Ui.dp(9), Ui.dp(3), Ui.dp(9), Ui.dp(3));
+        note.setBackground(PlayHub.pill(0x26FF6A3D, 10));
+        head.addView(note, PlayHub.lp(-2, -2, 14, 0, 0, 0));
         right.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 10));
         HorizontalScrollView hs = new Smooth.Horizontal(hub);
         hs.setHorizontalScrollBarEnabled(false);
@@ -911,8 +917,8 @@ final class LivePage {
 
     private TextView chip(String text, final String g) {
         TextView b = hub.button(text, false, () -> pick(country, g));
-        b.setTextSize(12);
-        b.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+        b.setTextSize(11.5f);
+        b.setPadding(Ui.dp(13), Ui.dp(6), Ui.dp(13), Ui.dp(6));
         b.setTag(g == null ? ALL : g);
         b.setOnLongClickListener(v -> {
             groupMenu(g);
@@ -926,11 +932,21 @@ final class LivePage {
         for (int i = 0; i < groupRow.getChildCount(); i++) {
             final TextView b = (TextView) groupRow.getChildAt(i);
             final boolean on = (group == null ? ALL : group).equals(b.getTag());
-            final int rest = on ? 0x4DFFFFFF : 0x1AFFFFFF;
-            b.setBackground(PlayHub.pill(rest, 18));
+            // the phone's pills: the one picked orange, the rest dark with a line round
+            final GradientDrawable rest = new GradientDrawable();
+            rest.setCornerRadius(Ui.dpf(18));
+            rest.setColor(on ? 0xFFFF6A3D : 0x0FFFFFFF);
+            if (!on) rest.setStroke(Ui.dp(1), 0x33FFFFFF);
+            b.setBackground(rest);
+            b.setTextColor(0xFFFFFFFF);
             b.setOnFocusChangeListener((v, has) -> {
-                b.setBackground(PlayHub.pill(has ? Ui.RING_TOP : rest, 18));
-                b.setTextColor(has ? 0xFF111111 : PlayHub.INK);
+                if (has) {
+                    GradientDrawable f = new GradientDrawable();
+                    f.setCornerRadius(Ui.dpf(18));
+                    f.setColor(on ? 0xFFFF6A3D : 0x33FFFFFF);
+                    f.setStroke(Ui.dp(2), 0xFFFFFFFF);
+                    b.setBackground(f);
+                } else b.setBackground(rest);
             });
         }
     }
@@ -961,14 +977,18 @@ final class LivePage {
             } else {
                 row = new LinearLayout(hub);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(10));
+                row.setPadding(Ui.dp(12), Ui.dp(9), Ui.dp(12), Ui.dp(9));
                 ImageView flag = new ImageView(hub);
-                flag.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                row.addView(flag, PlayHub.lp(Ui.dp(26), Ui.dp(18), 0, 0, 12, 0));
-                TextView n = Ui.text(hub, 13.5f, Ui.semibold, PlayHub.INK);
+                flag.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                flag.setClipToOutline(true);
+                flag.setBackground(PlayHub.pill(0x00000000, 4));
+                row.addView(flag, PlayHub.lp(Ui.dp(30), Ui.dp(20), 0, 0, 12, 0));
+                TextView n = Ui.text(hub, 13, Ui.semibold, PlayHub.INK);
+                n.setSingleLine(true);
                 n.setEllipsize(TextUtils.TruncateAt.END);
                 row.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
-                TextView c = Ui.text(hub, 11, Ui.medium, PlayHub.FAINT);
+                TextView c = Ui.text(hub, 10, Ui.semibold, PlayHub.SOFT);
+                c.setPadding(Ui.dp(7), Ui.dp(1), Ui.dp(7), Ui.dp(1));
                 row.addView(c);
             }
             String k = keys.get(i);
@@ -1023,9 +1043,18 @@ final class LivePage {
                 count = count(k);
                 hub.art.into(flag, co != null ? co.flagUrl() : "", Ui.dp(32));
             }
-            n.setTypeface(k.equals(country) ? Ui.bold : Ui.semibold);
+            boolean on = k.equals(country);
+            n.setTypeface(on ? Ui.bold : Ui.semibold);
             c.setText(k.equals(moving) ? "▲▼" : (count < 0 ? "" : String.valueOf(count)));
-            row.setBackground(k.equals(moving) ? PlayHub.pill(Ui.withAlpha(PlayHub.ACCENT, 0x66), 12) : null);
+            c.setBackground(count < 0 ? null : PlayHub.pill(on ? 0x40FF6A3D : 0x14FFFFFF, 8));
+            c.setTextColor(on ? 0xFFFF6A3D : PlayHub.SOFT);
+            flag.setVisibility(flag.getDrawable() == null && !(countryOf.containsKey(k)) ? View.GONE : View.VISIBLE);
+            // a card each, as the phone's countries; the one picked lit orange
+            GradientDrawable card = new GradientDrawable();
+            card.setCornerRadius(Ui.dpf(12));
+            card.setColor(k.equals(moving) ? Ui.withAlpha(PlayHub.ACCENT, 0x66) : on ? 0x26FF6A3D : 0x0DFFFFFF);
+            card.setStroke(Ui.dp(1), on ? 0xFFFF6A3D : 0x1AFFFFFF);
+            row.setBackground(card);
             return row;
         }
     }
@@ -1041,9 +1070,9 @@ final class LivePage {
             row = new LinearLayout(hub);
             row.setTag("line");
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(Ui.dp(10), Ui.dp(8), Ui.dp(14), Ui.dp(8));
+            row.setPadding(Ui.dp(6), Ui.dp(7), Ui.dp(14), Ui.dp(7));
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0x14FFFFFF);
+            bg.setColor(0x0AFFFFFF);
             bg.setCornerRadius(Ui.dpf(12));
             row.setBackground(bg);
             TextView num = Ui.text(hub, 11, Ui.medium, PlayHub.FAINT);
@@ -1052,44 +1081,43 @@ final class LivePage {
             FrameLayout pic = new FrameLayout(hub);
             ImageView logo = new ImageView(hub);
             logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            // the phone's logo box: wide, dark, the logo inside it
             GradientDrawable lb = new GradientDrawable();
-            lb.setColor(0x33FFFFFF);
-            lb.setCornerRadius(Ui.dpf(9));
+            lb.setColor(0xFF181B22);
+            lb.setCornerRadius(Ui.dpf(8));
             logo.setBackground(lb);
-            logo.setPadding(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
-            pic.addView(logo, new FrameLayout.LayoutParams(Ui.dp(46), Ui.dp(46)));
+            logo.setPadding(Ui.dp(5), Ui.dp(5), Ui.dp(5), Ui.dp(5));
+            pic.addView(logo, new FrameLayout.LayoutParams(Ui.dp(70), Ui.dp(44)));
             TextView letter = Ui.text(hub, 16, Ui.bold, PlayHub.SOFT);
             letter.setGravity(Gravity.CENTER);
-            pic.addView(letter, new FrameLayout.LayoutParams(Ui.dp(46), Ui.dp(46)));
+            pic.addView(letter, new FrameLayout.LayoutParams(Ui.dp(70), Ui.dp(44)));
             ImageView flag = new ImageView(hub);
             flag.setScaleType(ImageView.ScaleType.CENTER_CROP);
             pic.addView(flag, new FrameLayout.LayoutParams(Ui.dp(18), Ui.dp(12), Gravity.BOTTOM | Gravity.END));
-            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(52), Ui.dp(50));
-            pl.leftMargin = Ui.dp(12);
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(72), Ui.dp(46));
+            pl.leftMargin = Ui.dp(4);
             row.addView(pic, pl);
             LinearLayout mid = new LinearLayout(hub);
             mid.setOrientation(LinearLayout.VERTICAL);
-            TextView name = Ui.text(hub, 14, Ui.bold, PlayHub.INK);
+            TextView name = Ui.text(hub, 14.5f, Ui.bold, PlayHub.INK);
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
             mid.addView(name);
-            TextView on = Ui.text(hub, 11.5f, Ui.regular, PlayHub.SOFT);
+            TextView on = Ui.text(hub, 11.5f, Ui.regular, 0x8AFFFFFF);
             on.setSingleLine(true);
             on.setEllipsize(TextUtils.TruncateAt.END);
             mid.addView(on, PlayHub.lp(-1, -2, 0, 2, 0, 0));
             LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, -2, 1f);
             ml.leftMargin = Ui.dp(12);
             row.addView(mid, ml);
-            TextView q = Ui.text(hub, 9.5f, Ui.bold, PlayHub.SOFT);
-            q.setPadding(Ui.dp(6), Ui.dp(2), Ui.dp(6), Ui.dp(2));
-            GradientDrawable qb = new GradientDrawable();
-            qb.setCornerRadius(Ui.dpf(5));
-            qb.setStroke(Ui.dp(1), 0x66FFFFFF);
-            q.setBackground(qb);
+            // its quality in orange, as the phone writes the copies
+            TextView q = Ui.text(hub, 10, Ui.heavy, 0xFFFF6A3D);
+            q.setPadding(Ui.dp(4), Ui.dp(2), Ui.dp(4), Ui.dp(2));
             row.addView(q, PlayHub.lp(-2, -2, 10, 0, 0, 0));
             LinearLayout when = new LinearLayout(hub);
             when.setOrientation(LinearLayout.VERTICAL);
-            TextView until = Ui.text(hub, 10, Ui.medium, PlayHub.FAINT);
+            TextView until = Ui.text(hub, 10.5f, Ui.medium, 0xB3FFFFFF);
+            until.setGravity(Gravity.END);
             when.addView(until);
             android.widget.ProgressBar bar = new android.widget.ProgressBar(hub, null, android.R.attr.progressBarStyleHorizontal);
             bar.setMax(1000);
@@ -1098,7 +1126,9 @@ final class LivePage {
             row.addView(when, PlayHub.lp(Ui.dp(78), -2, 12, 0, 0, 0));
         }
         M3u.Channel c = shown.get(i);
-        ((TextView) row.getChildAt(0)).setText(c.number > 0 ? String.valueOf(c.number) : String.valueOf(i + 1));
+        TextView num = (TextView) row.getChildAt(0);
+        num.setText(c.number > 0 ? String.valueOf(c.number) : "");
+        num.setVisibility(c.number > 0 ? View.VISIBLE : View.GONE);
         FrameLayout pic = (FrameLayout) row.getChildAt(1);
         ImageView logo = (ImageView) pic.getChildAt(0);
         TextView letter = (TextView) pic.getChildAt(1);
@@ -1137,7 +1167,7 @@ final class LivePage {
         track.setColor(0x33FFFFFF);
         track.setCornerRadius(Ui.dpf(2));
         GradientDrawable fill = new GradientDrawable();
-        fill.setColor(0xFFF2B33D);
+        fill.setColor(0xFFFFFFFF);
         fill.setCornerRadius(Ui.dpf(2));
         android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
                 track, new android.graphics.drawable.ClipDrawable(fill, Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL)});
@@ -1165,7 +1195,8 @@ final class LivePage {
     };
 
     static boolean isList(Context c) {
-        return "list".equals(Prefs.of(c).getString(VIEW, "grid"));
+        // a list unless squares were chosen, as the phone (the owner, 2026-12-21)
+        return !"grid".equals(Prefs.of(c).getString(VIEW, "list"));
     }
 
     private final class Channels extends BaseAdapter {
@@ -1195,7 +1226,7 @@ final class LivePage {
                 card.setOrientation(LinearLayout.VERTICAL);
                 card.setPadding(Ui.dp(10), Ui.dp(10), Ui.dp(10), Ui.dp(10));
                 GradientDrawable bg = new GradientDrawable();
-                bg.setColor(0xFF1C2030);
+                bg.setColor(0xFF181B22);
                 bg.setCornerRadius(Ui.dpf(12));
                 card.setBackground(bg);
                 FrameLayout box = new FrameLayout(hub);
