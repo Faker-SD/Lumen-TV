@@ -1,9 +1,9 @@
 {
-  "version": "2.85",
-  "notes": "Home: a bigger spotlight, nicer game slides, and bigger Live now cards.",
+  "version": "2.86",
+  "notes": "Home: the spotlight bigger again, and games shown as a scoreboard with each team's colours.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "a418db89eefe80afb939b1eb891d6bb6d403bcb69530ec67cf599723489f168a",
-    "size": 30521175
+    "sha256": "4b782cf3dd0c387059ebd1ccc5fdb478edfa61234f97e9301f6fa480446b3efe",
+    "size": 30521780
   }
 }
