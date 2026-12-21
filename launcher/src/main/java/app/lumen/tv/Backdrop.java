@@ -202,6 +202,12 @@ final class Backdrop extends View implements Choreographer.FrameCallback {
     private final SharedPreferences prefs;
 
     private Slide current, incoming;
+
+    /** The photograph on show now, for Settings' small preview of the home screen; null when none. */
+    Bitmap picture() {
+        Slide s = current;
+        return s == null ? null : s.sharp != null ? s.sharp : s.soft;
+    }
     private Listener listener;
     private int index;
     private boolean running, loading;

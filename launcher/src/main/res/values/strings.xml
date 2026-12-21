@@ -2448,4 +2448,15 @@ This stays open while this page is up.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="tile_duo">Two-tone</string>
     <string name="tile_edge">Outline</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sl_page">Page</string>
+    <string name="sl_board">Board</string>
+    <string name="sl_classic">Classic</string>
+    <string name="sl_cards">Cards</string>
+    <string name="sl_cards_phone">As on the phone</string>
+    <string name="sl_cards_rows">Dark, with colour strips</string>
+    <string name="sl_cards_colours">Teams\' colours</string>
+    <string name="sl_game">A game\'s page</string>
+    <string name="sl_lists">What shows</string>
 </resources>

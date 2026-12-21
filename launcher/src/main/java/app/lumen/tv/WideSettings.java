@@ -55,7 +55,10 @@ final class WideSettings {
         act = a;
         fill = f;
         view = new FrameLayout(a);
-        view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF26221D, 0xFF121214, 0xFF0E0E10}));
+        // the same ground as the rest of Settings, not a warm one of its own (the owner, 2026-12-21: it looked like
+        // another app)
+        if (Scrim.solid) view.setBackgroundColor(0xFF000000);
+        else view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF101219, 0xFF08090D, 0xFF050506}));
         view.setClickable(true);
         LinearLayout two = new LinearLayout(a);
         two.setPadding(Ui.dp(28), Ui.dp(26), Ui.dp(28), 0);

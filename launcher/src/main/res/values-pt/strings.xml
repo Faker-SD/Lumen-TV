@@ -2448,4 +2448,15 @@ Funciona enquanto esta página estiver aberta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="tile_duo">Dois tons</string>
     <string name="tile_edge">Contorno</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sl_page">Página</string>
+    <string name="sl_board">Painel</string>
+    <string name="sl_classic">Clássica</string>
+    <string name="sl_cards">Cartões</string>
+    <string name="sl_cards_phone">Como no telefone</string>
+    <string name="sl_cards_rows">Escuros, com faixas de cor</string>
+    <string name="sl_cards_colours">Cores das equipas</string>
+    <string name="sl_game">Página do jogo</string>
+    <string name="sl_lists">O que aparece</string>
 </resources>

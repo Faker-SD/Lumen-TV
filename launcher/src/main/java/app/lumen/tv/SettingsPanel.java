@@ -134,6 +134,13 @@ final class SettingsPanel {
         LinearLayout.LayoutParams hel = new LinearLayout.LayoutParams(Ui.dp(68), Ui.dp(68));
         hel.bottomMargin = Ui.dp(20);
         head.addView(hero, hel);
+        // in the icon's place, for the rows that change how something looks: a small picture of it as it will be
+        // (the owner, 2026-12-21)
+        preview = new FrameLayout(a);
+        preview.setVisibility(View.GONE);
+        LinearLayout.LayoutParams pvl = new LinearLayout.LayoutParams(Ui.dp(280), Ui.dp(158));
+        pvl.bottomMargin = Ui.dp(18);
+        head.addView(preview, 0, pvl);
         TextView kicker = Ui.caps(a, 8, 0x99FFFFFF, 0.3f);
         kicker.setText("LUMEN");
         head.addView(kicker);
@@ -1748,6 +1755,41 @@ final class SettingsPanel {
             Ui.fit(title, act.getString(R.string.home_tab_sports), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.set_sports_note));
             final android.content.SharedPreferences sp = Prefs.of(act);
+            // how Sports looks, changed here with a picture of it at the left (the owner, 2026-12-21)
+            section(act.getString(R.string.set_look));
+            final boolean board = SportsBoard.on(act);
+            add(act.getString(R.string.sl_page), act.getString(board ? R.string.sl_board : R.string.sl_classic), "sp:page", () -> {
+                sp.edit().putString(SportsBoard.LOOK, board ? "classic" : "board").apply();
+                build();
+                focusTag("sp:page");
+            });
+            final String cards = sp.getString(SportsBoard.CARDS, "phone");
+            final String[] cardKeys = {"phone", "rows", "colours"};
+            final int[] cardNames = {R.string.sl_cards_phone, R.string.sl_cards_rows, R.string.sl_cards_colours};
+            final int ci = Math.max(0, java.util.Arrays.asList(cardKeys).indexOf(cards));
+            add(act.getString(R.string.sl_cards), act.getString(cardNames[ci]), "sp:cards", () -> {
+                String next = cardKeys[(ci + 1) % cardKeys.length];
+                sp.edit().putString(SportsBoard.CARDS, next).apply();
+                SportsBoard.readCards(act);
+                build();
+                focusTag("sp:cards");
+            });
+            final String[] sortKeys = {"mine", "time", "late", "league", "teams"};
+            final int[] sortNames = {R.string.sort_mine, R.string.sort_time, R.string.sort_late, R.string.sort_league, R.string.sort_teams};
+            final int so = Math.max(0, java.util.Arrays.asList(sortKeys).indexOf(sp.getString(SportsBoard.SORT, "mine")));
+            add(act.getString(R.string.board_sort), act.getString(sortNames[so]), "sp:sort", () -> {
+                sp.edit().putString(SportsBoard.SORT, sortKeys[(so + 1) % sortKeys.length]).apply();
+                build();
+                focusTag("sp:sort");
+            });
+            section(act.getString(R.string.sl_game));
+            final boolean auto = sp.getBoolean(GamePage.AUTO, true);
+            add(act.getString(R.string.ws_auto_preview), act.getString(auto ? R.string.on : R.string.off), "sp:auto", () -> {
+                sp.edit().putBoolean(GamePage.AUTO, !auto).apply();
+                build();
+                focusTag("sp:auto");
+            });
+            section(act.getString(R.string.sl_lists));
             int hs = sp.getStringSet("sports_hidden", java.util.Collections.<String>emptySet()).size();
             add(act.getString(R.string.set_sports_hidden), hs == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_hidden_show, hs), "shidden", () -> {
                 sp.edit().remove("sports_hidden").apply();
@@ -2263,8 +2305,9 @@ final class SettingsPanel {
             // Set up on this TV left the top of Settings (owner, 2026-11-28): it stays under This TV
             // only while Android still sends Home to another launcher: Android asks, or (Google TV,
             // Fire TV, which keep Home whatever is chosen) the Home button service takes it over
-            if (!HomeRole.held(act)) {
-                boolean taken = HomeKeys.on(act) && HomeKeys.takeover(act);
+            // once Home opens Lumen the row goes: nothing to change (the owner, 2026-12-21)
+            if (!HomeRole.held(act) && !(HomeKeys.on(act) && HomeKeys.takeover(act))) {
+                boolean taken = false;
                 add(act.getString(R.string.home_button), taken ? act.getString(R.string.opens_aura) : act.getString(R.string.opens_name_ok_to_change, HomeRole.other(act)), "role", () -> {
                     // where only setup can take Home over, straight to the page that does it
                     if (HomeRole.needsSetup(act) && !HomeKeys.set(act, true) && !HomeRole.byHand(act)) {
@@ -2284,18 +2327,21 @@ final class SettingsPanel {
                 add(act.getString(R.string.play_live), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "live", () -> go("live"));
                 add(act.getString(R.string.home_tab_movies), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "movies", () -> go("movies"));
                 add(act.getString(R.string.home_tab_sports), act.getString(R.string.set_sports_sub), "sports", () -> go("sports"));
+                // the apps and the wallpaper beside them, the four places of Lumen in one list (the owner, 2026-12-21)
+                add(act.getString(R.string.apps), act.getString(R.string.name_tiles, act.getString(Prefs.TILE_NAMES[Math.max(0, java.util.Arrays.asList(Prefs.TILE_STYLES).indexOf(Prefs.tileStyle(act)))])), "home", () -> go("home"));
+                add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
                 if (AccountSync.ENABLED) add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "account", () -> {
                     go("live");
                     wideGo("account");
                 });
             }
             section(act.getString(R.string.you));
-            add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
+            if (Profiles.kids(act)) add(act.getString(R.string.wallpaper), Prefs.on(act, Prefs.BLACK) ? act.getString(R.string.pure_black) : Fondos.name(act), "wallpaper", () -> go("wallpaper"));
             int mine = Mine.count(act);
             add(act.getString(R.string.from_your_phone), mine > 0 ? act.getString(R.string.n_of_m_on_the_tv, mine, Mine.keep(act)) : act.getString(R.string.photos_gifs_apps), "drop", this::openDrop);
             toggle(act.getString(R.string.play_from_phones_pcs), Prefs.DLNA, act.getString(R.string.on_dlna), act.getString(R.string.off), "dlna");
             section(act.getString(R.string.home_screen_2));
-            add(act.getString(R.string.home_screen), act.getString(R.string.name_tiles, act.getString(Prefs.TILE_NAMES[Math.max(0, java.util.Arrays.asList(Prefs.TILE_STYLES).indexOf(Prefs.tileStyle(act)))]
+            if (Profiles.kids(act)) add(act.getString(R.string.home_screen), act.getString(R.string.name_tiles, act.getString(Prefs.TILE_NAMES[Math.max(0, java.util.Arrays.asList(Prefs.TILE_STYLES).indexOf(Prefs.tileStyle(act)))]
                     )), "home", () -> go("home"));
             add(act.getString(R.string.hidden_apps), String.valueOf(Prefs.hidden(act).size()), "hidden", () -> go("apps"));
             if (!Profiles.kids(act)) add(act.getString(R.string.tonights_pick), !Prefs.on(act, Prefs.PICKS) ? act.getString(R.string.off) : Picks.tmdb(act) ? picksSummary() : act.getString(R.string.shows_value, Picks.genreSummary(act)),
@@ -4247,6 +4293,35 @@ final class SettingsPanel {
     }
 
     private final FrameLayout hero;
+    private final FrameLayout preview;
+    private String previewKind = "";
+
+    /** The preview for the row in focus: the home screen, the wallpaper or a sports card, as chosen now. */
+    private void preview(String tag) {
+        String kind = tag == null ? "" : tag.equals("tiles") || tag.equals("home") || tag.equals("grid") || tag.equals("layout") || tag.equals("apps:look") ? "home"
+                : tag.equals("wallpaper") || tag.equals("photos") ? "wall"
+                : tag.startsWith("sp:") || tag.equals("sports") ? "sport" : "";
+        if (kind.isEmpty()) {
+            if (preview.getVisibility() != View.GONE) {
+                preview.setVisibility(View.GONE);
+                hero.setVisibility(View.VISIBLE);
+            }
+            previewKind = "";
+            return;
+        }
+        previewKind = kind;
+        preview.removeAllViews();
+        preview.addView(kind.equals("sport") ? SettingsPreview.sport(act) : SettingsPreview.home(act, host.apps(), host.backdrop()), new FrameLayout.LayoutParams(-1, -1));
+        preview.setVisibility(View.VISIBLE);
+        hero.setVisibility(View.GONE);
+    }
+
+    /** Drawn again after a choice changed what it shows. */
+    private void previewAgain() {
+        String k = previewKind;
+        previewKind = "";
+        if (!k.isEmpty()) preview(k.equals("home") ? "home" : k.equals("wall") ? "wallpaper" : "sports");
+    }
     private final android.graphics.drawable.GradientDrawable heroBg;
     private final android.widget.ImageView heroGlyph;
     private int[] heroShown;
@@ -4497,6 +4572,7 @@ final class SettingsPanel {
     /** The focused row's sentence beside the list, faded across; rows that need none leave it empty. */
     private void explain(String tag) {
         if (page.isEmpty()) hero(tag);
+        preview(tag);
         Integer id = HELP.get(tag);
         String text = rowHelp.containsKey(tag) ? rowHelp.get(tag) : id == null ? "" : act.getString(id);
         if (text.contentEquals(help.getText())) return;

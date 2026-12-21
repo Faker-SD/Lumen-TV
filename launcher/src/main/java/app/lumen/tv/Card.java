@@ -251,12 +251,16 @@ final class Card extends View {
         glint.setShader(glintShader);
         // the parallax light: made once, moved by a matrix (a new gradient every frame costs this GPU ~10 ms)
         spot.setShader(new android.graphics.RadialGradient(0, 0, 1, 0xFFFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        small = Perf.lowEnd(getContext());
         account();
     }
 
     /** 16 bits for an opaque picture on LOW, half the memory and the upload; anything with transparency in 32. */
+    // full colour unless the TV is a truly small one: 16 bits drew a tile's colours as rings (the owner, 2026-12-21)
+    static volatile boolean small;
+
     private static Bitmap.Config config(boolean opaque) {
-        return opaque && Ui.light ? Bitmap.Config.RGB_565 : Bitmap.Config.ARGB_8888;
+        return opaque && Ui.light && small ? Bitmap.Config.RGB_565 : Bitmap.Config.ARGB_8888;
     }
 
     /**
