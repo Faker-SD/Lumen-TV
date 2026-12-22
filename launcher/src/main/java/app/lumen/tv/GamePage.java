@@ -1391,6 +1391,52 @@ final class GamePage {
     }
 
     /** The add-ons' events that are this game: each opens its page, where its links are (the owner, 2026-12-04). */
+    /** The add-on event playing in the window, by id; OK on it again opens it full screen. */
+    private String addonInWindow;
+
+    /** An add-on's event in the window: its first source that isn't locked, as a channel there. */
+    private void addonPreview(final AddonEvents.Found f) {
+        final Context app = hub.getApplicationContext();
+        addonInWindow = f.event.id;
+        stopPreview();
+        cap.setText(AddonEvents.nameOf(f));
+        spin.setVisibility(View.VISIBLE);
+        state.setVisibility(View.VISIBLE);
+        state.setText(R.string.play_loading);
+        new SafeThread(() -> {
+            List<PlayVideo.Item> got = new ArrayList<>();
+            for (Stremio.Addon a : Stremio.installed(app)) {
+                if (!a.serves("stream", f.event.type, f.event.id)) continue;
+                try {
+                    for (Stremio.Stream x : Stremio.streams(a, f.event.type, f.event.id)) {
+                        if (x.url.isEmpty()) continue;
+                        PlayVideo.Item it = new PlayVideo.Item(f.event.name, x.url, "", x.addon, false, x.headers);
+                        it.name = x.name;
+                        it.desc = x.title;
+                        got.add(it);
+                    }
+                } catch (java.io.IOException | RuntimeException ignored) {
+                    // that add-on left out
+                }
+                if (!got.isEmpty()) break;
+            }
+            PlayVideo.lockedLast(got);
+            hub.main.post(() -> {
+                if (hub.isDestroyed() || !root.isAttachedToWindow() || !f.event.id.equals(addonInWindow)) return;
+                if (got.isEmpty()) {
+                    spin.setVisibility(View.GONE);
+                    state.setText(R.string.game_preview_failed);
+                    return;
+                }
+                M3u.Channel ch = new M3u.Channel();
+                ch.name = AddonEvents.nameOf(f);
+                ch.url = got.get(0).url;
+                if (!got.get(0).headers.isEmpty()) ch.headers = new java.util.HashMap<>(got.get(0).headers);
+                preview(ch, new ArrayList<>());
+            });
+        }, "addon-preview").start();
+    }
+
     /** Settings → Sports: with no lists, a game's first add-on opens at once, not its page. */
     static final String ADDON_AUTO = "game_addon_auto";
 
@@ -1432,6 +1478,12 @@ final class GamePage {
                 for (final AddonEvents.Found f : got) {
                     String pic = f.event.poster.isEmpty() ? f.event.raw.optString("logo", "") : f.event.poster;
                     View r = hub.listRow(f.event.name, f.addon, pic, () -> {
+                        // no lists: OK plays it in the window first, OK again full screen (the owner, 2026-12-21)
+                        if (M3u.shown(app).isEmpty() && !f.event.id.equals(addonInWindow)) {
+                            addonPreview(f);
+                            return;
+                        }
+                        addonInWindow = null;
                         stopPreview();
                         // Back from it: it goes on in the preview here (the owner, 2026-12-21)
                         PlayVideo.addonGame = f.event.name;
@@ -1460,10 +1512,14 @@ final class GamePage {
                     note.setText(hub.getString(R.string.game_in_addons, got.size()));
                     if (!autoAddon && Prefs.of(app).getBoolean(ADDON_AUTO, false)) {
                         autoAddon = true;
+                        // straight to full screen, not the window first
+                        addonInWindow = got.get(0).event.id;
                         firstAddon.performClick();
                     } else if (!autoAddon) {
                         autoAddon = true;
                         firstAddon.requestFocus();
+                        // the window plays the first one, as it does a game's best channel
+                        if (Prefs.of(app).getBoolean(AUTO, true)) addonPreview(got.get(0));
                     }
                 }
             });

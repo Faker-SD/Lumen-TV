@@ -1286,7 +1286,9 @@ final class SportsBoard {
 
     private static MatchInfo infoKept(Sports.Game g, int day) {
         synchronized (infos) {
-            return infos.get(g.league + "|" + day);
+            // each game's own: ESPN's page for a game has only its two teams' divisions (the owner, 2026-12-21:
+            // Nuggets v Clippers showed the Pacific alone, from another game's page)
+            return infos.get(g.league + "|" + day + "|" + g.id);
         }
     }
 
@@ -1415,7 +1417,7 @@ final class SportsBoard {
             m = null;
         }
         if (m != null) synchronized (infos) {
-            infos.put(g.league + "|" + day, m);
+            infos.put(g.league + "|" + day + "|" + g.id, m);
         }
         else none.add(g.id);
         return m;
