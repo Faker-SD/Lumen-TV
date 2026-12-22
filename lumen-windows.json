@@ -1,9 +1,9 @@
 {
-  "version": "3.08",
-  "notes": "Sign-in brings your lists and keys back, with progress shown.",
+  "version": "3.09",
+  "notes": "Move menu places with a right-click; Home starts with your games and films.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "735a5c4c969b35b06636b6ce1e9f34a1ecf76bff01abc76c6a1a13f37a65cac6",
-    "size": 30549961
+    "sha256": "ff69cf34b10bc6843330d2db302a1f158bfd443439c6d975edab9c5e36f66161",
+    "size": 30548182
   }
 }
