@@ -695,7 +695,7 @@ final class LivePage {
         c.setGravity(Gravity.CENTER);
         c.setPadding(Ui.dp(6), Ui.dp(5), Ui.dp(6), Ui.dp(5));
         Countries.Country co = countryOf.get(k);
-        if (co != null) {
+        if (co != null && co.flag != null) {
             ImageView flag = new ImageView(hub);
             flag.setScaleType(ImageView.ScaleType.CENTER_CROP);
             flag.setClipToOutline(true);
@@ -703,17 +703,21 @@ final class LivePage {
             hub.art.into(flag, co.flagUrl(), Ui.dp(64));
             c.addView(flag, new LinearLayout.LayoutParams(Ui.dp(26), Ui.dp(18)));
         } else {
-            TextView mark = Ui.text(hub, 13, Ui.bold, PlayHub.INK);
+            // a region with no flag: its part of the globe (the owner, 2026-12-22)
+            String region = regionMark(k);
+            TextView mark = Ui.text(hub, region != null ? 16 : 13, Ui.bold, PlayHub.INK);
             mark.setGravity(Gravity.CENTER);
-            mark.setText(k.equals(FAVS) ? "★" : k.equals(RECENT) ? "⟲" : k.equals(HIDDEN) ? "⊘" : k.equals(ALL) ? "▦"
+            if (region != null) mark.setText(region);
+            else mark.setText(k.equals(FAVS) ? "★" : k.equals(RECENT) ? "⟲" : k.equals(HIDDEN) ? "⊘" : k.equals(ALL) ? "▦"
                     : k.startsWith(KIND) ? Kinds.icon(k.substring(KIND.length())) : k.startsWith(PROMO) ? "▸" : "🌐");
-            c.addView(mark, new LinearLayout.LayoutParams(-2, Ui.dp(18)));
+            c.addView(mark, new LinearLayout.LayoutParams(-2, Ui.dp(region != null ? 22 : 18)));
         }
         TextView n = Ui.text(hub, 10, Ui.bold, PlayHub.INK);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setGravity(Gravity.CENTER);
         n.setText(k.equals(moving) ? "◀ " + name(k) + " ▶" : name(k));
+        n.setTag(NAME);
         c.addView(n, PlayHub.lp(-1, -2, 0, 4, 0, 0));
         int count = k.equals(FAVS) || k.equals(RECENT) ? -1 : k.equals(ALL) ? all.size() : k.equals(HIDDEN) ? hidden.size() : count(k);
         if (count >= 0) {
@@ -1167,7 +1171,8 @@ final class LivePage {
         saveSide();
         // the phone's layout: its cards, in the new order
         if (this.top) {
-            cardsAgain(k);
+            // once the menu has given the focus back
+            hub.main.postDelayed(() -> cardsAgain(k), 200);
             return;
         }
         ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
@@ -1293,32 +1298,76 @@ final class LivePage {
      * and shared (the owner, 2026-12-22: Move did nothing there, the column it moved being hidden).
      */
     private void startCardMove(final String k) {
-        moving = k;
-        cardsAgain(k);
-        hub.toast(hub.getString(R.string.move_how_side));
-        hub.grab = code -> {
-            if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                // the next card of the same tab, past the others in the column
-                int i = keys.indexOf(moving), step = code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1, j = i + step;
-                while (j >= 0 && j < keys.size() && tabOf(keys.get(j)) != tabOf(moving)) j += step;
-                boolean fixed = j < 0 || j >= keys.size() || keys.get(j).equals(FAVS) || keys.get(j).equals(RECENT) || keys.get(j).equals(ALL) || keys.get(j).equals(HIDDEN);
-                if (!fixed) {
-                    keys.remove(i);
-                    keys.add(j, moving);
+        // after the menu has closed and given the focus back: the card held stays in place, in focus, and only
+        // the cards beside it change places (the owner, 2026-12-22: drawing the row again lost the focus, the
+        // row went back to its start and the arrows went on to other cards)
+        hub.main.postDelayed(() -> {
+            final View v = cards.findViewWithTag(k);
+            if (v == null) return;
+            moving = k;
+            v.requestFocus();
+            markMoving(v, true);
+            hub.toast(hub.getString(R.string.move_how_side));
+            hub.grab = code -> {
+                if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    int ci = cards.indexOfChild(v), ni = ci + (code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                    View nb = ni >= 0 && ni < cards.getChildCount() ? cards.getChildAt(ni) : null;
+                    Object nk = nb == null ? null : nb.getTag();
+                    if (nk instanceof String && !nk.equals(FAVS) && !nk.equals(RECENT) && !nk.equals(ALL) && !nk.equals(HIDDEN)
+                            && !nk.equals(FIND) && !((String) nk).startsWith(KIND)) {
+                        int i = keys.indexOf(k), j = keys.indexOf(nk);
+                        if (i >= 0 && j >= 0) java.util.Collections.swap(keys, i, j);
+                        // the neighbour goes to the other side; the card held never leaves the row
+                        cards.removeView(nb);
+                        cards.addView(nb, ci);
+                    }
+                    v.requestFocus();
+                    v.post(() -> showCard(v));
+                    return true;
                 }
-                cardsAgain(moving);
+                if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_A) {
+                    saveSide();
+                    moving = null;
+                    hub.grab = null;
+                    markMoving(v, false);
+                    v.requestFocus();
+                    return true;
+                }
                 return true;
-            }
-            if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_A) {
-                saveSide();
-                String was = moving;
-                moving = null;
-                hub.grab = null;
-                cardsAgain(was);
-                return true;
-            }
-            return true;
-        };
+            };
+        }, 200);
+    }
+
+    /** A card being moved: ◀ its name ▶, lit; or as it was. */
+    private void markMoving(View v, boolean on) {
+        View n = v.findViewWithTag(NAME);
+        String k = (String) v.getTag();
+        if (n instanceof TextView) ((TextView) n).setText(on ? "◀ " + name(k) + " ▶" : name(k));
+        View.OnFocusChangeListener l = v.getOnFocusChangeListener();
+        if (l != null) l.onFocusChange(v, v.hasFocus());
+    }
+
+    /** The row scrolled just enough to show the card. */
+    private void showCard(View b) {
+        View row = (View) cards.getParent();
+        int left = b.getLeft(), right = b.getRight(), pad = Ui.dp(24);
+        if (left < row.getScrollX()) row.scrollTo(Math.max(0, left - pad), 0);
+        else if (right > row.getScrollX() + row.getWidth()) row.scrollTo(right - row.getWidth() + pad, 0);
+    }
+
+    private static final Object NAME = new Object();
+
+    /** A region's picture where a country has its flag: the Americas, the islands, Africa, Asia, the world. */
+    static String regionMark(String code) {
+        switch (code) {
+            case "LAT": return "\uD83C\uDF0E";
+            case "CRB": return "\uD83C\uDFDD\uFE0F";
+            case "AF": case "EXYU": return "\uD83C\uDF0D";
+            case "AR": return "\uD83D\uDD4C";
+            case "ASIA": return "\uD83C\uDF0F";
+            case "INT": return "\uD83C\uDF10";
+            default: return null;
+        }
     }
 
     /**
