@@ -1,9 +1,9 @@
 {
-  "version": "3.26",
-  "notes": "A game's addon plays in its preview first; click again for full screen, or turn on Addons open full screen in Settings, Sports.",
+  "version": "3.27",
+  "notes": "Drag a game itself to move its competition; right-click a game to take its competition off; every competition has a mark.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "cd42365ebc2b96d84204a1183a2579cc37c6c4b86de81b8f2ecf82de77b8ae98",
-    "size": 30554195
+    "sha256": "d703985ad142bcd9a7229128cb03f1f72bb9f2a36084178f04b8764c5dff7334",
+    "size": 30552893
   }
 }
