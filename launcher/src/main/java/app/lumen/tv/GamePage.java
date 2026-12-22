@@ -1271,7 +1271,7 @@ final class GamePage {
         if (bg != null) {
             bg.setCornerRadius(Ui.dpf(10));
             // the game's two teams ringed in the colour chosen for the outline, as the rest (the owner, 2026-12-21)
-            if (ours) bg.setStroke(Ui.dp(2), PlayHub.ringColor(hub));
+            if (ours) bg.setStroke(Ui.dp(4), PlayHub.ringColor(hub));
             row.setBackground(bg);
             // the remote can stop on each row (a long table goes down); in focus, an orange edge
             row.setFocusable(true);

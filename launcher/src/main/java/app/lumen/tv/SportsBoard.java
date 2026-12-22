@@ -1762,7 +1762,7 @@ final class SportsBoard {
             GradientDrawable bg = band(color, zone);
             bg.setCornerRadius(Ui.dpf(12));
             // the game's two teams ringed in the colour chosen for the outline, as the rest (the owner, 2026-12-21)
-            if (ours) bg.setStroke(Ui.dp(2), PlayHub.ringColor(hub));
+            if (ours) bg.setStroke(Ui.dp(4), PlayHub.ringColor(hub));
             row.setBackground(bg);
         }
         float s = head ? 9.5f : 11.5f;
