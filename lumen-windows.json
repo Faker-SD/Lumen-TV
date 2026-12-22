@@ -1,9 +1,9 @@
 {
-  "version": "3.01",
-  "notes": "Locked (premium) sources go to the bottom.",
+  "version": "3.02",
+  "notes": "A game's Sources also shows its other add-ons.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "dd315181f5a43f6b448d16ffca1906a4e31c70ba62612ab93683b251485fcde4",
-    "size": 30534753
+    "sha256": "9315650a4fd3bcf4d4d6a25b37402c4ca940070bdf941145f16e518c343c1ee1",
+    "size": 30537406
   }
 }
