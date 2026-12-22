@@ -1,9 +1,9 @@
 {
-  "version": "3.00",
-  "notes": "Movies rows keep their titles while they reload.",
+  "version": "3.01",
+  "notes": "Locked (premium) sources go to the bottom.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "7fefe9695dc4287ea70876ee31c8a8bb42369eed20127cead2317b1daf0603ae",
-    "size": 30535847
+    "sha256": "dd315181f5a43f6b448d16ffca1906a4e31c70ba62612ab93683b251485fcde4",
+    "size": 30534753
   }
 }
