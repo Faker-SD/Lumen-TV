@@ -643,6 +643,11 @@ final class LivePage {
         }
         // which countries show, and which groups inside each
         tabsRow.addView(topKey(R.drawable.mi_tune, hub.getString(R.string.live_customize), false, this::customize), PlayHub.lp(-2, -2, 6, 0, 0, 0));
+        // Multi: two places, each a channel by name or one carrying a game on now (the owner, 2026-12-21)
+        tabsRow.addView(topKey(R.drawable.mi_grid_view, hub.getString(R.string.multi), false, () -> {
+            peek.away();
+            MultiActivity.startLive(hub.act);
+        }), PlayHub.lp(-2, -2, 6, 0, 0, 0));
         buildCards();
     }
 

@@ -8,6 +8,7 @@ import android.view.KeyEvent;
 import android.view.TextureView;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -78,9 +79,18 @@ public class MultiActivity extends Activity {
         c.startActivity(i);
     }
 
+    /** Opened from Live TV: a place adds a channel (by name, or one carrying a game on now), not an add-on's game. */
+    static final String LIVE_EXTRA = "multi_live";
+    private boolean live;
+
+    static void startLive(android.app.Activity a) {
+        a.startActivity(new android.content.Intent(a, MultiActivity.class).putExtra(LIVE_EXTRA, true));
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        live = getIntent() != null && getIntent().getBooleanExtra(LIVE_EXTRA, false);
         // games playing: the screen stays on, no screensaver over them (the owner, 2026-12-07), as the player has it
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root = new FrameLayout(this);
@@ -306,7 +316,7 @@ public class MultiActivity extends Activity {
         v.setTag(tag);
         if (tiles.size() >= MOST) return v;
         TextView t = Ui.text(this, 15, Ui.bold, 0xFFFFFFFF);
-        t.setText("⊕  " + getString(R.string.multi_add));
+        t.setText("⊕  " + getString(live ? R.string.multi_add_channel : R.string.multi_add));
         t.setGravity(Gravity.CENTER);
         v.addView(t, new FrameLayout.LayoutParams(-1, -1));
         v.setBackgroundColor(0xFF111114);
@@ -319,8 +329,161 @@ public class MultiActivity extends Activity {
         };
         look.run();
         v.setOnFocusChangeListener((x, has) -> look.run());
-        v.setOnClickListener(x -> addGame());
+        v.setOnClickListener(x -> {
+            if (live) addLive();
+            else addGame();
+        });
         return v;
+    }
+
+    // ---- Live TV's Multi: a channel by name, or one carrying a game on now (the owner, 2026-12-21) ----
+
+    private static List<M3u.Channel> allChannels;
+
+    private void withChannels(final Runnable then) {
+        if (allChannels != null) {
+            then.run();
+            return;
+        }
+        say(getString(R.string.play_loading));
+        final android.content.Context app = getApplicationContext();
+        new SafeThread(() -> {
+            List<M3u.Channel> got = new ArrayList<>();
+            for (M3u.Playlist p : M3u.lists(app)) got.addAll(M3u.channels(app, p));
+            allChannels = got;
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (note != null) note.setVisibility(View.GONE);
+                then.run();
+            });
+        }, "multi-channels").start();
+    }
+
+    private void addLive() {
+        TvPicker.show(this, getString(R.string.multi_add_channel), new String[]{getString(R.string.multi_channels), getString(R.string.home_tab_sports)}, 0,
+                w -> withChannels(w == 0 ? this::pickChannel : this::pickGameChannel));
+    }
+
+    /** Every channel, a box at the top to type a name or a number into. */
+    private void pickChannel() {
+        final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(18), Ui.dp(14), Ui.dp(18), Ui.dp(12));
+        box.setBackground(PlayHub.pill(0xF2141519, 16));
+        final android.widget.EditText find = new android.widget.EditText(this);
+        find.setHint(R.string.multi_find_channel);
+        find.setSingleLine(true);
+        find.setTextSize(13);
+        find.setTextColor(0xFFFFFFFF);
+        find.setHintTextColor(0x88FFFFFF);
+        find.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+        find.setBackground(PlayHub.pill(0x1FFFFFFF, 16));
+        box.addView(find, new LinearLayout.LayoutParams(-1, -2));
+        final android.widget.ListView list = new android.widget.ListView(this);
+        list.setDivider(null);
+        list.setSelector(PlayHub.pill(0x33FFFFFF, 10));
+        box.addView(list, PlayHub.lp(-1, Ui.dp(360), 0, 10, 0, 0));
+        final List<M3u.Channel> shown = new ArrayList<>();
+        final android.widget.ArrayAdapter<String> ad = new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, new ArrayList<>()) {
+            @Override
+            public View getView(int i, View c, android.view.ViewGroup parent) {
+                TextView v = (TextView) super.getView(i, c, parent);
+                v.setTextColor(0xFFFFFFFF);
+                v.setTextSize(13);
+                return v;
+            }
+        };
+        list.setAdapter(ad);
+        final Runnable filter = () -> {
+            String q = find.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+            shown.clear();
+            ad.clear();
+            for (M3u.Channel c : allChannels) {
+                if (Countries.divider(c.name)) continue;
+                if (!q.isEmpty() && !c.name.toLowerCase(java.util.Locale.ROOT).contains(q)) continue;
+                shown.add(c);
+                ad.add(c.name);
+                if (shown.size() >= 400) break;
+            }
+            ad.notifyDataSetChanged();
+        };
+        find.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence x, int a, int b2, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence x, int a, int b2, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                main.removeCallbacks(filter);
+                main.postDelayed(filter, 300);
+            }
+        });
+        list.setOnItemClickListener((p, v, i, id) -> {
+            d.dismiss();
+            if (i < shown.size()) putChannel(shown.get(i), shown.get(i).name);
+        });
+        filter.run();
+        FrameLayout outer = new FrameLayout(this);
+        outer.setBackgroundColor(0x99000000);
+        outer.addView(box, new FrameLayout.LayoutParams(Ui.dp(520), -2, Gravity.CENTER));
+        d.setContentView(outer);
+        d.show();
+        list.requestFocus();
+    }
+
+    /** The games on now, their teams' whole names; one picked: its four best channels to choose from. */
+    private void pickGameChannel() {
+        final List<Sports.Game> on = new ArrayList<>();
+        for (Sports.Game g : Sports.today()) if (g.live()) on.add(g);
+        if (on.isEmpty()) {
+            say(getString(R.string.multi_none_on));
+            return;
+        }
+        String[] names = new String[on.size()];
+        String[][] crests = new String[on.size()][];
+        for (int i = 0; i < names.length; i++) {
+            Sports.Game g = on.get(i);
+            names[i] = g.away + " vs " + g.home + "   ·   " + g.league + (g.clock.isEmpty() ? "" : "  ·  " + g.clock);
+            crests[i] = new String[]{g.awayLogo, g.homeLogo};
+        }
+        if (crestArt == null) crestArt = new Posters();
+        TvPicker.show(this, getString(R.string.multi_add_title), names, crests, crestArt, -1, -1, w -> {
+            final Sports.Game g = on.get(w);
+            say(getString(R.string.play_loading));
+            new SafeThread(() -> {
+                final List<M3u.Channel> best = new ArrayList<>(Sports.quick(g, allChannels));
+                main.post(() -> {
+                    if (isFinishing()) return;
+                    if (note != null) note.setVisibility(View.GONE);
+                    if (best.isEmpty()) {
+                        say(getString(R.string.multi_no_channel));
+                        return;
+                    }
+                    final List<M3u.Channel> four = new ArrayList<>(best.subList(0, Math.min(4, best.size())));
+                    String[] ch = new String[four.size()];
+                    for (int i = 0; i < ch.length; i++) ch[i] = four.get(i).name;
+                    TvPicker.show(this, g.away + " vs " + g.home, ch, 0, k -> putChannel(four.get(k), g.away + " vs " + g.home));
+                });
+            }, "multi-game").start();
+        });
+    }
+
+    private void putChannel(M3u.Channel c, String label) {
+        if (tiles.size() >= MOST) return;
+        List<PlayVideo.Item> items = PlayHub.channelItems(getApplicationContext(), java.util.Collections.singletonList(c));
+        if (items.isEmpty()) return;
+        PlayVideo.Item it = items.get(0);
+        Tile t = new Tile(label, it.url, it.headers);
+        tiles.add(t);
+        if (tiles.size() == 1) sound = 0;
+        if (note != null) note.setVisibility(View.GONE);
+        open(t);
+        layout();
     }
 
     private void menu(final int k) {

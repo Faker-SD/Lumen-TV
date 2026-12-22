@@ -2538,4 +2538,10 @@ Funciona enquanto esta página estiver aberta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_customize_how">OK liga ou desliga um país. As setas o movem. Segure OK para escolher os grupos.</string>
     <string name="search_films_hint">Filmes, séries…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="multi_add_channel">Adicionar um canal</string>
+    <string name="multi_channels">Canais</string>
+    <string name="multi_find_channel">Digite o nome do canal</string>
+    <string name="multi_no_channel">Nenhum canal seu passa este jogo</string>
 </resources>

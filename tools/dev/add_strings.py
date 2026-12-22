@@ -4,6 +4,10 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "multi_add_channel": ("Add a channel", "Añadir un canal", "Adicionar um canal", "Sender hinzufügen"),
+    "multi_channels": ("Channels", "Canales", "Canais", "Sender"),
+    "multi_find_channel": ("Type a channel's name", "Escribe el nombre del canal", "Digite o nome do canal", "Sendernamen eingeben"),
+    "multi_no_channel": ("No channel of yours carries this game", "Ninguno de tus canales pasa este partido", "Nenhum canal seu passa este jogo", "Keiner deiner Sender zeigt dieses Spiel"),
     "live_customize_how": ("OK turns a country on or off. The arrows move it. Hold OK to choose its groups.", "OK prende o apaga un país. Las flechas lo mueven. Deja OK presionado para elegir sus grupos.", "OK liga ou desliga um país. As setas o movem. Segure OK para escolher os grupos.", "OK schaltet ein Land ein oder aus. Pfeile verschieben es. OK halten für seine Gruppen."),
     "search_films_hint": ("Films, series…", "Películas, series…", "Filmes, séries…", "Filme, Serien…"),
     "live_customize": ("Customize", "Personalizar", "Personalizar", "Anpassen"),
