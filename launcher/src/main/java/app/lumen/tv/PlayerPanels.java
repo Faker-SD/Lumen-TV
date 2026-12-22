@@ -828,7 +828,11 @@ final class PlayerPanels {
         final Progress.Entry w = PlayVideo.watching;
         if (w == null || w.metaId.isEmpty() || !pv.gameLike()) return;
         final String name = w.name.isEmpty() ? String.valueOf(PlayVideo.addonGame) : w.name;
-        final String key = w.metaId + "\n" + name;
+        // the event's whole id, and the game: Sports Streams' events, listed without names, all had the same short
+        // id and name here, so after one game its others counted as asked already (the owner, 2026-12-21)
+        final String id = w.videoId.isEmpty() ? w.metaId : w.videoId;
+        final Sports.Game forGame = PlayVideo.addonFor;
+        final String key = id + "\n" + name + "\n" + (forGame == null ? "" : forGame.home + "|" + forGame.away);
         if (key.equals(widenedFor) || widening) return;
         // the game its page was for, with the add-ons' events it found; else the two sides read from the name
         final Sports.Game game = PlayVideo.addonFor;
@@ -852,7 +856,7 @@ final class PlayerPanels {
             try {
                 List<AddonEvents.Found> evs = new ArrayList<>();
                 java.util.Set<String> seen = new java.util.HashSet<>();
-                seen.add(w.metaId);
+                seen.add(id);
                 if (known != null) for (AddonEvents.Found f : known) if (seen.add(f.event.id)) evs.add(f);
                 // asked again too: an add-on that answered late on the game's page
                 for (AddonEvents.Found f : AddonEvents.allLive(app, pool, 9000)) {

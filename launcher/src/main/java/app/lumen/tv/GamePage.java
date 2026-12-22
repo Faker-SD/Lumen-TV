@@ -1402,6 +1402,15 @@ final class GamePage {
                 pool.shutdownNow();
             }
             if (got.isEmpty()) return;
+            // the add-on picked last time first (the owner, 2026-12-21: Sports Streams, the quickest, is his first)
+            final String fav = Prefs.of(app).getString("game_addon_last", "");
+            if (!fav.isEmpty()) {
+                List<AddonEvents.Found> first = new ArrayList<>(), rest = new ArrayList<>();
+                for (AddonEvents.Found f : got) (f.addon.equals(fav) ? first : rest).add(f);
+                got.clear();
+                got.addAll(first);
+                got.addAll(rest);
+            }
             hub.main.post(() -> {
                 if (hub.isDestroyed() || !root.isAttachedToWindow()) return;
                 addonBox.removeAllViews();
@@ -1419,6 +1428,7 @@ final class GamePage {
                         // Back from it: it goes on in the preview here (the owner, 2026-12-21)
                         PlayVideo.addonGame = f.event.name;
                         PlayVideo.addonFor = g;
+                        Prefs.of(app).edit().putString("game_addon_last", f.addon).apply();
                         PlayVideo.addonEvents = got;
                         addonShown = f.event.name;
                         wentFull = true;
