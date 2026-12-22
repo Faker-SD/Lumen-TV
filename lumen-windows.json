@@ -1,9 +1,9 @@
 {
-  "version": "2.97",
-  "notes": "Live TV has its own Multi button.",
+  "version": "2.98",
+  "notes": "Sports Multi finds games and sources faster; only the + adds a game.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "8a2197b98db4af83e5192af552c7fe621b82534fc49c5606b9beb4bae277158c",
-    "size": 30531251
+    "sha256": "cc7b00455c57171cea44153af467f95f86c1b74b8a0e56485acb27fe86710369",
+    "size": 30533781
   }
 }
