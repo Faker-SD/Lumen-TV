@@ -93,6 +93,12 @@ final class HomeCover {
                 if (fading == v) fading = null;
                 remove(v);
             }).start();
+            // a fade that never ends (the screen going off under it, animations off): the cover, see-through by
+            // then, would keep the remote from home until Home was pressed again (owner, 2026-12-22)
+            main.postDelayed(() -> {
+                if (fading == v) fading = null;
+                remove(v);
+            }, 600);
         } else {
             remove(v);
         }

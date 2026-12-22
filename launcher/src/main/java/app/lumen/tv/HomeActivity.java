@@ -256,7 +256,15 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private final BroadcastReceiver screenOffReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) {
+                // the TV woken: home answering the remote is checked, as Home pressed on home does
+                // (owner, 2026-12-22: after waking, a TV's remote did nothing until Home was held and pressed again)
+                HomeCover.hide(false);
+                if (resumed) checkFocusSoon(1500);
+                return;
+            }
             Power.onScreenOff(HomeActivity.this);
+            HomeCover.hide(false);
             closeOverlays();
             if (ccOpen) closeCc(false);
             if (settings != null && settings.isOpen()) closeSettings();
@@ -385,7 +393,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         pf.addAction(Intent.ACTION_PACKAGE_REPLACED);
         pf.addDataScheme("package");
         registerReceiver(packageReceiver, pf);
-        registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        IntentFilter screenF = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        screenF.addAction(Intent.ACTION_SCREEN_ON);
+        registerReceiver(screenOffReceiver, screenF);
         // the volume turned up by any route (the remote, the TV's own keys): a muted preview's sound on
         registerReceiver(volumeReceiver, new IntentFilter("android.media.VOLUME_CHANGED_ACTION"));
         Previews.listener = shotTaken;

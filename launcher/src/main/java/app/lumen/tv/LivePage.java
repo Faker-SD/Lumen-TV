@@ -1167,9 +1167,7 @@ final class LivePage {
         saveSide();
         // the phone's layout: its cards, in the new order
         if (this.top) {
-            buildCards();
-            View b = cards.findViewWithTag(k);
-            if (b != null) b.requestFocus();
+            cardsAgain(k);
             return;
         }
         ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
@@ -1296,9 +1294,7 @@ final class LivePage {
      */
     private void startCardMove(final String k) {
         moving = k;
-        buildCards();
-        View start = cards.findViewWithTag(k);
-        if (start != null) start.requestFocus();
+        cardsAgain(k);
         hub.toast(hub.getString(R.string.move_how_side));
         hub.grab = code -> {
             if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -1309,10 +1305,8 @@ final class LivePage {
                 if (!fixed) {
                     keys.remove(i);
                     keys.add(j, moving);
-                    buildCards();
                 }
-                View b = cards.findViewWithTag(moving);
-                if (b != null) b.requestFocus();
+                cardsAgain(moving);
                 return true;
             }
             if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_A) {
@@ -1320,13 +1314,34 @@ final class LivePage {
                 String was = moving;
                 moving = null;
                 hub.grab = null;
-                buildCards();
-                View b = cards.findViewWithTag(was);
-                if (b != null) b.requestFocus();
+                cardsAgain(was);
                 return true;
             }
             return true;
         };
+    }
+
+    /**
+     * The cards drawn again where the row was, the focus on k's card and the row scrolled only as far as it needs
+     * (the owner, 2026-12-22: Move went back to the start of the row and the focus to the card after).
+     */
+    private void cardsAgain(final String k) {
+        final View row = (View) cards.getParent();
+        final int x = row.getScrollX();
+        buildCards();
+        row.scrollTo(x, 0);
+        final View b = cards.findViewWithTag(k);
+        if (b == null) return;
+        b.requestFocus();
+        cards.post(() -> {
+            row.scrollTo(x, 0);
+            b.requestFocus();
+            android.graphics.Rect r = new android.graphics.Rect();
+            b.getDrawingRect(r);
+            cards.offsetDescendantRectToMyCoords(b, r);
+            if (r.left < row.getScrollX()) row.scrollTo(Math.max(0, r.left - Ui.dp(24)), 0);
+            else if (r.right > row.getScrollX() + row.getWidth()) row.scrollTo(r.right - row.getWidth() + Ui.dp(24), 0);
+        });
     }
 
     static int hiddenCount(Context c) {
