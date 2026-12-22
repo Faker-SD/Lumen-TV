@@ -3169,7 +3169,9 @@ class _ChoosePageState extends State<ChoosePage> {
                   width: 38,
                   height: 38,
                   padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(10)),
+                  // dark, as the badges are the ones made for dark backgrounds: white ones vanished on the white plate
+                  // (the owner, 2026-12-21)
+                  decoration: BoxDecoration(color: const Color(0xFF2C2E35), borderRadius: BorderRadius.circular(10)),
                   child: _badge(l),
                 ),
               ),
@@ -3241,12 +3243,25 @@ class _ChoosePageState extends State<ChoosePage> {
               Builder(builder: (_) {
                 final all = order.where((l) => l.sport == sports[k]).toList();
                 final n = all.where((l) => !hidden.contains(l.name)).length;
+                // a sport one place up or down: its leagues move with it (the owner, 2026-12-21)
+                void move(int by) {
+                  final to = k + by;
+                  if (to < 0 || to >= sports.length) return;
+                  final now = [...sports];
+                  now.insert(to, now.removeAt(k));
+                  setState(() {
+                    order = [for (final sp in now) ...order.where((l) => l.sport == sp)];
+                    moved = true;
+                  });
+                }
                 return MenuRow(
                   dim: n == 0,
                   lead: [MenuIcon(sportIcons[sports[k]] ?? Icons.sports_rounded, _sportTint[sports[k]] ?? Ink2.accent)],
                   title: sportNames[sports[k]] ?? sports[k],
                   sub: n == 0 ? 'Off' : '$n of ${all.length} leagues on',
                   trail: [
+                    IconButton(visualDensity: VisualDensity.compact, onPressed: k == 0 ? null : () => move(-1), icon: const Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white70)),
+                    IconButton(visualDensity: VisualDensity.compact, onPressed: k == sports.length - 1 ? null : () => move(1), icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white70)),
                     Switch(
                       value: n > 0,
                       activeTrackColor: _lime,
