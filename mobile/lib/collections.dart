@@ -255,6 +255,29 @@ Future<http.Response> _tmdbGet(String path, Map<String, String> q) {
       .timeout(const Duration(seconds: 20));
 }
 
+/// Movies' spotlight, the same on the phone, the TV and the PC (the owner, 2026-12-22): the most watched films
+/// that came out in the last 60 days, 10 of them; null with no TMDB key. Asked again after 3 hours.
+Future<List<Preview>>? spotlightFilms() {
+  if (AppPrefs.i.tmdbKey.isEmpty) return null;
+  final now = DateTime.now();
+  if (_spot == null || now.difference(_spotAt) > const Duration(hours: 3)) {
+    String day(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    _spotAt = now;
+    _spot = _tmdb({
+      'mediaType': 'MOVIE',
+      'sortBy': 'popularity.desc',
+      'filters': {'releaseDateGte': day(now.subtract(const Duration(days: 60))), 'releaseDateLte': day(now), 'voteCountGte': '20'},
+    }, 1).then((l) => l.where((p) => '${p.raw['background'] ?? ''}'.isNotEmpty).take(10).toList()).catchError((_) {
+      _spot = null;
+      return <Preview>[];
+    });
+  }
+  return _spot;
+}
+
+Future<List<Preview>>? _spot;
+var _spotAt = DateTime(2000);
+
 /// A TMDB "discover" folder source, as Nuvio stores it, asked of TMDB with your key.
 Future<List<Preview>> _tmdb(Map s, int page) async {
   final tv = '${s['mediaType']}'.toUpperCase() == 'TV';

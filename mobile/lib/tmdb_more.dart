@@ -122,9 +122,10 @@ String _bestPoster(Map im) {
   List<Map> best(Object? l, String? lang) => [for (final e in (l as List?) ?? const []) if (e is Map && e['iso_639_1'] == lang) e]
     ..sort((a, b) => ((b['vote_average'] as num?) ?? 0).compareTo((a['vote_average'] as num?) ?? 0));
   final bare = best(im['posters'], null);
-  if (bare.isNotEmpty) return 'https://image.tmdb.org/t/p/w780${bare.first['file_path']}';
+  // the largest there is (the owner, 2026-12-22: the best resolution in the spotlight)
+  if (bare.isNotEmpty) return 'https://image.tmdb.org/t/p/original${bare.first['file_path']}';
   final en = best(im['posters'], 'en');
-  if (en.isNotEmpty) return 'https://image.tmdb.org/t/p/w780${en.first['file_path']}';
+  if (en.isNotEmpty) return 'https://image.tmdb.org/t/p/original${en.first['file_path']}';
   return '';
 }
 
@@ -150,7 +151,7 @@ Future<TmdbMore?> _more(String id, String type, String name, String year) async 
     final bare = best(im['posters'], null);
     if (bare.isNotEmpty) out.poster = 'https://image.tmdb.org/t/p/w780${bare.first['file_path']}';
     final logos = best(im['logos'], 'en');
-    if (logos.isNotEmpty) out.logo = 'https://image.tmdb.org/t/p/w500${logos.first['file_path']}';
+    if (logos.isNotEmpty) out.logo = 'https://image.tmdb.org/t/p/original${logos.first['file_path']}';
 
     // where it streams: the owner's country first, else the US
     final all = ((j['watch/providers'] as Map?)?['results'] as Map?) ?? const {};

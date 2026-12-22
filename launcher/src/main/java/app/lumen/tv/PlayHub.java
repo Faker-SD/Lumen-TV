@@ -1384,6 +1384,9 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** "follow": the spotlight stays at the top and shows the title in focus (the owner, 2026-12-05, as Nuvio's). */
     private FrameLayout followHero;
+    /** When focus last came to a title; the spotlight turns again once it has rested {@link #FOLLOW_REST_MS}. */
+    private long followedAt;
+    private static final long FOLLOW_REST_MS = 12_000;
     /** The modern layout's whole-screen place for the trailer of the title in focus. */
     private FrameLayout followStage;
     private Stremio.Preview followWhat;
@@ -1405,6 +1408,7 @@ final class PlayHub extends android.content.ContextWrapper {
     void followTitle(Stremio.Preview p) {
         if (followHero == null || section != DISCOVER) return;
         followWhat = p;
+        followedAt = SystemClock.uptimeMillis();
         main.removeCallbacks(followNow);
         main.postDelayed(followNow, 280);
         main.removeCallbacks(stageNow);
@@ -2360,8 +2364,8 @@ final class PlayHub extends android.content.ContextWrapper {
         net.execute(() -> {
             final List<Stremio.Preview> picks = new ArrayList<>();
             try {
-                for (Stremio.Preview p : Tmdb.list(app, Tmdb.ROWS[0], 1)) {
-                    if (picks.size() >= 8) break;
+                for (Stremio.Preview p : Tmdb.list(app, Tmdb.HERO, 1)) {
+                    if (picks.size() >= Tmdb.HERO_COUNT) break;
                     if (p.raw.optString("background", "").isEmpty()) continue;
                     String logo = Tmdb.logo(app, p.id);
                     try {
@@ -2386,18 +2390,18 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                 }
                 final int[] at = {0};
-                if (box == followHero) {
-                    if (followWhat == null) fillHero(box, picks, 0);
-                    return;
-                }
-                fillHero(box, picks, 0);
+                final boolean follows = box == followHero;
+                if (!follows || followWhat == null) fillHero(box, picks, 0);
                 final Runnable turn = new Runnable() {
                     @Override
                     public void run() {
                         if (isDestroyed() || !box.isAttachedToWindow()) return;
                         // it turns also with a button on it in focus (owner, 2026-12-01: it never moved, as
                         // Play has focus when Movies opens); the same button stays in focus
-                        if (banner(PlayHub.this).equals("changes")) {
+                        // the spotlight that shows the title in focus turns too once the remote has rested
+                        // 12 s (the owner, 2026-12-22: it showed one or two and stopped)
+                        boolean turn = follows ? SystemClock.uptimeMillis() - followedAt > FOLLOW_REST_MS && peekPlayer == null : banner(PlayHub.this).equals("changes");
+                        if (turn && picks.size() > 1) {
                             at[0] = (at[0] + 1) % picks.size();
                             fillHero(box, picks, at[0]);
                         }
@@ -2643,7 +2647,7 @@ final class PlayHub extends android.content.ContextWrapper {
             }
             final List<Stremio.Preview> picks = new ArrayList<>();
             for (Stremio.Preview p : got) {
-                if (picks.size() >= 8) break;
+                if (picks.size() >= Tmdb.HERO_COUNT) break;
                 if (!p.raw.optString("background", "").isEmpty()) picks.add(p);
             }
             if (picks.isEmpty()) return;
@@ -2660,18 +2664,18 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
                 final int[] at = {0};
                 // following the title in focus: that one only, never a turn of others (the owner, 2026-12-05)
-                if (box == followHero) {
-                    if (followWhat == null) fillHero(box, picks, 0);
-                    return;
-                }
-                fillHero(box, picks, 0);
+                final boolean follows = box == followHero;
+                if (!follows || followWhat == null) fillHero(box, picks, 0);
                 Runnable turn = new Runnable() {
                     @Override
                     public void run() {
                         if (isDestroyed() || !box.isAttachedToWindow()) return;
                         // it turns also with a button on it in focus (owner, 2026-12-01: it never moved, as
                         // Play has focus when Movies opens); the same button stays in focus
-                        if (banner(PlayHub.this).equals("changes")) {
+                        // the spotlight that shows the title in focus turns too once the remote has rested
+                        // 12 s (the owner, 2026-12-22: it showed one or two and stopped)
+                        boolean turn = follows ? SystemClock.uptimeMillis() - followedAt > FOLLOW_REST_MS && peekPlayer == null : banner(PlayHub.this).equals("changes");
+                        if (turn && picks.size() > 1) {
                             at[0] = (at[0] + 1) % picks.size();
                             fillHero(box, picks, at[0]);
                         }
@@ -2683,6 +2687,19 @@ final class PlayHub extends android.content.ContextWrapper {
         });
     }
 
+    /** A backdrop's largest size: TMDB's original, metahub's large. */
+    static String sharpest(String url) {
+        if (url == null) return "";
+        return url.replace("image.tmdb.org/t/p/w1280/", "image.tmdb.org/t/p/original/").replace("image.tmdb.org/t/p/w780/", "image.tmdb.org/t/p/original/")
+                .replace("/background/medium/", "/background/large/").replace("/background/small/", "/background/large/");
+    }
+
+    /** The spotlight's picture at the screen's width (a small TV kept to 1280, for its memory). */
+    private int heroWidth() {
+        int w = getResources().getDisplayMetrics().widthPixels;
+        return Perf.light(this) ? Math.min(1280, w) : Math.max(w, 1280);
+    }
+
     private void fillHero(FrameLayout box, final List<Stremio.Preview> picks, final int at) {
         final Stremio.Preview p = picks.get(at);
         boolean keep = box.hasFocus();
@@ -2690,13 +2707,15 @@ final class PlayHub extends android.content.ContextWrapper {
         View had = keep ? getCurrentFocus() : null;
         final int keepAt = had != null && had.getParent() instanceof ViewGroup ? ((ViewGroup) had.getParent()).indexOfChild(had) : 1;
         box.removeAllViews();
+        // the largest picture there is, drawn at the screen's own width (the owner, 2026-12-22: the best resolution)
+        final String bg = sharpest(p.raw.optString("background"));
         if (whole && screenBack != null) {
-            art.into(screenBack, p.raw.optString("background"), Math.min(1280, getResources().getDisplayMetrics().widthPixels));
+            art.into(screenBack, bg, heroWidth());
         } else {
         ImageView back = new ImageView(this);
         back.setScaleType(ImageView.ScaleType.CENTER_CROP);
         box.addView(back, match());
-        art.into(back, p.raw.optString("background"), Ui.dp(960));
+        art.into(back, bg, heroWidth());
         // the picture fades to black at the left and the bottom, where the words are
         View left = new View(this);
         left.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xF2050506, 0x99050506, 0x00050506}));

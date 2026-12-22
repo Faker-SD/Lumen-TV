@@ -40,6 +40,21 @@ final class Tmdb {
         }
     }
 
+    /**
+     * The spotlight, the same on the TV, the phone and the PC (the owner, 2026-12-22): the most watched films
+     * that came out in the last 60 days, 10 of them.
+     */
+    static final int HERO_DAYS = 60, HERO_COUNT = 10;
+    static final List_ HERO = new List_(R.string.row_trending_movies, "movie", "/discover/movie", "sort_by", "popularity.desc",
+            "primary_release_date.gte", "{since}", "primary_release_date.lte", "{today}", "vote_count.gte", "20");
+
+    /** A day as TMDB wants it, [by] days from today. */
+    static String day(int by) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.add(java.util.Calendar.DAY_OF_YEAR, by);
+        return new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(c.getTime());
+    }
+
     static final List_[] ROWS = {
             new List_(R.string.row_trending_movies, "movie", "/trending/movie/week"),
             new List_(R.string.row_trending_series, "series", "/trending/tv/week"),
@@ -80,7 +95,7 @@ final class Tmdb {
         Locale l = Locale.getDefault();
         String region = l.getCountry().isEmpty() ? "US" : l.getCountry();
         StringBuilder u = new StringBuilder(BASE).append(path).append("?language=").append(l.getLanguage()).append(l.getCountry().isEmpty() ? "" : "-" + l.getCountry());
-        if (params != null) for (Map.Entry<String, String> e : params.entrySet()) u.append('&').append(e.getKey()).append('=').append(Stremio.enc(e.getValue().replace("{region}", region)));
+        if (params != null) for (Map.Entry<String, String> e : params.entrySet()) u.append('&').append(e.getKey()).append('=').append(Stremio.enc(e.getValue().replace("{region}", region).replace("{today}", day(0)).replace("{since}", day(-HERO_DAYS))));
         if (!token) u.append("&api_key=").append(Stremio.enc(k));
         Map<String, String> h = new HashMap<>();
         h.put("Accept", "application/json");
@@ -218,7 +233,7 @@ final class Tmdb {
                 if (l == null) continue;
                 if (best == null || Locale.getDefault().getLanguage().equals(l.optString("iso_639_1")) && !Locale.getDefault().getLanguage().equals(best.optString("iso_639_1"))) best = l;
             }
-            return best != null ? IMG + "w500" + best.optString("file_path") : "";
+            return best != null ? IMG + "original" + best.optString("file_path") : "";
         } catch (IOException | RuntimeException e) {
             return "";
         }

@@ -515,7 +515,10 @@ class _MoviesPageState extends State<MoviesPage> {
       case 'hero':
         // the same big spotlight as Home's (owner, 2026-12-03: Movies' was smaller)
         // Home's Cine film large at the top (the owner, 2026-12-18: that one for Movies, Movies' old one for Home)
-        return rows.isEmpty ? const SizedBox.shrink() : CineHero(movies: rows.first.items, title: 'Movies', profile: false);
+        // the newest films most watched, as on the TV and the PC (the owner, 2026-12-22); the first row with no TMDB key
+        final spot = spotlightFilms();
+        if (spot == null && rows.isEmpty) return const SizedBox.shrink();
+        return CineHero(movies: spot ?? rows.first.items, title: 'Movies', profile: false);
       case 'genres':
         return _Genres(names['genres'] ?? 'Genres');
       case 'mylist':

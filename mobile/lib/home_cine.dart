@@ -57,7 +57,7 @@ class _CineHeroState extends State<CineHero> {
     return FutureBuilder<List<Preview>>(
       future: widget.movies,
       builder: (context, s) {
-        final films = (s.data ?? const <Preview>[]).where((p) => p.id.isNotEmpty).take(6).toList();
+        final films = (s.data ?? const <Preview>[]).where((p) => p.id.isNotEmpty).take(10).toList();
         count = films.length;
         return SizedBox(
           height: h,
