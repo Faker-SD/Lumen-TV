@@ -385,13 +385,36 @@ public class MultiActivity extends Activity {
         list.setSelector(PlayHub.pill(0x33FFFFFF, 10));
         box.addView(list, PlayHub.lp(-1, Ui.dp(360), 0, 10, 0, 0));
         final List<M3u.Channel> shown = new ArrayList<>();
+        if (crestArt == null) crestArt = new Posters();
+        // each channel its plain name (Sky Sports F1, not UK - Sky Sports F1) and its country's flag before it
+        // (the owner, 2026-12-21)
         final android.widget.ArrayAdapter<String> ad = new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, new ArrayList<>()) {
             @Override
             public View getView(int i, View c, android.view.ViewGroup parent) {
-                TextView v = (TextView) super.getView(i, c, parent);
-                v.setTextColor(0xFFFFFFFF);
-                v.setTextSize(13);
-                return v;
+                LinearLayout row = c instanceof LinearLayout ? (LinearLayout) c : null;
+                if (row == null) {
+                    row = new LinearLayout(MultiActivity.this);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.setPadding(Ui.dp(10), Ui.dp(7), Ui.dp(10), Ui.dp(7));
+                    android.widget.ImageView flag = new android.widget.ImageView(MultiActivity.this);
+                    flag.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                    flag.setClipToOutline(true);
+                    flag.setBackground(PlayHub.pill(0x00000000, 3));
+                    row.addView(flag, PlayHub.lp(Ui.dp(24), Ui.dp(16), 0, 0, 12, 0));
+                    TextView n = Ui.text(MultiActivity.this, 13, Ui.semibold, 0xFFFFFFFF);
+                    n.setSingleLine(true);
+                    n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    row.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+                }
+                M3u.Channel ch = i < shown.size() ? shown.get(i) : null;
+                android.widget.ImageView flag = (android.widget.ImageView) row.getChildAt(0);
+                TextView n = (TextView) row.getChildAt(1);
+                n.setText(ch == null ? "" : Countries.plain(ch.name));
+                Countries.Country co = ch == null ? null : Countries.of(ch.group.isEmpty() ? ch.name : ch.group);
+                if (co == null && ch != null) co = Countries.of(ch.name);
+                crestArt.into(flag, co != null ? co.flagUrl() : "", Ui.dp(48));
+                flag.setVisibility(co != null ? View.VISIBLE : View.INVISIBLE);
+                return row;
             }
         };
         list.setAdapter(ad);
@@ -438,12 +461,22 @@ public class MultiActivity extends Activity {
 
     /** The games on now, their teams' whole names; one picked: its four best channels to choose from. */
     private void pickGameChannel() {
-        final List<Sports.Game> on = new ArrayList<>();
-        for (Sports.Game g : Sports.today()) if (g.live()) on.add(g);
-        if (on.isEmpty()) {
-            say(getString(R.string.multi_none_on));
-            return;
-        }
+        // today's games read here, not only what the home screen had at hand (it said none were on while
+        // basketball was: the owner, 2026-12-21)
+        say(getString(R.string.play_loading));
+        new SafeThread(() -> {
+            final List<Sports.Game> on = new ArrayList<>();
+            for (Sports.Game g : Sports.day(0)) if (g.live() && !g.home.isEmpty() && !g.away.isEmpty()) on.add(g);
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (note != null) note.setVisibility(View.GONE);
+                if (on.isEmpty()) say(getString(R.string.multi_none_on));
+                else gamesOn(on);
+            });
+        }, "multi-games").start();
+    }
+
+    private void gamesOn(final List<Sports.Game> on) {
         String[] names = new String[on.size()];
         String[][] crests = new String[on.size()][];
         for (int i = 0; i < names.length; i++) {
@@ -464,9 +497,10 @@ public class MultiActivity extends Activity {
                         say(getString(R.string.multi_no_channel));
                         return;
                     }
-                    final List<M3u.Channel> four = new ArrayList<>(best.subList(0, Math.min(4, best.size())));
+                    // the three channels that carry it best, channels only (the owner, 2026-12-21)
+                    final List<M3u.Channel> four = new ArrayList<>(best.subList(0, Math.min(3, best.size())));
                     String[] ch = new String[four.size()];
-                    for (int i = 0; i < ch.length; i++) ch[i] = four.get(i).name;
+                    for (int i = 0; i < ch.length; i++) ch[i] = Countries.plain(four.get(i).name);
                     TvPicker.show(this, g.away + " vs " + g.home, ch, 0, k -> putChannel(four.get(k), g.away + " vs " + g.home));
                 });
             }, "multi-game").start();
