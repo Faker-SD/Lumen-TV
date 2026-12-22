@@ -1,9 +1,9 @@
 {
-  "version": "3.33",
-  "notes": "Home: Browse by Country, as on the phone.",
+  "version": "3.34",
+  "notes": "Countries in Live TV's order everywhere; a country on Home opens Live TV with it picked.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "a807df82994bdab73491c6c2e1753d4cd43e92a01278a853474bdb6cb33f5405",
-    "size": 30551888
+    "sha256": "3f370e8247ff4f215c5051ad5f6fc117499229908eedce696dcd0af253960a77",
+    "size": 30549217
   }
 }
