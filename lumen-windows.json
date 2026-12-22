@@ -1,9 +1,9 @@
 {
-  "version": "3.03",
-  "notes": "Switch your lists off to use Lumen with add-ons only.",
+  "version": "3.04",
+  "notes": "Live TV is shared with your TV and phone, change by change.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "db11ddb37ea437fec876c40854c33dfdbb445467ce004b15d7e1e405e627b84e",
-    "size": 30539152
+    "sha256": "a7a1524cda2c0e956de3da7bbe875156cdb2467f3b3967bf0abfafe37cd4e05a",
+    "size": 30544192
   }
 }
