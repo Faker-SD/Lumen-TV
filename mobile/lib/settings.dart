@@ -516,6 +516,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 _head('Sports'),
                 _Card([
                   _Switch('Live scores', 'Off hides them everywhere, so nothing spoils a replay', p.liveScores, (v) => p.set('live_scores', v)),
+                  _Switch('Open a game\'s add-on at once', 'With your lists off: a game plays its first add-on instead of opening its page.', p.gameAddonAuto,
+                      (v) => p.set('game_addon_auto', v)),
                   _Nav(Icons.tune_rounded, 'Sports and leagues', hidden == 0 ? 'All on, in your order' : '$hidden turned off',
                       () => _go(const ChoosePage())),
                   _Nav(
@@ -590,6 +592,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       'Hidden',
                       '${ChannelPrefs.i.hidden.length} channels, ${ChannelPrefs.i.hiddenGroups.length} folders hidden',
                       () => _go(const HiddenPage())),
+                  if (Store.i.lists.isNotEmpty)
+                    _Switch('Use my lists', 'Off: Live TV is empty and a game shows its add-ons where its channels were, as for someone with add-ons only. Your lists stay saved.',
+                        !p.listsOff, (v) async {
+                      await p.set('lists_off', !v);
+                      Live.i.refilter();
+                      if (mounted) setState(() {});
+                    }),
                   _Switch('What\'s on now', 'The guide under each channel, asked only for the ones on screen', p.guide, (v) => p.set('guide', v)),
                   _Switch('Adult categories', 'Shown in Live TV and search', p.adult, (v) async {
                     await p.set('adult', v);

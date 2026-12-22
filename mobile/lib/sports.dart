@@ -1442,7 +1442,16 @@ class _GamePageState extends State<GamePage> {
     // the same ones again change nothing; none for a moment keeps what was found
     String ids(List<(Addon, Preview)> x) => x.map((e) => '${e.$1.url}|${e.$2.id}').join(',');
     if (!mounted || ids(l) == ids(fromAddons) || (l.isEmpty && fromAddons.isNotEmpty)) return;
-    setState(() => fromAddons = l);
+    // the add-on picked last time first (the owner, 2026-12-21: Sports Streams, the quickest, is his first)
+    final fav = (await SharedPreferences.getInstance()).getString('game_addon_last') ?? '';
+    final sorted = [...l.where((e) => e.$1.name == fav), ...l.where((e) => e.$1.name != fav)];
+    if (!mounted) return;
+    setState(() => fromAddons = sorted);
+    // with no lists, the first one opens by itself when Settings → Sports says so
+    if (_noLists && AppPrefs.i.gameAddonAuto && !_autoWent && sorted.isNotEmpty) {
+      _autoWent = true;
+      unawaited(_openEvent(sorted.first.$2));
+    }
   }
 
   /// Multi up: the picture here stops (two streams for nothing); Multi closed: it plays again.
@@ -1468,6 +1477,8 @@ class _GamePageState extends State<GamePage> {
   /// An add-on's event: its page, where its links are (the preview at the top stops first).
   Future<void> _openEvent(Preview p) async {
     AddonEvents.i.playing = (game: g, events: List.of(fromAddons));
+    final picked = firstOr(fromAddons, (e) => e.$2.id == p.id);
+    if (picked != null) unawaited(SharedPreferences.getInstance().then((sp) => sp.setString('game_addon_last', picked.$1.name)));
     // stopped, not paused (the owner's iPad, 2026-12-06: the channel kept playing behind the add-on's game, two
     // streams at once, and the add-on's stalled): it closes its link; back here, it opens again
     // and the page's stall watch told it was the owner's: it opened it again after 3 s, behind the add-on's game
@@ -1528,8 +1539,12 @@ class _GamePageState extends State<GamePage> {
     }
   }
 
+  /// No lists here, or switched off in Settings: the add-ons take the channels' place (the owner, 2026-12-21).
+  bool get _noLists => Store.i.lists.isEmpty || AppPrefs.i.listsOff;
+  bool _autoWent = false;
+
   Future<void> _find({bool again = false}) async {
-    if (Store.i.lists.isEmpty) {
+    if (_noLists) {
       setState(() => feeds = []);
       return;
     }
@@ -2036,11 +2051,16 @@ class _GamePageState extends State<GamePage> {
         ),
       if (shown == 0) ...[
         if (g.state == 'post' && AppPrefs.i.youtubeKey.isNotEmpty) Highlights(g),
-        if (Store.i.lists.isEmpty)
+        if (Store.i.lists.isEmpty && fromAddons.isEmpty)
           const Padding(
             padding: EdgeInsets.all(20),
             child: Text('No Live TV list here yet. Add one in Settings → Live TV → Your lists, or sign in to your Lumen account.',
                 style: TextStyle(color: Ink2.soft)),
+          ),
+        if (Store.i.lists.isNotEmpty && AppPrefs.i.listsOff && fromAddons.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(20),
+            child: Text('Looking for this game in your add-ons…', style: TextStyle(color: Ink2.soft)),
           ),
         if (f != null && f.isNotEmpty)
           Container(

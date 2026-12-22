@@ -23,6 +23,10 @@ class AppPrefs extends ChangeNotifier {
   bool iptvMovies = false;
   /// The next episode plays by itself when one ends.
   bool autoNext = true;
+  /// Settings → Live TV: the lists switched off, to see Lumen with add-ons only; kept and synced (the owner, 2026-12-21).
+  bool listsOff = false;
+  /// Settings → Sports: with no lists, a game opens its first add-on at once instead of its page.
+  bool gameAddonAuto = false;
 
   /// After how many episodes started by themselves, nothing touched, it stops and asks "Are you still watching?"
   /// (someone asleep: the owner, 2026-12-07); 0 never. On by default, after one.
@@ -53,6 +57,8 @@ class AppPrefs extends ChangeNotifier {
     resumeAtOnce = p.getBool('resume_at_once') ?? false;
     iptvMovies = p.getBool('iptv_movies') ?? false;
     autoNext = p.getBool('auto_next') ?? true;
+    listsOff = p.getBool('lists_off') ?? false;
+    gameAddonAuto = p.getBool('game_addon_auto') ?? false;
     stillAfter = p.getInt('still_after') ?? 1;
     audioLang = p.getString('audio_lang') ?? '';
     subLang = p.getString('sub_lang') ?? '';
@@ -256,6 +262,10 @@ class AppPrefs extends ChangeNotifier {
         iptvMovies = v;
       case 'auto_next':
         autoNext = v;
+      case 'lists_off':
+        listsOff = v;
+      case 'game_addon_auto':
+        gameAddonAuto = v;
     }
     await (_p ?? await SharedPreferences.getInstance()).setBool(key, v);
     notifyListeners();

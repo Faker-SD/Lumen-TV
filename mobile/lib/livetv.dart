@@ -434,7 +434,8 @@ class Live extends ChangeNotifier {
 
   void _sort() {
     final cp = ChannelPrefs.i;
-    final allowed = (AppPrefs.i.adult ? _raw : _raw.where((c) => !_adultWords.hasMatch(c.group) && !_adultWords.hasMatch(c.name))).toList();
+    // the lists switched off in Settings: nothing from them anywhere (the owner, 2026-12-21)
+    final allowed = AppPrefs.i.listsOff ? <Channel>[] : (AppPrefs.i.adult ? _raw : _raw.where((c) => !_adultWords.hasMatch(c.group) && !_adultWords.hasMatch(c.name))).toList();
     folders = {};
     for (final c in allowed) {
       folders[c.group] = (folders[c.group] ?? 0) + 1;
