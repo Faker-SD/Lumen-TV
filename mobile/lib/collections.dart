@@ -363,6 +363,16 @@ class CollectionRow extends StatelessWidget {
   }
 }
 
+/// A folder's animation as one still picture, else its logo, else its name.
+Widget _stand(Map<String, dynamic> f, String name) {
+  final gif = '${f['focusGifUrl'] ?? ''}', logo = '${f['titleLogoUrl'] ?? ''}';
+  final plain = Container(color: Ink2.card, alignment: Alignment.center, padding: const EdgeInsets.all(12),
+      child: Text(name, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)));
+  if (gif.isNotEmpty) return TickerMode(enabled: false, child: netImage(gif, fit: BoxFit.cover, errorBuilder: (_, __, ___) => plain));
+  if (logo.isNotEmpty) return Container(color: Ink2.card, padding: const EdgeInsets.all(16), child: netImage(logo.replaceFirst('/blob/', '/raw/'), fit: BoxFit.contain, errorBuilder: (_, __, ___) => plain));
+  return plain;
+}
+
 class _FolderTile extends StatelessWidget {
   final Map<String, dynamic> f;
   final double w, h;
@@ -381,7 +391,8 @@ class _FolderTile extends StatelessWidget {
           height: h,
           child: Stack(fit: StackFit.expand, children: [
             if (cover.isNotEmpty)
-              netImage(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))
+              // a cover gone at its site: the animation's first picture, standing still, else the logo (the owner, 2026-12-22)
+              netImage(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _stand(f, name))
             else
               Container(
                 decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2A2E3A), Color(0xFF15171E)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
