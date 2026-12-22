@@ -508,10 +508,12 @@ class _SourcesPanelState extends State<SourcesPanel> {
     for (final s in widget.sources) {
       if (!addons.contains(s.addon)) addons.add(s.addon);
     }
-    final idx = [
+    final all = [
       for (var k = 0; k < widget.sources.length; k++)
         if (addon.isEmpty || widget.sources[k].addon == addon) k
     ];
+    // the locked ones (🔒, premium not paid for) at the bottom (the owner, 2026-12-21)
+    final idx = [...all.where((k) => !widget.sources[k].unplayable), ...all.where((k) => widget.sources[k].unplayable)];
     return panelFrame(
       title: 'Sources',
       sub: widget.sub,

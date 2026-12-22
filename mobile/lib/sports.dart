@@ -1467,6 +1467,7 @@ class _GamePageState extends State<GamePage> {
 
   /// An add-on's event: its page, where its links are (the preview at the top stops first).
   Future<void> _openEvent(Preview p) async {
+    AddonEvents.i.playing = (game: g, events: List.of(fromAddons));
     // stopped, not paused (the owner's iPad, 2026-12-06: the channel kept playing behind the add-on's game, two
     // streams at once, and the add-on's stalled): it closes its link; back here, it opens again
     // and the page's stall watch told it was the owner's: it opened it again after 3 s, behind the add-on's game

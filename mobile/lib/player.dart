@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'sync.dart';
 import 'multi.dart';
 import 'addons.dart';
+import 'addon_events.dart';
 import 'downloads.dart';
 import 'party.dart';
 import 'play_prefs.dart';
@@ -552,6 +553,59 @@ class _PlayerPageState extends State<PlayerPage> {
   void _show(_Panel p) {
     hide?.cancel();
     setState(() => panel = p);
+    if (p == _Panel.sources) _widen();
+  }
+
+  /// A game from an add-on: the same game's events in the other add-ons, their sources added under each one's
+  /// name (the owner, 2026-12-21, as on the TV). Asked again next time when none came.
+  bool _widening = false;
+  static String? _widenedFor;
+
+  bool get _fromGame {
+    final p = AddonEvents.i.playing;
+    return p != null && _liveLike && p.events.any((e) => e.$2.id == widget.title.id);
+  }
+
+  void _widen() {
+    final p = AddonEvents.i.playing;
+    if (p == null || !_fromGame || _widening) return;
+    final key = '${widget.title.id}|${p.game.home}|${p.game.away}';
+    if (_widenedFor == key) return;
+    _widening = true;
+    () async {
+      final more = <Source>[];
+      try {
+        final evs = [for (final e in p.events) if (e.$2.id != widget.title.id) e];
+        // asked again too: an add-on that answered late on the game's page
+        for (final e in await AddonEvents.i.forGame(p.game).timeout(const Duration(seconds: 12), onTimeout: () => const [])) {
+          if (e.$2.id != widget.title.id && !evs.any((x) => x.$1.url == e.$1.url && x.$2.id == e.$2.id)) evs.add(e);
+        }
+        final had = {for (final s in widget.sources) s.url};
+        await Future.wait([
+          for (final e in evs)
+            sources(Store.i.addons, e.$2.type, e.$2.id).timeout(const Duration(seconds: 15), onTimeout: () => const <Source>[]).then((l) {
+              for (final s in l) {
+                if (s.url.isEmpty || !had.add(s.url)) continue;
+                // under the listing add-on's name, so its chip says which of the game's events it is
+                more.add(Source(e.$1.name, {
+                  'name': s.name,
+                  'title': s.title,
+                  'url': s.url,
+                  'behaviorHints': {'proxyHeaders': {'request': s.headers}, if (s.filename.isNotEmpty) 'filename': s.filename},
+                }));
+              }
+            }, onError: (_) {}),
+        ]);
+      } catch (_) {}
+      _widening = false;
+      if (!mounted || more.isEmpty) return;
+      _widenedFor = key;
+      try {
+        setState(() => widget.sources.addAll(more));
+      } on UnsupportedError {
+        // a fixed list: left as it is
+      }
+    }();
   }
 
   void _close() {
@@ -1326,7 +1380,7 @@ class _PlayerPageState extends State<PlayerPage> {
                                 if (_nextEp case final next?) _btn(Icons.skip_next_rounded, 'Next episode', () => _askNext(next)),
                                 if (PlayPrefs.i.shows('subs')) _btn(Icons.closed_caption_rounded, 'Subtitles', () => _show(_Panel.subs)),
                                 if (PlayPrefs.i.shows('audio')) _btn(Icons.multitrack_audio_rounded, 'Audio', () => _show(_Panel.audio)),
-                                if (widget.sources.length > 1 && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
+                                if ((widget.sources.length > 1 || _fromGame) && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
                                 if (info != null && info!.episodes.isNotEmpty && PlayPrefs.i.shows('episodes')) _btn(Icons.filter_none_rounded, 'Episodes', () => _show(_Panel.episodes)),
                                 // a game from an add-on: Multi right on the bar, as in Sources (the owner, 2026-12-07)
                                 if (_liveLike && !_local) _btn(Icons.grid_view_rounded, 'Multi', () => _toMulti(line.isEmpty ? t.name : line)),

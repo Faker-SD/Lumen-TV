@@ -8,6 +8,10 @@ class AddonEvents {
   AddonEvents._();
   static final AddonEvents i = AddonEvents._();
 
+  /// The game whose add-on event is playing, with every add-on's event for it as its page found them: the
+  /// player's Sources offers the others' sources too (the owner, 2026-12-21, as on the TV).
+  ({Game game, List<(Addon, Preview)> events})? playing;
+
   List<(Addon, Preview)> _all = [];
   DateTime _at = DateTime(2000);
   Future<List<(Addon, Preview)>>? _asking;
