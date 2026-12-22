@@ -1,9 +1,9 @@
 {
-  "version": "3.21",
-  "notes": "Settings: Account first; Sports look and Live TV look with a preview; Highlights and Player photos inside Sports; no Overview, For You or VPN.",
+  "version": "3.22",
+  "notes": "Collection folders whose animation is a .gifv play it under the mouse again.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "bf5f48096ec9eeabdc02db54b3c1cbc298ea9aaf09103295041a15d422bcfb64",
-    "size": 30545744
+    "sha256": "035c1c05d4b85d376bb480b50b48f7eddbb09104a33a0a4787937708db55a4fc",
+    "size": 30545824
   }
 }
