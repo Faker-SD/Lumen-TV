@@ -25,7 +25,7 @@ const lumenKey = 'sb_publishable_gACX6Pq2vMChACXQleOkkg_6F54ty5u';
 /// The settings each part carries (the rest of the phone's settings stay its own).
 const _prefKeys = [
   'live_scores', 'clock12', 'adult', 'show_movies', 'guide', 'resume_at_once', 'iptv_movies', 'youtube_key', 'mdblist_key', 'tmdb_key', 'debrid', 'sports_style', 'live_country',
-  'movies_layout', 'movies_off', 'movies_row_names', 'home_row_names', 'collections', 'guides', 'home_off', 'addons_off', 'no_resume_addons', 'home_order', 'auto_next', 'audio_lang', 'sub_lang', 'audio_lang2', 'audio_lang3', 'sub_forced', 'sub_only_pref', 'sub_hidden_langs', 'sub_shown_langs', 'sub_per_lang', 'night_button', 'pp_stream', 'pp_next', 'pp_seek', 'pp_skips', 'pp_logo', 'pp_cover', 'pp_hidden', 'pp_maxgb', 'pp_res', 'pp_first', 'pp_per_res', 'pp_small_first', 'pp_skip', 'look_black', 'look_glass', 'look_corners', 'look_trailers', 'look_cast', 'look_like', 'look_recent', 'look_poster', 'look_cw_size', 'look_cw_wide', 'look_names', 'look_stars',
+  'movies_layout', 'movies_off', 'movies_row_names', 'row_shapes', 'home_row_names', 'collections', 'guides', 'home_off', 'addons_off', 'no_resume_addons', 'home_order', 'auto_next', 'audio_lang', 'sub_lang', 'audio_lang2', 'audio_lang3', 'sub_forced', 'sub_only_pref', 'sub_hidden_langs', 'sub_shown_langs', 'sub_per_lang', 'night_button', 'pp_stream', 'pp_next', 'pp_seek', 'pp_skips', 'pp_logo', 'pp_cover', 'pp_hidden', 'pp_maxgb', 'pp_res', 'pp_first', 'pp_per_res', 'pp_small_first', 'pp_skip', 'look_black', 'look_glass', 'look_corners', 'look_trailers', 'look_cast', 'look_like', 'look_recent', 'look_poster', 'look_cw_size', 'look_cw_wide', 'look_names', 'look_stars',
   'sub_bg', 'sub_bold', 'sub_colour', 'sub_font', 'sub_offset', 'sub_outline', 'sub_outline_blur', 'sub_outline_colour', 'sub_px', 'sub_shadow', 'sub_size',
 ];
 
@@ -33,7 +33,7 @@ const _prefKeys = [
 /// 2026-12-03). Everything else goes on sharing: Continue watching, My list, add-ons, Live TV, keys,
 /// subtitles and audio, playback.
 const _layoutKeys = {
-  'home_order', 'home_off', 'home_row_names', 'home_rows_split', 'movies_layout', 'movies_off', 'movies_row_names', 'collections',
+  'home_order', 'home_off', 'home_row_names', 'home_rows_split', 'movies_layout', 'movies_off', 'movies_row_names', 'row_shapes', 'collections',
   'sports_style', 'league_order', 'sports_hidden',
 };
 bool _mirror(SharedPreferences p) => p.getBool('mirror') ?? true;
