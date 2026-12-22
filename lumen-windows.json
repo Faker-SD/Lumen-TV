@@ -1,9 +1,9 @@
 {
-  "version": "3.29",
-  "notes": "Signing out on this PC no longer signs your TV and phone out.",
+  "version": "3.30",
+  "notes": "Sign in with your phone is back on the PC.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "fdfb8f769d1525a076160df55d4ef287ac34ce9de21e3e27e54850db70acb6dd",
-    "size": 30547655
+    "sha256": "3933afdbedb2cf472ad030513ffacaf6340b6945387e692697addbcd85eb0096",
+    "size": 30549594
   }
 }
