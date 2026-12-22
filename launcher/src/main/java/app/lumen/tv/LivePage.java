@@ -713,7 +713,7 @@ final class LivePage {
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);
         n.setGravity(Gravity.CENTER);
-        n.setText(name(k));
+        n.setText(k.equals(moving) ? "◀ " + name(k) + " ▶" : name(k));
         c.addView(n, PlayHub.lp(-1, -2, 0, 4, 0, 0));
         int count = k.equals(FAVS) || k.equals(RECENT) ? -1 : k.equals(ALL) ? all.size() : k.equals(HIDDEN) ? hidden.size() : count(k);
         if (count >= 0) {
@@ -727,7 +727,7 @@ final class LivePage {
             boolean on = k.equals(country), has = c.hasFocus();
             GradientDrawable d = new GradientDrawable();
             d.setCornerRadius(Ui.dpf(14));
-            d.setColor(on ? Tint.a(0x2E) : has ? 0x1FFFFFFF : 0x0DFFFFFF);
+            d.setColor(k.equals(moving) ? Ui.withAlpha(Tint.light(), 0x66) : on ? Tint.a(0x2E) : has ? 0x1FFFFFFF : 0x0DFFFFFF);
             d.setStroke(Ui.dp(has || on ? 2 : 1), has ? edge : on ? Tint.main : 0x1AFFFFFF);
             c.setBackground(d);
         };
@@ -1165,6 +1165,13 @@ final class LivePage {
         keys.remove(k);
         keys.add(top ? first : Math.min(keys.size(), last), k);
         saveSide();
+        // the phone's layout: its cards, in the new order
+        if (this.top) {
+            buildCards();
+            View b = cards.findViewWithTag(k);
+            if (b != null) b.requestFocus();
+            return;
+        }
         ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
         focusSide();
         side.setSelection(keys.indexOf(k));
@@ -1245,6 +1252,10 @@ final class LivePage {
     // ---- moving an entry of the left column, as the apps move ---------------------------------
 
     private void startMove(final String k) {
+        if (top) {
+            startCardMove(k);
+            return;
+        }
         moving = k;
         ((BaseAdapter) side.getAdapter()).notifyDataSetChanged();
         focusSide();
@@ -1275,6 +1286,45 @@ final class LivePage {
                 return true;
             }
             // nothing else while moving
+            return true;
+        };
+    }
+
+    /**
+     * The phone's layout: a country's card carried along its row, Left / Right, OK or Back leaves it, the order kept
+     * and shared (the owner, 2026-12-22: Move did nothing there, the column it moved being hidden).
+     */
+    private void startCardMove(final String k) {
+        moving = k;
+        buildCards();
+        View start = cards.findViewWithTag(k);
+        if (start != null) start.requestFocus();
+        hub.toast(hub.getString(R.string.move_how_side));
+        hub.grab = code -> {
+            if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                // the next card of the same tab, past the others in the column
+                int i = keys.indexOf(moving), step = code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1, j = i + step;
+                while (j >= 0 && j < keys.size() && tabOf(keys.get(j)) != tabOf(moving)) j += step;
+                boolean fixed = j < 0 || j >= keys.size() || keys.get(j).equals(FAVS) || keys.get(j).equals(RECENT) || keys.get(j).equals(ALL) || keys.get(j).equals(HIDDEN);
+                if (!fixed) {
+                    keys.remove(i);
+                    keys.add(j, moving);
+                    buildCards();
+                }
+                View b = cards.findViewWithTag(moving);
+                if (b != null) b.requestFocus();
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_A) {
+                saveSide();
+                String was = moving;
+                moving = null;
+                hub.grab = null;
+                buildCards();
+                View b = cards.findViewWithTag(was);
+                if (b != null) b.requestFocus();
+                return true;
+            }
             return true;
         };
     }
