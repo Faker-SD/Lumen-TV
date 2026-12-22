@@ -1,9 +1,9 @@
 {
-  "version": "3.30",
-  "notes": "Sign in with your phone is back on the PC.",
+  "version": "3.31",
+  "notes": "Continue watching's cards (posters or wide) stay as set on each device.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "3933afdbedb2cf472ad030513ffacaf6340b6945387e692697addbcd85eb0096",
-    "size": 30549594
+    "sha256": "bd5a4849cd3d0ac1c6d6e1a2c0343d93bdcf0898c46cb48340260a4b45b61558",
+    "size": 30549786
   }
 }
