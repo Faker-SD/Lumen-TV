@@ -1,9 +1,9 @@
 {
-  "version": "3.35",
-  "notes": "A country picked on Home opens Live TV on that country.",
+  "version": "3.36",
+  "notes": "Live TV country order moved on the TV or phone stays on the PC; table says Team; small Back on the board.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "f008c5fdcc5157c3f0ea606265ffbd64cd01fb97bdaa616ee8709a2c862d2205",
-    "size": 30549461
+    "sha256": "a468a92457b39668cf17bb9c53132ba749156c2d21ee78b62d5d1391f51484f2",
+    "size": 30553523
   }
 }
