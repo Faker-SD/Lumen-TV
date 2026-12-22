@@ -1,9 +1,9 @@
 {
-  "version": "3.09",
-  "notes": "Move menu places with a right-click; Home starts with your games and films.",
+  "version": "3.10",
+  "notes": "Your keys are kept on your Lumen account.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "ff69cf34b10bc6843330d2db302a1f158bfd443439c6d975edab9c5e36f66161",
-    "size": 30548182
+    "sha256": "486a1373ecdaac6c0942ae07599e7f98350750cb6ea858245a57ced16be05791",
+    "size": 30550471
   }
 }
