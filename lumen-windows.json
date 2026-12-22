@@ -1,9 +1,9 @@
 {
-  "version": "3.23",
-  "notes": "Sports the same on every device: sports and competitions taken off, and their order, are shared with your phone and TV.",
+  "version": "3.24",
+  "notes": "Postponed and cancelled games no longer show.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "6d6a1e49cdd79137ead23a5f978da4d308f6844dc0ab684c911c798fd2fb30c2",
-    "size": 30551020
+    "sha256": "5e6b05ed2257d90fbd9755b19c1f0f8d156ecb524dedcf212d7d41dbcffebc0e",
+    "size": 30550318
   }
 }
