@@ -1,9 +1,9 @@
 {
-  "version": "3.13",
-  "notes": "Sports keep your order after signing in again: Soccer first, as on your phone.",
+  "version": "3.14",
+  "notes": "Rows set to wide come back after signing in again. Sports keep your order.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "e2684b0fb0c6c62a1799e6b9689cafd78696da4600afd50037241e14f7cd6031",
-    "size": 30554633
+    "sha256": "196f1fe170b0304e1e418bf9f630c726c6dddf9bbcef40a275ee5d2ef358ebe0",
+    "size": 30556007
   }
 }
