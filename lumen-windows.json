@@ -1,9 +1,9 @@
 {
-  "version": "3.05",
-  "notes": "New start: Sports board, left rail and a cleaner Movies by default.",
+  "version": "3.06",
+  "notes": "All leagues on to start; icon-only menu; simpler sign-in.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "b7dc0c7522823c13ff483c520cd8d02256ba40b7e840fb41cc7543cf37fae1e4",
-    "size": 30545419
+    "sha256": "3d0720725b78af2f753298e0178c27cf9be9b01a64ba39839ceab38b785fa1ae",
+    "size": 30544932
   }
 }
