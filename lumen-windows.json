@@ -1,9 +1,9 @@
 {
-  "version": "3.02",
-  "notes": "A game's Sources also shows its other add-ons.",
+  "version": "3.03",
+  "notes": "Switch your lists off to use Lumen with add-ons only.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "9315650a4fd3bcf4d4d6a25b37402c4ca940070bdf941145f16e518c343c1ee1",
-    "size": 30537406
+    "sha256": "db11ddb37ea437fec876c40854c33dfdbb445467ce004b15d7e1e405e627b84e",
+    "size": 30539152
   }
 }
