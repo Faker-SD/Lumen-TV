@@ -1,9 +1,9 @@
 {
-  "version": "3.27",
-  "notes": "Drag a game itself to move its competition; right-click a game to take its competition off; every competition has a mark.",
+  "version": "3.28",
+  "notes": "Everything is always the same on your devices: no switch for it and no Sync from.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "d703985ad142bcd9a7229128cb03f1f72bb9f2a36084178f04b8764c5dff7334",
-    "size": 30552893
+    "sha256": "63d1658cfef8dd4c73ee3cb1b3752609f5b54a4814f140450b93a967e745a39e",
+    "size": 30549648
   }
 }
