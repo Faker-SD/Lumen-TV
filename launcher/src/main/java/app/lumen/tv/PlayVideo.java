@@ -118,6 +118,15 @@ public class PlayVideo extends Activity {
     static List<Item> queue() {
         return queue;
     }
+
+    /** More sources for what plays, after its own (another add-on's for the same game), none twice. */
+    static void addSources(List<Item> more) {
+        List<Item> all = new ArrayList<>(queue);
+        java.util.Set<String> had = new java.util.HashSet<>();
+        for (Item it : all) had.add(it.url);
+        for (Item it : more) if (had.add(it.url)) all.add(it);
+        queue = all;
+    }
     private static int startAt;
     /** The queue is a film's sources, best first: one that won't play gives way to the next. */
     private static boolean sources;

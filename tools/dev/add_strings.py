@@ -4,6 +4,7 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "ps_other_addons": ("Looking for this game in your other add-ons…", "Buscando este partido en tus otros add-ons…", "Procurando este jogo nos seus outros add-ons…", "Dieses Spiel wird in deinen anderen Add-ons gesucht…"),
     "multi_add_channel": ("Add a channel", "Añadir un canal", "Adicionar um canal", "Sender hinzufügen"),
     "multi_channels": ("Channels", "Canales", "Canais", "Sender"),
     "multi_find_channel": ("Type a channel's name", "Escribe el nombre del canal", "Digite o nome do canal", "Sendernamen eingeben"),

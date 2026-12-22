@@ -816,8 +816,77 @@ final class PlayerPanels {
     }
 
     private String sourceFilter;
+    /** The game whose other add-ons were asked for its sources, and whether they're being asked now. */
+    private static String widenedFor;
+    private boolean widening;
+
+    /**
+     * A game from an add-on: the same game in the other add-ons (another Live Sports), their sources added to
+     * the list under their own add-on's chip, as Movies' sources (the owner, 2026-12-21).
+     */
+    private void widenGame() {
+        final Progress.Entry w = PlayVideo.watching;
+        if (w == null || w.metaId.isEmpty() || !pv.gameLike()) return;
+        final String name = w.name.isEmpty() ? String.valueOf(PlayVideo.addonGame) : w.name;
+        final String key = w.metaId + "\n" + name;
+        if (key.equals(widenedFor) || widening) return;
+        String[] sides = name.split("(?i)\\s+(?:vs\\.?|v\\.?|@|at|x|-|–)\\s+", 2);
+        if (sides.length < 2 || Sports.norm(sides[0]).isEmpty() || Sports.norm(sides[1]).isEmpty()) return;
+        final String home = sides[0].replaceAll("^[^:]*:\\s*", "").trim(), away = sides[1].replaceAll("\\s*[(\\[|].*$", "").trim();
+        widening = true;
+        final android.content.Context app = pv.getApplicationContext();
+        new SafeThread(() -> {
+            final List<PlayVideo.Item> more = new ArrayList<>();
+            java.util.concurrent.ExecutorService pool = Compat.pool("player-addons", 6);
+            try {
+                List<AddonEvents.Found> evs = new ArrayList<>();
+                for (AddonEvents.Found f : AddonEvents.allLive(app, pool, 9000)) {
+                    if (f.event.id.equals(w.metaId)) continue;
+                    if (AddonEvents.isGame(AddonEvents.nameOf(f) + " " + f.event.raw.optString("description", ""), home, away, "", "")) evs.add(f);
+                }
+                List<Stremio.Addon> installed = Stremio.installed(app);
+                List<java.util.concurrent.Future<List<PlayVideo.Item>>> jobs = new ArrayList<>();
+                for (final AddonEvents.Found f : evs) {
+                    Stremio.Addon a0 = null;
+                    for (Stremio.Addon a : installed) if (a.name.equals(f.addon)) a0 = a;
+                    if (a0 == null) continue;
+                    final Stremio.Addon a = a0;
+                    jobs.add(pool.submit(() -> {
+                        List<PlayVideo.Item> got = new ArrayList<>();
+                        for (Stremio.Stream x : Stremio.streams(a, f.event.type, f.event.id)) {
+                            if (x.url.isEmpty()) continue;
+                            PlayVideo.Item it = new PlayVideo.Item(name, x.url, "", f.addon + "  ·  " + x.name.replace('\n', ' '), true, x.headers);
+                            // under its add-on's own name, so its chip says which one it is
+                            it.addon = f.addon;
+                            it.name = x.name;
+                            it.desc = x.title;
+                            got.add(it);
+                        }
+                        return got;
+                    }));
+                }
+                for (java.util.concurrent.Future<List<PlayVideo.Item>> j : jobs) {
+                    try {
+                        more.addAll(j.get(12, java.util.concurrent.TimeUnit.SECONDS));
+                    } catch (Exception ignored) {
+                        // that add-on left out this time
+                    }
+                }
+            } finally {
+                pool.shutdownNow();
+            }
+            pv.runOnUiThread(() -> {
+                widening = false;
+                widenedFor = key;
+                if (pv.isFinishing()) return;
+                if (!more.isEmpty()) PlayVideo.addSources(more);
+                if ("sources".equals(open)) sources();
+            });
+        }, "player-addons").start();
+    }
 
     void sources() {
+        widenGame();
         final List<PlayVideo.Item> q = PlayVideo.queue();
         LinearLayout s = sheet(pv.getString(R.string.pc_sources), pv.episodeLine(), true);
         // the add-ons the sources came from: All, then each
@@ -844,6 +913,11 @@ final class PlayerPanels {
             TextView hold = t(10.5f, Ui.semibold, Tint.main);
             hold.setText(R.string.multi_hold_hint);
             s.addView(hold, gap(fill(), 0, 10));
+            if (widening) {
+                TextView more = t(10.5f, Ui.medium, 0xCCFFFFFF);
+                more.setText(R.string.ps_other_addons);
+                s.addView(more, gap(fill(), 0, 6));
+            }
         }
         LinearLayout cards = column();
         View first = null;

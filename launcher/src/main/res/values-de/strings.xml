@@ -2544,4 +2544,7 @@ Solange diese Seite offen ist.</string>
     <string name="multi_channels">Sender</string>
     <string name="multi_find_channel">Sendernamen eingeben</string>
     <string name="multi_no_channel">Keiner deiner Sender zeigt dieses Spiel</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_other_addons">Dieses Spiel wird in deinen anderen Add-ons gesucht…</string>
 </resources>

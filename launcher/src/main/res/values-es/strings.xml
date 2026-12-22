@@ -2544,4 +2544,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="multi_channels">Canales</string>
     <string name="multi_find_channel">Escribe el nombre del canal</string>
     <string name="multi_no_channel">Ninguno de tus canales pasa este partido</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ps_other_addons">Buscando este partido en tus otros add-ons…</string>
 </resources>
