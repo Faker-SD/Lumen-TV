@@ -1,9 +1,9 @@
 {
-  "version": "2.98",
-  "notes": "Sports Multi finds games and sources faster; only the + adds a game.",
+  "version": "2.99",
+  "notes": "Movies Customize: rows on stay on top; each row can show posters or wide cards.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "cc7b00455c57171cea44153af467f95f86c1b74b8a0e56485acb27fe86710369",
-    "size": 30533781
+    "sha256": "15b091ca45442fa735c5124c6acab109203d5292610e8540b3e251cdd392b4b0",
+    "size": 30533993
   }
 }
