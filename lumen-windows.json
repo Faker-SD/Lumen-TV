@@ -1,9 +1,9 @@
 {
-  "version": "3.15",
-  "notes": "Home always shows Sports: on now, else today's next games. Folders whose picture won't load show their name.",
+  "version": "3.16",
+  "notes": "Collection logos in SVG now show (Platform Streaming). Home's games follow your order of sports.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "7a9e89da1d6bf09aeae147a16f98205f48aa970abb39543e2d54eff7d335b7fa",
-    "size": 30553778
+    "sha256": "a55856489e427c5d8b2c817b3a8980d993a1a710e6e7f3fa20be93e7d2a2a6af",
+    "size": 30555467
   }
 }
