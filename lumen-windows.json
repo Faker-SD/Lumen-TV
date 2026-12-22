@@ -1,9 +1,9 @@
 {
-  "version": "3.04",
-  "notes": "Live TV is shared with your TV and phone, change by change.",
+  "version": "3.05",
+  "notes": "New start: Sports board, left rail and a cleaner Movies by default.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "a7a1524cda2c0e956de3da7bbe875156cdb2467f3b3967bf0abfafe37cd4e05a",
-    "size": 30544192
+    "sha256": "b7dc0c7522823c13ff483c520cd8d02256ba40b7e840fb41cc7543cf37fae1e4",
+    "size": 30545419
   }
 }
