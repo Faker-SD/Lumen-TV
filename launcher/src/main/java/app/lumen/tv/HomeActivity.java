@@ -3427,7 +3427,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     /** Live TV, Sports and Movies in your order (OK held on one moves it). */
     private List<String> contentTabOrder() {
-        List<String> all = java.util.Arrays.asList(Categories.ALL, HomeFeeds.LIVE, HomeFeeds.SPORTS, HomeFeeds.MOVIES);
+        // to start: All apps, Sports, Movies, Live TV (the owner, 2026-12-21)
+        List<String> all = java.util.Arrays.asList(Categories.ALL, HomeFeeds.SPORTS, HomeFeeds.MOVIES, HomeFeeds.LIVE);
         List<String> out = new ArrayList<>();
         for (String x : Prefs.of(this).getString(TAB_ORDER, "").split(",")) if (all.contains(x) && !out.contains(x)) out.add(x);
         // an order saved before All apps could move hasn't it: All apps stays first there
