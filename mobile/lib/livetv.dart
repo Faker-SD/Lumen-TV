@@ -1,3 +1,4 @@
+import 'multi.dart' show Multi;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -966,6 +967,12 @@ class _LivePageState extends State<LivePage> {
                               style: const TextStyle(fontSize: 12, color: Color(0xFFFF6A3D), fontWeight: FontWeight.w600)),
                         ),
                         const Spacer(),
+                        // Live TV's own Multi: channels side by side (the owner, 2026-12-21)
+                        IconButton(
+                          tooltip: 'Multi',
+                          icon: const Icon(Icons.grid_view_rounded, color: Colors.white70),
+                          onPressed: () => Multi.i.open(live: true),
+                        ),
                         IconButton(
                           tooltip: 'Edit channels',
                           icon: const Icon(Icons.tune_rounded, color: Colors.white70),

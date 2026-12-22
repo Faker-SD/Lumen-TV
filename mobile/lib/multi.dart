@@ -11,8 +11,9 @@ import 'addons.dart';
 import 'mini_player.dart';
 import 'multi_find.dart';
 import 'tv_send.dart';
-import 'sports.dart' show Sports, TeamBadge;
-import 'sports_brain.dart' show Game;
+import 'livetv.dart' show Channel, Live, liveAgent;
+import 'sports.dart' show Finder, Sports, TeamBadge;
+import 'sports_brain.dart' show Feed, Game;
 import 'store.dart';
 import 'stall.dart';
 import 'ui.dart';
@@ -102,10 +103,10 @@ class Multi extends ChangeNotifier {
   }
 
   /// The Multi page, over whatever is open; empty, its places say + Add a game.
-  Future<void> open() async {
+  Future<void> open({bool live = false}) async {
     final nav = lumenNav.currentState;
     if (nav == null || showing) return;
-    await nav.push(MaterialPageRoute(builder: (_) => const MultiPage()));
+    await nav.push(MaterialPageRoute(builder: (_) => MultiPage(live: live)));
   }
 }
 
@@ -220,7 +221,10 @@ class MultiPill extends StatelessWidget {
 }
 
 class MultiPage extends StatefulWidget {
-  const MultiPage({super.key});
+  const MultiPage({super.key, this.live = false});
+
+  /// Opened from Live TV: a place adds a channel (found by name, or one carrying a game on now), not an add-on's game.
+  final bool live;
   @override
   State<MultiPage> createState() => _MultiPageState();
 }
@@ -423,7 +427,7 @@ class _MultiPageState extends State<MultiPage> {
   Widget _addTile() {
     if (tiles.length >= Multi.maxFor(context)) return const SizedBox.shrink();
     return GestureDetector(
-      onTap: _addGame,
+      onTap: widget.live ? _addLive : _addGame,
       child: Container(
         margin: const EdgeInsets.all(2),
         decoration: const BoxDecoration(color: Color(0xFF111114)),
@@ -431,7 +435,7 @@ class _MultiPageState extends State<MultiPage> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.add_circle_outline_rounded, size: 40, color: Ink2.accent),
             SizedBox(height: 8),
-            Text('Add a game', style: TextStyle(fontWeight: FontWeight.w800)),
+            Text('Add', style: TextStyle(fontWeight: FontWeight.w800)),
           ]),
         ),
       ),
@@ -458,6 +462,32 @@ class _MultiPageState extends State<MultiPage> {
       for (final t in tiles) {
         if (only == null || t == only) await t.player.pause();
       }
+    }
+  }
+
+  /// Live TV's Multi (the owner, 2026-12-21): Find a channel (a box, every channel under it) or Sports (the games on
+  /// now, each with its four best channels, the teams' whole names).
+  Future<void> _addLive() async {
+    final picked = await showModalBottomSheet<(Channel, String)>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (c) => SizedBox(height: MediaQuery.sizeOf(c).height * 0.8, child: const _LivePick()),
+    );
+    if (picked == null || !mounted) return;
+    final (ch, label) = picked;
+    final src = Source('Live TV', {
+      'url': Live.i.urlOf(ch, hls: false),
+      'name': ch.name,
+      'behaviorHints': {
+        'proxyHeaders': {
+          'request': {'User-Agent': liveAgent}
+        }
+      },
+    });
+    if (!Multi.i.toggle(src, label, Multi.maxFor(context)) && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That one is in already, or Multi is full.')));
     }
   }
 
@@ -709,7 +739,7 @@ class _MultiPageState extends State<MultiPage> {
               right: 0,
               child: Center(
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (n >= 2 && n < Multi.maxFor(context)) _key(Icons.add_rounded, 'Add a game', _addGame),
+                  if (n >= 2 && n < Multi.maxFor(context)) _key(Icons.add_rounded, widget.live ? 'Add a channel' : 'Add a game', widget.live ? _addLive : _addGame),
                   // every game here to Multi on the TV (the owner, 2026-12-08)
                   if (n >= 1) ...[const SizedBox(width: 8), _key(Icons.cast_rounded, 'TV', _toTv)],
                   if (n <= 2) ...[
@@ -770,5 +800,104 @@ class EventName extends StatelessWidget {
         style: (s.data ?? '').isEmpty ? const TextStyle(color: Ink2.soft) : null,
       ),
     );
+  }
+}
+
+
+/// Add a channel to Live TV's Multi: two tabs, Find a channel and Sports.
+class _LivePick extends StatefulWidget {
+  const _LivePick();
+  @override
+  State<_LivePick> createState() => _LivePickState();
+}
+
+class _LivePickState extends State<_LivePick> {
+  String q = '';
+  final Map<String, Future<List<Feed>>> _feeds = {};
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Column(children: [
+        const Padding(padding: EdgeInsets.fromLTRB(18, 14, 18, 4), child: Align(alignment: Alignment.centerLeft, child: Text('Add a channel', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)))),
+        const TabBar(indicatorColor: Ink2.accent, labelColor: Colors.white, unselectedLabelColor: Colors.white54, tabs: [Tab(text: 'Find channel'), Tab(text: 'Sports')]),
+        Expanded(child: TabBarView(children: [_channels(), _sports()])),
+      ]),
+    );
+  }
+
+  Widget _channels() {
+    final w = q.trim().toLowerCase();
+    final all = Live.i.all;
+    final shown = <Channel>[];
+    for (final c in all) {
+      if (w.isNotEmpty && !c.name.toLowerCase().contains(w)) continue;
+      shown.add(c);
+      if (shown.length >= 400) break;
+    }
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+        child: TextField(
+          autofocus: false,
+          onChanged: (v) => setState(() => q = v),
+          decoration: InputDecoration(
+            hintText: 'Name of the channel',
+            prefixIcon: const Icon(Icons.search_rounded),
+            isDense: true,
+            filled: true,
+            fillColor: Colors.white10,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          ),
+        ),
+      ),
+      Expanded(
+        child: ListView.builder(
+          itemCount: shown.length,
+          itemBuilder: (c, i) => ListTile(
+            dense: true,
+            title: Text(shown[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: shown[i].group.isEmpty ? null : Text(shown[i].group, maxLines: 1, style: const TextStyle(color: Ink2.soft)),
+            trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
+            onTap: () => Navigator.pop(context, (shown[i], shown[i].name)),
+          ),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _sports() {
+    final games = Sports.i.today.where((g) => g.live && g.home.isNotEmpty).toList();
+    if (games.isEmpty) return const Center(child: Text('No game on right now.', style: TextStyle(color: Ink2.soft)));
+    return ListView(children: [
+      for (final g in games) ...[
+        ListTile(
+          leading: SizedBox(width: 62, child: Row(children: [TeamBadge(g.awayLogo, size: 28), const SizedBox(width: 6), TeamBadge(g.homeLogo, size: 28)])),
+          title: Text('${g.away} ${g.awayScore}  vs  ${g.home} ${g.homeScore}', maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('${g.league} · ${g.clock}', style: const TextStyle(color: Ink2.soft)),
+        ),
+        FutureBuilder<List<Feed>>(
+          future: _feeds[g.id] ??= Finder.i.feeds(g),
+          builder: (c, snap) {
+            final f = (snap.data ?? const <Feed>[]).take(4).toList();
+            if (snap.connectionState != ConnectionState.done) return const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))));
+            if (f.isEmpty) return const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 10), child: Text('No channel of yours carries it.', style: TextStyle(color: Ink2.soft)));
+            final chans = Finder.i.channels;
+            return Column(children: [
+              for (final x in f)
+                if (x.index.isNotEmpty && x.index.first < chans.length)
+                  ListTile(
+                    dense: true,
+                    contentPadding: const EdgeInsets.only(left: 36, right: 16),
+                    title: Text(x.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
+                    onTap: () => Navigator.pop(context, (chans[x.index.first], '${g.away} vs ${g.home}')),
+                  ),
+            ]);
+          },
+        ),
+      ],
+    ]);
   }
 }
