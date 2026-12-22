@@ -1,9 +1,9 @@
 {
-  "version": "3.25",
-  "notes": "Drag a game to move its competition up the board; drag sports and leagues in Edit League List; a small Back on a game's page.",
+  "version": "3.26",
+  "notes": "A game's addon plays in its preview first; click again for full screen, or turn on Addons open full screen in Settings, Sports.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "34097a9b5914adf5a66a4aa04c74c395c06be4c5536c7e1ebb071ed55c645327",
-    "size": 30552967
+    "sha256": "cd42365ebc2b96d84204a1183a2579cc37c6c4b86de81b8f2ecf82de77b8ae98",
+    "size": 30554195
   }
 }
