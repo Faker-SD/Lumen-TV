@@ -1,9 +1,9 @@
 {
-  "version": "3.14",
-  "notes": "Rows set to wide come back after signing in again. Sports keep your order.",
+  "version": "3.15",
+  "notes": "Home always shows Sports: on now, else today's next games. Folders whose picture won't load show their name.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "196f1fe170b0304e1e418bf9f630c726c6dddf9bbcef40a275ee5d2ef358ebe0",
-    "size": 30556007
+    "sha256": "7a9e89da1d6bf09aeae147a16f98205f48aa970abb39543e2d54eff7d335b7fa",
+    "size": 30553778
   }
 }
