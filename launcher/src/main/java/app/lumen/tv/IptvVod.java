@@ -64,7 +64,7 @@ final class IptvVod {
         java.util.PriorityQueue<Row> m = new java.util.PriorityQueue<>(KEEP + 1, (a, b) -> Long.compare(a.added, b.added));
         java.util.PriorityQueue<Row> s = new java.util.PriorityQueue<>(KEEP + 1, (a, b) -> Long.compare(a.added, b.added));
         List<String> mIds = new ArrayList<>(), sIds = new ArrayList<>();
-        for (M3u.Playlist p : M3u.lists(c)) {
+        for (M3u.Playlist p : M3u.shown(c)) {
             if (!p.xtream()) continue;
             each(part(c, p, "get_vod_streams"), "stream_id", "stream_icon", "added", r -> {
                 r.id = "iptv:m:" + p.id + ":" + r.id + ":" + (r.ext.isEmpty() ? "mp4" : r.ext);

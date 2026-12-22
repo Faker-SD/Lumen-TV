@@ -95,6 +95,19 @@ final class M3u {
 
     // ---- the lists kept on this profile ------------------------------------------------------
 
+    /** Settings → Sources: the lists switched off, to see Lumen as someone with add-ons only does (the owner,
+     *  2026-12-21). They stay kept, synced and backed up; only nothing shows or plays from them. */
+    static final String OFF = "lists_off";
+
+    static boolean off(Context c) {
+        return Prefs.of(c).getBoolean(OFF, false);
+    }
+
+    /** The lists as Live TV, Sports, Multi, search and the guide use them: none while switched off. */
+    static List<Playlist> shown(Context c) {
+        return off(c) ? new ArrayList<>() : lists(c);
+    }
+
     static synchronized List<Playlist> lists(Context c) {
         List<Playlist> out = new ArrayList<>();
         try {

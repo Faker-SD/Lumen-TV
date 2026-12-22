@@ -4,6 +4,8 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "ws_lists_on": ("Use my lists", "Usar mis listas", "Usar minhas listas", "Meine Listen verwenden"),
+    "ws_lists_on_sub": ("Off: Live TV is empty and a game opens its add-ons straight away, as for someone with add-ons only. Your lists stay saved.", "Apagado: Live TV queda vacío y un partido abre sus add-ons de una vez, como para alguien que solo tiene add-ons. Tus listas se quedan guardadas.", "Desligado: a TV ao vivo fica vazia e um jogo abre seus add-ons na hora, como para quem só tem add-ons. Suas listas continuam salvas.", "Aus: Live-TV ist leer und ein Spiel öffnet sofort seine Add-ons, wie bei jemandem nur mit Add-ons. Deine Listen bleiben gespeichert."),
     "ps_other_addons": ("Looking for this game in your other add-ons…", "Buscando este partido en tus otros add-ons…", "Procurando este jogo nos seus outros add-ons…", "Dieses Spiel wird in deinen anderen Add-ons gesucht…"),
     "multi_add_channel": ("Add a channel", "Añadir un canal", "Adicionar um canal", "Sender hinzufügen"),
     "multi_channels": ("Channels", "Canales", "Canais", "Sender"),

@@ -112,7 +112,7 @@ final class HomeFeeds {
         Feed f = new Feed();
         int artW = 360;
         if (LIVE.equals(tab)) {
-            List<M3u.Playlist> lists = M3u.lists(c);
+            List<M3u.Playlist> lists = M3u.shown(c);
             if (lists.isEmpty()) {
                 Item add = new Item("action", "addlist", c.getString(R.string.home_add_channels), c.getString(R.string.home_add_channels_sub));
                 add.section = PlayHub.ADDONS;
@@ -132,7 +132,7 @@ final class HomeFeeds {
             }
             for (M3u.Channel ch : shown) f.items.add(channelItem(ch, favs.contains(ch.url) ? "★  " + ch.group : ch.group, artW));
         } else if (SPORTS.equals(tab)) {
-            f.channels = allChannels(c, M3u.lists(c));
+            f.channels = allChannels(c, M3u.shown(c));
             Item every = new Item("action", "allsports", c.getString(R.string.home_all_sports), c.getString(R.string.home_all_sports_sub));
             every.section = PlayHub.SPORTS;
             f.items.add(every);

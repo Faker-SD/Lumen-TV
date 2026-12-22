@@ -377,6 +377,13 @@ final class SettingsPanel {
             case "sources": {
                 w.heading(act.getString(R.string.ws_sources), act.getString(R.string.ws_sources_sub));
                 List<M3u.Playlist> lists = M3u.lists(act);
+                // off: Lumen as for someone with add-ons only, Sports going straight to them (the owner, 2026-12-21)
+                if (!lists.isEmpty()) w.toggle(M3u.OFF, act.getString(R.string.ws_lists_on), act.getString(R.string.ws_lists_on_sub), !M3u.off(act), on -> {
+                    sp.edit().putBoolean(M3u.OFF, !on).apply();
+                    HomeFeeds.forget(HomeFeeds.LIVE);
+                    SportsBoard.forgetChannels();
+                    host.hub().recolour();
+                });
                 if (!lists.isEmpty()) w.section(act.getString(R.string.play_m3u_lists));
                 for (final M3u.Playlist pl : lists) {
                     String guide = Guide.address(pl).isEmpty() ? act.getString(R.string.ws_no_guide) : act.getString(pl.epg.isEmpty() ? R.string.ws_own_guide : R.string.ws_added_guide);

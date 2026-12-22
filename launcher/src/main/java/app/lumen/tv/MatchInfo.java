@@ -203,19 +203,9 @@ final class MatchInfo {
         walk(root.opt("standings"), groups);
         // both sides' groups, each team's division when they're in two (the owner, 2026-12-21: the NBA table showed
         // one side's division only, the other team missing)
-        List<JSONObject> picked = new ArrayList<>();
-        for (JSONObject gr : groups) {
-            JSONArray es = gr.optJSONObject("standings").optJSONArray("entries");
-            for (int k = 0; es != null && k < es.length(); k++) {
-                String id = es.optJSONObject(k) == null ? "" : es.optJSONObject(k).optString("id");
-                if (id.equals(g.homeId) || id.equals(g.awayId)) {
-                    if (!picked.contains(gr)) picked.add(gr);
-                    break;
-                }
-            }
-            if (picked.size() == 2) break;
-        }
-        if (picked.isEmpty() && !groups.isEmpty()) picked.add(groups.get(0));
+        // every group kept (a division each, in the NBA): the board keeps one copy per league, and a game in other
+        // divisions showed the first game's (the owner, 2026-12-21); tableFor picks this game's
+        List<JSONObject> picked = groups;
         for (JSONObject group : picked) {
             String gname = group.optString("header", group.optString("name"));
             if (m.tableName.isEmpty()) m.tableName = gname;
@@ -347,6 +337,16 @@ final class MatchInfo {
             top = Math.max(top, Math.abs(v));
         }
         if (top > 0) for (int i = 0; i < n; i++) out[i] /= top;
+        return out;
+    }
+
+    /** The table's groups with one of {@code g}'s sides in them (each team's division), else the first group. */
+    List<Row> tableFor(Sports.Game g) {
+        java.util.LinkedHashSet<String> want = new java.util.LinkedHashSet<>();
+        for (Row r : table) if (r.teamId.equals(g.homeId) || r.teamId.equals(g.awayId)) want.add(r.group);
+        if (want.isEmpty() && !table.isEmpty()) want.add(table.get(0).group);
+        List<Row> out = new ArrayList<>();
+        for (Row r : table) if (want.contains(r.group)) out.add(r);
         return out;
     }
 

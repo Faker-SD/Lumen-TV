@@ -2547,4 +2547,8 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_other_addons">Buscando este partido en tus otros add-ons…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_lists_on">Usar mis listas</string>
+    <string name="ws_lists_on_sub">Apagado: Live TV queda vacío y un partido abre sus add-ons de una vez, como para alguien que solo tiene add-ons. Tus listas se quedan guardadas.</string>
 </resources>

@@ -349,7 +349,7 @@ public class MultiActivity extends Activity {
         final android.content.Context app = getApplicationContext();
         new SafeThread(() -> {
             List<M3u.Channel> got = new ArrayList<>();
-            for (M3u.Playlist p : M3u.lists(app)) got.addAll(M3u.channels(app, p));
+            for (M3u.Playlist p : M3u.shown(app)) got.addAll(M3u.channels(app, p));
             allChannels = got;
             main.post(() -> {
                 if (isFinishing()) return;

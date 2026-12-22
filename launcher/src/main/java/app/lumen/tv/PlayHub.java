@@ -4036,7 +4036,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 final List<M3u.Channel> byGuide = new ArrayList<>(), byName = new ArrayList<>();
                 final java.util.Map<M3u.Channel, Long> startOf = new java.util.HashMap<>();
                 java.text.DateFormat hm = android.text.format.DateFormat.getTimeFormat(app);
-                for (M3u.Playlist p : M3u.lists(app)) {
+                for (M3u.Playlist p : M3u.shown(app)) {
                     for (M3u.Channel c : M3u.channels(app, p)) {
                         if (Countries.divider(c.name)) continue;
                         if (byName.size() < 200 && Sports.norm(c.name).contains(q)) byName.add(c);
@@ -4739,7 +4739,7 @@ final class PlayHub extends android.content.ContextWrapper {
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(Ui.dp(40), Ui.dp(36), Ui.dp(40), Ui.dp(20));
         final Context app = getApplicationContext();
-        List<M3u.Playlist> lists = M3u.lists(app);
+        List<M3u.Playlist> lists = M3u.shown(app);
         if (lists.isEmpty()) {
             heading(page, getString(R.string.play_live), null);
             empty(page, getString(R.string.play_no_lists), getString(R.string.play_no_lists_body), getString(R.string.play_add_m3u), () -> askUrl(false));

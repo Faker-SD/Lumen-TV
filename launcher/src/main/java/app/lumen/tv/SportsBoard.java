@@ -125,6 +125,11 @@ final class SportsBoard {
     private int gen;
     private Sports.Game shown;
     private static List<M3u.Channel> allChannels;
+
+    /** The channels read again next time (the lists switched off or on). */
+    static void forgetChannels() {
+        allChannels = null;
+    }
     private static final Map<String, MatchInfo> infos = new HashMap<>();
 
     SportsBoard(PlayHub hub) {
@@ -1393,7 +1398,7 @@ final class SportsBoard {
     private static List<M3u.Channel> channels(android.content.Context app) {
         if (allChannels == null) {
             List<M3u.Channel> all = new ArrayList<>();
-            for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
+            for (M3u.Playlist p : M3u.shown(app)) all.addAll(M3u.channels(app, p));
             allChannels = all;
         }
         return allChannels;
@@ -1676,9 +1681,10 @@ final class SportsBoard {
         into.addView(h, PlayHub.lp(-1, -2, 4, 0, 0, 6));
         // basketball, hockey, baseball, American football: W L PCT GB, each side's division under its name (the owner,
         // 2026-12-21: the NBA table had football's columns and only one team's division)
+        List<MatchInfo.Row> mine = info.tableFor(g);
         boolean us = false;
         java.util.LinkedHashSet<String> groupNames = new java.util.LinkedHashSet<>();
-        for (MatchInfo.Row r : info.table) {
+        for (MatchInfo.Row r : mine) {
             if (!r.pct.isEmpty()) us = true;
             groupNames.add(r.group);
         }
@@ -1688,7 +1694,7 @@ final class SportsBoard {
         if (!whole && (us || groupNames.size() > 1)) {
             for (String gn : groupNames) {
                 List<MatchInfo.Row> part = new ArrayList<>();
-                for (MatchInfo.Row r : info.table) if (r.group.equals(gn)) part.add(r);
+                for (MatchInfo.Row r : mine) if (r.group.equals(gn)) part.add(r);
                 if (!gn.isEmpty()) {
                     TextView gh = Ui.text(hub, 10.5f, Ui.heavy, PlayHub.SOFT);
                     gh.setText(gn.toUpperCase(java.util.Locale.ROOT));
@@ -1700,7 +1706,7 @@ final class SportsBoard {
             }
             return;
         }
-        tableRows(into, g, info.table, whole, colors, us, !whole);
+        tableRows(into, g, mine, whole, colors, us, !whole);
     }
 
     private void tableRows(LinearLayout into, Sports.Game g, List<MatchInfo.Row> rows, boolean whole, Map<String, String> colors, boolean us, boolean top) {

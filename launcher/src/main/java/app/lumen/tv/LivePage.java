@@ -158,7 +158,7 @@ final class LivePage {
             } else copies.get(rep).add(c);
         }
         // one copy: as it was (its own name); more: sorted, the best first, and offered to the player
-        final List<M3u.Playlist> lists = M3u.lists(hub);
+        final List<M3u.Playlist> lists = M3u.shown(hub);
         final List<Object[]> offer = new ArrayList<>();
         for (int i = 0; i < out.size(); i++) {
             M3u.Channel rep = out.get(i);
@@ -382,7 +382,7 @@ final class LivePage {
         hub.net.execute(() -> {
             List<M3u.Channel> got = new ArrayList<>(), away = new ArrayList<>();
             final Set<String> hc = set(app, HID_CH), hg = set(app, HID_GR), hco = set(app, HID_CO), up = set(app, PROMOTED);
-            for (M3u.Playlist p : M3u.lists(app)) {
+            for (M3u.Playlist p : M3u.shown(app)) {
                 for (M3u.Channel c : M3u.channels(app, p)) {
                     if (Countries.divider(c.name)) continue;
                     boolean off = hc.contains(c.url) || (!c.group.isEmpty() && hg.contains(c.group));

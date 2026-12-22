@@ -52,7 +52,7 @@ final class EventGuide {
      */
     static List<M3u.Channel> now(Context c, Sports.Game g, List<M3u.Channel> all) {
         Map<String, M3u.Playlist> byId = new HashMap<>();
-        for (M3u.Playlist p : M3u.lists(c)) if (p.xtream()) byId.put(p.id, p);
+        for (M3u.Playlist p : M3u.shown(c)) if (p.xtream()) byId.put(p.id, p);
         if (byId.isEmpty() || !near(g)) return all;
         readNames(byId);
         Map<String, String> names;

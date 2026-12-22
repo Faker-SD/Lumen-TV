@@ -323,7 +323,7 @@ final class GamePage {
         addonShown = null;
         if (u == null || previewOrder.isEmpty() && shownFeeds == null) return;
         PlayVideo.backToPreview = null;
-        List<M3u.Playlist> lists = M3u.lists(hub);
+        List<M3u.Playlist> lists = M3u.shown(hub);
         List<M3u.Channel> order = new ArrayList<>(previewOrder);
         if (order.isEmpty()) for (Sports.Feed f : shownFeeds) order.addAll(f.versions.values());
         for (final M3u.Channel ch : order) {
@@ -1206,12 +1206,12 @@ final class GamePage {
         top.addView(more);
         tabBody.addView(top, PlayHub.lp(-1, -2, 4, 0, 0, 6));
         boolean wdl = false;
-        for (MatchInfo.Row r : info.table) if (!r.won.isEmpty()) wdl = true;
+        for (MatchInfo.Row r : info.tableFor(g)) if (!r.won.isEmpty()) wdl = true;
         LinearLayout p = new LinearLayout(hub);
         p.setOrientation(LinearLayout.VERTICAL);
         tabBody.addView(p, new LinearLayout.LayoutParams(-1, -2));
         p.addView(tableRow(null, wdl, 0, false), PlayHub.lp(-1, -2, 0, 0, 0, 2));
-        List<MatchInfo.Row> rows = info.table;
+        List<MatchInfo.Row> rows = info.tableFor(g);
         java.util.TreeSet<Integer> keep = new java.util.TreeSet<>();
         int lo = -1, hi = -1;
         for (int i = 0; i < rows.size(); i++) {
@@ -1390,6 +1390,10 @@ final class GamePage {
     }
 
     /** The add-ons' events that are this game: each opens its page, where its links are (the owner, 2026-12-04). */
+    /** The first add-on event's row, and whether it was opened by itself (once a page). */
+    private View firstAddon;
+    private boolean autoAddon;
+
     private void addonEvents() {
         final Context app = hub.getApplicationContext();
         new SafeThread(() -> {
@@ -1443,6 +1447,13 @@ final class GamePage {
                         v.setBackground(g);
                     }));
                     addonBox.addView(r, PlayHub.lp(-1, -2, 0, 0, 0, 6));
+                    if (firstAddon == null) firstAddon = r;
+                }
+                // no lists (switched off, or none): no channels to show, so the first add-on's game opens at once
+                // (the owner, 2026-12-21)
+                if (!autoAddon && firstAddon != null && M3u.shown(app).isEmpty()) {
+                    autoAddon = true;
+                    firstAddon.performClick();
                 }
             });
         }, "addon-events").start();
@@ -1455,7 +1466,7 @@ final class GamePage {
         new SafeThread(() -> {
             final long t0 = android.os.SystemClock.elapsedRealtime();
             List<M3u.Channel> all = new ArrayList<>();
-            for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
+            for (M3u.Playlist p : M3u.shown(app)) all.addAll(M3u.channels(app, p));
             Sports.pins = Pins.all(app);
             Sports.blocked = Sports.blocked(app);
             Sports.langOver(app);
@@ -1505,7 +1516,7 @@ final class GamePage {
                     try {
                         if (M3u.freshen(app, 60 * 60_000L)) {
                             List<M3u.Channel> now = new ArrayList<>();
-                            for (M3u.Playlist p : M3u.lists(app)) now.addAll(M3u.channels(app, p));
+                            for (M3u.Playlist p : M3u.shown(app)) now.addAll(M3u.channels(app, p));
                             again = Sports.feeds(g, now, gone3);
                         }
                     } catch (RuntimeException e) {

@@ -2547,4 +2547,8 @@ This stays open while this page is up.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_other_addons">Looking for this game in your other add-ons…</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="ws_lists_on">Use my lists</string>
+    <string name="ws_lists_on_sub">Off: Live TV is empty and a game opens its add-ons straight away, as for someone with add-ons only. Your lists stay saved.</string>
 </resources>

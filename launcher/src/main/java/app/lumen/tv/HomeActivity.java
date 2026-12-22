@@ -888,7 +888,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
                 try {
                     M3u.freshen(app, 55 * 60_000L);
                     List<M3u.Channel> all = new ArrayList<>();
-                    for (M3u.Playlist p : M3u.lists(app)) all.addAll(M3u.channels(app, p));
+                    for (M3u.Playlist p : M3u.shown(app)) all.addAll(M3u.channels(app, p));
                     Sports.warm(all);
                     Guide.ready(app);
                     // the Lumen account: the same as the phone
