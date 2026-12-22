@@ -392,7 +392,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         Ambient.makeRoom = makeRoom;
         Ambient.homeComing = homeComing;
         // your first tab, when it's Live TV, Sports or Movies, is where home opens
-        handler.postDelayed(this::openFirstTab, 600);
+        // back from the player with home made again (Android closed it meanwhile): the tab it was on at once, not
+        // All apps for a moment first (the owner, 2026-12-21)
+        handler.postDelayed(this::openFirstTab, backPending() ? 0 : 600);
         // the side menu away once home has settled, whatever took focus first (owner, 2026-11-28)
         handler.postDelayed(this::sideAway, 1_500);
         Stremio.pageDir = getCacheDir();
@@ -664,7 +666,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         // still stepped back for an app that never hid home (one drawn over it, or one that didn't come)
         comeForward(true);
         // back from the player with home's tab closed meanwhile: that tab again
-        handler.postDelayed(() -> {
+        if (!homeTabIds.isEmpty() && backPending()) backToTab();
+        else handler.postDelayed(() -> {
             if (!homeTabIds.isEmpty()) backToTab();
         }, 300);
         // home is up: the cover over a slow Home on older Fire TVs goes (see HomeCover)
@@ -3506,6 +3509,13 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     static final String PLAYER_AT = "player_opened_at", BACK_TAB = "home_back_tab";
+
+    /** A way back from the player waiting (backToTab). */
+    private boolean backPending() {
+        android.content.SharedPreferences d = Prefs.device(this);
+        long at = d.getLong(PLAYER_AT, 0);
+        return at != 0 && System.currentTimeMillis() - at <= 6 * 3_600_000L && !d.getString(BACK_TAB, "").isEmpty();
+    }
 
     /** Back from the player (in the last 6 hours): the tab it was opened from, not the first. */
     private boolean backToTab() {
