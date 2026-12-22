@@ -43,7 +43,9 @@ class AppPrefs extends ChangeNotifier {
   }
 
   /// Home's rows in the owner's order (Settings → Home, dragged).
-  List<String> homeOrder = const ['continue', 'mylist', 'games', 'sports_today', 'top_movies', 'top_series', 'countries', 'trending'];
+  /// To start: Continue watching, then Sports (always something: on now, else today's results), then the rest
+  /// (the owner, 2026-12-21).
+  List<String> homeOrder = const ['continue', 'sports_today', 'mylist', 'games', 'top_movies', 'top_series', 'countries', 'trending'];
   /// The film's sound and subtitles chosen by themselves when they're there ("Spanish"; '' as the file has it / off).
   String audioLang = '', subLang = '', audioLang2 = '', audioLang3 = '';
 

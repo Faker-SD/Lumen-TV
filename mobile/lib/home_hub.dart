@@ -276,7 +276,12 @@ class HomeHub extends StatelessWidget {
                 'live' => gamesRow(names['live'] ?? (live.isNotEmpty ? 'Live Sports Now' : 'Sports Today'), games),
                 'teams' => gamesRow(names['teams'] ?? 'Your Teams', mine),
                 'games' => gamesRow(names['games'] ?? (mine.isNotEmpty ? 'Your Teams' : 'Live Sports Now'), [...mine, ...live.where((g) => !mine.contains(g))]),
-                'sports_today' => gamesRow(names['sports_today'] ?? 'Sports Today', [...live, ...soon, ...today.where((g) => g.state == 'post')]),
+                // on now (and what's next); none on: today's results; none yet: what's next (the owner, 2026-12-21)
+                'sports_today' => () {
+                    final done = today.where((g) => g.state == 'post').toList();
+                    return gamesRow(names['sports_today'] ?? (live.isNotEmpty ? 'Live Sports Now' : done.isNotEmpty ? 'Today\'s Results' : 'Sports Today'),
+                        live.isNotEmpty ? [...live, ...soon] : done.isNotEmpty ? done : soon);
+                  }(),
                 'countries' => countriesRow(openTab, names['countries']),
                 'trending' => [if (films) ...trendingRow(movies, openTab, names['trending'])],
                 _ => rowOf(row),
