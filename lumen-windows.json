@@ -1,9 +1,9 @@
 {
-  "version": "3.12",
-  "notes": "Many more football competitions in Sports.",
+  "version": "3.13",
+  "notes": "Sports keep your order after signing in again: Soccer first, as on your phone.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "1ae0a40707cc63f1845413bff4cbc424ebbbcb0a03301f64174cf26eb5ff6bfc",
-    "size": 30551772
+    "sha256": "e2684b0fb0c6c62a1799e6b9689cafd78696da4600afd50037241e14f7cd6031",
+    "size": 30554633
   }
 }
