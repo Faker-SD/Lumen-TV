@@ -15,16 +15,13 @@ class AccountPage extends StatefulWidget {
 }
 
 class _AccountPageState extends State<AccountPage> {
-  final mail = TextEditingController(), pass = TextEditingController(), code = TextEditingController();
+  final mail = TextEditingController(), pass = TextEditingController();
   bool working = false, hide = true;
 
   @override
   void initState() {
     super.initState();
     mail.text = Account.i.username;
-    Account.i.code().then((c) {
-      if (mounted) setState(() => code.text = c);
-    });
   }
 
   void _say(String t, {bool ok = false}) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -67,10 +64,6 @@ class _AccountPageState extends State<AccountPage> {
   }
 
   Future<void> _sync() async {
-    if (code.text.trim().isNotEmpty) {
-      if (code.text.trim().length < 6) return _say('The sync code needs at least 6 characters.');
-      await Account.i.setCode(code.text);
-    }
     final err = await Account.i.sync();
     if (!mounted) return;
     _say(err ?? 'Success: everything is the same here and on the server${Store.i.lists.isEmpty ? '' : ' · ${Store.i.lists.length} list${Store.i.lists.length == 1 ? '' : 's'}'}.', ok: err == null);
@@ -136,13 +129,6 @@ class _AccountPageState extends State<AccountPage> {
               if (a.devices.isEmpty) const Text('Only this one so far. On the TV: Settings → Lumen account, then scan its code with the camera.', style: TextStyle(color: Ink2.soft)),
             ],
             const SizedBox(height: 26),
-            const Text('Sync code', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 4),
-            const Text('Your Live TV lists hold your provider\'s login, so they go locked with this code. The server can\'t read them. '
-                'Type the same code on each device. If you forget it, the lists come again from your TV\'s QR.', style: TextStyle(color: Ink2.soft)),
-            const SizedBox(height: 10),
-            TextField(controller: code, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'At least 6 characters')),
-            const SizedBox(height: 20),
             if (a.signedIn) ...[
               a.busy
                   ? const Center(child: CircularProgressIndicator())

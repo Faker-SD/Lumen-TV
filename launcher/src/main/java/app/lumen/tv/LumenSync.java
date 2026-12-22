@@ -180,6 +180,7 @@ final class LumenSync {
             if (j.optString("access_token", "").isEmpty()) return "The Lumen server still asks to confirm by email (Supabase: turn off Confirm email).";
             keep(c, j);
             p(c).edit().putString("lumen_email", u + "@" + DOMAIN).commit();
+            takeListCode(c, u + "@" + DOMAIN, pass);
             return null;
         } catch (org.json.JSONException e) {
             return "The Lumen server answered oddly.";
@@ -188,6 +189,36 @@ final class LumenSync {
 
     static void setCode(Context c, String code) {
         p(c).edit().putString("lumen_code", code == null ? "" : code.trim()).commit();
+    }
+
+    /**
+     * The key the Live TV lists are locked with, from the account's email and password: the same as the PC's and the
+     * phone's (the owner, 2026-12-22: no sync code to type). The server never has the password, so it can't open them.
+     */
+    static String listCodeFor(String login, String pass) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(("lumen-lists|" + login.trim().toLowerCase(java.util.Locale.ROOT) + "|" + pass).getBytes(StandardCharsets.UTF_8));
+            StringBuilder b = new StringBuilder();
+            for (byte x : h) b.append(String.format(java.util.Locale.ROOT, "%02x", x & 0xff));
+            return b.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            return "";
+        }
+    }
+
+    /** A sync code from before (the phone's, say), kept aside to open lists still locked with it. */
+    static void keepOldCode(Context c, String code) {
+        String cd = code == null ? "" : code.trim();
+        if (cd.length() >= 6 && !cd.equals(code(c))) p(c).edit().putString("lumen_code_old", cd).commit();
+    }
+
+    /** Keeps the lists' key from the password just typed; a sync code here before stays aside to lock them again. */
+    private static void takeListCode(Context c, String login, String pass) {
+        String code = listCodeFor(login, pass), had = code(c);
+        if (code.isEmpty()) return;
+        SharedPreferences.Editor e = p(c).edit().putString("lumen_code", code);
+        if (!had.isEmpty() && !had.equals(code)) e.putString("lumen_code_old", had);
+        e.commit();
     }
 
     private static String token(Context c) {
@@ -759,13 +790,19 @@ final class LumenSync {
             if (code.length() >= 6) {
                 Object rl = remote.get("lists");
                 JSONArray theirsL = null;
-                boolean readable = true;
+                boolean readable = true, relockL = false;
                 if (rl instanceof JSONObject) {
                     // opened once per change: the code's key takes a moment to work out
                     String seenL = ((JSONObject) rl).optString("iv") + ((JSONObject) rl).optString("data");
                     String plain = seenL.equals(s.getString("lumen_lists_seen", "")) ? s.getString("lumen_lists_plain", null) : null;
                     if (plain == null) {
                         plain = unlock((JSONObject) rl, code);
+                        // still locked with the sync code used before: opened with it, locked again with the key below
+                        String was = s.getString("lumen_code_old", "");
+                        if (plain == null && was.length() >= 6 && !was.equals(code)) {
+                            plain = unlock((JSONObject) rl, was);
+                            relockL = plain != null;
+                        }
                         if (plain != null) s.edit().putString("lumen_lists_seen", seenL).putString("lumen_lists_plain", plain).apply();
                     }
                     if (plain == null) readable = false;
@@ -815,7 +852,7 @@ final class LumenSync {
                     JSONArray resArr = new JSONArray(), baseArr = new JSONArray();
                     for (JSONObject o : res.values()) resArr.put(o);
                     for (JSONObject o : resBase.values()) baseArr.put(o);
-                    boolean push = tl == null ? !res.isEmpty() : !sameLists(res, tl);
+                    boolean push = relockL || (tl == null ? !res.isEmpty() : !sameLists(res, tl));
                     if (push) {
                         JSONObject locked = lock(resArr.toString(), code);
                         listsBox = locked;

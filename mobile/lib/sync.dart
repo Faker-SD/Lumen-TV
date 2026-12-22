@@ -43,6 +43,13 @@ bool _layoutKey(String part, String k) =>
     (part == 'prefs' || part == 'sports') && (_layoutKeys.contains(k) || k.startsWith('look_') || k.startsWith('sports_order:') || k.startsWith('live_order:'));
 const _sportKeys = ['sports_hidden', 'league_order', 'sports_teams', 'sports_blocked', 'sports_pins', 'feed_lang_over', 'feed_lang', 'team_paths'];
 
+/// The key the Live TV lists are locked with, from the account's email and password: the same as the PC's and the
+/// TV's (the owner, 2026-12-22).
+Future<String> listCodeFor(String login, String pass) async {
+  final h = await Sha256().hash(utf8.encode('lumen-lists|${login.trim().toLowerCase()}|$pass'));
+  return h.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+}
+
 /// A username as the server keeps it: Supabase signs in by email, so "faker" is "faker@users.lumentv.app"
 /// inside (never shown, never written to: confirming by email is off for this project).
 const _domain = 'users.lumentv.app';
@@ -182,8 +189,16 @@ class Account extends ChangeNotifier {
 
   // ---- the sync code, for the lists -------------------------------------------------------
 
-  Future<String> code() async => await _vault.read(key: 'sync_code') ?? '';
-  Future<void> setCode(String c) => _vault.write(key: 'sync_code', value: c.trim());
+  /// The Live TV lists' key, from the account's password (the owner, 2026-12-22: no sync code to type), the same on
+  /// the PC and the TV; the server never has the password. Without one kept here, the sync code used before.
+  Future<String> code() async {
+    final pass = await _vault.read(key: 'lumen_pass');
+    if (pass != null && pass.isNotEmpty && email.isNotEmpty) return listCodeFor(email, pass);
+    return oldCode();
+  }
+
+  /// The sync code typed before the password's key, to open lists still locked with it and lock them again.
+  Future<String> oldCode() async => (await _vault.read(key: 'sync_code') ?? '').trim();
 
   static final _gcm = AesGcm.with256bits();
 
@@ -548,18 +563,24 @@ class Account extends ChangeNotifier {
       // the Live TV lists, locked with the sync code
       final c = await code();
       if (c.length < 6 && remote['lists'] != null && Store.i.lists.isEmpty) {
-        said = 'Your lists are on the server, locked: type your sync code in Lumen account, then Sync now.';
+        said = 'Your Live TV lists are on the server, locked: sign out of Lumen and in again, then Sync now.';
       }
       if (c.length >= 6) {
         final locked = remote['lists']?['value'];
         List? theirs;
-        var readable = true;
+        var readable = true, relock = false;
         if (locked is Map) {
           // opened once per change: the code's key takes a moment to work out
           final seen = '${locked['iv']}${locked['data']}';
           var plain = seen == p.getString('lists_seen') ? await _vault.read(key: 'lists_plain') : null;
           if (plain == null) {
             plain = await _unlock(locked, c);
+            // still locked with the sync code used before: opened with it, locked again with the key below
+            final was = await oldCode();
+            if (plain == null && was.length >= 6 && was != c) {
+              plain = await _unlock(locked, was);
+              relock = plain != null;
+            }
             if (plain != null) {
               await p.setString('lists_seen', seen);
               await _vault.write(key: 'lists_plain', value: plain);
@@ -567,7 +588,7 @@ class Account extends ChangeNotifier {
           }
           if (plain == null) {
             readable = false;
-            said = 'Your lists on the server are locked with another sync code. Type the same code as on your other device.';
+            said = 'Your Live TV lists on the server are still locked with a sync code. Open Lumen on your TV or PC, signed in, to unlock them.';
           } else {
             theirs = jsonDecode(plain) as List;
           }
@@ -583,7 +604,7 @@ class Account extends ChangeNotifier {
             await Store.i.setLists(result);
             changed = true;
           }
-          if (theirs == null ? mine.isNotEmpty : !_same(result, theirs)) {
+          if (relock || (theirs == null ? mine.isNotEmpty : !_same(result, theirs))) {
             final box = await _lock(jsonEncode(result), c);
             listsBox = box;
             up.add({'key': 'lists', 'value': box});

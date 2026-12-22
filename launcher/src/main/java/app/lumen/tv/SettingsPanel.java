@@ -816,7 +816,6 @@ final class SettingsPanel {
                             code.setText(LumenSync.code(act));
                             box.addView(user);
                             box.addView(pass);
-                            box.addView(code);
                             new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                                     .setTitle(R.string.ls_title).setView(box)
                                     .setPositiveButton(R.string.ls_sign_in, (d, x) -> {
@@ -825,7 +824,7 @@ final class SettingsPanel {
                                         new SafeThread(() -> {
                                             String err = LumenSync.signIn(app, u, pw, false);
                                             if (err == null) {
-                                                if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
+                                                LumenSync.keepOldCode(app, cd); // the lists' key comes from the password now (2026-12-22)
                                                 err = LumenSync.sync(app);
                                             }
                                             final String said = err;
@@ -841,7 +840,7 @@ final class SettingsPanel {
                                         new SafeThread(() -> {
                                             String err = LumenSync.signIn(app, u, pw, true);
                                             if (err == null) {
-                                                if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
+                                                LumenSync.keepOldCode(app, cd); // the lists' key comes from the password now (2026-12-22)
                                                 err = LumenSync.sync(app);
                                             }
                                             final String said = err;
@@ -2867,7 +2866,7 @@ final class SettingsPanel {
                     new SafeThread(() -> {
                         String err = LumenSync.signIn(app, u, pw, make);
                         if (err == null) {
-                            if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
+                            LumenSync.keepOldCode(app, cd); // the lists' key comes from the password now (2026-12-22)
                             err = LumenSync.sync(app);
                         }
                         final String said = err;
@@ -2955,7 +2954,6 @@ final class SettingsPanel {
         code.setHint(R.string.ls_code);
         box.addView(user);
         box.addView(pass);
-        box.addView(code);
         new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(R.string.ls_title).setView(box)
                 .setPositiveButton(R.string.ls_sign_in, (d, x) -> {
@@ -2964,7 +2962,7 @@ final class SettingsPanel {
                     new SafeThread(() -> {
                         String err = LumenSync.signIn(app, u, pw, false);
                         if (err == null) {
-                            if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
+                            LumenSync.keepOldCode(app, cd); // the lists' key comes from the password now (2026-12-22)
                             err = LumenSync.sync(app);
                         }
                         final String said = err;
@@ -2980,7 +2978,7 @@ final class SettingsPanel {
                     new SafeThread(() -> {
                         String err = LumenSync.signIn(app, u, pw, true);
                         if (err == null) {
-                            if (cd.trim().length() >= 6) LumenSync.setCode(app, cd);
+                            LumenSync.keepOldCode(app, cd); // the lists' key comes from the password now (2026-12-22)
                             err = LumenSync.sync(app);
                         }
                         final String said = err;
