@@ -2323,8 +2323,6 @@ final class SettingsPanel {
                         });
                     }, "sync").start();
                 });
-                // another device's things, whole, on this TV (owner, 2026-12-01: choose which one to sync from)
-                add(act.getString(R.string.ls_take), act.getString(R.string.ls_take_sub), "lumen:take", this::takeFromPick);
                 add(act.getString(R.string.ls_sign_out), "", "lumen:out", () ->
                     new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                             .setTitle(R.string.ls_sign_out).setMessage(R.string.ls_clean_body)
@@ -2444,8 +2442,7 @@ final class SettingsPanel {
                     : act.getString(R.string.ls_off), "lumen", this::openLumen);
             // who's watching, right under the account, to change it from the top (owner, 2026-12-03)
             add(act.getString(R.string.profile), Profiles.name(act), "profiles", host::whoIsWatching);
-            // owner, 2026-12-03: whether this TV is arranged and looks as the other devices (what's yours is shared either way)
-            toggle(act.getString(R.string.mirror_title), "mirror", act.getString(R.string.mirror_on), act.getString(R.string.mirror_off), "mirror");
+            // no "The same on all my devices": everything is (the owner, 2026-12-22)
             // the one setting that makes the others work, first and set apart (not in a kids' profile)
             // Set up on this TV left the top of Settings (owner, 2026-11-28): it stays under This TV
             // only while Android still sends Home to another launcher: Android asks, or (Google TV,

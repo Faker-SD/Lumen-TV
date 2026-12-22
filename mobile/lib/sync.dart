@@ -36,7 +36,8 @@ const _layoutKeys = {
   'home_order', 'home_off', 'home_row_names', 'home_rows_split', 'movies_layout', 'movies_off', 'movies_row_names', 'row_shapes', 'collections',
   'sports_style', 'league_order', 'sports_hidden',
 };
-bool _mirror(SharedPreferences p) => p.getBool('mirror') ?? true;
+// always the same on every device (the owner, 2026-12-22: no switch for it, as other apps)
+bool _mirror(SharedPreferences p) => true;
 bool _layoutKey(String part, String k) =>
     (part == 'prefs' || part == 'sports') && (_layoutKeys.contains(k) || k.startsWith('look_') || k.startsWith('sports_order:') || k.startsWith('live_order:'));
 const _sportKeys = ['sports_hidden', 'league_order', 'sports_teams', 'sports_blocked', 'sports_pins', 'feed_lang_over', 'feed_lang', 'team_paths'];

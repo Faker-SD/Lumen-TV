@@ -546,7 +546,7 @@ final class LumenSync {
             if (!tmdbTheirs.isEmpty() && !tmdbTheirs.equals(Tmdb.key(c))) Tmdb.setKey(c, tmdbTheirs);
             else if (!Tmdb.key(c).isEmpty() && tmdbTheirs.isEmpty()) prefs.put("tmdb_key", Tmdb.key(c));
             // "The same on all my devices" off: Movies' rows and collections and Sports' order stay this TV's own
-            final boolean mirror = Prefs.on(c, "mirror");
+            final boolean mirror = true; // always the same on every device (the owner, 2026-12-22)
             // "Sync from…" a device: its Movies as it has them, even kept apart here (the owner, 2026-12-03)
             // collections pasted on this TV go up to the account first, so taking the account's doesn't undo them
             if (Prefs.of(c).getBoolean(Shelves.COLLECTIONS_NEW, false)) {
