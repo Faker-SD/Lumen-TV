@@ -1,9 +1,9 @@
 {
-  "version": "3.22",
-  "notes": "Collection folders whose animation is a .gifv play it under the mouse again.",
+  "version": "3.23",
+  "notes": "Sports the same on every device: sports and competitions taken off, and their order, are shared with your phone and TV.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "035c1c05d4b85d376bb480b50b48f7eddbb09104a33a0a4787937708db55a4fc",
-    "size": 30545824
+    "sha256": "6d6a1e49cdd79137ead23a5f978da4d308f6844dc0ab684c911c798fd2fb30c2",
+    "size": 30551020
   }
 }
