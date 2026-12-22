@@ -1,9 +1,9 @@
 {
-  "version": "2.93",
-  "notes": "Live TV: Customize countries and groups, drag the rows with the mouse.",
+  "version": "2.94",
+  "notes": "Movies opens without the dark flash; Customize countries in your order, with arrows to move them.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "ca96d8eb4c1ea68b15d16ba8bc7b14530a428deccf42552371b68bc0e61a86d6",
-    "size": 30531581
+    "sha256": "dcb65cd8784f2aeb41ee6bd581b49a5cfddce8f155a3cde6e563ba9db0e6cca0",
+    "size": 30528794
   }
 }
