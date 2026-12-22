@@ -1,9 +1,9 @@
 {
-  "version": "3.17",
-  "notes": "A collection folder whose picture is gone shows its animation or logo.",
+  "version": "3.18",
+  "notes": "A collection's animation plays only while the mouse is on it.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "74b34c8ebc98bebcbfce8c58362f1116db4fa52253d41fbcec0e2076acb23895",
-    "size": 30555435
+    "sha256": "dc5cff4a4ca6dc6eac13f34052d21b0ca877aadb14d581ff068ae6bc0c91bfae",
+    "size": 30556292
   }
 }
