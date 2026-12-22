@@ -4,6 +4,8 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "live_customize_how": ("OK turns a country on or off. The arrows move it. Hold OK to choose its groups.", "OK prende o apaga un país. Las flechas lo mueven. Deja OK presionado para elegir sus grupos.", "OK liga ou desliga um país. As setas o movem. Segure OK para escolher os grupos.", "OK schaltet ein Land ein oder aus. Pfeile verschieben es. OK halten für seine Gruppen."),
+    "search_films_hint": ("Films, series…", "Películas, series…", "Filmes, séries…", "Filme, Serien…"),
     "live_customize": ("Customize", "Personalizar", "Personalizar", "Anpassen"),
     "live_hide_country_short": ("Hide %1$s", "Esconder %1$s", "Ocultar %1$s", "%1$s ausblenden"),
     "live_its_groups": ("Its groups: show or hide each", "Sus grupos: mostrar o esconder cada uno", "Seus grupos: mostrar ou ocultar", "Gruppen: einzeln zeigen oder ausblenden"),

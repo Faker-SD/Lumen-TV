@@ -2534,4 +2534,8 @@ Solange diese Seite offen ist.</string>
     <string name="live_hide_country_short">%1$s ausblenden</string>
     <string name="live_its_groups">Gruppen: einzeln zeigen oder ausblenden</string>
     <string name="live_no_groups">Dieses Land hat keine eigenen Gruppen</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_customize_how">OK schaltet ein Land ein oder aus. Pfeile verschieben es. OK halten für seine Gruppen.</string>
+    <string name="search_films_hint">Filme, Serien…</string>
 </resources>

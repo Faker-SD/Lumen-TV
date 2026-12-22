@@ -3989,10 +3989,18 @@ final class PlayHub extends android.content.ContextWrapper {
         final Runnable[] chTyped = new Runnable[1];
         final int[] chN = {0};
         final String[] chAsked = {""};
-        heading(col, getString(R.string.find_channels), null);
+        // small and high: a short title and a narrow box at the top (the owner, 2026-12-21)
+        col.setPadding(col.getPaddingLeft(), Ui.dp(8), col.getPaddingRight(), col.getPaddingBottom());
+        TextView fh = Ui.text(this, 15, Ui.heavy, INK);
+        fh.setText(R.string.find_channels);
+        col.addView(fh, lp(-1, -2, 0, 0, 0, 6));
         EditText box = field(getString(what == SPORTS ? R.string.find_sports_hint : R.string.find_channels_hint), InputType.TYPE_CLASS_TEXT);
         box.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        col.addView(box, lp(-1, -2, 0, 0, 0, 18));
+        box.setTextSize(13);
+        box.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+        box.setBackground(pill(0x1FFFFFFF, 18));
+        box.setOnFocusChangeListener((v, has) -> v.setBackground(pill(has ? 0x40FFFFFF : 0x1FFFFFFF, 18)));
+        col.addView(box, lp(Ui.dp(320), -2, 0, 0, 0, 12));
         final LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         col.addView(results, lp(-1, -2, 0, 0, 0, 0));
@@ -4171,8 +4179,10 @@ final class PlayHub extends android.content.ContextWrapper {
         final String[] lastAsked = {""};
         ScrollView sv = scroller();
         LinearLayout col = column(sv);
-        // small, at the top, no big title: more titles fit under it (the owner, 2026-12-21)
-        EditText box = field(getString(R.string.play_search_hint), InputType.TYPE_CLASS_TEXT);
+        // small, at the top, no big title: more titles fit under it (the owner, 2026-12-21); higher still, and it
+        // says films and series, which is what it finds
+        col.setPadding(col.getPaddingLeft(), Ui.dp(6), col.getPaddingRight(), col.getPaddingBottom());
+        EditText box = field(getString(R.string.search_films_hint), InputType.TYPE_CLASS_TEXT);
         box.setTextSize(13);
         box.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
         box.setBackground(pill(0x1FFFFFFF, 18));

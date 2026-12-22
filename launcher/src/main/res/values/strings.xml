@@ -2534,4 +2534,8 @@ This stays open while this page is up.</string>
     <string name="live_hide_country_short">Hide %1$s</string>
     <string name="live_its_groups">Its groups: show or hide each</string>
     <string name="live_no_groups">This country has no groups of its own</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="live_customize_how">OK turns a country on or off. The arrows move it. Hold OK to choose its groups.</string>
+    <string name="search_films_hint">Films, series…</string>
 </resources>

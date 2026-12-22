@@ -745,16 +745,129 @@ final class LivePage {
 
     // ---- Customize: the countries shown, and the groups inside each ------------------------------
 
+    /**
+     * Customize (the owner, 2026-12-21): every country in the order Live TV shows them, its flag, its name and a
+     * switch; OK turns it on or off, the arrows at its right move it up or down, holding OK edits its groups.
+     */
     private void customize() {
-        Set<String> hco = set(hub, HID_CO);
-        final List<String> codes = new ArrayList<>();
-        for (String k : by.keySet()) if (!k.startsWith(PROMO) && !k.equals(OTHER)) codes.add(k);
-        for (String k : hco) if (!codes.contains(k)) codes.add(k);
-        Collections.sort(codes, (a, b) -> countryName(a).compareToIgnoreCase(countryName(b)));
-        String[] items = new String[codes.size()];
-        for (int i = 0; i < items.length; i++) items[i] = (hco.contains(codes.get(i)) ? "✕  " : "✓  ") + countryName(codes.get(i))
-                + (hco.contains(codes.get(i)) ? "  ·  " + hub.getString(R.string.hidden) : "");
-        TvPicker.show(hub.act, hub.getString(R.string.live_customize), items, 0, w -> countryChoices(codes.get(w)));
+        final android.app.Dialog d = new android.app.Dialog(hub.act, android.R.style.Theme_Translucent_NoTitleBar);
+        final LinearLayout box = new LinearLayout(hub);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(22), Ui.dp(18), Ui.dp(22), Ui.dp(14));
+        box.setBackground(PlayHub.pill(0xF2141519, 18));
+        TextView t = Ui.text(hub, 18, Ui.heavy, PlayHub.INK);
+        t.setText(R.string.live_customize);
+        box.addView(t);
+        TextView sub = Ui.text(hub, 11, Ui.regular, PlayHub.SOFT);
+        sub.setText(R.string.live_customize_how);
+        box.addView(sub, PlayHub.lp(-1, -2, 0, 2, 0, 10));
+        final LinearLayout list = new LinearLayout(hub);
+        list.setOrientation(LinearLayout.VERTICAL);
+        android.widget.ScrollView sv = new android.widget.ScrollView(hub);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(list);
+        box.addView(sv, new LinearLayout.LayoutParams(-1, Ui.dp(380)));
+        final Runnable[] fill = {null};
+        final String[] focusOn = {null};
+        fill[0] = () -> {
+            list.removeAllViews();
+            final List<String> codes = customOrder();
+            final Set<String> hco = set(hub, HID_CO);
+            for (int i = 0; i < codes.size(); i++) {
+                final String code = codes.get(i);
+                final int at = i;
+                LinearLayout line = new LinearLayout(hub);
+                line.setGravity(Gravity.CENTER_VERTICAL);
+                final LinearLayout row = new LinearLayout(hub);
+                row.setTag("c:" + code);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(Ui.dp(10), Ui.dp(6), Ui.dp(10), Ui.dp(6));
+                ImageView flag = new ImageView(hub);
+                flag.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                flag.setClipToOutline(true);
+                flag.setBackground(PlayHub.pill(0x00000000, 3));
+                Countries.Country co = countryOf.get(code);
+                if (co == null) co = Countries.byCode(code);
+                hub.art.into(flag, co != null ? co.flagUrl() : "", Ui.dp(48));
+                row.addView(flag, PlayHub.lp(Ui.dp(28), Ui.dp(19), 0, 0, 12, 0));
+                TextView n = Ui.text(hub, 13, Ui.semibold, PlayHub.INK);
+                n.setText(countryName(code));
+                row.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+                final boolean on = !hco.contains(code);
+                View sw = new View(hub);
+                sw.setBackground(WideSettings.switchLook(on));
+                row.addView(sw, new LinearLayout.LayoutParams(Ui.dp(38), Ui.dp(22)));
+                row.setFocusable(true);
+                row.setClickable(true);
+                row.setBackground(PlayHub.pill(0x00000000, 10));
+                row.setOnFocusChangeListener((v, has) -> v.setBackground(PlayHub.pill(has ? 0x26FFFFFF : 0x00000000, 10)));
+                row.setOnClickListener(v -> {
+                    Set<String> s2 = set(hub, HID_CO);
+                    if (on) s2.add(code);
+                    else s2.remove(code);
+                    Prefs.of(hub).edit().putStringSet(HID_CO, s2).apply();
+                    focusOn[0] = "c:" + code;
+                    fill[0].run();
+                });
+                row.setOnLongClickListener(v -> {
+                    groupChoices(code, 0);
+                    return true;
+                });
+                line.addView(row, new LinearLayout.LayoutParams(0, -2, 1f));
+                for (final int by : new int[]{-1, 1}) {
+                    TextView arrow = Ui.text(hub, 13, Ui.bold, PlayHub.SOFT);
+                    arrow.setText(by < 0 ? "▲" : "▼");
+                    arrow.setGravity(Gravity.CENTER);
+                    arrow.setTag((by < 0 ? "u:" : "d:") + code);
+                    arrow.setFocusable(true);
+                    arrow.setClickable(true);
+                    arrow.setBackground(PlayHub.pill(0x14FFFFFF, 14));
+                    arrow.setOnFocusChangeListener((v, has) -> v.setBackground(PlayHub.pill(has ? Tint.fill() : 0x14FFFFFF, 14)));
+                    arrow.setOnClickListener(v -> {
+                        int to = at + by;
+                        if (to < 0 || to >= codes.size()) return;
+                        List<String> now = new ArrayList<>(codes);
+                        now.add(to, now.remove(at));
+                        StringBuilder b2 = new StringBuilder();
+                        for (String x : now) b2.append(b2.length() > 0 ? "\u0001" : "").append(x);
+                        Prefs.of(hub).edit().putString(ORDER, b2.toString()).apply();
+                        focusOn[0] = (by < 0 ? "u:" : "d:") + code;
+                        fill[0].run();
+                    });
+                    line.addView(arrow, PlayHub.lp(Ui.dp(30), Ui.dp(28), 6, 0, 0, 0));
+                }
+                list.addView(line, PlayHub.lp(-1, -2, 0, 0, 0, 3));
+            }
+            list.post(() -> {
+                View f = focusOn[0] == null ? (list.getChildCount() > 0 ? ((ViewGroup) list.getChildAt(0)).getChildAt(0) : null) : list.findViewWithTag(focusOn[0]);
+                if (f != null) f.requestFocus();
+            });
+        };
+        fill[0].run();
+        FrameLayout outer = new FrameLayout(hub);
+        outer.setBackgroundColor(0x99000000);
+        outer.addView(box, new FrameLayout.LayoutParams(Ui.dp(520), -2, Gravity.CENTER));
+        d.setContentView(outer);
+        d.setCancelable(true);
+        // closed: Live TV in the new order and choices
+        d.setOnDismissListener(x -> {
+            HomeFeeds.forget(HomeFeeds.LIVE);
+            reload();
+        });
+        d.show();
+    }
+
+    /** The countries in the order Live TV shows them, the hidden ones after them. */
+    private List<String> customOrder() {
+        List<String> out = new ArrayList<>();
+        for (String k : keys) if (tabOf(k) == 0 && !k.startsWith(PROMO) && !k.equals(OTHER)) out.add(k);
+        List<String> mine = java.util.Arrays.asList(Prefs.of(hub).getString(ORDER, "").split("\u0001"));
+        // the saved order first (a country moved here), then the rest as shown
+        List<String> sorted = new ArrayList<>();
+        for (String m : mine) if (out.contains(m) || set(hub, HID_CO).contains(m)) if (!sorted.contains(m)) sorted.add(m);
+        for (String k : out) if (!sorted.contains(k)) sorted.add(k);
+        for (String k : set(hub, HID_CO)) if (!sorted.contains(k)) sorted.add(k);
+        return sorted;
     }
 
     private void countryChoices(final String code) {
