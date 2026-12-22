@@ -199,9 +199,10 @@ class HomeHub extends StatelessWidget {
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: Colors.white70, shadows: [Shadow(blurRadius: 10, color: Colors.black54)])),
                     const Spacer(),
                     // Settings beside the profile, as the other looks have it (the owner, 2026-12-21: it was gone here)
-                    RoundIcon(Icons.settings_rounded, openSettings, tip: 'Settings', size: 38, dark: true),
-                    const SizedBox(width: 10),
+                    // the profile, then Settings at the far right (the owner, 2026-12-21)
                     GestureDetector(onTap: () => showProfiles(context), child: ProfileFace(me, size: 38)),
+                    const SizedBox(width: 10),
+                    RoundIcon(Icons.settings_rounded, openSettings, tip: 'Settings', size: 38, dark: true),
                   ]),
                 ),
               ]),
@@ -220,8 +221,7 @@ class HomeHub extends StatelessWidget {
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: Colors.white60)),
                   ]),
                 ),
-                RoundIcon(Icons.settings_rounded, openSettings, tip: 'Settings', size: 38),
-                const SizedBox(width: 10),
+                // the profile, then Settings at the far right (the owner, 2026-12-21)
                 GestureDetector(
                   onTap: () => showProfiles(context),
                   child: Container(
@@ -234,6 +234,8 @@ class HomeHub extends StatelessWidget {
                     child: ProfileFace(me, size: 30),
                   ),
                 ),
+                const SizedBox(width: 10),
+                RoundIcon(Icons.settings_rounded, openSettings, tip: 'Settings', size: 38),
               ]),
             ),
             // the spotlight: a game, a film, a game, a film (Settings → Home → Featured)

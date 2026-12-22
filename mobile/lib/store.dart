@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
+import 'profiles.dart';
 
 /// What the app keeps on the phone: its add-ons and Continue watching.
 class Store extends ChangeNotifier {
@@ -208,7 +209,10 @@ class Store extends ChangeNotifier {
       final i = x.lastIndexOf('|');
       if (i > 0) off[x.substring(0, i)] = int.tryParse(x.substring(i + 1)) ?? 0;
     }
-    final l = progress.values.where((p) => !p.gone && !(off.containsKey(p.metaId) && p.at <= off[p.metaId]!)).toList()..sort((a, b) => b.at.compareTo(a.at));
+    // another profile than the first: only what was watched on it, so a new profile starts with none (the
+    // owner, 2026-12-21); everything else (add-ons, lists, settings) is the same for every profile
+    final mine = Profiles.i.at > 0 ? (_p.getStringList('cw_profile:${Profiles.i.me['name']}') ?? const <String>[]).toSet() : null;
+    final l = progress.values.where((p) => !p.gone && !(off.containsKey(p.metaId) && p.at <= off[p.metaId]!) && (mine == null || mine.contains(p.metaId))).toList()..sort((a, b) => b.at.compareTo(a.at));
     return l;
   }
 
@@ -217,6 +221,11 @@ class Store extends ChangeNotifier {
 
   Future<void> save(Progress p) async {
     progress[p.metaId] = p;
+    if (Profiles.i.at > 0) {
+      final k = 'cw_profile:${Profiles.i.me['name']}';
+      final had = _p.getStringList(k) ?? <String>[];
+      if (!had.contains(p.metaId)) await _p.setStringList(k, [...had, p.metaId]);
+    }
     onSave?.call(p);
     await _p.setStringList('progress', progress.values.map((x) => jsonEncode(x.toJson())).toList());
     notifyListeners();

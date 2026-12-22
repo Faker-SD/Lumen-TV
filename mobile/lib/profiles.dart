@@ -75,6 +75,15 @@ class Profiles extends ChangeNotifier {
     await _save();
   }
 
+  /// Taken off (never the last one): the one in use moves to the first if it was this.
+  Future<void> remove(int k) async {
+    if (all.length < 2 || k < 0 || k >= all.length) return;
+    all.removeAt(k);
+    if (at >= all.length || at == k) at = 0;
+    if (at > k) at--;
+    await _save();
+  }
+
   Future<void> add(String name) async {
     if (all.length >= max || name.trim().isEmpty) return;
     all.add({'name': name.trim(), 'avatar': ''});
@@ -97,9 +106,10 @@ class ProfileFace extends StatelessWidget {
         height: size,
         child: profileAvatars.contains(a)
             ? Image.asset('assets/avatars/$a.png', fit: BoxFit.cover)
+            // no picture chosen: a person (the owner, 2026-12-21), not a letter
             : ColoredBox(
                 color: Ink2.accent,
-                child: Center(child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), style: TextStyle(fontSize: size * 0.45, fontWeight: FontWeight.w800, color: Colors.white))),
+                child: Center(child: Icon(Icons.person_rounded, size: size * 0.66, color: Colors.white, semanticLabel: name)),
               ),
       ),
     );
@@ -202,6 +212,28 @@ Future<void> _edit(BuildContext context, int k) => showModalBottomSheet(
                       child: const Text('Rename'),
                     ),
                   ]),
+                  // held on a profile: it can go too, never the last (the owner, 2026-12-21)
+                  if (Profiles.i.all.length > 1)
+                    TextButton.icon(
+                      onPressed: () async {
+                        final sure = await showDialog<bool>(
+                          context: c,
+                          builder: (d) => AlertDialog(
+                            title: Text('Delete ${p['name']}?'),
+                            content: const Text('This profile goes from every device. Your add-ons, lists and everything else stay.'),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+                              TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete', style: TextStyle(color: Colors.redAccent))),
+                            ],
+                          ),
+                        );
+                        if (sure != true || !c.mounted) return;
+                        Navigator.pop(c);
+                        await Profiles.i.remove(k);
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                      label: const Text('Delete profile', style: TextStyle(color: Colors.redAccent)),
+                    ),
                   const SizedBox(height: 14),
                   const Text('Choose a picture', style: TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
