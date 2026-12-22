@@ -1,9 +1,9 @@
 {
-  "version": "3.11",
-  "notes": "Super cups and more football competitions in Sports.",
+  "version": "3.12",
+  "notes": "Many more football competitions in Sports.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "48143d48cd676b38dfa1ed97f9c9ed5f87289bed006483fb38bef62d3f6022e1",
-    "size": 30551392
+    "sha256": "1ae0a40707cc63f1845413bff4cbc424ebbbcb0a03301f64174cf26eb5ff6bfc",
+    "size": 30551772
   }
 }
