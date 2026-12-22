@@ -561,16 +561,18 @@ final class LumenSync {
             Shelves.takePlayer(c, prefs);
             Shelves.giveLangs(c, prefs);
             Shelves.giveRes(c, prefs);
-            Shelves.takeLive(c, prefs);
+            // Live TV's countries' order and names: LiveShare's now, thing by thing (the owner, 2026-12-21)
             JSONArray libUp = Shelves.takeLibrary(c, remote.get("library"), bases);
             if (libUp != null) up.put(row("library", libUp));
             index = Sync3.Index.of(c);
             Set<String> favUrls = M3u.favourites(c), hidUrls = LivePage.set(c, LivePage.HID_CH);
             Set<String> favWere = index.names(favUrls), hidWere = index.names(hidUrls);
-            Set<String> favs = rs == null ? favWere : Sync3.set(Sync3.baseSet(c, "favs"), favWere, Sync3.strings(prefs.opt("live_favs")));
-            Set<String> hid = rs == null ? hidWere : Sync3.set(Sync3.baseSet(c, "hidden"), hidWere, Sync3.strings(prefs.opt("live_hidden")));
+            // favourites, hidden channels and folders: LiveShare's now, thing by thing and at once (the owner,
+            // 2026-12-21); still written here as they are, for an older Lumen on another device
+            Set<String> favs = favWere;
+            Set<String> hid = hidWere;
             Set<String> grWere = LivePage.set(c, LivePage.HID_GR);
-            Set<String> groups = rs == null ? grWere : Sync3.set(Sync3.baseSet(c, "groups"), grWere, Sync3.strings(prefs.opt("live_hidden_groups")));
+            Set<String> groups = grWere;
             if (!favs.equals(favWere)) M3u.setFavourites(c, index.apply(favUrls, favWere, favs));
             Set<String> hidNow = hid.equals(hidWere) ? hidUrls : index.apply(hidUrls, hidWere, hid);
             if (!hidNow.equals(hidUrls) || !groups.equals(grWere))
@@ -898,6 +900,35 @@ final class LumenSync {
             return new String(ci.doFinal(data), StandardCharsets.UTF_8);
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /** Live TV's shared things (LiveShare): the account's copy, null when it couldn't be read, empty when none yet. */
+    static JSONObject liveGet(Context c) {
+        String t = token(c);
+        if (t == null) return null;
+        Reply r = call("GET", "/rest/v1/lumen_state?select=value&key=eq.live", t, null, null);
+        if (r.code < 0 || r.code >= 300) return null;
+        try {
+            JSONArray a = new JSONArray(r.body);
+            JSONObject v = a.length() == 0 ? null : a.getJSONObject(0).optJSONObject("value");
+            return v == null ? new JSONObject() : v;
+        } catch (org.json.JSONException e) {
+            return null;
+        }
+    }
+
+    /** Live TV's shared things up to the account; true when it kept them. */
+    static boolean livePut(Context c, JSONObject value) {
+        String t = token(c);
+        if (t == null) return false;
+        try {
+            Map<String, String> more = new HashMap<>();
+            more.put("Prefer", "resolution=merge-duplicates,return=minimal");
+            Reply w = call("POST", "/rest/v1/lumen_state?on_conflict=user_id,key", t, new JSONArray().put(row("live", value)).toString(), more);
+            return w.code >= 0 && w.code < 300;
+        } catch (org.json.JSONException e) {
+            return false;
         }
     }
 

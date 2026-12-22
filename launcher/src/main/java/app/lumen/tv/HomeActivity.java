@@ -408,6 +408,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         handler.postDelayed(hourly, 90_000);
         final Context syncApp = getApplicationContext();
         if (LumenSync.signedIn(syncApp)) new SafeThread(() -> LumenSync.sync(syncApp), "sync").start();
+        // Live TV the same on every device, change by change (the owner, 2026-12-21)
+        LiveShare.start(syncApp);
         handler.postDelayed(syncEvery, SYNC_EVERY);
         // today's games asked early, so Sports opens with them ready
         Sports.keepOn(this);
@@ -656,6 +658,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         handler.postDelayed(this::sideAway, 800);
         // back on home: what the other devices added or took off comes here (not more than every 2 minutes)
         final Context syncNow = getApplicationContext();
+        LiveShare.now();
         if (LumenSync.signedIn(syncNow) && System.currentTimeMillis() - Prefs.device(syncNow).getLong("lumen_synced", 0) > 120_000)
             new SafeThread(() -> LumenSync.sync(syncNow), "sync").start();
         // still stepped back for an app that never hid home (one drawn over it, or one that didn't come)

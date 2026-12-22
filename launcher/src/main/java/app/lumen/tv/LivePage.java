@@ -810,7 +810,14 @@ final class LivePage {
                     Set<String> s2 = set(hub, HID_CO);
                     if (on) s2.add(code);
                     else s2.remove(code);
-                    Prefs.of(hub).edit().putStringSet(HID_CO, s2).apply();
+                    // its folders with it, so the phone and the PC (which hide a country by its folders) do the same
+                    // (the owner, 2026-12-21)
+                    Set<String> g2 = set(hub, HID_GR);
+                    for (String g : folderNames(code)) {
+                        if (on) g2.add(g);
+                        else g2.remove(g);
+                    }
+                    Prefs.of(hub).edit().putStringSet(HID_CO, s2).putStringSet(HID_GR, g2).apply();
                     focusOn[0] = "c:" + code;
                     fill[0].run();
                 });
@@ -884,6 +891,18 @@ final class LivePage {
                 hub.main.postDelayed(this::customize, 300);
             } else groupChoices(code, 0);
         });
+    }
+
+    /** A country's folders: those shown, and those hidden that are its. */
+    private List<String> folderNames(String code) {
+        final List<String> gs = new ArrayList<>();
+        Map<String, List<M3u.Channel>> groups = by.get(code);
+        if (groups != null) for (String g : groups.keySet()) if (!g.isEmpty()) gs.add(g);
+        for (String g : set(hub, HID_GR)) {
+            Countries.Country k = Countries.of(g);
+            if (k != null && k.code.equals(code) && !gs.contains(g)) gs.add(g);
+        }
+        return gs;
     }
 
     private void groupChoices(final String code, int at) {

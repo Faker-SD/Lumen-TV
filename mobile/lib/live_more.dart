@@ -27,6 +27,9 @@ class ChannelPrefs extends ChangeNotifier {
   List<String> countryOrder = [];
   final Map<String, List<String>> orders = {};
 
+  /// Read from the phone's settings once: until then nothing here is compared or sent (LiveShare).
+  bool loaded = false;
+
   Future<void> load() async {
     final p = _p = await SharedPreferences.getInstance();
     favs = (p.getStringList('live_favs') ?? []).toSet();
@@ -41,6 +44,7 @@ class ChannelPrefs extends ChangeNotifier {
     for (final k in p.getKeys()) {
       if (k.startsWith('live_order:')) orders[k.substring(11)] = p.getStringList(k) ?? [];
     }
+    loaded = true;
     notifyListeners();
   }
 
@@ -59,6 +63,18 @@ class ChannelPrefs extends ChangeNotifier {
     }
     notifyListeners();
     Live.i.refilter();
+  }
+
+  /// Another device's changes (LiveShare): favourites, hidden channels and folders, the countries' order and names.
+  Future<void> takeShared({required Set<String> favs, required Set<String> hidden, required Set<String> groups, required List<String> order, required Map<String, String> names}) async {
+    this.favs = favs;
+    this.hidden = hidden;
+    hiddenGroups = groups;
+    countryOrder = order;
+    countryRenames = names;
+    final p = _p ?? await SharedPreferences.getInstance();
+    await p.setString('live_country_names', jsonEncode(countryRenames));
+    await _save();
   }
 
   /// A channel opened: first in Recent, thirty kept.

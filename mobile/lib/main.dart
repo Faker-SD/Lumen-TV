@@ -30,6 +30,7 @@ import 'prefs.dart';
 import 'profiles.dart';
 import 'settings.dart';
 import 'sync.dart';
+import 'live_share.dart';
 import 'pair_page.dart';
 import 'tab_order.dart';
 import 'welcome.dart';
@@ -169,6 +170,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState st) {
     if (st == AppLifecycleState.resumed || st == AppLifecycleState.paused) Account.i.sync();
+    // Live TV, change by change (the owner, 2026-12-21)
+    if (st == AppLifecycleState.resumed) LiveShare.i.resumed();
+    if (st == AppLifecycleState.paused) LiveShare.i.paused();
     if (st == AppLifecycleState.resumed) {
       // back in the app with no player open: upright, whatever was left sideways
       if (playersOpen == 0) uprightOutsidePlayer();
@@ -206,6 +210,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       if (d >= 0) at = d;
     }
     Account.i.sync();
+    LiveShare.i.start();
     _every();
     // a newer Lumen Mobile on GitHub: said once as the app opens
     WidgetsBinding.instance.addPostFrameCallback((_) async {
