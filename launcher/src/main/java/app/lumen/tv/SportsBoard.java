@@ -1674,9 +1674,34 @@ final class SportsBoard {
         h.setText(hub.getString(R.string.board_table, g.league));
         h.setTextSize(13);
         into.addView(h, PlayHub.lp(-1, -2, 4, 0, 0, 6));
-        LinearLayout hr = tableRow("", "", hub.getString(R.string.board_team), "P", "W", "D", "L", "GD", "PTS", 0, 0, false);
+        // basketball, hockey, baseball, American football: W L PCT GB, each side's division under its name (the owner,
+        // 2026-12-21: the NBA table had football's columns and only one team's division)
+        boolean us = false;
+        java.util.LinkedHashSet<String> groupNames = new java.util.LinkedHashSet<>();
+        for (MatchInfo.Row r : info.table) {
+            if (!r.pct.isEmpty()) us = true;
+            groupNames.add(r.group);
+        }
+        LinearLayout hr = us ? tableRow("", "", hub.getString(R.string.board_team), "", "", "W", "L", "PCT", "GB", 0, 0, false)
+                : tableRow("", "", hub.getString(R.string.board_team), "P", "W", "D", "L", "GD", "PTS", 0, 0, false);
         into.addView(hr);
-        List<MatchInfo.Row> rows = info.table;
+        if (!whole && (us || groupNames.size() > 1)) {
+            for (String gn : groupNames) {
+                List<MatchInfo.Row> part = new ArrayList<>();
+                for (MatchInfo.Row r : info.table) if (r.group.equals(gn)) part.add(r);
+                if (!gn.isEmpty()) {
+                    TextView gh = Ui.text(hub, 10.5f, Ui.heavy, PlayHub.SOFT);
+                    gh.setText(gn.toUpperCase(java.util.Locale.ROOT));
+                    into.addView(gh, PlayHub.lp(-1, -2, 8, 6, 0, 2));
+                }
+                tableRows(into, g, part, part.size() <= 8, colors, us, false);
+            }
+            return;
+        }
+        tableRows(into, g, info.table, whole, colors, us, !whole);
+    }
+
+    private void tableRows(LinearLayout into, Sports.Game g, List<MatchInfo.Row> rows, boolean whole, Map<String, String> colors, boolean us, boolean top) {
         java.util.TreeSet<Integer> keep = new java.util.TreeSet<>();
         int lo = -1, hi = -1;
         for (int i = 0; i < rows.size(); i++) {
@@ -1695,7 +1720,7 @@ final class SportsBoard {
             for (int i : new int[]{lo, hi}) for (int k = i - 1; k <= i + 1; k++) if (k >= 0 && k < rows.size()) keep.add(k);
         }
         // the top of the table too, first and second (there's room under it: the owner, 2026-12-05)
-        if (!whole) for (int k = 0; k < 2 && k < rows.size(); k++) keep.add(k);
+        if (top) for (int k = 0; k < 2 && k < rows.size(); k++) keep.add(k);
         int last = -1;
         for (int i : keep) {
             if (last >= 0 && i > last + 1) {
@@ -1709,7 +1734,8 @@ final class SportsBoard {
             // each team in its own colour (as the league lists them), the two of this game too
             String hex = colors.get(r.teamId);
             int col = home ? GamePage.team(g.homeColor, 0xFF4A2440) : away ? GamePage.team(g.awayColor, 0xFF2A3350) : hex != null ? GamePage.team(hex, 0) : 0;
-            LinearLayout row = tableRow(r.rank, r.logo, r.team, r.played, r.won, r.drawn, r.lost, r.diff, r.points, col, r.zoneColor, home || away);
+            LinearLayout row = us ? tableRow(r.rank, r.logo, r.team, "", "", r.won, r.lost, r.pct, r.gb, col, r.zoneColor, home || away)
+                    : tableRow(r.rank, r.logo, r.team, r.played, r.won, r.drawn, r.lost, r.diff, r.points, col, r.zoneColor, home || away);
             into.addView(row, PlayHub.lp(-1, -2, 0, 2, 0, 2));
         }
     }
@@ -1730,9 +1756,9 @@ final class SportsBoard {
         row.addView(cell(rank, s, ink, Gravity.START), new LinearLayout.LayoutParams(Ui.dp(28), -2));
         ImageView crest = new ImageView(hub);
         crest.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        row.addView(crest, PlayHub.lp(Ui.dp(head ? 0 : 16), Ui.dp(16), 0, 0, head ? 0 : 8, 0));
-        // sharper (the owner, 2026-12-21: the table's crests were blurry)
-        if (!logo.isEmpty()) hub.art.into(crest, logo, Ui.dp(64));
+        // larger and from ESPN's full-size crest (the owner, 2026-12-21: pixelated next to another app's)
+        row.addView(crest, PlayHub.lp(Ui.dp(head ? 0 : 22), Ui.dp(head ? 0 : 22), 0, 0, head ? 0 : 8, 0));
+        if (!logo.isEmpty()) hub.art.into(crest, logo, Ui.dp(88));
         TextView n = cell(team, s, ink, Gravity.START);
         n.setSingleLine(true);
         n.setEllipsize(TextUtils.TruncateAt.END);

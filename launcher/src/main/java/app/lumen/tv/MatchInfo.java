@@ -54,6 +54,8 @@ final class MatchInfo {
         final String teamId, team, logo, rank, played, diff, points;
         /** Won, drawn, lost; and the zone it's in (Champions League, relegation): its colour and its name. */
         String won = "", drawn = "", lost = "", zone = "";
+        /** Basketball, hockey, baseball, American football: the win share and games behind; and the division it's in. */
+        String pct = "", gb = "", group = "";
         int zoneColor;
 
         Row(String teamId, String team, String logo, String rank, String played, String diff, String points) {
@@ -199,18 +201,24 @@ final class MatchInfo {
         // the table: the group with one of the two sides
         List<JSONObject> groups = new ArrayList<>();
         walk(root.opt("standings"), groups);
-        JSONObject group = null;
+        // both sides' groups, each team's division when they're in two (the owner, 2026-12-21: the NBA table showed
+        // one side's division only, the other team missing)
+        List<JSONObject> picked = new ArrayList<>();
         for (JSONObject gr : groups) {
             JSONArray es = gr.optJSONObject("standings").optJSONArray("entries");
-            for (int k = 0; es != null && k < es.length() && group == null; k++) {
+            for (int k = 0; es != null && k < es.length(); k++) {
                 String id = es.optJSONObject(k) == null ? "" : es.optJSONObject(k).optString("id");
-                if (id.equals(g.homeId) || id.equals(g.awayId)) group = gr;
+                if (id.equals(g.homeId) || id.equals(g.awayId)) {
+                    if (!picked.contains(gr)) picked.add(gr);
+                    break;
+                }
             }
-            if (group != null) break;
+            if (picked.size() == 2) break;
         }
-        if (group == null && !groups.isEmpty()) group = groups.get(0);
-        if (group != null) {
-            m.tableName = group.optString("header", group.optString("name"));
+        if (picked.isEmpty() && !groups.isEmpty()) picked.add(groups.get(0));
+        for (JSONObject group : picked) {
+            String gname = group.optString("header", group.optString("name"));
+            if (m.tableName.isEmpty()) m.tableName = gname;
             JSONArray es = group.optJSONObject("standings").optJSONArray("entries");
             for (int k = 0; es != null && k < es.length(); k++) {
                 JSONObject e = es.optJSONObject(k);
@@ -221,8 +229,7 @@ final class MatchInfo {
                     JSONObject s = ss.optJSONObject(j);
                     if (s != null) st.put(s.optString("name"), s.optString("displayValue"));
                 }
-                JSONArray logos = e.optJSONArray("logo");
-                String logo = logos != null && logos.length() > 0 && logos.optJSONObject(0) != null ? logos.optJSONObject(0).optString("href") : "";
+                String logo = bestLogo(e.optJSONArray("logo"));
                 Object team = e.opt("team");
                 String name = team instanceof JSONObject ? ((JSONObject) team).optString("displayName") : String.valueOf(team);
                 String rank = st.containsKey("rank") && !st.get("rank").isEmpty() ? st.get("rank") : String.valueOf(k + 1);
@@ -230,6 +237,9 @@ final class MatchInfo {
                 row.won = val(st, "wins");
                 row.drawn = val(st, "ties");
                 row.lost = val(st, "losses");
+                row.pct = val(st, "winPercent");
+                row.gb = val(st, "gamesBehind");
+                row.group = gname;
                 // the zone the place is in, as the league colours it (the owner, 2026-12-05)
                 JSONObject note = e.optJSONObject("note");
                 if (note != null) {
@@ -338,6 +348,27 @@ final class MatchInfo {
         }
         if (top > 0) for (int i = 0; i < n; i++) out[i] /= top;
         return out;
+    }
+
+    /** The largest of a team's crests, at ESPN's full size, not a small resized one (the owner, 2026-12-21: the
+     *  table's crests looked pixelated). */
+    static String bestLogo(JSONArray logos) {
+        String best = "";
+        int most = -1;
+        for (int i = 0; logos != null && i < logos.length(); i++) {
+            JSONObject l = logos.optJSONObject(i);
+            if (l == null || l.optString("href").isEmpty()) continue;
+            JSONArray rel = l.optJSONArray("rel");
+            boolean dark = rel != null && rel.toString().contains("dark");
+            int w = l.optInt("width", 0) - (dark ? 1 : 0);
+            if (w > most) {
+                most = w;
+                best = l.optString("href");
+            }
+        }
+        java.util.regex.Matcher c = java.util.regex.Pattern.compile("combiner/i\\?img=([^&]+)").matcher(best);
+        if (c.find()) best = "https://a.espncdn.com" + android.net.Uri.decode(c.group(1));
+        return best;
     }
 
     private static String val(java.util.Map<String, String> m, String k) {
