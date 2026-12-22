@@ -1655,6 +1655,8 @@ public class PlayVideo extends Activity {
         if (series != null && !series.isEmpty()) button(R.drawable.mi_filter_none, panels::episodes);
         // a game from an add-on: Multi right on the bar, with this one in (the owner, 2026-12-07)
         if (gameLike()) button(R.drawable.mi_dashboard, () -> toMulti(at));
+        // a game: Restart, the same source opened again when it sticks on Loading (the owner, 2026-12-21; not films)
+        if (gameLike()) button(R.drawable.mi_refresh, () -> open(true));
         button(R.drawable.mi_more_horiz, this::moreMenu);
     }
 

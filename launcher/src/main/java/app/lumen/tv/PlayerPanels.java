@@ -874,7 +874,8 @@ final class PlayerPanels {
                         List<PlayVideo.Item> got = new ArrayList<>();
                         for (Stremio.Stream x : Stremio.streams(a, f.event.type, f.event.id)) {
                             if (x.url.isEmpty()) continue;
-                            PlayVideo.Item it = new PlayVideo.Item(name, x.url, "", f.addon + "  ·  " + x.name.replace('\n', ' '), true, x.headers);
+                            // not as a channel: a channel's player has no Sources (the owner, 2026-12-21: picked, the bar lost them)
+                            PlayVideo.Item it = new PlayVideo.Item(name, x.url, "", f.addon + "  ·  " + x.name.replace('\n', ' '), false, x.headers);
                             // under the listing add-on's name, so its chip says which of the game's events it is
                             it.addon = f.addon;
                             it.name = x.name;
