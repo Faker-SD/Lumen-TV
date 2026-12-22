@@ -1,9 +1,9 @@
 {
-  "version": "2.96",
-  "notes": "Multi shows whole team names and four channels per game; your teams ringed in Lumen's colour in tables.",
+  "version": "2.97",
+  "notes": "Live TV has its own Multi button.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "baa07c449ae83319c5bdfc4247fad2b3951ecfa3b253963b9519f1105d635b16",
-    "size": 30531230
+    "sha256": "8a2197b98db4af83e5192af552c7fe621b82534fc49c5606b9beb4bae277158c",
+    "size": 30531251
   }
 }
