@@ -1,9 +1,9 @@
 {
-  "version": "3.24",
-  "notes": "Postponed and cancelled games no longer show.",
+  "version": "3.25",
+  "notes": "Drag a game to move its competition up the board; drag sports and leagues in Edit League List; a small Back on a game's page.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "5e6b05ed2257d90fbd9755b19c1f0f8d156ecb524dedcf212d7d41dbcffebc0e",
-    "size": 30550318
+    "sha256": "34097a9b5914adf5a66a4aa04c74c395c06be4c5536c7e1ebb071ed55c645327",
+    "size": 30552967
   }
 }
