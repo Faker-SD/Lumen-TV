@@ -1,9 +1,9 @@
 {
-  "version": "3.18",
-  "notes": "A collection's animation plays only while the mouse is on it.",
+  "version": "3.19",
+  "notes": "A collection's animation starts from the beginning each time, and rests on its first picture.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "dc5cff4a4ca6dc6eac13f34052d21b0ca877aadb14d581ff068ae6bc0c91bfae",
-    "size": 30556292
+    "sha256": "3afcc212049e109f5e6a8ce6bd579addfee05d88a32585da9249f575baa80094",
+    "size": 30554669
   }
 }
