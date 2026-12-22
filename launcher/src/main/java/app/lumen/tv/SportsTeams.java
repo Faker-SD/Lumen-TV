@@ -366,7 +366,7 @@ final class SportsTeams {
         boolean soccer = false;
         for (Line r : rows) if (r.st.containsKey("points")) soccer = true;
         final String[] cols = soccer ? new String[]{"PL", "W", "D", "L", "GD", "PTS"} : new String[]{"GP", "W", "L", "PCT", "GB"};
-        into.addView(line(hub, "#", "", "", cols, null, true, null));
+        into.addView(line(hub, "#", hub.getString(R.string.board_team), "", cols, null, true, null));
         for (int i = 0; i < rows.size(); i++) {
             final Line r = rows.get(i);
             String[] vals = new String[cols.length];
@@ -420,7 +420,7 @@ final class SportsTeams {
         r.addView(b, PlayHub.lp(Ui.dp(head ? 0 : 26), Ui.dp(26), 8, 0, 12, 0));
         if (!head) hub.art.into(b, logo, Ui.dp(26));
         TextView t = Ui.text(hub, 14, head ? Ui.bold : Ui.semibold, ink);
-        t.setText(head ? "" : name);
+        t.setText(name);
         t.setSingleLine(true);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         for (int i = 0; i < vals.length; i++) {

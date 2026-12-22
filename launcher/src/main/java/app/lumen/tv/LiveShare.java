@@ -176,7 +176,15 @@ final class LiveShare {
         if (orderChanged) {
             JSONArray o = now.optJSONArray("order");
             StringBuilder b = new StringBuilder();
-            for (int i = 0; o != null && i < o.length(); i++) b.append(i > 0 ? "\u0001" : "").append(o.optString(i));
+            // the PC names a country by its folders' tag (USA, POR…): this TV's own code for it (US, PT…)
+            Set<String> put = new HashSet<>();
+            for (int i = 0; o != null && i < o.length(); i++) {
+                String k = o.optString(i);
+                Countries.Country cc = k.isEmpty() ? null : Countries.byCode(k.toUpperCase(java.util.Locale.ROOT));
+                if (cc != null) k = cc.code;
+                if (k.isEmpty() || !put.add(k)) continue;
+                b.append(b.length() > 0 ? "\u0001" : "").append(k);
+            }
             e.putString(LivePage.ORDER, b.toString());
         }
         if (namesChanged) e.putString(Shelves.COUNTRY_NAMES, names.toString());
