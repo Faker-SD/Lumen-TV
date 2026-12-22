@@ -1,9 +1,9 @@
 {
-  "version": "3.19",
-  "notes": "A collection's animation starts from the beginning each time, and rests on its first picture.",
+  "version": "3.20",
+  "notes": "Collection folders rest on their animation's first picture and play it from the start on hover.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "3afcc212049e109f5e6a8ce6bd579addfee05d88a32585da9249f575baa80094",
-    "size": 30554669
+    "sha256": "a96cf24a163aa80237e0bd49af0f782a86988a9111a0cbec832a01dd3652fb46",
+    "size": 30554985
   }
 }
