@@ -1,9 +1,9 @@
 {
-  "version": "3.36",
-  "notes": "Live TV country order moved on the TV or phone stays on the PC; table says Team; small Back on the board.",
+  "version": "3.37",
+  "notes": "Right-click a country in Live TV to move or hide it, as on the TV.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "a468a92457b39668cf17bb9c53132ba749156c2d21ee78b62d5d1391f51484f2",
-    "size": 30553523
+    "sha256": "6aa6ec6ff39aa76b93b76ffe9d7bffbe7a8731b6aac1b8f361bc2288143cc63d",
+    "size": 30553709
   }
 }
