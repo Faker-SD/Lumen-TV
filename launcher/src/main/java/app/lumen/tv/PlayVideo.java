@@ -1084,6 +1084,9 @@ public class PlayVideo extends Activity {
     static volatile String backToPreview;
     /** Set by a game's page as it opens one of its add-on events: the event's name, so Back hands it to the preview. */
     static volatile String addonGame;
+    /** The game it came from and every add-on's event for it, as its page found them: Sources offers the others. */
+    static volatile Sports.Game addonFor;
+    static volatile List<AddonEvents.Found> addonEvents;
     /** The full screen's player given back to the game page (Back from a game's channel), and what it plays. */
     static volatile ExoPlayer handBack;
     /** This screen's listener on its player, taken off when the player is handed back. */

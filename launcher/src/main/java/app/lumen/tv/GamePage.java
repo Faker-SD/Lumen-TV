@@ -1418,6 +1418,8 @@ final class GamePage {
                         stopPreview();
                         // Back from it: it goes on in the preview here (the owner, 2026-12-21)
                         PlayVideo.addonGame = f.event.name;
+                        PlayVideo.addonFor = g;
+                        PlayVideo.addonEvents = got;
                         addonShown = f.event.name;
                         wentFull = true;
                         backTries = 0;

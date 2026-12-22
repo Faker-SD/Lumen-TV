@@ -830,9 +830,20 @@ final class PlayerPanels {
         final String name = w.name.isEmpty() ? String.valueOf(PlayVideo.addonGame) : w.name;
         final String key = w.metaId + "\n" + name;
         if (key.equals(widenedFor) || widening) return;
-        String[] sides = name.split("(?i)\\s+(?:vs\\.?|v\\.?|@|at|x|-|–)\\s+", 2);
-        if (sides.length < 2 || Sports.norm(sides[0]).isEmpty() || Sports.norm(sides[1]).isEmpty()) return;
-        final String home = sides[0].replaceAll("^[^:]*:\\s*", "").trim(), away = sides[1].replaceAll("\\s*[(\\[|].*$", "").trim();
+        // the game its page was for, with the add-ons' events it found; else the two sides read from the name
+        final Sports.Game game = PlayVideo.addonFor;
+        final List<AddonEvents.Found> known = PlayVideo.addonEvents;
+        String home = game == null ? "" : game.home, away = game == null ? "" : game.away;
+        final String hs = game == null ? "" : game.homeShort, as = game == null ? "" : game.awayShort;
+        if (game == null) {
+            String bare = name.replaceAll("^[^:]{1,24}:\\s*", "");
+            String[] sides = bare.split("(?i)\\s+(?:vs\\.?|v\\.?|@|at|x|-|–|—)\\s+", 2);
+            if (sides.length < 2) return;
+            home = sides[0].trim();
+            away = sides[1].replaceAll("\\s*[(\\[|].*$", "").replaceAll("\\s+\\d{1,2}[:.]\\d{2}.*$", "").trim();
+            if (Sports.norm(home).isEmpty() || Sports.norm(away).isEmpty()) return;
+        }
+        final String h = home, aw = away;
         widening = true;
         final android.content.Context app = pv.getApplicationContext();
         new SafeThread(() -> {
@@ -840,10 +851,15 @@ final class PlayerPanels {
             java.util.concurrent.ExecutorService pool = Compat.pool("player-addons", 6);
             try {
                 List<AddonEvents.Found> evs = new ArrayList<>();
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                seen.add(w.metaId);
+                if (known != null) for (AddonEvents.Found f : known) if (seen.add(f.event.id)) evs.add(f);
+                // asked again too: an add-on that answered late on the game's page
                 for (AddonEvents.Found f : AddonEvents.allLive(app, pool, 9000)) {
-                    if (f.event.id.equals(w.metaId)) continue;
-                    if (AddonEvents.isGame(AddonEvents.nameOf(f) + " " + f.event.raw.optString("description", ""), home, away, "", "")) evs.add(f);
+                    if (seen.contains(f.event.id)) continue;
+                    if (AddonEvents.isGame(AddonEvents.nameOf(f) + " " + f.event.raw.optString("description", ""), h, aw, hs, as) && seen.add(f.event.id)) evs.add(f);
                 }
+                Trouble.note("PLAYER", "other add-ons for this game: " + evs.size() + " events");
                 List<Stremio.Addon> installed = Stremio.installed(app);
                 List<java.util.concurrent.Future<List<PlayVideo.Item>>> jobs = new ArrayList<>();
                 for (final AddonEvents.Found f : evs) {
@@ -877,7 +893,8 @@ final class PlayerPanels {
             }
             pv.runOnUiThread(() -> {
                 widening = false;
-                widenedFor = key;
+                // none found: asked again the next time Sources opens
+                if (!more.isEmpty()) widenedFor = key;
                 if (pv.isFinishing()) return;
                 if (!more.isEmpty()) PlayVideo.addSources(more);
                 if ("sources".equals(open)) sources();
