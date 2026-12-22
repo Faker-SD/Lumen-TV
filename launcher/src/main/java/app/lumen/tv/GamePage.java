@@ -1270,7 +1270,8 @@ final class GamePage {
         final GradientDrawable bg = head ? null : SportsBoard.band(color, r.zoneColor);
         if (bg != null) {
             bg.setCornerRadius(Ui.dpf(10));
-            if (ours) bg.setStroke(Ui.dp(2), 0xFFFFFFFF);
+            // the game's two teams ringed in the colour chosen for the outline, as the rest (the owner, 2026-12-21)
+            if (ours) bg.setStroke(Ui.dp(2), PlayHub.ringColor(hub));
             row.setBackground(bg);
             // the remote can stop on each row (a long table goes down); in focus, an orange edge
             row.setFocusable(true);
