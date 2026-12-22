@@ -431,11 +431,11 @@ class _MultiPageState extends State<MultiPage> {
       child: Container(
         margin: const EdgeInsets.all(2),
         decoration: const BoxDecoration(color: Color(0xFF111114)),
-        child: const Center(
+        child: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.add_circle_outline_rounded, size: 40, color: Ink2.accent),
-            SizedBox(height: 8),
-            Text('Add', style: TextStyle(fontWeight: FontWeight.w800)),
+            const Icon(Icons.add_circle_outline_rounded, size: 40, color: Ink2.accent),
+            const SizedBox(height: 8),
+            Text(widget.live ? 'Add a channel' : 'Add a game', style: const TextStyle(fontWeight: FontWeight.w800)),
           ]),
         ),
       ),
