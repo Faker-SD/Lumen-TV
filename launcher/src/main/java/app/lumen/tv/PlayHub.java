@@ -96,30 +96,12 @@ final class PlayHub extends android.content.ContextWrapper {
         pillBox.setBackground(glass);
         // as tall as what's in it, in the middle of the side (the owner, 2026-12-05)
         menu.addView(pillBox, lp(Ui.dp(200), -2, 18, 40, 0, 40));
-        // the profile: its colour and first letter, its name
+        // the profile: its colour and first letter, its name; drawn again each time the menu opens, so a profile
+        // changed by the account (its name, its picture) shows (the owner, 2026-12-22: "Me" with an M)
         LinearLayout who = new LinearLayout(this);
         who.setGravity(Gravity.CENTER_VERTICAL);
-        Profiles.Profile pr = Profiles.active(this);
-        // the profile's own picture when it has one chosen (the owner, 2026-12-05), else its colour and letter
-        int face = pr.avatar.isEmpty() ? 0 : Profiles.avatarRes(this, pr.avatar);
-        if (face != 0) {
-            ImageView av = new ImageView(this);
-            av.setImageResource(face);
-            av.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            av.setBackground(pill(pr.color, 18));
-            av.setClipToOutline(true);
-            who.addView(av, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
-        } else {
-            TextView dot = Ui.text(this, 15, Ui.heavy, 0xFFFFFFFF);
-            dot.setGravity(Gravity.CENTER);
-            dot.setText(pr.name.isEmpty() ? "L" : pr.name.substring(0, 1).toUpperCase(java.util.Locale.getDefault()));
-            dot.setBackground(pill(pr.color, 18));
-            who.addView(dot, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
-        }
-        TextView wn = Ui.text(this, 14.5f, Ui.heavy, INK);
-        wn.setText(pr.name);
-        wn.setSingleLine(true);
-        who.addView(wn, lp(-2, -2, 12, 0, 0, 0));
+        whoBox = who;
+        drawWho();
         pillBox.addView(who, lp(-1, -2, 8, 0, 0, 18));
         final LinearLayout menuInner = pillBox;
         // no Home here: Movies is home already (the owner, 2026-12-14)
@@ -299,7 +281,39 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Left at Movies' edge: the menu slides in, focus on Home. */
+
+    private LinearLayout whoBox;
+
+    /** The profile at the top of the menu, as it is now. */
+    private void drawWho() {
+        LinearLayout who = whoBox;
+        if (who == null) return;
+        who.removeAllViews();
+        Profiles.Profile pr = Profiles.active(this);
+        // the profile's own picture when it has one chosen (the owner, 2026-12-05), else its colour and letter
+        int face = pr.avatar.isEmpty() ? 0 : Profiles.avatarRes(this, pr.avatar);
+        if (face != 0) {
+            ImageView av = new ImageView(this);
+            av.setImageResource(face);
+            av.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            av.setBackground(pill(pr.color, 18));
+            av.setClipToOutline(true);
+            who.addView(av, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
+        } else {
+            TextView dot = Ui.text(this, 15, Ui.heavy, 0xFFFFFFFF);
+            dot.setGravity(Gravity.CENTER);
+            dot.setText(pr.name.isEmpty() ? "L" : pr.name.substring(0, 1).toUpperCase(java.util.Locale.getDefault()));
+            dot.setBackground(pill(pr.color, 18));
+            who.addView(dot, new LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30)));
+        }
+        TextView wn = Ui.text(this, 14.5f, Ui.heavy, INK);
+        wn.setText(pr.name);
+        wn.setSingleLine(true);
+        who.addView(wn, lp(-2, -2, 12, 0, 0, 0));
+    }
+
     boolean openMenu() {
+        drawWho();
         if (!whole || section != DISCOVER || menu == null) return false;
         menu.setVisibility(View.VISIBLE);
         menu.setTranslationX(-Ui.dpf(60));
@@ -3262,7 +3276,15 @@ final class PlayHub extends android.content.ContextWrapper {
         fallback.setPadding(Ui.dp(8), 0, Ui.dp(8), 0);
         fallback.setText(p.name);
         frame.addView(fallback, new FrameLayout.LayoutParams(-1, -1));
-        ImageView img = new ImageView(this);
+        // the name stands in only until the picture comes: a see-through cover showed it through (the owner,
+        // 2026-12-22: "Prime V" under the Prime Video folder's picture)
+        ImageView img = new ImageView(this) {
+            @Override
+            public void setImageDrawable(android.graphics.drawable.Drawable d) {
+                super.setImageDrawable(d);
+                fallback.setVisibility(d == null ? View.VISIBLE : View.INVISIBLE);
+            }
+        };
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         frame.addView(img, new FrameLayout.LayoutParams(-1, -1));
         art.into(img, wide && !p.shape.equals("landscape") ? backdrop : sharper(p.poster), Ui.dp(w));
@@ -3882,8 +3904,9 @@ final class PlayHub extends android.content.ContextWrapper {
                     if (peekPlayer == pp) tv.animate().alpha(1f).setDuration(300).start();
                     // black bands baked into the trailer (a wide film in a 16:9 file): zoomed past them, so it fills
                     // the screen (the owner, 2026-12-05)
-                    tv.postDelayed(() -> cropBands(tv), 1500);
-                    tv.postDelayed(() -> cropBands(tv), 5000);
+                    // looked at again every few seconds: a trailer often opens on a full picture and its bands come later
+                    // (the owner, 2026-12-22: a black band over the top while it played)
+                    for (int k = 1; k <= 12; k++) tv.postDelayed(() -> cropBands(tv), 1500L + (k - 1) * 4000L);
                 }
 
                 @Override
@@ -3918,23 +3941,26 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Zooms {@code tv} past black bands at its top and bottom, judged from a small copy of its picture. */
     private static void cropBands(android.view.TextureView tv) {
         try {
-            if (!tv.isAvailable() || tv.getScaleX() > 1.01f) return;
+            if (!tv.isAvailable() || !tv.isAttachedToWindow()) return;
             android.graphics.Bitmap bm = tv.getBitmap(48, 27);
             if (bm == null) return;
             int band = 0;
             for (int y = 0; y < 27 / 2; y++) {
                 boolean dark = true;
+                // the top band alone decides: the bottom is under the page's shade, and words there (a title, "in
+                // theaters") kept it from counting as a band
                 for (int x = 0; x < 48 && dark; x += 3) {
-                    int c1 = bm.getPixel(x, y), c2 = bm.getPixel(x, 26 - y);
-                    if (Color.red(c1) + Color.green(c1) + Color.blue(c1) > 54 || Color.red(c2) + Color.green(c2) + Color.blue(c2) > 54) dark = false;
+                    int c1 = bm.getPixel(x, y);
+                    if (Color.red(c1) + Color.green(c1) + Color.blue(c1) > 54) dark = false;
                 }
                 if (!dark) break;
                 band = y + 1;
             }
             bm.recycle();
-            if (band < 2 || band > 9) return;
+            if (band < 2 || band > 6) return;
             float sc = 27f / (27f - 2f * band);
-            tv.animate().scaleX(sc).scaleY(sc).setDuration(300).start();
+            // only ever closer, never back out (a dark scene for a moment isn't a band going)
+            if (sc > tv.getScaleX() + 0.01f) tv.animate().scaleX(sc).scaleY(sc).setDuration(300).start();
         } catch (RuntimeException ignored) {
         }
     }
