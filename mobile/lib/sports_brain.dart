@@ -349,6 +349,8 @@ List<Game> parseBoard(List<String> a) {
       // a final going to extra time or penalties showed "Final" while it went on (the owner, 2026-12-13): the
       // scoreboard's "not completed" and the extra time's own names say it's still on
       final statusName = s(type['name']).toUpperCase();
+      // a game put off or called off is not on the boards (the owner, 2026-12-22: a postponed one showed as on)
+      if (RegExp('POSTPONED|CANCEL').hasMatch(statusName)) continue;
       if (g.state == 'post' &&
           (type['completed'] == false || RegExp('EXTRA|OVERTIME|END_OF_REGULATION|SHOOTOUT|PENALT|HALFTIME_ET|END_EXTRA').hasMatch(statusName))) {
         g.state = 'in';

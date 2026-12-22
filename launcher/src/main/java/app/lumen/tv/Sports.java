@@ -700,6 +700,8 @@ final class Sports {
                 if (status == null) status = e.optJSONObject("status");
                 JSONObject type = status != null ? status.optJSONObject("type") : null;
                 g.state = type != null ? type.optString("state", "pre") : "pre";
+                // a game put off or called off is not on the boards (the owner, 2026-12-22: a postponed one showed)
+                if (type != null && type.optString("name", "").toUpperCase(java.util.Locale.ROOT).matches(".*(POSTPONED|CANCEL).*")) continue;
                 clips(c.optJSONArray("highlights"), g);
                 if (g.clips.isEmpty()) clips(e.optJSONArray("highlights"), g);
                 // a game not begun has no score: blank, not "0 – 0" (read as a draw: owner, 2026-11-29)
