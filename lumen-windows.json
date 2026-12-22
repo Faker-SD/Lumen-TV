@@ -1,9 +1,9 @@
 {
-  "version": "3.06",
-  "notes": "All leagues on to start; icon-only menu; simpler sign-in.",
+  "version": "3.07",
+  "notes": "Menu in a new order; clearer messages when something is missing.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "3d0720725b78af2f753298e0178c27cf9be9b01a64ba39839ceab38b785fa1ae",
-    "size": 30544932
+    "sha256": "cbec83ee09738a67536fbddba46caec03b0e4b562cda16bd5da216b8f67d17d5",
+    "size": 30548259
   }
 }
