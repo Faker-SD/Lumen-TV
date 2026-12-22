@@ -1,9 +1,9 @@
 {
-  "version": "3.07",
-  "notes": "Menu in a new order; clearer messages when something is missing.",
+  "version": "3.08",
+  "notes": "Sign-in brings your lists and keys back, with progress shown.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "cbec83ee09738a67536fbddba46caec03b0e4b562cda16bd5da216b8f67d17d5",
-    "size": 30548259
+    "sha256": "735a5c4c969b35b06636b6ce1e9f34a1ecf76bff01abc76c6a1a13f37a65cac6",
+    "size": 30549961
   }
 }
