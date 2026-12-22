@@ -15,6 +15,7 @@ import 'menu_look.dart';
 import 'prefs.dart';
 import 'seen.dart';
 import 'store.dart';
+import 'sync.dart' show Account;
 import 'ui.dart';
 import 'net_image.dart';
 import 'home_cine.dart' show CineHero;
@@ -135,6 +136,7 @@ class _MoviesPageState extends State<MoviesPage> {
 
   @override
   void dispose() {
+    Account.i.removeListener(_synced);
     if (customizeMovies == _customize) customizeMovies = null;
     super.dispose();
   }
@@ -143,6 +145,21 @@ class _MoviesPageState extends State<MoviesPage> {
   void initState() {
     super.initState();
     customizeMovies = _customize;
+    _load();
+    // a sync that brought another device's arrangement shows here at once, not only when the app opens again (the
+    // owner, 2026-12-21: Sync from the PC changed nothing on the phone)
+    Account.i.addListener(_synced);
+  }
+
+  bool _wasBusy = false;
+
+  void _synced() {
+    final b = Account.i.busy;
+    if (_wasBusy && !b) _load();
+    _wasBusy = b;
+  }
+
+  void _load() {
     SharedPreferences.getInstance().then((p) {
       if (!mounted) return;
       setState(() {
@@ -154,6 +171,41 @@ class _MoviesPageState extends State<MoviesPage> {
         _named();
       });
     });
+  }
+
+  /// An add-on's row key read loosely: the PC and the TV write its link with or without https://, ?… and
+  /// /manifest.json, so the same row had another key and the PC's order and names matched nothing here.
+  static String _loose(String k) {
+    if (!k.startsWith('cat:')) return k;
+    final bar = k.indexOf('|');
+    if (bar < 0) return k;
+    var u = k.substring(4, bar).trim().toLowerCase();
+    final sch = u.indexOf('://');
+    if (sch > 0) u = u.substring(sch + 3);
+    final q = u.indexOf('?');
+    if (q >= 0) u = u.substring(0, q);
+    for (var again = true; again;) {
+      again = false;
+      if (u.endsWith('/')) {
+        u = u.substring(0, u.length - 1);
+        again = true;
+      }
+      if (u.endsWith('/manifest.json')) {
+        u = u.substring(0, u.length - 14);
+        again = true;
+      }
+    }
+    return 'cat:$u${k.substring(bar)}';
+  }
+
+  /// Another device's keys in the order, the ones off and the names, as this phone's own.
+  void _adopt() {
+    if (byId.isEmpty) return;
+    final mine = {for (final k in byId.keys) _loose(k): k};
+    String own(String k) => byId.containsKey(k) ? k : mine[_loose(k)] ?? k;
+    layout = [for (final k in layout) own(k)];
+    off = {for (final k in off) own(k)};
+    names = {for (final e in names.entries) own(e.key): e.value};
   }
 
   /// Remade from scratch (pulled down at the top), not only when the add-ons changed.
@@ -201,6 +253,7 @@ class _MoviesPageState extends State<MoviesPage> {
   }
 
   void _named() {
+    _adopt();
     for (final e in byId.entries) {
       e.value.rename = names[e.key];
     }

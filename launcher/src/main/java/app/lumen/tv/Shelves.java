@@ -118,7 +118,17 @@ final class Shelves {
         try {
             JSONObject o = new JSONObject(Prefs.of(c).getString(NAMES, "{}"));
             String k = tvKey.startsWith("col:") || !tvKey.contains("|") ? tvKey : "cat:" + tvKey;
-            return o.has(k) ? o.optString(k) : null;
+            if (o.has(k)) return o.optString(k);
+            // another device's key for the same row: its add-on link written another way (the PC's has https:// and
+            // /manifest.json; the owner, 2026-12-21: the order came across from the PC, the names didn't)
+            if (!tvKey.contains("|")) return null;
+            String want = loose(tvKey);
+            for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
+                String x = it.next();
+                String bare = x.startsWith("cat:") ? x.substring(4) : x;
+                if (bare.contains("|") && loose(bare).equals(want)) return o.optString(x);
+            }
+            return null;
         } catch (JSONException e) {
             return null;
         }
@@ -132,6 +142,15 @@ final class Shelves {
         try {
             JSONObject o = new JSONObject(Prefs.of(c).getString(NAMES, "{}"));
             String k = tvKey.startsWith("col:") || !tvKey.contains("|") ? tvKey : "cat:" + tvKey;
+            // the same row under another device's key goes, so the old name doesn't come back
+            if (tvKey.contains("|")) {
+                String want = loose(tvKey);
+                for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
+                    String x = it.next();
+                    String bare = x.startsWith("cat:") ? x.substring(4) : x;
+                    if (!x.equals(k) && bare.contains("|") && loose(bare).equals(want)) it.remove();
+                }
+            }
             if (name == null || name.trim().isEmpty()) o.remove(k);
             else o.put(k, name.trim());
             Prefs.of(c).edit().putString(NAMES, o.toString()).putBoolean(NAMES_NEW, true).apply();
