@@ -1,9 +1,9 @@
 {
-  "version": "3.20",
-  "notes": "Collection folders rest on their animation's first picture and play it from the start on hover.",
+  "version": "3.21",
+  "notes": "Settings: Account first; Sports look and Live TV look with a preview; Highlights and Player photos inside Sports; no Overview, For You or VPN.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "a96cf24a163aa80237e0bd49af0f782a86988a9111a0cbec832a01dd3652fb46",
-    "size": 30554985
+    "sha256": "bf5f48096ec9eeabdc02db54b3c1cbc298ea9aaf09103295041a15d422bcfb64",
+    "size": 30545744
   }
 }
