@@ -1694,7 +1694,9 @@ final class SportsBoard {
                     gh.setText(gn.toUpperCase(java.util.Locale.ROOT));
                     into.addView(gh, PlayHub.lp(-1, -2, 8, 6, 0, 2));
                 }
-                tableRows(into, g, part, part.size() <= 8, colors, us, false);
+                // only the places round this game's team in each, as football's (the owner, 2026-12-21: two whole
+                // divisions didn't fit, and the second team was below the bottom)
+                tableRows(into, g, part, false, colors, us, false);
             }
             return;
         }
@@ -1711,8 +1713,11 @@ final class SportsBoard {
                 hi = i;
             }
         }
-        if (whole || lo < 0) {
+        if (whole) {
             for (int i = 0; i < rows.size(); i++) keep.add(i);
+        } else if (lo < 0) {
+            // neither side found in it: its top, as much as fits
+            for (int i = 0; i < rows.size() && i < 8; i++) keep.add(i);
         } else if (hi - lo <= 6) {
             // the two close: every place between them, and one above and below, eight at most (it fits)
             for (int k = Math.max(0, lo - 1); k <= Math.min(rows.size() - 1, hi + 1) && keep.size() < 9; k++) keep.add(k);
