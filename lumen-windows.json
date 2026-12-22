@@ -1,9 +1,9 @@
 {
-  "version": "3.16",
-  "notes": "Collection logos in SVG now show (Platform Streaming). Home's games follow your order of sports.",
+  "version": "3.17",
+  "notes": "A collection folder whose picture is gone shows its animation or logo.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "a55856489e427c5d8b2c817b3a8980d993a1a710e6e7f3fa20be93e7d2a2a6af",
-    "size": 30555467
+    "sha256": "74b34c8ebc98bebcbfce8c58362f1116db4fa52253d41fbcec0e2076acb23895",
+    "size": 30555435
   }
 }
