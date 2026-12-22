@@ -1,9 +1,9 @@
 {
-  "version": "2.99",
-  "notes": "Movies Customize: rows on stay on top; each row can show posters or wide cards.",
+  "version": "3.00",
+  "notes": "Movies rows keep their titles while they reload.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "15b091ca45442fa735c5124c6acab109203d5292610e8540b3e251cdd392b4b0",
-    "size": 30533993
+    "sha256": "7fefe9695dc4287ea70876ee31c8a8bb42369eed20127cead2317b1daf0603ae",
+    "size": 30535847
   }
 }
