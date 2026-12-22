@@ -211,6 +211,7 @@ final class GamePage {
         addonsButton.setVisibility(View.GONE);
         tools.addView(addonsButton);
         right.addView(toolScroll, PlayHub.lp(-1, -2, 0, 0, 0, 8));
+        toolRow = toolScroll;
         langScroll = new android.widget.HorizontalScrollView(hub);
         langRow = new LinearLayout(hub);
         langScroll.addView(langRow);
@@ -1390,6 +1391,9 @@ final class GamePage {
     }
 
     /** The add-ons' events that are this game: each opens its page, where its links are (the owner, 2026-12-04). */
+    /** Settings → Sports: with no lists, a game's first add-on opens at once, not its page. */
+    static final String ADDON_AUTO = "game_addon_auto";
+
     /** The first add-on event's row, and whether it was opened by itself (once a page). */
     private View firstAddon;
     private boolean autoAddon;
@@ -1449,11 +1453,18 @@ final class GamePage {
                     addonBox.addView(r, PlayHub.lp(-1, -2, 0, 0, 0, 6));
                     if (firstAddon == null) firstAddon = r;
                 }
-                // no lists (switched off, or none): no channels to show, so the first add-on's game opens at once
-                // (the owner, 2026-12-21)
-                if (!autoAddon && firstAddon != null && M3u.shown(app).isEmpty()) {
-                    autoAddon = true;
-                    firstAddon.performClick();
+                // no lists: the add-ons where the channels were, the first one stood on; it opens by itself only
+                // when Settings → Sports says so (the owner, 2026-12-21: the score page first, by default)
+                if (firstAddon != null && M3u.shown(app).isEmpty()) {
+                    addonsButton.setVisibility(View.GONE);
+                    note.setText(hub.getString(R.string.game_in_addons, got.size()));
+                    if (!autoAddon && Prefs.of(app).getBoolean(ADDON_AUTO, false)) {
+                        autoAddon = true;
+                        firstAddon.performClick();
+                    } else if (!autoAddon) {
+                        autoAddon = true;
+                        firstAddon.requestFocus();
+                    }
                 }
             });
         }, "addon-events").start();
@@ -1461,6 +1472,15 @@ final class GamePage {
 
     private void find() {
         final Context app = hub.getApplicationContext();
+        // no lists (switched off, or none): no channels to look for; the add-ons' events take their place
+        // (the owner, 2026-12-21)
+        if (M3u.shown(app).isEmpty()) {
+            note.setText(R.string.game_finding_addons);
+            toolRow.setVisibility(View.GONE);
+            list.setVisibility(View.GONE);
+            removedBox.setVisibility(View.GONE);
+            return;
+        }
         // its own thread: the shared ones may be busy with Sports' scores, the guide, the covers, and
         // this waited its turn behind them (finding took long: owner, 2026-11-29)
         new SafeThread(() -> {
@@ -2375,6 +2395,8 @@ final class GamePage {
     /** The feeds as found, before the sort and the region picked. */
     private List<Sports.Feed> foundFeeds;
     private TextView regionButton, addonsButton;
+    /** Sort, Recheck, regions: put away with no lists. */
+    private View toolRow;
     private ScrollView channelScroll;
 
     /** The add-ons' events alone at the top (the channels put aside), or the channels back (the owner, 2026-12-05). */

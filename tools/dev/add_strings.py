@@ -4,8 +4,12 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "game_finding_addons": ("Looking for this game in your add-ons…", "Buscando este partido en tus add-ons…", "Procurando este jogo nos seus add-ons…", "Dieses Spiel wird in deinen Add-ons gesucht…"),
+    "game_in_addons": ("In your add-ons: %1$d", "En tus add-ons: %1$d", "Nos seus add-ons: %1$d", "In deinen Add-ons: %1$d"),
+    "ws_addon_auto": ("Open a game's add-on at once", "Abrir el add-on del partido de una vez", "Abrir o add-on do jogo na hora", "Add-on eines Spiels sofort öffnen"),
+    "ws_addon_auto_sub": ("With your lists off: a game plays its first add-on instead of opening its page.", "Con tus listas apagadas: un partido abre su primer add-on en vez de su página.", "Com suas listas desligadas: um jogo abre o primeiro add-on em vez da página.", "Mit ausgeschalteten Listen: Ein Spiel startet sein erstes Add-on statt seiner Seite."),
     "ws_lists_on": ("Use my lists", "Usar mis listas", "Usar minhas listas", "Meine Listen verwenden"),
-    "ws_lists_on_sub": ("Off: Live TV is empty and a game opens its add-ons straight away, as for someone with add-ons only. Your lists stay saved.", "Apagado: Live TV queda vacío y un partido abre sus add-ons de una vez, como para alguien que solo tiene add-ons. Tus listas se quedan guardadas.", "Desligado: a TV ao vivo fica vazia e um jogo abre seus add-ons na hora, como para quem só tem add-ons. Suas listas continuam salvas.", "Aus: Live-TV ist leer und ein Spiel öffnet sofort seine Add-ons, wie bei jemandem nur mit Add-ons. Deine Listen bleiben gespeichert."),
+    "ws_lists_on_sub": ("Off: Live TV is empty and a game shows its add-ons where its channels were, as for someone with add-ons only. Your lists stay saved.", "Apagado: Live TV queda vacío y un partido muestra sus add-ons donde estaban los canales, como para alguien que solo tiene add-ons. Tus listas se quedan guardadas.", "Desligado: a TV ao vivo fica vazia e um jogo mostra seus add-ons no lugar dos canais, como para quem só tem add-ons. Suas listas continuam salvas.", "Aus: Live-TV ist leer und ein Spiel zeigt seine Add-ons statt der Sender, wie bei jemandem nur mit Add-ons. Deine Listen bleiben gespeichert."),
     "ps_other_addons": ("Looking for this game in your other add-ons…", "Buscando este partido en tus otros add-ons…", "Procurando este jogo nos seus outros add-ons…", "Dieses Spiel wird in deinen anderen Add-ons gesucht…"),
     "multi_add_channel": ("Add a channel", "Añadir un canal", "Adicionar um canal", "Sender hinzufügen"),
     "multi_channels": ("Channels", "Canales", "Canais", "Sender"),

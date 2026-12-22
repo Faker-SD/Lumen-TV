@@ -2550,5 +2550,11 @@ Solange diese Seite offen ist.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_lists_on">Meine Listen verwenden</string>
-    <string name="ws_lists_on_sub">Aus: Live-TV ist leer und ein Spiel öffnet sofort seine Add-ons, wie bei jemandem nur mit Add-ons. Deine Listen bleiben gespeichert.</string>
+    <string name="ws_lists_on_sub">Aus: Live-TV ist leer und ein Spiel zeigt seine Add-ons statt der Sender, wie bei jemandem nur mit Add-ons. Deine Listen bleiben gespeichert.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_finding_addons">Dieses Spiel wird in deinen Add-ons gesucht…</string>
+    <string name="game_in_addons">In deinen Add-ons: %1$d</string>
+    <string name="ws_addon_auto">Add-on eines Spiels sofort öffnen</string>
+    <string name="ws_addon_auto_sub">Mit ausgeschalteten Listen: Ein Spiel startet sein erstes Add-on statt seiner Seite.</string>
 </resources>

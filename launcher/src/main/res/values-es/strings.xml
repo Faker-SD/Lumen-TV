@@ -2550,5 +2550,11 @@ Funciona mientras esta página esté abierta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_lists_on">Usar mis listas</string>
-    <string name="ws_lists_on_sub">Apagado: Live TV queda vacío y un partido abre sus add-ons de una vez, como para alguien que solo tiene add-ons. Tus listas se quedan guardadas.</string>
+    <string name="ws_lists_on_sub">Apagado: Live TV queda vacío y un partido muestra sus add-ons donde estaban los canales, como para alguien que solo tiene add-ons. Tus listas se quedan guardadas.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="game_finding_addons">Buscando este partido en tus add-ons…</string>
+    <string name="game_in_addons">En tus add-ons: %1$d</string>
+    <string name="ws_addon_auto">Abrir el add-on del partido de una vez</string>
+    <string name="ws_addon_auto_sub">Con tus listas apagadas: un partido abre su primer add-on en vez de su página.</string>
 </resources>

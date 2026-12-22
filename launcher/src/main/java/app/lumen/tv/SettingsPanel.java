@@ -495,6 +495,9 @@ final class SettingsPanel {
                         on -> sp.edit().putBoolean(GamePage.AUTO, on).apply());
                 w.toggle("sp_sound", act.getString(R.string.set_preview_sound), act.getString(R.string.ws_preview_sound_sub), sp.getBoolean(GamePage.SOUND, false),
                         on -> sp.edit().putBoolean(GamePage.SOUND, on).apply());
+                // with no lists: a game opens its first add-on straight away (off: its page, the add-ons on it)
+                w.toggle(GamePage.ADDON_AUTO, act.getString(R.string.ws_addon_auto), act.getString(R.string.ws_addon_auto_sub), sp.getBoolean(GamePage.ADDON_AUTO, false),
+                        on -> sp.edit().putBoolean(GamePage.ADDON_AUTO, on).apply());
                 int hs = sp.getStringSet("sports_hidden", java.util.Collections.<String>emptySet()).size();
                 w.button("shidden", act.getString(R.string.set_sports_hidden), null, hs == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_hidden_show, hs), act.getString(R.string.ws_show_all), () -> {
                     sp.edit().remove("sports_hidden").apply();
