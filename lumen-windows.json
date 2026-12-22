@@ -1,9 +1,9 @@
 {
-  "version": "3.10",
-  "notes": "Your keys are kept on your Lumen account.",
+  "version": "3.11",
+  "notes": "Super cups and more football competitions in Sports.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "486a1373ecdaac6c0942ae07599e7f98350750cb6ea858245a57ced16be05791",
-    "size": 30550471
+    "sha256": "48143d48cd676b38dfa1ed97f9c9ed5f87289bed006483fb38bef62d3f6022e1",
+    "size": 30551392
   }
 }
