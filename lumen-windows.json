@@ -1,9 +1,9 @@
 {
-  "version": "2.94",
-  "notes": "Movies opens without the dark flash; Customize countries in your order, with arrows to move them.",
+  "version": "2.95",
+  "notes": "Movies opens without waiting.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "dcb65cd8784f2aeb41ee6bd581b49a5cfddce8f155a3cde6e563ba9db0e6cca0",
-    "size": 30528794
+    "sha256": "9271b10f192ccaf10c49b4460aeb40129a5da4e8ba18af6d4bd947c04d779f89",
+    "size": 30531949
   }
 }
