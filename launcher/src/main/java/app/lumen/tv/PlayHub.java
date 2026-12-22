@@ -1199,6 +1199,8 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                     return;
                 }
+                // the locked ones (a premium add-on's not paid for) last, so the first tried is one that plays
+                PlayVideo.lockedLast(links);
                 // an episode: the same release (season pack) the last one played from, first (owner, 2026-12-01)
                 String pk = type.equals("series") ? Prefs.of(app).getString("pack:" + w.metaId, null) : null;
                 if (pk != null) {

@@ -862,17 +862,16 @@ final class PlayerPanels {
                 Trouble.note("PLAYER", "other add-ons for this game: " + evs.size() + " events");
                 List<Stremio.Addon> installed = Stremio.installed(app);
                 List<java.util.concurrent.Future<List<PlayVideo.Item>>> jobs = new ArrayList<>();
-                for (final AddonEvents.Found f : evs) {
-                    Stremio.Addon a0 = null;
-                    for (Stremio.Addon a : installed) if (a.name.equals(f.addon)) a0 = a;
-                    if (a0 == null) continue;
-                    final Stremio.Addon a = a0;
+                // each event's sources from every add-on that gives sources for it, as Watch asks them: the add-on
+                // listing the game often isn't the one with its sources (the owner, 2026-12-21: none came)
+                for (final AddonEvents.Found f : evs) for (final Stremio.Addon a : installed) {
+                    if (!a.serves("stream", f.event.type, f.event.id)) continue;
                     jobs.add(pool.submit(() -> {
                         List<PlayVideo.Item> got = new ArrayList<>();
                         for (Stremio.Stream x : Stremio.streams(a, f.event.type, f.event.id)) {
                             if (x.url.isEmpty()) continue;
                             PlayVideo.Item it = new PlayVideo.Item(name, x.url, "", f.addon + "  ·  " + x.name.replace('\n', ' '), true, x.headers);
-                            // under its add-on's own name, so its chip says which one it is
+                            // under the listing add-on's name, so its chip says which of the game's events it is
                             it.addon = f.addon;
                             it.name = x.name;
                             it.desc = x.title;
@@ -888,6 +887,8 @@ final class PlayerPanels {
                         // that add-on left out this time
                     }
                 }
+            } catch (RuntimeException e) {
+                Trouble.caught("player-addons", e);
             } finally {
                 pool.shutdownNow();
             }
@@ -938,7 +939,11 @@ final class PlayerPanels {
         }
         LinearLayout cards = column();
         View first = null;
-        for (int i = 0; i < q.size(); i++) {
+        // the locked ones (🔒, premium not paid for) at the bottom (the owner, 2026-12-21)
+        List<Integer> shown = new ArrayList<>(), shut = new ArrayList<>();
+        for (int i = 0; i < q.size(); i++) (PlayVideo.locked(q.get(i)) ? shut : shown).add(i);
+        shown.addAll(shut);
+        for (final int i : shown) {
             final PlayVideo.Item it = q.get(i);
             if (sourceFilter != null && !sourceFilter.equals(it.addon)) continue;
             final int k = i;

@@ -119,6 +119,22 @@ public class PlayVideo extends Activity {
         return queue;
     }
 
+    /** A source its add-on marks locked (🔒: a premium one not paid for). */
+    static boolean locked(Item it) {
+        String t = it.name + " " + it.desc + " " + it.kicker;
+        return t.contains("\uD83D\uDD12") || t.contains("\uD83D\uDD10");
+    }
+
+    /** The locked ones after the rest, each kept in its order (the owner, 2026-12-21). */
+    static void lockedLast(List<Item> l) {
+        List<Item> open = new ArrayList<>(), shut = new ArrayList<>();
+        for (Item it : l) (locked(it) ? shut : open).add(it);
+        if (shut.isEmpty()) return;
+        l.clear();
+        l.addAll(open);
+        l.addAll(shut);
+    }
+
     /** More sources for what plays, after its own (another add-on's for the same game), none twice. */
     static void addSources(List<Item> more) {
         List<Item> all = new ArrayList<>(queue);
