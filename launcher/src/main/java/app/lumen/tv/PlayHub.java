@@ -315,6 +315,9 @@ final class PlayHub extends android.content.ContextWrapper {
     boolean openMenu() {
         drawWho();
         if (!whole || section != DISCOVER || menu == null) return false;
+        // where focus was, to go back to it on Right (the owner, 2026-12-22: it went back to Continue watching)
+        View was = getCurrentFocus();
+        if (was != null && !isInside(was, menu)) beforeMenu = new java.lang.ref.WeakReference<>(was);
         menu.setVisibility(View.VISIBLE);
         menu.setTranslationX(-Ui.dpf(60));
         menu.setAlpha(0f);
@@ -328,9 +331,14 @@ final class PlayHub extends android.content.ContextWrapper {
         menu.setVisibility(View.GONE);
     }
 
+    private java.lang.ref.WeakReference<View> beforeMenu;
+
     /** Right or Back from the menu: back into Movies where it was. */
     void leaveMenu() {
         closeMenu();
+        View back = beforeMenu == null ? null : beforeMenu.get();
+        beforeMenu = null;
+        if (back != null && back.isAttachedToWindow() && back.isShown() && back.requestFocus()) return;
         View f = stack.isEmpty() ? null : stack.peek()[1];
         if (!focusContent() && f != null) f.requestFocus();
     }
