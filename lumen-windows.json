@@ -1,9 +1,9 @@
 {
-  "version": "3.28",
-  "notes": "Everything is always the same on your devices: no switch for it and no Sync from.",
+  "version": "3.29",
+  "notes": "Signing out on this PC no longer signs your TV and phone out.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "63d1658cfef8dd4c73ee3cb1b3752609f5b54a4814f140450b93a967e745a39e",
-    "size": 30549648
+    "sha256": "fdfb8f769d1525a076160df55d4ef287ac34ce9de21e3e27e54850db70acb6dd",
+    "size": 30547655
   }
 }
