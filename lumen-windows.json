@@ -1,9 +1,9 @@
 {
-  "version": "3.38",
-  "notes": "Live TV order moved on the TV reaches the PC; spotlight the same as the TV and phone, newest films.",
+  "version": "3.39",
+  "notes": "The log says when the Live TV country order arrives from another device.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "e57973d43de8c021f034184bb9b24240788ab8cd03b1feb193c3cf2fb6680cf0",
-    "size": 30555234
+    "sha256": "6e9d53ee0934ecff1648121d98e74759f78b49169a43e631959ab46e7570c148",
+    "size": 30556859
   }
 }
