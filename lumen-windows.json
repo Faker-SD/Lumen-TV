@@ -1,9 +1,9 @@
 {
-  "version": "3.44",
-  "notes": "Movies spotlight shows the top of its picture; Home Continue watching always wide.",
+  "version": "3.45",
+  "notes": "Episodes and films watched on any device show as watched here, and the show comes to Continue watching.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "5f9d32e62eff8f292a1c86e730f8daf0b58f482d70006ec48ce60ea6fafa5dbb",
-    "size": 30559935
+    "sha256": "eb6126d5f321c48d85f463fa1cec1ed7b130cf699fa5aded9d9af3fe0c46e776",
+    "size": 30563055
   }
 }
