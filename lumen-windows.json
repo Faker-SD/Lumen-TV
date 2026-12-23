@@ -1,9 +1,9 @@
 {
-  "version": "3.42",
-  "notes": "Move a country freely in Live TV: drag it or use the arrows.",
+  "version": "3.43",
+  "notes": "The app colour now changes everything: menus, Sports, the add-on player.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "e571a6de32179b8f6e6f73ba2438dbd5276d2d55bccd0533f07cb528f8e284ba",
-    "size": 30556609
+    "sha256": "cb0f0cf118d5a8af0c1bad61e6d15efd95402fcd722e831085b93865d4a73bff",
+    "size": 30558841
   }
 }
