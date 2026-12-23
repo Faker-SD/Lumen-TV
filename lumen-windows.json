@@ -1,9 +1,9 @@
 {
-  "version": "3.40",
-  "notes": "The log says when the Live TV country order was set.",
+  "version": "3.41",
+  "notes": "Regions with no flag in Live TV get a mark, as on the TV.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "cfab05f5ae43c91f95636ab00dcfb873c4f7d5a75ac85eff6fe5f8d364933994",
-    "size": 30553976
+    "sha256": "9e20002bd8f18dd473285e5d534f13d0178826f180ec11c214d27d7c71df345e",
+    "size": 30558816
   }
 }
