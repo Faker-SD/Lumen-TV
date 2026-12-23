@@ -20,6 +20,13 @@ public class PlayScreen extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        // back from a film: the posters let go for it come back
+        if (hub != null) hub.picturesBack();
+    }
+
+    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);

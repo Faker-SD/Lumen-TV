@@ -607,6 +607,9 @@ final class PlayHub extends android.content.ContextWrapper {
         Mem.add(this, () -> {
             quiet();
             art.evict();
+            // the posters on screen let go too: the cache's going freed nothing while the cards still held them
+            // (the owner, 2026-12-23: out of memory, 1.6 GB, during a film, Movies' rows behind it)
+            dropAllPictures();
         });
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -4541,8 +4544,59 @@ final class PlayHub extends android.content.ContextWrapper {
         push(new DetailsPage(this, p).view());
     }
 
+    private int picturesOut;
+
+    private void dropAllPictures() {
+        picturesOut = 0;
+        if (root != null) dropPictures(root);
+        Trouble.note("MEM", "posters let go behind the film: " + picturesOut);
+    }
+
+    /** Every poster this screen shows, let go; each keeps its address in its tag (Posters.into), to come back. */
+    private void dropPictures(View v) {
+        if (v instanceof ImageView) {
+            Object t = v.getTag();
+            if (t instanceof String && ((String) t).startsWith("http") && ((String) t).lastIndexOf('@') > 0 && ((ImageView) v).getDrawable() != null) {
+                ((ImageView) v).setImageDrawable(null);
+                picturesOut++;
+            }
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) dropPictures(g.getChildAt(i));
+        }
+    }
+
+    /** Back on screen after a film: its posters again. */
+    void picturesBack() {
+        if (picturesOut > 0 && root != null) {
+            picturesOut = 0;
+            bringPictures(root);
+        }
+    }
+
+    /** The posters let go for a film, back from the TV's own copies. */
+    private void bringPictures(View v) {
+        if (v instanceof ImageView) {
+            Object t = v.getTag();
+            if (t instanceof String && ((ImageView) v).getDrawable() == null) {
+                String k = (String) t;
+                int at = k.lastIndexOf('@');
+                if (k.startsWith("http") && at > 0) {
+                    try {
+                        art.into((ImageView) v, k.substring(0, at), Integer.parseInt(k.substring(at + 1)));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) bringPictures(g.getChildAt(i));
+        }
+    }
+
     /** Back from home's Movies after a title's own screen: Continue watching read again. */
     void cameBack() {
+        picturesBack();
         if (!embedded || !watchedSince || section != DISCOVER || !stack.isEmpty()) return;
         watchedSince = false;
         // Continue watching read again in its row; the page, and the title in focus, left as they were
