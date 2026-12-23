@@ -568,9 +568,22 @@ final class PlayHub extends android.content.ContextWrapper {
 
     void looksChanged() {
         forget();
-        if (section == DISCOVER && stack.isEmpty()) main.post(() -> {
-            if (!isDestroyed()) show(DISCOVER);
-        });
+        if (section == DISCOVER && stack.isEmpty()) {
+            // the old page's pictures let go first: the new one made beside them ran out of memory (the owner,
+            // 2026-12-23: Lumen closed after add-ons were turned back off); and said at once, not a still page
+            dropAllPictures();
+            picturesOut = 0;
+            if (content != null) {
+                content.removeAllViews();
+                TextView wait = Ui.text(this, 16, Ui.regular, FAINT);
+                wait.setText(R.string.play_loading);
+                wait.setGravity(Gravity.CENTER);
+                content.addView(wait, new FrameLayout.LayoutParams(-1, -1));
+            }
+            main.post(() -> {
+                if (!isDestroyed()) show(DISCOVER);
+            });
+        }
     }
 
     final Handler main = new Handler(Looper.getMainLooper());
@@ -1540,7 +1553,7 @@ final class PlayHub extends android.content.ContextWrapper {
         // with TMDB, Lumen's own rows and spotlight even with add-ons off: the IPTV plays them (the owner, 2026-12-23)
         final boolean lumenRows = !onlyIptv || Tmdb.on(app);
         // the names' index made ahead, so the first Play and search are quick
-        if (onlyIptv) net.execute(() -> IptvVod.warm(app));
+        if (onlyIptv) vod.execute(() -> IptvVod.warm(app));
         final boolean follow = (banner(app).equals("follow") || view(app).equals("modern") && !banner(app).equals("off"))
                 && !Shelves.off(app).contains("hero") && lumenRows;
         followHero = follow ? new FrameLayout(this) : null;

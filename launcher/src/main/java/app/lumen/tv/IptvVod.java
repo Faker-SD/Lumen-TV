@@ -189,15 +189,23 @@ final class IptvVod {
 
     /** Each list's names index made now if it isn't there or is older than the catalog. Off the main thread. */
     static void warm(Context c) {
+        // one at a time: Movies made again twice (a setting turned off and on) made two, both reading the catalog
+        if (!WARMING.compareAndSet(false, true)) return;
+        try {
         for (M3u.Playlist p : M3u.shown(c)) {
             if (!p.xtream()) continue;
             index(c, p, false);
             index(c, p, true);
         }
+        } finally {
+            WARMING.set(false);
+        }
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean WARMING = new java.util.concurrent.atomic.AtomicBoolean();
+
     /** One list's names index, made again when its catalog file is newer: "bare\tid\tlang\tname" per line. */
-    private static File index(Context c, M3u.Playlist p, final boolean wantSeries) {
+    private static synchronized File index(Context c, M3u.Playlist p, final boolean wantSeries) {
         File src = part(c, p, wantSeries ? "get_series" : "get_vod_streams");
         if (src == null || !src.isFile()) return null;
         File idx = new File(c.getFilesDir(), src.getName() + ".names2");
