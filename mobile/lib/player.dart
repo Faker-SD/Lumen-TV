@@ -135,6 +135,7 @@ class _PlayerPageState extends State<PlayerPage> {
       // a live window's tiny length: a live game the add-on calls a film; watched for stalls from now
       if (_liveLike) _watchStalls();
       _shortClip(d);
+      _fileOrLive(d);
     }));
     subs.add(player.stream.buffer.listen((b) => buffered = b));
     subs.add(player.stream.playing.listen((p) => setState(() => playing = p)));
@@ -442,7 +443,25 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// A length under 15 s: a live stream's window, not a film nor a clip (the owner, 2026-12-05: a live game
   /// the add-on calls a "movie" said 0:01, was taken for a clip and skipped to the next source, a "Tip").
-  bool get _tinyLen => dur > Duration.zero && dur < const Duration(seconds: 15);
+  /// A plain file of a few seconds is not live: a debrid's "not cached yet" clip (the owner, 2026-12-22: an
+  /// 8-second one played as if live, with Multi on it). Only a stream's window (HLS, TS, DASH) is.
+  bool get _tinyLen => dur > Duration.zero && dur < const Duration(seconds: 15) && _fileAt != at;
+
+  /// The source [at] that mpv read as a plain file, not a stream's window.
+  int _fileAt = -1;
+
+  /// A tiny length: what mpv opened it as says a file (then a clip, skipped) or a live window (stays).
+  Future<void> _fileOrLive(Duration d) async {
+    if (d <= Duration.zero || d >= const Duration(seconds: 15) || _fileAt == at || widget.live) return;
+    final p = player.platform, was = at;
+    if (p is! NativePlayer) return;
+    final f = await p.getProperty('file-format').catchError((_) => '');
+    if (!mounted || at != was || f.isEmpty || RegExp('hls|applehttp|mpegts|dash').hasMatch(f)) return;
+    _fileAt = was;
+    _lenChecked.remove(was);
+    _shortClip(dur);
+    if (mounted) setState(() {});
+  }
 
   void _showWhenOk() {
     if (!_hasPicture || ready || !mounted || !_lenFine) return;
@@ -466,7 +485,7 @@ class _PlayerPageState extends State<PlayerPage> {
   /// Its length known: a film under 5 minutes, an episode under 90 seconds, or under 40% of what the title runs,
   /// is a clip, not it: the next source plays by itself (owner, 2026-12-01: a 30-second "no stream").
   void _shortClip(Duration d) {
-    if (_liveLike || d <= Duration.zero || d < const Duration(seconds: 15) || widget.sources.length < 2) return;
+    if (_liveLike || d <= Duration.zero || widget.sources.length < 2) return;
     if (!_lenChecked.add(at)) {
       if (_lenOk != at) _lenGood();
       return;
@@ -1298,7 +1317,14 @@ class _PlayerPageState extends State<PlayerPage> {
                 ),
               ),
             ),
-          if (shown && !locked && panel == _Panel.none) ...[
+          // still loading: only the way back, the player's buttons once the film is there (the owner, 2026-12-22)
+          if (!ready && _why == null)
+            Positioned(
+              top: 0,
+              left: 0,
+              child: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: _round(Icons.arrow_back_rounded, () => Navigator.pop(context), size: 56, icon: 26))),
+            ),
+          if (shown && !locked && panel == _Panel.none && (ready || _why != null)) ...[
             Positioned.fill(child: IgnorePointer(child: Container(color: Colors.black26))),
             // the top: back on the left (owner, 2026-12-01); party, turn and lock on the right
             Positioned(

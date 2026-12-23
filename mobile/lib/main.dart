@@ -34,6 +34,7 @@ import 'sync.dart';
 import 'live_share.dart';
 import 'pair_page.dart';
 import 'tab_order.dart';
+import 'trailer.dart';
 import 'welcome.dart';
 
 /// A step of opening, waited for a few seconds at most: with no internet (aeroplane mode), one that asks the
@@ -112,7 +113,7 @@ class LumenApp extends StatelessWidget {
     return MaterialApp(
       title: 'Lumen',
       navigatorKey: lumenNav,
-      navigatorObservers: [UprightWatch()],
+      navigatorObservers: [UprightWatch(), routeWatch],
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,

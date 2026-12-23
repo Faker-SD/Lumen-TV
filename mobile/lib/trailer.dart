@@ -28,6 +28,9 @@ Future<String?> trailerLink(String ytId) async {
 }
 
 final _found = <String, (String, DateTime)>{};
+
+/// Pages pushed over others: a trailer stops under the player and starts again on the way back.
+final routeWatch = RouteObserver<ModalRoute<void>>();
 final _sound = <String, String?>{};
 
 /// The trailer over [child] (the title's picture), muted, a moment after the page opens; the picture stays
@@ -42,7 +45,7 @@ class TrailerBack extends StatefulWidget {
   State<TrailerBack> createState() => _TrailerBackState();
 }
 
-class _TrailerBackState extends State<TrailerBack> {
+class _TrailerBackState extends State<TrailerBack> with RouteAware {
   Player? _player;
   VideoController? _video;
   bool _on = false, _loud = false;
@@ -53,6 +56,35 @@ class _TrailerBackState extends State<TrailerBack> {
   void initState() {
     super.initState();
     _start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final r = ModalRoute.of(context);
+    if (r != null) routeWatch.subscribe(this, r);
+  }
+
+  /// A film opened over the page: the trailer goes (its picture had gone blank on the way back, and it took
+  /// the film's bandwidth: the owner, 2026-12-22), the title's picture shows.
+  @override
+  void didPushNext() => _stop();
+
+  /// Back on the page: the trailer again, a moment later, over the picture.
+  @override
+  void didPopNext() => _start();
+
+  void _stop() {
+    _wait?.cancel();
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
+    _player?.dispose();
+    _player = null;
+    _video = null;
+    _loud = false;
+    if (mounted) setState(() => _on = false);
   }
 
   @override
@@ -67,7 +99,7 @@ class _TrailerBackState extends State<TrailerBack> {
     if (id == null || id.isEmpty || _player != null) return;
     _wait = Timer(widget.after, () async {
       final link = await trailerLink(id);
-      if (!mounted || link == null) return;
+      if (!mounted || link == null || _player != null || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
       final p = Player();
       _player = p;
       _video = VideoController(p);
@@ -87,6 +119,7 @@ class _TrailerBackState extends State<TrailerBack> {
 
   @override
   void dispose() {
+    routeWatch.unsubscribe(this);
     _wait?.cancel();
     for (final s in _subs) {
       s.cancel();
