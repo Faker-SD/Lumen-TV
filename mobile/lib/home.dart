@@ -9,6 +9,7 @@ import 'collections.dart';
 import 'details.dart';
 import 'jellyfin.dart';
 import 'jellyfin_page.dart';
+import 'iptv_library.dart';
 import 'iptv_vod.dart';
 import 'looks.dart';
 import 'menu_look.dart';
@@ -585,6 +586,8 @@ class _MoviesPageState extends State<MoviesPage> {
     return ListenableBuilder(
       listenable: Listenable.merge([Store.i, Collections.i, AppPrefs.i, Looks.i]),
       builder: (context, _) {
+        // add-ons off: the IPTV's movies and series together, as their own page (the owner, 2026-12-23)
+        if (AppPrefs.i.moviesAddonsOff) return const IptvLibrary();
         _rows();
         final going = AppPrefs.i.moviesAddonsOff ? Store.i.going.where((p) => IptvVod.isIptv(p.metaId)).toList() : Store.i.going;
         return Scaffold(

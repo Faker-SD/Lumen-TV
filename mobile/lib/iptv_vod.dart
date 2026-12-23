@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'addons.dart';
 import 'home.dart' show PosterCard;
+import 'iptv_library.dart';
 import 'livetv.dart' show liveAgent;
 import 'looks.dart';
 import 'player.dart';
@@ -216,7 +217,7 @@ class IptvRow extends StatelessWidget {
                 Expanded(child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
                 if (l.isNotEmpty)
                   TextButton(
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IptvBrowsePage(kind))),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IptvLibrary(kind: kind, page: true))),
                     child: const Text('See all'),
                   ),
               ]),
