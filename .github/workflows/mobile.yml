@@ -12,6 +12,10 @@ on:
         description: "Release tag for the .ipa (mobile-v0.1). Empty: just build."
         required: false
         default: ""
+      mac:
+        description: "Which Mac: macos-15 (Apple chip), or macos-15-intel when GitHub has no Apple-chip Mac free."
+        required: false
+        default: "macos-15"
 
 permissions:
   contents: write
@@ -20,7 +24,7 @@ jobs:
   ipa:
     # macos-15, the larger pool: macos-26 jobs kept waiting for a Mac and were cancelled (2026-12-22). Its newest
     # Xcode 26 is picked below, as a plugin needs it.
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac || 'macos-15' }}
     defaults:
       run:
         working-directory: mobile
