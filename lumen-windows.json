@@ -1,9 +1,9 @@
 {
-  "version": "3.41",
-  "notes": "Regions with no flag in Live TV get a mark, as on the TV.",
+  "version": "3.42",
+  "notes": "Move a country freely in Live TV: drag it or use the arrows.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "9e20002bd8f18dd473285e5d534f13d0178826f180ec11c214d27d7c71df345e",
-    "size": 30558816
+    "sha256": "e571a6de32179b8f6e6f73ba2438dbd5276d2d55bccd0533f07cb528f8e284ba",
+    "size": 30556609
   }
 }
