@@ -45,7 +45,7 @@ class _AddonsPageState extends State<AddonsPage> {
           final cats = all.fold<int>(0, (n, a) => n + a.catalogs.length);
           return Scaffold(
             backgroundColor: Ink2.page,
-            appBar: AppBar(backgroundColor: Ink2.bar, centerTitle: true, title: const Text('Add-ons', style: TextStyle(fontWeight: FontWeight.w800))),
+            appBar: AppBar(backgroundColor: Ink2.bar, centerTitle: true, title: const Text('Add-ons', style: TextStyle(fontWeight: FontWeight.w700))),
             // a newer look, simpler (the owner, 2026-12-13): the count in one line, the link and Install in one row
             // (or paste and install in one tap), then the add-ons in one list to drag into order; a tap opens one
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 120), children: [
@@ -62,7 +62,7 @@ class _AddonsPageState extends State<AddonsPage> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${all.length} add-ons · $on on', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      Text('${all.length} add-ons · $on on', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                       Text('$cats catalogs for your rows, and the sources when you press Play', style: const TextStyle(color: Ink2.soft, fontSize: 13)),
                     ]),
                   ),
@@ -106,7 +106,7 @@ class _AddonsPageState extends State<AddonsPage> {
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                         : ListenableBuilder(
                             listenable: field,
-                            builder: (_, __) => Text(field.text.trim().isEmpty ? 'Paste' : 'Install', style: const TextStyle(fontWeight: FontWeight.w800)),
+                            builder: (_, __) => Text(field.text.trim().isEmpty ? 'Paste' : 'Install', style: const TextStyle(fontWeight: FontWeight.w700)),
                           ),
                   ),
                 ),
@@ -161,7 +161,7 @@ class _AddonCard extends StatelessWidget {
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
-            title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            title: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
             subtitle: a.description.isEmpty
                 ? null
                 : Text(a.description, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft)),
@@ -292,7 +292,7 @@ class _RowsCheckState extends State<_RowsCheck> {
         for (var k = 0; k < cats.length; k++)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text('${cats[k].name} · ${cats[k].type}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Text('${cats[k].name} · ${cats[k].type}', style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text(said[k] ?? 'Asking…', style: TextStyle(color: (said[k] ?? '').contains(' titles') ? const Color(0xFF7BD88F) : Ink2.soft)),
             trailing: said[k] == null ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : null,
           ),

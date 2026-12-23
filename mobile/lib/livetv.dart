@@ -773,7 +773,7 @@ class _LivePageState extends State<LivePage> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(pcs.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              Text(pcs.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               Text(show?.title ?? folderLabel(c.group), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
             ]),
           ),
@@ -795,7 +795,7 @@ class _LivePageState extends State<LivePage> {
                       border: Border.all(color: k == pat ? Ink2.accent : Colors.white30),
                     ),
                     child: Text(pcs[k].qual.isEmpty ? 'SD' : pcs[k].qual,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: k == pat ? Colors.black : Colors.white)),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: k == pat ? Colors.black : Colors.white)),
                   ),
                 ),
               ),
@@ -830,7 +830,7 @@ class _LivePageState extends State<LivePage> {
         expand: false,
         initialChildSize: 0.7,
         builder: (c, sc) => ListView(controller: sc, children: [
-          const Padding(padding: EdgeInsets.all(18), child: Text('Countries', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+          const Padding(padding: EdgeInsets.all(18), child: Text('Countries', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
           ListTile(
             leading: const SizedBox(width: 30, child: Icon(Icons.public_rounded)),
             title: const Text('All countries'),
@@ -967,7 +967,7 @@ class _LivePageState extends State<LivePage> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 8, 6),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        const Text('Channels', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                        const Text('Channels', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                         const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -1038,7 +1038,7 @@ class _LivePageState extends State<LivePage> {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 10, 12, 6),
                         child: Row(children: [
-                          const Expanded(child: Text('Select a country', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                          const Expanded(child: Text('Select a country', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
                           GestureDetector(
                             onTap: () => _allCountries(cs),
                             child: Text('See all (${cs.length})  →', style: const TextStyle(fontSize: 12.5, color: Colors.white60)),
@@ -1112,7 +1112,7 @@ class _LivePageState extends State<LivePage> {
                                     '${topic == 'All topics' ? 'ALL CHANNELS' : 'LIVE ${(topic == 'General' ? 'Entertainment' : topic).toUpperCase()}'} • ${_name(country).toUpperCase()}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, letterSpacing: 0.2)),
+                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, letterSpacing: 0.2)),
                               ),
                               if (country != _all && country != _favs && country != _recent) ...[const SizedBox(width: 6), _Flag(country, size: 11)],
                             ]),
@@ -1230,7 +1230,7 @@ class _Empty extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Channels', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+              const Text('Channels', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
               Text(text, style: const TextStyle(color: Ink2.soft)),
               if (add != null) ...[const SizedBox(height: 16), FilledButton.icon(onPressed: add, icon: const Icon(Icons.add_rounded), label: const Text('Add a list'))],
@@ -1317,12 +1317,12 @@ class ChannelRow extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Flexible(child: Text(many ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                        Flexible(child: Text(many ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
                         if (many)
                           Padding(
                             padding: const EdgeInsets.only(left: 6),
                             child: Text(copies!.map((x) => x.qual.isEmpty ? '•' : x.qual).join(' · '),
-                                maxLines: 1, style: TextStyle(color: Ink2.accent, fontSize: 11, fontWeight: FontWeight.w800)),
+                                maxLines: 1, style: TextStyle(color: Ink2.accent, fontSize: 11, fontWeight: FontWeight.w700)),
                           ),
                         if (ChannelPrefs.i.fav(c)) Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Ink2.accent)),
                       ]),

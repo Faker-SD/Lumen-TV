@@ -123,7 +123,7 @@ class _AccountPageState extends State<AccountPage> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(a.username, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      Text(a.username, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                       Text(a.lastSync == null ? 'Not synced yet on this device' : 'Synced ${TimeOfDay.fromDateTime(a.lastSync!).format(context)}',
                           style: const TextStyle(color: Ink2.soft)),
                       // how Live TV's sharing last went (favourites, hidden channels, the countries' order); a tap shares now
@@ -141,7 +141,7 @@ class _AccountPageState extends State<AccountPage> {
             ],
             if (a.signedIn) ...[
               const SizedBox(height: 18),
-              Text('DEVICES ON THIS ACCOUNT · ${a.devices.length + 1}', style: const TextStyle(color: Colors.white54, letterSpacing: 1.4, fontWeight: FontWeight.w800, fontSize: 12)),
+              Text('DEVICES ON THIS ACCOUNT · ${a.devices.length + 1}', style: const TextStyle(color: Colors.white54, letterSpacing: 1.4, fontWeight: FontWeight.w700, fontSize: 12)),
               ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.phone_iphone_rounded, color: _lime), title: Text('${Account.deviceName} (this one)')),
               for (final d in a.devices)
                 ListTile(contentPadding: EdgeInsets.zero, leading: Icon(d[1] == 'tv' ? Icons.tv_rounded : Icons.phone_iphone_rounded, color: _lime), title: Text(d[0])),

@@ -8,7 +8,7 @@ import 'ui.dart';
 Color get _gold => Ink2.accent;
 const langChoices = ['English', 'Spanish', 'Spanish (Latin America)', 'Portuguese', 'Portuguese (Brazil)', 'French', 'German', 'Italian', 'Japanese', 'Korean', 'Chinese', 'Arabic', 'Russian', 'Dutch', 'Turkish', 'Polish'];
 
-Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)));
+Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)));
 
 Widget _card(List<Widget> rows) => Container(
       decoration: BoxDecoration(color: const Color(0xFF17191F), borderRadius: BorderRadius.circular(18)),
@@ -21,7 +21,7 @@ Widget _switch(String t, String sub, bool on, void Function(bool) change) =>
 Widget _slider(String t, double v, double min, double max, String shown, void Function(double) change) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Expanded(child: Text(t)), Text(shown, style: TextStyle(color: _gold, fontWeight: FontWeight.w700))]),
+        Row(children: [Expanded(child: Text(t)), Text(shown, style: TextStyle(color: _gold, fontWeight: FontWeight.w600))]),
         Slider(value: v.clamp(min, max), min: min, max: max, activeColor: _gold, onChanged: change),
       ]),
     );
@@ -65,7 +65,7 @@ Future<void> _hideLangs(BuildContext context) => showModalBottomSheet(
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
                   child: Row(children: [
-                    const Expanded(child: Text('Languages shown', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                    const Expanded(child: Text('Languages shown', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
                     TextButton(onPressed: () => put({'\u0000'}), child: const Text('Clear')),
                     TextButton(onPressed: () => put(<String>{}), child: const Text('Select all')),
                   ]),

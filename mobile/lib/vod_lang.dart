@@ -1,3 +1,6 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'addons.dart' show Preview;
 import 'iptv_vod.dart';
 
@@ -154,4 +157,79 @@ List<(String, int)> langCounts(Iterable<IptvItem> l) {
     if (t.lang.isNotEmpty) n[t.lang] = (n[t.lang] ?? 0) + 1;
   }
   return n.entries.map((e) => (e.key, e.value)).toList()..sort((a, b) => b.$2 - a.$2);
+}
+
+
+/// The languages of the IPTV's films kept on this phone (Settings → Movies; the owner, 2026-12-23): empty for all.
+class IptvLangs extends ChangeNotifier {
+  IptvLangs._();
+  static final i = IptvLangs._();
+
+  Set<String> kept = {};
+
+  Future<void> load() async {
+    final p = await SharedPreferences.getInstance();
+    final l = p.getStringList('iptv_langs');
+    // the one language the Movies page kept before
+    kept = l != null ? l.toSet() : {if ((p.getString('iptv_lang') ?? '').isNotEmpty) p.getString('iptv_lang')!};
+    notifyListeners();
+  }
+
+  Future<void> set(Set<String> l) async {
+    kept = {...l};
+    (await SharedPreferences.getInstance()).setStringList('iptv_langs', kept.toList());
+    notifyListeners();
+  }
+}
+
+/// Settings → Movies → Languages of your IPTV's movies: every language the provider marks, with how many, ticked to
+/// keep; none ticked keeps every one.
+Future<void> iptvLangsSheet(BuildContext context) async {
+  await IptvVod.i.load();
+  if (!context.mounted) return;
+  final all = langCounts([...IptvVod.i.movies, ...IptvVod.i.series]);
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: const Color(0xFF1C1C1F),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (c) => ListenableBuilder(
+      listenable: IptvLangs.i,
+      builder: (c, _) {
+        final kept = IptvLangs.i.kept;
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(c).size.height * 0.75,
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 10, 4),
+                child: Row(children: [
+                  const Expanded(child: Text('Languages', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+                  TextButton(onPressed: () => Navigator.of(c).pop(), child: const Text('Done')),
+                ]),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text('Keep only the movies and series in the languages you tick. The rest leave Movies, Search and Home.', style: TextStyle(color: Color(0xA6FFFFFF), fontSize: 13)),
+              ),
+              CheckboxListTile(value: kept.isEmpty, onChanged: (_) => IptvLangs.i.set({}), title: const Text('Every language', style: TextStyle(fontWeight: FontWeight.w600))),
+              const Divider(height: 1, color: Colors.white10),
+              Expanded(
+                child: ListView(children: [
+                  if (all.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('Your IPTV has no movies or series yet.')),
+                  for (final (code, n) in all)
+                    CheckboxListTile(
+                      value: kept.contains(code),
+                      onChanged: (v) => IptvLangs.i.set(v == true ? {...kept, code} : (kept.toSet()..remove(code))),
+                      title: Text(code.isEmpty ? 'No language mark' : '${langNames[code] ?? code}  ·  $code', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text('$n titles', style: const TextStyle(color: Color(0x66FFFFFF))),
+                    ),
+                ]),
+              ),
+            ]),
+          ),
+        );
+      },
+    ),
+  );
 }

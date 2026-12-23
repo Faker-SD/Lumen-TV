@@ -25,6 +25,7 @@ import 'poster_cache.dart';
 import 'cast_remote.dart' show CastPill;
 import 'mini_player.dart';
 import 'ui.dart';
+import 'vod_lang.dart' show IptvLangs;
 import 'update.dart';
 import 'collections.dart';
 import 'notes.dart';
@@ -66,6 +67,7 @@ Future<void> main() async {
     _soon(SubLook.i.load),
     _soon(PlayPrefs.i.load),
     _soon(Looks.i.load),
+    _soon(IptvLangs.i.load),
     _soon(Jellyfin.i.load),
   ]);
   // what needs the internet: never in the way of opening
@@ -376,9 +378,9 @@ class _SetupPageState extends State<SetupPage> {
         backgroundColor: Ink2.page,
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(20), children: [
-            const Text('Add-ons', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            const Text('Add-ons', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
             const SizedBox(height: 18),
-            const Text('Add-ons', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const Text('Add-ons', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             const Text('Where the rows, the details and the sources come from. Paste an add-on\'s address (…/manifest.json).',
                 style: TextStyle(color: Ink2.soft)),
@@ -487,7 +489,7 @@ class _Tab extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.fade,
                 softWrap: false,
-                style: TextStyle(fontSize: 11, fontWeight: chosen ? FontWeight.w800 : FontWeight.w600, color: chosen ? on : Colors.white70)),
+                style: TextStyle(fontSize: 11, fontWeight: chosen ? FontWeight.w700 : FontWeight.w600, color: chosen ? on : Colors.white70)),
           ]),
         ),
       );

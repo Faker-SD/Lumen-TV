@@ -64,7 +64,7 @@ class _HighlightsState extends State<Highlights> {
         if (l == null) return note('Highlights: add your own YouTube key in Settings → Sports → Highlights.');
         if (l.isEmpty) return note('No highlights on YouTube yet.');
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 10), child: Text('Highlights', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
+          const Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 10), child: Text('Highlights', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700))),
           SizedBox(
             height: 196,
             child: ListView.separated(
@@ -137,7 +137,7 @@ class _HighlightBoxState extends State<HighlightBox> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Icon(Icons.play_circle_fill_rounded, size: 64, color: Colors.white),
                   const SizedBox(height: 8),
-                  const Text('Tap to watch the highlights', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                  const Text('Tap to watch the highlights', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
                     child: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13)),

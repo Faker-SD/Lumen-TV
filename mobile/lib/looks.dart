@@ -44,7 +44,7 @@ class Looks extends ChangeNotifier {
   /// 2 larger. On top of the iPhone's own text size.
   /// 0 compact, as the owner's reference app (2026-12-23, the default), 1 regular, 2 larger.
   int textSize = 0;
-  double get textScale => const [0.9, 1.0, 1.12][textSize.clamp(0, 2)];
+  double get textScale => const [0.86, 1.0, 1.12][textSize.clamp(0, 2)];
 
   /// The whole look (the owner, 2026-12-23): classic, black, cinematic (a photo behind every screen), warm (a
   /// soft gradient) or big (bigger tiles and writing).
@@ -120,7 +120,7 @@ Color get _gold => Ink2.accent;
 class LooksPage extends StatelessWidget {
   const LooksPage({super.key});
 
-  Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)));
+  Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)));
   Widget _card(List<Widget> rows) => Container(decoration: BoxDecoration(color: const Color(0xFF17191F), borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows));
   Widget _choice(String t, String sub, List<String> opts, int at, void Function(int) f) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),

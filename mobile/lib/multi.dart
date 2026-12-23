@@ -146,7 +146,7 @@ class MultiAddButton extends StatelessWidget {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(on ? Icons.check_rounded : Icons.grid_view_rounded, size: 14, color: Colors.white),
                   const SizedBox(width: 5),
-                  Text(on ? 'In Multi' : 'Multi', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.white)),
+                  Text(on ? 'In Multi' : 'Multi', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: Colors.white)),
                 ]),
               ),
             ),
@@ -209,7 +209,7 @@ class MultiPill extends StatelessWidget {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.grid_view_rounded, size: 18, color: Colors.white),
                     const SizedBox(width: 8),
-                    Text('Multi ($n)', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
+                    Text('Multi ($n)', style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
                   ]),
                 ),
               ),
@@ -406,7 +406,7 @@ class _MultiPageState extends State<MultiPage> {
                       const SizedBox(width: 6),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 260),
-                        child: Text(t.item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        child: Text(t.item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ]),
@@ -435,7 +435,7 @@ class _MultiPageState extends State<MultiPage> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.add_circle_outline_rounded, size: 40, color: Ink2.accent),
             const SizedBox(height: 8),
-            Text(widget.live ? 'Add a channel' : 'Add a game', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(widget.live ? 'Add a channel' : 'Add a game', style: const TextStyle(fontWeight: FontWeight.w700)),
           ]),
         ),
       ),
@@ -511,7 +511,7 @@ class _MultiPageState extends State<MultiPage> {
               final waiting = snap.connectionState != ConnectionState.done;
               return ListView(shrinkWrap: true, children: [
                 ListTile(
-                  title: const Text('Add a game on now', style: TextStyle(fontWeight: FontWeight.w800)),
+                  title: const Text('Add a game on now', style: TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: waiting ? const Text('Finding the games in every league…', style: TextStyle(color: Ink2.soft)) : null,
                   trailing: waiting ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)) : null,
                 ),
@@ -567,7 +567,7 @@ class _MultiPageState extends State<MultiPage> {
             height: MediaQuery.sizeOf(c).height * 0.8,
             child: Column(children: [
               ListTile(
-                title: Text('Which one is $game?', style: const TextStyle(fontWeight: FontWeight.w800)),
+                title: Text('Which one is $game?', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: const Text('Lumen didn\'t find it by its names. Pick it from what your add-ons have on.', style: TextStyle(color: Ink2.soft)),
               ),
               Padding(
@@ -620,7 +620,7 @@ class _MultiPageState extends State<MultiPage> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(i, size: 16, color: Ink2.accent),
               const SizedBox(width: 6),
-              Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+              Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
             ]),
           ),
         ),
@@ -633,7 +633,7 @@ class _MultiPageState extends State<MultiPage> {
       backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(title: Text(t.item.label, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(title: Text(t.item.label, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w700))),
           ListTile(leading: const Icon(Icons.swap_horiz_rounded), title: const Text('Other sources'), onTap: () => Navigator.pop(c, 'sources')),
           ListTile(leading: const Icon(Icons.cast_rounded), title: const Text('This game to the TV'), onTap: () => Navigator.pop(c, 'tv')),
           ListTile(leading: const Icon(Icons.refresh_rounded), title: const Text('Reload'), onTap: () => Navigator.pop(c, 'reload')),
@@ -678,7 +678,7 @@ class _MultiPageState extends State<MultiPage> {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
           child: ListView(shrinkWrap: true, children: [
-            ListTile(title: Text('Other sources · ${t.item.label}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+            ListTile(title: Text('Other sources · ${t.item.label}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
             for (final x in l)
               ListTile(
                 title: Text(x.name.replaceAll('\n', ' ').trim().isEmpty ? x.addon : x.name.replaceAll('\n', ' '), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -820,7 +820,7 @@ class _LivePickState extends State<_LivePick> {
     return DefaultTabController(
       length: 2,
       child: Column(children: [
-        const Padding(padding: EdgeInsets.fromLTRB(18, 14, 18, 4), child: Align(alignment: Alignment.centerLeft, child: Text('Add a channel', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)))),
+        const Padding(padding: EdgeInsets.fromLTRB(18, 14, 18, 4), child: Align(alignment: Alignment.centerLeft, child: Text('Add a channel', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)))),
         TabBar(indicatorColor: Ink2.accent, labelColor: Colors.white, unselectedLabelColor: Colors.white54, tabs: [Tab(text: 'Find channel'), Tab(text: 'Sports')]),
         Expanded(child: TabBarView(children: [_channels(), _sports()])),
       ]),
@@ -874,7 +874,7 @@ class _LivePickState extends State<_LivePick> {
       for (final g in games) ...[
         ListTile(
           leading: SizedBox(width: 62, child: Row(children: [TeamBadge(g.awayLogo, size: 28), const SizedBox(width: 6), TeamBadge(g.homeLogo, size: 28)])),
-          title: Text('${g.away} ${g.awayScore}  vs  ${g.home} ${g.homeScore}', maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Text('${g.away} ${g.awayScore}  vs  ${g.home} ${g.homeScore}', maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text('${g.league} · ${g.clock}', style: const TextStyle(color: Ink2.soft)),
         ),
         FutureBuilder<List<Feed>>(

@@ -223,7 +223,7 @@ class NotesPage extends StatelessWidget {
               ),
             ]),
             if (n.games) ...[
-              const Padding(padding: EdgeInsets.fromLTRB(4, 20, 4, 8), child: Text('When', style: TextStyle(fontWeight: FontWeight.w700, color: Ink2.soft))),
+              const Padding(padding: EdgeInsets.fromLTRB(4, 20, 4, 8), child: Text('When', style: TextStyle(fontWeight: FontWeight.w600, color: Ink2.soft))),
               _card([
                 for (final m in const [0, 15, 30])
                   ListTile(

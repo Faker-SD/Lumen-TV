@@ -98,7 +98,7 @@ class _Team extends StatelessWidget {
           child: Row(children: [
             if (t.logo.isNotEmpty) SizedBox(width: 28, height: 28, child: netImage(t.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
             const SizedBox(width: 10),
-            Expanded(child: Text(t.team, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+            Expanded(child: Text(t.team, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
           ]),
         ),
         for (final gr in t.groups) ..._group(gr),
@@ -114,9 +114,9 @@ class _Team extends StatelessWidget {
     final names = <Widget>[], cells = <Widget>[];
     void head(String text) {
       names.add(Container(height: 30, alignment: Alignment.centerLeft, padding: const EdgeInsets.only(left: 14),
-          child: Text(text, style: const TextStyle(fontSize: 11, color: Colors.white54, fontWeight: FontWeight.w800, letterSpacing: 1.1))));
+          child: Text(text, style: const TextStyle(fontSize: 11, color: Colors.white54, fontWeight: FontWeight.w700, letterSpacing: 1.1))));
       cells.add(SizedBox(height: 30, child: Row(children: [
-        for (final l in gr.labels) SizedBox(width: _cellW, child: Text(l, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.white54, fontWeight: FontWeight.w800))),
+        for (final l in gr.labels) SizedBox(width: _cellW, child: Text(l, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Colors.white54, fontWeight: FontWeight.w700))),
       ])));
     }
 
@@ -128,7 +128,7 @@ class _Team extends StatelessWidget {
         padding: const EdgeInsets.only(left: 14, right: 6),
         alignment: Alignment.centerLeft,
         child: Row(children: [
-          Flexible(child: Text(p.short.isNotEmpty ? p.short : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+          Flexible(child: Text(p.short.isNotEmpty ? p.short : p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
           if (p.position.isNotEmpty) Text('  ${p.position}', style: const TextStyle(fontSize: 11, color: Colors.white38)),
         ]),
       ));
@@ -140,7 +140,7 @@ class _Team extends StatelessWidget {
             SizedBox(
               width: _cellW,
               child: Text(i < p.stats.length ? p.stats[i] : '', textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13.5, fontWeight: gr.labels[i] == 'PTS' ? FontWeight.w900 : FontWeight.w500,
+                  style: TextStyle(fontSize: 13.5, fontWeight: gr.labels[i] == 'PTS' ? FontWeight.w800 : FontWeight.w500,
                       fontFeatures: const [FontFeature.tabularFigures()])),
             ),
         ]),
@@ -167,13 +167,13 @@ class _Team extends StatelessWidget {
     if (gr.totals.any((v) => v.isNotEmpty)) {
       names.add(Container(height: _rowH, alignment: Alignment.centerLeft, padding: const EdgeInsets.only(left: 14),
           decoration: const BoxDecoration(border: Border(top: BorderSide(color: Colors.white24))),
-          child: const Text('TEAM', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900))));
+          child: const Text('TEAM', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800))));
       cells.add(Container(
         height: _rowH,
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: Colors.white24))),
         child: Row(children: [
           for (var i = 0; i < gr.labels.length; i++)
-            SizedBox(width: _cellW, child: Text(i < gr.totals.length ? gr.totals[i] : '', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800))),
+            SizedBox(width: _cellW, child: Text(i < gr.totals.length ? gr.totals[i] : '', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
         ]),
       ));
     }

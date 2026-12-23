@@ -82,7 +82,7 @@ class _ScoresPageState extends State<ScoresPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 12, 4),
             child: Row(children: [
-              const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+              const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700))),
               // scores on or off, so nothing spoils a replay
               ListenableBuilder(
                 listenable: AppPrefs.i,
@@ -93,7 +93,7 @@ class _ScoresPageState extends State<ScoresPage> {
                     padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
                     decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
                     child: Row(children: [
-                      const Text('Score', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                      const Text('Score', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                       const SizedBox(width: 6),
                       SizedBox(
                         height: 28,
@@ -117,7 +117,7 @@ class _ScoresPageState extends State<ScoresPage> {
                   child: Row(children: [
                     Icon(Icons.circle, size: 11, color: liveOnly ? const Color(0xFF4ADE80) : Colors.white38),
                     const SizedBox(width: 6),
-                    const Text('Live', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    const Text('Live', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                   ]),
                 ),
               ),
@@ -148,7 +148,7 @@ class _ScoresPageState extends State<ScoresPage> {
                           message: sp == 'All' ? 'All' : sportNames[sp] ?? sp,
                           child: Center(
                             child: sp == 'All'
-                                ? Text('All', style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white70))
+                                ? Text('All', style: TextStyle(fontWeight: FontWeight.w600, color: sport == sp ? Colors.white : Colors.white70))
                                 : Icon(sportIcons[sp] ?? Icons.sports_rounded, size: 22, color: sport == sp ? Colors.white : Colors.white70),
                           ),
                         ),
@@ -242,7 +242,7 @@ class _Box extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                   child: Text(where == null ? l.name : '$where - ${l.name}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
               IconButton(
                   visualDensity: VisualDensity.compact,
                   onPressed: toggle,
@@ -270,14 +270,14 @@ class ScoreLine extends StatelessWidget {
         ? Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(color: const Color(0xFF2F7D4A), borderRadius: BorderRadius.circular(14)),
-            child: Text(g.clock.replaceAll(RegExp(r'\s*-\s*'), ' '), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+            child: Text(g.clock.replaceAll(RegExp(r'\s*-\s*'), ' '), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
           )
         : g.state == 'post'
             ? Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(color: const Color(0xFF2E3036), borderRadius: BorderRadius.circular(14)),
                 child: Text(g.clock.toUpperCase().startsWith('FT') || g.clock.toLowerCase().startsWith('final') ? 'FT' : g.clock,
-                    maxLines: 1, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    maxLines: 1, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700, fontSize: 12.5)),
               )
             : const SizedBox.shrink();
     final score = g.state == 'pre' ? clockOf(g.startMs) : scoreOf(g, sep: ' - ');
@@ -296,7 +296,7 @@ class ScoreLine extends StatelessWidget {
             width: 78,
             child: Text(score,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: g.state == 'pre' ? 14 : 18, fontWeight: FontWeight.w800, color: g.state == 'pre' ? Colors.white70 : Colors.white)),
+                style: TextStyle(fontSize: g.state == 'pre' ? 14 : 18, fontWeight: FontWeight.w700, color: g.state == 'pre' ? Colors.white70 : Colors.white)),
           ),
           TeamBadge(g.awayLogo, size: 30),
           const SizedBox(width: 8),

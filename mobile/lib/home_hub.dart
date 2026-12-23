@@ -73,7 +73,7 @@ class HomeHub extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(15, 20, 12, 8),
         child: Row(children: [
           if (mark != null) ...[Text(mark, style: const TextStyle(fontSize: 15)), const SizedBox(width: 6)],
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -0.2))),
           if (more != null)
             GestureDetector(
               onTap: onMore,
@@ -197,7 +197,7 @@ class HomeHub extends StatelessWidget {
                   child: Row(children: [
                     // its name, small (the owner, 2026-12-18: not the icon, not large)
                     const Text('Lumen',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: Colors.white70, shadows: [Shadow(blurRadius: 10, color: Colors.black54)])),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.3, color: Colors.white70, shadows: [Shadow(blurRadius: 10, color: Colors.black54)])),
                     const Spacer(),
                     // Settings beside the profile, as the other looks have it (the owner, 2026-12-21: it was gone here)
                     // the profile, then Settings at the far right (the owner, 2026-12-21)
@@ -216,7 +216,7 @@ class HomeHub extends StatelessWidget {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Home', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.1)),
+                    const Text('Home', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.5, height: 1.1)),
                     const SizedBox(height: 2),
                     Text(name.isEmpty || name == 'Me' ? 'Welcome back' : 'Hi, $name! Welcome back',
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: Colors.white60)),
@@ -385,7 +385,7 @@ Widget _frame({required Widget back, required List<Widget> words}) => Container(
 Widget _pill(List<InlineSpan> t, {Color edge = _red}) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
       decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(12), border: Border.all(color: edge.withValues(alpha: 0.8))),
-      child: Text.rich(TextSpan(children: t), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+      child: Text.rich(TextSpan(children: t), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
     );
 
 Widget _button(IconData i, String t, VoidCallback tap, {bool main = false}) => Material(
@@ -456,13 +456,13 @@ class _GameSlideState extends State<_GameSlide> with _Channel<_GameSlide> {
             if (g.live) const TextSpan(text: '● LIVE  •  ', style: TextStyle(color: _red)),
             TextSpan(text: g.league.toUpperCase()),
           ], edge: g.live ? _red : Colors.white38),
-          Text('${g.home} vs ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+          Text('${g.home} vs ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
           Row(children: [
             TeamBadge(g.homeLogo, size: 20),
             const SizedBox(width: 8),
             Flexible(
               child: Text(scores ? '${g.homeScore} — ${g.awayScore}  •  $when' : when,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             ),
             const SizedBox(width: 8),
             TeamBadge(g.awayLogo, size: 20),
@@ -501,9 +501,9 @@ class _FilmSlide extends StatelessWidget {
               // the film's own logo, large, in place of its name (the owner, 2026-12-08); the name when it has none
               if (t.logo.startsWith('http'))
                 netImage(t.logo, height: 50, width: 210, fit: BoxFit.contain, alignment: Alignment.centerLeft,
-                    errorBuilder: (_, __, ___) => Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)))
+                    errorBuilder: (_, __, ___) => Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.3)))
               else
-                Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
               Row(children: [
                 _button(Icons.play_arrow_rounded, 'Play', () => watch(context, t, t.id), main: true),
                 const SizedBox(width: 8),
@@ -560,14 +560,14 @@ class _Going extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Text('$pct%', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700)),
+                    Text('$pct%', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600)),
                   ]),
                 ),
               ]),
             ),
           ),
           const SizedBox(height: 5),
-          Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           Text(p.left.contains('left') ? p.left : '${p.left} left', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white54)),
         ]),
       ),
@@ -602,12 +602,12 @@ class _LiveCardState extends State<_LiveCard> with _Channel<_LiveCard> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TeamBadge(logo, size: 28),
             const SizedBox(height: 3),
-            Text(short(name), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+            Text(short(name), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
           ]),
         );
     // in the middle: the time it starts; once on, the score and the minute; over, the score and Final
     final middle = Column(mainAxisSize: MainAxisSize.min, children: [
-      Text(scores ? '${g.homeScore} – ${g.awayScore}' : timeOf(g), maxLines: 1, style: TextStyle(fontSize: scores ? 17 : 13.5, fontWeight: FontWeight.w800)),
+      Text(scores ? '${g.homeScore} – ${g.awayScore}' : timeOf(g), maxLines: 1, style: TextStyle(fontSize: scores ? 17 : 13.5, fontWeight: FontWeight.w700)),
       const SizedBox(height: 2),
       Text(g.live ? clockOf(g).replaceAll(' • ', ' · ') : scores ? 'Final' : 'Today',
           maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: g.live ? _orange : Colors.white54)),
@@ -627,7 +627,7 @@ class _LiveCardState extends State<_LiveCard> with _Channel<_LiveCard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                 decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(4)),
-                child: const Text('● LIVE', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800)),
+                child: const Text('● LIVE', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700)),
               ),
           ]),
           const SizedBox(height: 5),
@@ -642,7 +642,7 @@ class _LiveCardState extends State<_LiveCard> with _Channel<_LiveCard> {
           Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.play_arrow_rounded, size: 14, color: _orange),
             const SizedBox(width: 2),
-            Text(g.live ? 'Watch Live' : 'Open', style: const TextStyle(fontSize: 11, color: _orange, fontWeight: FontWeight.w700)),
+            Text(g.live ? 'Watch Live' : 'Open', style: const TextStyle(fontSize: 11, color: _orange, fontWeight: FontWeight.w600)),
           ]),
         ]),
       ),
@@ -674,7 +674,7 @@ class _Country extends StatelessWidget {
                 : ClipRRect(borderRadius: BorderRadius.circular(2), child: netImage(flag, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.public_rounded, size: 17))),
           ),
           const SizedBox(height: 5),
-          Text(countryName(code), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+          Text(countryName(code), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
           Text('$n channels', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8.5, color: Colors.white54)),
         ]),
       ),
@@ -704,13 +704,13 @@ class _Poster extends StatelessWidget {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.star_rounded, size: 9, color: Color(0xFFFFC53D)),
                       const SizedBox(width: 1),
-                      Text(t.rating, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700)),
+                      Text(t.rating, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w600)),
                     ]),
                   ),
                 ),
             ]),
             const SizedBox(height: 4),
-            Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+            Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
             Text([if (t.rating.isNotEmpty) '${t.rating} ★', if (t.genres.isNotEmpty) t.genres.first].join(' · '),
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, color: Colors.white54)),
           ]),

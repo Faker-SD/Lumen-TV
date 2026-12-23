@@ -197,7 +197,7 @@ class _SportsBoardState extends State<SportsBoard> {
 
   Widget _section(String t) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 9),
-        child: Text(t, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.3, color: Colors.white54)),
+        child: Text(t, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.3, color: Colors.white54)),
       );
 
   void _day(int d) {
@@ -259,14 +259,14 @@ class _SportsBoardState extends State<SportsBoard> {
             Text(text,
                 style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                    fontWeight: on ? FontWeight.w700 : FontWeight.w600,
                     color: plain && !on ? Colors.white60 : Colors.white)),
             if (count > 0) ...[
               const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(10)),
-                child: Text('$count', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                child: Text('$count', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
               ),
             ],
           ]),
@@ -351,7 +351,7 @@ class _SportsBoardState extends State<SportsBoard> {
                   child: Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Sports', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                        const Text('Sports', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
                         Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Ink2.accent, fontWeight: FontWeight.w500)),
                       ]),
                     ),
@@ -399,7 +399,7 @@ class _SportsBoardState extends State<SportsBoard> {
                       child: Row(children: [
                         Icon(Icons.circle, size: 9, color: Ink2.accent),
                         const SizedBox(width: 8),
-                        Expanded(child: Text('Live (${live.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
+                        Expanded(child: Text('Live (${live.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: -0.2))),
                         _layoutKeys(),
                       ]),
                     ),
@@ -409,7 +409,7 @@ class _SportsBoardState extends State<SportsBoard> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(18, 16, 14, 10),
                       child: Row(children: [
-                        Expanded(child: Text(day == 0 ? 'LATER (${later.length})' : 'GAMES (${later.length})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.3, color: Colors.white54))),
+                        Expanded(child: Text(day == 0 ? 'LATER (${later.length})' : 'GAMES (${later.length})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.3, color: Colors.white54))),
                         if (live.isEmpty) _layoutKeys(),
                       ]),
                     ),
@@ -423,7 +423,7 @@ class _SportsBoardState extends State<SportsBoard> {
                         child: Row(children: [
                           const Icon(Icons.check_rounded, size: 15, color: Colors.white54),
                           const SizedBox(width: 6),
-                          Expanded(child: Text('FINISHED GAMES (${over.length})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.3, color: Colors.white54))),
+                          Expanded(child: Text('FINISHED GAMES (${over.length})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.3, color: Colors.white54))),
                           Icon(showOver ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Colors.white60),
                         ]),
                       ),
@@ -457,14 +457,14 @@ class _SportsBoardState extends State<SportsBoard> {
           constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.75),
           child: ListView(shrinkWrap: true, children: [
             const ListTile(
-              title: Text('Highlights', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              title: Text('Highlights', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
               subtitle: Text('Pick a finished game to see its best plays', style: TextStyle(color: Ink2.soft)),
             ),
             if (pick.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('No finished games yet today.', style: TextStyle(color: Ink2.soft))),
             for (final g in pick)
               ListTile(
                 leading: TeamBadge(g.homeLogo, size: 28),
-                title: Text('${g.home} ${g.homeScore} – ${g.awayScore} ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                title: Text('${g.home} ${g.homeScore} – ${g.awayScore} ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text(g.league, style: const TextStyle(color: Ink2.soft)),
                 trailing: const Icon(Icons.play_circle_outline_rounded),
                 onTap: () {
@@ -544,7 +544,7 @@ class _SportsBoardState extends State<SportsBoard> {
                 Container(width: 11, height: 11, decoration: BoxDecoration(color: _red, shape: BoxShape.circle, boxShadow: [BoxShadow(color: _red.withValues(alpha: 0.7), blurRadius: 7)])),
                 const SizedBox(width: 10),
               ],
-              Expanded(child: Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 0.6))),
+              Expanded(child: Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 0.6))),
               Text('$n ${n == 1 ? 'game' : 'games'}', style: const TextStyle(fontSize: 13, color: Colors.white54)),
               if (fold) ...[const SizedBox(width: 6), Icon(showOver ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Colors.white60)],
               if (first) ...[const SizedBox(width: 10), _sortKey()],
@@ -564,7 +564,7 @@ class _SportsBoardState extends State<SportsBoard> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Sports', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                    const Text('Sports', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
                     const SizedBox(height: 2),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -607,7 +607,7 @@ class _SportsBoardState extends State<SportsBoard> {
                   child: box(
                     Row(mainAxisSize: MainAxisSize.min, children: [
                       Flexible(child: Text('Showing ${{for (final g in all) g.league}.length} leagues  ·  ', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white60))),
-                      const Text('Edit', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      const Text('Edit', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                       const SizedBox(width: 5),
                       const Icon(Icons.edit_outlined, size: 13),
                     ]),
@@ -620,7 +620,7 @@ class _SportsBoardState extends State<SportsBoard> {
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(mode == 2 ? Icons.calendar_today_rounded : Icons.emoji_events_outlined, size: 15, color: mode == 2 ? orangeHub : Colors.white),
                     const SizedBox(width: 6),
-                    Text(mode == 2 ? 'Games' : 'Tables', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    Text(mode == 2 ? 'Games' : 'Tables', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                   ]),
                   () => mode == 2 ? setState(() => mode = 1) : _tablesMode(),
                 ),
@@ -679,7 +679,7 @@ class _SportsBoardState extends State<SportsBoard> {
               Container(width: 10, height: 10, decoration: BoxDecoration(color: _red, shape: BoxShape.circle, boxShadow: [BoxShadow(color: _red.withValues(alpha: 0.6), blurRadius: 6)])),
               const SizedBox(width: 10),
             ],
-            Expanded(child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2))),
+            Expanded(child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.2))),
             Text('$n ${n == 1 ? 'game' : 'games'}', style: const TextStyle(fontSize: 12.5, color: Colors.white54)),
             if (first) ...[const SizedBox(width: 10), _sortKey()],
           ]),
@@ -696,7 +696,7 @@ class _SportsBoardState extends State<SportsBoard> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Sports', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                    const Text('Sports', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                     Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Colors.white60)),
                   ]),
                 ),
@@ -741,7 +741,7 @@ class _SportsBoardState extends State<SportsBoard> {
                 box(
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     Text('Showing ${{for (final g in all) g.league}.length} leagues  ·  ', style: const TextStyle(fontSize: 12.5, color: Colors.white60)),
-                    const Text('Edit', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    const Text('Edit', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                     const SizedBox(width: 4),
                     const Icon(Icons.edit_outlined, size: 13),
                   ]),
@@ -752,7 +752,7 @@ class _SportsBoardState extends State<SportsBoard> {
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(mode == 2 ? Icons.calendar_today_rounded : Icons.emoji_events_outlined, size: 15, color: mode == 2 ? Ink2.accent : Colors.white),
                     const SizedBox(width: 6),
-                    Text(mode == 2 ? 'Games' : 'Tables', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    Text(mode == 2 ? 'Games' : 'Tables', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                   ]),
                   () => mode == 2 ? setState(() => mode = 1) : _tablesMode(),
                 ),
@@ -782,7 +782,7 @@ class _SportsBoardState extends State<SportsBoard> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 9),
                     child: Row(children: [
-                      Expanded(child: Text('FINISHED (${over.length})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Colors.white60))),
+                      Expanded(child: Text('FINISHED (${over.length})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: Colors.white60))),
                       Icon(showOver ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Colors.white60),
                       if (live.isEmpty && later.isEmpty) ...[const SizedBox(width: 10), _sortKey()],
                     ]),
@@ -856,9 +856,9 @@ class _SportsBoardState extends State<SportsBoard> {
             ],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(g.league, style: const TextStyle(fontSize: 11, color: Ink2.soft, fontWeight: FontWeight.w700)),
+                Text(g.league, style: const TextStyle(fontSize: 11, color: Ink2.soft, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text(g.away, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                Text(g.away, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ]),
             ),
             const SizedBox(width: 10),
@@ -866,10 +866,10 @@ class _SportsBoardState extends State<SportsBoard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(8)),
-                child: const Text('● LIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+                child: const Text('● LIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
               )
             else
-              Text(_when(g), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+              Text(_when(g), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           ]),
         ),
       ),
@@ -933,7 +933,7 @@ class _SportsBoardState extends State<SportsBoard> {
 
 }
 
-const _headStyle = TextStyle(fontSize: 11, color: Ink2.faint, fontWeight: FontWeight.w700);
+const _headStyle = TextStyle(fontSize: 11, color: Ink2.faint, fontWeight: FontWeight.w600);
 
 /// Soccer's table has points (and goals); the NBA's, the NFL's: won, lost and the share won.
 bool soccerTable(List<TableRow> t) => t.any((r) => r.points.isNotEmpty);
@@ -997,14 +997,14 @@ Widget _tableLine(TableRow r, String? hex, bool playing, bool narrow, bool socce
             : LinearGradient(colors: [c, c.withValues(alpha: 0.75), c.withValues(alpha: 0.25), c.withValues(alpha: 0)], stops: const [0, 0.25, 0.6, 1]),
       ),
       child: Row(children: [
-        SizedBox(width: 26, child: Text(r.rank, style: const TextStyle(fontWeight: FontWeight.w800))),
+        SizedBox(width: 26, child: Text(r.rank, style: const TextStyle(fontWeight: FontWeight.w700))),
         TeamBadge(r.logo, size: 22),
         const SizedBox(width: 8),
-        Expanded(child: Text(r.team, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+        Expanded(child: Text(r.team, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
         for (final (i, v) in cols.indexed)
           SizedBox(
             width: _w(i, cols.length, soccer, narrow),
-            child: Text(v, textAlign: TextAlign.center, style: TextStyle(fontWeight: i == cols.length - 1 ? FontWeight.w900 : FontWeight.w600, color: i == cols.length - 1 ? Colors.white : Colors.white70)),
+            child: Text(v, textAlign: TextAlign.center, style: TextStyle(fontWeight: i == cols.length - 1 ? FontWeight.w800 : FontWeight.w600, color: i == cols.length - 1 ? Colors.white : Colors.white70)),
           ),
       ]),
     ),

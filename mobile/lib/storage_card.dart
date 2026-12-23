@@ -145,7 +145,7 @@ class _FreeSpaceButtonState extends State<FreeSpaceButton> {
                   : _free,
       style: TextButton.styleFrom(foregroundColor: Ink2.accent),
       icon: const Icon(Icons.cleaning_services_rounded, size: 20),
-      label: Text(_busy ? 'Freeing…' : (left > 0 ? 'Free ${_gb(left)}' : 'Free space'), style: const TextStyle(fontWeight: FontWeight.w700)),
+      label: Text(_busy ? 'Freeing…' : (left > 0 ? 'Free ${_gb(left)}' : 'Free space'), style: const TextStyle(fontWeight: FontWeight.w600)),
     );
   }
 }

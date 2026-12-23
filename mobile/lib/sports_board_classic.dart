@@ -139,14 +139,14 @@ class _ClassicBoardState extends State<ClassicBoard> {
             Text(text,
                 style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                    fontWeight: on ? FontWeight.w700 : FontWeight.w600,
                     color: plain && !on ? Colors.white60 : Colors.white)),
             if (count > 0) ...[
               const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(10)),
-                child: Text('$count', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                child: Text('$count', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
               ),
             ],
           ]),
@@ -222,7 +222,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 8, 6),
                   child: Row(children: [
-                    const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+                    const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700))),
                     if (s.loading) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                     // Multi straight from Sports: two places to fill, + Add a game in each (the owner, 2026-12-06)
                     // whether a VPN looks on, and a press runs the person's own shortcut; to try (the owner, 2026-12-07)
@@ -258,7 +258,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
                           decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
                           child: Row(children: [
                             Expanded(child: Text('Showing $leaguesShown leagues', style: const TextStyle(color: Ink2.soft, fontSize: 13))),
-                            const Text('Edit League List ›', style: TextStyle(color: _blue, fontWeight: FontWeight.w800, fontSize: 13)),
+                            const Text('Edit League List ›', style: TextStyle(color: _blue, fontWeight: FontWeight.w700, fontSize: 13)),
                           ]),
                         ),
                       ),
@@ -305,7 +305,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
         padding: const EdgeInsets.fromLTRB(18, 16, 14, 8),
         child: Row(children: [
           if (dot) ...[const Icon(Icons.circle, size: 9, color: _red), const SizedBox(width: 8)],
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.6))),
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.6))),
           Text('$n ${n == 1 ? 'game' : 'games'}', style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
           // sort beside the first heading, down where the games start (the owner, 2026-12-14)
           if (first) ...[const SizedBox(width: 10), SortKey(sortBy, _pickSort)],
@@ -340,11 +340,11 @@ class _ClassicBoardState extends State<ClassicBoard> {
         const SizedBox(width: 10),
         Expanded(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             if (record.isNotEmpty) Text(record, style: const TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600)),
           ]),
         ),
-        Text(score, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+        Text(score, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
       ]),
     );
   }
@@ -372,9 +372,9 @@ class _ClassicBoardState extends State<ClassicBoard> {
             ],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(g.league, style: const TextStyle(fontSize: 11, color: Ink2.soft, fontWeight: FontWeight.w700)),
+                Text(g.league, style: const TextStyle(fontSize: 11, color: Ink2.soft, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text(g.away, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                Text(g.away, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ]),
             ),
             const SizedBox(width: 10),
@@ -382,10 +382,10 @@ class _ClassicBoardState extends State<ClassicBoard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(8)),
-                child: const Text('● LIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+                child: const Text('● LIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
               )
             else
-              Text(_when(g), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+              Text(_when(g), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           ]),
         ),
       ),
@@ -435,8 +435,8 @@ class _ClassicBoardState extends State<ClassicBoard> {
                 padding: const EdgeInsets.all(12),
                 child: Row(children: [
                   if (g.leagueLogo.isNotEmpty) ...[SizedBox(width: 22, height: 22, child: netImage(g.leagueLogo, errorBuilder: (_, __, ___) => const SizedBox())), const SizedBox(width: 8)],
-                  Expanded(child: Text(g.league, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w700))),
-                  Text(g.live ? g.clock : _when(g), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Expanded(child: Text(g.league, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w600))),
+                  Text(g.live ? g.clock : _when(g), style: const TextStyle(fontWeight: FontWeight.w700)),
                 ]),
               ),
             ]),
@@ -453,7 +453,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
       ),
       if (info != null && info.table.isNotEmpty) ...[
         const SizedBox(height: 18),
-        Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 6), child: Text(info.tableName.isEmpty ? g.league : info.tableName, style: const TextStyle(fontWeight: FontWeight.w800))),
+        Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 6), child: Text(info.tableName.isEmpty ? g.league : info.tableName, style: const TextStyle(fontWeight: FontWeight.w700))),
         // the whole table, as the PC's (the owner, 2026-12-06)
         _tableHead(info.table, inset: 0),
         for (final r in info.table) tableLine(r, colors[r.id], r.id == g.homeId || r.id == g.awayId, _narrow, soccerTable(info.table), inset: 0, path: g.path),
@@ -468,11 +468,11 @@ class _ClassicBoardState extends State<ClassicBoard> {
           const SizedBox(width: 12),
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               if (record.isNotEmpty) Text(record, style: const TextStyle(fontSize: 12, color: Colors.white70)),
             ]),
           ),
-          Text(score, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+          Text(score, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
         ]),
       );
 
@@ -508,7 +508,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
                           const SizedBox(width: 5),
                         ],
                         Expanded(
-                            child: Text(g.league, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, height: 1.1, color: Ink2.faint, fontWeight: FontWeight.w700))),
+                            child: Text(g.league, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, height: 1.1, color: Ink2.faint, fontWeight: FontWeight.w600))),
                       ]),
                       const SizedBox(height: 8),
                       if (g.live) ...[
@@ -517,10 +517,10 @@ class _ClassicBoardState extends State<ClassicBoard> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(8)),
-                            child: const Text('● LIVE', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800)),
+                            child: const Text('● LIVE', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700)),
                           ),
                           const SizedBox(width: 6),
-                          Expanded(child: Text(g.clock, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
+                          Expanded(child: Text(g.clock, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
                         ]),
                         const SizedBox(height: 8),
                         ClipRRect(
@@ -529,7 +529,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
                               value: _pct(g), minHeight: 3, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation(Color(0xFFFF5A6E))),
                         ),
                       ] else
-                        Text(_when(g), maxLines: 2, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                        Text(_when(g), maxLines: 2, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                     ]),
                   ),
                 ),

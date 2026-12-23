@@ -191,7 +191,7 @@ Widget _heading(String s, {VoidCallback? onMore}) => s.isEmpty ? const SizedBox(
       child: GestureDetector(
         onTap: onMore,
         child: Row(children: [
-          Text(s, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+          Text(s, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
           if (onMore != null) const Icon(Icons.chevron_right_rounded, size: 26),
         ]),
       ),
@@ -367,7 +367,7 @@ class HomeCarouselSlide extends StatelessWidget {
     );
   }
 
-  Widget _name(Preview t, {double size = 32}) => Text(t.name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: size, fontWeight: FontWeight.w900));
+  Widget _name(Preview t, {double size = 32}) => Text(t.name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: size, fontWeight: FontWeight.w800));
 }
 
 /// The first ten, with their place large beside them.
@@ -400,7 +400,7 @@ class _TopTen extends StatelessWidget {
                         child: Text('${k + 1}',
                             style: TextStyle(
                                 fontSize: 120,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 height: 1,
                                 foreground: Paint()
                                   ..style = PaintingStyle.stroke
@@ -415,7 +415,7 @@ class _TopTen extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
-                            child: Text('★ ${l[k].rating}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                            child: Text('★ ${l[k].rating}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
                           ),
                         ),
                     ]),

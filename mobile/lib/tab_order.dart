@@ -80,7 +80,7 @@ class _TabOrderState extends State<_TabOrder> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 12, 4),
             child: Row(children: [
-              const Expanded(child: Text('Bottom bar', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800))),
+              const Expanded(child: Text('Bottom bar', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700))),
               TextButton(
                 onPressed: () {
                   setState(() => order = [...AppPrefs.defaultTabOrder]);

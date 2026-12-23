@@ -222,7 +222,7 @@ class _SetupPageState extends State<SetupPage> {
                     selected: Looks.i.textSize == k,
                     onSelected: (_) => Looks.i.put('look_text', k),
                     selectedColor: Ink2.accent,
-                    labelStyle: TextStyle(color: Looks.i.textSize == k ? Colors.black : Colors.white, fontWeight: FontWeight.w700),
+                    labelStyle: TextStyle(color: Looks.i.textSize == k ? Colors.black : Colors.white, fontWeight: FontWeight.w600),
                   ),
               ]),
             ),
@@ -261,7 +261,7 @@ class _SetupPageState extends State<SetupPage> {
                     selected: pp.seekStep == s,
                     onSelected: (_) => pp.put('pp_seek', s),
                     selectedColor: Ink2.accent,
-                    labelStyle: TextStyle(color: pp.seekStep == s ? Colors.black : Colors.white, fontWeight: FontWeight.w700),
+                    labelStyle: TextStyle(color: pp.seekStep == s ? Colors.black : Colors.white, fontWeight: FontWeight.w600),
                   ),
               ]),
             ),
@@ -277,7 +277,7 @@ class _SetupPageState extends State<SetupPage> {
           SetupBigChoice('More people', 'A profile each, with its own name and picture.', many, () {}),
           SetupGroup([
             for (final pr in Profiles.i.all)
-              ListTile(leading: ProfileFace(pr, size: 36), title: Text(pr['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700))),
+              ListTile(leading: ProfileFace(pr, size: 36), title: Text(pr['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600))),
             if (Profiles.i.all.length < Profiles.max)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 4, 8, 8),
@@ -290,7 +290,7 @@ class _SetupPageState extends State<SetupPage> {
                       onSubmitted: (_) => _addPerson(),
                     ),
                   ),
-                  TextButton(onPressed: _addPerson, child: Text('Add', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800))),
+                  TextButton(onPressed: _addPerson, child: Text('Add', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w700))),
                 ]),
               ),
           ]),
@@ -344,7 +344,7 @@ class LumenMark extends StatelessWidget {
           TextSpan(text: 'men', style: TextStyle(color: Ink2.accent)),
         ]),
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: -1.1),
+        style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: -1.1),
       );
 }
 
@@ -355,7 +355,7 @@ class SetupTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, height: 1.1, letterSpacing: -0.8)),
+          Text(title, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1, letterSpacing: -0.8)),
           const SizedBox(height: 8),
           Text(text, style: const TextStyle(fontSize: 14.5, color: Ink2.soft, height: 1.3)),
         ]),
@@ -368,7 +368,7 @@ class SetupHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(6, 18, 6, 8),
-        child: Text(text.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 2)),
+        child: Text(text.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 2)),
       );
 }
 
@@ -411,12 +411,12 @@ class SetupButton extends StatelessWidget {
               ? FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: Ink2.accent, foregroundColor: Colors.black, shape: const StadiumBorder()),
                   onPressed: go,
-                  child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 )
               : OutlinedButton(
                   style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white24, width: 1.5), shape: const StadiumBorder()),
                   onPressed: go,
-                  child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
         ),
       );
@@ -437,7 +437,7 @@ class SetupSmall extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Colors.white10)),
           ),
           onPressed: go,
-          child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
         ),
       );
 }
@@ -470,7 +470,7 @@ class SetupCard extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(text, style: const TextStyle(fontSize: 13, color: Ink2.soft, height: 1.25)),
                   ]),
@@ -505,7 +505,7 @@ class SetupChoice extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                    Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
                     Text(text, style: const TextStyle(fontSize: 13, color: Ink2.soft)),
                   ]),
                 ),
@@ -535,7 +535,7 @@ class SetupBigChoice extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), border: Border.all(color: on ? Colors.transparent : Colors.white10)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -0.3, color: on ? Colors.black : Colors.white)),
+                Text(title, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: on ? Colors.black : Colors.white)),
                 const SizedBox(height: 6),
                 Text(text, style: TextStyle(fontSize: 13.5, height: 1.3, color: on ? Colors.black87 : Ink2.soft)),
               ]),
@@ -570,7 +570,7 @@ class SetupLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
         contentPadding: const EdgeInsets.fromLTRB(18, 6, 10, 6),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           Text(value, style: const TextStyle(color: Ink2.soft)),
           const Icon(Icons.chevron_right_rounded, color: Ink2.soft),
@@ -588,7 +588,7 @@ class SetupRadio extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
         contentPadding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
         leading: Icon(on ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: on ? Ink2.accent : Colors.white38, size: 28),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: on ? Colors.white : Colors.white70)),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: on ? Colors.white : Colors.white70)),
         subtitle: Text(text, style: const TextStyle(color: Ink2.faint)),
         onTap: go,
       );
@@ -606,7 +606,7 @@ class SetupSwitch extends StatelessWidget {
         onChanged: set,
         activeThumbColor: Colors.white,
         activeTrackColor: Ink2.accent,
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(text, style: const TextStyle(color: Ink2.soft)),
       );
 }
@@ -624,12 +624,12 @@ class SetupChange extends StatelessWidget {
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text(value, style: const TextStyle(color: Ink2.soft)),
               ]),
             ),
-            Text('Change', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800, fontSize: 15)),
+            Text('Change', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w700, fontSize: 15)),
           ]),
         ),
       );
@@ -700,7 +700,7 @@ class LookSample extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 3),
-            Text(t.$1, maxLines: 1, overflow: TextOverflow.clip, style: TextStyle(fontSize: big ? 9 : 7.5, fontWeight: FontWeight.w700)),
+            Text(t.$1, maxLines: 1, overflow: TextOverflow.clip, style: TextStyle(fontSize: big ? 9 : 7.5, fontWeight: FontWeight.w600)),
             Row(children: [
               Expanded(child: Text(t.$2, maxLines: 1, style: TextStyle(fontSize: big ? 7.5 : 6.5, color: Colors.white54))),
               Text(t.$3, style: TextStyle(fontSize: big ? 7 : 6, color: Colors.white54)),
@@ -710,7 +710,7 @@ class LookSample extends StatelessWidget {
     Widget row(String head, List<(String, String, String)> l) => Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(head, style: TextStyle(fontSize: big ? 10 : 8.5, fontWeight: FontWeight.w800)),
+            Text(head, style: TextStyle(fontSize: big ? 10 : 8.5, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             SizedBox(
               height: tileW * 9 / 16 + (big ? 30 : 26),
@@ -747,7 +747,7 @@ class LookSample extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: 9),
                       child: Row(children: [
-                        Text('Tonight', style: TextStyle(fontSize: big ? 10 : 8.5, fontWeight: FontWeight.w800)),
+                        Text('Tonight', style: TextStyle(fontSize: big ? 10 : 8.5, fontWeight: FontWeight.w700)),
                         const Spacer(),
                         Text('More', style: TextStyle(fontSize: 7, color: Ink2.accent)),
                       ]),
@@ -759,7 +759,7 @@ class LookSample extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Text(name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: on ? Ink2.accent : Colors.white)),
+        Text(name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: on ? Ink2.accent : Colors.white)),
         Text(text, maxLines: 2, style: const TextStyle(color: Ink2.soft, fontSize: 12.5, height: 1.25)),
       ]),
     );

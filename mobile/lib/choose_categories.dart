@@ -110,7 +110,7 @@ class _ChooseCategoriesPageState extends State<ChooseCategoriesPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
-                child: Text(t == 'live' ? 'Regions' : 'Languages', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                child: Text(t == 'live' ? 'Regions' : 'Languages', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -176,8 +176,8 @@ class _ChooseCategoriesPageState extends State<ChooseCategoriesPage> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(color: on ? Ink2.accent : Colors.transparent, borderRadius: BorderRadius.circular(24)),
           child: Column(children: [
-            Text(_tabNames[t]!, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: on ? Colors.black : Colors.white70)),
-            Text('${_on(t)}/${_total(t)}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: on ? Colors.black87 : Colors.white38)),
+            Text(_tabNames[t]!, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: on ? Colors.black : Colors.white70)),
+            Text('${_on(t)}/${_total(t)}', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: on ? Colors.black87 : Colors.white38)),
           ]),
         ),
       ),
@@ -191,7 +191,7 @@ class _ChooseCategoriesPageState extends State<ChooseCategoriesPage> {
       IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20)),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Choose categories', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.6)),
+          const Text('Choose categories', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
           Text('${widget.list['name'] ?? ''}', style: const TextStyle(color: Ink2.soft, fontSize: 13)),
         ]),
       ),
@@ -207,11 +207,11 @@ class _ChooseCategoriesPageState extends State<ChooseCategoriesPage> {
                 if (!failed) ...[
                   CircularProgressIndicator(color: Ink2.accent),
                   const SizedBox(height: 18),
-                  const Text('Checking your provider', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  const Text('Checking your provider', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   const Text('Asking for its categories…', style: TextStyle(color: Ink2.soft, fontSize: 13)),
                 ] else ...[
-                  const Text('Your provider didn\'t answer with its categories.', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const Text('Your provider didn\'t answer with its categories.', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   SetupButton('Try again', _ask),
                   SetupButton('Load everything', () => _load(everything: true), main: false),
                 ],
@@ -268,7 +268,7 @@ class _ChooseCategoriesPageState extends State<ChooseCategoriesPage> {
                       activeColor: Ink2.accent,
                       checkColor: Colors.black,
                       controlAffinity: ListTileControlAffinity.leading,
-                      title: const Text('Live TV only', style: TextStyle(fontWeight: FontWeight.w700)),
+                      title: const Text('Live TV only', style: TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: const Text('Leaves out Movies and Series', style: TextStyle(color: Ink2.faint, fontSize: 12)),
                     ),
                     CheckboxListTile(
@@ -281,7 +281,7 @@ class _ChooseCategoriesPageState extends State<ChooseCategoriesPage> {
                       activeColor: Ink2.accent,
                       checkColor: Colors.black,
                       controlAffinity: ListTileControlAffinity.leading,
-                      title: const Text('Movies and series only', style: TextStyle(fontWeight: FontWeight.w700)),
+                      title: const Text('Movies and series only', style: TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: const Text('Leaves out Live TV', style: TextStyle(color: Ink2.faint, fontSize: 12)),
                     ),
                   ]),
@@ -315,7 +315,7 @@ class _ChooseCategoriesPageState extends State<ChooseCategoriesPage> {
                         child: Row(children: [
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(tab == 'live' ? 'Region' : 'Language', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                              Text(tab == 'live' ? 'Region' : 'Language', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
                               Text(tab == 'live' ? 'Keep only some countries\' channels' : 'Keep only some languages\' films', style: const TextStyle(color: Ink2.soft, fontSize: 13)),
                             ]),
                           ),
@@ -395,7 +395,7 @@ class _SettingUpPageState extends State<SettingUpPage> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               CircularProgressIndicator(color: Ink2.accent),
               const SizedBox(height: 18),
-              const Text('Setting things up', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              const Text('Setting things up', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               Text(now, textAlign: TextAlign.center, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
             ]),

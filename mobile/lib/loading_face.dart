@@ -12,7 +12,7 @@ class LoadingFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    final title = Text(name, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(color: Colors.white, decoration: TextDecoration.none, fontSize: 26, fontWeight: FontWeight.w800));
+    final title = Text(name, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(color: Colors.white, decoration: TextDecoration.none, fontSize: 26, fontWeight: FontWeight.w700));
     return Stack(fit: StackFit.expand, children: [
       const ColoredBox(color: Colors.black),
       if (cover.isNotEmpty) netImage(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
@@ -36,10 +36,10 @@ class LoadingFace extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(color: const Color(0xFFF5C518), borderRadius: BorderRadius.circular(3)),
-                  child: const Text('IMDb', style: TextStyle(color: Colors.black, decoration: TextDecoration.none, fontSize: 11, fontWeight: FontWeight.w900)),
+                  child: const Text('IMDb', style: TextStyle(color: Colors.black, decoration: TextDecoration.none, fontSize: 11, fontWeight: FontWeight.w800)),
                 ),
                 const SizedBox(width: 6),
-                Text(rating, style: const TextStyle(color: Colors.white, decoration: TextDecoration.none, fontSize: 14, fontWeight: FontWeight.w700)),
+                Text(rating, style: const TextStyle(color: Colors.white, decoration: TextDecoration.none, fontSize: 14, fontWeight: FontWeight.w600)),
               ]),
             ],
             const SizedBox(height: 22),

@@ -205,7 +205,7 @@ class _LeaguePageState extends State<LeaguePage> {
                       icon: on ? Icons.remove_circle_outline_rounded : Icons.check_circle_rounded);
                 },
                 icon: Icon(on ? Icons.check_rounded : Icons.add_rounded, size: 18),
-                label: Text(on ? 'In Sports' : 'Add to Sports', style: const TextStyle(fontWeight: FontWeight.w800)),
+                label: Text(on ? 'In Sports' : 'Add to Sports', style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             );
           },
@@ -223,7 +223,7 @@ class _LeaguePageState extends State<LeaguePage> {
                   // following puts it first everywhere; letting go puts it back with the rest
                   Sports.i.setOrder(on ? [...names] : [widget.l.name, ...names]);
                 },
-                child: Text(on ? 'Following' : 'Follow', style: const TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(on ? 'Following' : 'Follow', style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             );
           },
@@ -241,7 +241,7 @@ class _LeaguePageState extends State<LeaguePage> {
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.l.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                Text(widget.l.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
                 if (countryOfFlag(f).isNotEmpty) Text(countryOfFlag(f), style: const TextStyle(color: Colors.white60, fontSize: 17)),
               ]),
             ),
@@ -255,7 +255,7 @@ class _LeaguePageState extends State<LeaguePage> {
                 onTap: () => setState(() => tab = t == 'Fixtures' ? 1 : 0),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(4, 6, 26, 10),
-                  child: Text(t, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: (tab == 0) == (t != 'Fixtures') ? Colors.white : Colors.white38)),
+                  child: Text(t, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: (tab == 0) == (t != 'Fixtures') ? Colors.white : Colors.white38)),
                 ),
               ),
           ]),
@@ -287,8 +287,8 @@ class _LeaguePageState extends State<LeaguePage> {
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [TeamBadge(x.homeLogo, size: 34), TeamBadge(x.awayLogo, size: 34)]),
             const SizedBox(height: 6),
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-              Text(short(x.homeShort, x.home), style: const TextStyle(fontWeight: FontWeight.w800)),
-              Text(short(x.awayShort, x.away), style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(short(x.homeShort, x.home), style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(short(x.awayShort, x.away), style: const TextStyle(fontWeight: FontWeight.w700)),
             ]),
             Text(x.state == 'pre' ? '${m[d.month - 1]} ${d.day}' : scoreOf(x, sep: ' - '), style: const TextStyle(color: Colors.white60)),
           ]),
@@ -309,9 +309,9 @@ class _LeaguePageState extends State<LeaguePage> {
     if (t == null) return [const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))];
     if (t.isEmpty) return _knockout();
     final soccer = t.any((r) => (r.st['points'] ?? '').isNotEmpty);
-    const head = TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, fontSize: 14);
+    const head = TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 14);
     Widget c(String s, {double w = 40, bool bold = false, TextStyle? style}) =>
-        SizedBox(width: w, child: Text(s, textAlign: TextAlign.center, style: style ?? TextStyle(fontSize: 15.5, fontWeight: bold ? FontWeight.w900 : FontWeight.w500)));
+        SizedBox(width: w, child: Text(s, textAlign: TextAlign.center, style: style ?? TextStyle(fontSize: 15.5, fontWeight: bold ? FontWeight.w800 : FontWeight.w500)));
     final cols = view == 1
         ? (soccer ? ['PL', 'W', 'D', 'L', '+/-', 'GD', 'PTS'] : ['GP', 'W', 'L', 'PCT', 'GB'])
         : (soccer ? ['PL', 'GD', 'PTS'] : ['W', 'L', 'PCT']);
@@ -366,7 +366,7 @@ class _LeaguePageState extends State<LeaguePage> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(color: const Color(0xFF1A1C20), borderRadius: BorderRadius.circular(20)),
-                child: const Row(children: [Text('Group', style: TextStyle(fontWeight: FontWeight.w700)), Icon(Icons.keyboard_arrow_down_rounded)]),
+                child: const Row(children: [Text('Group', style: TextStyle(fontWeight: FontWeight.w600)), Icon(Icons.keyboard_arrow_down_rounded)]),
               ),
             ),
           ],
@@ -421,7 +421,7 @@ class _LeaguePageState extends State<LeaguePage> {
                             decoration: BoxDecoration(
                                 color: e.key == 'W' ? const Color(0xFF2E9B4E) : e.key == 'L' ? const Color(0xFFD33A33) : const Color(0xFF6B6F78),
                                 borderRadius: BorderRadius.circular(6)),
-                            child: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w900)),
+                            child: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w800)),
                           ),
                         ),
                       ),
@@ -463,14 +463,14 @@ class _LeaguePageState extends State<LeaguePage> {
           decoration: BoxDecoration(color: const Color(0xFF1A1C20), borderRadius: BorderRadius.circular(20)),
           clipBehavior: Clip.antiAlias,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: Text(name(d), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: Text(name(d), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
             const Divider(height: 1, color: Colors.white10),
             for (final x in days[d]!) ScoreLine(x),
           ]),
         );
     return [
       for (final d in ahead) box(d),
-      if (back.isNotEmpty) Padding(padding: EdgeInsets.fromLTRB(22, 12, 20, 12), child: Text('Results', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _lime))),
+      if (back.isNotEmpty) Padding(padding: EdgeInsets.fromLTRB(22, 12, 20, 12), child: Text('Results', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _lime))),
       for (final d in back) box(d),
     ];
   }

@@ -77,7 +77,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(widget.icon, color: Ink2.accent, size: 22),
                     const SizedBox(width: 10),
-                    Text(widget.text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+                    Text(widget.text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
                   ]),
                 ),
               ),
@@ -127,7 +127,7 @@ class Pic extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       child: label.isEmpty
           ? null
-          : Text(label, maxLines: 5, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
+          : Text(label, maxLines: 5, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
     );
     final kept = url.startsWith('/') ? url : keep ? PosterCache.local(url) : null;
     // as sharp as the screen shows it (the owner, 2026-12-16: another app's posters looked sharper): its larger
@@ -263,7 +263,7 @@ class PillButton extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 19, color: Colors.white),
             const SizedBox(width: 7),
-            Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
+            Text(text, style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white)),
           ]),
         ),
       ),
@@ -282,10 +282,10 @@ class Rating extends StatelessWidget {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
         decoration: BoxDecoration(color: const Color(0xFFF5C518), borderRadius: BorderRadius.circular(3)),
-        child: const Text('IMDb', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900, fontSize: 10.5)),
+        child: const Text('IMDb', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w800, fontSize: 10.5)),
       ),
       const SizedBox(width: 5),
-      Text(value, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF5C518))),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFF5C518))),
     ]);
   }
 }

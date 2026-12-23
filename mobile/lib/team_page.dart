@@ -129,7 +129,7 @@ class _TeamPageState extends State<TeamPage> {
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                Text(widget.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
                 Text(_league.name, style: const TextStyle(color: Colors.white60, fontSize: 16)),
               ]),
             ),
@@ -152,7 +152,7 @@ class _TeamPageState extends State<TeamPage> {
                   child: Text(t,
                       style: TextStyle(
                           fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: (t == 'Overview' && tab == 0) || (t == 'Matches' && tab == 1) ? Colors.white : Colors.white38)),
                 ),
               ),
@@ -184,7 +184,7 @@ class _TeamPageState extends State<TeamPage> {
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
         decoration: BoxDecoration(color: const Color(0xFF1C1D21), borderRadius: BorderRadius.circular(22)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+          Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           ...kids,
         ]),
@@ -212,7 +212,7 @@ class _TeamPageState extends State<TeamPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(12)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(g.league.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700)),
+                      Text(g.league.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600)),
                       const Icon(Icons.chevron_right_rounded, size: 14, color: Colors.white54),
                     ]),
                   ),
@@ -227,7 +227,7 @@ class _TeamPageState extends State<TeamPage> {
                 width: 76,
                 child: Text(g.state == 'pre' ? clockOf(g.startMs) : scoreOf(g, sep: ' - '),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: big ? 17 : 15, fontWeight: FontWeight.w700, color: g.live ? const Color(0xFFFF5A5F) : Colors.white)),
+                    style: TextStyle(fontSize: big ? 17 : 15, fontWeight: FontWeight.w600, color: g.live ? const Color(0xFFFF5A5F) : Colors.white)),
               ),
               TeamBadge(g.awayLogo, size: big ? 34 : 28),
               const SizedBox(width: 8),
@@ -252,7 +252,7 @@ class _TeamPageState extends State<TeamPage> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(8)),
-          child: Text('${g.homeScore} - ${g.awayScore}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          child: Text('${g.homeScore} - ${g.awayScore}', style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         const SizedBox(height: 8),
         TeamBadge(home ? g.awayLogo : g.homeLogo, size: 34),
@@ -321,7 +321,7 @@ class _SportsSearchPageState extends State<SportsSearchPage> {
         if (comps.isNotEmpty)
           const Padding(
               padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Text('COMPETITIONS', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w800))),
+              child: Text('COMPETITIONS', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w700))),
         for (final l in comps)
           ListTile(
             leading: const Icon(Icons.emoji_events_rounded),
@@ -332,7 +332,7 @@ class _SportsSearchPageState extends State<SportsSearchPage> {
         if (teams != null && teams!.isNotEmpty)
           const Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Text('TEAMS', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w800))),
+              child: Text('TEAMS', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w700))),
         for (final t in teams ?? const <Map>[])
           Builder(builder: (context) {
             final id = RegExp(r't:(\d+)').firstMatch('${t['uid'] ?? ''}')?.group(1) ?? '';

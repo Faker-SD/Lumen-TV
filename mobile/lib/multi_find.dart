@@ -80,7 +80,7 @@ Future<Found?> findSources(BuildContext context, String title, Future<List<(Stri
           final l = found.value;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             ListTile(
-              title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+              title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(
                 !done.value ? (l.isEmpty ? phase.value : 'Tap one to put it in; more may come.') : (l.isEmpty ? '' : 'Tap one to put it in.'),
                 style: const TextStyle(color: Ink2.soft),

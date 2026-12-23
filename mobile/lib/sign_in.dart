@@ -135,7 +135,7 @@ class _SignInBackState extends State<SignInBack> {
               if (!done) ...[
                 const Center(child: CircularProgressIndicator()),
                 const SizedBox(height: 16),
-                const Text('Signing you in…', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const Text('Signing you in…', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               ] else if (said != null) ...[
                 Text(said!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
                 SetupButton('Close', () => Navigator.of(context).pop()),
@@ -254,14 +254,14 @@ class _SignInPageState extends State<SignInPage> {
                   style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   onPressed: go,
                   icon: icon,
-                  label: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  label: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                 )
               : OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   onPressed: go,
                   icon: icon,
-                  label: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  label: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                 ),
         ),
       );
@@ -287,7 +287,7 @@ class _SignInPageState extends State<SignInPage> {
                 const SizedBox(height: 4),
                 const Text('You stay signed in on this phone until you sign out.', textAlign: TextAlign.center, style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
                 const SizedBox(height: 22),
-                _wide('Continue with Google', const Text('G', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF4285F4))), () => _with('google'), white: true),
+                _wide('Continue with Google', const Text('G', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF4285F4))), () => _with('google'), white: true),
                 _wide('Continue with Apple', const Icon(Icons.apple, size: 22), () => _with('apple')),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
@@ -307,7 +307,7 @@ class _SignInPageState extends State<SignInPage> {
                     onPressed: working ? null : _go,
                     child: working
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black))
-                        : Text(make ? 'Create account' : 'Sign in', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                        : Text(make ? 'Create account' : 'Sign in', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                   ),
                 ),
                 const SizedBox(height: 6),

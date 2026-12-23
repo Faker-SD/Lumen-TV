@@ -93,7 +93,7 @@ String timeOf(Game g) {
 Widget liveBadge({double size = 10}) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
       decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(5)),
-      child: Text('LIVE', style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+      child: Text('LIVE', style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
     );
 
 /// How far a live game is, 0–1.
@@ -209,7 +209,7 @@ class FeaturedCard extends StatelessWidget {
         TeamBadge(logo, size: 44),
         const SizedBox(height: 5),
         Text(name.split(' ').last,
-            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.1)),
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: -0.1)),
         if (record.isNotEmpty) Text(record, style: const TextStyle(fontSize: 11, color: Colors.white54, fontWeight: FontWeight.w500)),
       ]);
 
@@ -257,7 +257,7 @@ class FeaturedCard extends StatelessWidget {
           Row(children: [
             Expanded(child: _team(g.home, g.homeShort, g.homeLogo, g.homeRecord)),
             Text(scores ? g.homeScore : '',
-                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: scores && h < a ? Colors.white60 : Colors.white)),
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: scores && h < a ? Colors.white60 : Colors.white)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Column(children: [
@@ -266,7 +266,7 @@ class FeaturedCard extends StatelessWidget {
                   height: 26,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
-                  child: const Text('VS', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: Colors.white54)),
+                  child: const Text('VS', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w600, color: Colors.white54)),
                 ),
                 if (g.live) ...[
                   const SizedBox(height: 6),
@@ -282,7 +282,7 @@ class FeaturedCard extends StatelessWidget {
               ]),
             ),
             Text(scores ? g.awayScore : '',
-                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: scores && a < h ? Colors.white60 : Colors.white)),
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: scores && a < h ? Colors.white60 : Colors.white)),
             Expanded(child: _team(g.away, g.awayShort, g.awayLogo, g.awayRecord)),
           ]),
           const SizedBox(height: 12),
@@ -310,7 +310,7 @@ class FeaturedCard extends StatelessWidget {
                               : g.state == 'pre'
                                   ? 'STARTS ${timeOf(g)}'
                                   : 'SEE THE GAME',
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -349,13 +349,13 @@ class GameRowCard extends StatelessWidget {
           const SizedBox(width: 9),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: -0.1)),
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: -0.1)),
               if (record.isNotEmpty) Text(record, style: const TextStyle(fontSize: 10.5, color: Colors.white54, fontWeight: FontWeight.w500)),
             ]),
           ),
           Text(score,
               style: TextStyle(
-                  fontSize: 19, fontWeight: FontWeight.w700, color: dim ? Colors.white60 : Colors.white, fontFeatures: const [FontFeature.tabularFigures()])),
+                  fontSize: 19, fontWeight: FontWeight.w600, color: dim ? Colors.white60 : Colors.white, fontFeatures: const [FontFeature.tabularFigures()])),
         ]),
       );
 
@@ -461,8 +461,8 @@ class GameTile extends StatelessWidget {
         const SizedBox(width: 7),
         TeamBadge(logo, size: 20),
         const SizedBox(width: 7),
-        Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
-        Text(score, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))),
+        Text(score, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
       ]);
 
   @override
@@ -491,7 +491,7 @@ class GameTile extends StatelessWidget {
                           : timeOf(g),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white70)),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white70)),
             ),
           ]),
         ]),

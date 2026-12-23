@@ -376,13 +376,13 @@ class _MoviesPageState extends State<MoviesPage> {
                         child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
                             decoration: BoxDecoration(color: Ink2.accent, borderRadius: BorderRadius.circular(20)),
-                            child: const Text('Play', style: TextStyle(fontWeight: FontWeight.w800))),
+                            child: const Text('Play', style: TextStyle(fontWeight: FontWeight.w700))),
                       ),
                     for (final k in shown.where((k) => k != 'hero').take(7)) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                         child: Text(_label(k).isEmpty ? (k.startsWith('col:') ? _colName(k) : _plain(k)) : _label(k),
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                       ),
                       Padding(
                         padding: const EdgeInsets.only(left: 16),
@@ -451,7 +451,7 @@ class _MoviesPageState extends State<MoviesPage> {
           builder: (c, sc) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Text('Customize Movies', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+              child: Text('Customize Movies', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
             ),
             // the page as it'll be, changing as rows move or turn off (the owner, 2026-12-13)
             Padding(
@@ -712,7 +712,7 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.15)),
+                Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.15)),
                 if (what.isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(what, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
@@ -744,7 +744,7 @@ Future<void> forgetTitle(BuildContext context, Progress p) async {
                 shape: const StadiumBorder()),
             onPressed: () => Navigator.pop(c, 'resume'),
             icon: const Icon(Icons.play_arrow_rounded),
-            label: Text(p.done > 0 ? 'Resume' : 'Play', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            label: Text(p.done > 0 ? 'Resume' : 'Play', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(height: 12),
           ClipRRect(
@@ -825,7 +825,7 @@ void resumeTitle(BuildContext context, Progress p) {
   watch(context, t, p.videoId, what: p.what, startMs: p.posMs);
 }
 
-Widget _heading(String s) => s.isEmpty ? const SizedBox(height: 14) : Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(s, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)));
+Widget _heading(String s) => s.isEmpty ? const SizedBox(height: 14) : Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(s, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)));
 
 /// Library: the films and series saved (My list), as Nuvio has it: films, then series; newest saved first.
 class LibraryPage extends StatelessWidget {
@@ -834,7 +834,7 @@ class LibraryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Ink2.page,
-      appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Library', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Library', style: TextStyle(fontWeight: FontWeight.w700))),
       body: ListenableBuilder(
         listenable: Store.i,
         builder: (context, _) {
@@ -940,7 +940,7 @@ class _CatalogRowState extends State<_CatalogRow> with WidgetsBindingObserver {
 
   Widget _trouble(String why) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-        title: Text(widget.r.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(widget.r.title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(why, style: const TextStyle(color: Ink2.faint)),
         trailing: const Icon(Icons.refresh_rounded),
         onTap: () => setState(widget.r.again),
@@ -1062,7 +1062,7 @@ class PosterCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(8)),
-                    child: Text('★ $r', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                    child: Text('★ $r', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5)),
                   ),
                 );
               },
@@ -1157,6 +1157,8 @@ class _SearchPageState extends State<SearchPage> {
   }
   @override
   Widget build(BuildContext context) {
+    // add-ons off: the search key looks in the IPTV's own movies and series (the owner, 2026-12-23)
+    if (AppPrefs.i.moviesAddonsOff) return IptvLibrary(searchFirst: true, page: Navigator.of(context).canPop());
     return Scaffold(
       backgroundColor: Ink2.page,
       body: GestureDetector(
@@ -1471,7 +1473,7 @@ class ContinueCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(8)),
-                      child: Text(p.left, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                      child: Text(p.left, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                     ),
                   ),
                   Positioned(
@@ -1479,8 +1481,8 @@ class ContinueCard extends StatelessWidget {
                     right: 12,
                     bottom: 12,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      if (what.isNotEmpty) Text(what, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white70)),
-                      Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                      if (what.isNotEmpty) Text(what, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white70)),
+                      Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       if ((e?.title ?? '').isNotEmpty)
                         Text(e!.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white70)),
                     ]),

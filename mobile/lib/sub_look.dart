@@ -87,7 +87,7 @@ class SubLook extends ChangeNotifier {
       fontSize: size * scale,
       color: Color(colour),
       fontFamily: _family,
-      fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+      fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
       backgroundColor: background > 0 ? Colors.black.withValues(alpha: background) : null,
       shadows: [
         if (outline)

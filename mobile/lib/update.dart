@@ -104,7 +104,7 @@ Future<void> offerUpdate(BuildContext context, NewVersion v) async {
             ),
           ),
           const SizedBox(height: 16),
-          const Text('A new Lumen is here', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const Text('A new Lumen is here', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             _Pill(had, faded: true),
@@ -117,7 +117,7 @@ Future<void> offerUpdate(BuildContext context, NewVersion v) async {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: const Color(0xFF1E1E23), borderRadius: BorderRadius.circular(16)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('WHAT\'S NEW', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+                const Text('WHAT\'S NEW', style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
                 const SizedBox(height: 8),
                 for (final n in news)
                   Padding(
@@ -144,7 +144,7 @@ Future<void> offerUpdate(BuildContext context, NewVersion v) async {
               if (!await installInFeather(v.ipa)) launchUrl(Uri.parse(v.ipa), mode: LaunchMode.externalApplication);
             },
             icon: const Icon(Icons.system_update_rounded),
-            label: const Text('Update in Feather', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            label: const Text('Update in Feather', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(height: 6),
           Row(children: [
@@ -175,6 +175,6 @@ class _Pill extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: faded ? Colors.white12 : Ink2.accent),
         ),
-        child: Text(text, style: TextStyle(fontWeight: FontWeight.w800, color: faded ? Colors.white54 : Colors.white)),
+        child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: faded ? Colors.white54 : Colors.white)),
       );
 }

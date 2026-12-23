@@ -95,7 +95,7 @@ class _CountryRow extends StatelessWidget {
       backgroundColor: const Color(0xFF141416),
       builder: (s) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(padding: const EdgeInsets.all(16), child: Text(countryName(c.code), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+          Padding(padding: const EdgeInsets.all(16), child: Text(countryName(c.code), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
           ListTile(leading: const Icon(Icons.vertical_align_top_rounded), title: const Text('Move to the top'), onTap: () => Navigator.pop(s, 'top')),
           ListTile(leading: const Icon(Icons.arrow_upward_rounded), title: const Text('Move up'), onTap: () => Navigator.pop(s, 'up')),
           ListTile(leading: const Icon(Icons.arrow_downward_rounded), title: const Text('Move down'), onTap: () => Navigator.pop(s, 'down')),
@@ -163,7 +163,7 @@ class _CountryRow extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(countryName(c.code), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? Colors.white : Colors.white38)),
+                  Text(countryName(c.code), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: on ? Colors.white : Colors.white38)),
                   const SizedBox(height: 2),
                   Row(children: [
                     Flexible(
@@ -175,7 +175,7 @@ class _CountryRow extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(color: _lime.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(6)),
-                        child: Text('$off off', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _lime)),
+                        child: Text('$off off', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _lime)),
                       ),
                     ],
                   ]),
@@ -223,7 +223,7 @@ class _FoldersPage extends StatelessWidget {
                 return SwitchListTile(
                   activeColor: _lime,
                   value: on,
-                  title: Text(folderLabel(f.key), style: TextStyle(fontWeight: FontWeight.w700, color: on ? Colors.white : Colors.white38)),
+                  title: Text(folderLabel(f.key), style: TextStyle(fontWeight: FontWeight.w600, color: on ? Colors.white : Colors.white38)),
                   subtitle: Text('${f.value} channels', style: const TextStyle(color: Ink2.faint)),
                   onChanged: (v) => cp.hideGroup(f.key, !v),
                 );

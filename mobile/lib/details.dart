@@ -116,7 +116,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
         child: SizedBox(
           height: MediaQuery.sizeOf(c).height * 0.7,
           child: ListView(children: [
-            const Padding(padding: EdgeInsets.all(16), child: Text('Sources', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+            const Padding(padding: EdgeInsets.all(16), child: Text('Sources', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
             for (var i = 0; i < list.length; i++)
               ListTile(
                 tileColor: i == lastK ? const Color(0x26FF6A3D) : null,
@@ -475,7 +475,7 @@ class _DetailsPageState extends State<DetailsPage> {
                         margin: const EdgeInsets.only(left: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(border: Border.all(color: Colors.white60), borderRadius: BorderRadius.circular(5)),
-                        child: Text(omdb['Rated']!, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                        child: Text(omdb['Rated']!, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                       ),
                   ]),
                 ]),
@@ -505,7 +505,7 @@ class _DetailsPageState extends State<DetailsPage> {
                             const SizedBox(width: 6),
                             Flexible(
                                 child: Text(was == null && !series ? 'Watch now' : _playLabel(t, was),
-                                    style: const TextStyle(color: Colors.black, fontSize: 19, fontWeight: FontWeight.w800))),
+                                    style: const TextStyle(color: Colors.black, fontSize: 19, fontWeight: FontWeight.w700))),
                           ]),
                         ),
                       ),
@@ -751,9 +751,9 @@ class _DetailsPageState extends State<DetailsPage> {
   }
 
   Widget _heading(String s) =>
-      Padding(padding: const EdgeInsets.fromLTRB(20, 30, 20, 12), child: Text(s, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)));
+      Padding(padding: const EdgeInsets.fromLTRB(20, 30, 20, 12), child: Text(s, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)));
 
-  Widget _name(Preview t) => Text(t.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900));
+  Widget _name(Preview t) => Text(t.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800));
 
   /// The episode after a finished one, from the series' list.
   Episode? _after(Progress was) {
@@ -805,7 +805,7 @@ class _DetailsPageState extends State<DetailsPage> {
       builder: (c) => DraggableScrollableSheet(
         expand: false,
         builder: (c, sc) => ListView(controller: sc, children: [
-          const Padding(padding: EdgeInsets.all(16), child: Text('Sources', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+          const Padding(padding: EdgeInsets.all(16), child: Text('Sources', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
           if (list.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('No sources.')),
           for (var k = 0; k < list.length; k++)
             ListTile(
@@ -840,7 +840,7 @@ class _DetailsPageState extends State<DetailsPage> {
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(0, 14, 0, 10), children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Download which copy?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              child: Text('Download which copy?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             ),
             for (final x in ready)
               ListTile(
@@ -850,9 +850,9 @@ class _DetailsPageState extends State<DetailsPage> {
                   alignment: Alignment.center,
                   decoration:
                       BoxDecoration(color: x.quality >= 2160 ? Ink2.accent : const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(8)),
-                  child: Text(x.qualityLabel.isEmpty ? '?' : x.qualityLabel, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  child: Text(x.qualityLabel.isEmpty ? '?' : x.qualityLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                 ),
-                title: Text(x.size.isEmpty ? 'Size not said' : x.size, style: const TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(x.size.isEmpty ? 'Size not said' : x.size, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text(x.filename.isNotEmpty ? x.filename : x.title.split('\n').first,
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12)),
                 trailing: Text(x.addon, style: const TextStyle(color: Colors.white38, fontSize: 11)),
@@ -890,7 +890,7 @@ class _DetailsPageState extends State<DetailsPage> {
       const SizedBox(height: 24),
       // the season as a menu: a tap, then pick it (owner, 2026-12-01: the row of every season took too much room)
       Row(children: [
-        const Text('Episodes', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const Text('Episodes', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         const Spacer(),
         PopupMenuButton<int>(
           initialValue: season,
@@ -902,14 +902,14 @@ class _DetailsPageState extends State<DetailsPage> {
               PopupMenuItem<int>(
                 value: x,
                 child: Text(x == 0 ? 'Specials' : 'Season $x',
-                    style: TextStyle(fontWeight: x == season ? FontWeight.w900 : FontWeight.w600, color: x == season ? Ink2.blue : Colors.white)),
+                    style: TextStyle(fontWeight: x == season ? FontWeight.w800 : FontWeight.w600, color: x == season ? Ink2.blue : Colors.white)),
               ),
           ],
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
             decoration: BoxDecoration(color: Ink2.blue, borderRadius: BorderRadius.circular(22)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(season == 0 ? 'Specials' : 'Season $season', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              Text(season == 0 ? 'Specials' : 'Season $season', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               const SizedBox(width: 6),
               const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
             ]),
@@ -974,7 +974,7 @@ class _Score extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(color: const Color(0xFF2A303B), borderRadius: BorderRadius.circular(10)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(source, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 15)),
+          Text(source, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(width: 8),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
         ]),

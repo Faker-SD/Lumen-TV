@@ -244,7 +244,7 @@ class _DriveSectionState extends State<DriveSection> {
           Row(children: [
             const Icon(Icons.usb_rounded, size: 18),
             const SizedBox(width: 6),
-            Expanded(child: Text('On your drive${l.isEmpty ? '' : ' · ${l.length}'}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+            Expanded(child: Text('On your drive${l.isEmpty ? '' : ' · ${l.length}'}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
             TextButton.icon(onPressed: _addFromDrive, icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Add from the drive')),
           ]),
           const Divider(color: Colors.white12),
@@ -299,7 +299,7 @@ Widget folderRow(BuildContext context, String name, List<Map<String, dynamic>> g
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text('${g.length} ${eps ? 'episode' : 'film'}${g.length == 1 ? '' : 's'} · on your drive', style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
           ]),
@@ -334,7 +334,7 @@ Future<void> _filmMenu(BuildContext context, Map<String, dynamic> m) async {
     backgroundColor: const Color(0xFF17171A),
     builder: (c) => SafeArea(
       child: ListView(shrinkWrap: true, children: [
-        const Padding(padding: EdgeInsets.fromLTRB(20, 14, 20, 4), child: Text('Put in a folder', style: TextStyle(fontWeight: FontWeight.w800))),
+        const Padding(padding: EdgeInsets.fromLTRB(20, 14, 20, 4), child: Text('Put in a folder', style: TextStyle(fontWeight: FontWeight.w700))),
         for (final f in have)
           if (f != DriveCopies.folderOf(m)) ListTile(leading: const Icon(Icons.folder_rounded), title: Text(f), onTap: () => Navigator.pop(c, 'f:$f')),
         ListTile(leading: const Icon(Icons.create_new_folder_rounded), title: const Text('A new folder…'), onTap: () => Navigator.pop(c, 'new')),
@@ -368,7 +368,7 @@ Widget driveRow(BuildContext context, Map<String, dynamic> m) {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${m['line'] ?? m['name']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            Text('${m['line'] ?? m['name']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text('On your drive${(m['quality'] ?? '').toString().isEmpty ? '' : ' · ${m['quality']}'}', style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
           ]),

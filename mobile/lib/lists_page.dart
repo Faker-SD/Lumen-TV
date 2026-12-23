@@ -168,7 +168,7 @@ class _AddListPageState extends State<AddListPage> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-            child: Text(label.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+            child: Text(label.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
           ),
           TextField(
             controller: c,
@@ -217,7 +217,7 @@ class _AddListPageState extends State<AddListPage> {
               onPressed: busy ? null : _add,
               child: busy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black))
-                  : Text(widget.editing != null ? 'Save' : 'Connect', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  : Text(widget.editing != null ? 'Save' : 'Connect', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ),
           ),
           const Padding(

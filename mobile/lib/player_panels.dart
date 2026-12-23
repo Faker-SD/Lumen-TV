@@ -204,7 +204,7 @@ Widget popFrame(
                       color: const Color(0xF2151821), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white12)),
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+                      Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
                       IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.close_rounded, size: 20), onPressed: close),
                     ]),
                     Flexible(child: child),
@@ -228,7 +228,7 @@ Widget panelFrame(
       left: rightWidth == 0,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(title, style: TextStyle(fontSize: rightWidth > 0 ? 16 : 26, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(title, style: TextStyle(fontSize: rightWidth > 0 ? 16 : 26, fontWeight: FontWeight.w700))),
           TextButton(
             // the side panel's head small (the owner, 2026-12-07)
             style: TextButton.styleFrom(
@@ -236,7 +236,7 @@ Widget panelFrame(
                 visualDensity: rightWidth > 0 ? VisualDensity.compact : null,
                 padding: rightWidth > 0 ? const EdgeInsets.symmetric(horizontal: 12, vertical: 4) : const EdgeInsets.symmetric(horizontal: 18, vertical: 10)),
             onPressed: close,
-            child: const Text('Close', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            child: const Text('Close', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
           ),
         ]),
         if (sub != null)
@@ -291,12 +291,12 @@ Widget _choice(String text,
                       margin: const EdgeInsets.only(bottom: 4),
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: Colors.white.withValues(alpha: on ? 0.2 : 0.08), borderRadius: BorderRadius.circular(20)),
-                      child: Text(tag, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                      child: Text(tag, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600)),
                     ),
                   Row(children: [
                     Flexible(
                         child: Text(text,
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
                     if (last) const LastPlayedTag(),
                   ]),
                   if (sub != null && sub.isNotEmpty)
@@ -307,7 +307,7 @@ Widget _choice(String text,
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                   decoration: BoxDecoration(color: on ? Colors.white24 : _blue, borderRadius: BorderRadius.circular(20)),
-                  child: Text('$count', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  child: Text('$count', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                 ),
               if (on && count == null) const Icon(Icons.check_rounded),
               if (trailing != null) trailing,
@@ -318,7 +318,7 @@ Widget _choice(String text,
     );
 
 Widget _head(String s) =>
-    Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w700)));
+    Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w600)));
 
 /// A smaller choice, for the Subtitles panel.
 Widget _small(String text, {String? sub, String? tag, bool on = false, int? count, required VoidCallback tap}) => Padding(
@@ -335,7 +335,7 @@ Widget _small(String text, {String? sub, String? tag, bool on = false, int? coun
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (tag != null && tag.isNotEmpty)
-                    Text(tag, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: on ? Colors.white70 : Ink2.soft)),
+                    Text(tag, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: on ? Colors.white70 : Ink2.soft)),
                   Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                   if (sub != null && sub.isNotEmpty)
                     Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: on ? Colors.white70 : Ink2.soft, fontSize: 12)),
@@ -345,7 +345,7 @@ Widget _small(String text, {String? sub, String? tag, bool on = false, int? coun
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(color: on ? Colors.white24 : _blue, borderRadius: BorderRadius.circular(20)),
-                  child: Text('$count', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  child: Text('$count', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                 ),
               if (on && count == null) const Icon(Icons.check_rounded, size: 18),
             ]),
@@ -432,7 +432,7 @@ class _SubtitlesPanelState extends State<SubtitlesPanel> {
             _small('Subtitle delay',
                 sub: '${widget.delay >= 0 ? '+' : ''}${widget.delay.toStringAsFixed(2)}s · set it over the film', tap: widget.delayOverFilm),
             const SizedBox(height: 10),
-            const Text('Size', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            const Text('Size', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
             const SizedBox(height: 8),
             Wrap(spacing: 6, children: [
               for (final e in const ['Small', 'Medium', 'Large'].asMap().entries)
@@ -471,7 +471,7 @@ class LastPlayedTag extends StatelessWidget {
         margin: const EdgeInsets.only(left: 8),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(color: Ink2.accent, borderRadius: BorderRadius.circular(6)),
-        child: const Text('LAST PLAYED', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+        child: const Text('LAST PLAYED', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.4)),
       );
 }
 
@@ -529,7 +529,7 @@ class _SourcesPanelState extends State<SourcesPanel> {
               Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: ChoiceChip(
-                  label: Text(a.isEmpty ? 'All' : a, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  label: Text(a.isEmpty ? 'All' : a, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
                   selected: addon == a,
                   showCheckmark: false,
                   visualDensity: VisualDensity.compact,
@@ -653,7 +653,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(8)),
-                                  child: Text('S${e.season} E${e.episode}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                  child: Text('S${e.season} E${e.episode}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                                 ),
                               ),
                               // watched: ✓; begun: a blue line as far as it went (as on the TV)
@@ -683,8 +683,8 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(e.title.isEmpty ? 'Episode ${e.episode}' : '${e.episode}. ${e.title}',
-                                maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                            if (on) const Text('Playing', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                                maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                            if (on) const Text('Playing', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
                             if (!on && _date(e.released).isNotEmpty) Text(_date(e.released), style: const TextStyle(color: Ink2.faint, fontSize: 12)),
                             const SizedBox(height: 4),
                             Text(e.overview,

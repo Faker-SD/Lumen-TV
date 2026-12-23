@@ -37,7 +37,7 @@ Future<String?> showSortSheet(BuildContext context, String current, {int leagues
             Row(children: [
               const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.swap_vert_rounded, size: 24)),
               const SizedBox(width: 8),
-              const Expanded(child: Text('Sort games', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3))),
+              const Expanded(child: Text('Sort games', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.3))),
               IconButton(
                 onPressed: () => Navigator.pop(c),
                 icon: const Icon(Icons.close_rounded, size: 20),
@@ -119,7 +119,7 @@ class SortKey extends StatelessWidget {
             Icon(Icons.swap_vert_rounded, size: 15, color: mine ? Colors.white : orange),
             const SizedBox(width: 4),
             Text(mine ? 'Sort' : gameSorts[current]?.$1 ?? 'Sort',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: mine ? Colors.white : orange)),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: mine ? Colors.white : orange)),
           ]),
         ),
       ),

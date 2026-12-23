@@ -71,8 +71,8 @@ class GameScoreCard extends StatelessWidget {
                   Text(when,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: g.live ? const Color(0xFFFF5A5F) : Colors.white)),
-                  if (g.live) const Text('LIVE', style: TextStyle(fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800, color: Color(0xFFFF5A5F))),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: g.live ? const Color(0xFFFF5A5F) : Colors.white)),
+                  if (g.live) const Text('LIVE', style: TextStyle(fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w700, color: Color(0xFFFF5A5F))),
                 ]),
               ),
             ),
@@ -110,7 +110,7 @@ class GameScoreCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Row(children: [
-              Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+              Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
               if (followed) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFE6B450))),
             ]),
           ),
@@ -120,7 +120,7 @@ class GameScoreCard extends StatelessWidget {
             width: 58,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(score, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
+              child: Text(score, maxLines: 1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
             ),
           ),
         ]),
@@ -139,7 +139,7 @@ class MiniGameStrip extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
-          child: Text('ALSO ON NOW', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+          child: Text('ALSO ON NOW', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
         ),
         SizedBox(
           height: rowLook ? 84 : 70,
@@ -162,8 +162,8 @@ class MiniGameStrip extends StatelessWidget {
             child: Row(children: [
               TeamBadge(logo, size: 18),
               const SizedBox(width: 6),
-              Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
-              SizedBox(width: 22, child: Text(score, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()]))),
+              Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
+              SizedBox(width: 22, child: Text(score, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()]))),
             ]),
           ),
         );
@@ -188,7 +188,7 @@ class MiniGameStrip extends StatelessWidget {
             width: 52,
             color: const Color(0xFF10131F),
             alignment: Alignment.center,
-            child: Text(g.clock, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFFFF5A5F))),
+            child: Text(g.clock, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFFF5A5F))),
           ),
         ]),
       ),

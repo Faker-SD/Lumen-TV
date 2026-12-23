@@ -178,7 +178,7 @@ Future<void> channelMenu(BuildContext context, Channel c) async {
     builder: (s) => SafeArea(
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(c.group, style: const TextStyle(color: Ink2.faint))),
+          ListTile(title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(c.group, style: const TextStyle(color: Ink2.faint))),
           ListTile(
               leading: Icon(cp.fav(c) ? Icons.star_rounded : Icons.star_border_rounded, color: _lime),
               title: Text(cp.fav(c) ? 'Remove from Favorites' : 'Add to Favorites'),
@@ -228,7 +228,7 @@ Future<void> _pin(BuildContext context, Channel c) async {
     backgroundColor: const Color(0xFF141416),
     builder: (s) => SafeArea(
       child: ListView(shrinkWrap: true, children: [
-        const ListTile(title: Text('Which sport?', style: TextStyle(fontWeight: FontWeight.w800))),
+        const ListTile(title: Text('Which sport?', style: TextStyle(fontWeight: FontWeight.w700))),
         for (final x in sports) ListTile(leading: Icon(sportIcons[x] ?? Icons.sports_rounded), title: Text(sportNames[x] ?? x), onTap: () => Navigator.pop(s, x)),
       ]),
     ),
@@ -242,7 +242,7 @@ Future<void> _pin(BuildContext context, Channel c) async {
       expand: false,
       initialChildSize: 0.7,
       builder: (s, sc) => ListView(controller: sc, children: [
-        ListTile(title: Text('All of ${sportNames[sp] ?? sp}', style: const TextStyle(fontWeight: FontWeight.w800)), onTap: () => Navigator.pop(s, 'sport:$sp')),
+        ListTile(title: Text('All of ${sportNames[sp] ?? sp}', style: const TextStyle(fontWeight: FontWeight.w700)), onTap: () => Navigator.pop(s, 'sport:$sp')),
         for (final l in leagues.where((l) => l.sport == sp)) ListTile(title: Text(l.name), onTap: () => Navigator.pop(s, 'league:${l.name}')),
       ]),
     ),
@@ -463,11 +463,11 @@ class _GuidesPageState extends State<GuidesPage> {
               const Text('What\'s on now under each channel comes from these. Your server\'s own guide is always used too.', style: TextStyle(color: Ink2.soft)),
               const SizedBox(height: 16),
               if (g.fromLists.isNotEmpty) ...[
-                const Text('FROM YOUR LISTS', style: TextStyle(color: Colors.white54, letterSpacing: 1.4, fontWeight: FontWeight.w800, fontSize: 12)),
+                const Text('FROM YOUR LISTS', style: TextStyle(color: Colors.white54, letterSpacing: 1.4, fontWeight: FontWeight.w700, fontSize: 12)),
                 for (final u in g.fromLists) ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event_note_rounded), title: Text(Uri.tryParse(u)?.host ?? 'Guide', maxLines: 1)),
                 const SizedBox(height: 10),
               ],
-              Text('ADDED HERE · ${g.added.length} OF ${Guides.most}', style: const TextStyle(color: Colors.white54, letterSpacing: 1.4, fontWeight: FontWeight.w800, fontSize: 12)),
+              Text('ADDED HERE · ${g.added.length} OF ${Guides.most}', style: const TextStyle(color: Colors.white54, letterSpacing: 1.4, fontWeight: FontWeight.w700, fontSize: 12)),
               for (final u in g.added)
                 ListTile(
                   contentPadding: EdgeInsets.zero,

@@ -196,7 +196,7 @@ Color get _gold => Ink2.accent;
 class PlayerSettingsPage extends StatelessWidget {
   const PlayerSettingsPage({super.key});
 
-  Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)));
+  Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)));
   Widget _card(List<Widget> rows) => Container(decoration: BoxDecoration(color: const Color(0xFF17191F), borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows));
   Widget _sw(String t, String sub, bool on, void Function(bool) f) => SwitchListTile(title: Text(t), subtitle: Text(sub, style: const TextStyle(color: Ink2.faint)), value: on, activeColor: _gold, onChanged: f);
   Widget _chips<T>(String t, String sub, List<T> vals, T now, String Function(T) label, void Function(T) pick) => Padding(
@@ -238,7 +238,7 @@ class PlayerSettingsPage extends StatelessWidget {
                         title: const Text('Are you still watching?'),
                         subtitle: const Text('Episodes on their own, nothing touched: it stops and asks, for when someone falls asleep',
                             style: TextStyle(color: Ink2.faint)),
-                        trailing: Text(p.stillAfter == 0 ? 'Off' : 'After ${p.stillAfter}', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800)),
+                        trailing: Text(p.stillAfter == 0 ? 'Off' : 'After ${p.stillAfter}', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w700)),
                         onTap: () => p.setStill((p.stillAfter + 1) % 4),
                       ),
                     ]),
@@ -271,7 +271,7 @@ class PlayerSettingsPage extends StatelessWidget {
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
                             const Padding(
                               padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
-                              child: Text('Which add-on plays first?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                              child: Text('Which add-on plays first?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                             ),
                             for (final n in ['', ...names])
                               ListTile(

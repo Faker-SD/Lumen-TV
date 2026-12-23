@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'iptv_vod.dart' show IptvVod;
+import 'vod_lang.dart';
 import 'account_page.dart';
 import 'downloads.dart';
 import 'pair_page.dart';
@@ -72,7 +74,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(Profiles.i.me['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                      Text(Profiles.i.me['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 3),
                       const Text('Profile · tap to change who\'s watching', style: TextStyle(color: Ink2.soft, fontSize: 13)),
                     ]),
@@ -153,7 +155,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Row(children: [
               const MenuIcon(Icons.key_rounded, Color(0xFFFFB020), size: 40),
               const SizedBox(width: 12),
-              Expanded(child: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
+              Expanded(child: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700))),
             ]),
             const SizedBox(height: 12),
             Text(help, style: const TextStyle(color: Ink2.soft, height: 1.35)),
@@ -167,7 +169,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(width: 10),
                   Expanded(
                       child: Text('A key is saved · ends in ${now.length > 4 ? now.substring(now.length - 4) : now}',
-                          style: const TextStyle(fontWeight: FontWeight.w700))),
+                          style: const TextStyle(fontWeight: FontWeight.w600))),
                 ]),
               ),
               const SizedBox(height: 14),
@@ -224,7 +226,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 onPressed: () {
                   if (t.text.trim().isNotEmpty) Navigator.pop(c, t.text.trim());
                 },
-                child: const Text('Save the key', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                child: const Text('Save the key', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               ),
             ],
           ]),
@@ -291,7 +293,7 @@ class _SettingsPageState extends State<SettingsPage> {
           // its cards: posters, or wide pictures (the owner, 2026-12-03)
           if (k.startsWith('cat:')) ...[
             const SizedBox(height: 16),
-            const Text('Cards', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Text('Cards', style: TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             ListenableBuilder(
               listenable: AppPrefs.i,
@@ -326,11 +328,11 @@ class _SettingsPageState extends State<SettingsPage> {
         child: SizedBox(
           height: MediaQuery.sizeOf(s).height * 0.75,
           child: ListView(children: [
-            const Padding(padding: EdgeInsets.all(16), child: Text('Add to Home', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            const Padding(padding: EdgeInsets.all(16), child: Text('Add to Home', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
             if (Collections.i.all.isNotEmpty)
               const Padding(
                   padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
-                  child: Text('COLLECTIONS', style: TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800))),
+                  child: Text('COLLECTIONS', style: TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w700))),
             for (final c in Collections.i.all)
               if (!have.contains('col:${c['id']}'))
                 ListTile(
@@ -341,7 +343,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
             const Padding(
                 padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Text('CATALOGS', style: TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800))),
+                child: Text('CATALOGS', style: TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w700))),
             for (final a in Store.i.addons)
               for (final c in a.catalogs)
                 if (!have.contains('cat:${a.url}|${c.type}|${c.id}'))
@@ -434,7 +436,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
               if (!widget.pushed && widget.section == null)
                 const Padding(
-                    padding: EdgeInsets.fromLTRB(4, 8, 4, 16), child: Text('Settings', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -0.5))),
+                    padding: EdgeInsets.fromLTRB(4, 8, 4, 16), child: Text('Settings', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -0.5))),
               if (widget.section == null)
                 ..._menu(p)
               else if (widget.section == 'home') ...[
@@ -531,7 +533,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('How games show', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      const Text('How games show', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
                       const Text('Large cards by competition, or scores in rows, day by day', style: TextStyle(color: Ink2.soft)),
                       const SizedBox(height: 10),
@@ -631,7 +633,36 @@ class _SettingsPageState extends State<SettingsPage> {
                   _Switch(
                       'Movies from your IPTV', 'Your list\'s own movies and series as rows in Movies', p.iptvMovies, (v) => p.set('iptv_movies', v)),
                   _Switch('Use add-ons in Movies', 'Off: Movies shows only your IPTV\'s own movies and series, as for someone with no add-ons. Your add-ons stay saved, and Sports still uses them.',
-                      !p.moviesAddonsOff, (v) => p.set('movies_addons_off', !v)),
+                      !p.moviesAddonsOff, (v) async {
+                    // said at once, and again once the films are read: it takes a moment (the owner, 2026-12-23)
+                    final say = ScaffoldMessenger.of(context);
+                    say.showSnackBar(SnackBar(
+                      duration: const Duration(seconds: 30),
+                      content: Row(children: [
+                        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2)),
+                        const SizedBox(width: 14),
+                        Expanded(child: Text(v ? 'Turning add-ons on…' : 'Turning add-ons off and reading your IPTV\'s movies…')),
+                      ]),
+                    ));
+                    await p.set('movies_addons_off', !v);
+                    if (!v) await IptvVod.i.load();
+                    say.hideCurrentSnackBar();
+                    say.showSnackBar(SnackBar(
+                        content: Text(v
+                            ? 'Add-ons are on in Movies.'
+                            : 'Add-ons are off. Movies has your IPTV\'s ${IptvVod.i.movies.length + IptvVod.i.series.length} movies and series.')));
+                  }),
+                  // the languages of the IPTV's films kept (the owner, 2026-12-23: here, not on the Movies page)
+                  ListenableBuilder(
+                    listenable: IptvLangs.i,
+                    builder: (context, _) => ListTile(
+                      title: const Text('Languages of your IPTV\'s movies'),
+                      subtitle: Text(IptvLangs.i.kept.isEmpty ? 'Every language' : IptvLangs.i.kept.map((c) => langNames[c] ?? c).join(', '),
+                          style: const TextStyle(color: Ink2.faint)),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => iptvLangsSheet(context),
+                    ),
+                  ),
                 ]),
                 _head('Where it comes from'),
                 _Card([
@@ -691,7 +722,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
                           const Padding(
                               padding: EdgeInsets.all(16),
-                              child: Text('Download only what\'s ready on', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                              child: Text('Download only what\'s ready on', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
                           for (final e in debridNames.entries)
                             ListTile(
                                 title: Text(e.key == 'any' ? 'Any debrid service' : e.value),
@@ -742,7 +773,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 _Card([
                   ListTile(
                     title: const Text('Remove everything from this phone',
-                        style: TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w700, fontSize: 17)),
+                        style: TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w600, fontSize: 17)),
                     onTap: _wipe,
                   ),
                 ]),

@@ -87,7 +87,7 @@ class LiveBubble extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                   decoration: BoxDecoration(color: g.live ? _red : const Color(0xFF2A2B33), borderRadius: BorderRadius.circular(5), border: Border.all(color: Colors.black, width: 1.5)),
-                  child: Text(g.live ? '● LIVE' : timeOf(g), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+                  child: Text(g.live ? '● LIVE' : timeOf(g), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
                 ),
               ),
             ]),
@@ -101,7 +101,7 @@ class LiveBubble extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
           ),
           SizedBox(
             height: 28,
@@ -161,7 +161,7 @@ class HighlightsBubble extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Text('📺 Highlights', maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+            const Text('📺 Highlights', maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             const SizedBox(height: 28, child: Text('Top Plays', style: TextStyle(fontSize: 10.5, color: Colors.white60, height: 1.25))),
           ]),
         ),
@@ -198,7 +198,7 @@ class _HubCardState extends State<HubCard> {
 
   Widget _side(String name, String logo, String record, {required bool right}) {
     final text = Column(crossAxisAlignment: right ? CrossAxisAlignment.end : CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(nickOf(name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.2)),
+      Text(nickOf(name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -0.2)),
       if (record.isNotEmpty) Text(record, style: const TextStyle(fontSize: 11.5, color: Colors.white60, fontWeight: FontWeight.w500)),
     ]);
     final crest = TeamBadge(logo, size: 32);
@@ -225,7 +225,7 @@ class _HubCardState extends State<HubCard> {
     final on = _onKept[g.id] ?? (g.networks.isEmpty ? '' : g.networks.first);
     final note = _note(g, h, a);
     final when = g.live ? clockOf(g).replaceAll(' • ', ' · ') : post ? 'Final' : timeOf(g);
-    const big = TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.1);
+    const big = TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5, height: 1.1);
     const small = TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w500);
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
@@ -264,7 +264,7 @@ class _HubCardState extends State<HubCard> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                     decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(10)),
-                    child: const Text('● LIVE', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800)),
+                    child: const Text('● LIVE', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700)),
                   ),
                 ],
                 if (on.isNotEmpty) ...[
@@ -304,7 +304,7 @@ class _HubCardState extends State<HubCard> {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(post ? Icons.bar_chart_rounded : Icons.play_arrow_rounded, size: 15),
                         const SizedBox(width: 4),
-                        Text(g.live ? 'WATCH LIVE' : post ? 'DETAILS' : 'OPEN', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+                        Text(g.live ? 'WATCH LIVE' : post ? 'DETAILS' : 'OPEN', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
                       ]),
                     ),
                   ),
@@ -352,7 +352,7 @@ class _Versus extends StatelessWidget {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white24)),
-        child: const Text('VS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white70)),
+        child: const Text('VS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white70)),
       ),
       const SizedBox(height: 7),
       Row(mainAxisSize: MainAxisSize.min, children: [

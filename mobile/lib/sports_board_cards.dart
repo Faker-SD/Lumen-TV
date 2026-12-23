@@ -154,7 +154,7 @@ class LiveCard extends StatelessWidget {
 
   Widget _side(String name, String logo, String record, {required bool right}) {
     final text = Column(crossAxisAlignment: right ? CrossAxisAlignment.end : CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(_nick(name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, letterSpacing: -0.1)),
+      Text(_nick(name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, letterSpacing: -0.1)),
       if (record.isNotEmpty) Text(record, style: const TextStyle(fontSize: 11, color: Colors.white60, fontWeight: FontWeight.w500)),
     ]);
     final crest = TeamBadge(logo, size: 30);
@@ -168,7 +168,7 @@ class LiveCard extends StatelessWidget {
     final hc = teamColor(g.homeColor, const Color(0xFF1F5F7A)), ac = teamColor(g.awayColor, const Color(0xFF7A1F3A));
     final lead = scores && h != a ? (h > a ? 0 : 1) : -1;
     final post = g.state == 'post';
-    TextStyle score(bool on) => TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: on && !post ? _orange : Colors.white);
+    TextStyle score(bool on) => TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: on && !post ? _orange : Colors.white);
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: GestureDetector(
@@ -195,13 +195,13 @@ class LiveCard extends StatelessWidget {
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(g.league.toUpperCase(),
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Colors.white70)),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 0.6, color: Colors.white70)),
                     ),
                     if (g.live) ...[
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                         decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(5)),
-                        child: const Text('● LIVE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800)),
+                        child: const Text('● LIVE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(width: 6),
                     ],
@@ -248,7 +248,7 @@ class LiveCard extends StatelessWidget {
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(post ? Icons.bar_chart_rounded : Icons.play_arrow_rounded, size: 14),
                           const SizedBox(width: 4),
-                          Text(g.live ? 'WATCH LIVE' : post ? 'DETAILS' : 'OPEN', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.3)),
+                          Text(g.live ? 'WATCH LIVE' : post ? 'DETAILS' : 'OPEN', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
                         ]),
                       ),
                     ),

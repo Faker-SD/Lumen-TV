@@ -326,7 +326,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                   // opened from Settings: a way back beside the title
                   if (Navigator.of(context).canPop())
                     Padding(padding: const EdgeInsets.only(right: 6), child: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.of(context).pop())),
-                  const Text('Downloads', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+                  const Text('Downloads', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
                   const Spacer(),
                   // everything downloaded to the drive at once, one picker (the owner, 2026-12-06)
                   if (Platform.isIOS && all.any((d) => d.done))
@@ -337,7 +337,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                       },
                       style: TextButton.styleFrom(foregroundColor: Colors.white),
                       icon: const Icon(Icons.usb_rounded, size: 20),
-                      label: const Text('Move all', style: TextStyle(fontWeight: FontWeight.w700)),
+                      label: const Text('Move all', style: TextStyle(fontWeight: FontWeight.w600)),
                     ),
                   // leftover film files freed from here (the owner, 2026-12-06); downloads always go to this device,
                   // so the Save to choice is gone
@@ -355,13 +355,13 @@ class _DownloadsPageState extends State<DownloadsPage> {
                   ),
                 if (coming.isNotEmpty) ...[
                   const SizedBox(height: 22),
-                  Text('Downloading · ${coming.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  Text('Downloading · ${coming.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                   const Divider(color: Colors.white12),
                   for (final d in coming) _ComingRow(d),
                 ],
                 if (failed.isNotEmpty) ...[
                   const SizedBox(height: 22),
-                  Text('Didn\'t finish · ${failed.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  Text('Didn\'t finish · ${failed.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                   const Divider(color: Colors.white12),
                   for (final d in failed)
                     ListTile(
@@ -385,7 +385,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                 if (Platform.isIOS) const DriveSection(),
                 if (byTitle.isNotEmpty) ...[
                   const SizedBox(height: 22),
-                  const Text('Downloaded', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  const Text('Downloaded', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                   const Divider(color: Colors.white12),
                   for (final e in byTitle.entries) _TitleRow(e.value),
                 ],
@@ -454,7 +454,7 @@ class _TitleRow extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(d.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text(d.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               Text(sub, style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
             ]),
@@ -615,7 +615,7 @@ class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(d.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                    Text(d.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
                     Text('${done.length} episode${done.length == 1 ? '' : 's'} · ${gb(size)}', style: const TextStyle(color: Ink2.soft)),
                   ]),
                 ),
@@ -655,7 +655,7 @@ class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
               const SizedBox(height: 18),
               if (!more) ...[
                 Text('${season == 0 ? 'Specials' : 'Season $season'} · ${done.where((x) => x.season == season).length} episodes · ${gb(done.where((x) => x.season == season).fold<int>(0, (a, b) => a + b.size))}',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 for (final x in done.where((x) => x.season == season))
                   _EpisodeRow(
@@ -689,7 +689,7 @@ class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
       ]),
       const SizedBox(height: 12),
       Row(children: [
-        Expanded(child: Text('${season == 0 ? 'Specials' : 'Season $season'} · ${list.length} episodes', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+        Expanded(child: Text('${season == 0 ? 'Specials' : 'Season $season'} · ${list.length} episodes', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
         PillButton(Icons.download_rounded, 'Download all', () async {
           for (final e in list) {
             if (Downloads.i.of(mm.id, e.id) == null) await Downloads.i.get(title: mm, videoId: e.id, ep: e);
@@ -889,7 +889,7 @@ class _SaveToState extends State<_SaveTo> {
       backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(title: Text('Save downloads to', style: TextStyle(fontWeight: FontWeight.w800))),
+          const ListTile(title: Text('Save downloads to', style: TextStyle(fontWeight: FontWeight.w700))),
           ListTile(
             leading: const Icon(Icons.tablet_mac_rounded),
             title: const Text('This device'),
@@ -941,7 +941,7 @@ class _SaveToState extends State<_SaveTo> {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(name == null ? Icons.tablet_mac_rounded : Icons.usb_rounded, color: there || name == null ? Colors.white : Colors.orangeAccent),
-      title: const Text('Save to', style: TextStyle(fontWeight: FontWeight.w700)),
+      title: const Text('Save to', style: TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(where, style: const TextStyle(color: Ink2.soft)),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: _choose,

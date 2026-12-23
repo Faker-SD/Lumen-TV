@@ -302,7 +302,7 @@ class _PartyBoxState extends State<_PartyBox> {
             Row(children: [
               Icon(Icons.groups_rounded, color: Ink2.accent),
               SizedBox(width: 10),
-              Text('Watch party', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Text('Watch party', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             ]),
             const SizedBox(height: 6),
             const Text('Watch the same film at the same moment as someone else. Each phone plays it from its own add-ons; only the time, play and pause go between you.',
@@ -310,7 +310,7 @@ class _PartyBoxState extends State<_PartyBox> {
             const SizedBox(height: 18),
             if (p.on) ...[
               Row(children: [
-                Text(p.code, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 4, color: Ink2.accent)),
+                Text(p.code, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 4, color: Ink2.accent)),
                 const SizedBox(width: 8),
                 IconButton(
                   tooltip: 'Copy the code',
@@ -328,7 +328,7 @@ class _PartyBoxState extends State<_PartyBox> {
                   style: const TextStyle(color: Ink2.soft)),
               if (p.watching != null) ...[
                 const SizedBox(height: 8),
-                Text('${(p.watching!['title'] as Map?)?['name'] ?? ''}  ${p.watching!['line'] ?? ''}'.trim(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text('${(p.watching!['title'] as Map?)?['name'] ?? ''}  ${p.watching!['line'] ?? ''}'.trim(), style: const TextStyle(fontWeight: FontWeight.w600)),
               ],
               if (p.said != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(p.said!, style: const TextStyle(color: Color(0xFFFF8A80)))),
               const SizedBox(height: 16),
@@ -358,7 +358,7 @@ class _PartyBoxState extends State<_PartyBox> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Text('Or join one', style: TextStyle(fontWeight: FontWeight.w700, color: Ink2.soft)),
+                const Text('Or join one', style: TextStyle(fontWeight: FontWeight.w600, color: Ink2.soft)),
                 const SizedBox(height: 8),
               ],
               Row(children: [

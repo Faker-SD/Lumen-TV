@@ -79,7 +79,7 @@ class _CineHeroState extends State<CineHero> {
               left: 20,
               right: 20,
               child: Row(children: [
-                Text(widget.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5, shadows: [Shadow(blurRadius: 12, color: Colors.black54)])),
+                Text(widget.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.5, shadows: [Shadow(blurRadius: 12, color: Colors.black54)])),
                 const Spacer(),
                 if (widget.profile) GestureDetector(onTap: () => showProfiles(context), child: ProfileFace(Profiles.i.me, size: 38)),
               ]),
@@ -189,7 +189,7 @@ class _SlideState extends State<_Slide> {
                       minimumSize: const Size(0, 48),
                       padding: const EdgeInsets.symmetric(horizontal: 26),
                       shape: const StadiumBorder(),
-                      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                     ),
                     onPressed: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(p))),
                     icon: const Icon(Icons.play_arrow_rounded, size: 26),
@@ -220,7 +220,7 @@ class _SlideState extends State<_Slide> {
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 34, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: 1)),
+            style: const TextStyle(fontSize: 34, height: 1.05, fontWeight: FontWeight.w800, letterSpacing: 1)),
       );
 }
 
@@ -350,7 +350,7 @@ class _GameBig extends StatelessWidget {
               child: TeamBadge(logo, size: 66),
             ),
             const SizedBox(height: 12),
-            Text(name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.15)),
+            Text(name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.15)),
           ]),
         );
     return GestureDetector(
@@ -403,13 +403,13 @@ class _GameBig extends StatelessWidget {
                       child: Text(scores ? '${g.homeScore} – ${g.awayScore}' : 'vs',
                           maxLines: 1,
                           softWrap: false,
-                          style: TextStyle(fontSize: scores ? 40 : 30, fontWeight: FontWeight.w900, letterSpacing: -1, color: scores ? Colors.white : Colors.white70)),
+                          style: TextStyle(fontSize: scores ? 40 : 30, fontWeight: FontWeight.w800, letterSpacing: -1, color: scores ? Colors.white : Colors.white70)),
                     ),
                     const SizedBox(height: 6),
                     Text(status,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: on ? const Color(0xFFFF8A96) : Colors.white70)),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: on ? const Color(0xFFFF8A96) : Colors.white70)),
                   ]),
                 ),
               ),
@@ -422,7 +422,7 @@ class _GameBig extends StatelessWidget {
                 foregroundColor: Colors.black,
                 minimumSize: const Size(220, 50),
                 shape: const StadiumBorder(),
-                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
               onPressed: open,
               icon: Icon(over ? Icons.scoreboard_rounded : Icons.play_arrow_rounded, size: 24),
@@ -437,7 +437,7 @@ class _GameBig extends StatelessWidget {
   Widget _chip(String t, Color bg, Color fg) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-        child: Text(t, style: TextStyle(color: fg, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+        child: Text(t, style: TextStyle(color: fg, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.6)),
       );
 }
 

@@ -222,7 +222,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
       backgroundColor: const Color(0xF0151821),
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
-          const ListTile(title: Text('Resolution', style: TextStyle(fontWeight: FontWeight.w800))),
+          const ListTile(title: Text('Resolution', style: TextStyle(fontWeight: FontWeight.w700))),
           for (var j = 0; j < copies.length; j++)
             ListTile(title: Text(_q(copies[j])), trailing: j == at ? const Icon(Icons.check_rounded) : null, onTap: () => Navigator.pop(c, j)),
         ]),
@@ -304,7 +304,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Flexible(child: Text(g.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+                      Flexible(child: Text(g.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
                       if (ChannelPrefs.i.fav(c)) Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.star_rounded, size: 13, color: Ink2.accent)),
                     ]),
                     if (now != null) Text(now.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 11)),
@@ -342,13 +342,13 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(color: const Color(0xFFE5262B), borderRadius: BorderRadius.circular(5)),
-              child: const Text('● LIVE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              child: const Text('● LIVE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
             ),
             const SizedBox(width: 8),
-            Expanded(child: Text('${num > 0 ? '$num  ' : ''}$_name', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
+            Expanded(child: Text('${num > 0 ? '$num  ' : ''}$_name', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
           ]),
           const SizedBox(height: 6),
-          Text(now?.title ?? _name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(now?.title ?? _name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           if (now != null) ...[
             Text('${timeOf(now.start)}–${timeOf(now.end)}', style: const TextStyle(color: Ink2.soft)),
             const SizedBox(height: 8),
@@ -362,8 +362,8 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
             const SizedBox(height: 12),
             Row(children: [
               const Text('Up next  ', style: TextStyle(color: Ink2.soft)),
-              Text('${timeOf(after.first.start)}  ', style: const TextStyle(fontWeight: FontWeight.w700)),
-              Expanded(child: Text(after.first.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
+              Text('${timeOf(after.first.start)}  ', style: const TextStyle(fontWeight: FontWeight.w600)),
+              Expanded(child: Text(after.first.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
             ]),
             for (final x in after.skip(1).take(6))
               Padding(
@@ -388,7 +388,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
               setState(() => guide = false);
               _later();
             }),
-        const Text('Guide', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const Text('Guide', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         const Spacer(),
         IconButton(tooltip: 'Turn the screen', icon: const Icon(Icons.screen_rotation_rounded), onPressed: () => turnScreen(context)),
       ]),
@@ -505,7 +505,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                   _glass(_i(Icons.close_rounded, 'Close', () => Navigator.pop(context)), round: true),
                   const Spacer(),
                   if (copies.length > 1)
-                    _glass(TextButton(onPressed: _resolution, child: Text(_q(copies[at]), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)))),
+                    _glass(TextButton(onPressed: _resolution, child: Text(_q(copies[at]), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)))),
                   const SizedBox(width: 8),
                   _glass(_i(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)), round: true),
                   const SizedBox(width: 8),
@@ -537,7 +537,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                         Text(_name.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 0.6)),
-                        Text(show?.title ?? _name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                        Text(show?.title ?? _name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
                         Text(folderLabel(ch.group), maxLines: 1, style: const TextStyle(color: Colors.white60, fontSize: 13)),
                       ]),
                     ),
@@ -560,7 +560,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                       decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(20)),
-                      child: const Text('● LIVE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                      child: const Text('● LIVE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                     ),
                     const Spacer(),
                     const Text('⌃  Swipe up for the guide  ⌃', style: TextStyle(color: Colors.white60, fontSize: 12)),

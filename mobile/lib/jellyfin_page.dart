@@ -106,7 +106,7 @@ class _JellyfinSettingsPageState extends State<JellyfinSettingsPage> {
         final j = Jellyfin.i;
         return Scaffold(
           backgroundColor: Ink2.page,
-          appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Jellyfin', style: TextStyle(fontWeight: FontWeight.w800))),
+          appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Jellyfin', style: TextStyle(fontWeight: FontWeight.w700))),
           body: ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 40), children: [
             const Text(
               'Jellyfin is a free server you run on your own computer with your own films and series. Sign in to it and they show in Movies, play here, and what you watch is kept on your server too.',
@@ -122,7 +122,7 @@ class _JellyfinSettingsPageState extends State<JellyfinSettingsPage> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(j.serverName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                      Text(j.serverName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                       Text('Signed in as ${j.user}', style: const TextStyle(color: Ink2.soft)),
                     ]),
                   ),
@@ -134,7 +134,7 @@ class _JellyfinSettingsPageState extends State<JellyfinSettingsPage> {
                 style: FilledButton.styleFrom(backgroundColor: _orange, minimumSize: const Size.fromHeight(50)),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const JfLibrariesPage())),
                 icon: const Icon(Icons.video_library_rounded),
-                label: const Text('Open my Jellyfin', style: TextStyle(fontWeight: FontWeight.w700)),
+                label: const Text('Open my Jellyfin', style: TextStyle(fontWeight: FontWeight.w600)),
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
@@ -175,7 +175,7 @@ class _JellyfinSettingsPageState extends State<JellyfinSettingsPage> {
                 onPressed: busy ? null : _go,
                 child: busy
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                    : const Text('Sign in', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    : const Text('Sign in', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
               ),
               const SizedBox(height: 10),
               const Text('Your password isn\'t kept: only the key your server gives back, in this phone\'s Keychain.',
@@ -264,7 +264,7 @@ class JfRow extends StatelessWidget {
           if (l.isEmpty) return const SizedBox.shrink();
           final w = wide ? 200.0 : 112.0, h = wide ? 112.0 : 168.0;
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+            Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
             SizedBox(
               height: h + 40,
               child: ListView.separated(
@@ -310,7 +310,7 @@ class JfCard extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 5),
-          Text(t.isEpisode ? t.seriesName : t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          Text(t.isEpisode ? t.seriesName : t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           Text(t.isEpisode ? '${t.se} · ${t.name}' : t.year, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Ink2.soft)),
         ]),
       ),
@@ -326,7 +326,7 @@ class JfLibrariesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Ink2.page,
-        appBar: AppBar(backgroundColor: Ink2.bar, title: Text(Jellyfin.i.serverName, style: const TextStyle(fontWeight: FontWeight.w800))),
+        appBar: AppBar(backgroundColor: Ink2.bar, title: Text(Jellyfin.i.serverName, style: const TextStyle(fontWeight: FontWeight.w700))),
         body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
           const JellyfinRows(),
         ]),
@@ -366,7 +366,7 @@ class _JfLibraryPageState extends State<JfLibraryPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Ink2.page,
-        appBar: AppBar(backgroundColor: Ink2.bar, title: Text(widget.lib.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+        appBar: AppBar(backgroundColor: Ink2.bar, title: Text(widget.lib.name, style: const TextStyle(fontWeight: FontWeight.w700))),
         body: all.isEmpty && busy
             ? const Center(child: CircularProgressIndicator())
             : all.isEmpty
@@ -472,7 +472,7 @@ class _JfItemPageState extends State<JfItemPage> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(x.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+              Text(x.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Text(
                 [x.year, ...x.genres.take(2), if (!x.isSeries) x.minutes, if (x.rating.isNotEmpty) '★ ${x.rating}'].where((s) => s.isNotEmpty).join('  ·  '),
@@ -485,7 +485,7 @@ class _JfItemPageState extends State<JfItemPage> {
                     style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black, minimumSize: const Size.fromHeight(50)),
                     onPressed: x.isSeries && next == null ? null : () => playJf(context, next ?? x, series: x.isSeries ? x : null),
                     icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(playLabel, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    label: Text(playLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                   ),
                 ),
                 if (started) ...[
@@ -545,7 +545,7 @@ class _JfItemPageState extends State<JfItemPage> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${e.episode}. ${e.name}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text('${e.episode}. ${e.name}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                         if (e.minutes.isNotEmpty) Text(e.minutes, style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
                         if (e.overview.isNotEmpty)
                           Text(e.overview, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 12.5)),

@@ -101,7 +101,7 @@ class _PairPageState extends State<PairPage> {
         body: ListView(padding: const EdgeInsets.all(22), children: [
           Icon(done ? Icons.check_circle_rounded : Icons.tv_rounded, size: 64, color: done ? const Color(0xFF4ADE80) : Colors.white70),
           const SizedBox(height: 14),
-          Text(widget.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(widget.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 14),
           if (!Account.i.signedIn) ...[
             const Text('Sign in on this phone first; then scan the TV\'s code again.', textAlign: TextAlign.center, style: TextStyle(color: Ink2.soft)),

@@ -321,7 +321,7 @@ class _HalfLine extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 10),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white38, width: 1.5)),
-            child: Text('HT  $score', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+            child: Text('HT  $score', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
           ),
           const Expanded(child: Divider(color: Colors.white24)),
         ]),
@@ -356,7 +356,7 @@ class _EvRow extends StatelessWidget {
           if (score != null) TextSpan(text: '  ($score)', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white70)),
         ]),
         textAlign: ta,
-        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: sub ? _on : Colors.white),
+        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: sub ? _on : Colors.white),
       ),
       if (second.isNotEmpty) Text(second, textAlign: ta, style: TextStyle(color: sub ? _off : Colors.white60, fontSize: 13)),
     ]);
@@ -368,7 +368,7 @@ class _EvRow extends StatelessWidget {
     );
     final minute = SizedBox(
       width: 44,
-      child: Text(e.minute, textAlign: left ? TextAlign.left : TextAlign.right, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+      child: Text(e.minute, textAlign: left ? TextAlign.left : TextAlign.right, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
     );
     final parts = <Widget>[minute, sign, const SizedBox(width: 10), Expanded(child: Align(alignment: left ? Alignment.centerLeft : Alignment.centerRight, child: who))];
     return Container(
@@ -435,8 +435,8 @@ class LineupsTab extends StatelessWidget {
           child: Row(children: [
             if (l.logo.isNotEmpty) netImage(l.logo, width: 26, height: 26, errorBuilder: (_, __, ___) => const SizedBox(width: 26)),
             const SizedBox(width: 10),
-            Expanded(child: Text(l.team, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
-            if (l.formation.isNotEmpty) Text(l.formation, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700, fontSize: 16)),
+            Expanded(child: Text(l.team, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+            if (l.formation.isNotEmpty) Text(l.formation, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w600, fontSize: 16)),
           ]),
         );
 
@@ -540,7 +540,7 @@ class _Bench extends StatelessWidget {
                 left: 0,
                 top: -4,
                 child: Row(children: [
-                  Text("$on ", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  Text("$on ", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                   const _Arrow(true),
                 ]),
               ),
@@ -567,7 +567,7 @@ class _Bench extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
       decoration: BoxDecoration(color: const Color(0xFF1A1D22), borderRadius: BorderRadius.circular(18)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Padding(padding: EdgeInsets.only(left: 8, bottom: 4), child: Text('Bench', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+        const Padding(padding: EdgeInsets.only(left: 8, bottom: 4), child: Text('Bench', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Column(children: [for (final p in a) _one(p, home, hr)])),
           Expanded(child: Column(children: [if (away != null) for (final p in b) _one(p, away!, ar)])),
@@ -620,7 +620,7 @@ class _Face extends StatelessWidget {
   const _Face(this.p, this.ring, this.size);
   @override
   Widget build(BuildContext context) {
-    final number = Center(child: Text(p.jersey, style: TextStyle(fontWeight: FontWeight.w900, fontSize: size * 0.36)));
+    final number = Center(child: Text(p.jersey, style: TextStyle(fontWeight: FontWeight.w800, fontSize: size * 0.36)));
     return Container(
       width: size,
       height: size,
@@ -646,7 +646,7 @@ class _PlayerDot extends StatelessWidget {
     final off = _offAt(info, p, team), goals = _goals(info, p), card = _card(info, p);
     const size = 58.0;
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      Text(off == null ? '' : off, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+      Text(off == null ? '' : off, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
       SizedBox(
         width: size + 16,
         height: size + 4,
@@ -680,7 +680,7 @@ class TableTab extends StatelessWidget {
     // in the teams' colours, as the board's and the PC's (the owner, 2026-12-06)
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (info.tableName.isNotEmpty)
-        Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text(info.tableName.toUpperCase(), style: const TextStyle(color: Colors.white54, letterSpacing: 1.3, fontSize: 12, fontWeight: FontWeight.w800))),
+        Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text(info.tableName.toUpperCase(), style: const TextStyle(color: Colors.white54, letterSpacing: 1.3, fontSize: 12, fontWeight: FontWeight.w700))),
       ColorTable(info.table, g.path, {g.homeId, g.awayId}..remove('')),
     ]);
   }

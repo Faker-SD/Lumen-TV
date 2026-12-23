@@ -227,7 +227,7 @@ Future<bool> sendToTv(BuildContext context,
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 2),
                         Text(kind, style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
                       ]),
@@ -252,7 +252,7 @@ Future<bool> sendToTv(BuildContext context,
                 child: Row(children: [
                   Icon(Icons.cast_rounded, color: Ink2.accent),
                   const SizedBox(width: 10),
-                  const Expanded(child: Text('Play on the TV', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+                  const Expanded(child: Text('Play on the TV', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
                   // looking: its wheel; done: a key to look again
                   if (looking.value)
                     Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)))
@@ -415,7 +415,7 @@ Future<String?> _pairSheet(BuildContext context, TvFound tv) async {
             keyboardType: TextInputType.number,
             maxLength: 4,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 28, letterSpacing: 10, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 28, letterSpacing: 10, fontWeight: FontWeight.w700),
             decoration: InputDecoration(counterText: '', errorText: wrong ? 'That isn\'t the code on the TV.' : null),
           ),
         ]),

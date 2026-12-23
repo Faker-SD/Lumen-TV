@@ -134,13 +134,13 @@ Future<void> showProfiles(BuildContext context, {VoidCallback? settings}) => sho
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Profiles', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                const Text('Profiles', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
                 for (var k = 0; k < s.all.length; k++)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: ProfileFace(s.all[k]),
-                    title: Text(s.all[k]['name']!, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    title: Text(s.all[k]['name']!, style: const TextStyle(fontWeight: FontWeight.w600)),
                     trailing: k == s.at ? Icon(Icons.check_rounded, color: Ink2.accent) : null,
                     onTap: () => s.use(k),
                     onLongPress: () => _edit(c, k),
@@ -149,7 +149,7 @@ Future<void> showProfiles(BuildContext context, {VoidCallback? settings}) => sho
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const CircleAvatar(radius: 22, backgroundColor: Colors.white12, child: Icon(Icons.settings_rounded, color: Colors.white)),
-                    title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.w700)),
+                    title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.w600)),
                     onTap: () {
                       Navigator.pop(c);
                       settings();
@@ -207,7 +207,7 @@ Future<void> _edit(BuildContext context, int k) => showModalBottomSheet(
                   Row(children: [
                     ProfileFace(p, size: 64),
                     const SizedBox(width: 14),
-                    Expanded(child: Text(p['name']!, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+                    Expanded(child: Text(p['name']!, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
                     TextButton(
                       onPressed: () async {
                         final n = await _name(c, p['name']!);
@@ -239,7 +239,7 @@ Future<void> _edit(BuildContext context, int k) => showModalBottomSheet(
                       label: const Text('Delete profile', style: TextStyle(color: Colors.redAccent)),
                     ),
                   const SizedBox(height: 14),
-                  const Text('Choose a picture', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const Text('Choose a picture', style: TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 10),
                   Expanded(
                     child: GridView.count(

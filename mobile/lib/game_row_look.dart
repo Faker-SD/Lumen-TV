@@ -62,7 +62,7 @@ class DarkGameCard extends StatelessWidget {
             SizedBox(width: 10 * k),
             Expanded(
               child: Row(children: [
-                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16 * k, fontWeight: FontWeight.w800))),
+                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16 * k, fontWeight: FontWeight.w700))),
                 if (more != null) more,
               ]),
             ),
@@ -75,7 +75,7 @@ class DarkGameCard extends StatelessWidget {
                   child: Text(home ? g.homeScore : g.awayScore,
                       maxLines: 1,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 24 * k, fontWeight: FontWeight.w900, color: dim ? Colors.white60 : Colors.white, fontFeatures: const [FontFeature.tabularFigures()])),
+                      style: TextStyle(fontSize: 24 * k, fontWeight: FontWeight.w800, color: dim ? Colors.white60 : Colors.white, fontFeatures: const [FontFeature.tabularFigures()])),
                 ),
               ),
           ]),
@@ -112,7 +112,7 @@ class DarkGameCard extends StatelessWidget {
                     maxLines: 2,
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14 * k, fontWeight: FontWeight.w900, color: g.live ? const Color(0xFFFF5A5F) : Colors.white)),
+                    style: TextStyle(fontSize: 14 * k, fontWeight: FontWeight.w800, color: g.live ? const Color(0xFFFF5A5F) : Colors.white)),
               ]),
             ),
           ),

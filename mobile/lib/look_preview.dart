@@ -62,7 +62,7 @@ class LookCards extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   if (on) ...[Icon(Icons.check_circle_rounded, color: _orange, size: 16), const SizedBox(width: 4)],
-                  Text(name, style: TextStyle(fontWeight: FontWeight.w800, color: on ? _orange : Colors.white)),
+                  Text(name, style: TextStyle(fontWeight: FontWeight.w700, color: on ? _orange : Colors.white)),
                 ]),
               ]),
             );
@@ -97,7 +97,7 @@ Widget _chipsRow() => Padding(
             margin: const EdgeInsets.only(right: 8),
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
             decoration: BoxDecoration(color: on ? _orange : Colors.transparent, borderRadius: BorderRadius.circular(20), border: on ? null : Border.all(color: Colors.white24)),
-            child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           ),
       ]),
     );
@@ -107,7 +107,7 @@ Widget _sortHead(List<Game> gs) {
   return Padding(
     padding: const EdgeInsets.fromLTRB(16, 12, 12, 9),
     child: Row(children: [
-      Expanded(child: Text(live ? 'LIVE NOW' : 'LATER', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2))),
+      Expanded(child: Text(live ? 'LIVE NOW' : 'LATER', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 1.2))),
       Text('${gs.length} games', style: const TextStyle(fontSize: 12.5, color: Colors.white54)),
       const SizedBox(width: 10),
       Container(
@@ -116,7 +116,7 @@ Widget _sortHead(List<Game> gs) {
         child: const Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.swap_vert_rounded, size: 15),
           SizedBox(width: 4),
-          Text('Sort', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+          Text('Sort', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
         ]),
       ),
     ]),
@@ -131,7 +131,7 @@ Widget _boardCard(Game g) {
         child: Row(children: [
           _pic(logo, w: 28, h: 28, r: 4),
           const SizedBox(width: 10),
-          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
         ]),
       );
   return Container(
@@ -148,10 +148,10 @@ Widget _boardCard(Game g) {
             Row(children: [
               _pic(g.leagueLogo, w: 20, h: 20, r: 3),
               const SizedBox(width: 5),
-              Expanded(child: Text(g.league, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, color: Colors.white54, fontWeight: FontWeight.w700))),
+              Expanded(child: Text(g.league, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, color: Colors.white54, fontWeight: FontWeight.w600))),
             ]),
             const SizedBox(height: 8),
-            Text(g.live ? 'LIVE' : g.clock, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+            Text(g.live ? 'LIVE' : g.clock, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           ]),
         ),
       ),
@@ -161,7 +161,7 @@ Widget _boardCard(Game g) {
 
 Widget _title(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
-      child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
     );
 
 Widget _bar() => Padding(
@@ -200,14 +200,14 @@ Widget _gameCard(Game g, {double w = 300}) => Container(
                 child: Row(children: [
                   _pic(logo, w: 22, h: 22, r: 4),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
-                  Text(score, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
+                  Text(score, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                 ]),
               ),
           ]),
         ),
         const SizedBox(width: 10),
-        Text(g.live ? 'LIVE' : g.clock, style: TextStyle(color: g.live ? const Color(0xFFFF4D57) : Colors.white60, fontWeight: FontWeight.w800, fontSize: 12)),
+        Text(g.live ? 'LIVE' : g.clock, style: TextStyle(color: g.live ? const Color(0xFFFF4D57) : Colors.white60, fontWeight: FontWeight.w700, fontSize: 12)),
       ]),
     );
 
@@ -234,7 +234,7 @@ Widget homeHubPhone() {
     Padding(
       padding: EdgeInsets.fromLTRB(16, 6, 16, 10),
       child: Row(children: [
-        Text('Home', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
+        Text('Home', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
         Spacer(),
         CircleAvatar(radius: 16, backgroundColor: _orange),
       ]),
@@ -250,14 +250,14 @@ Widget homeHubPhone() {
       child: gs.isEmpty
           ? null
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(gs.first.league, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+              Text(gs.first.league, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
               const Spacer(),
-              Text('${gs.first.home} vs ${gs.first.away}', maxLines: 2, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              Text('${gs.first.home} vs ${gs.first.away}', maxLines: 2, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(20)),
-                child: const Text('Watch live', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: const Text('Watch live', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ]),
     ),
@@ -285,7 +285,7 @@ Widget homeCinePhone() => _phone([
             decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Ink2.bg])),
           ),
         ),
-        const Positioned(left: 16, top: 10, child: Text('Lumen', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900))),
+        const Positioned(left: 16, top: 10, child: Text('Lumen', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800))),
         Positioned(
           left: 0,
           right: 0,
@@ -294,7 +294,7 @@ Widget homeCinePhone() => _phone([
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-              child: const Text('▶  Watch now', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w800)),
+              child: const Text('▶  Watch now', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700)),
             ),
           ),
         ),
@@ -318,7 +318,7 @@ Widget homeClassicPhone() => _phone([
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
-              child: const Text('▶  Play', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w800)),
+              child: const Text('▶  Play', style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700)),
             ),
           ]),
         ),
@@ -350,11 +350,11 @@ Widget sportsPhone(String style) {
   Widget days() => const Padding(
         padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
         child: Row(children: [
-          Text('Yesterday', style: TextStyle(color: Colors.white38, fontSize: 17, fontWeight: FontWeight.w700)),
+          Text('Yesterday', style: TextStyle(color: Colors.white38, fontSize: 17, fontWeight: FontWeight.w600)),
           SizedBox(width: 26),
-          Text('Today', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+          Text('Today', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
           SizedBox(width: 26),
-          Text('Tomorrow', style: TextStyle(color: Colors.white38, fontSize: 17, fontWeight: FontWeight.w700)),
+          Text('Tomorrow', style: TextStyle(color: Colors.white38, fontSize: 17, fontWeight: FontWeight.w600)),
         ]),
       );
   Widget sportPills({bool orangeAll = false}) => Padding(
@@ -363,7 +363,7 @@ Widget sportsPhone(String style) {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
             decoration: BoxDecoration(color: orangeAll ? _orange : const Color(0xFF262B38), borderRadius: BorderRadius.circular(22)),
-            child: const Text('All', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: const Text('All', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
           for (final i in [Icons.sports_soccer_rounded, Icons.sports_football_rounded, Icons.sports_basketball_rounded])
             Container(
@@ -377,7 +377,7 @@ Widget sportsPhone(String style) {
       );
   Widget top(List<Widget> keys) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 12, 8),
-        child: Row(children: [const Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)), const Spacer(), ...keys]),
+        child: Row(children: [const Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800)), const Spacer(), ...keys]),
       );
   // cards: a large card per game, its two colours meeting on a slant
   Widget card(Game g) {
@@ -400,14 +400,14 @@ Widget sportsPhone(String style) {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
-                child: Text(g.live ? 'LIVE' : (played ? 'FT' : g.clock), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                child: Text(g.live ? 'LIVE' : (played ? 'FT' : g.clock), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
               ),
             ),
             Positioned.fill(
               top: 30,
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                 _pic(g.homeLogo, w: 54, h: 54, r: 6),
-                if (played) Text('${g.homeScore}–${g.awayScore}', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
+                if (played) Text('${g.homeScore}–${g.awayScore}', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
                 _pic(g.awayLogo, w: 54, h: 54, r: 6),
               ]),
             ),
@@ -416,7 +416,7 @@ Widget sportsPhone(String style) {
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${g.home} vs ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            Text('${g.home} vs ${g.away}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 4),
             Text(g.league, style: const TextStyle(color: Colors.white60)),
           ]),
@@ -433,12 +433,12 @@ Widget sportsPhone(String style) {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(10)),
-            child: Text(g.live ? 'LIVE' : (g.state == 'post' ? 'FT' : g.clock), style: const TextStyle(fontSize: 11, color: Colors.white60, fontWeight: FontWeight.w800)),
+            child: Text(g.live ? 'LIVE' : (g.state == 'post' ? 'FT' : g.clock), style: const TextStyle(fontSize: 11, color: Colors.white60, fontWeight: FontWeight.w700)),
           ),
           Expanded(child: Text(g.home, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
           const SizedBox(width: 6),
           _pic(g.homeLogo, w: 24, h: 24, r: 4),
-          SizedBox(width: 62, child: Text('${g.homeScore} - ${g.awayScore}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+          SizedBox(width: 62, child: Text('${g.homeScore} - ${g.awayScore}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
           _pic(g.awayLogo, w: 24, h: 24, r: 4),
           const SizedBox(width: 6),
           Expanded(child: Text(g.away, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
@@ -454,7 +454,7 @@ Widget sportsPhone(String style) {
             child: Row(children: [
               CircleAvatar(radius: 14, backgroundColor: Colors.white12, child: Icon(mark, size: 15)),
               const SizedBox(width: 10),
-              Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+              Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
               const Icon(Icons.expand_less_rounded, color: Colors.white54),
             ]),
           ),
@@ -470,13 +470,13 @@ Widget sportsPhone(String style) {
       days(),
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 10, 16, 10),
-        child: Align(alignment: Alignment.centerLeft, child: Text('Your teams', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
+        child: Align(alignment: Alignment.centerLeft, child: Text('Your teams', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
       ),
       SizedBox(height: 196, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(left: 14), children: [for (final g in gs.take(2)) card(g)])),
       if (gs.isNotEmpty) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-          child: Align(alignment: Alignment.centerLeft, child: Text(gs.last.league, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
+          child: Align(alignment: Alignment.centerLeft, child: Text(gs.last.league, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800))),
         ),
         SizedBox(height: 196, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(left: 14), children: [for (final g in gs.reversed.take(2)) card(g)])),
       ],
@@ -487,7 +487,7 @@ Widget sportsPhone(String style) {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
           child: Row(children: [
-            Text('Score', style: TextStyle(fontWeight: FontWeight.w800)),
+            Text('Score', style: TextStyle(fontWeight: FontWeight.w700)),
             SizedBox(width: 6),
             Icon(Icons.toggle_on_rounded, color: _orange, size: 30),
           ]),
@@ -496,7 +496,7 @@ Widget sportsPhone(String style) {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
-          child: const Text('● Live', style: TextStyle(fontWeight: FontWeight.w800)),
+          child: const Text('● Live', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
         icon(Icons.tune_rounded),
       ]),
@@ -510,7 +510,7 @@ Widget sportsPhone(String style) {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white24)),
-          child: const Text('VPN', style: TextStyle(fontWeight: FontWeight.w800)),
+          child: const Text('VPN', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
         icon(Icons.grid_view_rounded, orange: true),
         icon(Icons.refresh_rounded),
@@ -548,7 +548,7 @@ Widget sportsPhone(String style) {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white24)),
-          child: const Text('VPN', style: TextStyle(fontWeight: FontWeight.w800)),
+          child: const Text('VPN', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
         icon(Icons.grid_view_rounded, orange: true),
         icon(Icons.search_rounded),
@@ -561,7 +561,7 @@ Widget sportsPhone(String style) {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               decoration: BoxDecoration(color: on ? _orange : Colors.transparent, borderRadius: BorderRadius.circular(22), border: on ? null : Border.all(color: Colors.white24)),
-              child: Row(children: [Icon(i, size: 16), const SizedBox(width: 6), Text(t, style: const TextStyle(fontWeight: FontWeight.w800))]),
+              child: Row(children: [Icon(i, size: 16), const SizedBox(width: 6), Text(t, style: const TextStyle(fontWeight: FontWeight.w700))]),
             ),
         ]),
       ),
@@ -573,7 +573,7 @@ Widget sportsPhone(String style) {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: _orange, width: 2)),
-            child: const Text('Today', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            child: const Text('Today', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 14),
           const Text('Tomorrow', style: TextStyle(color: Colors.white54, fontSize: 15, fontWeight: FontWeight.w600)),
@@ -586,7 +586,7 @@ Widget sportsPhone(String style) {
         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
         child: const Row(children: [
           Expanded(child: Text('Showing 10 leagues', style: TextStyle(color: Colors.white60, fontSize: 13))),
-          Text('Edit League List ›', style: TextStyle(color: Color(0xFF4FA3FF), fontWeight: FontWeight.w800, fontSize: 13)),
+          Text('Edit League List ›', style: TextStyle(color: Color(0xFF4FA3FF), fontWeight: FontWeight.w700, fontSize: 13)),
         ]),
       ),
       _sortHead(gs),
@@ -619,20 +619,20 @@ Widget boardHero(Game g) => Container(
         Row(children: [
           _pic(g.leagueLogo, w: 22, h: 22, r: 4),
           const SizedBox(width: 8),
-          Text('${g.league} · ${g.live ? 'LIVE' : g.clock}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 13)),
+          Text('${g.league} · ${g.live ? 'LIVE' : g.clock}', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 13)),
         ]),
         const SizedBox(height: 14),
         Row(children: [
-          Expanded(child: Column(children: [_pic(g.homeLogo, w: 46, h: 46, r: 6), const SizedBox(height: 6), Text(g.home, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))])),
-          Text(g.homeScore, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
+          Expanded(child: Column(children: [_pic(g.homeLogo, w: 46, h: 46, r: 6), const SizedBox(height: 6), Text(g.home, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))])),
+          Text(g.homeScore, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 10),
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white24)),
             child: const Text('vs', style: TextStyle(fontSize: 11, color: Colors.white60)),
           ),
-          Text(g.awayScore, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white70)),
-          Expanded(child: Column(children: [_pic(g.awayLogo, w: 46, h: 46, r: 6), const SizedBox(height: 6), Text(g.away, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))])),
+          Text(g.awayScore, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: Colors.white70)),
+          Expanded(child: Column(children: [_pic(g.awayLogo, w: 46, h: 46, r: 6), const SizedBox(height: 6), Text(g.away, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))])),
         ]),
         const SizedBox(height: 14),
         Container(
@@ -641,7 +641,7 @@ Widget boardHero(Game g) => Container(
           child: const Row(children: [
             Icon(Icons.play_arrow_rounded, size: 20),
             SizedBox(width: 6),
-            Text('SEE THE GAME', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
+            Text('SEE THE GAME', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1)),
           ]),
         ),
       ]),
@@ -660,7 +660,7 @@ Widget livePhone(bool grid, {String countries = 'tiles'}) {
   return _phone([
     const Padding(
       padding: EdgeInsets.fromLTRB(16, 6, 16, 10),
-      child: Align(alignment: Alignment.centerLeft, child: Text('Live TV', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900))),
+      child: Align(alignment: Alignment.centerLeft, child: Text('Live TV', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
     ),
     // the countries as chosen: tiles, pills in two rows, or round flags
     Builder(builder: (_) {
@@ -698,7 +698,7 @@ Widget livePhone(bool grid, {String countries = 'tiles'}) {
             margin: const EdgeInsets.only(right: 8),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(color: on ? _orange : const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
-            child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(t, style: const TextStyle(fontWeight: FontWeight.w600)),
           ),
       ]),
     ),
@@ -747,11 +747,11 @@ class PostersLive extends StatelessWidget {
                   child: Row(children: [
                     Icon(Icons.visibility_rounded, size: 16, color: _orange),
                     SizedBox(width: 6),
-                    Text('PREVIEW', style: TextStyle(color: _orange, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                    Text('PREVIEW', style: TextStyle(color: _orange, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
                   ]),
                 ),
                 if (going.isNotEmpty) ...[
-                  const Padding(padding: EdgeInsets.fromLTRB(14, 6, 14, 6), child: Text('Continue watching', style: TextStyle(fontWeight: FontWeight.w800))),
+                  const Padding(padding: EdgeInsets.fromLTRB(14, 6, 14, 6), child: Text('Continue watching', style: TextStyle(fontWeight: FontWeight.w700))),
                   SizedBox(
                     height: Looks.i.cwRowH,
                     child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 8), children: [
@@ -759,7 +759,7 @@ class PostersLive extends StatelessWidget {
                     ]),
                   ),
                 ],
-                const Padding(padding: EdgeInsets.fromLTRB(14, 6, 14, 6), child: Text('A row of posters', style: TextStyle(fontWeight: FontWeight.w800))),
+                const Padding(padding: EdgeInsets.fromLTRB(14, 6, 14, 6), child: Text('A row of posters', style: TextStyle(fontWeight: FontWeight.w700))),
                 SizedBox(
                   height: Looks.i.rowH,
                   child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
@@ -788,7 +788,7 @@ class LiveLookPage extends StatelessWidget {
           Widget head(String t, String sub) => Padding(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text(t, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text(sub, style: const TextStyle(color: Colors.white54, fontSize: 13)),
                 ]),

@@ -83,7 +83,7 @@ class _ActorPageState extends State<ActorPage> {
               ),
             for (final part in [('Films', films), ('Series', shows)])
               if (part.$2.isNotEmpty) ...[
-                Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 10), child: Text(part.$1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+                Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 10), child: Text(part.$1, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Wrap(runSpacing: 6, children: [

@@ -25,7 +25,9 @@ class IptvItem {
   final int list;
   final String kind, id, name, poster, cat, ext, rating, year, plot;
   final int added;
-  IptvItem(this.list, this.kind, this.id, this.name, this.poster, this.cat, this.ext, this.rating, this.year, this.plot, this.added);
+  /// Its place in the provider's own list (Provider order).
+  final int order;
+  IptvItem(this.list, this.kind, this.id, this.name, this.poster, this.cat, this.ext, this.rating, this.year, this.plot, this.added, [this.order = 0]);
 
   /// The id Continue watching keeps: no address, no login.
   String get metaId => 'iptv:${kind == 'series' ? 's' : 'm'}:$id';
@@ -191,16 +193,16 @@ class IptvVod extends ChangeNotifier {
 
   final mc = cats(a[1]), sc = cats(a[3]);
   final m = <IptvItem>[
-    for (final x in arr(a[2]))
+    for (final (i, x) in arr(a[2]).indexed)
       if (x is Map && '${x['stream_id'] ?? ''}'.isNotEmpty)
         IptvItem(k, 'movie', '${x['stream_id']}', '${x['name'] ?? ''}'.trim(), '${x['stream_icon'] ?? ''}', '${x['category_id'] ?? ''}',
-            '${x['container_extension'] ?? ''}', '${x['rating'] ?? ''}', year(x), '', whole(x['added'])),
+            '${x['container_extension'] ?? ''}', '${x['rating'] ?? ''}', year(x), '', whole(x['added']), k * 10000000 + i),
   ];
   final s = <IptvItem>[
-    for (final x in arr(a[4]))
+    for (final (i, x) in arr(a[4]).indexed)
       if (x is Map && '${x['series_id'] ?? ''}'.isNotEmpty)
         IptvItem(k, 'series', '${x['series_id']}', '${x['name'] ?? ''}'.trim(), '${x['cover'] ?? ''}', '${x['category_id'] ?? ''}', '',
-            '${x['rating'] ?? ''}', year(x), '${x['plot'] ?? ''}', whole(x['last_modified'])),
+            '${x['rating'] ?? ''}', year(x), '${x['plot'] ?? ''}', whole(x['last_modified']), k * 10000000 + i),
   ];
   return (m, s, mc, sc);
 }
@@ -222,7 +224,7 @@ class IptvRow extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 8, 6),
               child: Row(children: [
-                Expanded(child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+                Expanded(child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
                 if (l.isNotEmpty)
                   TextButton(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IptvLibrary(kind: kind, page: true))),
@@ -378,11 +380,11 @@ class _IptvTitlePageState extends State<IptvTitlePage> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(border: Border.all(color: Colors.white38), borderRadius: BorderRadius.circular(6)),
-                      child: Text(x, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                      child: Text(x, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                     ),
                 ]),
               ),
-            Text(t.clean, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
+            Text(t.clean, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
             if (t.clean != t.name.trim()) Padding(padding: const EdgeInsets.only(top: 4), child: Text(t.name, style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w600))),
             const SizedBox(height: 6),
             Text([if (t.year.isNotEmpty) t.year, if ('${m['genre'] ?? ''}'.isNotEmpty) '${m['genre']}', if ('${m['duration'] ?? ''}'.isNotEmpty) '${m['duration']}', 'From your IPTV'].join('  ·  '),
@@ -398,7 +400,7 @@ class _IptvTitlePageState extends State<IptvTitlePage> {
                       if (url != null) _play(t.metaId, url, startMs: left?.posMs ?? 0);
                     },
                     icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(left != null && left.posMs > 0 ? 'Resume' : 'Play', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    label: Text(left != null && left.posMs > 0 ? 'Resume' : 'Play', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                   ),
                 ),
               ]),
@@ -410,7 +412,7 @@ class _IptvTitlePageState extends State<IptvTitlePage> {
                   style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white24), minimumSize: const Size(0, 46), shape: const StadiumBorder()),
                   onPressed: () => versionsSheet(context, t, widget.copies),
                   icon: const Icon(Icons.layers_rounded),
-                  label: Text('Versions (${widget.copies.length})', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  label: Text('Versions (${widget.copies.length})', style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ),
             if (plot.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 16), child: Text(plot, style: const TextStyle(fontSize: 15, height: 1.4))),
@@ -438,7 +440,7 @@ class _IptvTitlePageState extends State<IptvTitlePage> {
                 final what = 'S$season E${e['episode_num'] ?? ''}';
                 return ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-                  leading: Text('${e['episode_num'] ?? ''}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Ink2.soft)),
+                  leading: Text('${e['episode_num'] ?? ''}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Ink2.soft)),
                   title: Text('${e['title'] ?? what}', maxLines: 2),
                   subtitle: p != null ? Text(p.left, style: TextStyle(color: Ink2.accent)) : null,
                   trailing: const Icon(Icons.play_circle_outline_rounded),
@@ -496,7 +498,7 @@ class _VersionsState extends State<_Versions> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-            child: Text('Versions of ${widget.now.clean}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+            child: Text('Versions of ${widget.now.clean}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           ),
           SizedBox(
             height: 44,
@@ -509,7 +511,7 @@ class _VersionsState extends State<_Versions> {
                     selected: by == id,
                     showCheckmark: false,
                     selectedColor: Ink2.accent,
-                    labelStyle: TextStyle(fontWeight: FontWeight.w700, color: by == id ? Colors.black : Colors.white),
+                    labelStyle: TextStyle(fontWeight: FontWeight.w600, color: by == id ? Colors.black : Colors.white),
                     onSelected: (_) => setState(() => by = id),
                   ),
                 ),
@@ -528,7 +530,7 @@ class _VersionsState extends State<_Versions> {
                     borderRadius: BorderRadius.circular(6),
                     child: SizedBox(width: 40, height: 58, child: t.poster.isEmpty ? Container(color: Ink2.card) : netImage(t.poster, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))),
                   ),
-                  title: Text(t.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: Text(t.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text([if (t.lang.isNotEmpty) t.lang, ...t.tags.where((x) => x != t.lang), if (t.year.isNotEmpty) t.year, if (cat.isNotEmpty) cat].join(' · '),
                       style: const TextStyle(color: Ink2.soft)),
                   trailing: identical(t, widget.now) ? const Text('This one', style: TextStyle(color: Ink2.soft)) : null,

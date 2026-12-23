@@ -1166,7 +1166,7 @@ class _PlayerPageState extends State<PlayerPage> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               const Padding(padding: EdgeInsets.only(left: 8, right: 4), child: Text('Subtitle delay', style: TextStyle(color: Ink2.soft, fontSize: 13))),
               b(Icons.remove_rounded, () => _delay(subDelay - 0.25)),
-              SizedBox(width: 70, child: Center(child: Text('${subDelay >= 0 ? '+' : ''}${subDelay.toStringAsFixed(2)}s', style: const TextStyle(fontWeight: FontWeight.w800)))),
+              SizedBox(width: 70, child: Center(child: Text('${subDelay >= 0 ? '+' : ''}${subDelay.toStringAsFixed(2)}s', style: const TextStyle(fontWeight: FontWeight.w700)))),
               b(Icons.add_rounded, () => _delay(subDelay + 0.25)),
               TextButton(onPressed: () => _delay(0).then((_) => _delayBar()), child: const Text('Reset', style: TextStyle(color: Colors.white70))),
               IconButton(
@@ -1283,7 +1283,7 @@ class _PlayerPageState extends State<PlayerPage> {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                         Text('Up next · in ${(dur - pos).inSeconds}s', style: const TextStyle(color: Colors.white60, fontSize: 12)),
-                        Text('S${next.season} E${next.episode}${next.title.isEmpty ? '' : ' · ${next.title}'}', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text('S${next.season} E${next.episode}${next.title.isEmpty ? '' : ' · ${next.title}'}', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
                       ]),
                       const SizedBox(width: 12),
                       FilledButton(
@@ -1383,9 +1383,9 @@ class _PlayerPageState extends State<PlayerPage> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           if (PlayPrefs.i.showLogo && t.logo.startsWith('http'))
                             netImage(t.logo, height: 56, fit: BoxFit.contain, alignment: Alignment.centerLeft,
-                                errorBuilder: (_, __, ___) => Text(t.name, maxLines: 1, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)))
+                                errorBuilder: (_, __, ___) => Text(t.name, maxLines: 1, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)))
                           else
-                            Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                            Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
                           if (line.isNotEmpty) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Colors.white70)),
                         ]),
                       ),
@@ -1451,7 +1451,7 @@ class _PlayerPageState extends State<PlayerPage> {
                     setState(() => skipOn = null);
                   },
                   icon: const Icon(Icons.skip_next_rounded, size: 20),
-                  label: Text(skipOn!.label, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  label: Text(skipOn!.label, style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ),
             ),
@@ -1466,7 +1466,7 @@ class _PlayerPageState extends State<PlayerPage> {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(color: const Color(0xF2141820), borderRadius: BorderRadius.circular(20), border: Border.all(color: Ink2.accent.withValues(alpha: 0.5))),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('Are you still watching?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                    const Text('Are you still watching?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
                     Text('Next: S${stillNext!.season} E${stillNext!.episode}${stillNext!.title.isEmpty ? '' : ' · ${stillNext!.title}'}',
                         textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
@@ -1480,14 +1480,14 @@ class _PlayerPageState extends State<PlayerPage> {
                             setState(() => stillNext = null);
                             _play(n);
                           },
-                          child: const Text('Keep watching', style: TextStyle(fontWeight: FontWeight.w800)),
+                          child: const Text('Keep watching', style: TextStyle(fontWeight: FontWeight.w700)),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(context).maybePop(),
-                          child: const Text('Stop', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                          child: const Text('Stop', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                         ),
                       ),
                     ]),
@@ -1518,9 +1518,9 @@ class _PlayerPageState extends State<PlayerPage> {
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 190),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                        const Text('Next episode', style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w700)),
+                        const Text('Next episode', style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w600)),
                         Text('S${asking!.season} E${asking!.episode}${asking!.title.isEmpty ? '' : '  •  ${asking!.title}'}',
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                         Text('Starting in ${askLeft}s', style: const TextStyle(fontSize: 11, color: Colors.white60)),
                       ]),
                     ),
@@ -1615,7 +1615,7 @@ class _PlayerPageState extends State<PlayerPage> {
               child: ListView(children: [
                 for (var k = 0; k < widget.variants && k < widget.sources.length; k++)
                   ListTile(
-                    title: Text(widget.sources[k].name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    title: Text(widget.sources[k].name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                     trailing: k == at ? const Icon(Icons.check_rounded) : null,
                     onTap: () {
                       at = k;

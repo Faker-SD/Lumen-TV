@@ -370,7 +370,7 @@ class CollectionRow extends StatelessWidget {
     // wide ones as big as Continue watching's cards (owner, 2026-12-03)
     final w = poster ? 120.0 : Looks.i.cwW, h = poster ? 180.0 : Looks.i.cwW * 9 / 16;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (title.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
+      if (title.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
       if (title.isEmpty) const SizedBox(height: 18),
       SizedBox(
         height: h,
@@ -390,7 +390,7 @@ class CollectionRow extends StatelessWidget {
 Widget _stand(Map<String, dynamic> f, String name) {
   final gif = '${f['focusGifUrl'] ?? ''}', logo = '${f['titleLogoUrl'] ?? ''}';
   final plain = Container(color: Ink2.card, alignment: Alignment.center, padding: const EdgeInsets.all(12),
-      child: Text(name, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)));
+      child: Text(name, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)));
   if (gif.isNotEmpty) return TickerMode(enabled: false, child: netImage(gif, fit: BoxFit.cover, errorBuilder: (_, __, ___) => plain));
   if (logo.isNotEmpty) return Container(color: Ink2.card, padding: const EdgeInsets.all(16), child: netImage(logo.replaceFirst('/blob/', '/raw/'), fit: BoxFit.contain, errorBuilder: (_, __, ___) => plain));
   return plain;
@@ -429,7 +429,7 @@ class _FolderTile extends StatelessWidget {
                 alignment: Alignment.bottomLeft,
                 padding: const EdgeInsets.all(12),
                 decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xCC000000), Color(0x00000000)])),
-                child: Text(name, maxLines: 2, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                child: Text(name, maxLines: 2, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               ),
           ]),
         ),
@@ -464,7 +464,7 @@ Future<(Addon, Catalog)?> pickCatalog(BuildContext context, String title) => sho
         child: SizedBox(
           height: MediaQuery.sizeOf(s).height * 0.75,
           child: ListView(children: [
-            Padding(padding: const EdgeInsets.all(16), child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            Padding(padding: const EdgeInsets.all(16), child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
             for (final a in Store.i.addons)
               for (final cat in a.catalogs)
                 ListTile(
@@ -577,7 +577,7 @@ class _FolderPageState extends State<FolderPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Ink2.page,
-      appBar: AppBar(backgroundColor: Ink2.bar, title: Text('${widget.f['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)), actions: [
+      appBar: AppBar(backgroundColor: Ink2.bar, title: Text('${widget.f['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)), actions: [
         IconButton(
           icon: const Icon(Icons.tune_rounded),
           tooltip: 'Where it comes from',
@@ -851,7 +851,7 @@ class _NameBoxState extends State<_NameBox> {
   Widget build(BuildContext context) => TextField(
         controller: box,
         textCapitalization: TextCapitalization.words,
-        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         decoration: const InputDecoration(
           hintText: 'Collection name',
           suffixIcon: Icon(Icons.edit_rounded, size: 20, color: Colors.white54),

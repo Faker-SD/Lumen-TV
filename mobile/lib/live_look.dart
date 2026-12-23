@@ -146,7 +146,7 @@ class _GenreGridState extends State<GenreGrid> {
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Expanded(child: Text('GENRES', style: TextStyle(color: Colors.white54, fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 2))),
+          const Expanded(child: Text('GENRES', style: TextStyle(color: Colors.white54, fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 2))),
           GestureDetector(
             onTap: () => setState(() => hidden = !hidden),
             child: Row(children: [
@@ -184,7 +184,7 @@ class _GenreGridState extends State<GenreGrid> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(t == 'Documentary & Science' ? 'Documentary' : t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                              Text(t == 'Documentary & Science' ? 'Documentary' : t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
                               Text('${_n(n)} channels', maxLines: 1, style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
                             ]),
                           ),
@@ -200,7 +200,7 @@ class _GenreGridState extends State<GenreGrid> {
               padding: const EdgeInsets.only(top: 10),
               child: GestureDetector(
                 onTap: () => widget.pick(widget.chosen),
-                child: Text('See all ${_n(widget.all)} channels', style: TextStyle(color: accent, fontWeight: FontWeight.w700)),
+                child: Text('See all ${_n(widget.all)} channels', style: TextStyle(color: accent, fontWeight: FontWeight.w600)),
               ),
             ),
         ],
@@ -256,7 +256,7 @@ class ChannelCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                       decoration: BoxDecoration(color: const Color(0xFFE5304A), borderRadius: BorderRadius.circular(5)),
-                      child: const Text('● LIVE', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800)),
+                      child: const Text('● LIVE', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700)),
                     ),
                   ),
                   Positioned(
@@ -267,7 +267,7 @@ class ChannelCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
                           decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(4)),
-                          child: Text(best, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800)),
+                          child: Text(best, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700)),
                         ),
                       GestureDetector(
                         onTap: () => ChannelPrefs.i.setFav(c, !fav),
@@ -291,7 +291,7 @@ class ChannelCard extends StatelessWidget {
                       child: _logo(2),
                     ),
                     const SizedBox(width: 6),
-                    Expanded(child: Text(copies.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700))),
+                    Expanded(child: Text(copies.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))),
                   ]),
                   const SizedBox(height: 4),
                   Text(s?.title ?? folderLabel(c.group), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
@@ -360,7 +360,7 @@ class CountryCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             Text('${_thousands(count)} channels', maxLines: 1, style: const TextStyle(fontSize: 9.5, color: Colors.white54)),
           ]),
         ),
@@ -437,13 +437,13 @@ class ChannelLine extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Flexible(child: Text(copies.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+                      Flexible(child: Text(copies.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
                       if (s != null) ...[
                         const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                           decoration: BoxDecoration(color: _orange.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4)),
-                          child: const Text('● LIVE', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: _orange)),
+                          child: const Text('● LIVE', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w600, color: _orange)),
                         ),
                       ],
                     ]),
@@ -469,7 +469,7 @@ class ChannelLine extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                     decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(5)),
-                    child: Text(best, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800)),
+                    child: Text(best, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700)),
                   ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
@@ -524,7 +524,7 @@ class CountryChip extends StatelessWidget {
               const Icon(Icons.public_rounded, size: 15, color: Color(0xFF7CC4FF)),
               const SizedBox(width: 6),
             ],
-            Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             Text(' (${_thousands(count)})', style: TextStyle(fontSize: 12, color: on ? Colors.white : Colors.white54)),
           ]),
         ),
@@ -563,7 +563,7 @@ class CountryCircle extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: on ? Colors.white : Colors.white70)),
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? Colors.white : Colors.white70)),
           ]),
         ),
       );

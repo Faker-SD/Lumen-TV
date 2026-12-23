@@ -808,7 +808,7 @@ class _SportsPageState extends State<SportsPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
                   child: Row(children: [
-                    const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+                    const Expanded(child: Text('Sports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700))),
                     if (s.loading) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                     // Multi straight from Sports: two places to fill, + Add a game in each (the owner, 2026-12-06)
                     const MultiCircle(),
@@ -850,9 +850,9 @@ class _SportsPageState extends State<SportsPage> {
                                   const Icon(Icons.circle, size: 10, color: Color(0xFFE5262B)),
                                   const SizedBox(width: 6),
                                   Text('Live $nLive',
-                                      style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white60)),
+                                      style: TextStyle(fontWeight: FontWeight.w600, color: sport == sp ? Colors.white : Colors.white60)),
                                 ] else if (sp == 'All')
-                                  Text('All', style: TextStyle(fontWeight: FontWeight.w700, color: sport == sp ? Colors.white : Colors.white60))
+                                  Text('All', style: TextStyle(fontWeight: FontWeight.w600, color: sport == sp ? Colors.white : Colors.white60))
                                 else
                                   Icon(sportIcons[sp] ?? Icons.sports_rounded, size: 22, color: sport == sp ? _lime : Colors.white60),
                               ]),
@@ -877,7 +877,7 @@ class _SportsPageState extends State<SportsPage> {
                 if (next.isNotEmpty) ...[
                   const Padding(
                       padding: EdgeInsets.fromLTRB(20, 34, 20, 0),
-                      child: Text('Tomorrow', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800))),
+                      child: Text('Tomorrow', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700))),
                   ...byLeague(next),
                 ],
                 if (!s.loading && games.isEmpty && next.isEmpty && s.error == null)
@@ -1020,7 +1020,7 @@ class _HeroState extends State<_Hero> {
                 padding: const EdgeInsets.only(top: 18),
                 child: Text(g.state == 'pre' ? 'vs' : scoreOf(g),
                     style: TextStyle(
-                        fontSize: g.state == 'pre' ? 26 : 46, fontWeight: FontWeight.w900, color: g.state == 'pre' ? Colors.white70 : Colors.white)),
+                        fontSize: g.state == 'pre' ? 26 : 46, fontWeight: FontWeight.w800, color: g.state == 'pre' ? Colors.white70 : Colors.white)),
               ),
               Expanded(child: _Side(g.awayLogo, g.away)),
             ]),
@@ -1031,7 +1031,7 @@ class _HeroState extends State<_Hero> {
                     backgroundColor: _lime, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14)),
                 onPressed: widget.onTap,
                 icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(g.live ? 'Watch live' : 'Open', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                label: Text(g.live ? 'Watch live' : 'Open', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
               ),
               const SizedBox(width: 14),
               if (feeds != null)
@@ -1046,7 +1046,7 @@ class _HeroState extends State<_Hero> {
                   : Row(children: [
                       const Text('Best stream: ', style: TextStyle(color: Colors.white60)),
                       Flexible(
-                          child: Text(best.name, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
+                          child: Text(best.name, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
                       if (best.country.isNotEmpty) _Chip(best.country),
                       if (best.quality.first.isNotEmpty) _Chip(best.quality.first, lime: true),
                     ]),
@@ -1067,7 +1067,7 @@ class _When extends StatelessWidget {
         decoration: BoxDecoration(color: g.live ? const Color(0xFFE5262B) : Colors.black54, borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (g.live) ...[const Icon(Icons.circle, size: 9, color: Colors.white), const SizedBox(width: 6)],
-          Text(whenOf(g), style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 0.8, fontSize: 13)),
+          Text(whenOf(g), style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.8, fontSize: 13)),
         ]),
       );
 }
@@ -1086,7 +1086,7 @@ class _Side extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.25)),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.25)),
         ),
       ]);
 }
@@ -1100,7 +1100,7 @@ class _Chip extends StatelessWidget {
         margin: const EdgeInsets.only(left: 6),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(color: lime ? const Color(0x33E6B450) : Colors.white12, borderRadius: BorderRadius.circular(5)),
-        child: Text(text, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: lime ? _lime : Colors.white70)),
+        child: Text(text, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: lime ? _lime : Colors.white70)),
       );
 }
 
@@ -1120,7 +1120,7 @@ class _Row extends StatelessWidget {
                 ? null
                 : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(title)!))),
             child: Row(children: [
-              Flexible(child: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
+              Flexible(child: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
               if (live > 0) ...[
                 const SizedBox(width: 10),
                 const Icon(Icons.circle, size: 8, color: Color(0xFFE5262B)),
@@ -1171,7 +1171,7 @@ class GameCard extends StatelessWidget {
                     Center(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 30),
-                        child: Text(scoreOf(g), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                        child: Text(scoreOf(g), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
                       ),
                     ),
                 ]),
@@ -1181,9 +1181,9 @@ class GameCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
               child: Text.rich(
                 TextSpan(children: [
-                  TextSpan(text: g.home, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  TextSpan(text: g.home, style: const TextStyle(fontWeight: FontWeight.w700)),
                   const TextSpan(text: ' vs ', style: TextStyle(color: Colors.white54)),
-                  TextSpan(text: g.away, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  TextSpan(text: g.away, style: const TextStyle(fontWeight: FontWeight.w700)),
                 ]),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -1291,7 +1291,7 @@ class _GamePageState extends State<GamePage> {
       backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
-          ListTile(title: Text('${f.name} is in…', style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(title: Text('${f.name} is in…', style: const TextStyle(fontWeight: FontWeight.w700))),
           ListTile(
             leading: const Icon(Icons.auto_awesome_rounded),
             title: const Text('Let Lumen tell'),
@@ -1352,7 +1352,7 @@ class _GamePageState extends State<GamePage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(18, 14, 18, 6),
-          child: Text('FROM YOUR ADD-ONS', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+          child: Text('FROM YOUR ADD-ONS', style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
         ),
         for (final e in fromAddons)
           ListTile(
@@ -1368,7 +1368,7 @@ class _GamePageState extends State<GamePage> {
                     : const Icon(Icons.live_tv_rounded),
               ),
             ),
-            title: Text(e.$2.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Text(e.$2.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text(e.$1.name, style: const TextStyle(color: Ink2.soft)),
             // no Multi key by each one: Multi is opened inside the game or at the top (the owner, 2026-12-16)
             trailing: const Icon(Icons.play_arrow_rounded),
@@ -1406,7 +1406,7 @@ class _GamePageState extends State<GamePage> {
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (icon != null) ...[Icon(icon, size: 16, color: Colors.white), const SizedBox(width: 6)],
-              Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: tap == null ? Colors.white54 : Colors.white)),
+              Text(text, style: TextStyle(fontWeight: FontWeight.w600, color: tap == null ? Colors.white54 : Colors.white)),
             ]),
           ),
         ),
@@ -1420,7 +1420,7 @@ class _GamePageState extends State<GamePage> {
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 6), child: Text('Language', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 6), child: Text('Language', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
           ListTile(
             title: const Text('All languages'),
             trailing: Text('$total', style: const TextStyle(color: Ink2.soft)),
@@ -1632,7 +1632,7 @@ class _GamePageState extends State<GamePage> {
                     decoration: BoxDecoration(color: side == t.$1 ? Ink2.accent : Colors.transparent, borderRadius: BorderRadius.circular(12)),
                     child: Text(t.$2,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: side == t.$1 ? Colors.white : Colors.white54)),
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: side == t.$1 ? Colors.white : Colors.white54)),
                   ),
                 ),
               ),
@@ -1664,7 +1664,7 @@ class _GamePageState extends State<GamePage> {
       backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(title: Text('Quality', style: TextStyle(fontWeight: FontWeight.w800))),
+          const ListTile(title: Text('Quality', style: TextStyle(fontWeight: FontWeight.w700))),
           for (var k = 0; k < cur.quality.length; k++)
             ListTile(
               title: Text(cur.quality[k].replaceAll('·', '').isEmpty ? 'Standard' : cur.quality[k].replaceAll('·', '')),
@@ -1814,7 +1814,7 @@ class _GamePageState extends State<GamePage> {
       backgroundColor: const Color(0xFF141416),
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(title: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(title: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w700))),
           ListTile(
             leading: const Icon(Icons.translate_rounded),
             title: const Text('Language'),
@@ -1952,7 +1952,7 @@ class _GamePageState extends State<GamePage> {
     final head = <Widget>[
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
-        child: Text('${g.home} v ${g.away}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+        child: Text('${g.home} v ${g.away}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
@@ -1968,7 +1968,7 @@ class _GamePageState extends State<GamePage> {
                     ? null
                     : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!))),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Flexible(child: Text(g.league, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+                  Flexible(child: Text(g.league, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
                   if (firstLeague(g.league) != null) const Icon(Icons.chevron_right_rounded, color: Ink2.soft),
                 ]),
               ),
@@ -2028,7 +2028,7 @@ class _GamePageState extends State<GamePage> {
                     decoration: BoxDecoration(color: tab == t[0] ? Ink2.accent : Colors.transparent, borderRadius: BorderRadius.circular(12)),
                     child: Text(t[1] as String,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: tab == t[0] ? Colors.white : Colors.white54)),
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: tab == t[0] ? Colors.white : Colors.white54)),
                   ),
                 ),
               ),
@@ -2080,12 +2080,12 @@ class _GamePageState extends State<GamePage> {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           const Text('WATCHING ON',
-                              style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+                              style: TextStyle(color: Colors.white54, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 4),
                           Row(children: [
                             Flexible(
                                 child: Text(cur?.name ?? '—',
-                                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis)),
+                                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
                             if (cur != null && cur.country.isNotEmpty) _Chip(cur.country),
                           ]),
                           if (cur != null) Text(cur.likely, style: const TextStyle(color: Ink2.soft)),
@@ -2157,9 +2157,9 @@ class _GamePageState extends State<GamePage> {
                   Widget head(String t, int n) => Padding(
                         padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
                         child: Row(children: [
-                          Text(t, style: TextStyle(color: Ink2.accent, fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
+                          Text(t, style: TextStyle(color: Ink2.accent, fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
                           const SizedBox(width: 8),
-                          Text('$n', style: const TextStyle(color: Colors.white38, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                          Text('$n', style: const TextStyle(color: Colors.white38, fontSize: 11.5, fontWeight: FontWeight.w700)),
                         ]),
                       );
                   return Column(children: [
@@ -2331,7 +2331,7 @@ class _FeedRow extends StatelessWidget {
             Icon(v == version ? Icons.equalizer_rounded : Icons.play_arrow_rounded, size: 14, color: v == version ? Colors.black : Colors.white),
             const SizedBox(width: 4),
             Text(f.quality[v].replaceAll('·', '').isEmpty ? (compact ? 'SD' : 'Standard') : f.quality[v].replaceAll('·', ''),
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: v == version ? Colors.black : Colors.white)),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: v == version ? Colors.black : Colors.white)),
           ]),
         ),
       );
@@ -2377,7 +2377,7 @@ class _FeedRow extends StatelessWidget {
                         Row(children: [
                           Flexible(
                             child: Text(title,
-                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: on ? Ink2.accent : Colors.white),
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: on ? Ink2.accent : Colors.white),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis),
                           ),
@@ -2439,7 +2439,7 @@ class _FeedRow extends StatelessWidget {
                   Row(children: [
                     Flexible(
                         child: Text(f.name,
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
                     if (f.country.isNotEmpty) _Chip(f.country),
                   ]),
                   Text(f.likely, style: const TextStyle(color: Ink2.soft, fontSize: 12)),
@@ -2534,7 +2534,7 @@ class _DayStripState extends State<DayStrip> {
                         maxLines: 1,
                         style: TextStyle(
                             fontSize: d == widget.day ? 19 : 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: d == widget.day ? Colors.white : Colors.white38)),
                   ),
                 ),
@@ -2686,7 +2686,7 @@ class _FullScreenState extends State<_FullScreen> {
               child: SafeArea(
                 left: false,
                 child: Column(children: [
-                  ListTile(dense: true, title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
+                  ListTile(dense: true, title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
                   Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 16), children: rows(c))),
                 ]),
               ),
@@ -2710,7 +2710,7 @@ class _FullScreenState extends State<_FullScreen> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
-          ListTile(dense: true, title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ListTile(dense: true, title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
           Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 16), children: rows(c))),
         ]),
       ),
@@ -2814,7 +2814,7 @@ class _FullScreenState extends State<_FullScreen> {
                       decoration: BoxDecoration(color: Colors.white38, borderRadius: BorderRadius.circular(2)))),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
-                child: Text(l.isEmpty ? 'No other game on now' : 'More games', style: const TextStyle(fontWeight: FontWeight.w700)),
+                child: Text(l.isEmpty ? 'No other game on now' : 'More games', style: const TextStyle(fontWeight: FontWeight.w600)),
               ),
               if (l.isNotEmpty)
                 Expanded(
@@ -2851,7 +2851,7 @@ class _FullScreenState extends State<_FullScreen> {
                         TeamBadge(x.homeLogo, size: h * 0.36),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(scoreOf(x), style: TextStyle(fontSize: h * 0.2, fontWeight: FontWeight.w900, shadows: [Shadow(blurRadius: 6)])),
+                          child: Text(scoreOf(x), style: TextStyle(fontSize: h * 0.2, fontWeight: FontWeight.w800, shadows: [Shadow(blurRadius: 6)])),
                         ),
                         TeamBadge(x.awayLogo, size: h * 0.36),
                       ]),
@@ -2862,7 +2862,7 @@ class _FullScreenState extends State<_FullScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(color: const Color(0xFFE5262B), borderRadius: BorderRadius.circular(6)),
-                        child: Text(whenOf(x), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                        child: Text(whenOf(x), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                       ),
                     ),
                   ]),
@@ -2871,7 +2871,7 @@ class _FullScreenState extends State<_FullScreen> {
             ),
             const SizedBox(height: 4),
             Text('${x.home} v ${x.away}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11)),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11)),
           ]),
         ),
       );
@@ -2888,7 +2888,7 @@ class _FullScreenState extends State<_FullScreen> {
                   ListTile(
                     dense: true,
                     leading: Icon(i == p.feedAt ? Icons.equalizer_rounded : Icons.play_arrow_rounded, color: i == p.feedAt ? _lime : Colors.white54),
-                    title: Text(f[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    title: Text(f[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text([f[i].country, feedLangs[p._lang(f[i])] ?? '', f[i].likely].where((x) => x.isNotEmpty).join(' · ')),
                     trailing: (p.starred.contains(f[i]) || f[i].score >= 1500) ? Icon(Icons.star_rounded, color: _lime, size: 18) : null,
                     onTap: () => Navigator.pop(c, i),
@@ -3014,7 +3014,7 @@ class _FullScreenState extends State<_FullScreen> {
                   if (q.isNotEmpty || (f != null && f.quality.length > 1))
                     _glass(TextButton(
                       onPressed: _quality,
-                      child: Text(q.isEmpty ? 'Standard' : q, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                      child: Text(q.isEmpty ? 'Standard' : q, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
                     )),
                   const SizedBox(width: 8),
                   _glass(_i(p.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, p.muted ? 'Sound on' : 'Sound off', p._sound), round: true),
@@ -3061,7 +3061,7 @@ class _FullScreenState extends State<_FullScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 0.6)),
                         Text('${g.home} v ${g.away}',
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
                         Text([if (g.state != 'pre') scoreOf(g), g.league].join(' · '), style: const TextStyle(color: Colors.white60, fontSize: 13)),
                       ]),
                     ),
@@ -3092,7 +3092,7 @@ class _FullScreenState extends State<_FullScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                         decoration: BoxDecoration(color: const Color(0xFFE5262B), borderRadius: BorderRadius.circular(20)),
-                        child: const Text('● LIVE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                        child: const Text('● LIVE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                       ),
                     const Spacer(),
                     const Text('⌃  Swipe up for the other games  ⌃', style: TextStyle(color: Colors.white60, fontSize: 12)),
@@ -3206,7 +3206,7 @@ class _ChoosePageState extends State<ChoosePage> {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? Colors.white : Colors.white38)),
+                  Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: on ? Colors.white : Colors.white38)),
                   Text(sportNames[l.sport] ?? l.sport, style: const TextStyle(fontSize: 12.5, color: Colors.white38)),
                 ]),
               ),
@@ -3330,7 +3330,7 @@ class _ChoosePageState extends State<ChoosePage> {
         backgroundColor: Ink2.page,
         appBar: AppBar(
           backgroundColor: Ink2.bar,
-          title: const Text('Sports and leagues', style: TextStyle(fontWeight: FontWeight.w800)),
+          title: const Text('Sports and leagues', style: TextStyle(fontWeight: FontWeight.w700)),
           actions: [TextButton(onPressed: () => setState(() => hidden.clear()), child: const Text('All on'))],
         ),
         body: words.isEmpty
