@@ -231,6 +231,9 @@ final class DetailsPage {
             // the film's picture behind the player's Loading (owner, 2026-11-29)
             PlayVideo.cover = !m.background.isEmpty() ? m.background : m.poster;
             PlayVideo.coverId = m.id;
+            PlayVideo.coverLogo = m.logo;
+            PlayVideo.coverName = m.name;
+            PlayVideo.coverRating = m.raw.optString("imdbRating", "");
             if (!m.logo.isEmpty()) {
                 logo.setVisibility(View.VISIBLE);
                 hub.art.into(logo, m.logo, Ui.dp(340));

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'loading_face.dart';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart' show GestureBinding;
@@ -1214,17 +1215,21 @@ class _PlayerPageState extends State<PlayerPage> {
           // the title's picture and Loading till the film comes
           if (!ready)
             Positioned.fill(
-              child: Stack(fit: StackFit.expand, children: [
+              child: _why == null
+                  // the same face as while its sources were asked: logo, rating and a bar, a little low (2026-12-22)
+                  ? LoadingFace(
+                      cover: PlayPrefs.i.loadingCover ? cover : '',
+                      logo: widget.title.logo,
+                      name: widget.title.name,
+                      rating: widget.title.rating,
+                      below: [s.qualityLabel, s.addon].where((x) => x.isNotEmpty).join(' · '))
+                  : Stack(fit: StackFit.expand, children: [
                 if (cover.isNotEmpty && PlayPrefs.i.loadingCover) netImage(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
                 Container(color: Colors.black54),
                 Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                   if (_why == null) ...[
                     const CircularProgressIndicator(color: Colors.white),
-                    const SizedBox(height: 12),
-                    Text('Loading…', style: const TextStyle(fontSize: 14)),
-                    if (s.qualityLabel.isNotEmpty || s.addon.isNotEmpty)
-                      Text([s.qualityLabel, s.addon].where((x) => x.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 11.5, color: Colors.white54)),
                   ] else
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 40),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'loading_face.dart';
 import 'actor_page.dart';
 import 'addons.dart';
 import 'downloads.dart';
@@ -55,17 +56,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
     barrierDismissible: false,
     barrierColor: Colors.black,
     transitionDuration: Duration.zero,
-    pageBuilder: (_, __, ___) => Stack(fit: StackFit.expand, children: [
-      if (cover.isNotEmpty) netImage(cover, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
-      Container(color: Colors.black54),
-      const Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          CircularProgressIndicator(color: Colors.white),
-          SizedBox(height: 12),
-          Text('Loading…', style: TextStyle(color: Colors.white, decoration: TextDecoration.none, fontSize: 14, fontWeight: FontWeight.w400)),
-        ]),
-      ),
-    ]),
+    pageBuilder: (_, __, ___) => LoadingFace(cover: cover, logo: title.logo, name: title.name, rating: title.rating),
   );
   final picked = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true));
   // a source the add-on says is locked (🔒, "Premium") last: it doesn't play (the owner, 2026-12-05: the live

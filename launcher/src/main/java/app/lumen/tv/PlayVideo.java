@@ -160,6 +160,8 @@ public class PlayVideo extends Activity {
 
     /** A film's picture (its background), shown with Loading till the picture comes; and the film it's for. */
     static volatile String cover, coverId;
+    /** The same film's logo, name and IMDb rating, for the Loading screen (the owner, 2026-12-22). */
+    static volatile String coverLogo, coverName, coverRating;
     private FrameLayout coverBox;
 
     /** The film's picture for {@code w}: the one its page showed, else its poster. */
@@ -184,20 +186,61 @@ public class PlayVideo extends Activity {
                     .replaceAll("image\\.tmdb\\.org/t/p/w\\d+/", "image.tmdb.org/t/p/original/");
             art.into(iv, big.equals(img) ? img : big + " | " + img, Math.max(c.getResources().getDisplayMetrics().widthPixels, Ui.dp(960)));
         }
+        // darker toward the foot, where the logo and the bar sit
         View dim = new View(c);
-        dim.setBackgroundColor(0x99000000);
+        dim.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x66000000, 0x8C000000, 0xE6000000}));
         f.addView(dim, new FrameLayout.LayoutParams(-1, -1));
+        // the film's logo (else its name), its rating, and a bar, in the middle a little low (the owner, 2026-12-22:
+        // as another app shows a film opening, but in the middle and lower, and clearer)
         LinearLayout mid = new LinearLayout(c);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setGravity(Gravity.CENTER_HORIZONTAL);
-        android.widget.ProgressBar ring = new android.widget.ProgressBar(c);
-        mid.addView(ring, new LinearLayout.LayoutParams(Ui.dp(44), Ui.dp(44)));
-        TextView t = Ui.text(c, 15, Ui.semibold, 0xFFFFFFFF);
+        boolean same = img != null && img.equals(cover) && coverId != null;
+        String logo = same ? coverLogo : null, name = same ? coverName : null, rating = same ? coverRating : null;
+        if (logo != null && !logo.isEmpty() && art != null) {
+            ImageView lg = new ImageView(c);
+            lg.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            art.into(lg, logo, Ui.dp(520));
+            mid.addView(lg, new LinearLayout.LayoutParams(Ui.dp(320), Ui.dp(96)));
+        } else if (name != null && !name.isEmpty()) {
+            TextView n = Ui.text(c, 30, Ui.heavy, 0xFFFFFFFF);
+            n.setGravity(Gravity.CENTER);
+            n.setText(name);
+            mid.addView(n, new LinearLayout.LayoutParams(-2, -2));
+        }
+        if (rating != null && !rating.isEmpty()) {
+            LinearLayout row = new LinearLayout(c);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView imdb = Ui.text(c, 10, Ui.heavy, 0xFF000000);
+            imdb.setText("IMDb");
+            imdb.setPadding(Ui.dp(5), Ui.dp(1), Ui.dp(5), Ui.dp(1));
+            android.graphics.drawable.GradientDrawable y = new android.graphics.drawable.GradientDrawable();
+            y.setColor(0xFFF5C518);
+            y.setCornerRadius(Ui.dpf(3));
+            imdb.setBackground(y);
+            row.addView(imdb);
+            TextView r = Ui.text(c, 13, Ui.bold, 0xFFFFFFFF);
+            r.setText("  " + rating);
+            row.addView(r);
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+            rl.topMargin = Ui.dp(10);
+            mid.addView(row, rl);
+        }
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setIndeterminate(true);
+        bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Tint.main));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(Ui.dp(200), Ui.dp(6));
+        bl.topMargin = Ui.dp(22);
+        mid.addView(bar, bl);
+        TextView t = Ui.text(c, 14, Ui.semibold, 0xFFFFFFFF);
         t.setText(R.string.pv_loading);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-        tl.topMargin = Ui.dp(12);
+        tl.topMargin = Ui.dp(10);
         mid.addView(t, tl);
-        f.addView(mid, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        ml.bottomMargin = (int) (c.getResources().getDisplayMetrics().heightPixels * 0.16f);
+        f.addView(mid, ml);
         return f;
     }
 
