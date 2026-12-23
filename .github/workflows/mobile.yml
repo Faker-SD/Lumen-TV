@@ -18,12 +18,21 @@ permissions:
 
 jobs:
   ipa:
-    runs-on: macos-26
+    # macos-15, the larger pool: macos-26 jobs kept waiting for a Mac and were cancelled (2026-12-22). Its newest
+    # Xcode 26 is picked below, as a plugin needs it.
+    runs-on: macos-15
     defaults:
       run:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v5
+      - name: Xcode 26
+        working-directory: .
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | grep -v -i -E 'beta|release_candidate' | sort -V | tail -1)
+          echo "Using $x"
+          sudo xcode-select -s "$x"
+          xcodebuild -version
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
