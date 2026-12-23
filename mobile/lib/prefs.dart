@@ -21,6 +21,8 @@ class AppPrefs extends ChangeNotifier {
   bool resumeAtOnce = false;
   /// Movies and series from the IPTV list itself, as rows in Movies (owner, 2026-12-01).
   bool iptvMovies = false;
+  /// Settings → Movies: add-ons off for Movies, to see it with the IPTV's own films only (the owner, 2026-12-23).
+  bool moviesAddonsOff = false;
   /// The next episode plays by itself when one ends.
   bool autoNext = true;
   /// Settings → Live TV: the lists switched off, to see Lumen with add-ons only; kept and synced (the owner, 2026-12-21).
@@ -58,6 +60,7 @@ class AppPrefs extends ChangeNotifier {
     guide = p.getBool('guide') ?? true;
     resumeAtOnce = p.getBool('resume_at_once') ?? false;
     iptvMovies = p.getBool('iptv_movies') ?? false;
+    moviesAddonsOff = p.getBool('movies_addons_off') ?? false;
     autoNext = p.getBool('auto_next') ?? true;
     listsOff = p.getBool('lists_off') ?? false;
     gameAddonAuto = p.getBool('game_addon_auto') ?? false;
@@ -262,6 +265,8 @@ class AppPrefs extends ChangeNotifier {
         resumeAtOnce = v;
       case 'iptv_movies':
         iptvMovies = v;
+      case 'movies_addons_off':
+        moviesAddonsOff = v;
       case 'auto_next':
         autoNext = v;
       case 'lists_off':

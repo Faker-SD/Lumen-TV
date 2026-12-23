@@ -1523,13 +1523,16 @@ final class PlayHub extends android.content.ContextWrapper {
         final Context app = getApplicationContext();
         // the modern view: the spotlight fixed at the top showing the title in focus, the rows moving under it
         // (the owner, 2026-12-05, as Nuvio's); or as chosen under the banner
+        // add-ons off for Movies: the IPTV's own rows and its Continue watching, nothing else (the owner, 2026-12-23)
+        final boolean onlyIptv = IptvVod.addonsOff(app);
         final boolean follow = (banner(app).equals("follow") || view(app).equals("modern") && !banner(app).equals("off"))
-                && !Shelves.off(app).contains("hero");
+                && !Shelves.off(app).contains("hero") && !onlyIptv;
         followHero = follow ? new FrameLayout(this) : null;
         fitted = null;
         net.execute(() -> {
-            List<Stremio.Addon> list = Stremio.installed(app);
-            final List<Progress.Entry> going = Progress.shown(app);
+            List<Stremio.Addon> list = onlyIptv ? new ArrayList<>() : Stremio.installed(app);
+            final List<Progress.Entry> going = new ArrayList<>(Progress.shown(app));
+            if (onlyIptv) going.removeIf(e -> !IptvVod.is(e.metaId));
             main.post(() -> {
                 if (isDestroyed()) return;
                 int rows = 0;
@@ -1564,7 +1567,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 });
                 // with the Vesper account's TMDB key: Vesper's own rows, as its Home has them; the add-ons' after.
                 // Each row has a key: OK held on a poster moves the row, or hides it (as Vesper's Customize)
-                boolean tmdb = Tmdb.on(app);
+                boolean tmdb = Tmdb.on(app) && !onlyIptv;
                 final List<String> keys = new ArrayList<>();
                 final java.util.Map<String, Runnable> build = new java.util.HashMap<>();
                 // each row's name, kept for Settings → Movies → Movies rows (the owner, 2026-12-07)
@@ -1596,7 +1599,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, named(key, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name), key));
                 }
                 // the phone's collections, each a row of folders, where its order puts them
-                for (final JSONObject cl : Shelves.collections(app)) {
+                for (final JSONObject cl : onlyIptv ? new ArrayList<JSONObject>() : Shelves.collections(app)) {
                     final String key = "col:" + cl.optString("id");
                     if (keys.contains(key)) continue;
                     keys.add(key);

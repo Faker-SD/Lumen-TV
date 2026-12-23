@@ -662,6 +662,12 @@ final class SettingsPanel {
                             sp.edit().putBoolean(IptvVod.ON, on).apply();
                             if (hub != null) hub.looksChanged();
                         });
+                // add-ons off for Movies, to see it as someone with no add-ons would (the owner, 2026-12-23)
+                w.toggle(IptvVod.ADDONS_OFF, act.getString(R.string.set_movies_addons), act.getString(R.string.set_movies_addons_sub), !IptvVod.addonsOff(act),
+                        on -> {
+                            sp.edit().putBoolean(IptvVod.ADDONS_OFF, !on).apply();
+                            if (hub != null) hub.looksChanged();
+                        });
                 // opening a title while its card plays the trailer (the owner, 2026-12-03)
                 w.choices(PlayHub.TRAILER_IN, act.getString(R.string.set_trailer_in), act.getString(R.string.set_trailer_in_sub),
                         new String[]{act.getString(R.string.set_trailer_in_as), act.getString(R.string.set_trailer_in_loud), act.getString(R.string.set_trailer_in_page)},

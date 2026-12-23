@@ -629,6 +629,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   }),
                   _Switch(
                       'Movies from your IPTV', 'Your list\'s own movies and series as rows in Movies', p.iptvMovies, (v) => p.set('iptv_movies', v)),
+                  _Switch('Use add-ons in Movies', 'Off: Movies shows only your IPTV\'s own movies and series, as for someone with no add-ons. Your add-ons stay saved, and Sports still uses them.',
+                      !p.moviesAddonsOff, (v) => p.set('movies_addons_off', !v)),
                 ]),
                 _head('Where it comes from'),
                 _Card([

@@ -278,6 +278,8 @@ class _MoviesPageState extends State<MoviesPage> {
 
   /// Every row there can be, in the owner's order, new ones after.
   List<String> get order {
+    // add-ons off for Movies: what the IPTV list has, and only that (the owner, 2026-12-23)
+    if (AppPrefs.i.moviesAddonsOff) return ['continue', 'iptv:movies', 'iptv:series'];
     final all = ['hero', 'continue', 'mylist', 'genres', if (AppPrefs.i.iptvMovies) ...['iptv:movies', 'iptv:series'], for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
     final o = [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
     // the large titles always on top when on: moved down they never showed, and Movies opened on Continue watching
@@ -584,7 +586,7 @@ class _MoviesPageState extends State<MoviesPage> {
       listenable: Listenable.merge([Store.i, Collections.i, AppPrefs.i, Looks.i]),
       builder: (context, _) {
         _rows();
-        final going = Store.i.going;
+        final going = AppPrefs.i.moviesAddonsOff ? Store.i.going.where((p) => IptvVod.isIptv(p.metaId)).toList() : Store.i.going;
         return Scaffold(
           backgroundColor: Ink2.bg,
           body: Stack(children: [

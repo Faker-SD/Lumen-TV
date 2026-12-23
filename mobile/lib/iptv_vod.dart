@@ -83,7 +83,7 @@ class IptvVod extends ChangeNotifier {
   }
 
   Future<void> load({bool again = false}) async {
-    if (!AppPrefs.i.iptvMovies) return;
+    if (!AppPrefs.i.iptvMovies && !AppPrefs.i.moviesAddonsOff) return;
     final key = _lists.map((l) => '${l['url']}|${l['user']}').join(',');
     if (loading || (!again && key == _for && (movies.isNotEmpty || series.isNotEmpty))) return;
     _for = key;

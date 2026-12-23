@@ -2143,6 +2143,8 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="iptv_no_episodes">Seu IPTV não deu episódios</string>
     <string name="set_iptv_movies">Filmes e séries do seu IPTV</string>
     <string name="set_iptv_movies_sub">Os filmes e séries da sua lista Xtream como fileiras</string>
+    <string name="set_movies_addons">Usar add-ons em Filmes</string>
+    <string name="set_movies_addons_sub">Desligado: Filmes mostra só os filmes e séries do seu IPTV, como para quem não tem add-ons. Seus add-ons ficam salvos e Esportes continua usando.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="sports_trouble">Não deu para ler os jogos: %1$s. O Lumen pergunta de novo sozinho, ou aperte Refresh.</string>

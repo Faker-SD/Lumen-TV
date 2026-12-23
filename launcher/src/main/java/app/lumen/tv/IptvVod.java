@@ -28,8 +28,15 @@ final class IptvVod {
     /** Ids: "iptv:m:<list>:<stream>:<ext>" for a film, "iptv:s:<list>:<series>" for a series. */
     static final String PREFIX = "iptv:";
 
+    /** Settings → Movies: add-ons off for Movies, to see it with the IPTV's own films only (the owner, 2026-12-23). */
+    static final String ADDONS_OFF = "movies_addons_off";
+
     static boolean on(Context c) {
-        return Prefs.of(c).getBoolean(ON, false);
+        return Prefs.of(c).getBoolean(ON, false) || addonsOff(c);
+    }
+
+    static boolean addonsOff(Context c) {
+        return Prefs.of(c).getBoolean(ADDONS_OFF, false);
     }
 
     static boolean is(String id) {
