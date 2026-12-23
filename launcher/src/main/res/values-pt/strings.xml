@@ -2579,4 +2579,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="iptv_reading_movies">filmes %1$d%% · %2$s lidos</string>
     <string name="iptv_reading_series">séries %1$d%% · %2$s lidas</string>
     <string name="iptv_loading_short">A carregar os filmes do teu IPTV:</string>
+    <string name="iptv_not_there">O teu IPTV não tem este.</string>
+    <string name="iptv_no_episode">O teu IPTV não tem este episódio.</string>
+    <string name="iptv_yours">O teu IPTV</string>
 </resources>

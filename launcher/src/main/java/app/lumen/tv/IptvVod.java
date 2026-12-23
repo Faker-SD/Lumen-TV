@@ -98,6 +98,40 @@ final class IptvVod {
         return out;
     }
 
+    /** A name without the provider's marks: "EN - Dune (2021) 4K" is "dune". */
+    static String bare(String name) {
+        String n = name == null ? "" : name;
+        n = n.replaceFirst("^\\s*[\\[(|]?\\s*[A-Za-z]{2,7}\\s*[\\])|:\\-\u2013]+\\s*", "");
+        n = n.replaceAll("\\[[^\\]]*\\]", " ").replaceAll("\\((19|20)\\d\\d\\)", " ")
+                .replaceAll("(?i)\\b(MULTI(-?SUB)?|DUB(BED)?|SUB(BED)?|4K|UHD|FHD|1080P|720P|HDR|HEVC|H\\.?265|VOSTFR|VF)\\b", " ");
+        return n.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").replaceFirst("^the ", "").trim();
+    }
+
+    /**
+     * The IPTV's own copy of a title of Lumen's catalogs (the owner, 2026-12-23: Lumen's rows, the IPTV plays):
+     * the first whose name, without the provider's marks, is the same, in a language kept first; its id ("iptv:m:…"
+     * or "iptv:s:…"), null when the IPTV hasn't it. Reads the kept catalog a title at a time. Off the main thread.
+     */
+    static String copyOf(Context c, String name, boolean wantSeries) {
+        final String want = bare(name);
+        if (want.isEmpty()) return null;
+        final java.util.Set<String> kept = langs(c);
+        final String[] best = {null, null};
+        for (M3u.Playlist p : M3u.shown(c)) {
+            if (!p.xtream() || best[0] != null) continue;
+            Take take = r -> {
+                if (best[0] != null || !bare(r.name).equals(want)) return;
+                String id = wantSeries ? "iptv:s:" + p.id + ":" + r.id : "iptv:m:" + p.id + ":" + r.id + ":" + (r.ext.isEmpty() ? "mp4" : r.ext);
+                if (kept.isEmpty() || kept.contains(VodLang.leading(r.name))) best[0] = id;
+                else if (best[1] == null) best[1] = id;
+            };
+            if (wantSeries) each(part(c, p, "get_series"), "series_id", "cover", "last_modified", take);
+            else each(part(c, p, "get_vod_streams"), "stream_id", "stream_icon", "added", take);
+        }
+        reading = false;
+        return best[0] != null ? best[0] : best[1];
+    }
+
     /** One category's newest titles. */
     static List<Stremio.Preview> inCategory(Context c, String kindAndId) {
         synchronized (LOCK) {

@@ -1160,6 +1160,11 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private void watch(final Progress.Entry w, final boolean save) {
+        // add-ons off: a title of Lumen's rows plays from the IPTV, its own copy found by its name
+        if (!save && IptvVod.addonsOff(getApplicationContext()) && !IptvVod.is(w.metaId)) {
+            iptvWatch(w);
+            return;
+        }
         final String type = w.type, id = w.videoId, title = w.what.isEmpty() ? w.name : w.name + "  ·  " + w.what, poster = w.poster;
         // the film's picture full screen with Loading while its sources are asked (owner, 2026-11-29)
         if (!save) showLoading(PlayVideo.coverFor(w));
@@ -1527,15 +1532,18 @@ final class PlayHub extends android.content.ContextWrapper {
         // (the owner, 2026-12-05, as Nuvio's); or as chosen under the banner
         // add-ons off for Movies: the IPTV's own rows and its Continue watching, nothing else (the owner, 2026-12-23)
         final boolean onlyIptv = IptvVod.addonsOff(app);
+        // with TMDB, Lumen's own rows and spotlight even with add-ons off: the IPTV plays them (the owner, 2026-12-23)
+        final boolean lumenRows = !onlyIptv || Tmdb.on(app);
         final boolean follow = (banner(app).equals("follow") || view(app).equals("modern") && !banner(app).equals("off"))
-                && !Shelves.off(app).contains("hero") && !onlyIptv;
+                && !Shelves.off(app).contains("hero") && lumenRows;
         followHero = follow ? new FrameLayout(this) : null;
         followedAt = 0;
         fitted = null;
         net.execute(() -> {
             List<Stremio.Addon> list = onlyIptv ? new ArrayList<>() : Stremio.installed(app);
             final List<Progress.Entry> going = new ArrayList<>(Progress.shown(app));
-            if (onlyIptv) going.removeIf(e -> !IptvVod.is(e.metaId));
+            // add-ons off with Lumen's rows: what was watched from them stays (played from the IPTV)
+            if (onlyIptv && !Tmdb.on(app)) going.removeIf(e -> !IptvVod.is(e.metaId));
             main.post(() -> {
                 if (isDestroyed()) return;
                 int rows = 0;
@@ -1570,7 +1578,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 });
                 // with the Vesper account's TMDB key: Vesper's own rows, as its Home has them; the add-ons' after.
                 // Each row has a key: OK held on a poster moves the row, or hides it (as Vesper's Customize)
-                boolean tmdb = Tmdb.on(app) && !onlyIptv;
+                boolean tmdb = Tmdb.on(app);
                 final List<String> keys = new ArrayList<>();
                 final java.util.Map<String, Runnable> build = new java.util.HashMap<>();
                 // each row's name, kept for Settings → Movies → Movies rows (the owner, 2026-12-07)
@@ -1610,7 +1618,8 @@ final class PlayHub extends android.content.ContextWrapper {
                     build.put(key, () -> collectionRow(col, cl, key));
                 }
                 // the IPTV's own movies and series, when chosen in Settings → Movies (owner, 2026-12-01)
-                if (IptvVod.on(app)) {
+                // the provider's own rows only where Lumen's aren't (no TMDB key): its catalogs' names aren't Lumen's
+                if (IptvVod.on(app) && !(onlyIptv && tmdb)) {
                     for (final String key : new String[]{"iptv:movies", "iptv:series"}) {
                         keys.add(key);
                         names.put(key, getString(key.endsWith("series") ? R.string.iptv_row_series : R.string.iptv_row_movies));
@@ -2576,6 +2585,49 @@ final class PlayHub extends android.content.ContextWrapper {
         hs.addView(strip);
         block.addView(hs);
         return block;
+    }
+
+    /** A title of Lumen's rows played from the IPTV: its copy found by name, a series' episode by season and number. */
+    private void iptvWatch(final Progress.Entry w) {
+        showLoading(PlayVideo.coverFor(w));
+        final Context app = getApplicationContext();
+        final boolean series = "series".equals(w.type) || w.videoId.split(":").length >= 3;
+        net.execute(() -> {
+            String url = null;
+            final String copy = IptvVod.copyOf(app, w.name, series);
+            if (copy != null && !series) url = IptvVod.movieUrl(app, copy);
+            else if (copy != null) {
+                String[] v = w.videoId.split(":");
+                int season = v.length >= 3 ? parseInt(v[v.length - 2]) : -1, number = v.length >= 3 ? parseInt(v[v.length - 1]) : -1;
+                for (IptvVod.Ep e : IptvVod.episodes(app, copy)) {
+                    if (e.season == season && e.episode == number) {
+                        url = IptvVod.episodeUrl(app, copy, e);
+                        break;
+                    }
+                }
+            }
+            final String got = url;
+            final boolean none = copy == null;
+            main.post(() -> {
+                if (isDestroyed()) return;
+                if (got == null) {
+                    hideLoading();
+                    toast(getString(none ? R.string.iptv_not_there : R.string.iptv_no_episode));
+                    return;
+                }
+                List<PlayVideo.Item> one = new ArrayList<>();
+                one.add(new PlayVideo.Item(w.what.isEmpty() ? w.name : w.name + "  ·  " + w.what, got, "", getString(R.string.iptv_yours), false, new java.util.HashMap<>()));
+                PlayVideo.startSources(act, one, REQ_SOURCES, w);
+            });
+        });
+    }
+
+    private static int parseInt(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     /** An IPTV title: a film plays at once; a series' episodes in a list, season by season. */
@@ -4533,6 +4585,24 @@ final class PlayHub extends android.content.ContextWrapper {
     void details(Stremio.Preview p) {
         if (IptvVod.is(p.id)) {
             hidePeekCard();
+            // with TMDB: its page as Lumen's titles have it (the picture, the score, the story, Play), Play from the IPTV
+            if (Tmdb.on(this) && IptvVod.addonsOff(this)) {
+                final Context app = getApplicationContext();
+                net.execute(() -> {
+                    Stremio.Preview found = null;
+                    try {
+                        found = Tmdb.find(app, IptvVod.bare(p.name), p.year, "series".equals(p.type));
+                    } catch (IOException | RuntimeException ignored) {
+                    }
+                    final Stremio.Preview f = found;
+                    main.post(() -> {
+                        if (isDestroyed()) return;
+                        if (f == null) iptvOpen(p);
+                        else details(f);
+                    });
+                });
+                return;
+            }
             iptvOpen(p);
             return;
         }

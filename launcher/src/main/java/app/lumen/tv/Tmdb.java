@@ -146,6 +146,16 @@ final class Tmdb {
         return new Stremio.Preview(o, type);
     }
 
+    /** A title by its name (and year), as TMDB's first answer ("tmdb:movie:123"); null when none. Off the main thread. */
+    static Stremio.Preview find(Context c, String name, String year, boolean series) throws IOException {
+        Map<String, String> p = new HashMap<>();
+        p.put("query", name);
+        if (year != null && year.length() >= 4) p.put(series ? "first_air_date_year" : "year", year.substring(0, 4));
+        JSONArray res = get(c, series ? "/search/tv" : "/search/movie", p).optJSONArray("results");
+        JSONObject x = res == null || res.length() == 0 ? null : res.optJSONObject(0);
+        return x == null ? null : preview(x, series ? "series" : "movie");
+    }
+
     /** TMDB's "recommendations" for a title known by its IMDb id (with the account's key), or empty. Off the main thread. */
     static List<Stremio.Preview> like(Context c, String imdb, String type) {
         List<Stremio.Preview> out = new ArrayList<>();

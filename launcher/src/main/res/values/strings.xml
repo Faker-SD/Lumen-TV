@@ -2579,4 +2579,7 @@ This stays open while this page is up.</string>
     <string name="iptv_reading_movies">movies %1$d%% · %2$s read</string>
     <string name="iptv_reading_series">series %1$d%% · %2$s read</string>
     <string name="iptv_loading_short">Loading your IPTV\'s movies:</string>
+    <string name="iptv_not_there">Your IPTV doesn\'t have this one.</string>
+    <string name="iptv_no_episode">Your IPTV doesn\'t have this episode.</string>
+    <string name="iptv_yours">Your IPTV</string>
 </resources>
