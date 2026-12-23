@@ -2498,6 +2498,10 @@ final class PlayHub extends android.content.ContextWrapper {
         // its own worker: reading a big catalog can take a while, and Sports' games and the rest share net
         vod.execute(() -> {
             final List<Stremio.Preview> got = IptvVod.titles(app, series);
+            // the provider's own catalogs, a row each under this one, in the languages kept (the owner, 2026-12-23)
+            final List<String[]> cs = IptvVod.categories(app, series);
+            final List<List<Stremio.Preview>> inCs = new ArrayList<>();
+            for (String[] k : cs) inCs.add(IptvVod.inCategory(app, k[1]));
             main.post(() -> {
                 if (isDestroyed()) return;
                 strip.removeAllViews();
@@ -2506,18 +2510,47 @@ final class PlayHub extends android.content.ContextWrapper {
                     return;
                 }
                 noPeek = true;
-                for (int i = 0; i < got.size() && i < 60; i++) {
-                    final Stremio.Preview p = got.get(i);
-                    View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
-                    card.setOnLongClickListener(v -> {
-                        rowMenu(key);
-                        return true;
-                    });
-                    strip.addView(card);
+                fillIptv(strip, got, key);
+                int at = col.indexOfChild(block) + 1;
+                for (int n = 0; n < cs.size() && at > 0; n++) {
+                    if (inCs.get(n).isEmpty()) continue;
+                    col.addView(iptvCatRow(cs.get(n)[2], inCs.get(n), key), at++, lp(-1, -2, 0, 0, 0, 22));
                 }
                 noPeek = false;
             });
         });
+    }
+
+    private void fillIptv(LinearLayout strip, List<Stremio.Preview> got, final String key) {
+        for (int i = 0; i < got.size() && i < 60; i++) {
+            final Stremio.Preview p = got.get(i);
+            View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
+            card.setOnLongClickListener(v -> {
+                rowMenu(key);
+                return true;
+            });
+            strip.addView(card);
+        }
+    }
+
+    /** One of the provider's catalogs as a row: its name, its newest titles. */
+    private View iptvCatRow(String name, List<Stremio.Preview> got, String key) {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        TextView t = rowTitleView();
+        t.setText(name);
+        block.addView(t, lp(-1, -2, 4, 0, 0, 8));
+        HorizontalScrollView hs = new Smooth.Horizontal(this);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        LinearLayout strip = new LinearLayout(this);
+        strip.setClipChildren(false);
+        strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
+        strip.setClipToPadding(false);
+        fillIptv(strip, got, key);
+        hs.addView(strip);
+        block.addView(hs);
+        return block;
     }
 
     /** An IPTV title: a film plays at once; a series' episodes in a list, season by season. */

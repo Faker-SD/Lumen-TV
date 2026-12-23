@@ -2559,4 +2559,12 @@ Funciona mientras esta página esté abierta.</string>
     <string name="game_in_addons">En tus add-ons: %1$d</string>
     <string name="ws_addon_auto">Abrir el add-on del partido de una vez</string>
     <string name="ws_addon_auto_sub">Con tus listas apagadas: un partido abre su primer add-on en vez de su página.</string>
+    <string name="set_iptv_langs">Idiomas de las películas del IPTV</string>
+    <string name="set_iptv_langs_sub">Deja solo las películas y series en los idiomas que marques (EN, ES, FR…). Las demás salen de Películas.</string>
+    <string name="set_iptv_langs_all">Todos los idiomas</string>
+    <string name="set_iptv_langs_pick">Elegir</string>
+    <string name="iptv_langs_title">Dejar estos idiomas</string>
+    <string name="iptv_langs_wait">Leyendo las películas de tu IPTV…</string>
+    <string name="iptv_langs_none">Tu IPTV todavía no tiene películas ni series.</string>
+    <string name="iptv_lang_none">Sin marca de idioma</string>
 </resources>

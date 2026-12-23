@@ -2559,4 +2559,12 @@ Solange diese Seite offen ist.</string>
     <string name="game_in_addons">In deinen Add-ons: %1$d</string>
     <string name="ws_addon_auto">Add-on eines Spiels sofort öffnen</string>
     <string name="ws_addon_auto_sub">Mit ausgeschalteten Listen: Ein Spiel startet sein erstes Add-on statt seiner Seite.</string>
+    <string name="set_iptv_langs">Sprachen der IPTV-Filme</string>
+    <string name="set_iptv_langs_sub">Nur Filme und Serien in den angehakten Sprachen behalten (EN, ES, FR…). Der Rest verschwindet aus Filme.</string>
+    <string name="set_iptv_langs_all">Alle Sprachen</string>
+    <string name="set_iptv_langs_pick">Wählen</string>
+    <string name="iptv_langs_title">Diese Sprachen behalten</string>
+    <string name="iptv_langs_wait">Die Filme deines IPTV werden gelesen…</string>
+    <string name="iptv_langs_none">Dein IPTV hat noch keine Filme oder Serien.</string>
+    <string name="iptv_lang_none">Ohne Sprachangabe</string>
 </resources>

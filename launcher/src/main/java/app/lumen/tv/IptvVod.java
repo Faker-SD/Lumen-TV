@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The IPTV list's own movies and series (an Xtream list's VOD) as rows in Movies, when chosen in Settings →
@@ -31,6 +32,50 @@ final class IptvVod {
     /** Settings → Movies: add-ons off for Movies, to see it with the IPTV's own films only (the owner, 2026-12-23). */
     static final String ADDONS_OFF = "movies_addons_off";
 
+    /** Settings → Movies → Languages: the languages kept ("EN", "ES"; "" for no mark); none kept is all. */
+    static final String LANGS = "iptv_langs";
+
+    static java.util.Set<String> langs(Context c) {
+        return new java.util.HashSet<>(Prefs.of(c).getStringSet(LANGS, new java.util.HashSet<>()));
+    }
+
+    static void setLangs(Context c, java.util.Set<String> l) {
+        Prefs.of(c).edit().putStringSet(LANGS, new java.util.HashSet<>(l)).apply();
+        synchronized (LOCK) {
+            movies = null;
+        }
+    }
+
+    /** Every language the catalog comes in, with how many titles, most first (read when it isn't yet). */
+    static java.util.LinkedHashMap<String, Integer> languages(Context c) {
+        synchronized (LOCK) {
+            if (movies == null || System.currentTimeMillis() - readAt > 6 * 3600_000L) read(c);
+            List<Map.Entry<String, Integer>> l = new ArrayList<>(langCounts.entrySet());
+            Collections.sort(l, (a, b) -> b.getValue() - a.getValue());
+            java.util.LinkedHashMap<String, Integer> out = new java.util.LinkedHashMap<>();
+            for (Map.Entry<String, Integer> e : l) out.put(e.getKey(), e.getValue());
+            return out;
+        }
+    }
+
+    /** The provider's categories with titles in the languages kept, in its order: [kind, id, name]. */
+    static List<String[]> categories(Context c, boolean wantSeries) {
+        synchronized (LOCK) {
+            if (movies == null || System.currentTimeMillis() - readAt > 6 * 3600_000L) read(c);
+            List<String[]> out = new ArrayList<>();
+            for (String[] k : cats) if (k[0].equals(wantSeries ? "s" : "m")) out.add(k);
+            return out;
+        }
+    }
+
+    /** One category's newest titles. */
+    static List<Stremio.Preview> inCategory(Context c, String kindAndId) {
+        synchronized (LOCK) {
+            List<Stremio.Preview> l = catTitles.get(kindAndId);
+            return l == null ? new ArrayList<>() : new ArrayList<>(l);
+        }
+    }
+
     static boolean on(Context c) {
         return Prefs.of(c).getBoolean(ON, false) || addonsOff(c);
     }
@@ -45,6 +90,12 @@ final class IptvVod {
 
     private static final Object LOCK = new Object();
     private static List<Stremio.Preview> movies, series;
+    private static Map<String, Integer> langCounts = new java.util.HashMap<>();
+    /** [kind "m" or "s", category id, name], in the provider's order; and each one's newest titles. */
+    private static List<String[]> cats = new ArrayList<>();
+    private static Map<String, List<Stremio.Preview>> catTitles = new java.util.HashMap<>();
+    /** The category rows at most, and the titles in each. */
+    private static final int CATS = 30, KEEP_CAT = 40;
     private static long readAt;
 
     /** The newest first, off the main thread; empty when off, no Xtream list, or no answer. */
@@ -62,7 +113,7 @@ final class IptvVod {
     /** One title as read: only what a poster needs, and when it was added. */
     private static final class Row {
         long added;
-        String id = "", name = "", poster = "", year = "", ext = "";
+        String id = "", name = "", poster = "", year = "", ext = "", cat = "";
     }
 
     // A catalog is read a title at a time from the file, and only the newest are kept: read whole, as it was,
@@ -70,21 +121,88 @@ final class IptvVod {
     private static void read(Context c) {
         java.util.PriorityQueue<Row> m = new java.util.PriorityQueue<>(KEEP + 1, (a, b) -> Long.compare(a.added, b.added));
         java.util.PriorityQueue<Row> s = new java.util.PriorityQueue<>(KEEP + 1, (a, b) -> Long.compare(a.added, b.added));
-        List<String> mIds = new ArrayList<>(), sIds = new ArrayList<>();
+        final java.util.Set<String> kept = langs(c);
+        final Map<String, Integer> counts = new java.util.HashMap<>();
+        final List<String[]> order = new ArrayList<>();
+        final Map<String, String> names = new java.util.HashMap<>();
+        final Map<String, java.util.PriorityQueue<Row>> byCat = new java.util.HashMap<>();
         for (M3u.Playlist p : M3u.shown(c)) {
             if (!p.xtream()) continue;
+            for (String[] k : new String[][]{{"m", "get_vod_categories"}, {"s", "get_series_categories"}}) {
+                try {
+                    org.json.JSONArray a = new org.json.JSONArray(small(part(c, p, k[1])));
+                    for (int i = 0; i < a.length(); i++) {
+                        JSONObject o = a.optJSONObject(i);
+                        if (o == null) continue;
+                        String id = k[0] + ":" + p.id + ":" + o.optString("category_id");
+                        names.put(id, o.optString("category_name", "").trim());
+                        order.add(new String[]{k[0], id, o.optString("category_name", "").trim()});
+                    }
+                } catch (JSONException | IOException | RuntimeException e) {
+                    Trouble.note("VOD", "categories couldn't be read");
+                }
+            }
             each(part(c, p, "get_vod_streams"), "stream_id", "stream_icon", "added", r -> {
                 r.id = "iptv:m:" + p.id + ":" + r.id + ":" + (r.ext.isEmpty() ? "mp4" : r.ext);
+                if (!wanted(r, "m:" + p.id + ":" + r.cat, names, kept, counts)) return;
                 keep(m, r);
+                keepIn(byCat, "m:" + p.id + ":" + r.cat, r);
             });
             each(part(c, p, "get_series"), "series_id", "cover", "last_modified", r -> {
                 r.id = "iptv:s:" + p.id + ":" + r.id;
+                if (!wanted(r, "s:" + p.id + ":" + r.cat, names, kept, counts)) return;
                 keep(s, r);
+                keepIn(byCat, "s:" + p.id + ":" + r.cat, r);
             });
         }
         movies = newest(m, "movie");
         series = newest(s, "series");
+        langCounts = counts;
+        List<String[]> rows = new ArrayList<>();
+        Map<String, List<Stremio.Preview>> titles = new java.util.HashMap<>();
+        int nm = 0, ns = 0;
+        for (String[] k : order) {
+            java.util.PriorityQueue<Row> q = byCat.get(k[1]);
+            if (q == null || q.isEmpty() || titles.containsKey(k[1])) continue;
+            if (k[0].equals("m") ? nm++ >= CATS : ns++ >= CATS) continue;
+            rows.add(k);
+            titles.put(k[1], newest(q, k[0].equals("m") ? "movie" : "series"));
+        }
+        cats = rows;
+        catTitles = titles;
         readAt = System.currentTimeMillis();
+    }
+
+    /** In a language kept (each one counted for the list to pick from, whether kept or not). */
+    private static boolean wanted(Row r, String cat, Map<String, String> names, java.util.Set<String> kept, Map<String, Integer> counts) {
+        String l = VodLang.of(r.name, names.get(cat));
+        counts.put(l, (counts.containsKey(l) ? counts.get(l) : 0) + 1);
+        return kept.isEmpty() || kept.contains(l);
+    }
+
+    private static void keepIn(Map<String, java.util.PriorityQueue<Row>> byCat, String cat, Row r) {
+        java.util.PriorityQueue<Row> q = byCat.get(cat);
+        if (q == null) {
+            q = new java.util.PriorityQueue<>(KEEP_CAT + 1, (a, b) -> Long.compare(a.added, b.added));
+            byCat.put(cat, q);
+        }
+        q.add(r);
+        if (q.size() > KEEP_CAT) q.poll();
+    }
+
+    /** A small kept file (a list's categories) as text; "[]" when there's none. */
+    private static String small(File f) throws IOException {
+        if (f == null || !f.isFile() || f.length() > (8L << 20)) return "[]";
+        byte[] b = new byte[(int) f.length()];
+        try (FileInputStream in = new FileInputStream(f)) {
+            int n = 0;
+            while (n < b.length) {
+                int k = in.read(b, n, b.length - n);
+                if (k < 0) break;
+                n += k;
+            }
+        }
+        return new String(b, StandardCharsets.UTF_8);
     }
 
     private static void keep(java.util.PriorityQueue<Row> q, Row r) {
@@ -132,6 +250,7 @@ final class IptvVod {
                     else if (k.equals("releaseDate")) rel = text(r);
                     else if (k.equals("container_extension")) row.ext = text(r);
                     else if (k.equals(addedKey)) row.added = parseLong(text(r));
+                    else if (k.equals("category_id")) row.cat = text(r);
                     else r.skipValue();
                 }
                 r.endObject();

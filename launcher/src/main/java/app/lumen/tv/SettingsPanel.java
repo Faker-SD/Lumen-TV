@@ -668,6 +668,49 @@ final class SettingsPanel {
                             sp.edit().putBoolean(IptvVod.ADDONS_OFF, !on).apply();
                             if (hub != null) hub.looksChanged();
                         });
+                // keep only some languages of the IPTV's films (the owner, 2026-12-23: EN, ES, FR…)
+                final java.util.Set<String> keptLangs = IptvVod.langs(act);
+                StringBuilder kl = new StringBuilder();
+                for (String l : keptLangs) kl.append(kl.length() == 0 ? "" : ", ").append(l.isEmpty() ? "—" : l);
+                w.button("iptvlangs", act.getString(R.string.set_iptv_langs), act.getString(R.string.set_iptv_langs_sub),
+                        keptLangs.isEmpty() ? act.getString(R.string.set_iptv_langs_all) : kl.toString(), act.getString(R.string.set_iptv_langs_pick), () -> {
+                    host.hud(R.drawable.ic_info, act.getString(R.string.iptv_langs_wait));
+                    final android.content.Context app = act.getApplicationContext();
+                    new SafeThread(() -> {
+                        final java.util.LinkedHashMap<String, Integer> all = IptvVod.languages(app);
+                        act.runOnUiThread(() -> {
+                            if (act.isFinishing()) return;
+                            if (all.isEmpty()) {
+                                host.hud(R.drawable.ic_info, act.getString(R.string.iptv_langs_none));
+                                return;
+                            }
+                            final String[] codes = all.keySet().toArray(new String[0]);
+                            final String[] labels = new String[codes.length];
+                            final boolean[] on = new boolean[codes.length];
+                            final java.util.Set<String> now = IptvVod.langs(app);
+                            for (int i = 0; i < codes.length; i++) {
+                                labels[i] = (codes[i].isEmpty() ? "" : codes[i] + "  ·  ") + VodLang.name(act, codes[i]) + "  (" + all.get(codes[i]) + ")";
+                                on[i] = now.contains(codes[i]);
+                            }
+                            new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                                    .setTitle(R.string.iptv_langs_title)
+                                    .setMultiChoiceItems(labels, on, (d, i, v) -> on[i] = v)
+                                    .setPositiveButton(android.R.string.ok, (d, x) -> {
+                                        java.util.Set<String> keep = new java.util.HashSet<>();
+                                        for (int i = 0; i < codes.length; i++) if (on[i]) keep.add(codes[i]);
+                                        IptvVod.setLangs(app, keep);
+                                        w.refresh();
+                                        if (hub != null) hub.looksChanged();
+                                    })
+                                    .setNeutralButton(R.string.set_iptv_langs_all, (d, x) -> {
+                                        IptvVod.setLangs(app, new java.util.HashSet<>());
+                                        w.refresh();
+                                        if (hub != null) hub.looksChanged();
+                                    })
+                                    .setNegativeButton(R.string.play_cancel, null).show();
+                        });
+                    }, "iptv languages").start();
+                });
                 // opening a title while its card plays the trailer (the owner, 2026-12-03)
                 w.choices(PlayHub.TRAILER_IN, act.getString(R.string.set_trailer_in), act.getString(R.string.set_trailer_in_sub),
                         new String[]{act.getString(R.string.set_trailer_in_as), act.getString(R.string.set_trailer_in_loud), act.getString(R.string.set_trailer_in_page)},
