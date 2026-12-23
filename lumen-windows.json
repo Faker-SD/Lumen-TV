@@ -1,9 +1,9 @@
 {
-  "version": "3.57",
-  "notes": "Movies and Series: keep only the languages you pick. Addons: switches for add-ons and IPTV movies.",
+  "version": "3.58",
+  "notes": "IPTV movies and series on or off by themselves, beside Movies in the menu.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "682a3e7860d967eacee16c1f6a1c3a719d89f827b0243987c9d47ee61b32702a",
-    "size": 30578116
+    "sha256": "4774f921692b107768c04f73527d11924d2e77fcea6828fa7f8b8bd730acee8d",
+    "size": 30580687
   }
 }
