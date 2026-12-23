@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -67,13 +68,29 @@ class LiveShare {
 
   static String _same(Object? v) => jsonEncode(v);
 
+  /// How the last round went, with its time, for Account (the owner, 2026-12-22: the phone's countries never
+  /// matched the others, and nothing said why).
+  final status = ValueNotifier<String>('');
+
+  void _said(String what) {
+    final n = DateTime.now();
+    status.value = '${n.hour.toString().padLeft(2, '0')}:${n.minute.toString().padLeft(2, '0')} · $what';
+  }
+
   Future<void> run() async {
-    if (_running || !Account.i.signedIn || !ChannelPrefs.i.loaded) return;
+    if (_running) return;
+    if (!Account.i.signedIn) return _said('not signed in');
+    if (!ChannelPrefs.i.loaded) {
+      _said('waiting for Live TV to be read');
+      await ChannelPrefs.i.load();
+      if (!ChannelPrefs.i.loaded) return;
+    }
     _running = true;
     try {
       await _once();
-    } catch (_) {
+    } catch (e) {
       // tried again in 30 seconds
+      _said('stopped (${e.runtimeType})');
     } finally {
       _running = false;
     }
@@ -96,12 +113,12 @@ class LiveShare {
       state[k] = {'v': mine[k], 'at': first ? 1 : now};
     }
     final token = await Account.i.liveToken();
-    if (token.isEmpty) return;
+    if (token.isEmpty) return _said('the account wasn\'t reached (sign-in)');
     final head = {'apikey': lumenKey, 'Content-Type': 'application/json', 'Authorization': 'Bearer $token'};
     final r = await http.get(Uri.parse('$lumenServer/rest/v1/lumen_state?select=value&key=eq.live'), headers: head).timeout(const Duration(seconds: 15));
     if (r.statusCode >= 300) {
       await p.setString(_state, jsonEncode(state));
-      return;
+      return _said('the account wasn\'t reached (${r.statusCode})');
     }
     final rows = jsonDecode(utf8.decode(r.bodyBytes)) as List;
     final theirs = rows.isEmpty ? <String, dynamic>{} : Map<String, dynamic>.from(((rows.first as Map)['value'] as Map?)?['items'] as Map? ?? const {});
@@ -141,10 +158,12 @@ class LiveShare {
           .timeout(const Duration(seconds: 15));
       if (w.statusCode >= 300) {
         await p.setString(_state, jsonEncode(merged));
-        return;
+        return _said('the account didn\'t keep it (${w.statusCode})');
       }
     }
     await p.setString(_state, jsonEncode(merged));
     await p.setBool('${_state}_done', true);
+    final order = (shown['order'] as List?)?.take(3).join(', ') ?? '';
+    _said('${send ? 'sent' : 'up to date'}${order.isEmpty ? '' : ' · countries $order'}');
   }
 }

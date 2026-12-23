@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'clean_start.dart';
+import 'live_share.dart';
 import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
@@ -115,6 +116,14 @@ class _AccountPageState extends State<AccountPage> {
                       Text(a.username, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                       Text(a.lastSync == null ? 'Not synced yet on this device' : 'Synced ${TimeOfDay.fromDateTime(a.lastSync!).format(context)}',
                           style: const TextStyle(color: Ink2.soft)),
+                      // how Live TV's sharing last went (favourites, hidden channels, the countries' order); a tap shares now
+                      GestureDetector(
+                        onTap: LiveShare.i.run,
+                        child: ValueListenableBuilder<String>(
+                          valueListenable: LiveShare.i.status,
+                          builder: (_, v, __) => Text('Live TV shared: ${v.isEmpty ? 'not yet' : v}', style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
+                        ),
+                      ),
                     ]),
                   ),
                 ]),
