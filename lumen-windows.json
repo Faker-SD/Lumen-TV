@@ -1,9 +1,9 @@
 {
-  "version": "3.47",
-  "notes": "Back moved: off the Sports preview, onto a game's page above the games.",
+  "version": "3.48",
+  "notes": "Blocked highlights play the next video; a film source that is only a short clip is skipped.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "8fbb93f54c962984d612a5fbebed4ffaa252a2f9b8c5e26c4a5469fc14f0a3ed",
-    "size": 30566402
+    "sha256": "137599dbf76a8d583e3ef1eafcab1ad2744c377d9c78306ec94febcbf42a1be7",
+    "size": 30566163
   }
 }
