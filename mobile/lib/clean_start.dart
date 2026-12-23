@@ -11,6 +11,7 @@ import 'prefs.dart';
 import 'profiles.dart';
 import 'sports.dart';
 import 'store.dart';
+import 'sync.dart';
 
 /// Leaving the Lumen account: Lumen as just put on (the owner, 2026-12-14: signed out, everything stayed), so the
 /// next one adds his own IPTV and add-ons. Sports stays as it was (scores, leagues, teams), and so does how the app
@@ -56,4 +57,18 @@ Future<void> cleanStart() async {
       await s().timeout(const Duration(seconds: 4));
     } catch (_) {}
   }
+}
+
+/// Once, on a phone already signed out before signing out took the teams too (3.44): its old teams go, as a guest
+/// has none (the owner, 2026-12-22: Your Teams still on Home after updating).
+Future<void> tidyGuest() async {
+  final p = await SharedPreferences.getInstance();
+  if (p.getBool('guest_tidy_1') ?? false) return;
+  await Account.i.load();
+  await p.setBool('guest_tidy_1', true);
+  if (Account.i.signedIn) return;
+  for (final k in _guestless) {
+    await p.remove(k);
+  }
+  await Sports.i.reread();
 }

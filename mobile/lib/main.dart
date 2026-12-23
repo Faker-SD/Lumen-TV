@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'clean_start.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -91,6 +92,8 @@ Future<void> main() async {
     unawaited(Collections.i.load().catchError((_) {}));
   });
   Live.i.follow();
+  // a phone signed out before 3.44: the old account's teams go (once)
+  unawaited(tidyGuest().catchError((_) {}));
   // the notices this phone sets itself (Settings → The app → Notifications)
   unawaited(Notes.i.load());
   await uprightOutsidePlayer();
