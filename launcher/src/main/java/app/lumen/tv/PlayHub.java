@@ -1170,16 +1170,38 @@ final class PlayHub extends android.content.ContextWrapper {
             List<java.util.concurrent.Callable<List<Stremio.Stream>>> jobs = new ArrayList<>();
             for (Stremio.Addon a : give) jobs.add(() -> Stremio.streams(a, type, id));
             ExecutorService pool = Compat.pool("play-watch", 4);
+            // not held up by the slowest add-on (the owner, 2026-12-22: "que cargue todo más rápido"): once one has
+            // a source, the others get 2.5 s more; 20 s at most in all, as before
+            List<java.util.concurrent.Future<List<Stremio.Stream>>> fs = new ArrayList<>();
+            for (java.util.concurrent.Callable<List<Stremio.Stream>> j : jobs) fs.add(pool.submit(j));
+            long end = SystemClock.uptimeMillis() + 20_000, soon = Long.MAX_VALUE;
             try {
-                for (java.util.concurrent.Future<List<Stremio.Stream>> f : pool.invokeAll(jobs, 20, java.util.concurrent.TimeUnit.SECONDS)) {
-                    try {
-                        per.add(f.isCancelled() ? new ArrayList<>() : f.get());
-                    } catch (Exception e) {
-                        per.add(new ArrayList<>());
+                while (true) {
+                    long now = SystemClock.uptimeMillis();
+                    boolean all = true, any = false;
+                    for (java.util.concurrent.Future<List<Stremio.Stream>> f : fs) {
+                        if (!f.isDone()) {
+                            all = false;
+                            continue;
+                        }
+                        try {
+                            if (!f.isCancelled() && !f.get().isEmpty()) any = true;
+                        } catch (Exception ignored) {
+                        }
                     }
+                    if (any && soon == Long.MAX_VALUE) soon = now + 2_500;
+                    if (all || now >= end || now >= soon) break;
+                    Thread.sleep(60);
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+            }
+            for (java.util.concurrent.Future<List<Stremio.Stream>> f : fs) {
+                try {
+                    per.add(f.isDone() && !f.isCancelled() ? f.get() : new ArrayList<>());
+                } catch (Exception e) {
+                    per.add(new ArrayList<>());
+                }
             }
             pool.shutdownNow();
             final List<PlayVideo.Item> links = new ArrayList<>();
@@ -1247,6 +1269,25 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
                 pending = new String[]{type, id, title, poster};
                 pendingEntry = w;
+                // the best three asked at once, and one whose server is awake goes first when the best is slow
+                // (as the phone and the PC); not when resuming, where the same source as last time leads
+                if (!save && w.pos <= 0 && !auto.equals("pick") && links.size() > 1) {
+                    final List<PlayVideo.Item> race = links;
+                    net.execute(() -> {
+                        SourceRace.order(race);
+                        main.post(() -> go(race, auto, type, id, title, poster, w));
+                    });
+                    return;
+                }
+                go(links, auto, type, id, title, poster, w);
+            });
+        });
+    }
+
+    private void go(List<PlayVideo.Item> links, String auto, String type, String id, String title, String poster, Progress.Entry w) {
+        if (isDestroyed()) return;
+        {
+            {
                 // gone once the player is up over it (or the sources page in its place)
                 main.postDelayed(this::hideLoading, links.isEmpty() || auto.equals("pick") ? 0 : 1200);
                 if (links.isEmpty() || auto.equals("pick")) {
@@ -1256,8 +1297,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 } else {
                     PlayVideo.startSources(act, links, REQ_SOURCES, w);
                 }
-            });
-        });
+            }
+        }
     }
 
     /**

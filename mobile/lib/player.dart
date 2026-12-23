@@ -409,9 +409,16 @@ class _PlayerPageState extends State<PlayerPage> {
   /// film has (set afterwards, the film's own first track could win: English chosen, French played).
   Future<void> _langsFirst() async {
     final want = _audioWants;
-    if (want.isEmpty || widget.live) return;
     final p = player.platform;
     if (p is! NativePlayer) return;
+    // a film or an episode: its tracks read for half a second, not ffmpeg's five, so its first picture comes
+    // sooner (the owner, 2026-12-22: "que cargue todo más rápido", as on the PC); a channel keeps its own way
+    if (!widget.live) {
+      try {
+        await p.setProperty('demuxer-lavf-analyzeduration', '0.5');
+      } catch (_) {}
+    }
+    if (want.isEmpty || widget.live) return;
     try {
       await p.setProperty('alang', {for (final w in want) ...langCodes(w)}.join(','));
     } catch (_) {}
