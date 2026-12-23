@@ -4673,10 +4673,23 @@ final class PlayHub extends android.content.ContextWrapper {
         // inside home the panel is a box under the tabs: a title's page opens full screen instead
         if (embedded) {
             watchedSince = true;
+            // the spotlight shows this one when Back comes here (the owner, 2026-12-23: another film was there)
+            if (followHero != null) {
+                followWhat = p;
+                followedAt = SystemClock.uptimeMillis();
+                followNow.run();
+            }
             act.startActivity(film(this, p).putExtra(FILM_ONLY, true));
+            // its page opens at once on black, its picture coming, not one picture blended into the next
+            act.overridePendingTransition(0, 0);
             return;
         }
+        if (followHero != null) {
+            followWhat = p;
+            followedAt = SystemClock.uptimeMillis();
+        }
         push(new DetailsPage(this, p).view());
+        if (followHero != null) main.post(followNow);
     }
 
     private int picturesOut;

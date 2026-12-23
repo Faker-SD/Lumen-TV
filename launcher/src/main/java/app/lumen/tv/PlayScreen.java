@@ -54,6 +54,13 @@ public class PlayScreen extends Activity {
     }
 
     @Override
+    public void finish() {
+        super.finish();
+        // a title's page closing: straight back, no blend of two pictures (the owner, 2026-12-23)
+        overridePendingTransition(0, 0);
+    }
+
+    @Override
     public void onBackPressed() {
         if (!hub.back()) finish();
     }
