@@ -60,6 +60,58 @@ final class Seen {
         Prefs.of(c).edit().putString(EPS, eps.toString()).apply();
     }
 
+    /**
+     * The account's row "seen" put here and this TV's added (the owner, 2026-12-22: Friends watched here showed
+     * nothing watched on the PC): {"v": {video id: [title id, "movie" or "series", when]}}. A ✓ comes for each
+     * one finished on another device; the "last played" of a title is left as it is when it has one. The row to
+     * send, or null when the account has them all.
+     */
+    static synchronized JSONObject share(Context c, Object remote) throws JSONException {
+        JSONObject theirs = null;
+        if (remote instanceof JSONObject) theirs = ((JSONObject) remote).optJSONObject("v");
+        else if (remote instanceof String) {
+            try {
+                theirs = new JSONObject((String) remote).optJSONObject("v");
+            } catch (JSONException ignored) {
+            }
+        }
+        if (theirs == null) theirs = new JSONObject();
+        JSONObject eps = read(c, EPS), last = read(c, LAST);
+        boolean changed = false;
+        for (Iterator<String> it = theirs.keys(); it.hasNext(); ) {
+            String k = it.next();
+            JSONArray th = theirs.optJSONArray(k), mine = eps.optJSONArray(k);
+            if (th == null || k.isEmpty() || mine != null && done(new long[]{mine.optLong(0), mine.optLong(1)})) continue;
+            eps.remove(k);
+            eps.put(k, new JSONArray().put(1000).put(1000).put(th.optLong(2)));
+            String meta = th.optString(0, "");
+            if (!meta.isEmpty() && !last.has(meta)) last.put(meta, k);
+            changed = true;
+        }
+        if (changed) Prefs.of(c).edit().putString(EPS, eps.toString()).putString(LAST, last.toString()).apply();
+        JSONObject all = new JSONObject(theirs.toString());
+        boolean more = false;
+        for (Iterator<String> it = eps.keys(); it.hasNext(); ) {
+            String k = it.next();
+            JSONArray a = eps.optJSONArray(k);
+            if (a == null || all.has(k) || !done(new long[]{a.optLong(0), a.optLong(1)})) continue;
+            String[] mt = titleOf(k);
+            all.put(k, new JSONArray().put(mt[0]).put(mt[1]).put(a.optLong(2)));
+            more = true;
+        }
+        return more ? new JSONObject().put("v", all) : null;
+    }
+
+    /** An episode's title and kind from its id ("tt0108778:6:8" is tt0108778's, a series'); a film's is its own. */
+    static String[] titleOf(String id) {
+        String[] p = id.split(":");
+        int n = p.length;
+        if (n >= 3 && p[n - 1].matches("\\d+") && p[n - 2].matches("\\d+")) {
+            return new String[]{id.substring(0, id.length() - p[n - 1].length() - p[n - 2].length() - 2), "series"};
+        }
+        return new String[]{id, "movie"};
+    }
+
     /** {pos, dur} or null. */
     static long[] of(Context c, String videoId) {
         JSONArray a = read(c, EPS).optJSONArray(videoId);

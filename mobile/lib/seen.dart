@@ -35,14 +35,14 @@ class Seen {
     if (videoId.isEmpty || dur <= 0) return;
     await load();
     _eps.remove(videoId);
-    _eps[videoId] = [pos, dur];
+    _eps[videoId] = [pos, dur, DateTime.now().millisecondsSinceEpoch];
     await _keep();
   }
 
   Future<void> mark(String videoId, bool watched) async {
     await load();
     _eps.remove(videoId);
-    if (watched) _eps[videoId] = [1, 1];
+    if (watched) _eps[videoId] = [1, 1, DateTime.now().millisecondsSinceEpoch];
     await _keep();
   }
 
@@ -58,4 +58,43 @@ class Seen {
   /// Watched: only an episode really finished (the owner, 2026-12-03: the ones before the episode he is on were
   /// marked as seen too, and he hadn't seen them). [metaId] and [all] are kept for the callers.
   bool watched(String metaId, Episode e, List<Episode> all) => done(e.id);
+
+  /// The account's row "seen" put here and this phone's added (the owner, 2026-12-22: watched on the TV, nothing
+  /// watched elsewhere): {"v": {video id: [title id, "movie" or "series", when]}}, shared with the TV and the PC.
+  /// The row to send, or null when the account has them all.
+  Future<Map<String, dynamic>?> share(Object? remote) async {
+    await load();
+    final theirs = <String, List>{};
+    if (remote is Map && remote['v'] is Map) {
+      for (final e in (remote['v'] as Map).entries) {
+        if (e.value is List && (e.value as List).length >= 3) theirs['${e.key}'] = e.value as List;
+      }
+    }
+    var changed = false;
+    for (final e in theirs.entries) {
+      if (done(e.key)) continue;
+      _eps.remove(e.key);
+      _eps[e.key] = [1, 1, (e.value[2] as num?)?.toInt() ?? 0];
+      changed = true;
+    }
+    if (changed) await _keep();
+    final all = <String, dynamic>{...theirs};
+    var more = false;
+    for (final e in _eps.entries) {
+      if (all.containsKey(e.key) || !done(e.key)) continue;
+      final (title, kind) = titleOf(e.key);
+      all[e.key] = [title, kind, e.value.length > 2 ? e.value[2] : 0];
+      more = true;
+    }
+    return more ? {'v': all} : null;
+  }
+
+  /// An episode's title and kind from its id ("tt0108778:6:8" is tt0108778's, a series'); a film's is its own.
+  static (String, String) titleOf(String id) {
+    final p = id.split(':');
+    final n = p.length;
+    final num = RegExp(r'^\d+$');
+    if (n >= 3 && num.hasMatch(p[n - 1]) && num.hasMatch(p[n - 2])) return (p.sublist(0, n - 2).join(':'), 'series');
+    return (id, 'movie');
+  }
 }

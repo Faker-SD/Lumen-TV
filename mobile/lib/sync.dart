@@ -14,6 +14,7 @@ import 'play_prefs.dart';
 import 'prefs.dart';
 import 'profiles.dart';
 import 'sports.dart';
+import 'seen.dart';
 import 'store.dart';
 import 'sub_look.dart';
 
@@ -492,6 +493,11 @@ class Account extends ChangeNotifier {
           await p.setString('prof_sent', mine);
           await p.setString('prof_seen', theirText ?? mine);
         }
+      }
+      // every film and episode finished, on every device: a ✓ everywhere (seen.dart)
+      {
+        final seenUp = await Seen.i.share(remote['seen']?['value']);
+        if (seenUp != null) up.add({'key': 'seen', 'value': seenUp});
       }
       // What the account held at this device's last sync ("base2:"): from it, what was added and what was
       // taken off here or on the other devices. Without one yet, the account's comes here as it is

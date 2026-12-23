@@ -552,6 +552,13 @@ final class LumenSync {
                 newBaseP.put(o.optString("meta"), o.optLong("at"));
             }
             if (rp == null || !asText.toString().equals(String.valueOf(rp))) up.put(row("progress", asText));
+            // every film and episode finished, on every device: a ✓ everywhere (Seen.share)
+            try {
+                JSONObject seenUp = Seen.share(c, remote.get("seen"));
+                if (seenUp != null) up.put(row("seen", seenUp));
+            } catch (org.json.JSONException e) {
+                Trouble.caught("seen", e);
+            }
             bases.put("progress", newBaseP.toString());
 
             // add-ons: put on and taken off as on the other devices
