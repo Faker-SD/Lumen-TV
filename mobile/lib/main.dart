@@ -459,7 +459,7 @@ class _Tab extends StatelessWidget {
             AnimatedScale(
               scale: chosen ? 1.08 : 1,
               duration: const Duration(milliseconds: 200),
-              child: Icon(tabIcon(icon, label, chosen), size: 26, color: chosen ? on : Colors.white70),
+              child: tabIconView(icon, label, chosen, size: 26, color: chosen ? on : Colors.white70),
             ),
             const SizedBox(height: 2),
             Text(label,

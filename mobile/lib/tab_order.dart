@@ -26,6 +26,34 @@ const _lineIcons = {
 };
 IconData tabIcon(IconData filled, String label, bool chosen) => chosen ? filled : (_lineIcons[label] ?? filled);
 
+/// A tab's icon drawn: Sports' as every sport's balls together, soccer's, basketball's and American football's,
+/// so it isn't read as soccer alone (the owner, 2026-12-22); the others their own.
+Widget tabIconView(IconData filled, String label, bool chosen, {required double size, required Color color}) {
+  if (label != 'Sports') return Icon(tabIcon(filled, label, chosen), size: size, color: color);
+  return SportsBalls(size: size, color: color);
+}
+
+/// Three balls in a small heap: soccer at the top, American football and basketball under it.
+class SportsBalls extends StatelessWidget {
+  const SportsBalls({super.key, this.size = 24, this.color = Colors.white});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final small = size * 0.6;
+    return SizedBox(
+      width: size * 1.15,
+      height: size,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(left: 0, bottom: 0, child: Icon(Icons.sports_football_rounded, size: small, color: color)),
+        Positioned(right: 0, bottom: 0, child: Icon(Icons.sports_basketball_rounded, size: small, color: color)),
+        Positioned(left: (size * 1.15 - small) / 2, top: 0, child: Icon(Icons.sports_soccer_rounded, size: small, color: color)),
+      ]),
+    );
+  }
+}
+
 /// The bar's buttons, dragged into another order (the owner, 2026-12-06): from a long press on the bar, or
 /// Settings → The app → Bottom bar.
 Future<void> showTabOrder(BuildContext context) => showModalBottomSheet(
@@ -82,7 +110,7 @@ class _TabOrderState extends State<_TabOrder> {
                   key: ValueKey(i),
                   index: n,
                   child: ListTile(
-                    leading: Icon(appTabs[i][0] as IconData, color: Colors.white),
+                    leading: tabIconView(appTabs[i][0] as IconData, appTabs[i][1] as String, true, size: 24, color: Colors.white),
                     title: Text(appTabs[i][1] as String, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
                     subtitle: i == 3 && !AppPrefs.i.showMovies ? const Text('Turned off in Settings → Movies', style: TextStyle(color: Colors.white38)) : null,
                     trailing: ReorderableDragStartListener(index: n, child: const Icon(Icons.drag_handle_rounded, color: Colors.white54)),
