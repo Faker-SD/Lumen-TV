@@ -162,34 +162,68 @@ class _AddListPageState extends State<AddListPage> {
     Navigator.pop(context);
   }
 
+  /// A label over a rounded box, as the reference app's form (the owner, 2026-12-23).
+  Widget _box(String label, TextEditingController c, String hint, {bool secret = false, TextInputType? type}) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            child: Text(label.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          ),
+          TextField(
+            controller: c,
+            autocorrect: false,
+            enableSuggestions: false,
+            obscureText: secret && hide,
+            keyboardType: type,
+            style: const TextStyle(fontSize: 15),
+            decoration: InputDecoration(
+              hintText: hint,
+              filled: true,
+              fillColor: Ink2.card,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              suffixIcon: secret
+                  ? IconButton(icon: Icon(hide ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 20, color: Ink2.soft), onPressed: () => setState(() => hide = !hide))
+                  : null,
+            ),
+          ),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Ink2.page,
-        appBar: AppBar(backgroundColor: Ink2.bar, title: Text(widget.editing != null ? 'Edit the list' : 'Add a list')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          SegmentedButton<String>(
-            segments: const [ButtonSegment(value: 'xtream', label: Text('Xtream login')), ButtonSegment(value: 'm3u', label: Text('M3U link'))],
-            selected: {kind},
-            onSelectionChanged: (v) => setState(() => kind = v.first),
+        appBar: AppBar(backgroundColor: Ink2.bar, title: Text(widget.editing != null ? 'Edit the list' : kind == 'xtream' ? 'Xtream Codes' : 'M3U playlist')),
+        body: ListView(padding: const EdgeInsets.fromLTRB(18, 6, 18, 30), children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(kind == 'xtream' ? 'Type the connection details from your provider.' : 'Paste the link to your playlist from your provider.',
+                style: const TextStyle(color: Ink2.soft, fontSize: 14)),
           ),
-          const SizedBox(height: 14),
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'Name (optional)')),
+          _box('Playlist name', name, 'My provider'),
           if (kind == 'xtream') ...[
-            TextField(controller: server, autocorrect: false, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Server (http://…:port)')),
-            TextField(controller: user, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Username')),
-            TextField(
-              controller: pass,
-              autocorrect: false,
-              enableSuggestions: false,
-              obscureText: hide,
-              decoration: InputDecoration(
-                  labelText: 'Password', suffixIcon: IconButton(icon: Icon(hide ? Icons.visibility_rounded : Icons.visibility_off_rounded), onPressed: () => setState(() => hide = !hide))),
-            ),
+            _box('Server URL', server, 'http://example.com:8080', type: TextInputType.url),
+            _box('Username', user, 'username'),
+            _box('Password', pass, 'password', secret: true),
           ] else
-            TextField(controller: url, autocorrect: false, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Playlist address (http…m3u)')),
-          TextField(controller: epg, autocorrect: false, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Guide address (optional)')),
-          const SizedBox(height: 18),
-          busy ? const Center(child: CircularProgressIndicator()) : FilledButton(onPressed: _add, child: Text(widget.editing != null ? 'Try it and save' : 'Try it and add')),
+            _box('Playlist URL', url, 'http://…/playlist.m3u', type: TextInputType.url),
+          _box('Guide address (optional)', epg, 'http://…/epg.xml', type: TextInputType.url),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 50,
+            child: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Ink2.accent, foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              onPressed: busy ? null : _add,
+              child: busy
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black))
+                  : Text(widget.editing != null ? 'Save' : 'Connect', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
+            child: Text('Your password stays on this phone, locked in its Keychain.', style: TextStyle(color: Ink2.faint, fontSize: 12.5)),
+          ),
         ]),
       );
 }

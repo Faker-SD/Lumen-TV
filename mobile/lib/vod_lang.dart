@@ -74,6 +74,17 @@ final _tags = RegExp(r'\b(MULTI(?:-?SUB)?|DUB(?:BED)?|SUB(?:BED)?|4K|UHD|FHD|108
   return (code, s.substring(m.end));
 }
 
+/// The language a category's name gives ("EN | ACTION", "FRENCH MOVIES"), '' when it doesn't say.
+String catLang(String cat) {
+  final l = _leading(cat).$1;
+  if (l.isNotEmpty) return l;
+  final c = cat.toLowerCase();
+  for (final e in _words.entries) {
+    if (c.contains(e.key)) return e.value;
+  }
+  return '';
+}
+
 final Expando<(String, String, List<String>)> _read = Expando();
 
 extension VodTitle on IptvItem {

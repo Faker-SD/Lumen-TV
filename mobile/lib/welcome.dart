@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'choose_categories.dart';
 import 'sign_in.dart';
 import 'addons_page.dart';
 import 'jellyfin_page.dart';
@@ -44,6 +45,22 @@ class _WelcomePageState extends State<WelcomePage> {
   int step = 0;
 
   Future<void> _push(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+
+  /// A list added, then its categories to choose (an Xtream list's), then setting things up, then on.
+  Future<void> _addList(Widget page) async {
+    final had = Store.i.lists.length;
+    await _push(page);
+    if (!mounted || Store.i.lists.length <= had) return;
+    final l = Store.i.lists.last;
+    if ('${l['kind']}' == 'xtream') {
+      await _push(ChooseCategoriesPage(l));
+      if (!mounted) return;
+      // the categories chosen already said what to load: past that step
+      setState(() => step = 3);
+    } else {
+      setState(() {});
+    }
+  }
 
   void _next() => setState(() => step++);
 
@@ -132,12 +149,23 @@ class _WelcomePageState extends State<WelcomePage> {
   Widget _listStep() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SetupTitle('Add your list', 'From your own IPTV service, or your own media server. Lumen comes with no channels of its own, and your password stays on this phone.'),
         if (Store.i.lists.isNotEmpty) SetupDone('${Store.i.lists.length} list${Store.i.lists.length == 1 ? '' : 's'} added'),
+        // a list already here: its categories can be chosen again (the owner tests the first start with his own)
+        if (Store.i.lists.any((l) => '${l['kind']}' == 'xtream'))
+          SetupCard(Icons.checklist_rounded, Ink2.accent, 'Choose categories', 'Live TV, movies and series: untick what you don\'t watch', () async {
+            await _push(ChooseCategoriesPage(Store.i.lists.firstWhere((l) => '${l['kind']}' == 'xtream')));
+            if (mounted) setState(() => step = 3);
+          }),
         const SizedBox(height: 18),
         SetupCard(Icons.dns_rounded, const Color(0xFF3B6FE0), 'Xtream Codes login', 'Server, username and password from your provider',
-            () => _push(const AddListPage())),
-        SetupCard(Icons.link_rounded, const Color(0xFF14A595), 'M3U playlist link', 'Paste a link to your .m3u or .m3u8 playlist', () => _push(const AddListPage(kind: 'm3u'))),
+            () => _addList(const AddListPage())),
+        SetupCard(Icons.link_rounded, const Color(0xFF14A595), 'M3U playlist link', 'Paste a link to your .m3u or .m3u8 playlist', () => _addList(const AddListPage(kind: 'm3u'))),
         SetupCard(Icons.video_library_rounded, const Color(0xFF8B4FD8), 'Jellyfin or Emby', 'Films and series from your own media server', () => _push(const JellyfinSettingsPage())),
-        const SizedBox(height: 18),
+        if (Account.i.signedIn)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('Signed in as ${Account.i.username} · your lists, favorites and settings sync by themselves.', style: const TextStyle(color: Ink2.faint, fontSize: 12.5)),
+          ),
+      const SizedBox(height: 18),
         SetupButton(Store.i.lists.isEmpty ? 'Skip for now' : 'Next', _next, main: Store.i.lists.isNotEmpty),
       ]);
 

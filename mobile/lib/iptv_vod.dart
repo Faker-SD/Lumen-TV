@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -107,6 +108,12 @@ class IptvVod extends ChangeNotifier {
       s.addAll(r.$2);
       mc.addAll(r.$3);
       sc.addAll(r.$4);
+    }
+    // the categories left out when the list was added (Choose categories): not loaded into Movies
+    final off = ((await SharedPreferences.getInstance()).getStringList('iptv_cats_off') ?? const <String>[]).toSet();
+    if (off.isNotEmpty) {
+      m.removeWhere((x) => off.contains('m:${mc[x.cat] ?? ''}'));
+      s.removeWhere((x) => off.contains('s:${sc[x.cat] ?? ''}'));
     }
     m.sort((a, b) => b.added - a.added);
     s.sort((a, b) => b.added - a.added);
