@@ -1,9 +1,9 @@
 {
-  "version": "3.55",
-  "notes": "The Super Cup and other games from the free score feed end on time.",
+  "version": "3.57",
+  "notes": "Movies and Series: keep only the languages you pick. Addons: switches for add-ons and IPTV movies.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "aedae534f65ae62d55cc2654a6a63320ddb478e00d3c2d93558b22615589f6ab",
-    "size": 30575300
+    "sha256": "682a3e7860d967eacee16c1f6a1c3a719d89f827b0243987c9d47ee61b32702a",
+    "size": 30578116
   }
 }
