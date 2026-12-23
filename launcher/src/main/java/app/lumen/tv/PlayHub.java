@@ -1615,12 +1615,16 @@ final class PlayHub extends android.content.ContextWrapper {
                     }
                 }
                 keepRowNames(names);
-                rowKeys = orderRows(keys);
+                // add-ons off: the IPTV's rows always, even ones hidden before in Movies rows (the owner, 2026-12-23:
+                // Movies said "No add-ons yet" with nothing of the IPTV's)
+                rowKeys = onlyIptv ? new ArrayList<>(keys) : orderRows(keys);
                 for (String key : rowKeys) {
                     if (rows++ >= ROWS_MAX * 3) break;
                     build.get(key).run();
                 }
-                if (rows == 0) empty(col, getString(R.string.play_no_addons), getString(R.string.play_no_addons_body),
+                if (rows == 0 && onlyIptv) empty(col, getString(R.string.iptv_none_title), getString(R.string.iptv_none_body),
+                        getString(R.string.iptv_none_settings), () -> host.settings("movies"));
+                else if (rows == 0) empty(col, getString(R.string.play_no_addons), getString(R.string.play_no_addons_body),
                         getString(R.string.play_add_addon), () -> show(ADDONS));
             });
         });
@@ -2489,7 +2493,7 @@ final class PlayHub extends android.content.ContextWrapper {
         strip.setPadding(Ui.dp(4), Ui.dp(14), Ui.dp(40), Ui.dp(22));
         strip.setClipToPadding(false);
         TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
-        wait.setText(R.string.play_loading);
+        wait.setText(R.string.iptv_loading);
         strip.addView(wait);
         hs.addView(strip);
         block.addView(hs);
@@ -2506,6 +2510,13 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (isDestroyed()) return;
                 strip.removeAllViews();
                 if (got.isEmpty()) {
+                    // add-ons off and nothing came: said, not an empty screen (the owner, 2026-12-23)
+                    if (IptvVod.addonsOff(app) && !series) {
+                        TextView none = Ui.text(PlayHub.this, 14, Ui.regular, FAINT);
+                        none.setText(R.string.iptv_none_body);
+                        strip.addView(none);
+                        return;
+                    }
                     col.removeView(block);
                     return;
                 }

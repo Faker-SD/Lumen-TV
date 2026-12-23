@@ -2567,4 +2567,12 @@ Funciona mientras esta página esté abierta.</string>
     <string name="iptv_langs_wait">Leyendo las películas de tu IPTV…</string>
     <string name="iptv_langs_none">Tu IPTV todavía no tiene películas ni series.</string>
     <string name="iptv_lang_none">Sin marca de idioma</string>
+    <string name="ws_iptv">Películas del IPTV y complementos</string>
+    <string name="ws_iptv_sub">De dónde salen las películas: tu IPTV, tus complementos o los dos.</string>
+    <string name="ws_iptv_only">Solo las películas de tu IPTV</string>
+    <string name="ws_iptv_both">Complementos prendidos</string>
+    <string name="iptv_loading">Cargando las películas de tu IPTV… la primera vez tarda un poco.</string>
+    <string name="iptv_none_title">Todavía no hay películas de tu IPTV</string>
+    <string name="iptv_none_body">Tu IPTV no respondió con películas ni series. Puede que aún estén cargando: vuelve en un momento.</string>
+    <string name="iptv_none_settings">Películas del IPTV y complementos</string>
 </resources>

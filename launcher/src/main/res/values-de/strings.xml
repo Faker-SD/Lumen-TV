@@ -2567,4 +2567,12 @@ Solange diese Seite offen ist.</string>
     <string name="iptv_langs_wait">Die Filme deines IPTV werden gelesen…</string>
     <string name="iptv_langs_none">Dein IPTV hat noch keine Filme oder Serien.</string>
     <string name="iptv_lang_none">Ohne Sprachangabe</string>
+    <string name="ws_iptv">IPTV-Filme und Add-ons</string>
+    <string name="ws_iptv_sub">Woher die Filme kommen: dein IPTV, deine Add-ons oder beides.</string>
+    <string name="ws_iptv_only">Nur Filme deines IPTV</string>
+    <string name="ws_iptv_both">Add-ons an</string>
+    <string name="iptv_loading">Filme deines IPTV werden geladen… beim ersten Mal dauert es etwas.</string>
+    <string name="iptv_none_title">Noch keine Filme von deinem IPTV</string>
+    <string name="iptv_none_body">Dein IPTV hat keine Filme oder Serien geliefert. Sie laden vielleicht noch: schau gleich wieder vorbei.</string>
+    <string name="iptv_none_settings">IPTV-Filme und Add-ons</string>
 </resources>

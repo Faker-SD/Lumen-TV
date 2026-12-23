@@ -571,6 +571,67 @@ final class SettingsPanel {
                 });
                 break;
             }
+            case "iptv": {
+                // the IPTV's own films and the add-ons, on or off, first in Movies' settings (the owner, 2026-12-23:
+                // not inside Look)
+                w.heading(act.getString(R.string.ws_iptv), act.getString(R.string.ws_iptv_sub));
+                // the IPTV's own movies and series as rows (owner, 2026-12-01), as the phone offers it
+                w.toggle(IptvVod.ON, act.getString(R.string.set_iptv_movies), act.getString(R.string.set_iptv_movies_sub), sp.getBoolean(IptvVod.ON, false),
+                        on -> {
+                            sp.edit().putBoolean(IptvVod.ON, on).apply();
+                            if (hub != null) hub.looksChanged();
+                        });
+                // add-ons off for Movies, to see it as someone with no add-ons would (the owner, 2026-12-23)
+                w.toggle(IptvVod.ADDONS_OFF, act.getString(R.string.set_movies_addons), act.getString(R.string.set_movies_addons_sub), !IptvVod.addonsOff(act),
+                        on -> {
+                            sp.edit().putBoolean(IptvVod.ADDONS_OFF, !on).apply();
+                            if (hub != null) hub.looksChanged();
+                        });
+                // keep only some languages of the IPTV's films (the owner, 2026-12-23: EN, ES, FR…)
+                final java.util.Set<String> keptLangs = IptvVod.langs(act);
+                StringBuilder kl = new StringBuilder();
+                for (String l : keptLangs) kl.append(kl.length() == 0 ? "" : ", ").append(l.isEmpty() ? "—" : l);
+                w.button("iptvlangs", act.getString(R.string.set_iptv_langs), act.getString(R.string.set_iptv_langs_sub),
+                        keptLangs.isEmpty() ? act.getString(R.string.set_iptv_langs_all) : kl.toString(), act.getString(R.string.set_iptv_langs_pick), () -> {
+                    host.hud(R.drawable.ic_info, act.getString(R.string.iptv_langs_wait));
+                    final android.content.Context app = act.getApplicationContext();
+                    new SafeThread(() -> {
+                        final java.util.LinkedHashMap<String, Integer> all = IptvVod.languages(app);
+                        act.runOnUiThread(() -> {
+                            if (act.isFinishing()) return;
+                            if (all.isEmpty()) {
+                                host.hud(R.drawable.ic_info, act.getString(R.string.iptv_langs_none));
+                                return;
+                            }
+                            final String[] codes = all.keySet().toArray(new String[0]);
+                            final String[] labels = new String[codes.length];
+                            final boolean[] on = new boolean[codes.length];
+                            final java.util.Set<String> now = IptvVod.langs(app);
+                            for (int i = 0; i < codes.length; i++) {
+                                labels[i] = (codes[i].isEmpty() ? "" : codes[i] + "  ·  ") + VodLang.name(act, codes[i]) + "  (" + all.get(codes[i]) + ")";
+                                on[i] = now.contains(codes[i]);
+                            }
+                            new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                                    .setTitle(R.string.iptv_langs_title)
+                                    .setMultiChoiceItems(labels, on, (d, i, v) -> on[i] = v)
+                                    .setPositiveButton(android.R.string.ok, (d, x) -> {
+                                        java.util.Set<String> keep = new java.util.HashSet<>();
+                                        for (int i = 0; i < codes.length; i++) if (on[i]) keep.add(codes[i]);
+                                        IptvVod.setLangs(app, keep);
+                                        w.refresh();
+                                        if (hub != null) hub.looksChanged();
+                                    })
+                                    .setNeutralButton(R.string.set_iptv_langs_all, (d, x) -> {
+                                        IptvVod.setLangs(app, new java.util.HashSet<>());
+                                        w.refresh();
+                                        if (hub != null) hub.looksChanged();
+                                    })
+                                    .setNegativeButton(R.string.play_cancel, null).show();
+                        });
+                    }, "iptv languages").start();
+                });
+                break;
+            }
             case "look": {
                 w.heading(act.getString(R.string.ws_look), act.getString(R.string.ws_look_sub));
                 w.singleCards();
@@ -656,61 +717,6 @@ final class SettingsPanel {
                 // every row of Movies, shown or not, and an add-on's new ones come in hidden (the owner, 2026-12-07)
                 if (hub != null) w.button("mrows", act.getString(R.string.set_movie_rows), act.getString(R.string.set_movie_rows_sub), hub.rowsShown(),
                         act.getString(R.string.ws_manage), () -> hub.rowsChooser(w::refresh));
-                // the IPTV's own movies and series as rows (owner, 2026-12-01), as the phone offers it
-                w.toggle(IptvVod.ON, act.getString(R.string.set_iptv_movies), act.getString(R.string.set_iptv_movies_sub), sp.getBoolean(IptvVod.ON, false),
-                        on -> {
-                            sp.edit().putBoolean(IptvVod.ON, on).apply();
-                            if (hub != null) hub.looksChanged();
-                        });
-                // add-ons off for Movies, to see it as someone with no add-ons would (the owner, 2026-12-23)
-                w.toggle(IptvVod.ADDONS_OFF, act.getString(R.string.set_movies_addons), act.getString(R.string.set_movies_addons_sub), !IptvVod.addonsOff(act),
-                        on -> {
-                            sp.edit().putBoolean(IptvVod.ADDONS_OFF, !on).apply();
-                            if (hub != null) hub.looksChanged();
-                        });
-                // keep only some languages of the IPTV's films (the owner, 2026-12-23: EN, ES, FR…)
-                final java.util.Set<String> keptLangs = IptvVod.langs(act);
-                StringBuilder kl = new StringBuilder();
-                for (String l : keptLangs) kl.append(kl.length() == 0 ? "" : ", ").append(l.isEmpty() ? "—" : l);
-                w.button("iptvlangs", act.getString(R.string.set_iptv_langs), act.getString(R.string.set_iptv_langs_sub),
-                        keptLangs.isEmpty() ? act.getString(R.string.set_iptv_langs_all) : kl.toString(), act.getString(R.string.set_iptv_langs_pick), () -> {
-                    host.hud(R.drawable.ic_info, act.getString(R.string.iptv_langs_wait));
-                    final android.content.Context app = act.getApplicationContext();
-                    new SafeThread(() -> {
-                        final java.util.LinkedHashMap<String, Integer> all = IptvVod.languages(app);
-                        act.runOnUiThread(() -> {
-                            if (act.isFinishing()) return;
-                            if (all.isEmpty()) {
-                                host.hud(R.drawable.ic_info, act.getString(R.string.iptv_langs_none));
-                                return;
-                            }
-                            final String[] codes = all.keySet().toArray(new String[0]);
-                            final String[] labels = new String[codes.length];
-                            final boolean[] on = new boolean[codes.length];
-                            final java.util.Set<String> now = IptvVod.langs(app);
-                            for (int i = 0; i < codes.length; i++) {
-                                labels[i] = (codes[i].isEmpty() ? "" : codes[i] + "  ·  ") + VodLang.name(act, codes[i]) + "  (" + all.get(codes[i]) + ")";
-                                on[i] = now.contains(codes[i]);
-                            }
-                            new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                                    .setTitle(R.string.iptv_langs_title)
-                                    .setMultiChoiceItems(labels, on, (d, i, v) -> on[i] = v)
-                                    .setPositiveButton(android.R.string.ok, (d, x) -> {
-                                        java.util.Set<String> keep = new java.util.HashSet<>();
-                                        for (int i = 0; i < codes.length; i++) if (on[i]) keep.add(codes[i]);
-                                        IptvVod.setLangs(app, keep);
-                                        w.refresh();
-                                        if (hub != null) hub.looksChanged();
-                                    })
-                                    .setNeutralButton(R.string.set_iptv_langs_all, (d, x) -> {
-                                        IptvVod.setLangs(app, new java.util.HashSet<>());
-                                        w.refresh();
-                                        if (hub != null) hub.looksChanged();
-                                    })
-                                    .setNegativeButton(R.string.play_cancel, null).show();
-                        });
-                    }, "iptv languages").start();
-                });
                 // opening a title while its card plays the trailer (the owner, 2026-12-03)
                 w.choices(PlayHub.TRAILER_IN, act.getString(R.string.set_trailer_in), act.getString(R.string.set_trailer_in_sub),
                         new String[]{act.getString(R.string.set_trailer_in_as), act.getString(R.string.set_trailer_in_loud), act.getString(R.string.set_trailer_in_page)},
@@ -1509,6 +1515,7 @@ final class SettingsPanel {
             add(act.getString(R.string.ws_channels), act.getString(R.string.ws_channels_sub), "wp:channels", () -> openPart("channels"));
             add(act.getString(R.string.ws_guide), act.getString(R.string.ws_guide_sub), "wp:guide", () -> openPart("guide"));
         } else if (page.equals("movies")) {
+            add(act.getString(R.string.ws_iptv), act.getString(IptvVod.addonsOff(act) ? R.string.ws_iptv_only : R.string.ws_iptv_both), "wp:iptv", () -> openPart("iptv"));
             add(act.getString(R.string.ws_look), "", "wp:look", () -> openPart("look"));
             add(act.getString(R.string.play_addons), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "wp:addons", () -> openPart("addons"));
             add(act.getString(R.string.ws_media), "", "wp:media", () -> openPart("media"));
@@ -4522,6 +4529,7 @@ final class SettingsPanel {
         icon(BLUE, R.drawable.mi_dns, "wp:sources");
         icon(GREEN, R.drawable.mi_list, "wp:channels");
         icon(ORANGE, R.drawable.mi_event_note, "wp:guide");
+        icon(ORANGE, R.drawable.mi_video_library, "wp:iptv");
         icon(PINK, R.drawable.mi_palette, "wp:look");
         icon(VIOLET, R.drawable.mi_extension, "wp:addons");
         icon(RED, R.drawable.mi_play_arrow, "wp:media");

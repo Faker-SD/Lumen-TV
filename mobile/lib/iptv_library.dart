@@ -295,8 +295,17 @@ class _IptvLibraryState extends State<IptvLibrary> {
               ]),
             ),
             Expanded(
-              child: v.loading && _all.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
+              // loading, said in words: a big catalog takes a while the first time (the owner, 2026-12-23)
+              child: _all.isEmpty && (v.loading || v.trouble == null)
+                  ? const Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        CircularProgressIndicator(),
+                        SizedBox(height: 16),
+                        Text('Loading your IPTV\'s movies and series…', style: TextStyle(fontWeight: FontWeight.w600)),
+                        SizedBox(height: 4),
+                        Text('The first time takes a little while.', style: TextStyle(color: Ink2.soft, fontSize: 13)),
+                      ]),
+                    )
                   : _all.isEmpty
                       ? Center(
                           child: Padding(
