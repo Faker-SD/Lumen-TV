@@ -1,9 +1,9 @@
 {
-  "version": "3.50",
-  "notes": "Films start faster: shorter track reading, and a quicker source when the best one is slow.",
+  "version": "3.51",
+  "notes": "A switch to try Lumen without add-ons for films: Settings, Appearance, Use add-ons for movies.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "89a0a43753621a06a49a159b128c68894919df3af5b6ebb800bdbe482ca7c14d",
-    "size": 30570805
+    "sha256": "3038d5f2bf07978252e5996e7deaa821f76636d302a0523ef6af741bfb614012",
+    "size": 30572550
   }
 }
