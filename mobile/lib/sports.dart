@@ -347,6 +347,8 @@ class Sports extends ChangeNotifier {
     // a team followed on the TV comes with its competitions too
     _pathsRead = false;
     teams.clear();
+    nextOf.clear();
+    _teamPaths = {};
     _days.clear();
     _daysAt.clear();
     await _readHidden();

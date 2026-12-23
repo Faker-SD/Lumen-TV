@@ -9,6 +9,7 @@ import 'livetv.dart';
 import 'play_prefs.dart';
 import 'prefs.dart';
 import 'profiles.dart';
+import 'sports.dart';
 import 'store.dart';
 
 /// Leaving the Lumen account: Lumen as just put on (the owner, 2026-12-14: signed out, everything stayed), so the
@@ -20,10 +21,14 @@ const _kept = [
   'look_', 'clock12', 'tab_order', // how the app looks
 ];
 
+/// Kept with Sports above but the account's own, so they go.
+const _guestless = {'sports_teams', 'team_paths'};
+
 Future<void> cleanStart() async {
   final p = await SharedPreferences.getInstance();
   for (final k in p.getKeys().toList()) {
-    if (_kept.any((w) => w.endsWith('_') ? k.startsWith(w) : k == w)) continue;
+    // the teams followed are the account's: a guest has none (the owner, 2026-12-22: Your Teams stayed on Home)
+    if (!_guestless.contains(k) && _kept.any((w) => w.endsWith('_') ? k.startsWith(w) : k == w)) continue;
     await p.remove(k);
   }
   // logins, IPTV lists, keys: all of them
@@ -41,6 +46,7 @@ Future<void> cleanStart() async {
     ChannelPrefs.i.load,
     Guides.i.load,
     Collections.i.load,
+    Sports.i.reread,
     Jellyfin.i.load,
     () => Live.i.load(again: true),
     () => IptvVod.i.load(again: true),
