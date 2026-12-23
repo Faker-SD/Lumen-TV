@@ -114,7 +114,9 @@ final class LiveShare {
         for (String g : LivePage.set(c, LivePage.HID_GR)) if (!g.isEmpty()) o.put("grp:" + g, true);
         for (String k : LivePage.set(c, LivePage.HID_CO)) if (!k.isEmpty()) o.put("co:" + k, true);
         JSONArray order = new JSONArray();
-        for (String k : Prefs.of(c).getString(LivePage.ORDER, "").split("\u0001")) if (!k.isEmpty()) order.put(k);
+        // countries only: the TV's own places (Search, Other, a folder brought out) start with a zero character,
+        // which the account refuses, and with it everything sent (the owner, 2026-12-22: "the account didn't keep it")
+        for (String k : Prefs.of(c).getString(LivePage.ORDER, "").split("\u0001")) if (!k.isEmpty() && k.charAt(0) != 0) order.put(k);
         if (order.length() > 0) o.put("order", order);
         try {
             JSONObject names = new JSONObject(Prefs.of(c).getString(Shelves.COUNTRY_NAMES, "{}"));
@@ -261,13 +263,30 @@ final class LiveShare {
         JSONArray order = shown.optJSONArray("order");
         String lead = "";
         for (int i = 0; order != null && i < Math.min(3, order.length()); i++) lead += (i > 0 ? ", " : "") + order.optString(i);
-        if (send && !LumenSync.livePut(c, new JSONObject().put("items", merged))) {
+        if (send && !LumenSync.livePut(c, new JSONObject().put("items", clean(merged)))) {
             Prefs.of(c).edit().putString(STATE, merged.toString()).apply();
             said(c, "the account didn't keep it");
             return;
         }
         said(c, (send ? "sent" : "up to date") + (lead.isEmpty() ? "" : " · countries " + lead));
         Prefs.of(c).edit().putString(STATE, merged.toString()).putBoolean(STATE + "_done", true).apply();
+    }
+
+    /** What the account can keep: no zero characters, which it refuses along with everything else sent. */
+    private static JSONObject clean(JSONObject merged) throws JSONException {
+        JSONObject out = new JSONObject();
+        for (Iterator<String> it = merged.keys(); it.hasNext(); ) {
+            String k = it.next();
+            if (k.indexOf(0) >= 0) continue;
+            JSONObject e = merged.optJSONObject(k);
+            if (e != null && e.opt("v") instanceof JSONArray) {
+                JSONArray a = (JSONArray) e.opt("v"), b = new JSONArray();
+                for (int i = 0; i < a.length(); i++) if (a.optString(i).indexOf(0) < 0) b.put(a.opt(i));
+                e = new JSONObject(e.toString()).put("v", b);
+            }
+            out.put(k, e != null ? e : merged.opt(k));
+        }
+        return out;
     }
 
     /** Each thing's value, those taken off left out. */
