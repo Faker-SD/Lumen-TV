@@ -30,17 +30,25 @@ class SubLook extends ChangeNotifier {
   Set<String> shownLangs = {};
   int perLang = 0;
 
+  /// A number however it was kept: the account can bring "0" back as a whole number where this phone keeps
+  /// 0.0, and reading it as the wrong kind stopped every subtitle setting from loading (the owner, 2026-12-23:
+  /// Off stayed on "Only forced ones").
+  static double? _num(SharedPreferences p, String k) {
+    final v = p.get(k);
+    return v is num ? v.toDouble() : null;
+  }
+
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
-    size = p.getDouble('sub_px') ?? [30.0, 40.0, 52.0][(p.getInt('sub_size') ?? 1).clamp(0, 2)];
+    size = _num(p, 'sub_px') ?? [30.0, 40.0, 52.0][(p.getInt('sub_size') ?? 1).clamp(0, 2)];
     font = p.getString('sub_font') ?? 'Default';
     colour = p.getInt('sub_colour') ?? 0xFFFFFFFF;
-    background = p.getDouble('sub_bg') ?? 0;
+    background = _num(p, 'sub_bg') ?? 0;
     outline = p.getBool('sub_outline') ?? true;
     outlineColour = p.getInt('sub_outline_colour') ?? 0xFF000000;
-    outlineBlur = p.getDouble('sub_outline_blur') ?? 2;
+    outlineBlur = _num(p, 'sub_outline_blur') ?? 2;
     shadow = p.getBool('sub_shadow') ?? true;
-    offset = p.getDouble('sub_offset') ?? 24;
+    offset = _num(p, 'sub_offset') ?? 24;
     bold = p.getBool('sub_bold') ?? true;
     forced = p.getBool('sub_forced') ?? true;
     onlyPreferred = p.getBool('sub_only_pref') ?? false;
