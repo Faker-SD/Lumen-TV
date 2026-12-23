@@ -1,9 +1,9 @@
 {
-  "version": "3.54",
-  "notes": "The same ten colours as the TV and the phone.",
+  "version": "3.55",
+  "notes": "The Super Cup and other games from the free score feed end on time.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "4a6b480988ff05557f8602bc545206d2a26f8d46f1aed9ee0b8af4c48d2b01e4",
-    "size": 30575441
+    "sha256": "aedae534f65ae62d55cc2654a6a63320ddb478e00d3c2d93558b22615589f6ab",
+    "size": 30575300
   }
 }
