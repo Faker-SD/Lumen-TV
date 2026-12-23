@@ -27,6 +27,9 @@ class IptvItem {
   final int added;
   /// Its place in the provider's own list (Provider order).
   final int order;
+  /// What its name says, read once in the list's isolate (readVod), and the key its copies share.
+  (String, String, List<String>)? pre;
+  String? key0;
   IptvItem(this.list, this.kind, this.id, this.name, this.poster, this.cat, this.ext, this.rating, this.year, this.plot, this.added, [this.order = 0]);
 
   /// The id Continue watching keeps: no address, no login.
@@ -204,6 +207,15 @@ class IptvVod extends ChangeNotifier {
         IptvItem(k, 'series', '${x['series_id']}', '${x['name'] ?? ''}'.trim(), '${x['cover'] ?? ''}', '${x['category_id'] ?? ''}', '',
             '${x['rating'] ?? ''}', year(x), '${x['plot'] ?? ''}', whole(x['last_modified']), k * 10000000 + i),
   ];
+  // every name read here, off the screen: the language, clean name and marks, and the copies' key
+  for (final t in m) {
+    t.pre = readVod(t.name, mc[t.cat] ?? '');
+    t.key0 = vodKey(t.kind, t.pre!.$2, t.year);
+  }
+  for (final t in s) {
+    t.pre = readVod(t.name, sc[t.cat] ?? '');
+    t.key0 = vodKey(t.kind, t.pre!.$2, t.year);
+  }
   return (m, s, mc, sc);
 }
 

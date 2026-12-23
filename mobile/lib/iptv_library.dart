@@ -207,8 +207,8 @@ class _IptvLibraryState extends State<IptvLibrary> {
         final top = MediaQuery.of(context).padding.top;
         return Scaffold(
           backgroundColor: Ink2.page,
-          bottomNavigationBar: picked != null ? _pickBar() : null,
-          body: Column(children: [
+          body: Stack(children: [
+            Column(children: [
             SizedBox(height: top + 8),
             // the title and its round buttons: what and in which order, how it's shown, one tile per film, search
             // (the owner, 2026-12-23: as his reference app's Movies)
@@ -234,7 +234,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(kind == 'movie' ? 'Movies' : kind == 'series' ? 'Series' : 'Movies & Series',
-                              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.8)),
+                              style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700, letterSpacing: -0.6)),
                         ),
                 ),
                 if (picked != null) ...[
@@ -243,7 +243,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
                   _Round(Icons.close_rounded, () => setState(() => picked = null), on: true),
                 ] else if (!searching) ...[
                   _Round(Icons.tune_rounded, _filterSheet),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Builder(builder: (b) => _Round(view == 'rows' ? Icons.view_agenda_outlined : view == 'grid' ? Icons.grid_view_rounded : Icons.view_list_rounded, () => _viewSheet(b))),
                   const SizedBox(width: 8),
                   _Round(Icons.checklist_rounded, () => setState(() {
@@ -319,6 +319,10 @@ class _IptvLibraryState extends State<IptvLibrary> {
                               ? _list(shown)
                               : _rows(),
             ),
+          ]),
+            // choosing several: a short bar above the app's own, at the foot (the owner, 2026-12-23: it took the
+            // whole screen)
+            if (picked != null) Positioned(left: 0, right: 0, bottom: 96, child: _pickBar()),
           ]),
         );
       },
@@ -419,8 +423,8 @@ class _IptvLibraryState extends State<IptvLibrary> {
     ));
   }
 
-  Widget _pickBar() => SafeArea(
-        top: false,
+  Widget _pickBar() => Material(
+        color: Colors.transparent,
         child: Container(
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -437,7 +441,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
                   onTap: (picked?.isEmpty ?? true) && name != 'Cancel' ? null : go,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Column(children: [
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(icon, color: (picked?.isEmpty ?? true) && name != 'Cancel' ? Colors.white30 : Colors.white),
                       const SizedBox(height: 3),
                       Text(name, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: (picked?.isEmpty ?? true) && name != 'Cancel' ? Colors.white30 : Colors.white70)),
@@ -651,7 +655,7 @@ class _Round extends StatelessWidget {
   Widget build(BuildContext context) => Material(
         color: on ? Ink2.accent.withValues(alpha: 0.25) : Ink2.card,
         shape: const CircleBorder(side: BorderSide(color: Colors.white10)),
-        child: InkWell(customBorder: const CircleBorder(), onTap: go, child: SizedBox(width: 44, height: 44, child: Icon(icon, size: 21, color: on ? Ink2.accent : null))),
+        child: InkWell(customBorder: const CircleBorder(), onTap: go, child: SizedBox(width: 38, height: 38, child: Icon(icon, size: 19, color: on ? Ink2.accent : null))),
       );
 }
 
@@ -721,6 +725,8 @@ class _Filters extends StatefulWidget {
 
 class _FiltersState extends State<_Filters> {
   bool more = false;
+  /// Counted once as the sheet opens, not at each tap (two hundred thousand titles).
+  late final List<(String, int)> _langs = langCounts([...IptvVod.i.movies, ...IptvVod.i.series]).where((x) => x.$1.isNotEmpty && x.$1 != 'MULTI').toList();
 
   _IptvLibraryState get l => widget.lib;
 
@@ -753,8 +759,7 @@ class _FiltersState extends State<_Filters> {
 
   @override
   Widget build(BuildContext context) {
-    final all = [...IptvVod.i.movies, ...IptvVod.i.series];
-    final langs = langCounts(all).where((x) => x.$1.isNotEmpty && x.$1 != 'MULTI').toList();
+    final langs = _langs;
     final kept = IptvLangs.i.kept;
     return SafeArea(
       child: SizedBox(

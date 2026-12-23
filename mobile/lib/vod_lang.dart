@@ -90,13 +90,11 @@ String catLang(String cat) {
 
 final Expando<(String, String, List<String>)> _read = Expando();
 
-extension VodTitle on IptvItem {
-  (String, String, List<String>) get _r => _read[this] ??= _reading();
-
-  (String, String, List<String>) _reading() {
+/// What a name (and its category) says: the language, the clean name and the marks. Pure, so the list's own
+/// isolate reads them all once (the owner, 2026-12-23: Movies froze reading 200,000 names on the screen).
+(String, String, List<String>) readVod(String name, String cat) {
     var (lang, rest) = _leading(name);
     if (lang.isEmpty) {
-      final cat = (kind == 'series' ? IptvVod.i.seriesCats : IptvVod.i.movieCats)[this.cat] ?? '';
       lang = _leading(cat).$1;
       if (lang.isEmpty) {
         final c = cat.toLowerCase();
@@ -113,7 +111,17 @@ extension VodTitle on IptvItem {
     clean = clean.replaceAll(RegExp(r'[\s\-–|:]+$'), '').replaceAll(RegExp(r'\s{2,}'), ' ').trim();
     if (clean.isEmpty) clean = name.trim();
     return (lang, clean, tags);
-  }
+}
+
+/// The same film or series across copies: its clean name, kind and year.
+String vodKey(String kind, String clean, String year) {
+  final n = clean.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u00c0-\u024f\u0600-\u06ff]+'), ' ').replaceAll(RegExp(r'^the '), '').trim();
+  return '$kind|$n|$year';
+}
+
+extension VodTitle on IptvItem {
+  (String, String, List<String>) get _r =>
+      pre ?? (_read[this] ??= readVod(name, (kind == 'series' ? IptvVod.i.seriesCats : IptvVod.i.movieCats)[cat] ?? ''));
 
   /// Two letters ("EN"), "MULTI", or '' when the provider doesn't say.
   String get lang => _r.$1;
@@ -125,10 +133,7 @@ extension VodTitle on IptvItem {
   List<String> get tags => _r.$3;
 
   /// The same film or series across copies: its clean name, kind and year.
-  String get sameKey {
-    final n = clean.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u00c0-\u024f\u0600-\u06ff]+'), ' ').replaceAll(RegExp(r'^the '), '').trim();
-    return '$kind|$n|$year';
-  }
+  String get sameKey => key0 ?? vodKey(kind, clean, year);
 
   /// Its tile: the clean name, the same id (Continue watching finds it as before).
   Preview get cleanPreview => Preview({'id': metaId, 'type': kind == 'series' ? 'series' : 'movie', 'name': clean, 'poster': poster, 'releaseInfo': year, 'description': plot});
