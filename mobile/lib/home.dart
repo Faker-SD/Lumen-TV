@@ -152,11 +152,28 @@ class _MoviesPageState extends State<MoviesPage> {
   }
 
   bool _wasBusy = false;
+  bool _wasIn = Account.i.signedIn;
 
   void _synced() {
-    final b = Account.i.busy;
-    if (_wasBusy && !b) _load();
+    if (!mounted) return;
+    final b = Account.i.busy, inNow = Account.i.signedIn;
+    // signed out: Movies as Lumen starts, its own rows in their own order (the owner, 2026-12-22: the account's
+    // arrangement stayed); a sync done or a sign-in: the account's
+    if ((_wasBusy && !b) || inNow != _wasIn) {
+      if (!inNow) {
+        // not read again: the clean start is taking the account's arrangement off this phone just now
+        setState(() {
+          layout = [];
+          off = {};
+          names = {};
+          _remake = true;
+        });
+      } else {
+        _load();
+      }
+    }
     _wasBusy = b;
+    _wasIn = inNow;
   }
 
   void _load() {

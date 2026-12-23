@@ -37,8 +37,12 @@ class Profiles extends ChangeNotifier {
         for (final o in j)
           if (o is Map && '${o['name'] ?? ''}'.trim().isNotEmpty) {'name': '${o['name']}'.trim(), 'avatar': '${o['avatar'] ?? ''}'},
       ];
-      if (l.isNotEmpty) all = l;
-    } catch (_) {}
+      // none kept (signed out, a clean start): the one profile Lumen starts with, not the last account's in memory
+      // (the owner, 2026-12-22: signed out, Faker was still there)
+      all = l.isNotEmpty ? l : [{'name': 'Me', 'avatar': ''}];
+    } catch (_) {
+      all = [{'name': 'Me', 'avatar': ''}];
+    }
     at = (p.getInt('profile_at') ?? 0).clamp(0, all.length - 1);
     notifyListeners();
   }
