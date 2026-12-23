@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'account_page.dart';
+import 'sign_in.dart';
 import 'addons_page.dart';
 import 'jellyfin_page.dart';
 import 'live_edit.dart';
@@ -48,7 +48,7 @@ class _WelcomePageState extends State<WelcomePage> {
   void _next() => setState(() => step++);
 
   Future<void> _account() async {
-    await _push(const AccountPage());
+    await _push(const SignInPage());
     if (!mounted) return;
     // signed in: what the account holds came over (lists, add-ons…), so only the steps still missing are left
     if (Account.i.signedIn) setState(() => step = Store.i.lists.isEmpty ? 1 : 2);

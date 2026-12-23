@@ -31,6 +31,7 @@ import 'notes.dart';
 import 'prefs.dart';
 import 'profiles.dart';
 import 'settings.dart';
+import 'sign_in.dart';
 import 'sync.dart';
 import 'live_share.dart';
 import 'pair_page.dart';
@@ -128,6 +129,9 @@ class LumenApp extends StatelessWidget {
         // orange where it was white: chosen buttons, switches, loading lines (the owner, 2026-12-06)
         colorScheme: ColorScheme.dark(primary: Ink2.accent, onPrimary: Ink2.accent.computeLuminance() > 0.5 ? Colors.black : Colors.white, secondary: Ink2.accent, surface: Ink2.bg),
         useMaterial3: true,
+        // the iPhone's own letters, without the extra space between them Material adds (the owner, 2026-12-23:
+        // the reference app's writing is tighter and smaller)
+        textTheme: _tight(Typography.material2021(platform: TargetPlatform.iOS).white),
         // every other notice the same way: a dark rounded pop above the bar, not a white strip
         snackBarTheme: SnackBarThemeData(
           behavior: SnackBarBehavior.floating,
@@ -148,6 +152,11 @@ class LumenApp extends StatelessWidget {
       // lumen://lumen/pair?tv=…: the TV's account code, opened by the phone's camera
       onGenerateRoute: (st) {
         final n = st.name ?? '';
+        // lumen://lumen/auth?code=…: back from Google or Apple; /reset?code=…: back from the password link
+        if ((n.contains('/auth') || n.contains('/reset')) && n.contains('code=')) {
+          final u = Uri.parse(n.startsWith('/') ? 'lumen://lumen$n' : n);
+          return MaterialPageRoute(builder: (_) => SignInBack(u.queryParameters['code'] ?? '', reset: n.contains('/reset')));
+        }
         if (n.contains('pair') && n.contains('tv=')) {
           final u = Uri.parse(n.startsWith('/') ? 'lumen://lumen$n' : n);
           return MaterialPageRoute(builder: (_) => PairPage(u.queryParameters['tv'] ?? '', u.queryParameters['name'] ?? 'your TV'));
@@ -482,4 +491,15 @@ class _Tab extends StatelessWidget {
           ]),
         ),
       );
+}
+
+TextTheme _tight(TextTheme t) {
+  TextStyle? z(TextStyle? s) => s?.copyWith(letterSpacing: 0);
+  return t.copyWith(
+    displayLarge: z(t.displayLarge), displayMedium: z(t.displayMedium), displaySmall: z(t.displaySmall),
+    headlineLarge: z(t.headlineLarge), headlineMedium: z(t.headlineMedium), headlineSmall: z(t.headlineSmall),
+    titleLarge: z(t.titleLarge), titleMedium: z(t.titleMedium), titleSmall: z(t.titleSmall),
+    bodyLarge: z(t.bodyLarge), bodyMedium: z(t.bodyMedium), bodySmall: z(t.bodySmall),
+    labelLarge: z(t.labelLarge), labelMedium: z(t.labelMedium), labelSmall: z(t.labelSmall),
+  );
 }

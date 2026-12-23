@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'clean_start.dart';
 import 'live_share.dart';
+import 'sign_in.dart';
 import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
@@ -84,7 +85,16 @@ class _AccountPageState extends State<AccountPage> {
                 style: TextStyle(color: Ink2.soft)),
             const SizedBox(height: 20),
             if (!a.signedIn) ...[
-              TextField(controller: mail, autocorrect: false, enableSuggestions: false, textCapitalization: TextCapitalization.none, decoration: const InputDecoration(labelText: 'Username', helperText: '3 to 30 letters or numbers, no spaces')),
+              // Google, Apple, or an email (the owner, 2026-12-23)
+              FilledButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const SignInPage())),
+                icon: const Icon(Icons.login_rounded),
+                label: const Text('Sign in with Google, Apple or an email'),
+              ),
+              const SizedBox(height: 18),
+              const Text('Or with a username:', style: TextStyle(color: Ink2.soft)),
+              const SizedBox(height: 8),
+              TextField(controller: mail, autocorrect: false, enableSuggestions: false, textCapitalization: TextCapitalization.none, decoration: const InputDecoration(labelText: 'Email or username')),
               const SizedBox(height: 10),
               TextField(
                 controller: pass,

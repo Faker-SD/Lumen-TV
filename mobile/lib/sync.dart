@@ -56,7 +56,11 @@ Future<String> listCodeFor(String login, String pass) async {
 const _domain = 'users.lumentv.app';
 String? usernameError(String u) =>
     RegExp(r'^[a-z0-9._-]{3,30}$').hasMatch(u.trim().toLowerCase()) ? null : 'A username is 3 to 30 letters, numbers, dots, dashes or underscores.';
-String _asEmail(String u) => '${u.trim().toLowerCase()}@$_domain';
+/// A username, or a real email as it is (the owner, 2026-12-23: sign in with the email or the username).
+String _asEmail(String u) => u.contains('@') ? u.trim().toLowerCase() : '${u.trim().toLowerCase()}@$_domain';
+String? _loginError(String u) => u.contains('@')
+    ? (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(u.trim()) ? null : 'That email doesn\'t look right.')
+    : usernameError(u);
 
 class Account extends ChangeNotifier {
   Account._();
@@ -116,7 +120,7 @@ class Account extends ChangeNotifier {
 
   /// A new account; null when it's made (and signed in if the server allows at once).
   Future<String?> signUp(String user, String pass) async {
-    final bad = usernameError(user);
+    final bad = _loginError(user);
     if (bad != null) return bad;
     final mail = _asEmail(user);
     try {
@@ -137,7 +141,7 @@ class Account extends ChangeNotifier {
   }
 
   Future<String?> signIn(String user, String pass) async {
-    final bad = usernameError(user);
+    final bad = _loginError(user);
     if (bad != null) return bad;
     final mail = _asEmail(user);
     try {
@@ -154,6 +158,15 @@ class Account extends ChangeNotifier {
   }
 
   Future<String?> password() => _vault.read(key: 'lumen_pass');
+
+  /// A session the server gave another way (Google, Apple: sign_in.dart), kept as a password sign-in's.
+  Future<void> keepSession(Map j) async {
+    await _keep(j);
+    notifyListeners();
+  }
+
+  /// The username, or the email for an account with a real one.
+  String get shown => username;
 
   Future<void> signOut() async {
     _access = _refresh = '';
