@@ -1,9 +1,9 @@
 {
-  "version": "3.43",
-  "notes": "The app colour now changes everything: menus, Sports, the add-on player.",
+  "version": "3.44",
+  "notes": "Movies spotlight shows the top of its picture; Home Continue watching always wide.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "cb0f0cf118d5a8af0c1bad61e6d15efd95402fcd722e831085b93865d4a73bff",
-    "size": 30558841
+    "sha256": "5f9d32e62eff8f292a1c86e730f8daf0b58f482d70006ec48ce60ea6fafa5dbb",
+    "size": 30559935
   }
 }
