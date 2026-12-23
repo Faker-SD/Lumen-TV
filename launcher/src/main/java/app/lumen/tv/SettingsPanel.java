@@ -2871,10 +2871,13 @@ final class SettingsPanel {
                     // "Create a new account" on the phone's page (the owner, 2026-12-14: a new one only said it didn't match)
                     final boolean make = a.optBoolean("make", false);
                     final android.content.Context app = act.getApplicationContext();
+                    // at once: the phone's sign-in arrived (the owner, 2026-12-22: nothing showed till it was all done)
+                    act.runOnUiThread(() -> host.hud(R.drawable.ic_info, "Got it from your phone · signing in…"));
                     new SafeThread(() -> {
                         String err = LumenSync.signIn(app, u, pw, make);
                         if (err == null) {
                             LumenSync.keepOldCode(app, cd); // the lists' key comes from the password now (2026-12-22)
+                            act.runOnUiThread(() -> host.hud(R.drawable.ic_check, "Signed in · bringing your things…"));
                             err = LumenSync.sync(app);
                         }
                         final String said = err;

@@ -2696,8 +2696,11 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** The spotlight's picture at the screen's width (a small TV kept to 1280, for its memory). */
     private int heroWidth() {
-        int w = getResources().getDisplayMetrics().widthPixels;
-        return Perf.light(this) ? Math.min(1280, w) : Math.max(w, 1280);
+        // never past 1920 (a 4K TV reports 3840: 33 MB a picture), and 1280 where Lumen has 256 MB or less to use
+        // (the owner's TV, 2026-12-22: "148 of 256 MB in use" as a film opened, and the remote stuck)
+        int w = Math.min(1920, getResources().getDisplayMetrics().widthPixels);
+        boolean small = Perf.light(this) || Runtime.getRuntime().maxMemory() <= (256L << 20);
+        return small ? Math.min(1280, w) : Math.max(w, 1280);
     }
 
     private void fillHero(FrameLayout box, final List<Stremio.Preview> picks, final int at) {

@@ -69,8 +69,17 @@ final class LumenSync {
      * stays (scores, leagues, teams), and so does the home screen with its apps. Lumen opens again after.
      */
     static void signOutClean(Context c) {
-        signOut(c);
-        clean(c);
+        // what was watched here goes up first, so signing in again finds it (the owner, 2026-12-22: episodes of
+        // Friends were gone after signing out and in); a sync that can't reach the account doesn't hold it up
+        final Context app = c.getApplicationContext();
+        new SafeThread(() -> {
+            try {
+                if (signedIn(app)) sync(app);
+            } catch (RuntimeException ignored) {
+            }
+            signOut(app);
+            clean(app);
+        }, "sign-out").start();
     }
 
     /** Lumen's Play clean on this TV without an account in it (signed out before this cleared anything). */
