@@ -1,9 +1,9 @@
 {
-  "version": "3.51",
-  "notes": "A switch to try Lumen without add-ons for films: Settings, Appearance, Use add-ons for movies.",
+  "version": "3.53",
+  "notes": "Sports: the Saudi Super Cup and the Women's World Cup.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "3038d5f2bf07978252e5996e7deaa821f76636d302a0523ef6af741bfb614012",
-    "size": 30572550
+    "sha256": "48a77b69915fb7e370201802b3e8338dc40b12e756fb819066e05e6551bd6312",
+    "size": 30573270
   }
 }
