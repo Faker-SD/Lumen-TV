@@ -16,6 +16,7 @@ import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'vod_lang.dart';
 
 /// The IPTV list's own movies and series (an Xtream list's VOD), as rows in Movies (owner, 2026-12-01).
 /// Read once a day and kept on the phone; a title's address (it holds the password) is made only to play it.
@@ -293,7 +294,9 @@ class _IptvBrowsePageState extends State<IptvBrowsePage> {
 /// An IPTV title: its picture and story, Play (or Resume) for a movie, seasons and episodes for a series.
 class IptvTitlePage extends StatefulWidget {
   final IptvItem t;
-  const IptvTitlePage(this.t, {super.key});
+  /// Its other copies (other languages, other qualities), this one among them: Versions (2026-12-23).
+  final List<IptvItem> copies;
+  const IptvTitlePage(this.t, {super.key, this.copies = const []});
   @override
   State<IptvTitlePage> createState() => _IptvTitlePageState();
 }
@@ -359,7 +362,21 @@ class _IptvTitlePageState extends State<IptvTitlePage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+            // its language and what the name says (MULTI, 4K…), then its clean name, the provider's own under it
+            if (t.lang.isNotEmpty || t.tags.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Wrap(spacing: 6, children: [
+                  for (final x in [if (t.lang.isNotEmpty) t.lang, ...t.tags.where((x) => x != t.lang)])
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(border: Border.all(color: Colors.white38), borderRadius: BorderRadius.circular(6)),
+                      child: Text(x, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                    ),
+                ]),
+              ),
+            Text(t.clean, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
+            if (t.clean != t.name.trim()) Padding(padding: const EdgeInsets.only(top: 4), child: Text(t.name, style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w600))),
             const SizedBox(height: 6),
             Text([if (t.year.isNotEmpty) t.year, if ('${m['genre'] ?? ''}'.isNotEmpty) '${m['genre']}', if ('${m['duration'] ?? ''}'.isNotEmpty) '${m['duration']}', 'From your IPTV'].join('  ·  '),
                 style: const TextStyle(color: Ink2.soft)),
@@ -379,6 +396,16 @@ class _IptvTitlePageState extends State<IptvTitlePage> {
                 ),
               ]),
             ],
+            if (widget.copies.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white24), minimumSize: const Size(0, 46), shape: const StadiumBorder()),
+                  onPressed: () => versionsSheet(context, t, widget.copies),
+                  icon: const Icon(Icons.layers_rounded),
+                  label: Text('Versions (${widget.copies.length})', style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
             if (plot.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 16), child: Text(plot, style: const TextStyle(fontSize: 15, height: 1.4))),
             if ('${m['cast'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Cast: ${m['cast']}', style: const TextStyle(color: Ink2.soft))),
             if (info == null) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator())),
@@ -417,6 +444,99 @@ class _IptvTitlePageState extends State<IptvTitlePage> {
         ],
         const SizedBox(height: 60),
       ]),
+    );
+  }
+}
+
+
+/// A title's copies: language, what its name says (4K, MULTI…), year and category; recommended first (the preferred
+/// language, then the clearest), or by language, or the newest (the owner's picture, 2026-12-23).
+Future<void> versionsSheet(BuildContext context, IptvItem now, List<IptvItem> copies) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF141416),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (c) => _Versions(now, copies),
+    );
+
+class _Versions extends StatefulWidget {
+  final IptvItem now;
+  final List<IptvItem> copies;
+  const _Versions(this.now, this.copies);
+  @override
+  State<_Versions> createState() => _VersionsState();
+}
+
+class _VersionsState extends State<_Versions> {
+  String by = 'rec';
+
+  static int _sharp(IptvItem t) => t.tags.contains('4K') || t.tags.contains('UHD') ? 3 : t.tags.contains('FHD') || t.tags.contains('1080P') ? 2 : 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = [...widget.copies];
+    switch (by) {
+      case 'lang':
+        l.sort((a, b) => a.lang.compareTo(b.lang));
+      case 'new':
+        l.sort((a, b) => b.added - a.added);
+      case 'sharp':
+        l.sort((a, b) => _sharp(b) - _sharp(a));
+    }
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.75,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+            child: Text('Versions of ${widget.now.clean}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          ),
+          SizedBox(
+            height: 44,
+            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+              for (final (id, name) in const [('rec', 'Recommended'), ('sharp', 'Best quality'), ('lang', 'By language'), ('new', 'Newest')])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(name),
+                    selected: by == id,
+                    showCheckmark: false,
+                    selectedColor: Ink2.accent,
+                    labelStyle: TextStyle(fontWeight: FontWeight.w700, color: by == id ? Colors.black : Colors.white),
+                    onSelected: (_) => setState(() => by = id),
+                  ),
+                ),
+            ]),
+          ),
+          const Divider(color: Colors.white10),
+          Expanded(
+            child: ListView.separated(
+              itemCount: l.length,
+              separatorBuilder: (_, __) => const Divider(height: 1, color: Colors.white10),
+              itemBuilder: (c, n) {
+                final t = l[n];
+                final cat = (t.kind == 'series' ? IptvVod.i.seriesCats : IptvVod.i.movieCats)[t.cat] ?? '';
+                return ListTile(
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: SizedBox(width: 40, height: 58, child: t.poster.isEmpty ? Container(color: Ink2.card) : netImage(t.poster, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: Ink2.card))),
+                  ),
+                  title: Text(t.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text([if (t.lang.isNotEmpty) t.lang, ...t.tags.where((x) => x != t.lang), if (t.year.isNotEmpty) t.year, if (cat.isNotEmpty) cat].join(' · '),
+                      style: const TextStyle(color: Ink2.soft)),
+                  trailing: identical(t, widget.now) ? const Text('This one', style: TextStyle(color: Ink2.soft)) : null,
+                  onTap: identical(t, widget.now)
+                      ? null
+                      : () {
+                          Navigator.of(context).pop();
+                          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => IptvTitlePage(t, copies: widget.copies)));
+                        },
+                );
+              },
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }

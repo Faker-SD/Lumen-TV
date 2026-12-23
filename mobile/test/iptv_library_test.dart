@@ -52,4 +52,32 @@ void main() {
     expect(find.text('8 titles'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('a language kept to, and copies as one tile with Versions', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(390 * 3, 844 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final v = IptvVod.i;
+    v.movieCats = {'1': 'Movies'};
+    v.seriesCats = {};
+    v.series = [];
+    v.movies = [
+      IptvItem(0, 'movie', 'a', 'EN - Dune', '', '1', 'mkv', '', '2021', '', 9),
+      IptvItem(0, 'movie', 'b', 'AR - Dune', '', '1', 'mkv', '', '2021', '', 8),
+      IptvItem(0, 'movie', 'c', 'EN - Wicked', '', '1', 'mkv', '', '2024', '', 7),
+      IptvItem(0, 'movie', 'd', 'AR - Coco', '', '1', 'mkv', '', '2017', '', 6),
+    ];
+    await t.pumpWidget(const MaterialApp(home: IptvLibrary()));
+    await t.pump(const Duration(milliseconds: 200));
+    // Dune's two copies as one: three titles
+    expect(find.text('3 titles'), findsOneWidget);
+    expect(find.textContaining('2 versions'), findsWidgets);
+    await t.ensureVisible(find.text('Arabic  2'));
+    await t.pump();
+    await t.tap(find.text('Arabic  2'));
+    await t.pump(const Duration(milliseconds: 200));
+    expect(find.text('2 titles'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }

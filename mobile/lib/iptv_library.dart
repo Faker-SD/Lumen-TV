@@ -7,6 +7,7 @@ import 'looks.dart';
 import 'net_image.dart';
 import 'store.dart';
 import 'ui.dart';
+import 'vod_lang.dart';
 
 /// The IPTV's own movies and series together, in one place (the owner, 2026-12-23: not two tabs, the bar has no
 /// room): All, Movies or Series on top, a category to choose, and rows by category, a grid or a list.
@@ -27,16 +28,31 @@ class _IptvLibraryState extends State<IptvLibrary> {
   String view = 'rows';
   bool searching = false;
   final typing = TextEditingController();
+  /// The language kept to ('' any), kept on the phone: the provider's EN, AR… (the owner, 2026-12-23).
+  String lang = '';
+  /// One tile per film or series, its copies (languages, qualities) under Versions on its page.
+  bool one = true;
 
-  // the titles by category, made again only when the lists change
+  // the titles by category, made again only when the lists, the kind or the language change
   int _madeFor = -1;
   final Map<String, List<IptvItem>> _byCat = {};
+  List<IptvItem> _items = [];
+  List<(String, int)> _langs = [];
+  /// A tile's other copies, by the one shown.
+  final Map<IptvItem, List<IptvItem>> _copies = {};
 
   @override
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((p) {
-      if (mounted) setState(() => view = p.getString('iptv_view') ?? 'rows');
+      if (mounted) {
+        setState(() {
+          view = p.getString('iptv_view') ?? 'rows';
+          lang = p.getString('iptv_lang') ?? '';
+          one = p.getBool('iptv_one') ?? true;
+          _madeFor = -1;
+        });
+      }
     });
     Future.microtask(IptvVod.i.load);
   }
@@ -50,6 +66,23 @@ class _IptvLibraryState extends State<IptvLibrary> {
   void _setView(String v) {
     setState(() => view = v);
     SharedPreferences.getInstance().then((p) => p.setString('iptv_view', v));
+  }
+
+  void _setLang(String v) {
+    setState(() {
+      lang = v;
+      cat = '';
+      _madeFor = -1;
+    });
+    SharedPreferences.getInstance().then((p) => p.setString('iptv_lang', v));
+  }
+
+  void _setOne(bool v) {
+    setState(() {
+      one = v;
+      _madeFor = -1;
+    });
+    SharedPreferences.getInstance().then((p) => p.setBool('iptv_one', v));
   }
 
   List<IptvItem> get _all {
@@ -70,24 +103,40 @@ class _IptvLibraryState extends State<IptvLibrary> {
 
   void _group() {
     final v = IptvVod.i;
-    final stamp = Object.hash(v.movies.length, v.series.length, kind);
+    final stamp = Object.hash(v.movies.length, v.series.length, kind, lang, one);
     if (stamp == _madeFor) return;
     _madeFor = stamp;
+    final all = _all;
+    _langs = langCounts(all);
+    // a language kept to: its own, and the ones in several (MULTI) with it
+    final base = lang.isEmpty ? all : all.where((t) => t.lang == lang || t.lang == 'MULTI').toList();
+    _copies.clear();
+    if (one) {
+      _items = [];
+      for (final g in oneTile(base, lang)) {
+        _items.add(g.first);
+        if (g.length > 1) _copies[g.first] = g;
+      }
+    } else {
+      _items = base;
+    }
     _byCat.clear();
-    for (final t in _all) {
+    for (final t in _items) {
       (_byCat[_key(t)] ??= []).add(t);
     }
   }
 
   List<IptvItem> get _shown {
     final words = q.toLowerCase().split(' ').where((w) => w.isNotEmpty).toList();
-    final base = cat.isEmpty ? _all : (_byCat[cat] ?? const <IptvItem>[]);
+    final base = cat.isEmpty ? _items : (_byCat[cat] ?? const <IptvItem>[]);
     if (words.isEmpty) return base;
     return base.where((t) {
       final n = t.name.toLowerCase();
       return words.every(n.contains);
     }).toList();
   }
+
+  void _open(IptvItem t) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IptvTitlePage(t, copies: _copies[t] ?? const [])));
 
   Future<void> _pickCat() async {
     final cats = _cats;
@@ -97,7 +146,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
       isScrollControlled: true,
       backgroundColor: const Color(0xFF141416),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (c) => _CatSheet(cats: cats, used: used, counts: {for (final k in used) k: _byCat[k]!.length}, total: _all.length, now: cat),
+      builder: (c) => _CatSheet(cats: cats, used: used, counts: {for (final k in used) k: _byCat[k]!.length}, total: _items.length, now: cat),
     );
     if (got != null && mounted) setState(() => cat = got);
   }
@@ -167,6 +216,32 @@ class _IptvLibraryState extends State<IptvLibrary> {
                   ),
               ]),
             ),
+            // the language: any, or one the provider marks its titles with (EN, AR…), most first
+            if (_langs.isNotEmpty)
+              SizedBox(
+                height: 42,
+                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14), children: [
+                  for (final (id, n) in [('', 0), ..._langs.where((l) => l.$1 != 'MULTI').take(14)])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6, top: 3, bottom: 3),
+                      child: GestureDetector(
+                        onTap: () => _setLang(lang == id ? '' : id),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: lang == id ? Ink2.accent : Colors.white24, width: lang == id ? 1.8 : 1),
+                            color: lang == id ? Ink2.accent.withValues(alpha: 0.14) : Colors.transparent,
+                          ),
+                          child: Text(id.isEmpty ? 'Any language' : '${langNames[id] ?? id}  ${_count(n)}',
+                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: lang == id ? Colors.white : Colors.white70)),
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
             // the category: everything, or one of the provider's
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
@@ -246,12 +321,28 @@ class _IptvLibraryState extends State<IptvLibrary> {
                   _setView(id);
                 },
               ),
+            const Divider(color: Colors.white10),
+            StatefulBuilder(
+              builder: (c, set) => SwitchListTile(
+                value: one,
+                activeThumbColor: Colors.white,
+                activeTrackColor: Ink2.accent,
+                title: const Text('One tile per film or series', style: TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: const Text('Its copies in other languages and qualities are under Versions on its page', style: TextStyle(color: Ink2.soft)),
+                onChanged: (v) {
+                  _setOne(v);
+                  set(() {});
+                },
+              ),
+            ),
             const SizedBox(height: 10),
           ]),
         ),
       );
 
-  Widget _poster(IptvItem t) => PosterCard(t.preview, sub: [t.year, if (kind == 'all') t.kind == 'series' ? 'Series' : 'Movie'].where((x) => x.isNotEmpty).join(' · '), onTap: () => openIptv(context, t));
+  Widget _poster(IptvItem t) => PosterCard(t.cleanPreview,
+      sub: [t.badgeLine, if (kind == 'all') t.kind == 'series' ? 'Series' : 'Movie', if ((_copies[t]?.length ?? 0) > 1) '${_copies[t]!.length} versions'].where((x) => x.isNotEmpty).join(' · '),
+      onTap: () => _open(t));
 
   Widget _grid(List<IptvItem> l) => l.isEmpty
       ? const Center(child: Text('Nothing here.', style: TextStyle(color: Ink2.soft)))
@@ -274,7 +365,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
             final catName = (t.kind == 'series' ? IptvVod.i.seriesCats : IptvVod.i.movieCats)[t.cat] ?? '';
             return InkWell(
               borderRadius: BorderRadius.circular(14),
-              onTap: () => openIptv(context, t),
+              onTap: () => _open(t),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                 child: Row(children: [
@@ -289,9 +380,9 @@ class _IptvLibraryState extends State<IptvLibrary> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(t.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      Text(t.clean, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
-                      Text([if (t.year.isNotEmpty) t.year, t.kind == 'series' ? 'Series' : 'Movie', if (catName.isNotEmpty) catName].join(' · '),
+                      Text([if (t.lang.isNotEmpty) t.lang, if (t.year.isNotEmpty) t.year, t.kind == 'series' ? 'Series' : 'Movie', if (catName.isNotEmpty) catName, if ((_copies[t]?.length ?? 0) > 1) '${_copies[t]!.length} versions'].join(' · '),
                           maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft)),
                       if ((double.tryParse(t.rating) ?? 0) > 0)
                         Padding(
@@ -315,7 +406,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
   Widget _rows() {
     final going = Store.i.going.where((p) => IptvVod.isIptv(p.metaId) && (kind == 'all' || (kind == 'series') == p.metaId.startsWith('iptv:s:'))).toList();
     final cats = [for (final k in _cats.keys) if ((_byCat[k] ?? const []).isNotEmpty) k];
-    final newest = _all.take(40).toList();
+    final newest = _items.take(40).toList();
     final count = (going.isNotEmpty ? 1 : 0) + 1 + cats.length;
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 120),
