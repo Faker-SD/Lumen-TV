@@ -1,9 +1,9 @@
 {
-  "version": "3.48",
-  "notes": "Blocked highlights play the next video; a film source that is only a short clip is skipped.",
+  "version": "3.49",
+  "notes": "A short clip source is skipped in the player; new loading screen; rows go under a black edge.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "137599dbf76a8d583e3ef1eafcab1ad2744c377d9c78306ec94febcbf42a1be7",
-    "size": 30566163
+    "sha256": "86e2427c493be1073ea755eed8e8a413b81266333d4c83acc1e01cd1dfa8d688",
+    "size": 30567814
   }
 }
