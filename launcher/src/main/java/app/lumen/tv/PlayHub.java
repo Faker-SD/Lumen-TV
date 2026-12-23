@@ -4385,7 +4385,8 @@ final class PlayHub extends android.content.ContextWrapper {
         // and Discover one and the same)
         final Runnable popular = () -> {
             results.removeAllViews();
-            fillBrowse(results);
+            // add-ons off: nothing of theirs before typing either
+            if (!IptvVod.addonsOff(getApplicationContext())) fillBrowse(results);
         };
         popular.run();
         final int[] asked = {0};
@@ -4400,6 +4401,19 @@ final class PlayHub extends android.content.ContextWrapper {
                 return;
             }
             final Context app = getApplicationContext();
+            // add-ons off: the IPTV's own films and series, nothing else (the owner, 2026-12-23)
+            if (IptvVod.addonsOff(app)) {
+                find.execute(() -> {
+                    final List<Stremio.Preview> films = IptvVod.search(app, q, false), shows = IptvVod.search(app, q, true);
+                    main.post(() -> {
+                        if (isDestroyed() || mine != asked[0]) return;
+                        if (!films.isEmpty()) results.addView(iptvCatRow(getString(R.string.iptv_row_movies), films, "iptv:movies"), lp(-1, -2, 0, 0, 0, 22));
+                        if (!shows.isEmpty()) results.addView(iptvCatRow(getString(R.string.iptv_row_series), shows, "iptv:series"), lp(-1, -2, 0, 0, 0, 22));
+                        if (films.isEmpty() && shows.isEmpty()) noteEmptySearch(results);
+                    });
+                });
+                return;
+            }
             find.execute(() -> {
                 List<Stremio.Addon> list = Stremio.installed(app);
                 main.post(() -> {

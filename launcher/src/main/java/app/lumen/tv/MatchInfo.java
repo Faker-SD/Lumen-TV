@@ -90,7 +90,8 @@ final class MatchInfo {
     static MatchInfo of(Sports.Game g) {
         String p = path(g);
         String event = g.id.contains(":") ? g.id.substring(g.id.lastIndexOf(':') + 1) : g.id;
-        if (p == null || event.isEmpty()) return null;
+        // a game from the free score feed (TsdbScores) has no ESPN page: asking gave HTTP 400 (the owner's report)
+        if (p == null || event.isEmpty() || TsdbScores.is(p)) return null;
         try {
             JSONObject root = new JSONObject(PlayNet.text("https://site.api.espn.com/apis/site/v2/sports/" + p + "/summary?event=" + event, 6 << 20));
             return parse(root, g);

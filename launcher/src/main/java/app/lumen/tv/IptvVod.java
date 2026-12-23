@@ -68,6 +68,36 @@ final class IptvVod {
         }
     }
 
+    /**
+     * The IPTV's films or series whose name has every word typed (the owner, 2026-12-23: with add-ons off, Search
+     * finds only these), read from the kept catalog a title at a time; the first 60, in the languages kept.
+     */
+    static List<Stremio.Preview> search(Context c, String q, boolean wantSeries) {
+        final String[] words = q.toLowerCase(java.util.Locale.ROOT).trim().split("\\s+");
+        final java.util.Set<String> kept = langs(c);
+        final List<Row> found = new ArrayList<>();
+        for (M3u.Playlist p : M3u.shown(c)) {
+            if (!p.xtream() || found.size() >= 60) continue;
+            Take take = r -> {
+                if (found.size() >= 60) return;
+                String n = r.name.toLowerCase(java.util.Locale.ROOT);
+                for (String w : words) if (!w.isEmpty() && !n.contains(w)) return;
+                if (!kept.isEmpty() && !kept.contains(VodLang.leading(r.name)) && !kept.contains(VodLang.of(r.name, null))) return;
+                r.id = wantSeries ? "iptv:s:" + p.id + ":" + r.id : "iptv:m:" + p.id + ":" + r.id + ":" + (r.ext.isEmpty() ? "mp4" : r.ext);
+                found.add(r);
+            };
+            if (wantSeries) each(part(c, p, "get_series"), "series_id", "cover", "last_modified", take);
+            else each(part(c, p, "get_vod_streams"), "stream_id", "stream_icon", "added", take);
+        }
+        reading = false;
+        List<Stremio.Preview> out = new ArrayList<>();
+        for (Row r : found) {
+            Stremio.Preview pr = preview(r.id, wantSeries ? "series" : "movie", r.name, r.poster, r.year);
+            if (pr != null) out.add(pr);
+        }
+        return out;
+    }
+
     /** One category's newest titles. */
     static List<Stremio.Preview> inCategory(Context c, String kindAndId) {
         synchronized (LOCK) {
