@@ -165,7 +165,8 @@ class HomeHub extends StatelessWidget {
         final mine = Sports.i.mine;
         List<Widget> gamesRow(String title, List<Game> l) => [
               if (l.isNotEmpty) ...[
-                _heading(title, mark: '⚽', more: 'Schedule', onMore: () => openTab(1)),
+                // no "Schedule" on the right (the owner, 2026-12-23)
+                _heading(title, mark: '⚽'),
                 SizedBox(
                   height: 118,
                   child: ListView.separated(
@@ -277,7 +278,11 @@ class HomeHub extends StatelessWidget {
                   ],
                 'live' => gamesRow(names['live'] ?? (live.isNotEmpty ? 'Live Sports Now' : 'Sports Today'), games),
                 'teams' => gamesRow(names['teams'] ?? 'Your Teams', mine),
-                'games' => gamesRow(names['games'] ?? (mine.isNotEmpty ? 'Your Teams' : 'Live Sports Now'), [...mine, ...live.where((g) => !mine.contains(g))]),
+                // his teams; the games on now too only when "Sports today" isn't on Home, never the same row twice
+                // (the owner, 2026-12-23: Live Sports Now showed two times)
+                'games' => AppPrefs.i.homeOrder.contains('sports_today') && !AppPrefs.i.homeOff.contains('sports_today')
+                    ? gamesRow(names['games'] ?? 'Your Teams', mine)
+                    : gamesRow(names['games'] ?? (mine.isNotEmpty ? 'Your Teams' : 'Live Sports Now'), [...mine, ...live.where((g) => !mine.contains(g))]),
                 // on now (and what's next); none on: today's results; none yet: what's next (the owner, 2026-12-21)
                 'sports_today' => () {
                     final done = today.where((g) => g.state == 'post').toList();

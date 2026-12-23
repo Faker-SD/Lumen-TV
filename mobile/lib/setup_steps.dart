@@ -60,8 +60,7 @@ class _SetupPageState extends State<SetupPage> {
       case 'sports':
         await p.setHomeLook('hub');
         await p.setTabOrder([0, 1, 2, 3, 5]);
-        await p.setHome('games', true);
-        await p.setHome('sports_today', true);
+        // the order only: rows he turned off stay off (the owner, 2026-12-23: Your Teams came back)
         await p.setHomeOrder(['games', 'sports_today', 'continue', 'top_movies', 'mylist', 'top_series', 'countries', 'trending']);
       case 'movies':
         await p.setHomeLook('cine');
@@ -72,8 +71,6 @@ class _SetupPageState extends State<SetupPage> {
       default:
         await p.setHomeLook('classic');
         await p.setTabOrder([0, 2, 3, 1, 5]);
-        await p.setHome('games', true);
-        await p.setHome('sports_today', true);
         await p.setHomeOrder(['continue', 'sports_today', 'top_movies', 'mylist', 'games', 'top_series', 'countries', 'trending']);
     }
   }

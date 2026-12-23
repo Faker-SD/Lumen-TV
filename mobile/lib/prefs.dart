@@ -108,6 +108,12 @@ class AppPrefs extends ChangeNotifier {
       await p.setStringList('home_off', homeOff.toList());
       await p.setBool('home_rows_split', true);
     }
+    // the first start (3.55, 3.56) turned "Your Teams" back on after he had taken it off: off again, once
+    if (p.getString('setup_home') != null && p.getBool('home_teams_back_off') != true) {
+      homeOff.add('games');
+      await p.setStringList('home_off', homeOff.toList());
+      await p.setBool('home_teams_back_off', true);
+    }
     try {
       homeNames = Map<String, String>.from(jsonDecode(p.getString('home_row_names') ?? '{}') as Map);
     } catch (_) {}
