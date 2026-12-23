@@ -571,7 +571,7 @@ class LivePage extends StatefulWidget {
 }
 
 /// What a channel is about, from its group and name: the topics along the top of Live TV.
-const topics = ['All topics', 'General', 'News', 'Sports', 'Kids', 'Documentary & Science', 'Movies & Series', 'Music'];
+const topics = ['All topics', 'General', 'Sports', 'Movies & Series', 'Kids', 'Documentary & Science', 'News', 'Music', 'Radio', 'Lifestyle', 'Religion'];
 
 const _topicWords = <String, List<String>>{
   'News': ['news', 'noticias', 'noticia', 'info', 'cnn', 'msnbc', 'bloomberg', 'cnbc', 'euronews', 'france 24', 'al jazeera', 'milenio', 'n+', 'foro tv', 'telediario'],
@@ -579,7 +579,11 @@ const _topicWords = <String, List<String>>{
   'Kids': ['kids', 'kid', 'infantil', 'enfant', 'cartoon', 'nick', 'disney jr', 'disney junior', 'baby', 'junior', 'ninos', 'niños', 'boomerang', 'discovery kids', 'pbs kids', 'toon'],
   'Documentary & Science': ['docu', 'discovery', 'nat geo', 'national geographic', 'history', 'historia', 'science', 'ciencia', 'animal planet', 'smithsonian', 'investigation', 'id ', 'travel', 'viajes'],
   'Movies & Series': ['movie', 'movies', 'cine', 'cinema', 'film', 'hbo', 'cinemax', 'series', 'amc', 'starz', 'showtime', 'paramount', 'fx', 'tnt series', 'universal', 'warner', 'sony', 'golden', 'studio', 'axn', 'syfy', 'max'],
-  'Music': ['music', 'musica', 'música', 'mtv', 'vh1', 'radio', 'hits', 'concert'],
+  // radio before music: a radio station's group often says music too (2026-12-23, the genres as cards)
+  'Radio': ['radio', ' fm ', 'fm|', ' am '],
+  'Music': ['music', 'musica', 'música', 'mtv', 'vh1', 'hits', 'concert'],
+  'Religion': ['relig', 'church', 'iglesia', 'christian', 'cristian', 'catholic', 'catolic', 'islam', 'quran', 'coran', 'gospel', 'evangel', 'tbn', 'ewtn', 'bible', 'biblia', 'god tv', 'daystar'],
+  'Lifestyle': ['lifestyle', 'food', 'cocina', 'cooking', 'hgtv', 'fashion', 'moda', 'tlc', 'diy', 'home &', 'garden', 'shopping', 'qvc', 'hsn'],
 };
 
 final Expando<String> _topicOf = Expando();
@@ -1068,15 +1072,26 @@ class _LivePageState extends State<LivePage> {
                       },
                     ),
                   ],
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: 46,
-                      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(14, 8, 14, 6), children: [
-                        for (final t in here.where((t) => t != '★ Favorites'))
-                          topicPill(t == 'All topics' ? 'All' : t == 'General' ? 'Entertainment' : t, topicEmoji[t] ?? '', t == topic, () => setState(() => topic = t)),
-                      ]),
+                  // Categories: the genres as cards, each with how many channels it has (the owner, 2026-12-23)
+                  if (seg == 1 && q.length < 2)
+                    SliverToBoxAdapter(
+                      child: GenreGrid(
+                        [for (final t in here.where((t) => t != '★ Favorites' && t != 'All topics')) (t, mine.where((c) => topicOf(c) == t).length)],
+                        topic,
+                        (t) => setState(() => topic = topic == t ? 'All topics' : t),
+                        all: mine.length,
+                      ),
+                    )
+                  else
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: 46,
+                        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(14, 8, 14, 6), children: [
+                          for (final t in here.where((t) => t != '★ Favorites'))
+                            topicPill(t == 'All topics' ? 'All' : t == 'General' ? 'Entertainment' : t, topicEmoji[t] ?? '', t == topic, () => setState(() => topic = t)),
+                        ]),
+                      ),
                     ),
-                  ),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 14, 10),

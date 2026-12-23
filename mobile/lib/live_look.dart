@@ -93,8 +93,120 @@ const topicEmoji = {
   'Kids': '🧸',
   'Documentary & Science': '🔭',
   'Music': '🎵',
+  'Radio': '📻',
+  'Lifestyle': '🛍️',
+  'Religion': '⛪',
   '★ Favorites': '',
 };
+
+/// Each genre's line icon, in the app's colour on its card.
+const genreIcons = <String, IconData>{
+  'General': Icons.tv_rounded,
+  'Sports': Icons.emoji_events_outlined,
+  'Movies & Series': Icons.movie_creation_outlined,
+  'Kids': Icons.child_care_rounded,
+  'Documentary & Science': Icons.public_rounded,
+  'News': Icons.newspaper_rounded,
+  'Music': Icons.music_note_rounded,
+  'Radio': Icons.sensors_rounded,
+  'Lifestyle': Icons.shopping_bag_outlined,
+  'Religion': Icons.church_outlined,
+};
+
+/// Live TV's genres as cards two across, each with its icon and how many channels (the owner's picture, 2026-12-23);
+/// the one chosen outlined in the app's colour, tapped again to see every channel. Hide folds them away.
+class GenreGrid extends StatefulWidget {
+  final List<(String, int)> genres;
+  final String chosen;
+  final void Function(String) pick;
+  final int all;
+  const GenreGrid(this.genres, this.chosen, this.pick, {super.key, required this.all});
+  @override
+  State<GenreGrid> createState() => _GenreGridState();
+}
+
+class _GenreGridState extends State<GenreGrid> {
+  static bool hidden = false;
+
+  static String _n(int n) {
+    final s = '$n', b = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+      b.write(s[i]);
+    }
+    return b.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = Color(0xFFFF6A3D);
+    final l = widget.genres.where((g) => g.$2 > 0).toList();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Expanded(child: Text('GENRES', style: TextStyle(color: Colors.white54, fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 2))),
+          GestureDetector(
+            onTap: () => setState(() => hidden = !hidden),
+            child: Row(children: [
+              Text(hidden ? 'Show' : 'Hide', style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.w600)),
+              Icon(hidden ? Icons.expand_more_rounded : Icons.expand_less_rounded, color: Colors.white54),
+            ]),
+          ),
+        ]),
+        if (!hidden) ...[
+          const SizedBox(height: 10),
+          LayoutBuilder(builder: (context, box) {
+            final w = (box.maxWidth - 10) / 2;
+            return Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final (t, n) in l)
+                SizedBox(
+                  width: w,
+                  child: Material(
+                    color: const Color(0xFF1C1C1F),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(color: t == widget.chosen ? accent : Colors.white10, width: t == widget.chosen ? 2 : 1),
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => widget.pick(t),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(color: accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(13)),
+                            child: Icon(genreIcons[t] ?? Icons.grid_view_rounded, color: accent, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(t == 'Documentary & Science' ? 'Documentary' : t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                              Text('${_n(n)} channels', maxLines: 1, style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+            ]);
+          }),
+          if (widget.chosen != 'All topics')
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: GestureDetector(
+                onTap: () => widget.pick(widget.chosen),
+                child: Text('See all ${_n(widget.all)} channels', style: const TextStyle(color: accent, fontWeight: FontWeight.w700)),
+              ),
+            ),
+        ],
+      ]),
+    );
+  }
+}
 
 /// A channel as a card: the logo large over a dark field, LIVE, its quality, a star; under it the logo small,
 /// its name, what's on now, its country, and how far the programme is.
