@@ -2495,6 +2495,17 @@ final class PlayHub extends android.content.ContextWrapper {
         TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
         wait.setText(R.string.iptv_loading);
         strip.addView(wait);
+        // how far it is, every half second while it reads (the owner, 2026-12-23)
+        final Runnable tick = new Runnable() {
+            @Override
+            public void run() {
+                if (isDestroyed() || wait.getParent() == null) return;
+                String p = IptvVod.progress(PlayHub.this);
+                wait.setText(p.isEmpty() ? getString(R.string.iptv_loading) : getString(R.string.iptv_loading_short) + "  " + p);
+                main.postDelayed(this, 500);
+            }
+        };
+        main.postDelayed(tick, 500);
         hs.addView(strip);
         block.addView(hs);
         col.addView(block, lp(-1, -2, 0, 0, 0, 22));

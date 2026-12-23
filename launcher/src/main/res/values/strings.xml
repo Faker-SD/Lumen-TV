@@ -2575,4 +2575,8 @@ This stays open while this page is up.</string>
     <string name="iptv_none_title">No movies from your IPTV yet</string>
     <string name="iptv_none_body">Your IPTV didn\'t answer with movies or series. They may still be loading: come back in a moment.</string>
     <string name="iptv_none_settings">IPTV movies and add-ons</string>
+    <string name="iptv_fetching">downloading the list from your IPTV…</string>
+    <string name="iptv_reading_movies">movies %1$d%% · %2$s read</string>
+    <string name="iptv_reading_series">series %1$d%% · %2$s read</string>
+    <string name="iptv_loading_short">Loading your IPTV\'s movies:</string>
 </resources>

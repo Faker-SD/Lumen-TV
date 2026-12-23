@@ -17,6 +17,7 @@ public class AuraApp extends Application {
         Ui.light = Perf.light(this);
         Words.init(this);
         Trouble.init(this);
+        Hang.watch();
         Safety.watch(this);
         // phones and computers can play on the TV whenever Aura's process runs (the Home button
         // service keeps it running), not only while home is on screen

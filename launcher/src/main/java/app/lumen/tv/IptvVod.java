@@ -89,6 +89,17 @@ final class IptvVod {
     }
 
     private static final Object LOCK = new Object();
+
+    /** How far a read is, for the row's "loading" line (the owner, 2026-12-23: how much, out of 100%). */
+    private static volatile int stepAt, readPct, readCount;
+    private static volatile boolean fetching, reading;
+
+    /** "Downloading…", "Reading movies 45% · 31,208 titles", or "" when nothing is being read. */
+    static String progress(Context c) {
+        if (fetching) return c.getString(R.string.iptv_fetching);
+        if (!reading) return "";
+        return c.getString(stepAt == 0 ? R.string.iptv_reading_movies : R.string.iptv_reading_series, readPct, String.format(java.util.Locale.getDefault(), "%,d", readCount));
+    }
     private static List<Stremio.Preview> movies, series;
     private static Map<String, Integer> langCounts = new java.util.HashMap<>();
     /** [kind "m" or "s", category id, name], in the provider's order; and each one's newest titles. */
@@ -144,19 +155,27 @@ final class IptvVod {
                     Trouble.note("VOD", "categories couldn't be read");
                 }
             }
-            each(part(c, p, "get_vod_streams"), "stream_id", "stream_icon", "added", r -> {
+            stepAt = 0;
+            final File vodFile = part(c, p, "get_vod_streams");
+            reading = true;
+            each(vodFile, "stream_id", "stream_icon", "added", r -> {
                 r.id = "iptv:m:" + p.id + ":" + r.id + ":" + (r.ext.isEmpty() ? "mp4" : r.ext);
                 if (!wanted(r, "m:" + p.id + ":" + r.cat, names, kept, counts)) return;
                 keep(m, r);
                 keepIn(byCat, "m:" + p.id + ":" + r.cat, r);
             });
-            each(part(c, p, "get_series"), "series_id", "cover", "last_modified", r -> {
+            stepAt = 1;
+            reading = false;
+            final File seriesFile = part(c, p, "get_series");
+            reading = true;
+            each(seriesFile, "series_id", "cover", "last_modified", r -> {
                 r.id = "iptv:s:" + p.id + ":" + r.id;
                 if (!wanted(r, "s:" + p.id + ":" + r.cat, names, kept, counts)) return;
                 keep(s, r);
                 keepIn(byCat, "s:" + p.id + ":" + r.cat, r);
             });
         }
+        reading = false;
         movies = newest(m, "movie");
         series = newest(s, "series");
         langCounts = counts;
@@ -230,8 +249,28 @@ final class IptvVod {
     /** Each title of a kept catalog file, read as a stream: the file is never held whole. */
     private static void each(File f, String idKey, String posterKey, String addedKey, Take take) {
         if (f == null || !f.isFile()) return;
+        final long size = Math.max(1, f.length());
+        final long[] done = {0};
+        readPct = 0;
+        readCount = 0;
+        java.io.InputStream counted;
+        try {
+            counted = new java.io.FilterInputStream(new FileInputStream(f)) {
+                @Override
+                public int read(byte[] b, int off, int len) throws IOException {
+                    int n = super.read(b, off, len);
+                    if (n > 0) {
+                        done[0] += n;
+                        readPct = (int) Math.min(99, done[0] * 100 / size);
+                    }
+                    return n;
+                }
+            };
+        } catch (IOException e) {
+            return;
+        }
         try (android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(
-                new java.io.BufferedInputStream(new FileInputStream(f), 1 << 16), StandardCharsets.UTF_8))) {
+                new java.io.BufferedInputStream(counted, 1 << 16), StandardCharsets.UTF_8))) {
             r.setLenient(true);
             if (r.peek() != android.util.JsonToken.BEGIN_ARRAY) return;
             r.beginArray();
@@ -257,7 +296,10 @@ final class IptvVod {
                 }
                 r.endObject();
                 row.year = rel.isEmpty() ? yr : rel;
-                if (!row.id.isEmpty()) take.row(row);
+                if (!row.id.isEmpty()) {
+                    readCount++;
+                    take.row(row);
+                }
             }
         } catch (IOException | RuntimeException e) {
             Trouble.note("VOD", "a kept catalog couldn't be read");
@@ -303,11 +345,14 @@ final class IptvVod {
     private static File part(Context c, M3u.Playlist p, String action) {
         File f = new File(c.getFilesDir(), "vod-" + Integer.toHexString((p.url + "|" + p.user).hashCode()) + "-" + action + ".json");
         if (f.isFile() && System.currentTimeMillis() - f.lastModified() < 24 * 3600_000L) return f;
+        fetching = true;
         try {
             PlayNet.save(M3u.xtreamUrl(p, action), f, 96L << 20);
         } catch (IOException | RuntimeException e) {
             // no answer: the copy kept, however old (the address isn't logged)
             Trouble.note("VOD", "list didn't answer " + action);
+        } finally {
+            fetching = false;
         }
         return f;
     }
