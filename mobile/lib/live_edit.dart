@@ -47,8 +47,8 @@ class EditChannelsPage extends StatelessWidget {
           final cs = _countries();
           final cp = ChannelPrefs.i;
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Edit channels')),
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Edit channels')),
             body: cs.isEmpty
                 ? Center(child: Text(Live.i.loading ? 'Loading channels…' : 'No channels yet.', style: const TextStyle(color: Ink2.soft)))
                 : ReorderableListView.builder(
@@ -207,8 +207,8 @@ class _FoldersPage extends StatelessWidget {
           final fs = c?.folders ?? const <MapEntry<String, int>>[];
           final allOn = fs.every((f) => !cp.hiddenGroups.contains(f.key));
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, title: Text(countryName(code)), actions: [
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: Text(countryName(code)), actions: [
               TextButton(
                 onPressed: () => cp.hideGroups(fs.map((f) => f.key), allOn),
                 child: Text(allOn ? 'All off' : 'All on', style: TextStyle(color: _lime)),

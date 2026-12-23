@@ -77,8 +77,8 @@ class _AccountPageState extends State<AccountPage> {
       builder: (context, _) {
         final a = Account.i;
         return Scaffold(
-          backgroundColor: Ink2.bg,
-          appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Lumen account')),
+          backgroundColor: Ink2.page,
+          appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Lumen account')),
           body: ListView(padding: const EdgeInsets.all(20), children: [
             const Text('One account for your phone, iPad and TV: lists, Continue watching, My list, your keys and Sports stay the same on each.',
                 style: TextStyle(color: Ink2.soft)),

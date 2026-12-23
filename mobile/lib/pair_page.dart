@@ -96,8 +96,8 @@ class _PairPageState extends State<PairPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Ink2.bg,
-        appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Sign in your TV')),
+        backgroundColor: Ink2.page,
+        appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Sign in your TV')),
         body: ListView(padding: const EdgeInsets.all(22), children: [
           Icon(done ? Icons.check_circle_rounded : Icons.tv_rounded, size: 64, color: done ? const Color(0xFF4ADE80) : Colors.white70),
           const SizedBox(height: 14),

@@ -423,10 +423,10 @@ class _SettingsPageState extends State<SettingsPage> {
         final p = AppPrefs.i;
         final hidden = Sports.i.hidden.length;
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           appBar: widget.pushed || widget.section != null
               ? AppBar(
-                  backgroundColor: Ink2.bg,
+                  backgroundColor: Ink2.bar,
                   title: Text(const {'home': 'Home', 'sports': 'Sports', 'live': 'Live TV', 'movies': 'Movies', 'app': 'The app'}[widget.section] ??
                       'Settings'))
               : null,

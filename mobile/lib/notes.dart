@@ -189,8 +189,8 @@ class NotesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Ink2.bg,
-      appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Notifications')),
+      backgroundColor: Ink2.page,
+      appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Notifications')),
       body: ListenableBuilder(
         listenable: Notes.i,
         builder: (context, _) {

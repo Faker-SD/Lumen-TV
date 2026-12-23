@@ -79,7 +79,7 @@ class _WelcomePageState extends State<WelcomePage> {
       child: ListenableBuilder(
         listenable: Listenable.merge([Store.i, Account.i, AppPrefs.i]),
         builder: (context, _) => Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(

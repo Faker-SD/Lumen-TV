@@ -160,7 +160,7 @@ class _HomeTabState extends State<HomeTab> {
           return HomeHub(movies: movies, series: series, going: going, today: today, openSettings: widget.openSettings, openTab: widget.openTab, rowOf: rowOf);
         }
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           body: RefreshIndicator(
             onRefresh: () async {
               setState(() => forAddons = '');

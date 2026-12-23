@@ -34,7 +34,7 @@ class _SetupPageState extends State<SetupPage> {
       if (!mounted) return;
       setState(() {
         home = p.getString('setup_home') ?? 'regular';
-        look = p.getString('setup_look') ?? 'classic';
+        look = p.getString('setup_look') ?? Looks.i.style;
       });
     });
   }
@@ -83,16 +83,12 @@ class _SetupPageState extends State<SetupPage> {
   Future<void> _setLook(String v) async {
     setState(() => look = v);
     (await SharedPreferences.getInstance()).setString('setup_look', v);
-    final l = Looks.i;
-    await l.put('look_black', v == 'black');
-    await l.put('look_poster', v == 'big' ? 2 : 1);
-    await l.put('look_cw_size', v == 'big' ? 2 : 1);
-    await l.put('look_names', true);
-    if (mounted) setState(() {});
+    await Looks.i.setStyle(v);
+    if (mounted) rebuildAll(context);
   }
 
   static const _homeNames = {'sports': 'Sports first', 'regular': 'Regular', 'movies': 'Movies and series'};
-  static const _lookNames = {'classic': 'Classic', 'black': 'Black', 'big': 'Big and clear'};
+  static const _lookNames = Looks.styles;
 
   String _subsLine() {
     final p = AppPrefs.i;
@@ -108,7 +104,7 @@ class _SetupPageState extends State<SetupPage> {
     return ListenableBuilder(
       listenable: Listenable.merge([AppPrefs.i, Looks.i, PlayPrefs.i, Profiles.i, SubLook.i]),
       builder: (context, _) => Scaffold(
-        backgroundColor: Ink2.bg,
+        backgroundColor: Ink2.page,
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -214,12 +210,8 @@ class _SetupPageState extends State<SetupPage> {
             crossAxisSpacing: 14,
             childAspectRatio: 0.74,
             children: [
-              for (final k in const ['classic', 'black', 'big'])
-                LookSample(k, _lookNames[k]!, switch (k) {
-                  'black' => 'Pure black, for an OLED screen',
-                  'big' => 'Bigger posters and cards, easy to read',
-                  _ => 'Dark and calm, as Lumen comes',
-                }, look == k, () => _setLook(k)),
+              for (final k in Looks.styles.keys)
+                LookSample(k, _lookNames[k]!, lookLine(k), look == k, () => _setLook(k)),
             ],
           ),
           const SetupHead('Text size'),
@@ -227,7 +219,7 @@ class _SetupPageState extends State<SetupPage> {
             Padding(
               padding: const EdgeInsets.all(12),
               child: Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final (k, n) in const [(0, 'Smaller'), (1, 'Regular'), (2, 'Larger')])
+                for (final (k, n) in const [(0, 'Compact'), (1, 'Regular'), (2, 'Larger')])
                   ChoiceChip(
                     label: Text(n),
                     selected: Looks.i.textSize == k,
@@ -654,6 +646,15 @@ class LookSample extends StatelessWidget {
   final VoidCallback go;
   const LookSample(this.id, this.name, this.text, this.on, this.go, {super.key});
 
+  /// What each look is, in a line.
+  static String line(String k) => switch (k) {
+        'black' => 'Pure black, for an OLED screen.',
+        'cinematic' => 'A photo from your titles behind every screen.',
+        'warm' => 'A soft warm gradient behind every screen.',
+        'big' => 'Bigger tiles and writing, easy to read from afar.',
+        _ => 'Dark and calm, as Lumen comes.',
+      };
+
   static const _films = [('Harbor Lights', '7 min left', '2023'), ('Night Shift', '6 min left', '2022'), ('Ridgeline', '2 min left', '2024')];
   static const _shows = [('Cold Coast', '3 min left', '2021'), ('Low Tide', '3 min left', '2023'), ('Orbit', '4 min left', '2020')];
   static const _skies = [
@@ -664,9 +665,17 @@ class LookSample extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = id == 'black' ? Colors.black : const Color(0xFF111114);
+    final Decoration paint = switch (id) {
+      'black' => const BoxDecoration(color: Colors.black),
+      'warm' => const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5A2A2E), Color(0xFF3A1D26), Color(0xFF1C1016)])),
+      // a drawn landscape, dimmed, as a photo behind the screen
+      'cinematic' => const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4E6C88), Color(0xFF2C3F52), Color(0xFF1A2530), Color(0xFF0C1218)], stops: [0, 0.35, 0.7, 1]),
+        ),
+      _ => const BoxDecoration(color: Color(0xFF111114)),
+    };
     final big = id == 'big';
-    final tileW = big ? 150.0 : 96.0;
+    final tileW = big ? 170.0 : 96.0;
     Widget tile(int i, (String, String, String) t) => Container(
           width: tileW,
           margin: const EdgeInsets.only(right: 6),
@@ -722,14 +731,15 @@ class LookSample extends StatelessWidget {
         Expanded(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            decoration: BoxDecoration(
-              color: bg,
+            foregroundDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: on ? Ink2.accent : Colors.white12, width: on ? 2.5 : 1),
             ),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
+            clipBehavior: Clip.antiAlias,
             // a drawing: what doesn't fit is cut at its foot and its right side, never pushed out of the card
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+            child: DecoratedBox(
+              decoration: paint,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(9, 9, 0, 0),
                 child: SingleChildScrollView(
@@ -758,3 +768,6 @@ class LookSample extends StatelessWidget {
     );
   }
 }
+
+/// What each look is, in a line (the first start and Settings → Appearance).
+String lookLine(String k) => LookSample.line(k);

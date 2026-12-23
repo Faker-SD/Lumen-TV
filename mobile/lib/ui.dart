@@ -96,7 +96,11 @@ final tabScrolls = <int, ScrollController>{for (final k in const [0, 1, 3]) k: S
 class Ink2 {
   /// Pure black when set (Settings → The app → Appearance).
   static Color bg = const Color(0xFF000000);
-  static const card = Color(0xFF1C1C1F);
+  /// A page's own background: see-through in the Cinematic and Warm looks, where a photo or a gradient is behind.
+  static Color page = const Color(0xFF0B0B0D);
+  /// A page's top bar: a little see-through over a photo or a gradient.
+  static Color bar = const Color(0xFF0B0B0D);
+  static Color card = const Color(0xFF1C1C1F);
   static const soft = Color(0xA6FFFFFF);
   static const faint = Color(0x66FFFFFF);
   /// The app's colour, chosen in Settings → Appearance from the same ten as the TV and the PC (the owner, 2026-12-23).

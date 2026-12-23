@@ -215,8 +215,8 @@ class PlayerSettingsPage extends StatelessWidget {
         builder: (context, _) {
           final s = PlayPrefs.i;
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Player')),
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Player')),
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 60), children: [
               // moved here from Settings → Movies (the owner, 2026-12-13: fewer lines there)
               _head('Episodes'),

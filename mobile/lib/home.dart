@@ -591,7 +591,7 @@ class _MoviesPageState extends State<MoviesPage> {
         _rows();
         final going = AppPrefs.i.moviesAddonsOff ? Store.i.going.where((p) => IptvVod.isIptv(p.metaId)).toList() : Store.i.going;
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           body: Stack(children: [
             RefreshIndicator(
               onRefresh: () async => setState(() => _remake = true),
@@ -833,8 +833,8 @@ class LibraryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Ink2.bg,
-      appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Library', style: TextStyle(fontWeight: FontWeight.w800))),
+      backgroundColor: Ink2.page,
+      appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Library', style: TextStyle(fontWeight: FontWeight.w800))),
       body: ListenableBuilder(
         listenable: Store.i,
         builder: (context, _) {
@@ -1158,7 +1158,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Ink2.bg,
+      backgroundColor: Ink2.page,
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => typing.unfocus(),
@@ -1354,8 +1354,8 @@ class _GenrePageState extends State<GenrePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Ink2.bg,
-      appBar: AppBar(backgroundColor: Ink2.bg, title: Text(widget.genre)),
+      backgroundColor: Ink2.page,
+      appBar: AppBar(backgroundColor: Ink2.bar, title: Text(widget.genre)),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),

@@ -35,8 +35,8 @@ class ListsPage extends StatelessWidget {
         builder: (context, _) {
           final ls = Store.i.lists;
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Your lists')),
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Your lists')),
             body: ListView(padding: const EdgeInsets.all(16), children: [
               const Text('The logins are kept in the phone\'s Keychain, and synced locked with your sync code.', style: TextStyle(color: Ink2.soft)),
               const SizedBox(height: 12),
@@ -164,8 +164,8 @@ class _AddListPageState extends State<AddListPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Ink2.bg,
-        appBar: AppBar(backgroundColor: Ink2.bg, title: Text(widget.editing != null ? 'Edit the list' : 'Add a list')),
+        backgroundColor: Ink2.page,
+        appBar: AppBar(backgroundColor: Ink2.bar, title: Text(widget.editing != null ? 'Edit the list' : 'Add a list')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           SegmentedButton<String>(
             segments: const [ButtonSegment(value: 'xtream', label: Text('Xtream login')), ButtonSegment(value: 'm3u', label: Text('M3U link'))],

@@ -54,8 +54,8 @@ class _ActorPageState extends State<ActorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Ink2.bg,
-      appBar: AppBar(backgroundColor: Ink2.bg, title: Text(widget.name)),
+      backgroundColor: Ink2.page,
+      appBar: AppBar(backgroundColor: Ink2.bar, title: Text(widget.name)),
       body: FutureBuilder<List<Preview>>(
         future: got,
         builder: (context, s) {

@@ -811,6 +811,9 @@ class _LivePageState extends State<LivePage> {
   // set here or in Settings → Live TV, with its preview (the owner, 2026-12-13)
   bool get grid => AppPrefs.i.liveGrid;
 
+  /// The country before Categories, to come back to.
+  String _back = '';
+
   /// The tab at the top: 0 Countries, 1 Categories (every country), 2 Favorites.
   int seg = 0;
 
@@ -934,7 +937,8 @@ class _LivePageState extends State<LivePage> {
           country = ChannelPrefs.i.countryOrder.isEmpty && cs.contains('MX') ? 'MX' : cs.first;
         }
         final favs = Live.i.all.where(ChannelPrefs.i.fav).toList();
-        final mine = country == _all ? Live.i.all : country == _favs ? favs : country == _recent ? _recents : byCountry[country] ?? const <Channel>[];
+        // Categories: every country's channels, a genre from all of them (the owner, 2026-12-23)
+        final mine = seg == 1 || country == _all ? Live.i.all : country == _favs ? favs : country == _recent ? _recents : byCountry[country] ?? const <Channel>[];
         final here = [if (favs.isNotEmpty) '★ Favorites', ...topics.where((t) => t == 'All topics' || mine.any((c) => topicOf(c) == t))];
         if (!here.contains(topic) || topic == '★ Favorites') topic = 'All topics';
         final list = q.length >= 2
@@ -948,7 +952,7 @@ class _LivePageState extends State<LivePage> {
         // what's being looked at (a country, a topic, a search): the guide in the player shows these
         _around = q.length >= 2 || topic == '★ Favorites' ? flat : copiesOf(list);
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           body: SafeArea(
             bottom: false,
             child: Column(children: [
@@ -1019,9 +1023,13 @@ class _LivePageState extends State<LivePage> {
                       padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
                       child: LiveTabs(seg, (k) {
                         setState(() => seg = k);
-                        if (k == 1 && (country == _favs || country == _recent)) _setCountry(_all);
+                        if (k == 1) {
+                          if (country != _all && country != _favs && country != _recent) _back = country;
+                          _setCountry(_all);
+                        }
                         if (k == 2) _setCountry(_favs);
-                        if (k == 0 && (country == _favs || country == _all)) _setCountry(cs.first);
+                        // back to the country he was on before Categories
+                        if (k == 0 && (country == _favs || country == _all)) _setCountry(cs.contains(_back) ? _back : cs.first);
                       }),
                     ),
                   ),
@@ -1217,7 +1225,7 @@ class _Empty extends StatelessWidget {
   const _Empty(this.text, {this.add});
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Ink2.bg,
+        backgroundColor: Ink2.page,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -1243,9 +1251,9 @@ class _GroupPageState extends State<GroupPage> {
   late Group g = widget.g;
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Ink2.bg,
+        backgroundColor: Ink2.page,
         appBar: AppBar(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.bar,
           title: PopupMenuButton<Group>(
             color: const Color(0xFF22252F),
             initialValue: g,

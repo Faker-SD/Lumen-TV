@@ -16,6 +16,7 @@ import 'live_more.dart';
 import 'livetv.dart';
 import 'sports.dart';
 import 'store.dart';
+import 'look_back.dart';
 import 'looks.dart';
 import 'play_prefs.dart';
 import 'sub_look.dart';
@@ -117,7 +118,13 @@ class LumenApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: Ink2.bg,
+        scaffoldBackgroundColor: Ink2.page,
+        // each page slides in with the look's photo or gradient behind it (Cinematic, Warm)
+        pageTransitionsTheme: const PageTransitionsTheme(builders: {
+          TargetPlatform.iOS: LookTransitions(),
+          TargetPlatform.android: LookTransitions(),
+          TargetPlatform.macOS: LookTransitions(),
+        }),
         // orange where it was white: chosen buttons, switches, loading lines (the owner, 2026-12-06)
         colorScheme: ColorScheme.dark(primary: Ink2.accent, onPrimary: Ink2.accent.computeLuminance() > 0.5 ? Colors.black : Colors.white, secondary: Ink2.accent, surface: Ink2.bg),
         useMaterial3: true,
@@ -357,7 +364,7 @@ class _SetupPageState extends State<SetupPage> {
     return ListenableBuilder(
       listenable: Store.i,
       builder: (context, _) => Scaffold(
-        backgroundColor: Ink2.bg,
+        backgroundColor: Ink2.page,
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(20), children: [
             const Text('Add-ons', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),

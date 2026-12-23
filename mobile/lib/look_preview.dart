@@ -794,8 +794,8 @@ class LiveLookPage extends StatelessWidget {
                 ]),
               );
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Look')),
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Look')),
             body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
               head('The countries', 'How the countries show above the channels'),
               Padding(

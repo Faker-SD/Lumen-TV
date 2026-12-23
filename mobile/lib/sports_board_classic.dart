@@ -209,7 +209,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
               child: ListView(controller: tabScrolls[1], padding: const EdgeInsets.only(bottom: 30), children: kids),
             );
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           body: SafeArea(
             bottom: false,
             child: (List<Widget> kids) {

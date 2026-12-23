@@ -799,7 +799,7 @@ class _SportsPageState extends State<SportsPage> {
         }
 
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           body: SafeArea(
             bottom: false,
             child: RefreshIndicator(
@@ -2190,7 +2190,7 @@ class _GamePageState extends State<GamePage> {
     );
     final tabBar = rest.removeAt(0);
     return Scaffold(
-      backgroundColor: Ink2.bg,
+      backgroundColor: Ink2.page,
       body: SafeArea(
         bottom: false,
         child: wide
@@ -3327,9 +3327,9 @@ class _ChoosePageState extends State<ChoosePage> {
     return ListenableBuilder(
       listenable: Sports.i,
       builder: (context, _) => Scaffold(
-        backgroundColor: Ink2.bg,
+        backgroundColor: Ink2.page,
         appBar: AppBar(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.bar,
           title: const Text('Sports and leagues', style: TextStyle(fontWeight: FontWeight.w800)),
           actions: [TextButton(onPressed: () => setState(() => hidden.clear()), child: const Text('All on'))],
         ),
@@ -3362,8 +3362,8 @@ class TeamsPage extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Sports.i,
         builder: (context, _) => Scaffold(
-          backgroundColor: Ink2.bg,
-          appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Your teams')),
+          backgroundColor: Ink2.page,
+          appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Your teams')),
           body: Sports.i.teams.isEmpty
               ? const Padding(
                   padding: EdgeInsets.all(24),

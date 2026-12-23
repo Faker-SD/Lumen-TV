@@ -105,8 +105,8 @@ class _JellyfinSettingsPageState extends State<JellyfinSettingsPage> {
       builder: (context, _) {
         final j = Jellyfin.i;
         return Scaffold(
-          backgroundColor: Ink2.bg,
-          appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Jellyfin', style: TextStyle(fontWeight: FontWeight.w800))),
+          backgroundColor: Ink2.page,
+          appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Jellyfin', style: TextStyle(fontWeight: FontWeight.w800))),
           body: ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 40), children: [
             const Text(
               'Jellyfin is a free server you run on your own computer with your own films and series. Sign in to it and they show in Movies, play here, and what you watch is kept on your server too.',
@@ -325,8 +325,8 @@ class JfLibrariesPage extends StatelessWidget {
   const JfLibrariesPage({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Ink2.bg,
-        appBar: AppBar(backgroundColor: Ink2.bg, title: Text(Jellyfin.i.serverName, style: const TextStyle(fontWeight: FontWeight.w800))),
+        backgroundColor: Ink2.page,
+        appBar: AppBar(backgroundColor: Ink2.bar, title: Text(Jellyfin.i.serverName, style: const TextStyle(fontWeight: FontWeight.w800))),
         body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
           const JellyfinRows(),
         ]),
@@ -365,8 +365,8 @@ class _JfLibraryPageState extends State<JfLibraryPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Ink2.bg,
-        appBar: AppBar(backgroundColor: Ink2.bg, title: Text(widget.lib.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+        backgroundColor: Ink2.page,
+        appBar: AppBar(backgroundColor: Ink2.bar, title: Text(widget.lib.name, style: const TextStyle(fontWeight: FontWeight.w800))),
         body: all.isEmpty && busy
             ? const Center(child: CircularProgressIndicator())
             : all.isEmpty
@@ -453,10 +453,10 @@ class _JfItemPageState extends State<JfItemPage> {
     final started = x.isSeries ? (next != null && next.posMs > 0) : x.posMs > 0;
     final playLabel = x.isSeries ? (next == null ? 'Play' : '${started ? 'Resume' : 'Play'} ${next.se}') : (started ? 'Resume' : 'Play');
     return Scaffold(
-      backgroundColor: Ink2.bg,
+      backgroundColor: Ink2.page,
       body: CustomScrollView(slivers: [
         SliverAppBar(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.bar,
           expandedHeight: 260,
           pinned: true,
           flexibleSpace: FlexibleSpaceBar(

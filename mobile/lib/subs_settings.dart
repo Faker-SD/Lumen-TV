@@ -106,8 +106,8 @@ class SubtitlesSettingsPage extends StatelessWidget {
         builder: (context, _) {
           final s = SubLook.i, p = AppPrefs.i;
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Subtitles')),
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Subtitles')),
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 60), children: [
               _head('Preview'),
               ClipRRect(
@@ -230,8 +230,8 @@ class AudioSettingsPage extends StatelessWidget {
         builder: (context, _) {
           final p = AppPrefs.i, s = SubLook.i;
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Audio')),
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Audio')),
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 60), children: [
               _head('Language'),
               _card([

@@ -489,8 +489,8 @@ class FolderSources extends StatelessWidget {
       builder: (context, _) {
         final l = ((f['sources'] ?? []) as List).whereType<Map>().toList();
         return Scaffold(
-          backgroundColor: Ink2.bg,
-          appBar: AppBar(backgroundColor: Ink2.bg, title: Text('${f['title'] ?? ''}'.trim().isEmpty ? 'Where it comes from' : '${f['title']}')),
+          backgroundColor: Ink2.page,
+          appBar: AppBar(backgroundColor: Ink2.bar, title: Text('${f['title'] ?? ''}'.trim().isEmpty ? 'Where it comes from' : '${f['title']}')),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: Ink2.accent,
             foregroundColor: Colors.black,
@@ -576,8 +576,8 @@ class _FolderPageState extends State<FolderPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Ink2.bg,
-      appBar: AppBar(backgroundColor: Ink2.bg, title: Text('${widget.f['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)), actions: [
+      backgroundColor: Ink2.page,
+      appBar: AppBar(backgroundColor: Ink2.bar, title: Text('${widget.f['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)), actions: [
         IconButton(
           icon: const Icon(Icons.tune_rounded),
           tooltip: 'Where it comes from',
@@ -670,8 +670,8 @@ class CollectionsPage extends StatelessWidget {
         final cs = Collections.i.all;
         final n = cs.fold<int>(0, (s, c) => s + Collections.folders(c).length);
         return Scaffold(
-          backgroundColor: Ink2.bg,
-          appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Collections'), actions: [
+          backgroundColor: Ink2.page,
+          appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Collections'), actions: [
             IconButton(
               tooltip: 'Copy (for Nuvio or another phone)',
               icon: const Icon(Icons.copy_rounded),
@@ -779,9 +779,9 @@ class _CollectionEdit extends StatelessWidget {
       builder: (context, _) {
         final fs = Collections.folders(c);
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           // its name up top is where it's written (the owner, 2026-12-13: it showed twice)
-          appBar: AppBar(backgroundColor: Ink2.bg, titleSpacing: 0, title: _NameBox(c)),
+          appBar: AppBar(backgroundColor: Ink2.bar, titleSpacing: 0, title: _NameBox(c)),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: Ink2.accent,
             foregroundColor: Colors.black,

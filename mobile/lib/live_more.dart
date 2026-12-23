@@ -281,8 +281,8 @@ class HiddenPage extends StatelessWidget {
         builder: (context, _) {
           final cp = ChannelPrefs.i;
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Hidden')),
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Hidden')),
             body: cp.hidden.isEmpty && cp.hiddenGroups.isEmpty
                 ? const Padding(padding: EdgeInsets.all(24), child: Text('Nothing hidden. Hold a channel in Live TV to hide it or its folder.', style: TextStyle(color: Ink2.soft)))
                 : ListView(children: [
@@ -457,8 +457,8 @@ class _GuidesPageState extends State<GuidesPage> {
         builder: (context, _) {
           final g = Guides.i;
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Guides')),
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Guides')),
             body: ListView(padding: const EdgeInsets.all(16), children: [
               const Text('What\'s on now under each channel comes from these. Your server\'s own guide is always used too.', style: TextStyle(color: Ink2.soft)),
               const SizedBox(height: 16),

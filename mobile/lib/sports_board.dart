@@ -332,7 +332,7 @@ class _SportsBoardState extends State<SportsBoard> {
             ? 'Tables'
             : [if (nLive > 0) '$nLive Live ${nLive == 1 ? 'Game' : 'Games'}', '${_months[when.month - 1]} ${when.day}'].join(' • ');
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           body: SafeArea(
             bottom: false,
             child: GestureDetector(

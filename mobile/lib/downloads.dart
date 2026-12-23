@@ -317,7 +317,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
           byTitle.putIfAbsent(d.metaId, () => []).add(d);
         }
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
@@ -597,7 +597,7 @@ class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
       builder: (context, _) {
         final eps = Downloads.i.all.where((x) => x.metaId == widget.metaId).toList()..sort((a, b) => a.season != b.season ? a.season - b.season : a.episode - b.episode);
         if (eps.isEmpty) {
-          return Scaffold(backgroundColor: Ink2.bg, appBar: AppBar(backgroundColor: Ink2.bg), body: const Center(child: Text('Nothing downloaded here any more.')));
+          return Scaffold(backgroundColor: Ink2.page, appBar: AppBar(backgroundColor: Ink2.page), body: const Center(child: Text('Nothing downloaded here any more.')));
         }
         final d = eps.first;
         final done = eps.where((x) => x.done).toList();
@@ -605,8 +605,8 @@ class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
         final seasons = done.map((x) => x.season).toSet().toList()..sort();
         if (season < 0) season = seasons.isNotEmpty ? seasons.first : d.season;
         return Scaffold(
-          backgroundColor: Ink2.bg,
-          appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Downloads')),
+          backgroundColor: Ink2.page,
+          appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Downloads')),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
             children: [

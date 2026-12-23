@@ -182,7 +182,7 @@ class HomeHub extends StatelessWidget {
             ];
         final cine = AppPrefs.i.homeLook == 'cine';
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           body: ListView(controller: tabScrolls[0], padding: EdgeInsets.only(top: cine ? 0 : MediaQuery.of(context).padding.top + 10, bottom: 110), children: [
             // Cine: a film large at the top in place of the greeting and the spotlight (the owner, 2026-12-18)
             if (cine) ...[

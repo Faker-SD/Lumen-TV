@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'look_back.dart';
+import 'setup_steps.dart' show LookSample, lookLine;
 import 'ui.dart';
 import 'look_preview.dart';
 
@@ -40,8 +42,26 @@ class Looks extends ChangeNotifier {
 
   /// The size of the writing in the whole app (owner, 2026-12-23: "se ve muy grande"): 0 smaller, 1 as it comes,
   /// 2 larger. On top of the iPhone's own text size.
-  int textSize = 1;
-  double get textScale => const [0.88, 1.0, 1.12][textSize.clamp(0, 2)];
+  /// 0 compact, as the owner's reference app (2026-12-23, the default), 1 regular, 2 larger.
+  int textSize = 0;
+  double get textScale => const [0.9, 1.0, 1.12][textSize.clamp(0, 2)];
+
+  /// The whole look (the owner, 2026-12-23): classic, black, cinematic (a photo behind every screen), warm (a
+  /// soft gradient) or big (bigger tiles and writing).
+  String style = 'classic';
+  static const styles = {'classic': 'Classic', 'black': 'Black', 'cinematic': 'Cinematic', 'warm': 'Warm', 'big': 'Big & clear'};
+
+  /// One look at once: its colours, its tile sizes and its writing.
+  Future<void> setStyle(String v) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('look_style', v);
+    await p.setBool('look_black', v == 'black');
+    await p.setInt('look_poster', v == 'big' ? 2 : 1);
+    await p.setInt('look_cw_size', v == 'big' ? 2 : 1);
+    await p.setBool('look_cw_wide', true);
+    await p.setInt('look_text', v == 'big' ? 2 : 0);
+    await load();
+  }
 
   double get posterW => const [100.0, 120.0, 145.0][posterSize.clamp(0, 2)];
   double get posterH => posterW * 1.5;
@@ -65,9 +85,10 @@ class Looks extends ChangeNotifier {
     cwWide = p.getBool('look_cw_wide') ?? true;
     names = p.getBool('look_names') ?? true;
     stars = p.getBool('look_stars') ?? true;
-    textSize = p.getInt('look_text') ?? 1;
+    textSize = p.getInt('look_text') ?? 0;
+    style = p.getString('look_style') ?? (pureBlack ? 'black' : 'classic');
     searches = p.getStringList('recent_searches') ?? [];
-    Ink2.bg = pureBlack ? const Color(0xFF000000) : const Color(0xFF0B0B0D);
+    applyLookColours(style == 'classic' && pureBlack ? 'black' : style);
     Ink2.accent = Color(p.getInt('app_colour') ?? appColours.first.$2);
     notifyListeners();
   }
@@ -118,9 +139,27 @@ class LooksPage extends StatelessWidget {
         builder: (context, _) {
           final s = Looks.i;
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Appearance and layout')),
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Appearance and layout')),
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 60), children: [
+              _head('Look'),
+              // a whole look at once, as in the first start (the owner, 2026-12-23)
+              SizedBox(
+                height: 270,
+                child: ListView(scrollDirection: Axis.horizontal, children: [
+                  for (final k in Looks.styles.keys)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: SizedBox(
+                        width: 170,
+                        child: LookSample(k, Looks.styles[k]!, lookLine(k), s.style == k, () async {
+                          await s.setStyle(k);
+                          if (context.mounted) rebuildAll(context);
+                        }),
+                      ),
+                    ),
+                ]),
+              ),
               _head('Lumen\'s colour'),
               // the same ten as on the TV and the PC, this phone's own (the owner, 2026-12-23)
               _card([
@@ -152,7 +191,7 @@ class LooksPage extends StatelessWidget {
               ]),
               _head('Display'),
               _card([
-                _choice('Text size', 'The writing in the whole app', const ['Smaller', 'Regular', 'Larger'], s.textSize, (k) => s.put('look_text', k)),
+                _choice('Text size', 'The writing in the whole app', const ['Compact', 'Regular', 'Larger'], s.textSize, (k) => s.put('look_text', k)),
                 _sw('Pure black', 'Black backgrounds, for OLED screens', s.pureBlack, (v) => s.put('look_black', v)),
                 _sw('Glass bar', 'The bottom bar frosted over what\'s behind; off: solid', s.glass, (v) => s.put('look_glass', v)),
               ]),

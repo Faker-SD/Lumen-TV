@@ -162,7 +162,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
         final catName = cat.isEmpty ? (kind == 'movie' ? 'All movies' : kind == 'series' ? 'All series' : 'Everything') : (_cats[cat] ?? 'A category');
         final top = MediaQuery.of(context).padding.top;
         return Scaffold(
-          backgroundColor: Ink2.bg,
+          backgroundColor: Ink2.page,
           body: Column(children: [
             SizedBox(height: top + 8),
             // the title and its buttons: how it's shown, and search

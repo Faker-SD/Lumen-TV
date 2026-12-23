@@ -386,8 +386,8 @@ class _DriveFolderPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Ink2.bg,
-      appBar: AppBar(backgroundColor: Ink2.bg, title: Text(name)),
+      backgroundColor: Ink2.page,
+      appBar: AppBar(backgroundColor: Ink2.bar, title: Text(name)),
       body: ListenableBuilder(
         listenable: DriveCopies.i,
         builder: (context, _) {

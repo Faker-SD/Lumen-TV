@@ -44,8 +44,8 @@ class _AddonsPageState extends State<AddonsPage> {
           final on = all.where((a) => !Store.i.off.contains(a.url)).length;
           final cats = all.fold<int>(0, (n, a) => n + a.catalogs.length);
           return Scaffold(
-            backgroundColor: Ink2.bg,
-            appBar: AppBar(backgroundColor: Ink2.bg, centerTitle: true, title: const Text('Add-ons', style: TextStyle(fontWeight: FontWeight.w800))),
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, centerTitle: true, title: const Text('Add-ons', style: TextStyle(fontWeight: FontWeight.w800))),
             // a newer look, simpler (the owner, 2026-12-13): the count in one line, the link and Install in one row
             // (or paste and install in one tap), then the add-ons in one list to drag into order; a tap opens one
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 120), children: [
@@ -285,8 +285,8 @@ class _RowsCheckState extends State<_RowsCheck> {
     final cats = widget.a.catalogs;
     final off = Store.i.off.contains(widget.a.url);
     return Scaffold(
-      backgroundColor: Ink2.bg,
-      appBar: AppBar(backgroundColor: Ink2.bg, title: Text('${widget.a.name} · rows')),
+      backgroundColor: Ink2.page,
+      appBar: AppBar(backgroundColor: Ink2.bar, title: Text('${widget.a.name} · rows')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (off) const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('This add-on is off, so Movies doesn\'t show its rows.', style: TextStyle(color: Colors.orangeAccent))),
         for (var k = 0; k < cats.length; k++)
