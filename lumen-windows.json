@@ -1,9 +1,9 @@
 {
-  "version": "3.45",
-  "notes": "Episodes and films watched on any device show as watched here, and the show comes to Continue watching.",
+  "version": "3.46",
+  "notes": "Menus with the phone's icons and names under them; Sports shows every sport's balls.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "eb6126d5f321c48d85f463fa1cec1ed7b130cf699fa5aded9d9af3fe0c46e776",
-    "size": 30563055
+    "sha256": "97bdc964593f9894f804ba5bc743767820263af51a9e10f7cc24aba758d6cd3b",
+    "size": 30566088
   }
 }
