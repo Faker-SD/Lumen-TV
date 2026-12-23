@@ -43,6 +43,14 @@ final class Posters {
 
     /** Shows {@code url} in {@code v}, read at about {@code widthPx} wide; clears it while loading. */
     void into(ImageView v, String url, int widthPx) {
+        into(v, url, widthPx, false);
+    }
+
+    /**
+     * {@code keep}: the picture there stays till the new one has come, then fades into it (a big picture changing
+     * went black first, a flash the owner saw, 2026-12-23).
+     */
+    void into(ImageView v, String url, int widthPx, boolean keep) {
         final String key = url + "@" + widthPx;
         v.setTag(key);
         if (url == null || url.isEmpty() || !(url.startsWith("http://") || url.startsWith("https://"))) {
@@ -54,7 +62,7 @@ final class Posters {
             v.setImageBitmap(hit);
             return;
         }
-        v.setImageDrawable(null);
+        if (!keep) v.setImageDrawable(null);
         pool.execute(() -> {
             if (!key.equals(v.getTag())) return;
             // kept on the TV once read: Movies' covers at once the next time, not fetched again
@@ -69,7 +77,15 @@ final class Posters {
             cache.put(key, got);
             final Bitmap b2 = got;
             main.post(() -> {
-                if (key.equals(v.getTag())) v.setImageBitmap(b2);
+                if (!key.equals(v.getTag())) return;
+                android.graphics.drawable.Drawable was = v.getDrawable();
+                if (keep && was != null) {
+                    android.graphics.drawable.TransitionDrawable fade = new android.graphics.drawable.TransitionDrawable(new android.graphics.drawable.Drawable[]{
+                            was, new android.graphics.drawable.BitmapDrawable(v.getResources(), b2)});
+                    fade.setCrossFadeEnabled(true);
+                    v.setImageDrawable(fade);
+                    fade.startTransition(220);
+                } else v.setImageBitmap(b2);
             });
         });
     }

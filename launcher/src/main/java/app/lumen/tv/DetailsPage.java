@@ -99,7 +99,14 @@ final class DetailsPage {
         below = new LinearLayout(hub);
         below.setOrientation(LinearLayout.VERTICAL);
         col.addView(below, PlayHub.lp(-1, -2, 0, 26, 0, 0));
-        hub.art.into(back, PlayHub.sharper(p.poster), Ui.dp(320));
+        // the very picture the spotlight showed, at its size (already kept): no other one flashing in as the page
+        // opens (the owner, 2026-12-23); the poster only when the card had none
+        final String seen = PlayHub.sharpest(p.raw.optString("background"));
+        if (!seen.isEmpty()) hub.art.into(back, seen, hub.heroWidth());
+        else hub.art.into(back, PlayHub.sharper(p.poster), Ui.dp(320));
+        // a film's cast starts below the screen's foot: the page opens on its picture and words alone (the owner,
+        // 2026-12-23)
+        if (!"series".equals(p.type)) words.setMinimumHeight(hub.getResources().getDisplayMetrics().heightPixels - Ui.dp(150) - Ui.dp(40));
         // the trailer the card was playing goes on here, over the picture, as it was (sound and all)
         if (PlayHub.carried != null && p.id.equals(PlayHub.carriedId)) {
             trailer = PlayHub.carried;
@@ -227,7 +234,8 @@ final class DetailsPage {
         final String poster = m != null && !m.poster.isEmpty() ? m.poster : p.poster;
         if (m != null) {
             name.setText(m.name);
-            if (!m.background.isEmpty()) hub.art.into(back, m.background, Ui.dp(960));
+            // the card's own picture stays (the spotlight's); the add-on's only when the card had none
+            if (!m.background.isEmpty() && p.raw.optString("background").isEmpty()) hub.art.into(back, m.background, Ui.dp(960), true);
             // the film's picture behind the player's Loading (owner, 2026-11-29)
             PlayVideo.cover = !m.background.isEmpty() ? m.background : m.poster;
             PlayVideo.coverId = m.id;

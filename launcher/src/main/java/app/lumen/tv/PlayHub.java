@@ -1425,9 +1425,8 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** "follow": the spotlight stays at the top and shows the title in focus (the owner, 2026-12-05, as Nuvio's). */
     private FrameLayout followHero;
-    /** When focus last came to a title; the spotlight turns again once it has rested {@link #FOLLOW_REST_MS}. */
+    /** When focus last came to a title (0: none yet on this page); the spotlight turns only till then. */
     private long followedAt;
-    private static final long FOLLOW_REST_MS = 12_000;
     /** The modern layout's whole-screen place for the trailer of the title in focus. */
     private FrameLayout followStage;
     private Stremio.Preview followWhat;
@@ -1528,6 +1527,7 @@ final class PlayHub extends android.content.ContextWrapper {
         final boolean follow = (banner(app).equals("follow") || view(app).equals("modern") && !banner(app).equals("off"))
                 && !Shelves.off(app).contains("hero") && !onlyIptv;
         followHero = follow ? new FrameLayout(this) : null;
+        followedAt = 0;
         fitted = null;
         net.execute(() -> {
             List<Stremio.Addon> list = onlyIptv ? new ArrayList<>() : Stremio.installed(app);
@@ -2444,7 +2444,10 @@ final class PlayHub extends android.content.ContextWrapper {
                         // Play has focus when Movies opens); the same button stays in focus
                         // the spotlight that shows the title in focus turns too once the remote has rested
                         // 12 s (the owner, 2026-12-22: it showed one or two and stopped)
-                        boolean turn = follows ? SystemClock.uptimeMillis() - followedAt > FOLLOW_REST_MS && peekPlayer == null : banner(PlayHub.this).equals("changes");
+                        // once down in the rows it shows the title in focus and stays on it: it turns only at the
+                        // start, before a title had focus, or with the spotlight's own buttons in focus (the owner,
+                        // 2026-12-23: it moved on while he was on a film)
+                        boolean turn = follows ? (followedAt == 0 || box.hasFocus()) && peekPlayer == null : banner(PlayHub.this).equals("changes");
                         if (turn && picks.size() > 1) {
                             at[0] = (at[0] + 1) % picks.size();
                             fillHero(box, picks, at[0]);
@@ -2718,7 +2721,7 @@ final class PlayHub extends android.content.ContextWrapper {
                         // Play has focus when Movies opens); the same button stays in focus
                         // the spotlight that shows the title in focus turns too once the remote has rested
                         // 12 s (the owner, 2026-12-22: it showed one or two and stopped)
-                        boolean turn = follows ? SystemClock.uptimeMillis() - followedAt > FOLLOW_REST_MS && peekPlayer == null : banner(PlayHub.this).equals("changes");
+                        boolean turn = follows ? (followedAt == 0 || box.hasFocus()) && peekPlayer == null : banner(PlayHub.this).equals("changes");
                         if (turn && picks.size() > 1) {
                             at[0] = (at[0] + 1) % picks.size();
                             fillHero(box, picks, at[0]);
@@ -2739,7 +2742,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** The spotlight's picture at the screen's width (a small TV kept to 1280, for its memory). */
-    private int heroWidth() {
+    int heroWidth() {
         // never past 1920 (a 4K TV reports 3840: 33 MB a picture), and 1280 where Lumen has 256 MB or less to use
         // (the owner's TV, 2026-12-22: "148 of 256 MB in use" as a film opened, and the remote stuck)
         int w = Math.min(1920, getResources().getDisplayMetrics().widthPixels);
@@ -2757,7 +2760,7 @@ final class PlayHub extends android.content.ContextWrapper {
         // the largest picture there is, drawn at the screen's own width (the owner, 2026-12-22: the best resolution)
         final String bg = sharpest(p.raw.optString("background"));
         if (whole && screenBack != null) {
-            art.into(screenBack, bg, heroWidth());
+            art.into(screenBack, bg, heroWidth(), true);
         } else {
         ImageView back = new ImageView(this);
         back.setScaleType(ImageView.ScaleType.CENTER_CROP);
