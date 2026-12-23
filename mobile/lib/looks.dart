@@ -38,6 +38,11 @@ class Looks extends ChangeNotifier {
   /// The ★ rating on each poster's corner: the catalog's score, from IMDb or TMDB (owner, 2026-12-03: can be off).
   bool stars = true;
 
+  /// The size of the writing in the whole app (owner, 2026-12-23: "se ve muy grande"): 0 smaller, 1 as it comes,
+  /// 2 larger. On top of the iPhone's own text size.
+  int textSize = 1;
+  double get textScale => const [0.88, 1.0, 1.12][textSize.clamp(0, 2)];
+
   double get posterW => const [100.0, 120.0, 145.0][posterSize.clamp(0, 2)];
   double get posterH => posterW * 1.5;
   /// A row of posters' height: the poster, and its name and line under it when shown.
@@ -60,6 +65,7 @@ class Looks extends ChangeNotifier {
     cwWide = p.getBool('look_cw_wide') ?? true;
     names = p.getBool('look_names') ?? true;
     stars = p.getBool('look_stars') ?? true;
+    textSize = p.getInt('look_text') ?? 1;
     searches = p.getStringList('recent_searches') ?? [];
     Ink2.bg = pureBlack ? const Color(0xFF000000) : const Color(0xFF0B0B0D);
     Ink2.accent = Color(p.getInt('app_colour') ?? appColours.first.$2);
@@ -146,6 +152,7 @@ class LooksPage extends StatelessWidget {
               ]),
               _head('Display'),
               _card([
+                _choice('Text size', 'The writing in the whole app', const ['Smaller', 'Regular', 'Larger'], s.textSize, (k) => s.put('look_text', k)),
                 _sw('Pure black', 'Black backgrounds, for OLED screens', s.pureBlack, (v) => s.put('look_black', v)),
                 _sw('Glass bar', 'The bottom bar frosted over what\'s behind; off: solid', s.glass, (v) => s.put('look_glass', v)),
               ]),

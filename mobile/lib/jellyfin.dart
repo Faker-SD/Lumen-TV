@@ -81,8 +81,11 @@ class Jellyfin extends ChangeNotifier {
   Map<String, String> get _head => {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
-        'Authorization': 'MediaBrowser Client="Lumen", Device="Lumen Mobile", DeviceId="$_device", Version="2.0"${_token.isEmpty ? '' : ', Token="$_token"'}',
+        'Authorization': _auth,
+        // Emby reads the same line under its own name (the owner, 2026-12-23: Jellyfin or Emby)
+        'X-Emby-Authorization': _auth,
       };
+  String get _auth => 'MediaBrowser Client="Lumen", Device="Lumen Mobile", DeviceId="$_device", Version="2.0"${_token.isEmpty ? '' : ', Token="$_token"'}';
 
   /// The ways an address can be meant: as written, with http://, and with Jellyfin's usual port 8096.
   static List<String> _tries(String typed) {

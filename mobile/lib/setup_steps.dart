@@ -205,14 +205,14 @@ class _SetupPageState extends State<SetupPage> {
         ]);
       case 'look':
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const SetupTitle('Pick a look', 'A whole look at once. Change any part later in Settings → Appearance.'),
+          const SetupTitle('Pick a look', 'A whole look at once: background, tiles and sizes. Change any part later in Settings → Appearance.'),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 14,
             crossAxisSpacing: 14,
-            childAspectRatio: 0.78,
+            childAspectRatio: 0.74,
             children: [
               for (final k in const ['classic', 'black', 'big'])
                 LookSample(k, _lookNames[k]!, switch (k) {
@@ -222,6 +222,22 @@ class _SetupPageState extends State<SetupPage> {
                 }, look == k, () => _setLook(k)),
             ],
           ),
+          const SetupHead('Text size'),
+          SetupGroup([
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (k, n) in const [(0, 'Smaller'), (1, 'Regular'), (2, 'Larger')])
+                  ChoiceChip(
+                    label: Text(n),
+                    selected: Looks.i.textSize == k,
+                    onSelected: (_) => Looks.i.put('look_text', k),
+                    selectedColor: Ink2.accent,
+                    labelStyle: TextStyle(color: Looks.i.textSize == k ? Colors.black : Colors.white, fontWeight: FontWeight.w700),
+                  ),
+              ]),
+            ),
+          ]),
           const SizedBox(height: 14),
           _next(),
         ]);
@@ -339,7 +355,7 @@ class LumenMark extends StatelessWidget {
           TextSpan(text: 'men', style: TextStyle(color: Ink2.accent)),
         ]),
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 46, fontWeight: FontWeight.w900, letterSpacing: -1.2),
+        style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: -1.1),
       );
 }
 
@@ -348,11 +364,11 @@ class SetupTitle extends StatelessWidget {
   const SetupTitle(this.title, this.text, {super.key});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 18),
+        padding: const EdgeInsets.only(bottom: 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.1, letterSpacing: -0.9)),
-          const SizedBox(height: 10),
-          Text(text, style: const TextStyle(fontSize: 16, color: Ink2.soft, height: 1.35)),
+          Text(title, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, height: 1.1, letterSpacing: -0.8)),
+          const SizedBox(height: 8),
+          Text(text, style: const TextStyle(fontSize: 14.5, color: Ink2.soft, height: 1.3)),
         ]),
       );
 }
@@ -373,7 +389,7 @@ class SetupNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-        child: Text(text, style: const TextStyle(color: Ink2.soft, fontSize: 15, height: 1.35)),
+        child: Text(text, style: const TextStyle(color: Ink2.soft, fontSize: 13.5, height: 1.3)),
       );
 }
 
@@ -386,7 +402,7 @@ class SetupDone extends StatelessWidget {
         child: Row(children: [
           const Icon(Icons.check_circle_rounded, color: Color(0xFF3CC46A)),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
         ]),
       );
 }
@@ -401,17 +417,17 @@ class SetupButton extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 10),
         child: SizedBox(
-          height: 56,
+          height: 52,
           child: main
               ? FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: Ink2.accent, foregroundColor: Colors.black, shape: const StadiumBorder()),
                   onPressed: go,
-                  child: Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 )
               : OutlinedButton(
                   style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white24, width: 1.5), shape: const StadiumBorder()),
                   onPressed: go,
-                  child: Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 ),
         ),
       );
@@ -424,7 +440,7 @@ class SetupSmall extends StatelessWidget {
   const SetupSmall(this.label, this.go, {super.key});
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 50,
+        height: 46,
         child: TextButton(
           style: TextButton.styleFrom(
             backgroundColor: Ink2.card,
@@ -432,7 +448,7 @@ class SetupSmall extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Colors.white10)),
           ),
           onPressed: go,
-          child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
         ),
       );
 }
@@ -446,28 +462,28 @@ class SetupCard extends StatelessWidget {
   const SetupCard(this.icon, this.color, this.title, this.text, this.go, {super.key});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: 10),
         child: Material(
           color: Ink2.card,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(20),
             onTap: go,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(14, 13, 10, 13),
               child: Row(children: [
                 Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16)),
-                  child: Icon(icon, color: Colors.white, size: 26),
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, color: Colors.white, size: 21),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 3),
-                    Text(text, style: const TextStyle(fontSize: 14, color: Ink2.soft, height: 1.3)),
+                    Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(text, style: const TextStyle(fontSize: 13, color: Ink2.soft, height: 1.25)),
                   ]),
                 ),
                 const Icon(Icons.chevron_right_rounded, color: Ink2.soft),
@@ -494,14 +510,14 @@ class SetupChoice extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             onTap: go,
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(12),
               child: Row(children: [
-                Icon(on ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, color: on ? Ink2.accent : Colors.white38, size: 28),
+                Icon(on ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, color: on ? Ink2.accent : Colors.white38, size: 24),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                    Text(text, style: const TextStyle(fontSize: 14, color: Ink2.soft)),
+                    Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                    Text(text, style: const TextStyle(fontSize: 13, color: Ink2.soft)),
                   ]),
                 ),
               ]),
@@ -527,12 +543,12 @@ class SetupBigChoice extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
             onTap: go,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), border: Border.all(color: on ? Colors.transparent : Colors.white10)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.4, color: on ? Colors.black : Colors.white)),
+                Text(title, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -0.3, color: on ? Colors.black : Colors.white)),
                 const SizedBox(height: 6),
-                Text(text, style: TextStyle(fontSize: 15, height: 1.35, color: on ? Colors.black87 : Ink2.soft)),
+                Text(text, style: TextStyle(fontSize: 13.5, height: 1.3, color: on ? Colors.black87 : Ink2.soft)),
               ]),
             ),
           ),
@@ -565,7 +581,7 @@ class SetupLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
         contentPadding: const EdgeInsets.fromLTRB(18, 6, 10, 6),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           Text(value, style: const TextStyle(color: Ink2.soft)),
           const Icon(Icons.chevron_right_rounded, color: Ink2.soft),
@@ -619,70 +635,125 @@ class SetupChange extends StatelessWidget {
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(value, style: const TextStyle(color: Ink2.soft)),
               ]),
             ),
-            Text('Change', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800, fontSize: 16)),
+            Text('Change', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800, fontSize: 15)),
           ]),
         ),
       );
 }
 
-/// A small drawing of a look: its background, two rows of tiles, sized as that look has them.
+/// A small drawing of a look, as Home would show it with that look: two rows of Continue watching with
+/// names, time left and a line, then Tonight. Made-up titles, drawn pictures.
 class LookSample extends StatelessWidget {
   final String id, name, text;
   final bool on;
   final VoidCallback go;
   const LookSample(this.id, this.name, this.text, this.on, this.go, {super.key});
+
+  static const _films = [('Harbor Lights', '7 min left', '2023'), ('Night Shift', '6 min left', '2022'), ('Ridgeline', '2 min left', '2024')];
+  static const _shows = [('Cold Coast', '3 min left', '2021'), ('Low Tide', '3 min left', '2023'), ('Orbit', '4 min left', '2020')];
+  static const _skies = [
+    [Color(0xFF1E3A5F), Color(0xFF0B1320)],
+    [Color(0xFF4B1F5E), Color(0xFF10091A)],
+    [Color(0xFF5E3A1E), Color(0xFF1A100A)],
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final bg = id == 'black' ? Colors.black : const Color(0xFF0B0B0D);
+    final bg = id == 'black' ? Colors.black : const Color(0xFF111114);
     final big = id == 'big';
-    Widget tiles(int n) => Row(children: [
-          for (var i = 0; i < n; i++)
-            Expanded(
+    final tileW = big ? 150.0 : 96.0;
+    Widget tile(int i, (String, String, String) t) => Container(
+          width: tileW,
+          margin: const EdgeInsets.only(right: 6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
               child: Container(
-                margin: const EdgeInsets.all(3),
-                height: big ? 64 : 44,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  gradient: LinearGradient(colors: [Color.lerp(Ink2.accent, Colors.indigo, i / 3)!.withValues(alpha: 0.7), Colors.black45], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                  borderRadius: BorderRadius.circular(6),
+                  gradient: LinearGradient(colors: _skies[i % 3], begin: Alignment.topRight, end: Alignment.bottomLeft),
                 ),
+                child: Stack(children: [
+                  const Center(child: Icon(Icons.play_arrow_rounded, size: 14, color: Colors.white70)),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: 0.3 + 0.2 * i,
+                      child: Container(height: 2, color: Ink2.accent),
+                    ),
+                  ),
+                ]),
               ),
             ),
-        ]);
+            const SizedBox(height: 3),
+            Text(t.$1, maxLines: 1, overflow: TextOverflow.clip, style: TextStyle(fontSize: big ? 9 : 7.5, fontWeight: FontWeight.w700)),
+            Row(children: [
+              Expanded(child: Text(t.$2, maxLines: 1, style: TextStyle(fontSize: big ? 7.5 : 6.5, color: Colors.white54))),
+              Text(t.$3, style: TextStyle(fontSize: big ? 7 : 6, color: Colors.white54)),
+            ]),
+          ]),
+        );
+    Widget row(String head, List<(String, String, String)> l) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(head, style: TextStyle(fontSize: big ? 10 : 8.5, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: tileW * 9 / 16 + (big ? 30 : 26),
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                maxWidth: double.infinity,
+                child: Row(children: [for (final (i, t) in l.indexed) tile(i, t)]),
+              ),
+            ),
+          ]),
+        );
     return GestureDetector(
       onTap: go,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: on ? Ink2.accent : Colors.white12, width: on ? 3 : 1),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: on ? Ink2.accent : Colors.white12, width: on ? 2.5 : 1),
             ),
-            // a drawing: what doesn't fit is cut at its foot, never pushed out of the card
-            child: ClipRect(
-              child: SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Continue watching', style: TextStyle(fontSize: big ? 12 : 10, fontWeight: FontWeight.w800)),
-              tiles(big ? 2 : 3),
-              const SizedBox(height: 6),
-              Text('Movies', style: TextStyle(fontSize: big ? 12 : 10, fontWeight: FontWeight.w800)),
-              tiles(big ? 2 : 3),
-            ]),
+            // a drawing: what doesn't fit is cut at its foot and its right side, never pushed out of the card
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(9, 9, 0, 0),
+                child: SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    row('Continue watching · Movies', _films),
+                    row('Continue watching · Series', _shows),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 9),
+                      child: Row(children: [
+                        Text('Tonight', style: TextStyle(fontSize: big ? 10 : 8.5, fontWeight: FontWeight.w800)),
+                        const Spacer(),
+                        Text('More', style: TextStyle(fontSize: 7, color: Ink2.accent)),
+                      ]),
+                    ),
+                  ]),
+                ),
               ),
             ),
           ),
         ),
         const SizedBox(height: 8),
-        Text(name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: on ? Ink2.accent : Colors.white)),
-        Text(text, maxLines: 2, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+        Text(name, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: on ? Ink2.accent : Colors.white)),
+        Text(text, maxLines: 2, style: const TextStyle(color: Ink2.soft, fontSize: 12.5, height: 1.25)),
       ]),
     );
   }

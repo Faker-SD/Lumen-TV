@@ -136,7 +136,7 @@ class _WelcomePageState extends State<WelcomePage> {
         SetupCard(Icons.dns_rounded, const Color(0xFF3B6FE0), 'Xtream Codes login', 'Server, username and password from your provider',
             () => _push(const AddListPage())),
         SetupCard(Icons.link_rounded, const Color(0xFF14A595), 'M3U playlist link', 'Paste a link to your .m3u or .m3u8 playlist', () => _push(const AddListPage(kind: 'm3u'))),
-        SetupCard(Icons.video_library_rounded, const Color(0xFF8B4FD8), 'Jellyfin', 'Films and series from your own media server', () => _push(const JellyfinSettingsPage())),
+        SetupCard(Icons.video_library_rounded, const Color(0xFF8B4FD8), 'Jellyfin or Emby', 'Films and series from your own media server', () => _push(const JellyfinSettingsPage())),
         const SizedBox(height: 18),
         SetupButton(Store.i.lists.isEmpty ? 'Skip for now' : 'Next', _next, main: Store.i.lists.isNotEmpty),
       ]);

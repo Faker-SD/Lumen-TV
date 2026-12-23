@@ -68,20 +68,42 @@ final class TsdbScores {
             boolean off = up.matches(".*(POSTPONED|CANCEL|ABANDON).*");
             boolean over = up.equals("FT") || up.equals("AET") || up.equals("PEN") || up.equals("AP") || up.equals("MATCH FINISHED") || up.equals("FINISHED");
             boolean before = !off && !over && (up.isEmpty() || up.equals("NS") || up.equals("NOT STARTED") || up.equals("TBD"));
-            String state = off || over ? "post" : before ? "pre" : "in";
+            // the free feed can stop at the second half: three hours after the start it's over (the owner, 2026-12-23)
+            long start = startMs(date);
+            boolean stale = start > 0 && System.currentTimeMillis() - start > 3 * 3600_000L;
+            boolean ended = over || (stale && !off && (!before || (!hs.isEmpty() && !as.isEmpty())));
+            String state = off || ended ? "post" : before ? "pre" : "in";
             String minute = e.isNull("strProgress") ? "" : e.optString("strProgress", "").trim();
-            String detail = off ? "Postponed" : over ? (up.equals("PEN") || up.equals("AP") ? "FT (Pens)" : up.equals("AET") ? "AET" : "FT")
+            String detail = off ? "Postponed" : ended ? (up.equals("PEN") || up.equals("AP") ? "FT (Pens)" : up.equals("AET") ? "AET" : "FT")
                     : before ? "" : minute.matches("\\d+") ? minute + "'" : st;
             int h = parse(hs), a = parse(as);
             JSONObject c = new JSONObject().put("id", e.optString("idEvent")).put("date", date)
                     .put("status", new JSONObject().put("type", new JSONObject().put("state", state).put("name", off ? "STATUS_POSTPONED" : "").put("shortDetail", detail)))
                     .put("competitors", new JSONArray()
-                            .put(side("home", 1, home, before ? "" : hs, e.optString("strHomeTeamBadge", ""), over && h >= 0 && a >= 0 && h > a))
-                            .put(side("away", 2, away, before ? "" : as, e.optString("strAwayTeamBadge", ""), over && h >= 0 && a >= 0 && a > h)));
+                            .put(side("home", 1, home, before ? "" : hs, e.optString("strHomeTeamBadge", ""), ended && h >= 0 && a >= 0 && h > a))
+                            .put(side("away", 2, away, before ? "" : as, e.optString("strAwayTeamBadge", ""), ended && h >= 0 && a >= 0 && a > h)));
             out.put(new JSONObject().put("id", e.optString("idEvent")).put("name", e.optString("strEvent", home + " vs " + away)).put("date", date)
                     .put("competitions", new JSONArray().put(c)));
         }
         return new JSONObject().put("events", out);
+    }
+
+    /** Three letters for a side: "Al-Nassr" is NAS, "Al Ahli" AHL. */
+    static String shortName(String name) {
+        String w = name.replaceFirst("(?i)^(Al|FC|CF|SC|AC)[\\s\\-]+", "").trim();
+        String[] p = w.split("[\\s\\-]+");
+        String f = p.length > 0 && !p[0].isEmpty() ? p[0] : name;
+        return (f.length() >= 3 ? f.substring(0, 3) : f).toUpperCase(Locale.US);
+    }
+
+    private static long startMs(String iso) {
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+            f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            return f.parse(iso.length() >= 19 ? iso.substring(0, 19) : iso).getTime();
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private static int parse(String s) {
@@ -93,7 +115,8 @@ final class TsdbScores {
     }
 
     private static JSONObject side(String where, int order, String name, String score, String badge, boolean won) throws JSONException {
-        JSONObject team = new JSONObject().put("id", "tsdb:" + name).put("displayName", name).put("shortDisplayName", name).put("name", name);
+        JSONObject team = new JSONObject().put("id", "tsdb:" + name).put("displayName", name).put("shortDisplayName", name).put("name", name)
+                .put("abbreviation", shortName(name));
         if (badge != null && badge.startsWith("http")) team.put("logo", badge);
         JSONObject s = new JSONObject().put("homeAway", where).put("order", order).put("winner", won).put("team", team);
         if (!score.isEmpty()) s.put("score", score);

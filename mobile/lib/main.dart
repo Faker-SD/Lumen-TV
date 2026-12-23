@@ -132,7 +132,11 @@ class LumenApp extends StatelessWidget {
         ),
       ),
       // (the orange Multi button over every page is gone: Multi is opened inside a game or at the top, the owner 2026-12-16)
-      builder: (c, child) => Stack(children: [child ?? const SizedBox.shrink(), const Positioned.fill(child: CastPill()), const Positioned.fill(child: MiniPlayer())]),
+      // the app's own text size (Settings → Appearance), on top of the iPhone's
+      builder: (c, child) => MediaQuery(
+        data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(MediaQuery.textScalerOf(c).scale(1) * Looks.i.textScale)),
+        child: Stack(children: [child ?? const SizedBox.shrink(), const Positioned.fill(child: CastPill()), const Positioned.fill(child: MiniPlayer())]),
+      ),
       home: const Shell(),
       // lumen://lumen/pair?tv=…: the TV's account code, opened by the phone's camera
       onGenerateRoute: (st) {
