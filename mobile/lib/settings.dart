@@ -652,6 +652,9 @@ class _SettingsPageState extends State<SettingsPage> {
                             ? 'Add-ons are on in Movies.'
                             : 'Add-ons are off. Movies has your IPTV\'s ${IptvVod.i.movies.length + IptvVod.i.series.length} movies and series.')));
                   }),
+                  if (p.moviesAddonsOff)
+                    _Switch('Lumen\'s catalogs in Movies', 'On: Lumen\'s rows and spotlight, played from your IPTV. Off: your IPTV\'s own movies and series, as your provider has them.',
+                        p.moviesLumenRows, (v) => p.set('movies_lumen_rows', v)),
                   // the languages of the IPTV's films kept (the owner, 2026-12-23: here, not on the Movies page)
                   ListenableBuilder(
                     listenable: IptvLangs.i,

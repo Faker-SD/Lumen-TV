@@ -281,7 +281,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: AppPrefs.i,
       builder: (context, _) {
-        final wide = MediaQuery.of(context).size.width > 700;
         // the tabs shown: Movies only when it's on (Settings), Settings in the bar on the iPad only
         // in the owner's order (AppPrefs.tabOrder); the tab on stays on as the order changes
         final was = at < _ids.length ? _ids[at] : -1;
@@ -289,7 +288,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           for (final i in AppPrefs.i.tabOrder)
             if (i != 3 || AppPrefs.i.showMovies) i,
           4,
-          if (wide) 6
+          // Settings in the bar with the others, the bar staying (the owner, 2026-12-23)
+          6
         ];
         at = ids.contains(was) ? ids.indexOf(was) : (at >= ids.length ? 0 : at);
         final body = IndexedStack(index: at, children: [for (final i in ids) KeyedSubtree(key: ValueKey('tab$i'), child: _page(i))]);
@@ -326,15 +326,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                             ]),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    // Settings here, Search at the top of Movies (the owner, 2026-12-23: Settings left Home)
-                    GestureDetector(
-                      onTap: _settings,
-                      child: const _Glass(
-                        radius: 34,
-                        child: SizedBox(width: 66, height: 66, child: Icon(Icons.settings_rounded, size: 30, color: Colors.white)),
                       ),
                     ),
                   ]),

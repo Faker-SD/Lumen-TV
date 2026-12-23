@@ -73,9 +73,10 @@ class IptvLinks {
   Future<Source?> sourceFor(Preview title, String videoId) async {
     await _load();
     final meta = _byImdb[title.id];
-    if (meta == null) return null;
+    // Lumen's own rows with add-ons off: the copy found by its name (the owner, 2026-12-23)
+    if (meta == null && !AppPrefs.i.moviesAddonsOff) return null;
     if (IptvVod.i.movies.isEmpty && IptvVod.i.series.isEmpty) await IptvVod.i.load();
-    final t = IptvVod.i.find(meta);
+    final t = meta != null ? IptvVod.i.find(meta) : byName(title.name, title.type == 'series');
     if (t == null) return null;
     String? url;
     if (t.kind == 'movie') {
@@ -98,6 +99,28 @@ class IptvLinks {
     if (url == null) return null;
     return Source('Your IPTV', {'name': 'Your IPTV', 'title': t.name, 'url': url});
   }
+}
+
+/// The IPTV's copy of a title by its name, the year aside; a language kept first, then English, then any.
+IptvItem? byName(String name, bool series) {
+  final want = vodKey(series ? 'series' : 'movie', name, '').split('|')[1];
+  if (want.isEmpty) return null;
+  final kept = IptvLangs.i.kept;
+  IptvItem? best;
+  var bestRank = 9;
+  for (final t in series ? IptvVod.i.series : IptvVod.i.movies) {
+    final k = t.key0 ?? vodKey(t.kind, t.clean, t.year);
+    final p = k.split('|');
+    if (p.length < 2 || p[1] != want) continue;
+    final l = t.lang;
+    final r = kept.contains(l) ? 0 : (kept.isEmpty && l == 'EN') ? 0 : l == 'EN' ? 1 : l.isEmpty ? 2 : 3;
+    if (r < bestRank) {
+      best = t;
+      bestRank = r;
+      if (r == 0) break;
+    }
+  }
+  return best;
 }
 
 /// An IPTV title opened: on Movies' own page when TMDB knows it, else on its own IPTV page.
