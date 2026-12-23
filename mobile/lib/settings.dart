@@ -32,6 +32,7 @@ import 'sync.dart';
 import 'ui.dart';
 import 'update.dart';
 import 'look_preview.dart';
+import 'welcome.dart';
 
 const _lime = Color(0xFFFF6A3D);
 
@@ -716,6 +717,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       () => _go(const AccountPage())),
                   _Nav(Icons.palette_rounded, 'Appearance and layout', 'Pure black, the glass bar, poster corners, a film\'s page, recent searches',
                       () => _go(const LooksPage())),
+                  // the first start's steps once more, each with a preview (the owner, 2026-12-23)
+                  _Nav(Icons.auto_awesome_rounded, 'Set it up again', 'The first start once more: your account, your list, what to load, then Language, Home, the look and more, step by step',
+                      () => Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const WelcomePage(again: true)))),
                   _Nav(
                       Icons.swap_vert_rounded,
                       'Bottom bar',

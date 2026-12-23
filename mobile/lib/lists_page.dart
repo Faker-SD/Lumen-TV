@@ -79,7 +79,9 @@ class ListsPage extends StatelessWidget {
 class AddListPage extends StatefulWidget {
   /// The list being changed (its place), or null for a new one.
   final int? editing;
-  const AddListPage({super.key, this.editing});
+  /// The kind a new one starts on: 'xtream' or 'm3u' (the first start's own buttons, 2026-12-23).
+  final String kind;
+  const AddListPage({super.key, this.editing, this.kind = 'xtream'});
   @override
   State<AddListPage> createState() => _AddListPageState();
 }
@@ -92,6 +94,7 @@ class _AddListPageState extends State<AddListPage> {
   @override
   void initState() {
     super.initState();
+    kind = widget.kind == 'm3u' ? 'm3u' : 'xtream';
     final k = widget.editing;
     if (k != null && k < Store.i.lists.length) {
       final l = Store.i.lists[k];
