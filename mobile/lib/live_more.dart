@@ -12,7 +12,7 @@ import 'sports_brain.dart';
 import 'store.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFFF6A3D);
+Color get _lime => Ink2.accent;
 
 /// What the owner did to the channels, as on the TV: favourites, hidden channels and folders, the order moved to.
 /// By the channel's exact name ("n:espn hd"), so every copy of it counts and it syncs between devices.
@@ -471,7 +471,7 @@ class _GuidesPageState extends State<GuidesPage> {
               for (final u in g.added)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.event_note_rounded, color: _lime),
+                  leading: Icon(Icons.event_note_rounded, color: _lime),
                   title: Text(Uri.tryParse(u)?.host ?? u, maxLines: 1),
                   subtitle: Text(Uri.tryParse(u)?.path ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.faint)),
                   trailing: IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () => g.remove(u)),

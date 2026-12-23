@@ -179,7 +179,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 11, 10, 11),
                     child: Row(children: [
-                      const Icon(Icons.layers_rounded, size: 20, color: Ink2.accent),
+                      Icon(Icons.layers_rounded, size: 20, color: Ink2.accent),
                       const SizedBox(width: 10),
                       Flexible(child: Text(catName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
                       const SizedBox(width: 8),
@@ -240,7 +240,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
                 leading: Icon(icon, color: view == id ? Ink2.accent : Colors.white70),
                 title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(text, style: const TextStyle(color: Ink2.soft)),
-                trailing: view == id ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
+                trailing: view == id ? Icon(Icons.check_rounded, color: Ink2.accent) : null,
                 onTap: () {
                   Navigator.of(c).pop();
                   _setView(id);
@@ -359,7 +359,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
           padding: const EdgeInsets.fromLTRB(18, 18, 8, 6),
           child: Row(children: [
             Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
-            if (all != null) TextButton(onPressed: all, child: const Text('See all', style: TextStyle(color: Ink2.accent))),
+            if (all != null) TextButton(onPressed: all, child: Text('See all', style: TextStyle(color: Ink2.accent))),
           ]),
         ),
         body,

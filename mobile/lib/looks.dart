@@ -6,6 +6,21 @@ import 'look_preview.dart';
 
 /// How the app looks (Settings → The app → Appearance, and Movies → Layout), as Nuvio offers it:
 /// pure black, the glass bar, poster corners, what a film's page shows, recent searches.
+/// Lumen's colours: the same ten, in the same order, as the TV and the PC (the owner, 2026-12-23).
+const appColours = [
+  ('Orange', 0xFFFF6A3D), ('Red', 0xFFE5304A), ('Pink', 0xFFEC4899), ('Purple', 0xFF8B5CF6), ('Blue', 0xFF3B82F6),
+  ('Sky blue', 0xFF06B6D4), ('Teal', 0xFF14B8A6), ('Green', 0xFF22C55E), ('Gold', 0xFFF2A100), ('White', 0xFFFFFFFF),
+];
+
+/// Every screen drawn again: the colour is read where it's drawn, not only through the theme.
+void rebuildAll(BuildContext context) {
+  void mark(Element e) {
+    e.markNeedsBuild();
+    e.visitChildren(mark);
+  }
+  (context.findRootAncestorStateOfType<State>()?.context as Element?)?.visitChildren(mark);
+}
+
 class Looks extends ChangeNotifier {
   Looks._();
   static final Looks i = Looks._();
@@ -47,6 +62,7 @@ class Looks extends ChangeNotifier {
     stars = p.getBool('look_stars') ?? true;
     searches = p.getStringList('recent_searches') ?? [];
     Ink2.bg = pureBlack ? const Color(0xFF000000) : const Color(0xFF0B0B0D);
+    Ink2.accent = Color(p.getInt('app_colour') ?? appColours.first.$2);
     notifyListeners();
   }
 
@@ -71,7 +87,7 @@ class Looks extends ChangeNotifier {
   }
 }
 
-const _gold = Color(0xFFFF6A3D);
+Color get _gold => Ink2.accent;
 
 /// Settings → The app → Appearance and layout.
 class LooksPage extends StatelessWidget {
@@ -99,6 +115,35 @@ class LooksPage extends StatelessWidget {
             backgroundColor: Ink2.bg,
             appBar: AppBar(backgroundColor: Ink2.bg, title: const Text('Appearance and layout')),
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 60), children: [
+              _head('Lumen\'s colour'),
+              // the same ten as on the TV and the PC, this phone's own (the owner, 2026-12-23)
+              _card([
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Wrap(spacing: 12, runSpacing: 12, children: [
+                    for (final (name, v) in appColours)
+                      Tooltip(
+                        message: name,
+                        child: GestureDetector(
+                          onTap: () async {
+                            await s.put('app_colour', v);
+                            if (context.mounted) rebuildAll(context);
+                          },
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Color(v),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Ink2.accent.toARGB32() == v ? Colors.white : Colors.white12, width: Ink2.accent.toARGB32() == v ? 3 : 1),
+                            ),
+                            child: Ink2.accent.toARGB32() == v ? Icon(Icons.check_rounded, color: v == 0xFFFFFFFF ? Colors.black : Colors.white, size: 20) : null,
+                          ),
+                        ),
+                      ),
+                  ]),
+                ),
+              ]),
               _head('Display'),
               _card([
                 _sw('Pure black', 'Black backgrounds, for OLED screens', s.pureBlack, (v) => s.put('look_black', v)),

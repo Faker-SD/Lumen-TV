@@ -1170,7 +1170,7 @@ class _PlayerPageState extends State<PlayerPage> {
               b(Icons.add_rounded, () => _delay(subDelay + 0.25)),
               TextButton(onPressed: () => _delay(0).then((_) => _delayBar()), child: const Text('Reset', style: TextStyle(color: Colors.white70))),
               IconButton(
-                icon: const Icon(Icons.check_rounded, color: Ink2.accent),
+                icon: Icon(Icons.check_rounded, color: Ink2.accent),
                 onPressed: () {
                   _delayHide?.cancel();
                   setState(() => delaying = false);

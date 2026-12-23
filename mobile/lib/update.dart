@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -70,7 +71,7 @@ Future<bool> installInFeather(String ipa) =>
 /// "A new version is here": installed over this one from Feather, or its .ipa downloaded. A newer look (the
 /// owner, 2026-12-13: it looked plain): a sheet from the bottom, the new number large, what's new, one big key.
 Future<void> offerUpdate(BuildContext context, NewVersion v) async {
-  const orange = Color(0xFFFF6A3D);
+  final orange = Ink2.accent;
   final now = v.tag.replaceFirst('mobile-', '');
   final had = version.replaceFirst('mobile-', '');
   // what's new: the release's first lines, plain
@@ -96,7 +97,7 @@ Future<void> offerUpdate(BuildContext context, NewVersion v) async {
               height: 72,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(colors: [Color(0xFFFF8A5B), orange], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                gradient: LinearGradient(colors: [Color(0xFFFF8A5B), orange], begin: Alignment.topLeft, end: Alignment.bottomRight),
                 boxShadow: [BoxShadow(color: orange.withValues(alpha: 0.45), blurRadius: 24)],
               ),
               child: const Icon(Icons.rocket_launch_rounded, color: Colors.white, size: 36),
@@ -122,7 +123,7 @@ Future<void> offerUpdate(BuildContext context, NewVersion v) async {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Padding(padding: EdgeInsets.only(top: 6, right: 8), child: Icon(Icons.circle, size: 6, color: orange)),
+                      Padding(padding: EdgeInsets.only(top: 6, right: 8), child: Icon(Icons.circle, size: 6, color: orange)),
                       Expanded(child: Text(n, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.3))),
                     ]),
                   ),
@@ -172,7 +173,7 @@ class _Pill extends StatelessWidget {
         decoration: BoxDecoration(
           color: faded ? Colors.white10 : const Color(0x33FF6A3D),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: faded ? Colors.white12 : const Color(0xFFFF6A3D)),
+          border: Border.all(color: faded ? Colors.white12 : Ink2.accent),
         ),
         child: Text(text, style: TextStyle(fontWeight: FontWeight.w800, color: faded ? Colors.white54 : Colors.white)),
       );

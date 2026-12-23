@@ -251,7 +251,7 @@ class FeaturedCard extends StatelessWidget {
                 child: Text(top,
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white70))),
             if (g.live) ...[const SizedBox(width: 6), liveBadge(size: 9.5)],
-            if (mine) ...[const SizedBox(width: 6), const Icon(Icons.star_rounded, size: 14, color: Ink2.accent)],
+            if (mine) ...[const SizedBox(width: 6), Icon(Icons.star_rounded, size: 14, color: Ink2.accent)],
           ]),
           const SizedBox(height: 8),
           Row(children: [
@@ -275,7 +275,7 @@ class FeaturedCard extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(2),
                       child: LinearProgressIndicator(
-                          value: progressOf(g), minHeight: 3, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation(Ink2.accent)),
+                          value: progressOf(g), minHeight: 3, backgroundColor: Colors.white24, valueColor: AlwaysStoppedAnimation(Ink2.accent)),
                     ),
                   ),
                 ],

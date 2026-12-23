@@ -11,7 +11,7 @@ import 'net_image.dart';
 /// The panels over the film: Subtitles (by language, then each file, then delay and size), Audio,
 /// Sources (by add-on) and Episodes (by season). Each fills its side of the screen, the film dim behind.
 
-const _blue = Color(0xFFFF6A3D);
+Color get _blue => Ink2.accent;
 const _panel = Color(0xF0151821);
 
 const _langs = {
@@ -267,7 +267,7 @@ Widget _choice(String text,
         color: on ? _blue : (last ? const Color(0x26FF6A3D) : Colors.white.withValues(alpha: 0.04)),
         borderRadius: BorderRadius.circular(12),
         shape: last && !on
-            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFFF6A3D), width: 1.5))
+            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Ink2.accent, width: 1.5))
             : null,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -470,7 +470,7 @@ class LastPlayedTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(left: 8),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(color: const Color(0xFFFF6A3D), borderRadius: BorderRadius.circular(6)),
+        decoration: BoxDecoration(color: Ink2.accent, borderRadius: BorderRadius.circular(6)),
         child: const Text('LAST PLAYED', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
       );
 }

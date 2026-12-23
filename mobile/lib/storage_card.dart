@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'downloads.dart';
@@ -142,7 +143,7 @@ class _FreeSpaceButtonState extends State<FreeSpaceButton> {
               : going
                   ? () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Leftovers can go once your downloads finish.')))
                   : _free,
-      style: TextButton.styleFrom(foregroundColor: const Color(0xFFFF6A3D)),
+      style: TextButton.styleFrom(foregroundColor: Ink2.accent),
       icon: const Icon(Icons.cleaning_services_rounded, size: 20),
       label: Text(_busy ? 'Freeing…' : (left > 0 ? 'Free ${_gb(left)}' : 'Free space'), style: const TextStyle(fontWeight: FontWeight.w700)),
     );

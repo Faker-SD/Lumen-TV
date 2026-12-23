@@ -250,14 +250,14 @@ Future<bool> sendToTv(BuildContext context,
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 18, 12, 8),
                 child: Row(children: [
-                  const Icon(Icons.cast_rounded, color: Ink2.accent),
+                  Icon(Icons.cast_rounded, color: Ink2.accent),
                   const SizedBox(width: 10),
                   const Expanded(child: Text('Play on the TV', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800))),
                   // looking: its wheel; done: a key to look again
                   if (looking.value)
-                    const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)))
+                    Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)))
                   else
-                    IconButton(tooltip: 'Look again', onPressed: () => unawaited(look()), icon: const Icon(Icons.refresh_rounded, color: Ink2.accent)),
+                    IconButton(tooltip: 'Look again', onPressed: () => unawaited(look()), icon: Icon(Icons.refresh_rounded, color: Ink2.accent)),
                   IconButton(onPressed: () => Navigator.pop(c), icon: const Icon(Icons.close_rounded, color: Ink2.soft)),
                 ]),
               ),

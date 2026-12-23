@@ -967,9 +967,9 @@ class _LivePageState extends State<LivePage> {
                         const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(color: const Color(0xFFFF6A3D).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(color: Ink2.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
                           child: Text(Live.i.loading ? 'Loading…' : '${thousands(Live.i.all.length)} channels',
-                              style: const TextStyle(fontSize: 12, color: Color(0xFFFF6A3D), fontWeight: FontWeight.w600)),
+                              style: TextStyle(fontSize: 12, color: Ink2.accent, fontWeight: FontWeight.w600)),
                         ),
                         const Spacer(),
                         // Live TV's own Multi: channels side by side (the owner, 2026-12-21)
@@ -986,7 +986,7 @@ class _LivePageState extends State<LivePage> {
                       ]),
                       if (Live.i.loading) ...[
                         const SizedBox(height: 8),
-                        const LinearProgressIndicator(minHeight: 3, color: Color(0xFFFF6A3D), backgroundColor: Colors.white12),
+                        LinearProgressIndicator(minHeight: 3, color: Ink2.accent, backgroundColor: Colors.white12),
                         const SizedBox(height: 6),
                         Text('${Live.i.step} A big list can take a minute the first time.', style: const TextStyle(color: Ink2.soft, fontSize: 13)),
                       ],
@@ -1004,7 +1004,7 @@ class _LivePageState extends State<LivePage> {
                             fillColor: Colors.white.withValues(alpha: 0.04),
                             prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Colors.white60),
                             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: Colors.white24)),
-                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: Color(0xFFFF6A3D))),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide(color: Ink2.accent)),
                           ),
                           onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
                         ),
@@ -1137,9 +1137,9 @@ class _LivePageState extends State<LivePage> {
                           GestureDetector(
                             onTap: () => setState(() => byQuality = !byQuality),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Icon(Icons.swap_vert_rounded, size: 15, color: byQuality ? const Color(0xFFFF6A3D) : Colors.white60),
+                              Icon(Icons.swap_vert_rounded, size: 15, color: byQuality ? Ink2.accent : Colors.white60),
                               const SizedBox(width: 3),
-                              Text('Quality', style: TextStyle(fontSize: 12, color: byQuality ? const Color(0xFFFF6A3D) : Colors.white60)),
+                              Text('Quality', style: TextStyle(fontSize: 12, color: byQuality ? Ink2.accent : Colors.white60)),
                             ]),
                           ),
                         ]),
@@ -1314,9 +1314,9 @@ class ChannelRow extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(left: 6),
                             child: Text(copies!.map((x) => x.qual.isEmpty ? '•' : x.qual).join(' · '),
-                                maxLines: 1, style: const TextStyle(color: Color(0xFFFF6A3D), fontSize: 11, fontWeight: FontWeight.w800)),
+                                maxLines: 1, style: TextStyle(color: Ink2.accent, fontSize: 11, fontWeight: FontWeight.w800)),
                           ),
-                        if (ChannelPrefs.i.fav(c)) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFFF6A3D))),
+                        if (ChannelPrefs.i.fav(c)) Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Ink2.accent)),
                       ]),
                       const SizedBox(height: 2),
                       Text(s?.title ?? (AppPrefs.i.guide && Epg.i.of(c)?.isEmpty == true ? 'No programme information' : c.group),

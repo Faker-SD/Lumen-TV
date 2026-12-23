@@ -5,7 +5,7 @@ import 'prefs.dart';
 import 'sub_look.dart';
 import 'ui.dart';
 
-const _gold = Color(0xFFFF6A3D);
+Color get _gold => Ink2.accent;
 const langChoices = ['English', 'Spanish', 'Spanish (Latin America)', 'Portuguese', 'Portuguese (Brazil)', 'French', 'German', 'Italian', 'Japanese', 'Korean', 'Chinese', 'Arabic', 'Russian', 'Dutch', 'Turkish', 'Polish'];
 
 Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)));
@@ -21,7 +21,7 @@ Widget _switch(String t, String sub, bool on, void Function(bool) change) =>
 Widget _slider(String t, double v, double min, double max, String shown, void Function(double) change) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Expanded(child: Text(t)), Text(shown, style: const TextStyle(color: _gold, fontWeight: FontWeight.w700))]),
+        Row(children: [Expanded(child: Text(t)), Text(shown, style: TextStyle(color: _gold, fontWeight: FontWeight.w700))]),
         Slider(value: v.clamp(min, max), min: min, max: max, activeColor: _gold, onChanged: change),
       ]),
     );
@@ -34,8 +34,8 @@ Future<String?> pickLang(BuildContext context, String now, String none) => showM
         child: SizedBox(
           height: MediaQuery.sizeOf(c).height * 0.6,
           child: ListView(children: [
-            ListTile(title: Text(none), trailing: now.isEmpty ? const Icon(Icons.check_rounded, color: _gold) : null, onTap: () => Navigator.pop(c, '')),
-            for (final l in langChoices) ListTile(title: Text(l), trailing: now == l ? const Icon(Icons.check_rounded, color: _gold) : null, onTap: () => Navigator.pop(c, l)),
+            ListTile(title: Text(none), trailing: now.isEmpty ? Icon(Icons.check_rounded, color: _gold) : null, onTap: () => Navigator.pop(c, '')),
+            for (final l in langChoices) ListTile(title: Text(l), trailing: now == l ? Icon(Icons.check_rounded, color: _gold) : null, onTap: () => Navigator.pop(c, l)),
           ]),
         ),
       ),
@@ -212,7 +212,7 @@ class SubtitlesSettingsPage extends StatelessWidget {
                 ],
                 _switch('Drop shadow', 'Keeps the words off bright scenes', s.shadow, (v) => s.put('sub_shadow', v)),
                 _slider('Height on the screen', s.offset, 0, 160, '${s.offset.round()}', (v) => s.put('sub_offset', v)),
-                TextButton(onPressed: s.reset, child: const Text('Reset the look', style: TextStyle(color: _gold))),
+                TextButton(onPressed: s.reset, child: Text('Reset the look', style: TextStyle(color: _gold))),
               ]),
             ]),
           );

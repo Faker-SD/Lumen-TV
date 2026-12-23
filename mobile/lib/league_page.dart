@@ -10,7 +10,7 @@ import 'sports_list.dart';
 import 'ui.dart';
 import 'net_image.dart';
 
-const _lime = Color(0xFFFF6A3D);
+Color get _lime => Ink2.accent;
 
 class _Row {
   final String id, name, logo, note;
@@ -470,7 +470,7 @@ class _LeaguePageState extends State<LeaguePage> {
         );
     return [
       for (final d in ahead) box(d),
-      if (back.isNotEmpty) const Padding(padding: EdgeInsets.fromLTRB(22, 12, 20, 12), child: Text('Results', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _lime))),
+      if (back.isNotEmpty) Padding(padding: EdgeInsets.fromLTRB(22, 12, 20, 12), child: Text('Results', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _lime))),
       for (final d in back) box(d),
     ];
   }

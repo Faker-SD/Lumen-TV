@@ -713,7 +713,7 @@ class CollectionsPage extends StatelessWidget {
                 onTap: () => _tmdbKey(context),
               ),
               MenuRow(
-                lead: const [MenuIcon(Icons.add_rounded, Ink2.accent)],
+                lead: [MenuIcon(Icons.add_rounded, Ink2.accent)],
                 title: 'New collection',
                 sub: 'A row of folders of your own on the Movies page',
                 trail: const [Icon(Icons.chevron_right_rounded, color: Colors.white38)],

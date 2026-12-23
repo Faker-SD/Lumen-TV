@@ -190,7 +190,7 @@ class PlayPrefs extends ChangeNotifier {
   IconData get ahead => switch (seekStep) { 5 => Icons.forward_5_rounded, 10 => Icons.forward_10_rounded, 30 => Icons.forward_30_rounded, _ => Icons.forward_rounded };
 }
 
-const _gold = Color(0xFFFF6A3D);
+Color get _gold => Ink2.accent;
 
 /// Settings → Movies → Player.
 class PlayerSettingsPage extends StatelessWidget {
@@ -238,7 +238,7 @@ class PlayerSettingsPage extends StatelessWidget {
                         title: const Text('Are you still watching?'),
                         subtitle: const Text('Episodes on their own, nothing touched: it stops and asks, for when someone falls asleep',
                             style: TextStyle(color: Ink2.faint)),
-                        trailing: Text(p.stillAfter == 0 ? 'Off' : 'After ${p.stillAfter}', style: const TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800)),
+                        trailing: Text(p.stillAfter == 0 ? 'Off' : 'After ${p.stillAfter}', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800)),
                         onTap: () => p.setStill((p.stillAfter + 1) % 4),
                       ),
                     ]),

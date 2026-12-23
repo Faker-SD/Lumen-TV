@@ -34,7 +34,7 @@ import 'update.dart';
 import 'look_preview.dart';
 import 'welcome.dart';
 
-const _lime = Color(0xFFFF6A3D);
+Color get _lime => Ink2.accent;
 
 /// Settings, by part of the app: the app in general, Live TV, Sports, Movies and series.
 class SettingsPage extends StatefulWidget {
@@ -695,7 +695,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           for (final e in debridNames.entries)
                             ListTile(
                                 title: Text(e.key == 'any' ? 'Any debrid service' : e.value),
-                                trailing: p.debrid == e.key ? const Icon(Icons.check_rounded, color: _lime) : null,
+                                trailing: p.debrid == e.key ? Icon(Icons.check_rounded, color: _lime) : null,
                                 onTap: () => Navigator.pop(c, e.key)),
                         ]),
                       ),

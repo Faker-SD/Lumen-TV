@@ -299,7 +299,7 @@ class _PartyBoxState extends State<_PartyBox> {
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [
+            Row(children: [
               Icon(Icons.groups_rounded, color: Ink2.accent),
               SizedBox(width: 10),
               Text('Watch party', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
@@ -310,7 +310,7 @@ class _PartyBoxState extends State<_PartyBox> {
             const SizedBox(height: 18),
             if (p.on) ...[
               Row(children: [
-                Text(p.code, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 4, color: Ink2.accent)),
+                Text(p.code, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 4, color: Ink2.accent)),
                 const SizedBox(width: 8),
                 IconButton(
                   tooltip: 'Copy the code',

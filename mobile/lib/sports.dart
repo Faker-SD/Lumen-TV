@@ -40,7 +40,7 @@ import 'net_image.dart';
 import 'player.dart' show PlayerPage;
 import 'zoom_route.dart';
 
-const _lime = Color(0xFFFF6A3D);
+Color get _lime => Ink2.accent;
 
 /// Today's and tomorrow's games from ESPN's scoreboards, every league asked at once.
 League? firstLeague(String name) {
@@ -2157,7 +2157,7 @@ class _GamePageState extends State<GamePage> {
                   Widget head(String t, int n) => Padding(
                         padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
                         child: Row(children: [
-                          Text(t, style: const TextStyle(color: Ink2.accent, fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
+                          Text(t, style: TextStyle(color: Ink2.accent, fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w900)),
                           const SizedBox(width: 8),
                           Text('$n', style: const TextStyle(color: Colors.white38, fontSize: 11.5, fontWeight: FontWeight.w800)),
                         ]),
@@ -2890,7 +2890,7 @@ class _FullScreenState extends State<_FullScreen> {
                     leading: Icon(i == p.feedAt ? Icons.equalizer_rounded : Icons.play_arrow_rounded, color: i == p.feedAt ? _lime : Colors.white54),
                     title: Text(f[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text([f[i].country, feedLangs[p._lang(f[i])] ?? '', f[i].likely].where((x) => x.isNotEmpty).join(' · ')),
-                    trailing: (p.starred.contains(f[i]) || f[i].score >= 1500) ? const Icon(Icons.star_rounded, color: _lime, size: 18) : null,
+                    trailing: (p.starred.contains(f[i]) || f[i].score >= 1500) ? Icon(Icons.star_rounded, color: _lime, size: 18) : null,
                     onTap: () => Navigator.pop(c, i),
                   ),
             ]);
@@ -3376,7 +3376,7 @@ class TeamsPage extends StatelessWidget {
                       leading: TeamBadge(e.value[1], size: 34),
                       title: Text(e.value[0]),
                       trailing: IconButton(
-                          icon: const Icon(Icons.star_rounded, color: _lime), onPressed: () => Sports.i.follow(e.key, e.value[0], e.value[1], false)),
+                          icon: Icon(Icons.star_rounded, color: _lime), onPressed: () => Sports.i.follow(e.key, e.value[0], e.value[1], false)),
                     ),
                 ]),
         ),

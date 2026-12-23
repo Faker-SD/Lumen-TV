@@ -19,7 +19,7 @@ import 'ui.dart';
 /// small phone with that look drawn in it, from your own films and today's games; the chosen one has an orange
 /// edge. The posters' sizes and corners show live above their settings.
 
-const _orange = Color(0xFFFF6A3D);
+Color get _orange => Ink2.accent;
 
 /// The looks side by side, each a small phone; tapped to choose it.
 class LookCards extends StatelessWidget {
@@ -61,7 +61,7 @@ class LookCards extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (on) ...[const Icon(Icons.check_circle_rounded, color: _orange, size: 16), const SizedBox(width: 4)],
+                  if (on) ...[Icon(Icons.check_circle_rounded, color: _orange, size: 16), const SizedBox(width: 4)],
                   Text(name, style: TextStyle(fontWeight: FontWeight.w800, color: on ? _orange : Colors.white)),
                 ]),
               ]),
@@ -169,7 +169,7 @@ Widget _bar() => Padding(
       child: Container(
         height: 56,
         decoration: BoxDecoration(color: const Color(0xFF1A1A1C), borderRadius: BorderRadius.circular(28), border: Border.all(color: Colors.white12)),
-        child: const Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
           Icon(Icons.home_rounded, color: _orange),
           Icon(Icons.sports_soccer_outlined, color: Colors.white70),
           Icon(Icons.theaters_outlined, color: Colors.white70),
@@ -231,7 +231,7 @@ Widget _posterRow() => SizedBox(
 Widget homeHubPhone() {
   final gs = _games;
   return _phone([
-    const Padding(
+    Padding(
       padding: EdgeInsets.fromLTRB(16, 6, 16, 10),
       child: Row(children: [
         Text('Home', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
@@ -486,7 +486,7 @@ Widget sportsPhone(String style) {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(20)),
-          child: const Row(children: [
+          child: Row(children: [
             Text('Score', style: TextStyle(fontWeight: FontWeight.w800)),
             SizedBox(width: 6),
             Icon(Icons.toggle_on_rounded, color: _orange, size: 30),
@@ -742,7 +742,7 @@ class PostersLive extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: IgnorePointer(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(14, 12, 14, 2),
                   child: Row(children: [
                     Icon(Icons.visibility_rounded, size: 16, color: _orange),

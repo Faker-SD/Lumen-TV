@@ -285,7 +285,7 @@ class _SetupPageState extends State<SetupPage> {
                       onSubmitted: (_) => _addPerson(),
                     ),
                   ),
-                  TextButton(onPressed: _addPerson, child: const Text('Add', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800))),
+                  TextButton(onPressed: _addPerson, child: Text('Add', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800))),
                 ]),
               ),
           ]),
@@ -333,7 +333,7 @@ class SubsForced {
 class LumenMark extends StatelessWidget {
   const LumenMark({super.key});
   @override
-  Widget build(BuildContext context) => const Text.rich(
+  Widget build(BuildContext context) => Text.rich(
         TextSpan(children: [
           TextSpan(text: 'Lu'),
           TextSpan(text: 'men', style: TextStyle(color: Ink2.accent)),
@@ -624,7 +624,7 @@ class SetupChange extends StatelessWidget {
                 Text(value, style: const TextStyle(color: Ink2.soft)),
               ]),
             ),
-            const Text('Change', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800, fontSize: 16)),
+            Text('Change', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w800, fontSize: 16)),
           ]),
         ),
       );

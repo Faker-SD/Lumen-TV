@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ui.dart';
 
 import 'live_edit.dart' show folderLabel;
 import 'live_more.dart';
@@ -139,7 +140,7 @@ class _GenreGridState extends State<GenreGrid> {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFFFF6A3D);
+    final accent = Ink2.accent;
     final l = widget.genres.where((g) => g.$2 > 0).toList();
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
@@ -199,7 +200,7 @@ class _GenreGridState extends State<GenreGrid> {
               padding: const EdgeInsets.only(top: 10),
               child: GestureDetector(
                 onTap: () => widget.pick(widget.chosen),
-                child: Text('See all ${_n(widget.all)} channels', style: const TextStyle(color: accent, fontWeight: FontWeight.w700)),
+                child: Text('See all ${_n(widget.all)} channels', style: TextStyle(color: accent, fontWeight: FontWeight.w700)),
               ),
             ),
         ],

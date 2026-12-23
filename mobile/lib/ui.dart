@@ -99,8 +99,9 @@ class Ink2 {
   static const card = Color(0xFF1C1C1F);
   static const soft = Color(0xA6FFFFFF);
   static const faint = Color(0x66FFFFFF);
-  static const accent = Color(0xFFFF6A3D);
-  static const blue = Color(0xFFFF6A3D);
+  /// The app's colour, chosen in Settings → Appearance from the same ten as the TV and the PC (the owner, 2026-12-23).
+  static Color accent = const Color(0xFFFF6A3D);
+  static Color get blue => accent;
 }
 
 /// A picture from the network, rounded, a plain block while it comes or when there's none.

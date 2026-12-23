@@ -58,7 +58,7 @@ class _AddonsPageState extends State<AddonsPage> {
                   border: Border.all(color: Colors.white10),
                 ),
                 child: Row(children: [
-                  const MenuIcon(Icons.extension_rounded, Color(0xFFFF6A3D), size: 44),
+                  MenuIcon(Icons.extension_rounded, Ink2.accent, size: 44),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

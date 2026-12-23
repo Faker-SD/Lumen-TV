@@ -6,7 +6,7 @@ import 'store.dart';
 import 'sync.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFFF6A3D);
+Color get _lime => Ink2.accent;
 
 /// Lumen account: make one or sign in, the sync code for the lists, and Sync now.
 class AccountPage extends StatefulWidget {
@@ -109,7 +109,7 @@ class _AccountPageState extends State<AccountPage> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(color: const Color(0xFF141416), borderRadius: BorderRadius.circular(18)),
                 child: Row(children: [
-                  const Icon(Icons.verified_user_rounded, color: _lime),
+                  Icon(Icons.verified_user_rounded, color: _lime),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -132,7 +132,7 @@ class _AccountPageState extends State<AccountPage> {
             if (a.signedIn) ...[
               const SizedBox(height: 18),
               Text('DEVICES ON THIS ACCOUNT · ${a.devices.length + 1}', style: const TextStyle(color: Colors.white54, letterSpacing: 1.4, fontWeight: FontWeight.w800, fontSize: 12)),
-              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.phone_iphone_rounded, color: _lime), title: Text('${Account.deviceName} (this one)')),
+              ListTile(contentPadding: EdgeInsets.zero, leading: Icon(Icons.phone_iphone_rounded, color: _lime), title: Text('${Account.deviceName} (this one)')),
               for (final d in a.devices)
                 ListTile(contentPadding: EdgeInsets.zero, leading: Icon(d[1] == 'tv' ? Icons.tv_rounded : Icons.phone_iphone_rounded, color: _lime), title: Text(d[0])),
               if (a.devices.isEmpty) const Text('Only this one so far. On the TV: Settings → Lumen account, then scan its code with the camera.', style: TextStyle(color: Ink2.soft)),

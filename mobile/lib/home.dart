@@ -375,7 +375,7 @@ class _MoviesPageState extends State<MoviesPage> {
                         padding: const EdgeInsets.all(18),
                         child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-                            decoration: BoxDecoration(color: const Color(0xFFFF6A3D), borderRadius: BorderRadius.circular(20)),
+                            decoration: BoxDecoration(color: Ink2.accent, borderRadius: BorderRadius.circular(20)),
                             child: const Text('Play', style: TextStyle(fontWeight: FontWeight.w800))),
                       ),
                     for (final k in shown.where((k) => k != 'hero').take(7)) ...[
@@ -401,7 +401,7 @@ class _MoviesPageState extends State<MoviesPage> {
 
   /// A row's kind, its icon and colour, for Customize.
   (IconData, Color, String) _kind(String k) {
-    if (k == 'hero') return (Icons.auto_awesome_rounded, const Color(0xFFFF6A3D), 'The large titles on top');
+    if (k == 'hero') return (Icons.auto_awesome_rounded, Ink2.accent, 'The large titles on top');
     if (k == 'continue') return (Icons.history_rounded, const Color(0xFF0A84FF), 'What you were watching');
     if (k == 'mylist') return (Icons.bookmark_rounded, const Color(0xFFFF9F0A), 'What you saved');
     if (k == 'genres') return (Icons.category_rounded, const Color(0xFFBF5AF2), 'Browse by genre');
@@ -1489,7 +1489,7 @@ class ContinueCard extends StatelessWidget {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: LinearProgressIndicator(value: p.done.clamp(0.03, 1.0).toDouble(), minHeight: 4, color: const Color(0xFFFF6A3D), backgroundColor: Colors.white24),
+                    child: LinearProgressIndicator(value: p.done.clamp(0.03, 1.0).toDouble(), minHeight: 4, color: Ink2.accent, backgroundColor: Colors.white24),
                   ),
                 ]);
               },

@@ -141,7 +141,7 @@ Future<void> showProfiles(BuildContext context, {VoidCallback? settings}) => sho
                     contentPadding: EdgeInsets.zero,
                     leading: ProfileFace(s.all[k]),
                     title: Text(s.all[k]['name']!, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    trailing: k == s.at ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
+                    trailing: k == s.at ? Icon(Icons.check_rounded, color: Ink2.accent) : null,
                     onTap: () => s.use(k),
                     onLongPress: () => _edit(c, k),
                   ),

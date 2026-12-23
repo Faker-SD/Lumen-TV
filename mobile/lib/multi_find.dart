@@ -85,7 +85,7 @@ Future<Found?> findSources(BuildContext context, String title, Future<List<(Stri
                 !done.value ? (l.isEmpty ? phase.value : 'Tap one to put it in; more may come.') : (l.isEmpty ? '' : 'Tap one to put it in.'),
                 style: const TextStyle(color: Ink2.soft),
               ),
-              trailing: done.value ? null : const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Ink2.accent)),
+              trailing: done.value ? null : SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Ink2.accent)),
             ),
             Expanded(
               child: l.isEmpty

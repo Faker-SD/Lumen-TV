@@ -169,7 +169,7 @@ class _SportsBoardState extends State<SportsBoard> {
               if (text.contains(' · '))
                 Text.rich(TextSpan(children: [
                   TextSpan(text: text.split(' · ').first),
-                  TextSpan(text: ' · ${text.split(' · ').last}', style: const TextStyle(color: Ink2.accent)),
+                  TextSpan(text: ' · ${text.split(' · ').last}', style: TextStyle(color: Ink2.accent)),
                 ]), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: -0.1))
               else
                 Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: -0.1, color: on && !hot ? Colors.white : Colors.white.withValues(alpha: on ? 1 : 0.8))),
@@ -352,7 +352,7 @@ class _SportsBoardState extends State<SportsBoard> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const Text('Sports', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
-                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Ink2.accent, fontWeight: FontWeight.w500)),
+                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Ink2.accent, fontWeight: FontWeight.w500)),
                       ]),
                     ),
                     const VpnKey(),
@@ -397,7 +397,7 @@ class _SportsBoardState extends State<SportsBoard> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 14, 10),
                       child: Row(children: [
-                        const Icon(Icons.circle, size: 9, color: Ink2.accent),
+                        Icon(Icons.circle, size: 9, color: Ink2.accent),
                         const SizedBox(width: 8),
                         Expanded(child: Text('Live (${live.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
                         _layoutKeys(),

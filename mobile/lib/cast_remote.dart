@@ -107,14 +107,14 @@ class CastPill extends StatelessWidget {
               child: Material(
                 color: const Color(0xFF1F2230),
                 elevation: 8,
-                shape: const StadiumBorder(side: BorderSide(color: Ink2.accent)),
+                shape: StadiumBorder(side: BorderSide(color: Ink2.accent)),
                 child: InkWell(
                   customBorder: const StadiumBorder(),
                   onTap: CastNow.i.open,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.cast_connected_rounded, size: 18, color: Ink2.accent),
+                      Icon(Icons.cast_connected_rounded, size: 18, color: Ink2.accent),
                       const SizedBox(width: 8),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 200),
@@ -276,7 +276,7 @@ class _CastRemoteState extends State<CastRemote> {
                 Row(children: [
                   IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30)),
                   const Spacer(),
-                  const Icon(Icons.cast_connected_rounded, color: Ink2.accent, size: 20),
+                  Icon(Icons.cast_connected_rounded, color: Ink2.accent, size: 20),
                   const SizedBox(width: 8),
                   Flexible(child: Text(n?.tv ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontWeight: FontWeight.w700))),
                   const Spacer(),

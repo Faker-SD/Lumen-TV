@@ -433,7 +433,7 @@ class _MultiPageState extends State<MultiPage> {
         decoration: const BoxDecoration(color: Color(0xFF111114)),
         child: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.add_circle_outline_rounded, size: 40, color: Ink2.accent),
+            Icon(Icons.add_circle_outline_rounded, size: 40, color: Ink2.accent),
             const SizedBox(height: 8),
             Text(widget.live ? 'Add a channel' : 'Add a game', style: const TextStyle(fontWeight: FontWeight.w800)),
           ]),
@@ -513,7 +513,7 @@ class _MultiPageState extends State<MultiPage> {
                 ListTile(
                   title: const Text('Add a game on now', style: TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: waiting ? const Text('Finding the games in every league…', style: TextStyle(color: Ink2.soft)) : null,
-                  trailing: waiting ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)) : null,
+                  trailing: waiting ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: Ink2.accent)) : null,
                 ),
                 if (games.isEmpty && !waiting) const Padding(padding: EdgeInsets.all(20), child: Text('No game on right now.')),
                 for (final x in games)
@@ -525,7 +525,7 @@ class _MultiPageState extends State<MultiPage> {
                     ),
                     title: Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text('${x.league} · ${x.clock}', style: const TextStyle(color: Ink2.soft)),
-                    trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
+                    trailing: Icon(Icons.add_rounded, color: Ink2.accent),
                     onTap: () => Navigator.pop(c, x),
                   ),
               ]);
@@ -593,7 +593,7 @@ class _MultiPageState extends State<MultiPage> {
                             // only "Sports Streams" showed, not which game)
                             title: EventName(x.$2),
                             subtitle: Text(x.$1.name, style: const TextStyle(color: Ink2.soft)),
-                            trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
+                            trailing: Icon(Icons.add_rounded, color: Ink2.accent),
                             onTap: () => Navigator.pop(c, x),
                           ),
                       ]),
@@ -821,7 +821,7 @@ class _LivePickState extends State<_LivePick> {
       length: 2,
       child: Column(children: [
         const Padding(padding: EdgeInsets.fromLTRB(18, 14, 18, 4), child: Align(alignment: Alignment.centerLeft, child: Text('Add a channel', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)))),
-        const TabBar(indicatorColor: Ink2.accent, labelColor: Colors.white, unselectedLabelColor: Colors.white54, tabs: [Tab(text: 'Find channel'), Tab(text: 'Sports')]),
+        TabBar(indicatorColor: Ink2.accent, labelColor: Colors.white, unselectedLabelColor: Colors.white54, tabs: [Tab(text: 'Find channel'), Tab(text: 'Sports')]),
         Expanded(child: TabBarView(children: [_channels(), _sports()])),
       ]),
     );
@@ -859,7 +859,7 @@ class _LivePickState extends State<_LivePick> {
             dense: true,
             title: Text(shown[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: shown[i].group.isEmpty ? null : Text(shown[i].group, maxLines: 1, style: const TextStyle(color: Ink2.soft)),
-            trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
+            trailing: Icon(Icons.add_rounded, color: Ink2.accent),
             onTap: () => Navigator.pop(context, (shown[i], shown[i].name)),
           ),
         ),
@@ -891,7 +891,7 @@ class _LivePickState extends State<_LivePick> {
                     dense: true,
                     contentPadding: const EdgeInsets.only(left: 36, right: 16),
                     title: Text(x.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    trailing: const Icon(Icons.add_rounded, color: Ink2.accent),
+                    trailing: Icon(Icons.add_rounded, color: Ink2.accent),
                     onTap: () => Navigator.pop(context, (chans[x.index.first], '${g.away} vs ${g.home}')),
                   ),
             ]);

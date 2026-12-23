@@ -18,7 +18,7 @@ import 'tv_send.dart';
 import 'ui.dart';
 import 'net_image.dart';
 
-const _lime = Color(0xFFFF6A3D);
+Color get _lime => Ink2.accent;
 const _red = Color(0xFFE5262B);
 
 /// Live TV's player, laid out as a game's full screen (owner, 2026-11-30): close at the top left; the
@@ -305,7 +305,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Flexible(child: Text(g.length > 1 ? c.base : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                      if (ChannelPrefs.i.fav(c)) const Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.star_rounded, size: 13, color: Ink2.accent)),
+                      if (ChannelPrefs.i.fav(c)) Padding(padding: EdgeInsets.only(left: 4), child: Icon(Icons.star_rounded, size: 13, color: Ink2.accent)),
                     ]),
                     if (now != null) Text(now.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 11)),
                   ]),

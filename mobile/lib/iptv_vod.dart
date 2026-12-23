@@ -406,7 +406,7 @@ class _IptvTitlePageState extends State<IptvTitlePage> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
                   leading: Text('${e['episode_num'] ?? ''}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Ink2.soft)),
                   title: Text('${e['title'] ?? what}', maxLines: 2),
-                  subtitle: p != null ? Text(p.left, style: const TextStyle(color: Ink2.accent)) : null,
+                  subtitle: p != null ? Text(p.left, style: TextStyle(color: Ink2.accent)) : null,
                   trailing: const Icon(Icons.play_circle_outline_rounded),
                   onTap: () {
                     final url = IptvVod.i.address(t, episodeId: id, ext: '${e['container_extension'] ?? 'mp4'}');

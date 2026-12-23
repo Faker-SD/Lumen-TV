@@ -228,7 +228,7 @@ class NotesPage extends StatelessWidget {
                 for (final m in const [0, 15, 30])
                   ListTile(
                     title: Text(m == 0 ? 'As it starts' : '$m minutes before'),
-                    trailing: n.early == m ? const Icon(Icons.check_rounded, color: Ink2.accent) : null,
+                    trailing: n.early == m ? Icon(Icons.check_rounded, color: Ink2.accent) : null,
                     onTap: () => n.setEarly(m),
                   ),
               ]),

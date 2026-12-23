@@ -343,7 +343,7 @@ class _SportsSearchPageState extends State<SportsSearchPage> {
               leading: TeamBadge(logo, size: 36),
               title: Text('${t['displayName'] ?? ''}'),
               subtitle: Text('${t['subtitle'] ?? ''}', style: const TextStyle(color: Colors.white54)),
-              trailing: Sports.i.teams.containsKey(id) ? const Icon(Icons.star_rounded, color: Ink2.accent) : null,
+              trailing: Sports.i.teams.containsKey(id) ? Icon(Icons.star_rounded, color: Ink2.accent) : null,
               onTap: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => TeamPage(id: id, name: '${t['displayName'] ?? ''}', logo: logo, path: path, league: '${t['subtitle'] ?? ''}'))),
             );

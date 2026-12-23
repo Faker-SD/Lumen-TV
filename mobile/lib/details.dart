@@ -849,7 +849,7 @@ class _DetailsPageState extends State<DetailsPage> {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   alignment: Alignment.center,
                   decoration:
-                      BoxDecoration(color: x.quality >= 2160 ? const Color(0xFFFF6A3D) : const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(8)),
+                      BoxDecoration(color: x.quality >= 2160 ? Ink2.accent : const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(8)),
                   child: Text(x.qualityLabel.isEmpty ? '?' : x.qualityLabel, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                 ),
                 title: Text(x.size.isEmpty ? 'Size not said' : x.size, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -932,7 +932,7 @@ class _DetailsPageState extends State<DetailsPage> {
                   child: Stack(fit: StackFit.expand, children: [
                     Pic(e.thumbnail, width: 150, height: 85),
                     if (Seen.i.watched(mm.id, e, mm.episodes))
-                      const Positioned(
+                      Positioned(
                           top: 6,
                           right: 6,
                           child: CircleAvatar(radius: 10, backgroundColor: Ink2.blue, child: Icon(Icons.check_rounded, size: 14, color: Colors.white))),

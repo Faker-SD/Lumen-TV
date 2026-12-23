@@ -5,7 +5,7 @@ import 'livetv.dart';
 import 'net_image.dart';
 import 'ui.dart';
 
-const _lime = Color(0xFFFF6A3D);
+Color get _lime => Ink2.accent;
 
 /// A folder's name without the country in front: "US| SPORTS" → "SPORTS".
 String folderLabel(String group) {
@@ -175,7 +175,7 @@ class _CountryRow extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(color: _lime.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(6)),
-                        child: Text('$off off', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _lime)),
+                        child: Text('$off off', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _lime)),
                       ),
                     ],
                   ]),
@@ -211,7 +211,7 @@ class _FoldersPage extends StatelessWidget {
             appBar: AppBar(backgroundColor: Ink2.bg, title: Text(countryName(code)), actions: [
               TextButton(
                 onPressed: () => cp.hideGroups(fs.map((f) => f.key), allOn),
-                child: Text(allOn ? 'All off' : 'All on', style: const TextStyle(color: _lime)),
+                child: Text(allOn ? 'All off' : 'All on', style: TextStyle(color: _lime)),
               ),
             ]),
             body: ListView.builder(
