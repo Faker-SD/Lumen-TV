@@ -1506,7 +1506,9 @@ public class PlayVideo extends Activity {
         }
         boolean wants = player.getPlayWhenReady();
         long pos = player.getCurrentPosition();
-        if (!wants || player.getPlaybackState() == Player.STATE_IDLE) {
+        // over, or the end card waiting for an answer: nothing is meant to move, so no stall (the owner,
+        // 2026-12-23: the episode started again under "Keep watching?")
+        if (!wants || player.getPlaybackState() == Player.STATE_IDLE || player.getPlaybackState() == Player.STATE_ENDED || endCard != null) {
             movedAt = now;
             return;
         }
@@ -2295,7 +2297,8 @@ public class PlayVideo extends Activity {
     static final String STILL_AFTER = "still_after";
 
     private static boolean stillAsk(Context c) {
-        int n = Prefs.of(c).getInt(STILL_AFTER, 1);
+        // off unless chosen: episodes go on by themselves (the owner, 2026-12-23)
+        int n = Prefs.of(c).getInt(STILL_AFTER, 0);
         return n > 0 && autoInRow >= n;
     }
     private FrameLayout endCard;
@@ -2321,6 +2324,15 @@ public class PlayVideo extends Activity {
         if (endCard != null) return;
         showBar(false);
         endCard = new FrameLayout(this);
+        // asked and waiting: the episode stopped, the screen black behind the question (the owner, 2026-12-23)
+        if (ask) {
+            try {
+                player.setPlayWhenReady(false);
+            } catch (RuntimeException e) {
+                Trouble.caught("end card", e);
+            }
+            endCard.setBackgroundColor(0xFF000000);
+        }
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(24), Ui.dp(20), Ui.dp(24), Ui.dp(20));
