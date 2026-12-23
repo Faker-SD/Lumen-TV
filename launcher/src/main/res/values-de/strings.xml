@@ -2582,4 +2582,6 @@ Solange diese Seite offen ist.</string>
     <string name="iptv_not_there">Dein IPTV hat diesen Titel nicht.</string>
     <string name="iptv_no_episode">Dein IPTV hat diese Folge nicht.</string>
     <string name="iptv_yours">Dein IPTV</string>
+    <string name="iptv_versions">Versionen in deinem IPTV</string>
+    <string name="iptv_searching">Suche läuft…</string>
 </resources>

@@ -1413,6 +1413,11 @@ final class PlayHub extends android.content.ContextWrapper {
     java.util.function.BooleanSupplier pageBack;
 
     boolean back() {
+        // Back while a title is being found: left, nothing opens after (the owner, 2026-12-23)
+        if (loadingView != null) {
+            hideLoading();
+            return true;
+        }
         java.util.function.BooleanSupplier own = pageBack;
         if (own != null && own.getAsBoolean()) return true;
         if (filmOnly && stack.size() <= 1) return false;
@@ -1534,6 +1539,8 @@ final class PlayHub extends android.content.ContextWrapper {
         final boolean onlyIptv = IptvVod.addonsOff(app);
         // with TMDB, Lumen's own rows and spotlight even with add-ons off: the IPTV plays them (the owner, 2026-12-23)
         final boolean lumenRows = !onlyIptv || Tmdb.on(app);
+        // the names' index made ahead, so the first Play and search are quick
+        if (onlyIptv) net.execute(() -> IptvVod.warm(app));
         final boolean follow = (banner(app).equals("follow") || view(app).equals("modern") && !banner(app).equals("off"))
                 && !Shelves.off(app).contains("hero") && lumenRows;
         followHero = follow ? new FrameLayout(this) : null;
@@ -2587,16 +2594,52 @@ final class PlayHub extends android.content.ContextWrapper {
         return block;
     }
 
-    /** A title of Lumen's rows played from the IPTV: its copy found by name, a series' episode by season and number. */
+    /**
+     * A title of Lumen's rows played from the IPTV: its copies found by name (a language kept first); several, a
+     * short list to pick the version, the first ready; a series' episode by season and number. Back during the wait
+     * leaves it: nothing opens after (the owner, 2026-12-23).
+     */
     private void iptvWatch(final Progress.Entry w) {
         showLoading(PlayVideo.coverFor(w));
+        final View mine = loadingView;
         final Context app = getApplicationContext();
         final boolean series = "series".equals(w.type) || w.videoId.split(":").length >= 3;
         net.execute(() -> {
+            final List<String[]> found = IptvVod.copies(app, w.name, series);
+            main.post(() -> {
+                if (isDestroyed() || loadingView != mine || mine == null) return;
+                if (found.isEmpty()) {
+                    hideLoading();
+                    toast(getString(R.string.iptv_not_there));
+                    return;
+                }
+                if (found.size() == 1) {
+                    iptvPlayCopy(w, found.get(0)[0], series, mine);
+                    return;
+                }
+                hideLoading();
+                String[] labels = new String[found.size()];
+                for (int i = 0; i < labels.length; i++) {
+                    String l = found.get(i)[1];
+                    labels[i] = (l.isEmpty() ? "" : VodLang.name(this, l) + "  ·  ") + found.get(i)[2];
+                }
+                new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                        .setTitle(R.string.iptv_versions)
+                        .setItems(labels, (d, k) -> {
+                            showLoading(PlayVideo.coverFor(w));
+                            iptvPlayCopy(w, found.get(k)[0], series, loadingView);
+                        })
+                        .setNegativeButton(R.string.play_cancel, null).show();
+            });
+        });
+    }
+
+    private void iptvPlayCopy(final Progress.Entry w, final String copy, final boolean series, final View mine) {
+        final Context app = getApplicationContext();
+        net.execute(() -> {
             String url = null;
-            final String copy = IptvVod.copyOf(app, w.name, series);
-            if (copy != null && !series) url = IptvVod.movieUrl(app, copy);
-            else if (copy != null) {
+            if (!series) url = IptvVod.movieUrl(app, copy);
+            else {
                 String[] v = w.videoId.split(":");
                 int season = v.length >= 3 ? parseInt(v[v.length - 2]) : -1, number = v.length >= 3 ? parseInt(v[v.length - 1]) : -1;
                 for (IptvVod.Ep e : IptvVod.episodes(app, copy)) {
@@ -2607,17 +2650,18 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
             }
             final String got = url;
-            final boolean none = copy == null;
             main.post(() -> {
-                if (isDestroyed()) return;
+                if (isDestroyed() || loadingView != mine || mine == null) return;
                 if (got == null) {
                     hideLoading();
-                    toast(getString(none ? R.string.iptv_not_there : R.string.iptv_no_episode));
+                    toast(getString(series ? R.string.iptv_no_episode : R.string.iptv_not_there));
                     return;
                 }
                 List<PlayVideo.Item> one = new ArrayList<>();
                 one.add(new PlayVideo.Item(w.what.isEmpty() ? w.name : w.name + "  ·  " + w.what, got, "", getString(R.string.iptv_yours), false, new java.util.HashMap<>()));
                 PlayVideo.startSources(act, one, REQ_SOURCES, w);
+                // the player is up: the cover behind it goes, so Back from the film isn't Loading (the owner, 2026-12-23)
+                main.postDelayed(PlayHub.this::hideLoading, 1500);
             });
         });
     }
@@ -4439,6 +4483,8 @@ final class PlayHub extends android.content.ContextWrapper {
             results.removeAllViews();
             // add-ons off: nothing of theirs before typing either
             if (!IptvVod.addonsOff(getApplicationContext())) fillBrowse(results);
+            // add-ons off: the newest films there are, to start from (the owner, 2026-12-23)
+            else if (Tmdb.on(getApplicationContext())) tmdbRow(results, Tmdb.HERO, "search:new");
         };
         popular.run();
         final int[] asked = {0};
@@ -4455,10 +4501,15 @@ final class PlayHub extends android.content.ContextWrapper {
             final Context app = getApplicationContext();
             // add-ons off: the IPTV's own films and series, nothing else (the owner, 2026-12-23)
             if (IptvVod.addonsOff(app)) {
+                // said while it looks, not a black page (the owner, 2026-12-23)
+                final TextView looking = Ui.text(this, 14, Ui.regular, FAINT);
+                looking.setText(R.string.iptv_searching);
+                results.addView(looking, lp(-2, -2, 4, 8, 0, 0));
                 find.execute(() -> {
-                    final List<Stremio.Preview> films = IptvVod.search(app, q, false), shows = IptvVod.search(app, q, true);
+                    final List<Stremio.Preview> films = IptvVod.find(app, q, false), shows = IptvVod.find(app, q, true);
                     main.post(() -> {
                         if (isDestroyed() || mine != asked[0]) return;
+                        results.removeView(looking);
                         if (!films.isEmpty()) results.addView(iptvCatRow(getString(R.string.iptv_row_movies), films, "iptv:movies"), lp(-1, -2, 0, 0, 0, 22));
                         if (!shows.isEmpty()) results.addView(iptvCatRow(getString(R.string.iptv_row_series), shows, "iptv:series"), lp(-1, -2, 0, 0, 0, 22));
                         if (films.isEmpty() && shows.isEmpty()) noteEmptySearch(results);
@@ -4652,6 +4703,8 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Back on screen after a film: its posters again. */
     void picturesBack() {
+        // back from a film: no Loading left over the page
+        hideLoading();
         if (picturesOut > 0 && root != null) {
             picturesOut = 0;
             bringPictures(root);

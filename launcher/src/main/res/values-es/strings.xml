@@ -2582,4 +2582,6 @@ Funciona mientras esta página esté abierta.</string>
     <string name="iptv_not_there">Tu IPTV no tiene esta.</string>
     <string name="iptv_no_episode">Tu IPTV no tiene este episodio.</string>
     <string name="iptv_yours">Tu IPTV</string>
+    <string name="iptv_versions">Versiones en tu IPTV</string>
+    <string name="iptv_searching">Buscando…</string>
 </resources>

@@ -98,6 +98,47 @@ final class IptvVod {
         return out;
     }
 
+    /**
+     * A search of the names' index: quick, and a film the IPTV has several times (languages, 4K) is one poster,
+     * the version in a language kept standing for it (the owner, 2026-12-23: the other versions are offered at
+     * Play). Off the main thread.
+     */
+    static List<Stremio.Preview> find(Context c, String q, boolean wantSeries) {
+        final String[] words = bare(q).split("\\s+");
+        final java.util.Set<String> kept = langs(c);
+        java.util.LinkedHashMap<String, String[]> best = new java.util.LinkedHashMap<>();
+        for (M3u.Playlist p : M3u.shown(c)) {
+            if (!p.xtream()) continue;
+            File idx = index(c, p, wantSeries);
+            if (idx == null) continue;
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new FileInputStream(idx), StandardCharsets.UTF_8), 1 << 16)) {
+                String line;
+                lines:
+                while ((line = r.readLine()) != null) {
+                    int tab = line.indexOf('\t');
+                    if (tab <= 0) continue;
+                    String b = line.substring(0, tab);
+                    for (String w : words) if (!w.isEmpty() && !b.contains(w)) continue lines;
+                    String[] f = line.split("\t", -1);
+                    if (f.length < 6) continue;
+                    String[] had = best.get(b);
+                    if (had == null) {
+                        if (best.size() >= 60) continue;
+                        best.put(b, f);
+                    } else if (rank(f[2], kept) < rank(had[2], kept)) best.put(b, f);
+                }
+            } catch (IOException e) {
+                Trouble.note("VOD", "the names' index couldn't be read");
+            }
+        }
+        List<Stremio.Preview> out = new ArrayList<>();
+        for (String[] f : best.values()) {
+            Stremio.Preview pr = preview(f[1], wantSeries ? "series" : "movie", f[3], f[4], f[5]);
+            if (pr != null) out.add(pr);
+        }
+        return out;
+    }
+
     /** A name without the provider's marks: "EN - Dune (2021) 4K" is "dune". */
     static String bare(String name) {
         String n = name == null ? "" : name;
@@ -108,28 +149,88 @@ final class IptvVod {
     }
 
     /**
-     * The IPTV's own copy of a title of Lumen's catalogs (the owner, 2026-12-23: Lumen's rows, the IPTV plays):
-     * the first whose name, without the provider's marks, is the same, in a language kept first; its id ("iptv:m:…"
-     * or "iptv:s:…"), null when the IPTV hasn't it. Reads the kept catalog a title at a time. Off the main thread.
+     * The IPTV's own copies of a title of Lumen's catalogs (the owner, 2026-12-23: Lumen's rows, the IPTV plays):
+     * every one whose name, without the provider's marks, is the same; those in a language kept first. Each is
+     * [id ("iptv:m:…" / "iptv:s:…"), language ("EN", "" unmarked), the provider's own name]. Looked up in a small index
+     * of names kept on the TV (made once from the catalog, a few seconds), so a lookup is quick. Off the main thread.
      */
-    static String copyOf(Context c, String name, boolean wantSeries) {
+    static List<String[]> copies(Context c, String name, boolean wantSeries) {
         final String want = bare(name);
-        if (want.isEmpty()) return null;
+        List<String[]> out = new ArrayList<>();
+        if (want.isEmpty()) return out;
         final java.util.Set<String> kept = langs(c);
-        final String[] best = {null, null};
         for (M3u.Playlist p : M3u.shown(c)) {
-            if (!p.xtream() || best[0] != null) continue;
-            Take take = r -> {
-                if (best[0] != null || !bare(r.name).equals(want)) return;
-                String id = wantSeries ? "iptv:s:" + p.id + ":" + r.id : "iptv:m:" + p.id + ":" + r.id + ":" + (r.ext.isEmpty() ? "mp4" : r.ext);
-                if (kept.isEmpty() || kept.contains(VodLang.leading(r.name))) best[0] = id;
-                else if (best[1] == null) best[1] = id;
-            };
-            if (wantSeries) each(part(c, p, "get_series"), "series_id", "cover", "last_modified", take);
-            else each(part(c, p, "get_vod_streams"), "stream_id", "stream_icon", "added", take);
+            if (!p.xtream()) continue;
+            File idx = index(c, p, wantSeries);
+            if (idx == null) continue;
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new FileInputStream(idx), StandardCharsets.UTF_8), 1 << 16)) {
+                String line;
+                String head = want + "\t";
+                while ((line = r.readLine()) != null) {
+                    if (!line.startsWith(head)) continue;
+                    String[] f = line.split("\t", -1);
+                    if (f.length >= 4) out.add(new String[]{f[1], f[2], f[3]});
+                }
+            } catch (IOException e) {
+                Trouble.note("VOD", "the names' index couldn't be read");
+            }
         }
-        reading = false;
-        return best[0] != null ? best[0] : best[1];
+        // a language kept first, then English, then the rest as the provider has them
+        java.util.Collections.sort(out, (a, b) -> Integer.compare(rank(a[1], kept), rank(b[1], kept)));
+        return out;
+    }
+
+    private static int rank(String lang, java.util.Set<String> kept) {
+        if (!kept.isEmpty() && kept.contains(lang)) return 0;
+        if (kept.isEmpty() && "EN".equals(lang)) return 0;
+        if (lang.isEmpty()) return 2;
+        return kept.isEmpty() || kept.contains(lang) ? 1 : 3;
+    }
+
+    /** Each list's names index made now if it isn't there or is older than the catalog. Off the main thread. */
+    static void warm(Context c) {
+        for (M3u.Playlist p : M3u.shown(c)) {
+            if (!p.xtream()) continue;
+            index(c, p, false);
+            index(c, p, true);
+        }
+    }
+
+    /** One list's names index, made again when its catalog file is newer: "bare\tid\tlang\tname" per line. */
+    private static File index(Context c, M3u.Playlist p, final boolean wantSeries) {
+        File src = part(c, p, wantSeries ? "get_series" : "get_vod_streams");
+        if (src == null || !src.isFile()) return null;
+        File idx = new File(c.getFilesDir(), src.getName() + ".names2");
+        if (idx.isFile() && idx.lastModified() >= src.lastModified()) return idx;
+        File tmp = new File(c.getFilesDir(), src.getName() + ".names.tmp");
+        final Map<String, String> cats = new java.util.HashMap<>();
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(small(part(c, p, wantSeries ? "get_series_categories" : "get_vod_categories")));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o != null) cats.put(o.optString("category_id"), o.optString("category_name", ""));
+            }
+        } catch (JSONException | IOException | RuntimeException ignored) {
+        }
+        try (java.io.Writer w = new java.io.BufferedWriter(new java.io.OutputStreamWriter(new FileOutputStream(tmp), StandardCharsets.UTF_8), 1 << 16)) {
+            final java.io.Writer out = w;
+            each(src, wantSeries ? "series_id" : "stream_id", wantSeries ? "cover" : "stream_icon", wantSeries ? "last_modified" : "added", r -> {
+                String id = wantSeries ? "iptv:s:" + p.id + ":" + r.id : "iptv:m:" + p.id + ":" + r.id + ":" + (r.ext.isEmpty() ? "mp4" : r.ext);
+                String clean = r.name.replace('\t', ' ').replace('\n', ' ');
+                try {
+                    out.write(bare(r.name) + "\t" + id + "\t" + VodLang.of(r.name, cats.get(r.cat)) + "\t" + clean + "\t" + r.poster.replace('\t', ' ') + "\t" + r.year + "\n");
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        } catch (IOException | RuntimeException e) {
+            Trouble.note("VOD", "the names' index couldn't be made");
+            return null;
+        } finally {
+            reading = false;
+        }
+        if (!tmp.renameTo(idx)) return null;
+        return idx;
     }
 
     /** One category's newest titles. */
