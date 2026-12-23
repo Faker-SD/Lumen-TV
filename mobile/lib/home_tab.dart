@@ -169,11 +169,6 @@ class _HomeTabState extends State<HomeTab> {
             child: ListView(controller: tabScrolls[0], padding: EdgeInsets.zero, children: [
               Stack(children: [
                 if (off.contains('featured')) SizedBox(height: MediaQuery.of(context).padding.top + 64) else HomeCarousel(movies, series, compact: true),
-                Positioned(
-                  top: MediaQuery.of(context).padding.top + 8,
-                  right: 14,
-                  child: RoundIcon(Icons.settings_rounded, widget.openSettings, tip: 'Settings', dark: true),
-                ),
               ]),
               // the rows in the owner's order (Settings → Home)
               for (final row in AppPrefs.i.homeOrder) ...rowOf(row),

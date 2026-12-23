@@ -299,7 +299,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           for (final i in ids)
             if (i != 4) i
         ];
-        final searchAt = ids.indexOf(4);
         return Scaffold(
           // the pages end above the bar, so nothing is ever under it
           backgroundColor: Colors.black,
@@ -330,12 +329,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       ),
                     ),
                     const SizedBox(width: 10),
+                    // Settings here, Search at the top of Movies (the owner, 2026-12-23: Settings left Home)
                     GestureDetector(
-                      onTap: () => _go(searchAt), // straight to Search (owner, 2026-12-08); Settings is at the top of Home
-                      child: _Glass(
+                      onTap: _settings,
+                      child: const _Glass(
                         radius: 34,
-                        child: SizedBox(
-                            width: 66, height: 66, child: Icon(Icons.search_rounded, size: 32, color: at == searchAt ? _Tab.on : Colors.white)),
+                        child: SizedBox(width: 66, height: 66, child: Icon(Icons.settings_rounded, size: 30, color: Colors.white)),
                       ),
                     ),
                   ]),

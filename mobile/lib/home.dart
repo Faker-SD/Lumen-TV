@@ -608,7 +608,12 @@ class _MoviesPageState extends State<MoviesPage> {
             Positioned(
               top: MediaQuery.of(context).padding.top + 8,
               right: 14,
-              child: RoundIcon(Icons.tune_rounded, _customize, tip: 'Customize', dark: true),
+              child: Row(children: [
+                // Search at the top of Movies, Settings in the bar's round key (the owner, 2026-12-23)
+                RoundIcon(Icons.search_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchPage())), tip: 'Search', dark: true),
+                const SizedBox(width: 8),
+                RoundIcon(Icons.tune_rounded, _customize, tip: 'Customize', dark: true),
+              ]),
             ),
           ]),
         );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'home.dart' show PosterCard, continueCard;
+import 'iptv_link.dart';
 import 'iptv_vod.dart';
 import 'looks.dart';
 import 'net_image.dart';
@@ -180,7 +181,8 @@ class _IptvLibraryState extends State<IptvLibrary> {
     }).toList();
   }
 
-  void _open(IptvItem t) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => IptvTitlePage(t, copies: _copies[t] ?? const [])));
+  // Movies' own page, with the big picture, the scores and the story (the owner, 2026-12-23)
+  void _open(IptvItem t) => openIptvTitle(context, t, copies: _copies[t] ?? const []);
 
   Future<void> _pickCat() async {
     final cats = _cats;

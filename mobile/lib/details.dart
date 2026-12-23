@@ -9,6 +9,7 @@ import 'loading_face.dart';
 import 'actor_page.dart';
 import 'addons.dart';
 import 'downloads.dart';
+import 'iptv_link.dart';
 import 'looks.dart';
 import 'play_prefs.dart';
 import 'trailer.dart';
@@ -58,14 +59,20 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
     transitionDuration: Duration.zero,
     pageBuilder: (_, __, ___) => LoadingFace(cover: cover, logo: title.logo, name: title.name, rating: title.rating),
   );
-  final picked = PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true));
+  // one of the IPTV's titles opened on this page: its own copy plays (the owner, 2026-12-23), first, alone when
+  // add-ons are off
+  final own = await IptvLinks.i.sourceFor(title, videoId);
+  final picked = <Source>[
+    if (own != null) own,
+    if (own == null || !AppPrefs.i.moviesAddonsOff) ...PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true)),
+  ];
   // a source the add-on says is locked (🔒, "Premium") last: it doesn't play (the owner, 2026-12-05: the live
   // sports add-on's first was always one)
   bool locked(Source s) => s.unplayable;
   final list = [...picked.where((s) => !locked(s)), ...picked.where(locked)];
   // the best few asked at once, the first to answer plays, still under Loading (the owner, 2026-12-14: as quick as
   // a page he showed); not when resuming (the same source as last time) or when he picks from the list
-  if (!pick && PlayPrefs.i.streamMode == 'auto' && startMs == 0 && Store.i.progress[title.id]?.videoId != videoId) {
+  if (own == null && !pick && PlayPrefs.i.streamMode == 'auto' && startMs == 0 && Store.i.progress[title.id]?.videoId != videoId) {
     await SourceRace.waitFor(videoId);
     final quick = SourceRace.readied(videoId, list) ?? await SourceRace.fastest(list);
     list
@@ -82,7 +89,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
   if (!context.mounted) return back();
   // Resume: the same source as last time first, when it's still there
   final resumed = startMs > 0 || Store.i.progress[title.id]?.videoId == videoId;
-  if (resumed && list.isNotEmpty) {
+  if (own == null && resumed && list.isNotEmpty) {
     // a copy first: when it isn't found the same list comes back, and clearing it emptied both
     final again = List.of(await PlayPrefs.sameAsLast(videoId, list));
     // last time's a locked one: it isn't put first again (it stayed stuck on it)

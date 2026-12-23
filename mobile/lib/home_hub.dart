@@ -202,8 +202,6 @@ class HomeHub extends StatelessWidget {
                     // Settings beside the profile, as the other looks have it (the owner, 2026-12-21: it was gone here)
                     // the profile, then Settings at the far right (the owner, 2026-12-21)
                     GestureDetector(onTap: () => showProfiles(context), child: ProfileFace(me, size: 38)),
-                    const SizedBox(width: 10),
-                    RoundIcon(Icons.settings_rounded, openSettings, tip: 'Settings', size: 38, dark: true),
                   ]),
                 ),
               ]),
@@ -235,8 +233,6 @@ class HomeHub extends StatelessWidget {
                     child: ProfileFace(me, size: 30),
                   ),
                 ),
-                const SizedBox(width: 10),
-                RoundIcon(Icons.settings_rounded, openSettings, tip: 'Settings', size: 38),
               ]),
             ),
             // the spotlight: a game, a film, a game, a film (Settings → Home → Featured)
