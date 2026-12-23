@@ -101,7 +101,9 @@ class ChannelPrefs extends ChangeNotifier {
   List<String> sortCountries(Iterable<String> codes) {
     final l = codes.toList();
     int at(String c) {
-      final i = countryOrder.indexOf(c);
+      var i = countryOrder.indexOf(c);
+      // the TV and the PC name some countries otherwise (this phone's USA is their US): found by either name
+      if (i < 0 && _sameCountry[c] != null) i = countryOrder.indexOf(_sameCountry[c]!);
       return i < 0 ? 1 << 30 : i;
     }
 
@@ -496,3 +498,11 @@ class _GuidesPageState extends State<GuidesPage> {
         },
       );
 }
+
+/// This phone's tag for a country, as the TV and the PC name it (the owner, 2026-12-22: the phone's order differed).
+const _sameCountry = {
+  'GB': 'UK', 'EN': 'UK', 'USA': 'US', 'SP': 'ES', 'GER': 'DE', 'ITA': 'IT', 'POR': 'PT', 'BRA': 'BR', 'NED': 'NL', 'TUR': 'TR',
+  'ARA': 'AR', 'ARAB': 'AR', 'KSA': 'SA', 'CARIB': 'CRB', 'CAR': 'CRB', 'MENA': 'AR', 'AFR': 'AF', 'YU': 'EXYU', 'LA': 'LAT', 'LATAM': 'LAT',
+  'LATI': 'LAT', 'COL': 'CO', 'CHI': 'CL', 'PER': 'PE', 'VEN': 'VE', 'ECU': 'EC', 'URU': 'UY', 'PAR': 'PY', 'BOL': 'BO', 'CRC': 'CR',
+  'DOM': 'DO', 'MEX': 'MX', 'FRA': 'FR', 'ESP': 'ES', 'JPN': 'JP', 'KOR': 'KR',
+};
