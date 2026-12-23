@@ -1,9 +1,9 @@
 {
-  "version": "3.49",
-  "notes": "A short clip source is skipped in the player; new loading screen; rows go under a black edge.",
+  "version": "3.50",
+  "notes": "Films start faster: shorter track reading, and a quicker source when the best one is slow.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "86e2427c493be1073ea755eed8e8a413b81266333d4c83acc1e01cd1dfa8d688",
-    "size": 30567814
+    "sha256": "89a0a43753621a06a49a159b128c68894919df3af5b6ebb800bdbe482ca7c14d",
+    "size": 30570805
   }
 }
