@@ -28,6 +28,10 @@ const sportEmoji = <String, String>{
   'Golf': '⛳',
   'Rugby': '🏉',
   'Aussie rules': '🏉',
+  'Cricket': '🏏',
+  'Volleyball': '🏐',
+  'Lacrosse': '🥍',
+  'Field hockey': '🏑',
 };
 
 /// "TOR" from a game's side: its short name, else the first three letters.

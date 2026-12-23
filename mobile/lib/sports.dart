@@ -707,6 +707,10 @@ const sportIcons = <String, IconData>{
   'Racing': Icons.sports_motorsports_rounded,
   'Golf': Icons.sports_golf_rounded,
   'Tennis': Icons.sports_tennis_rounded,
+  'Cricket': Icons.sports_cricket_rounded,
+  'Volleyball': Icons.sports_volleyball_rounded,
+  'Lacrosse': Icons.sports_hockey_outlined,
+  'Field hockey': Icons.sports_hockey_outlined,
 };
 
 const sportNames = <String, String>{'Soccer': 'Football', 'Football': 'American football', 'Fighting': 'Boxing & MMA'};
@@ -3166,6 +3170,10 @@ class _ChoosePageState extends State<ChoosePage> {
     'Racing': Color(0xFFFF375F),
     'Golf': Color(0xFF34C759),
     'Tennis': Color(0xFF9CC23A),
+    'Cricket': Color(0xFF8FD14F),
+    'Volleyball': Color(0xFFFFD60A),
+    'Lacrosse': Color(0xFF0A84FF),
+    'Field hockey': Color(0xFF40C8E0),
   };
 
   Widget _row(League l, int k, {required bool drag}) {
