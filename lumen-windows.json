@@ -1,9 +1,9 @@
 {
-  "version": "3.53",
-  "notes": "Sports: the Saudi Super Cup and the Women's World Cup.",
+  "version": "3.54",
+  "notes": "The same ten colours as the TV and the phone.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "48a77b69915fb7e370201802b3e8338dc40b12e756fb819066e05e6551bd6312",
-    "size": 30573270
+    "sha256": "4a6b480988ff05557f8602bc545206d2a26f8d46f1aed9ee0b8af4c48d2b01e4",
+    "size": 30575441
   }
 }
