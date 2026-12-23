@@ -2523,7 +2523,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 noPeek = true;
                 fillIptv(strip, got, key);
                 int at = col.indexOfChild(block) + 1;
-                for (int n = 0; n < cs.size() && at > 0; n++) {
+                for (int n = 0; n < cs.size() && at > 0 && col.getChildCount() < MAX_ROWS + 4; n++) {
                     if (inCs.get(n).isEmpty()) continue;
                     col.addView(iptvCatRow(cs.get(n)[2], inCs.get(n), key), at++, lp(-1, -2, 0, 0, 0, 22));
                 }
@@ -2533,7 +2533,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private void fillIptv(LinearLayout strip, List<Stremio.Preview> got, final String key) {
-        for (int i = 0; i < got.size() && i < 60; i++) {
+        for (int i = 0; i < got.size() && i < 30; i++) {
             final Stremio.Preview p = got.get(i);
             View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
             card.setOnLongClickListener(v -> {

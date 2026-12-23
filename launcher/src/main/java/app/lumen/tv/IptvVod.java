@@ -95,7 +95,9 @@ final class IptvVod {
     private static List<String[]> cats = new ArrayList<>();
     private static Map<String, List<Stremio.Preview>> catTitles = new java.util.HashMap<>();
     /** The category rows at most, and the titles in each. */
-    private static final int CATS = 30, KEEP_CAT = 40;
+    // a TV holds 24 rows of posters at most (PlayHub.MAX_ROWS): 30 of each, 40 posters each, froze it (the owner,
+    // 2026-12-23); a few of each, the newest 20 in each
+    private static final int CATS = 8, KEEP_CAT = 20;
     private static long readAt;
 
     /** The newest first, off the main thread; empty when off, no Xtream list, or no answer. */
