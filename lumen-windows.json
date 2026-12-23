@@ -1,9 +1,9 @@
 {
-  "version": "3.39",
-  "notes": "The log says when the Live TV country order arrives from another device.",
+  "version": "3.40",
+  "notes": "The log says when the Live TV country order was set.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "6e9d53ee0934ecff1648121d98e74759f78b49169a43e631959ab46e7570c148",
-    "size": 30556859
+    "sha256": "cfab05f5ae43c91f95636ab00dcfb873c4f7d5a75ac85eff6fe5f8d364933994",
+    "size": 30553976
   }
 }
