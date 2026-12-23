@@ -2322,6 +2322,14 @@ final class SettingsPanel {
                         });
                     }, "sync").start();
                 });
+                // how Live TV's sharing last went: favourites, hidden channels, the countries' order
+                add("Live TV shared", LiveShare.status.isEmpty() ? "not yet" : LiveShare.status, "lumen:live", () -> {
+                    LiveShare.now();
+                    host.hud(R.drawable.ic_info, act.getString(R.string.ls_syncing));
+                    act.getWindow().getDecorView().postDelayed(() -> {
+                        if (isOpen() && "lumen".equals(page)) build();
+                    }, 4000);
+                });
                 add(act.getString(R.string.ls_sign_out), "", "lumen:out", () ->
                     new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
                             .setTitle(R.string.ls_sign_out).setMessage(R.string.ls_clean_body)

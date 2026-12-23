@@ -66,6 +66,16 @@ final class LiveShare {
         main.postDelayed(every, 8_000);
     }
 
+    /**
+     * How the last round went, with its time, for Settings → Lumen account (the owner, 2026-12-22: the TV's
+     * countries never reached the account, and nothing said why).
+     */
+    static volatile String status = "";
+
+    private static void said(Context c, String what) {
+        status = android.text.format.DateFormat.getTimeFormat(c).format(new java.util.Date()) + " · " + what;
+    }
+
     /** Lumen came forward: the others' changes read now. */
     static void now() {
         if (app == null) return;
@@ -83,8 +93,9 @@ final class LiveShare {
         new SafeThread(() -> {
             try {
                 once(c);
-            } catch (RuntimeException | JSONException e) {
+            } catch (Throwable e) {
                 Trouble.caught("live share", e);
+                said(c, "stopped (" + e.getClass().getSimpleName() + ")");
             } finally {
                 synchronized (lock) {
                     running = false;
@@ -219,6 +230,7 @@ final class LiveShare {
         }
         JSONObject theirs = LumenSync.liveGet(c);
         if (theirs == null) {
+            said(c, "the account wasn't reached");
             // the account not reached: what changed here waits in the state for the next round
             Prefs.of(c).edit().putString(STATE, state.toString()).apply();
             return;
@@ -246,10 +258,15 @@ final class LiveShare {
         } finally {
             main.post(() -> applying = false);
         }
+        JSONArray order = shown.optJSONArray("order");
+        String lead = "";
+        for (int i = 0; order != null && i < Math.min(3, order.length()); i++) lead += (i > 0 ? ", " : "") + order.optString(i);
         if (send && !LumenSync.livePut(c, new JSONObject().put("items", merged))) {
             Prefs.of(c).edit().putString(STATE, merged.toString()).apply();
+            said(c, "the account didn't keep it");
             return;
         }
+        said(c, (send ? "sent" : "up to date") + (lead.isEmpty() ? "" : " · countries " + lead));
         Prefs.of(c).edit().putString(STATE, merged.toString()).putBoolean(STATE + "_done", true).apply();
     }
 
