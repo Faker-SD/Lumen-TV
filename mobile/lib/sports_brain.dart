@@ -95,6 +95,8 @@ const builtInLeagues = <League>[
   League('soccer/afc.champions', 'AFC Champions League Elite', 'Soccer'),
   League('soccer/afc.cup', 'AFC Champions League Two', 'Soccer'),
   League('soccer/ksa.kings.cup', 'King\'s Cup', 'Soccer'),
+  // not on ESPN: TheSportsDB's, free (the owner, 2026-12-23)
+  League('tsdb/5650', 'Saudi Super Cup', 'Soccer'),
   League('soccer/uefa.super_cup', 'UEFA Super Cup', 'Soccer'),
   League('soccer/esp.super_cup', 'Supercopa de España', 'Soccer'),
   League('soccer/ita.super_cup', 'Supercoppa Italiana', 'Soccer'),

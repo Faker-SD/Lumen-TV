@@ -151,6 +151,8 @@ final class Sports {
             new League("soccer/sco.tennents", "Scottish Cup", "Soccer"),
             new League("soccer/sco.cis", "Scottish League Cup", "Soccer"),
             new League("soccer/ksa.kings.cup", "King's Cup", "Soccer"),
+            // not on ESPN: TheSportsDB's, free (the owner, 2026-12-23)
+            new League("tsdb/5650", "Saudi Super Cup", "Soccer"),
             new League("soccer/por.taca.portugal", "Taça de Portugal", "Soccer"),
             new League("soccer/caf.nations_qual", "AFCON Qualifying", "Soccer"),
             new League("soccer/concacaf.w.gold", "W Gold Cup", "Soccer"),
@@ -617,7 +619,8 @@ final class Sports {
     private static List<Game> league(League l, String date) throws IOException {
         String url = "https://site.api.espn.com/apis/site/v2/sports/" + l.path + "/scoreboard?limit=300&dates=" + date;
         try {
-            String body = PlayNet.text(url, 8 << 20);
+            // a competition ESPN does not carry: TheSportsDB's, in ESPN's shape (the owner, 2026-12-23)
+            String body = TsdbScores.is(l.path) ? TsdbScores.board(l.path, date) : PlayNet.text(url, 8 << 20);
             List<Game> got = parse(l, body);
             save(l, date, body);
             return got;

@@ -29,6 +29,7 @@ import 'sports_board.dart';
 import 'sports_brain.dart';
 import 'sports_list.dart';
 import 'stall.dart';
+import 'tsdb_scores.dart';
 import 'prefs.dart';
 import 'store.dart';
 import 'sync.dart';
@@ -180,7 +181,7 @@ class Sports extends ChangeNotifier {
 
   /// A competition's badge asked for once (Sports and leagues shows them all, the turned-off ones too).
   Future<void> logoFor(League l) async {
-    if (logos.containsKey(l.name) || !_asking.add(l.name)) return;
+    if (logos.containsKey(l.name) || isTsdb(l.path) || !_asking.add(l.name)) return;
     try {
       final r = await http.get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${l.path}/scoreboard')).timeout(const Duration(seconds: 12));
       if (r.statusCode == 200) {
@@ -438,9 +439,7 @@ class Sports extends ChangeNotifier {
       while (next < ks.length) {
         final k = ks[next++];
         try {
-          final r = await http
-              .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/scoreboard?limit=300&dates=$date'))
-              .timeout(const Duration(seconds: 8));
+          final r = await scoreboardGet(leagues[k].path, date, const Duration(seconds: 8));
           if (r.statusCode != 200) continue;
           final l = r.body.length > 60000 ? await compute(parseBoard, boardFor(leagues[k], r.body)) : parseBoard(boardFor(leagues[k], r.body));
           got.addAll(l.where((g) => g.live));
@@ -473,9 +472,7 @@ class Sports extends ChangeNotifier {
       while (next < wanted.length) {
         final k = wanted[next++];
         try {
-          final r = await http
-              .get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${leagues[k].path}/scoreboard?limit=300&dates=$date'))
-              .timeout(const Duration(seconds: 12));
+          final r = await scoreboardGet(leagues[k].path, date, const Duration(seconds: 12));
           if (r.statusCode != 200) continue;
           final body = r.body;
           if (!logos.containsKey(leagues[k].name)) keepLogo(leagues[k].name, body);
