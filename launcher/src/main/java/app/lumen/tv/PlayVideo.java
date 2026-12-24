@@ -402,7 +402,11 @@ public class PlayVideo extends Activity {
             this.ctlOpen = false;
             for (int i = 0; i < this.buttons.getChildCount(); i++) this.buttons.getChildAt(i).setFocusable(false);
         }
-        this.panel.animate().alpha(0f).setDuration(400).start();
+        this.panel.animate().alpha(0f).setDuration(400).withEndAction(() -> {
+            // the bar gone: Skip is OK's again
+            skipUp = false;
+            paintSkip();
+        }).start();
     };
     private LinearLayout panel, controls, buttons;
     private boolean ctlOpen;
@@ -808,7 +812,8 @@ public class PlayVideo extends Activity {
             skipPill.setAlpha(0f);
             return;
         }
-        boolean ours = !controlsFocused();
+        // ours: OK skips — with nothing else on screen, or Up taken to it from the time line
+        boolean ours = !controlsFocused() && (skipUp || panel.getAlpha() <= 0.5f);
         GradientDrawable g = new GradientDrawable();
         g.setColor(ours ? Tint.fill() : 0x99141820);
         g.setCornerRadius(Ui.dpf(20));
@@ -819,10 +824,13 @@ public class PlayVideo extends Activity {
 
     private void hideSkip() {
         skipShown = null;
+        skipUp = false;
         if (skipPill != null) skipPill.setVisibility(View.GONE);
     }
 
     private long unseekableSaid;
+    /** Up taken from the time line to Skip: OK skips. */
+    private boolean skipUp;
 
     /** OK while the Skip button shows: past that part. */
     private boolean skipNow() {
@@ -1636,6 +1644,7 @@ public class PlayVideo extends Activity {
         main.removeCallbacks(hideBar);
         panel.animate().cancel();
         panel.setAlpha(1f);
+        paintSkip();
         if (thenHide && player != null && player.getPlaybackState() == Player.STATE_READY) main.postDelayed(hideBar, barMs());
     }
 
@@ -2952,8 +2961,29 @@ public class PlayVideo extends Activity {
             }
             return super.onKeyDown(code, e);
         }
-        // the Skip button up: OK skips (the controls not open)
-        if ((code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) && skipNow()) return true;
+        // three steps up (the owner, 2026-12-24: OK on the time line pressed Skip): the buttons, then the time line,
+        // where OK plays or pauses, then Skip intro / outro, where OK skips. With nothing on screen, OK skips.
+        boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
+        boolean lineUp = !live && player != null && !failed && panel.getAlpha() > 0.5f;
+        boolean skipOn = skipShown != null && skipPill != null && skipPill.getVisibility() == View.VISIBLE;
+        if (skipOn && lineUp && code == KeyEvent.KEYCODE_DPAD_UP && !skipUp) {
+            skipUp = true;
+            paintSkip();
+            showBar(true);
+            return true;
+        }
+        if (skipUp && code == KeyEvent.KEYCODE_DPAD_DOWN) {
+            skipUp = false;
+            paintSkip();
+            showBar(true);
+            return true;
+        }
+        if (ok && (skipUp || !lineUp) && skipNow()) return true;
+        if (ok && lineUp) {
+            player.setPlayWhenReady(!player.getPlayWhenReady());
+            showBar(player.getPlayWhenReady());
+            return true;
+        }
         if (player != null && !failed && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_DPAD_DOWN)) {
             // OK (a film: Down too) brings the controls, Play in focus
             showBar(true);
