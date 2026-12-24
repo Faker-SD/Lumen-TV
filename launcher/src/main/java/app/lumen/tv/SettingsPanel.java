@@ -594,6 +594,9 @@ final class SettingsPanel {
                                 sp.edit().putBoolean(IptvVod.LUMEN_ROWS, on).apply();
                                 if (hub != null) hub.looksChanged();
                             });
+                // OpenSubtitles' free subtitles built in, when no add-on gives subtitles (the owner, 2026-12-23)
+                w.toggle(PlayVideo.BUILTIN_SUBS, act.getString(R.string.set_builtin_subs), act.getString(R.string.set_builtin_subs_sub), sp.getBoolean(PlayVideo.BUILTIN_SUBS, true),
+                        on -> sp.edit().putBoolean(PlayVideo.BUILTIN_SUBS, on).apply());
                 // keep only some languages of the IPTV's films (the owner, 2026-12-23: EN, ES, FR…)
                 final java.util.Set<String> keptLangs = IptvVod.langs(act);
                 StringBuilder kl = new StringBuilder();

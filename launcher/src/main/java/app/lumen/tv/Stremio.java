@@ -389,6 +389,21 @@ final class Stremio {
      * Fetches the manifest at {@code typed} (a manifest's address, a stremio:// link, or the
      * add-on's address without /manifest.json) and keeps it; one already there is updated in place.
      */
+    /** OpenSubtitles' own free subtitles add-on (no account), used when none of the person's gives subtitles. */
+    static final String OPEN_SUBS = "https://opensubtitles-v3.strem.io/manifest.json";
+    private static Addon openSubs;
+
+    /** That add-on, read once (not installed: it isn't in the list of add-ons). Off the main thread. */
+    static synchronized Addon openSubs() throws IOException {
+        if (openSubs != null) return openSubs;
+        try {
+            openSubs = new Addon(OPEN_SUBS, new JSONObject(PlayNet.text(OPEN_SUBS, MAX_JSON)));
+        } catch (JSONException e) {
+            throw new PlayNet.Failed("not an add-on", 0);
+        }
+        return openSubs;
+    }
+
     static Addon install(Context c, String typed) throws IOException {
         String url = manifestUrl(typed);
         if (url == null) throw new PlayNet.Failed("not an address", 0);

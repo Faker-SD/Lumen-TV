@@ -2591,4 +2591,6 @@ This stays open while this page is up.</string>
     <string name="set_lumen_rows_sub">On: Lumen\'s rows and spotlight, played from your IPTV. Off: your IPTV\'s own movies, as your provider has them.</string>
     <string name="pls_title">Player settings</string>
     <string name="pls_controls_hide">Controls hide after</string>
+    <string name="set_builtin_subs">Subtitles from OpenSubtitles</string>
+    <string name="set_builtin_subs_sub">Free subtitles for your IPTV\'s films and any title, when none of your add-ons gives subtitles. No account needed.</string>
 </resources>

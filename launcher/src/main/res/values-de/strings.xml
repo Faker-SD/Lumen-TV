@@ -2591,4 +2591,6 @@ Solange diese Seite offen ist.</string>
     <string name="set_lumen_rows_sub">An: Lumens Reihen und Spotlight, abgespielt aus deinem IPTV. Aus: die Filme deines IPTV, wie dein Anbieter sie hat.</string>
     <string name="pls_title">Player-Einstellungen</string>
     <string name="pls_controls_hide">Steuerung ausblenden nach</string>
+    <string name="set_builtin_subs">Untertitel von OpenSubtitles</string>
+    <string name="set_builtin_subs_sub">Kostenlose Untertitel für die Filme deines IPTV und jeden Titel, wenn keines deiner Add-ons welche hat. Kein Konto nötig.</string>
 </resources>

@@ -2591,4 +2591,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="set_lumen_rows_sub">Ligado: as filas e o Spotlight do Lumen, a partir do teu IPTV. Desligado: os filmes do teu IPTV, como o fornecedor os tem.</string>
     <string name="pls_title">Definições do leitor</string>
     <string name="pls_controls_hide">Os controlos escondem-se após</string>
+    <string name="set_builtin_subs">Legendas do OpenSubtitles</string>
+    <string name="set_builtin_subs_sub">Legendas grátis para os filmes do teu IPTV e qualquer título, quando nenhum dos teus add-ons dá legendas. Sem conta.</string>
 </resources>

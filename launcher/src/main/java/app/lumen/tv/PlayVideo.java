@@ -60,6 +60,8 @@ public class PlayVideo extends Activity {
     static final String HIDE_MS = "ctl_hide_ms", BUFFER_MS = "play_buffer_ms", AUDIO_LANG = "audio_lang", SUB_LANG = "sub_lang", SUB_AUTO = "sub_auto";
     /** Subtitles: forced ones only when the sound is in their language; sound descriptions and speakers taken out. */
     static final String SUB_FORCED = "sub_forced", SUB_SDH = "sub_sdh";
+    /** OpenSubtitles' free subtitles when no add-on gives any (on by default; the owner, 2026-12-23). */
+    static final String BUILTIN_SUBS = "builtin_subs";
 
     private static final java.util.regex.Pattern SDH = java.util.regex.Pattern.compile(
             "\\[[^\\]]*\\]|\\([^)]*\\)|♪[^♪]*♪|^\\s*[-–]?\\s*[A-ZÀ-Ý][A-ZÀ-Ý0-9 .'’-]{1,24}:\\s*", java.util.regex.Pattern.MULTILINE);
@@ -2191,14 +2193,26 @@ public class PlayVideo extends Activity {
             if (!id.startsWith("tt") && id.startsWith("tmdb:")) {
                 try {
                     String[] parts = id.split(":");
-                    String tt = Tmdb.imdb(this, "tmdb:" + (type.equals("series") ? "tv" : "movie") + ":" + parts[1]);
-                    if (tt != null && tt.startsWith("tt")) imdbId = parts.length >= 4 ? tt + ":" + parts[2] + ":" + parts[3] : tt;
+                    // "tmdb:123[:s:e]" or Lumen's own "tmdb:movie:123[:s:e]"
+                    int at = parts.length > 2 && (parts[1].equals("movie") || parts[1].equals("tv")) ? 2 : 1;
+                    String tt = Tmdb.imdb(this, "tmdb:" + (type.equals("series") ? "tv" : "movie") + ":" + parts[at]);
+                    if (tt != null && tt.startsWith("tt")) imdbId = parts.length >= at + 3 ? tt + ":" + parts[at + 1] + ":" + parts[at + 2] : tt;
                 } catch (IOException | RuntimeException ignored) {
                 }
             }
             java.util.Set<String> seenUrl = new java.util.HashSet<>();
             for (String[] x : got) seenUrl.add(x[0]);
-            for (Stremio.Addon a : Stremio.installed(this)) {
+            List<Stremio.Addon> givers = new ArrayList<>();
+            for (Stremio.Addon a : Stremio.installed(this)) if (a.serves("subtitles", type, imdbId) || a.serves("subtitles", type, id)) givers.add(a);
+            // none of the person's add-ons gives subtitles: OpenSubtitles' own free one, built in, so the IPTV's films
+            // have them too (the owner, 2026-12-23: the phone had them, the TV none); Settings → Movies can turn it off
+            if (givers.isEmpty() && Prefs.of(this).getBoolean(BUILTIN_SUBS, true)) {
+                try {
+                    givers.add(Stremio.openSubs());
+                } catch (IOException | RuntimeException ignored) {
+                }
+            }
+            for (Stremio.Addon a : givers) {
                 for (String ask : imdbId.equals(id) ? new String[]{id} : new String[]{id, imdbId}) {
                     if (!a.serves("subtitles", type, ask)) continue;
                     try {

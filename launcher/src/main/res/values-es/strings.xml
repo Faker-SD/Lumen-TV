@@ -2591,4 +2591,6 @@ Funciona mientras esta página esté abierta.</string>
     <string name="set_lumen_rows_sub">Encendido: las filas y el Spotlight de Lumen, desde tu IPTV. Apagado: las películas de tu IPTV, como las tiene tu proveedor.</string>
     <string name="pls_title">Ajustes del reproductor</string>
     <string name="pls_controls_hide">Los controles se ocultan tras</string>
+    <string name="set_builtin_subs">Subtítulos de OpenSubtitles</string>
+    <string name="set_builtin_subs_sub">Subtítulos gratis para las películas de tu IPTV y cualquier título, cuando ninguno de tus complementos da subtítulos. Sin cuenta.</string>
 </resources>
