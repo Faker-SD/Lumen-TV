@@ -14,6 +14,9 @@ public class PlayScreen extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // brought back for another title, Android showed a picture of how it was left (the last title's page) before
+        // the new one's Loading (the owner, 2026-12-24, a video): no such picture kept
+        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
         hub = new PlayHub(this, this::finish, false);
         setContentView(hub.view());
         hub.handle(getIntent());
