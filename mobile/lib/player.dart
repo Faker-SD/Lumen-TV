@@ -1239,6 +1239,8 @@ class _PlayerPageState extends State<PlayerPage> {
               subtitleViewConfiguration: SubtitleViewConfiguration(style: SubLook.i.style(), padding: SubLook.i.padding()),
             )),
           ),
+          // the clock over the film, as set in the player's settings (the owner, 2026-12-23)
+          Positioned.fill(child: PlayerClock(player: player)),
           // the title's picture and Loading till the film comes
           if (!ready)
             Positioned.fill(
