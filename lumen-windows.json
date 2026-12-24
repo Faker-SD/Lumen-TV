@@ -1,9 +1,9 @@
 {
-  "version": "3.62",
-  "notes": "Add-ons off: Lumen's catalog shows whole in Movies, even rows hidden before.",
+  "version": "3.63",
+  "notes": "All player settings from the player's More panel.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "a092e5ac7fc3aa0aabe1b942fdd69f7417b59a5e3a6cdb3820fc3e24eccdebf5",
-    "size": 30588015
+    "sha256": "498519d3b7485dce7f884a7c542b56e87a571088e15ad90c00e5ffac7b5b5163",
+    "size": 30588292
   }
 }
