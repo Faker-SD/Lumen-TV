@@ -1036,6 +1036,8 @@ class _PlayerPageState extends State<PlayerPage> {
     final mine = fromIptv || AppPrefs.i.moviesAddonsOff ? await IptvLinks.i.sourcesFor(widget.title, e.id) : const <Source>[];
     final list = [...mine, if (mine.isEmpty || !AppPrefs.i.moviesAddonsOff) ...PlayPrefs.i.pick(await sources(Store.i.addons, 'series', e.id))];
     if (!mounted) return;
+    // never the link just played: the same episode again (the owner, 2026-12-23)
+    list.removeWhere((s) => s.url.isNotEmpty && s.url == widget.sources[at].url);
     if (list.isEmpty) {
       m.showSnackBar(_small(Text('No source plays that episode.')));
       return;

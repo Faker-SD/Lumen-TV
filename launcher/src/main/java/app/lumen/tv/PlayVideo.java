@@ -2547,7 +2547,11 @@ public class PlayVideo extends Activity {
     }
 
     /** Next episode: the screen closes and Play finds its sources, as Watch does. */
+    /** The link of the episode just over: never the next one's (the same episode again: the owner, 2026-12-23). */
+    static String nextNot = "";
+
     private void playNext() {
+        nextNot = item().url;
         remember();
         setResult(NEXT_EPISODE);
         finish();

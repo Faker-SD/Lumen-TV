@@ -1233,9 +1233,11 @@ final class PlayHub extends android.content.ContextWrapper {
                 per.clear();
                 per.add(kept);
             }
+            final String not = PlayVideo.nextNot;
+            PlayVideo.nextNot = "";
             for (List<Stremio.Stream> l : per) {
                 for (Stremio.Stream x : l) {
-                    if (x.url.isEmpty()) continue;
+                    if (x.url.isEmpty() || x.url.equals(not)) continue;
                     PlayVideo.Item it = new PlayVideo.Item(title, x.url, "", x.addon + "  ·  " + x.name.replace('\n', ' '), false, x.headers);
                     it.addon = x.addon;
                     it.name = x.name;
