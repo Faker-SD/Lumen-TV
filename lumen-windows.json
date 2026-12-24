@@ -1,9 +1,9 @@
 {
-  "version": "3.65",
-  "notes": "Player settings in a panel at the right, with a clock over the film.",
+  "version": "3.66",
+  "notes": "Player settings in the \u2026 menu of the player: a panel at the right with a clock, Movies playback, picture, sound and subtitles.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "87159cc18228bd3ce9735a253aee40bfd82542e0b8a05416b59b077d13733e9e",
-    "size": 30591405
+    "sha256": "fc6e2527b20a81c3ea9eea6e483d60dab5bbb57b9532a948c02f1ff27bde73b8",
+    "size": 30590485
   }
 }
