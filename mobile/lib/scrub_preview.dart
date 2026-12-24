@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
@@ -16,13 +17,15 @@ class ScrubPeek {
   Duration? _next;
   Timer? _close;
   final shown = ValueNotifier<bool>(false);
+  /// The place's picture, taken from the quiet player (its own screen can stay on its first picture while paused).
+  final pic = ValueNotifier<Uint8List?>(null);
 
   Future<void> _open(Duration at) async {
     final p = _p = Player(configuration: const PlayerConfiguration(muted: true, bufferSize: 2 * 1048576));
     _c = VideoController(p, configuration: const VideoControllerConfiguration(width: 240, height: 135));
     final mpv = p.platform;
     if (mpv is NativePlayer) {
-      for (final (k, v) in [('aid', 'no'), ('sid', 'no'), ('hr-seek', 'no'), ('vd-lavc-skiploopfilter', 'all'), ('vd-lavc-fast', 'yes'), ('demuxer-readahead-secs', '1'), ('cache-secs', '2')]) {
+      for (final (k, v) in [('aid', 'no'), ('sid', 'no'), ('hr-seek', 'no'), ('vd-lavc-skiploopfilter', 'all'), ('vd-lavc-fast', 'yes'), ('demuxer-readahead-secs', '1'), ('cache-secs', '2'), ('vf', 'scale=240:-2')]) {
         await mpv.setProperty(k, v);
       }
     }
@@ -30,6 +33,8 @@ class ScrubPeek {
     await p.open(Media(url, start: at), play: false);
     _ready = true;
     shown.value = true;
+    _next ??= at;
+    if (!_moving) unawaited(_move());
   }
 
   /// The picture moved to [at].
@@ -51,9 +56,10 @@ class ScrubPeek {
       _next = null;
       try {
         await _p!.seek(to);
-        // a paused player keeps its old picture until a frame is stepped
-        final mpv = _p!.platform;
-        if (mpv is NativePlayer) await mpv.command(['frame-step']);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        if (_next != null || _p == null) continue;
+        final b = await _p!.screenshot(format: 'image/jpeg');
+        if (b != null && b.isNotEmpty) pic.value = b;
       } catch (_) {
         break;
       }
@@ -76,12 +82,18 @@ class ScrubPeek {
     if (p != null) unawaited(p.dispose());
   }
 
-  Widget view() => _c == null ? const SizedBox.shrink() : Video(controller: _c!, controls: NoVideoControls, fit: BoxFit.cover, fill: Colors.black);
+  Widget view() => _c == null
+      ? const SizedBox.shrink()
+      : Stack(fit: StackFit.expand, children: [
+          Video(controller: _c!, controls: NoVideoControls, fit: BoxFit.cover, fill: Colors.black),
+          ValueListenableBuilder<Uint8List?>(valueListenable: pic, builder: (_, b, __) => b == null ? const SizedBox.shrink() : Image.memory(b, fit: BoxFit.cover, gaplessPlayback: true)),
+        ]);
 
   void dispose() {
     _gone = true;
     _close?.cancel();
     _shut();
     shown.dispose();
+    pic.dispose();
   }
 }
