@@ -18,6 +18,8 @@ public class AuraApp extends Application {
         Words.init(this);
         Trouble.init(this);
         Hang.watch();
+        // how much the TV gives Lumen as it opens (the owner, 2026-12-23: it froze as the TV turned on)
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> Mem.noteAll("20 s after opening"), 20_000);
         Safety.watch(this);
         // phones and computers can play on the TV whenever Aura's process runs (the Home button
         // service keeps it running), not only while home is on screen

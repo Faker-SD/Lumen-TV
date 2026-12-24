@@ -4872,9 +4872,31 @@ final class PlayHub extends android.content.ContextWrapper {
     void picturesBack() {
         // back from a film: no Loading left over the page
         hideLoading();
+        Mem.noteAll("back from a film");
         if (picturesOut > 0 && root != null) {
             picturesOut = 0;
-            bringPictures(root);
+            // a few at a time, not all at once: tens of posters decoded together, the moment the player let go, could
+            // leave the TV short and stuck (the owner, 2026-12-23: frozen after an episode)
+            final List<ImageView> waiting = new ArrayList<>();
+            gatherPictures(root, waiting);
+            final Runnable step = new Runnable() {
+                @Override
+                public void run() {
+                    if (isDestroyed() || waiting.isEmpty()) return;
+                    for (int n = 0; n < 4 && !waiting.isEmpty(); n++) bringPictures(waiting.remove(0));
+                    main.postDelayed(this, 120);
+                }
+            };
+            main.postDelayed(step, 400);
+        }
+    }
+
+    private void gatherPictures(View v, List<ImageView> into) {
+        if (v instanceof ImageView) {
+            if (v.getTag() instanceof String && ((ImageView) v).getDrawable() == null) into.add((ImageView) v);
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) gatherPictures(g.getChildAt(i), into);
         }
     }
 

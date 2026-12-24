@@ -36,4 +36,20 @@ final class Mem {
         Runtime rt = Runtime.getRuntime();
         Trouble.note("MEM", "a film opens: " + ((rt.totalMemory() - rt.freeMemory()) >> 20) + " of " + (rt.maxMemory() >> 20) + " MB in use after freeing");
     }
+
+    /**
+     * The whole of Lumen's memory, pictures and the player included (PSS), noted off the main thread: the TV froze
+     * after an episode, with no HANG noted, so the TV itself may have run short (the owner, 2026-12-23).
+     */
+    static void noteAll(final String when) {
+        new SafeThread(() -> {
+            try {
+                android.os.Debug.MemoryInfo m = new android.os.Debug.MemoryInfo();
+                android.os.Debug.getMemoryInfo(m);
+                Runtime rt = Runtime.getRuntime();
+                Trouble.note("MEM", when + ": all " + (m.getTotalPss() >> 10) + " MB (pictures and player included), " + ((rt.totalMemory() - rt.freeMemory()) >> 20) + " MB of " + (rt.maxMemory() >> 20) + " in Lumen's own");
+            } catch (RuntimeException ignored) {
+            }
+        }).start();
+    }
 }

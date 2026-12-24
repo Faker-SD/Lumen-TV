@@ -2916,6 +2916,26 @@ public class PlayVideo extends Activity {
         Seen.note(this, watching.metaId, watching.videoId, pos, dur);
         // done with it: the next episode waits in Continue watching
         if (pos > dur * 0.92f && nextUp != null && nextUp.metaId.equals(watching.metaId)) Progress.upNext(this, nextUp);
+        // the next one not known (an episode from the IPTV): the one after by its number, from its start, so Continue
+        // watching shows it and not the finished one (the owner, 2026-12-23: "S7 E8 · Up next" with a full line)
+        else if (pos > dur * 0.92f && nextUp == null && "series".equals(watching.type)) {
+            String[] v = watching.videoId.split(":");
+            try {
+                int season = Integer.parseInt(v[v.length - 2]), number = Integer.parseInt(v[v.length - 1]);
+                Progress.Entry e = new Progress.Entry();
+                e.type = watching.type;
+                e.metaId = watching.metaId;
+                StringBuilder id = new StringBuilder();
+                for (int i = 0; i < v.length - 1; i++) id.append(v[i]).append(':');
+                e.videoId = id.append(number + 1).toString();
+                e.name = watching.name;
+                e.what = "S" + season + " E" + (number + 1);
+                e.poster = watching.poster;
+                Progress.upNext(this, e);
+            } catch (RuntimeException ignored) {
+                // not "…:season:episode": left as it is
+            }
+        }
     }
 
     /**

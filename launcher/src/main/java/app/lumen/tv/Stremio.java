@@ -391,17 +391,18 @@ final class Stremio {
      */
     /** OpenSubtitles' own free subtitles add-on (no account), used when none of the person's gives subtitles. */
     static final String OPEN_SUBS = "https://opensubtitles-v3.strem.io/manifest.json";
-    private static Addon openSubs;
+    private static volatile Addon openSubs;
 
     /** That add-on, read once (not installed: it isn't in the list of add-ons). Off the main thread. */
-    static synchronized Addon openSubs() throws IOException {
-        if (openSubs != null) return openSubs;
+    static Addon openSubs() throws IOException {
+        // read without holding Stremio's lock: the add-ons' list, wanted on the screen's thread, never waits on it
+        Addon had = openSubs;
+        if (had != null) return had;
         try {
-            openSubs = new Addon(OPEN_SUBS, new JSONObject(PlayNet.text(OPEN_SUBS, MAX_JSON)));
+            return openSubs = new Addon(OPEN_SUBS, new JSONObject(PlayNet.text(OPEN_SUBS, MAX_JSON)));
         } catch (JSONException e) {
             throw new PlayNet.Failed("not an add-on", 0);
         }
-        return openSubs;
     }
 
     static Addon install(Context c, String typed) throws IOException {
