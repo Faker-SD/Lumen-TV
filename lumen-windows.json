@@ -1,9 +1,9 @@
 {
-  "version": "3.76",
-  "notes": "Player settings laid out line by line; Previous and Next show a loading screen.",
+  "version": "3.77",
+  "notes": "Why an account add-on could not be added is noted.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "969b2439b248cbd1b554a625ff7f84e8ee27dcca56b41e8a42a06bc4cba8cfce",
-    "size": 30653088
+    "sha256": "cfcaa42829f37f9c228716367db303b902546ea89921b9a3d906d9a60a793099",
+    "size": 30653245
   }
 }
