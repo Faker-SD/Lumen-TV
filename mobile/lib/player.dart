@@ -1230,14 +1230,20 @@ class _PlayerPageState extends State<PlayerPage> {
                 _seek(pos + Duration(seconds: d.localPosition.dx < w / 2 ? -PlayPrefs.i.seekStep : PlayPrefs.i.seekStep));
               },
         child: Stack(children: [
+          // the subtitles' look changed in the player's settings shows at once (the owner, 2026-12-23: moving them did
+          // nothing till the film was opened again)
           Positioned.fill(
-            child: TurnedVideo(Video(
-              controller: video,
-              controls: NoVideoControls,
-              fit: fit,
-              // as set in Settings → Movies → Subtitles
-              subtitleViewConfiguration: SubtitleViewConfiguration(style: SubLook.i.style(), padding: SubLook.i.padding()),
-            )),
+            child: ListenableBuilder(
+              listenable: SubLook.i,
+              builder: (context, _) => TurnedVideo(Video(
+                key: ValueKey('subs ${SubLook.i.size} ${SubLook.i.offset} ${SubLook.i.colour} ${SubLook.i.background} ${SubLook.i.font} ${SubLook.i.bold} ${SubLook.i.outline} ${SubLook.i.shadow}'),
+                controller: video,
+                controls: NoVideoControls,
+                fit: fit,
+                // as set in Settings → Movies → Subtitles
+                subtitleViewConfiguration: SubtitleViewConfiguration(style: SubLook.i.style(), padding: SubLook.i.padding()),
+              )),
+            ),
           ),
           // the clock over the film, as set in the player's settings (the owner, 2026-12-23)
           Positioned.fill(child: PlayerClock(player: player)),
