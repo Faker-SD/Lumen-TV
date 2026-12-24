@@ -1,9 +1,9 @@
 {
-  "version": "3.70",
-  "notes": "The picture over the bar follows the mouse. Are you still watching? after two episodes.",
+  "version": "3.73",
+  "notes": "Anime episode names as Stremio shows them. The bar's picture shows each place. Up next counts once at the outro; episodes in order; watched episodes ticked.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "ac8998a4c0f71ce21feaacb72b56ff57c95124bc12f2d7a0aa1a057767438a56",
-    "size": 30596285
+    "sha256": "735e243e570246bb3e65e3f3eb8cbbd077b69a7be08bb8948bd6d6f3b46ba967",
+    "size": 30647184
   }
 }
