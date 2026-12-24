@@ -1,9 +1,9 @@
 {
-  "version": "3.59",
-  "notes": "One Movies for your IPTV's movies and series, with Grid/List, order, choose several and languages keys.",
+  "version": "3.60",
+  "notes": "Add-ons off: Movies is Lumen's catalog and spotlight, played from your IPTV in the Movies player. Your IPTV's own Movies gets Rows, with its categories hidden until you show them.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "a515321d4848cdc3622349b4dc94b5aedd228a51ae5e6220d326434803e022d8",
-    "size": 30583285
+    "sha256": "0104e9201e3f58b0bba9b932fccb2db1c9d9779d22c087a46e05adae53cabbc8",
+    "size": 30585917
   }
 }
