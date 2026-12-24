@@ -110,12 +110,17 @@ class AppPrefs extends ChangeNotifier {
     }
     // Sports first as Home starts (the owner, 2026-12-23: the games on now at the top, live sports, then films), and
     // the bar always Home, Sports, Movies, Live TV, Downloads, Settings; once, then his own choice is kept
-    if (p.getBool('home_sports_default') != true) {
+    if (p.getBool('home_sports_default2') != true) {
       homeLook = 'hub';
       await p.setString('home_look', 'hub');
       tabOrder = [...defaultTabOrder];
       await p.setStringList('tab_order', [for (final i in tabOrder) '$i']);
-      await p.setBool('home_sports_default', true);
+      // Live Sports Now under the spotlight, on (the owner, 2026-12-23: it didn't show), then films and the rest
+      homeOff.remove('sports_today');
+      await p.setStringList('home_off', homeOff.toList());
+      homeOrder = ['sports_today', ...homeOrder.where((r) => r != 'sports_today')];
+      await p.setStringList('home_order', homeOrder);
+      await p.setBool('home_sports_default2', true);
     }
     // "Your teams" and "Live now" on their own (2026-12-01): off at first, the mixed row stays as it was
     if (p.getBool('home_rows_split') != true) {

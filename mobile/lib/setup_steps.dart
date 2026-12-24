@@ -61,7 +61,8 @@ class _SetupPageState extends State<SetupPage> {
         await p.setHomeLook('hub');
         await p.setTabOrder(AppPrefs.defaultTabOrder); // always Home, Sports, Movies, Live TV, Downloads (the owner, 2026-12-23)
         // the order only: rows he turned off stay off (the owner, 2026-12-23: Your Teams came back)
-        await p.setHomeOrder(['games', 'sports_today', 'continue', 'top_movies', 'mylist', 'top_series', 'countries', 'trending']);
+        await p.setHome('sports_today', true);
+        await p.setHomeOrder(['sports_today', 'games', 'continue', 'top_movies', 'mylist', 'top_series', 'countries', 'trending']);
       case 'movies':
         await p.setHomeLook('cine');
         await p.setTabOrder(AppPrefs.defaultTabOrder); // always Home, Sports, Movies, Live TV, Downloads (the owner, 2026-12-23)
