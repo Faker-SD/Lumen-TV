@@ -340,6 +340,13 @@ final class DetailsPage {
             hub.notice(hub.getString(R.string.trailer_opening));
             hub.openUri("https://www.youtube.com/watch?v=" + yt);
         });
+        // add-ons off: the IPTV's other versions of it (languages, 4K) to pick (the owner, 2026-12-23)
+        if (IptvVod.addonsOff(hub) && !IptvVod.is(p.id) && (!series || Progress.of(hub, p.id) != null)) round(R.drawable.mi_language, hub.getString(R.string.iptv_versions),
+                () -> {
+                    // where it was left (a series' episode), or the film itself
+                    Progress.Entry at = Progress.of(hub, p.id);
+                    hub.iptvVersions(at != null ? at : entry(p.type, p.id, title, "", poster));
+                });
         // kept on the TV to watch later, as Vesper's Download
         if (!series && Downloads.ON_THIS_DEVICE) round(R.drawable.mi_download, hub.getString(R.string.dl_button), () -> hub.download(entry(p.type, p.id, title, "", poster)));
         if (Progress.of(hub, p.id) != null) round(R.drawable.mi_check, hub.getString(R.string.cw_remove), () -> {

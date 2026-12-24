@@ -2608,11 +2608,35 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /**
-     * A title of Lumen's rows played from the IPTV: its copies found by name (a language kept first); several, a
-     * short list to pick the version, the first ready; a series' episode by season and number. Back during the wait
-     * leaves it: nothing opens after (the owner, 2026-12-23).
+     * A title of Lumen's rows played from the IPTV: its copy in the language kept (English when none is chosen)
+     * plays at once; the other versions are in the player's Sources, and in Versions on its page (the owner,
+     * 2026-12-23). Back during the wait leaves it: nothing opens after.
      */
     private void iptvWatch(final Progress.Entry w) {
+        iptvFind(w, found -> iptvPlay(w, found, 0));
+    }
+
+    /** Versions on a title's page: the IPTV's copies of it to pick, the one picked playing first. */
+    void iptvVersions(final Progress.Entry w) {
+        iptvFind(w, found -> {
+            hideLoading();
+            String[] labels = new String[found.size()];
+            for (int i = 0; i < labels.length; i++) labels[i] = versionLabel(found.get(i));
+            new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                    .setTitle(R.string.iptv_versions)
+                    .setItems(labels, (d, k) -> {
+                        showLoading(PlayVideo.coverFor(w));
+                        iptvPlay(w, found, k);
+                    })
+                    .setNegativeButton(R.string.play_cancel, null).show();
+        });
+    }
+
+    private String versionLabel(String[] c) {
+        return (c[1].isEmpty() ? "" : VodLang.name(this, c[1]) + "  ·  ") + c[2];
+    }
+
+    private void iptvFind(final Progress.Entry w, final java.util.function.Consumer<List<String[]>> then) {
         showLoading(PlayVideo.coverFor(w));
         final View mine = loadingView;
         final Context app = getApplicationContext();
@@ -2626,53 +2650,45 @@ final class PlayHub extends android.content.ContextWrapper {
                     toast(getString(R.string.iptv_not_there));
                     return;
                 }
-                if (found.size() == 1) {
-                    iptvPlayCopy(w, found.get(0)[0], series, mine);
-                    return;
-                }
-                hideLoading();
-                String[] labels = new String[found.size()];
-                for (int i = 0; i < labels.length; i++) {
-                    String l = found.get(i)[1];
-                    labels[i] = (l.isEmpty() ? "" : VodLang.name(this, l) + "  ·  ") + found.get(i)[2];
-                }
-                new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                        .setTitle(R.string.iptv_versions)
-                        .setItems(labels, (d, k) -> {
-                            showLoading(PlayVideo.coverFor(w));
-                            iptvPlayCopy(w, found.get(k)[0], series, loadingView);
-                        })
-                        .setNegativeButton(R.string.play_cancel, null).show();
+                then.accept(found);
             });
         });
     }
 
-    private void iptvPlayCopy(final Progress.Entry w, final String copy, final boolean series, final View mine) {
+    /** The copies played, [first] first: a film's every version in the player's Sources; a series' episode from each copy that has it (a few). */
+    private void iptvPlay(final Progress.Entry w, final List<String[]> found, final int first) {
+        final View mine = loadingView;
         final Context app = getApplicationContext();
+        final boolean series = "series".equals(w.type) || w.videoId.split(":").length >= 3;
+        final List<String[]> order = new ArrayList<>();
+        order.add(found.get(first));
+        for (int i = 0; i < found.size(); i++) if (i != first) order.add(found.get(i));
         net.execute(() -> {
-            String url = null;
-            if (!series) url = IptvVod.movieUrl(app, copy);
-            else {
-                String[] v = w.videoId.split(":");
-                int season = v.length >= 3 ? parseInt(v[v.length - 2]) : -1, number = v.length >= 3 ? parseInt(v[v.length - 1]) : -1;
-                for (IptvVod.Ep e : IptvVod.episodes(app, copy)) {
-                    if (e.season == season && e.episode == number) {
-                        url = IptvVod.episodeUrl(app, copy, e);
-                        break;
+            final List<PlayVideo.Item> items = new ArrayList<>();
+            String[] v = w.videoId.split(":");
+            int season = v.length >= 3 ? parseInt(v[v.length - 2]) : -1, number = v.length >= 3 ? parseInt(v[v.length - 1]) : -1;
+            int asked = 0;
+            for (String[] c : order) {
+                String url = null;
+                if (!series) url = IptvVod.movieUrl(app, c[0]);
+                else if (asked++ < 4) {
+                    for (IptvVod.Ep e : IptvVod.episodes(app, c[0])) {
+                        if (e.season == season && e.episode == number) {
+                            url = IptvVod.episodeUrl(app, c[0], e);
+                            break;
+                        }
                     }
                 }
+                if (url != null) items.add(new PlayVideo.Item(w.what.isEmpty() ? w.name : w.name + "  ·  " + w.what, url, "", versionLabel(c), false, new java.util.HashMap<>()));
             }
-            final String got = url;
             main.post(() -> {
                 if (isDestroyed() || loadingView != mine || mine == null) return;
-                if (got == null) {
+                if (items.isEmpty()) {
                     hideLoading();
                     toast(getString(series ? R.string.iptv_no_episode : R.string.iptv_not_there));
                     return;
                 }
-                List<PlayVideo.Item> one = new ArrayList<>();
-                one.add(new PlayVideo.Item(w.what.isEmpty() ? w.name : w.name + "  ·  " + w.what, got, "", getString(R.string.iptv_yours), false, new java.util.HashMap<>()));
-                PlayVideo.startSources(act, one, REQ_SOURCES, w);
+                PlayVideo.startSources(act, items, REQ_SOURCES, w);
                 // the player is up: the cover behind it goes, so Back from the film isn't Loading (the owner, 2026-12-23)
                 main.postDelayed(PlayHub.this::hideLoading, 1500);
             });
