@@ -2637,4 +2637,16 @@ Funciona mientras esta página esté abierta.</string>
     <string name="iptv_sort_new">Más nuevas</string>
     <string name="iptv_sort_az">A a la Z</string>
     <string name="iptv_sort_year">Año</string>
+    <string name="pls_edit_buttons">Editar botones</string>
+    <string name="pls_reset_buttons">Como venía</string>
+    <string name="plb_prev">Episodio anterior</string>
+    <string name="plb_next">Siguiente episodio</string>
+    <string name="plb_back">Retroceder</string>
+    <string name="plb_fwd">Adelantar</string>
+    <string name="plb_audio">Audio</string>
+    <string name="plb_sources">Fuentes y versiones</string>
+    <string name="plb_episodes">Episodios</string>
+    <string name="plb_multi">Multi (partidos)</string>
+    <string name="plb_restart">Reiniciar (partidos)</string>
+    <string name="plb_more">Más (…)</string>
 </resources>

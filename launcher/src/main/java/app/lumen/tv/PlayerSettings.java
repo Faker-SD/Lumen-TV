@@ -43,6 +43,53 @@ final class PlayerSettings {
         }
     }
 
+    /** A line that opens something (Edit buttons). */
+    private static final class Action {
+        final String name;
+        final Runnable go;
+
+        Action(String name, Runnable go) {
+            this.name = name;
+            this.go = go;
+        }
+    }
+
+    /** The bar's keys that can be chosen, in the bar's order, and those on as Lumen starts. */
+    static final String[] KEYS = {"prev", "next", "back10", "fwd10", "subs", "audio", "sources", "episodes", "multi", "restart", "speed", "size", "info", "more"};
+    private static final String DEFAULT_KEYS = "prev,next,subs,audio,sources,episodes,multi,restart,more";
+    static final String BAR = "pl_bar";
+
+    static java.util.Set<String> barKeys(android.content.Context c) {
+        return new java.util.HashSet<>(java.util.Arrays.asList(Prefs.of(c).getString(BAR, DEFAULT_KEYS).split(",")));
+    }
+
+    /** Edit buttons: each key of the bar on or off, at once on the bar. */
+    private static void editButtons(final PlayVideo pv) {
+        final int[] names = {R.string.plb_prev, R.string.plb_next, R.string.plb_back, R.string.plb_fwd, R.string.pc_subs, R.string.plb_audio, R.string.plb_sources, R.string.plb_episodes,
+                R.string.plb_multi, R.string.plb_restart, R.string.pc_speed, R.string.ps_size, R.string.ps_info, R.string.plb_more};
+        final String[] labels = new String[KEYS.length];
+        final boolean[] on = new boolean[KEYS.length];
+        java.util.Set<String> now = barKeys(pv);
+        for (int i = 0; i < KEYS.length; i++) {
+            labels[i] = pv.getString(names[i]);
+            on[i] = now.contains(KEYS[i]);
+        }
+        new android.app.AlertDialog.Builder(pv, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.pls_edit_buttons)
+                .setMultiChoiceItems(labels, on, (d, i, v) -> on[i] = v)
+                .setPositiveButton(android.R.string.ok, (d, x) -> {
+                    StringBuilder b = new StringBuilder();
+                    for (int i = 0; i < KEYS.length; i++) if (on[i]) b.append(b.length() == 0 ? "" : ",").append(KEYS[i]);
+                    Prefs.of(pv).edit().putString(BAR, b.toString()).apply();
+                    pv.barChanged();
+                })
+                .setNeutralButton(R.string.pls_reset_buttons, (d, x) -> {
+                    Prefs.of(pv).edit().remove(BAR).apply();
+                    pv.barChanged();
+                })
+                .setNegativeButton(R.string.play_cancel, null).show();
+    }
+
     static void open(final PlayVideo pv) {
         final SharedPreferences sp = Prefs.of(pv);
         final String[] codes = new String[SourceRules.LANGS.length + 1];
@@ -86,6 +133,7 @@ final class PlayerSettings {
         all.add(pv.getString(R.string.pls_controls));
         final int[] hides = {3000, 4000, 6000, 10000, 15000};
         all.add(new Line(pv.getString(R.string.pls_controls_hide), new String[]{"3 s", "4 s", "6 s", "10 s", "15 s"}, nearest(hides, sp.getInt(PlayVideo.HIDE_MS, 4000)), k -> sp.edit().putInt(PlayVideo.HIDE_MS, hides[k]).apply()));
+        all.add(new Action(pv.getString(R.string.pls_edit_buttons), () -> editButtons(pv)));
         all.add(new Line(pv.getString(R.string.pls_clock), new String[]{pv.getString(R.string.off), pv.getString(R.string.pls_clock_time), pv.getString(R.string.pls_clock_left), pv.getString(R.string.pls_clock_ends), pv.getString(R.string.pls_clock_all)},
                 sp.getInt(CLOCK, 0), k -> {
                     sp.edit().putInt(CLOCK, k).apply();
@@ -142,6 +190,27 @@ final class PlayerSettings {
                 h.setText((String) o);
                 h.setPadding(Ui.dp(10), Ui.dp(20), 0, Ui.dp(6));
                 col.addView(h);
+                continue;
+            }
+            if (o instanceof Action) {
+                final Action a = (Action) o;
+                final LinearLayout row = new LinearLayout(pv);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(Ui.dp(12), Ui.dp(11), Ui.dp(12), Ui.dp(11));
+                TextView name = Ui.text(pv, 14.5f, Ui.semibold, 0xFFFFFFFF);
+                name.setText(a.name);
+                row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+                TextView arrow = Ui.text(pv, 16, Ui.semibold, 0xCCFFFFFF);
+                arrow.setText("\u203A");
+                row.addView(arrow);
+                row.setFocusable(true);
+                row.setClickable(true);
+                row.setOnFocusChangeListener((v, has) -> row.setBackground(PlayHub.pill(has ? Tint.main : 0x00000000, 12)));
+                row.setOnClickListener(v -> a.go.run());
+                LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
+                alp.bottomMargin = Ui.dp(2);
+                col.addView(row, alp);
+                if (first == null) first = row;
                 continue;
             }
             final Line l = (Line) o;

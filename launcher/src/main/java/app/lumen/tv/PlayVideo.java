@@ -1690,25 +1690,51 @@ public class PlayVideo extends Activity {
         });
         playIcon = (ImageView) buttons.getChildAt(0);
         paintPlay();
-        // in Vesper's order (owner, 2026-11-29): subtitles, audio, sources, picture, speed, download, info
+        // which keys the bar has, chosen in the player's settings → Edit buttons (the owner, 2026-12-23: as the other
+        // app lets you add and take away keys); the settings key always, so they can always be changed back
+        java.util.Set<String> on = PlayerSettings.barKeys(this);
         // the episode before, for a wrong press (owner, 2026-12-01); the next one asks for 5 s first, Back keeps this one
-        if (prevVideo != null && watching != null && watching.type.equals("series")) {
+        if (on.contains("prev") && prevVideo != null && watching != null && watching.type.equals("series")) {
             final Stremio.Video pv = prevVideo;
             button(R.drawable.mi_skip_previous, () -> playEpisode(pv));
         }
-        if (nextUp != null) button(R.drawable.mi_skip_next, this::nextPop);
+        if (on.contains("next") && nextUp != null) button(R.drawable.mi_skip_next, this::nextPop);
+        if (on.contains("back10") && !item().live) button(R.drawable.mi_replay_10, () -> skipBy(-Prefs.of(this).getInt(PlayerSettings.SKIP_BACK, 10)));
+        if (on.contains("fwd10") && !item().live) button(R.drawable.mi_forward_10, () -> skipBy(Prefs.of(this).getInt(PlayerSettings.SKIP_FWD, 10)));
         // as Lumen on a PC (owner, 2026-12-03): subtitles, audio, sources, the episodes, then "…" with size, speed, download and details
-        button(R.drawable.mi_closed_caption, panels::subtitles);
-        button(R.drawable.mi_audiotrack, panels::audio);
-        if (queue.size() > 1) button(R.drawable.mi_cloud_queue, panels::sources);
-        if (series != null && !series.isEmpty()) button(R.drawable.mi_filter_none, panels::episodes);
+        if (on.contains("subs")) button(R.drawable.mi_closed_caption, panels::subtitles);
+        if (on.contains("audio")) button(R.drawable.mi_audiotrack, panels::audio);
+        if (on.contains("sources") && queue.size() > 1) button(R.drawable.mi_cloud_queue, panels::sources);
+        if (on.contains("episodes") && series != null && !series.isEmpty()) button(R.drawable.mi_filter_none, panels::episodes);
         // a game from an add-on: Multi right on the bar, with this one in (the owner, 2026-12-07)
-        if (gameLike()) button(R.drawable.mi_dashboard, () -> toMulti(at));
+        if (on.contains("multi") && gameLike()) button(R.drawable.mi_dashboard, () -> toMulti(at));
         // a game: Restart, the same source opened again when it sticks on Loading (the owner, 2026-12-21; not films)
-        if (gameLike()) button(R.drawable.mi_refresh, () -> open(true));
+        if (on.contains("restart") && gameLike()) button(R.drawable.mi_refresh, () -> open(true));
+        if (on.contains("speed")) button(R.drawable.mi_speed, panels::speed);
+        if (on.contains("size")) button(R.drawable.mi_aspect_ratio, this::nextAspect);
+        if (on.contains("info")) button(R.drawable.mi_info_outline, panels::info);
         // the player's own settings, as the other app keeps them in its player (the owner, 2026-12-23)
         button(R.drawable.mi_settings, () -> PlayerSettings.open(this));
-        button(R.drawable.mi_more_horiz, this::moreMenu);
+        if (on.contains("more")) button(R.drawable.mi_more_horiz, this::moreMenu);
+    }
+
+    /** The bar made again, after its keys were chosen. */
+    void barChanged() {
+        if (buttons != null) buildButtons();
+    }
+
+    /** [s] seconds on (or back, below 0), from a key on the bar. */
+    private void skipBy(int s) {
+        if (player == null || !player.isCurrentMediaItemSeekable()) return;
+        player.seekTo(Math.max(0, player.getCurrentPosition() + s * 1000L));
+    }
+
+    /** The picture's next size, from a key on the bar. */
+    private void nextAspect() {
+        aspect = (aspect + 1) % 3;
+        fitPicture();
+        if (Prefs.of(this).getBoolean(PlayerSettings.KEEP_ASPECT, true)) Prefs.of(this).edit().putInt(PlayerSettings.ASPECT, aspect).apply();
+        Toast.makeText(this, getString(aspect == 0 ? R.string.pc_fit : aspect == 1 ? R.string.pc_fill : R.string.pc_stretch), Toast.LENGTH_SHORT).show();
     }
 
     /** "…": the picture's size, the speed, this source kept on the TV, and the title's details. */

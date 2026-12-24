@@ -2637,4 +2637,16 @@ This stays open while this page is up.</string>
     <string name="iptv_sort_new">Newest</string>
     <string name="iptv_sort_az">A to Z</string>
     <string name="iptv_sort_year">Year</string>
+    <string name="pls_edit_buttons">Edit buttons</string>
+    <string name="pls_reset_buttons">As it started</string>
+    <string name="plb_prev">Previous episode</string>
+    <string name="plb_next">Next episode</string>
+    <string name="plb_back">Skip back</string>
+    <string name="plb_fwd">Skip forward</string>
+    <string name="plb_audio">Audio</string>
+    <string name="plb_sources">Sources and versions</string>
+    <string name="plb_episodes">Episodes</string>
+    <string name="plb_multi">Multi (games)</string>
+    <string name="plb_restart">Restart (games)</string>
+    <string name="plb_more">More (…)</string>
 </resources>
