@@ -22,6 +22,7 @@ import 'seen.dart';
 import 'skips.dart';
 import 'stall.dart';
 import 'store.dart';
+import 'player_settings.dart';
 import 'sub_look.dart';
 import 'cast_remote.dart' show CastSub;
 import 'dl_pos.dart';
@@ -1422,6 +1423,8 @@ class _PlayerPageState extends State<PlayerPage> {
                                 if (info != null && info!.episodes.isNotEmpty && PlayPrefs.i.shows('episodes')) _btn(Icons.filter_none_rounded, 'Episodes', () => _show(_Panel.episodes)),
                                 // a game from an add-on: Multi right on the bar, as in Sources (the owner, 2026-12-07)
                                 if (_liveLike && !_local) _btn(Icons.grid_view_rounded, 'Multi', () => _toMulti(line.isEmpty ? t.name : line)),
+                                // the player's own settings (the owner, 2026-12-23)
+                                _btn(Icons.settings_rounded, 'Player settings', () => showPlayerSettings(context)),
                                 // "…": the rest in one list, as on the PC and the TV
                                 if (_moreOpen) for (final m in _more) _btn(m.$1, m.$2, m.$3),
                                 if (_more.isNotEmpty) _btn(_moreOpen ? Icons.close_rounded : Icons.more_horiz_rounded, _moreOpen ? 'Fewer' : 'More', () => setState(() => _moreOpen = !_moreOpen)),
