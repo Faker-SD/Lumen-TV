@@ -11,6 +11,7 @@ import 'live_more.dart';
 import 'livetv.dart';
 import 'looks.dart';
 import 'play_prefs.dart';
+import 'collections.dart';
 import 'prefs.dart';
 import 'profiles.dart';
 import 'sports.dart';
@@ -695,6 +696,8 @@ class Account extends ChangeNotifier {
         await SubLook.i.load();
         await PlayPrefs.i.load();
         await Looks.i.load();
+        // the collections too, here at once (the owner, 2026-12-23: signed in again, none showed)
+        await Collections.i.load();
         Live.i.refilter();
       }
       lastSync = DateTime.now();
