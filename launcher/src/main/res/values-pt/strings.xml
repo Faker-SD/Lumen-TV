@@ -2633,4 +2633,8 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="pls_passthrough">Surround sound to the receiver (next film)</string>
     <string name="pls_ends_at">Ends %1$s</string>
     <string name="pls_note">OK changes a line. The same settings as Settings → Movies, kept on this TV.</string>
+    <string name="iptv_key_search">Procurar</string>
+    <string name="iptv_sort_new">Mais recentes</string>
+    <string name="iptv_sort_az">A a Z</string>
+    <string name="iptv_sort_year">Ano</string>
 </resources>

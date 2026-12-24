@@ -30,6 +30,8 @@ final class IptvVod {
     static final String LUMEN_ROWS = "movies_lumen_rows";
     /** The provider's own Movies: "rows", "grid" or "list" (the owner, 2026-12-23: as the phone and the PC). */
     static final String VIEW = "iptv_view";
+    /** The provider's own Movies' order: "new", "az" or "year". */
+    static final String SORT = "iptv_sort";
 
     static boolean lumenRows(Context c) {
         return Prefs.of(c).getBoolean(LUMEN_ROWS, true);

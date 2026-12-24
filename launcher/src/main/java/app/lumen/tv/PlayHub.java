@@ -2572,7 +2572,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     return;
                 }
                 noPeek = true;
-                fillIptv(strip, got, key);
+                fillIptv(strip, sorted(got), key);
                 focusFirstOf(strip);
                 int at = col.indexOfChild(block) + 1;
                 for (int n = 0; n < cs.size() && at > 0 && col.getChildCount() < MAX_ROWS + 4; n++) {
@@ -2602,10 +2602,77 @@ final class PlayHub extends android.content.ContextWrapper {
                     focusIptvFirst = true;
                     looksChanged();
                 }).show());
+        small(b);
+        bar.addView(b);
+        // as the phone has them at the top (the owner, 2026-12-23): search, the order, the languages kept
+        bar.addView(small(button("\u2315  " + getString(R.string.iptv_key_search), false, () -> show(SEARCH))));
+        final String[] sorts = {"new", "az", "year"};
+        final String[] sortNames = {getString(R.string.iptv_sort_new), getString(R.string.iptv_sort_az), getString(R.string.iptv_sort_year)};
+        final int so = Math.max(0, java.util.Arrays.asList(sorts).indexOf(Prefs.of(this).getString(IptvVod.SORT, "new")));
+        bar.addView(small(button("\u21C5  " + sortNames[so] + "  \u25BE", false, () -> new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setSingleChoiceItems(sortNames, so, (d, k) -> {
+                    d.dismiss();
+                    if (k == so) return;
+                    Prefs.of(this).edit().putString(IptvVod.SORT, sorts[k]).apply();
+                    focusIptvFirst = true;
+                    looksChanged();
+                }).show())));
+        java.util.Set<String> kept = IptvVod.langs(this);
+        bar.addView(small(button("\u2691  " + (kept.isEmpty() ? getString(R.string.set_iptv_langs_all) : android.text.TextUtils.join(", ", kept)), !kept.isEmpty(), this::iptvLanguages)));
+        col.addView(bar, lp(-1, -2, 0, 0, 0, 0));
+    }
+
+    private TextView small(TextView b) {
         b.setTextSize(11);
         b.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
-        bar.addView(b);
-        col.addView(bar, lp(-1, -2, 0, 0, 0, 0));
+        return b;
+    }
+
+    /** The provider's films in the order chosen at the top: newest (as they come), by name, by year. */
+    private List<Stremio.Preview> sorted(List<Stremio.Preview> l) {
+        String how = Prefs.of(this).getString(IptvVod.SORT, "new");
+        List<Stremio.Preview> out = new ArrayList<>(l);
+        if (how.equals("az")) java.util.Collections.sort(out, (a, b) -> withoutMark(a.name).compareToIgnoreCase(withoutMark(b.name)));
+        else if (how.equals("year")) java.util.Collections.sort(out, (a, b) -> b.year.compareTo(a.year));
+        return out;
+    }
+
+    /** The languages kept, chosen from the top of the provider's Movies, as in Settings → Movies. */
+    private void iptvLanguages() {
+        toast(getString(R.string.iptv_langs_wait));
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            final java.util.LinkedHashMap<String, Integer> all = IptvVod.languages(app);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                if (all.isEmpty()) {
+                    toast(getString(R.string.iptv_langs_none));
+                    return;
+                }
+                final String[] codes = all.keySet().toArray(new String[0]);
+                final String[] labels = new String[codes.length];
+                final boolean[] on = new boolean[codes.length];
+                final java.util.Set<String> now = IptvVod.langs(app);
+                for (int i = 0; i < codes.length; i++) {
+                    labels[i] = (codes[i].isEmpty() ? "" : codes[i] + "  \u00b7  ") + VodLang.name(this, codes[i]) + "  (" + all.get(codes[i]) + ")";
+                    on[i] = now.contains(codes[i]);
+                }
+                new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                        .setTitle(R.string.iptv_langs_title)
+                        .setMultiChoiceItems(labels, on, (d, i, v) -> on[i] = v)
+                        .setPositiveButton(android.R.string.ok, (d, x) -> {
+                            java.util.Set<String> keep = new java.util.HashSet<>();
+                            for (int i = 0; i < codes.length; i++) if (on[i]) keep.add(codes[i]);
+                            IptvVod.setLangs(app, keep);
+                            looksChanged();
+                        })
+                        .setNeutralButton(R.string.set_iptv_langs_all, (d, x) -> {
+                            IptvVod.setLangs(app, new java.util.HashSet<>());
+                            looksChanged();
+                        })
+                        .setNegativeButton(R.string.play_cancel, null).show();
+            });
+        });
     }
 
     /** The first title of a list just laid out in focus, once, after the view was changed. */
@@ -2646,7 +2713,7 @@ final class PlayHub extends android.content.ContextWrapper {
         }, 500);
         final Context app = getApplicationContext();
         vod.execute(() -> {
-            final List<Stremio.Preview> got = IptvVod.titles(app, series);
+            final List<Stremio.Preview> got = sorted(IptvVod.titles(app, series));
             main.post(() -> {
                 if (isDestroyed()) return;
                 block.removeView(wait);
