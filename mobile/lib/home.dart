@@ -228,10 +228,28 @@ class _MoviesPageState extends State<MoviesPage> {
 
   /// Remade from scratch (pulled down at the top), not only when the add-ons changed.
   bool _remake = false;
+  Addon? _lumenAddon;
+  bool _askingLumen = false;
 
   void _rows() {
     // the catalogs too: an add-on read again with new catalogs (Bingecat's 21) makes the rows again
-    final key = Store.i.addons.map((a) => '${a.url}#${a.catalogs.map((c) => '${c.type}/${c.id}').join(',')}').join('|');
+    // add-ons off with Lumen's rows: Lumen's own catalog only (Cinemeta's), none of the owner's add-ons or
+    // collections (the owner, 2026-12-23: his sports add-ons and collections showed)
+    final lumen = AppPrefs.i.moviesAddonsOff && AppPrefs.i.moviesLumenRows;
+    if (lumen && _lumenAddon == null && !_askingLumen) {
+      final had = Store.i.addons.where((a) => a.url == cinemeta).toList();
+      if (had.isNotEmpty) {
+        _lumenAddon = had.first;
+      } else {
+        _askingLumen = true;
+        readAddon(cinemeta).then((a) {
+          _askingLumen = false;
+          if (a != null && mounted) setState(() => _lumenAddon = a);
+        });
+      }
+    }
+    final from = lumen ? [if (_lumenAddon != null) _lumenAddon!] : Store.i.addons;
+    final key = '${lumen ? 'lumen:' : ''}${from.map((a) => '${a.url}#${a.catalogs.map((c) => '${c.type}/${c.id}').join(',')}').join('|')}';
     if (key == forAddons && !_remake) return;
     forAddons = key;
     // a row already there is kept with what it shows: the add-ons read again (at a sync, at each start) made every
@@ -241,7 +259,7 @@ class _MoviesPageState extends State<MoviesPage> {
     _remake = false;
     rows = [];
     byId = {};
-    for (final a in Store.i.addons) {
+    for (final a in from) {
       if (a.quietNow) {
         for (final e in was.entries) {
           if (e.key.startsWith('cat:${a.url}|')) {
@@ -281,6 +299,8 @@ class _MoviesPageState extends State<MoviesPage> {
   List<String> get order {
     // add-ons off for Movies: what the IPTV list has, and only that (the owner, 2026-12-23)
     if (AppPrefs.i.moviesAddonsOff && !AppPrefs.i.moviesLumenRows) return ['continue', 'iptv:movies', 'iptv:series'];
+    // Lumen's rows: the spotlight, Continue watching, My list and Lumen's catalog, nothing of the add-ons'
+    if (AppPrefs.i.moviesAddonsOff) return ['hero', 'continue', 'mylist', ...byId.keys];
     final all = ['hero', 'continue', 'mylist', 'genres', if (AppPrefs.i.iptvMovies) ...['iptv:movies', 'iptv:series'], for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
     final o = [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
     // the large titles always on top when on: moved down they never showed, and Movies opened on Continue watching
