@@ -467,7 +467,7 @@ public class PlayVideo extends Activity {
         public void run() {
             if (player != null && !item().live) {
                 long pos = player.getCurrentPosition(), dur = player.getDuration();
-                long at = pos;
+                long at = seekPending >= 0 ? seekPending : pos;
                 // the very end reached but the player never says "ended" (a file a little shorter than it says, held
                 // there loading): the episode is over all the same (the owner, 2026-12-24: "by itself" did nothing)
                 if (dur > 60_000 && pos >= dur - 1500 && endCard == null && !endedSeen && player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_ENDED) {
@@ -1782,12 +1782,26 @@ public class PlayVideo extends Activity {
         moveBy(s * 1000L);
     }
 
-    /** Forward or back by {@code ms}, at once (a picture while moving didn't work on the owner's TV: taken off,
-     * 2026-12-24). The place gone to. */
+    /** Where the keys have taken it, gone to once they rest; -1 when none. */
+    private long seekPending = -1;
+    private final Runnable seekGo = () -> {
+        long to = seekPending;
+        seekPending = -1;
+        if (to >= 0 && player != null) player.seekTo(to);
+    };
+
+    /**
+     * Forward or back by {@code ms} from where the keys have taken it, the film going there once they rest
+     * (the owner, 2026-12-24: each press loaded again, the picture stuck on Loading while the subtitles jumped
+     * along). The place gone to.
+     */
     private long moveBy(long ms) {
         long d = player.getDuration();
-        long to = Math.max(0, d > 0 ? Math.min(d, player.getCurrentPosition() + ms) : player.getCurrentPosition() + ms);
-        player.seekTo(to);
+        long from = seekPending >= 0 ? seekPending : player.getCurrentPosition();
+        long to = Math.max(0, d > 0 ? Math.min(d, from + ms) : from + ms);
+        seekPending = to;
+        main.removeCallbacks(seekGo);
+        main.postDelayed(seekGo, 600);
         return to;
     }
 

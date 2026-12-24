@@ -5021,7 +5021,11 @@ final class PlayHub extends android.content.ContextWrapper {
                 followedAt = SystemClock.uptimeMillis();
                 followNow.run();
             }
-            act.startActivity(film(this, p).putExtra(FILM_ONLY, true));
+            Intent open = film(this, p).putExtra(FILM_ONLY, true);
+            // about to play (Continue watching): a fresh title screen, its Loading in its first frame; brought back,
+            // it showed the last title's page a moment first (the owner, 2026-12-24, three times)
+            if (playOnPage != null) open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            act.startActivity(open);
             // its page opens at once on black, its picture coming, not one picture blended into the next
             act.overridePendingTransition(0, 0);
             return;
