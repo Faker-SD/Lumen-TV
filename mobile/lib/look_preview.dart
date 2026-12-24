@@ -31,12 +31,11 @@ class LookCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
         height: 300,
-        child: ListView.separated(
+        // all of them built (two or three): each choice is always there to tap
+        child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          itemCount: looks.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 14),
-          itemBuilder: (c, k) {
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var k = 0; k < looks.length; k++) ...[if (k > 0) const SizedBox(width: 14), Builder(builder: (c) {
             final (id, name, phone) = looks[k];
             final on = id == chosen;
             return GestureDetector(
@@ -66,7 +65,7 @@ class LookCards extends StatelessWidget {
                 ]),
               ]),
             );
-          },
+          })]]),
         ),
       );
 }
@@ -79,15 +78,75 @@ List<Game> get _games {
   return l.take(4).toList();
 }
 
+// With nothing of the person's yet (signed out, a first start), the previews draw sample pictures of their own, so
+// each choice shows what it looks like (the owner, 2026-12-23: List and Cards were empty, Home dark).
+var _sampleAt = 0;
+const _samples = [
+  [Color(0xFF7B2FF7), Color(0xFFF107A3)],
+  [Color(0xFF0F9B8E), Color(0xFF1D2671)],
+  [Color(0xFFFF6A3D), Color(0xFF8E2DE2)],
+  [Color(0xFF2193B0), Color(0xFF6DD5ED)],
+  [Color(0xFFEE0979), Color(0xFFFF6A00)],
+  [Color(0xFF11998E), Color(0xFF38EF7D)],
+];
+
+Widget _sample() {
+  final c = _samples[_sampleAt++ % _samples.length];
+  return DecoratedBox(
+    decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: c)),
+    child: const Center(child: Icon(Icons.movie_rounded, color: Colors.white38, size: 28)),
+  );
+}
+
 Widget _pic(String url, {double? w, double? h, double r = 10}) => ClipRRect(
       borderRadius: BorderRadius.circular(r),
       child: Container(
         width: w,
         height: h,
         color: const Color(0xFF26262C),
-        child: url.isEmpty ? null : netImage(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+        child: url.isEmpty ? _sample() : netImage(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _sample()),
       ),
     );
+
+/// A sample channel for the Live TV previews, when there's no list yet.
+Widget _sampleChannel(int n, bool grid) {
+  const names = ['News 24', 'Sports One', 'Cinema', 'Kids', 'Music', 'Docs'];
+  const now = ['Morning news', 'Football: live', 'An evening film', 'Cartoons', 'Top 20', 'Wild planet'];
+  final c = _samples[n % _samples.length];
+  final logo = Container(
+    width: grid ? 64 : 44,
+    height: grid ? 64 : 44,
+    decoration: BoxDecoration(gradient: LinearGradient(colors: c), borderRadius: BorderRadius.circular(10)),
+    child: Center(child: Text(names[n][0], style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+  );
+  if (grid) {
+    return Container(
+      width: 161,
+      height: 150,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: const Color(0xFF1C1C1F), borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        logo,
+        const Spacer(),
+        Text(names[n], maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(now[n], maxLines: 1, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+      ]),
+    );
+  }
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+    child: Row(children: [
+      logo,
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(names[n], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          Text(now[n], style: const TextStyle(color: Colors.white60)),
+        ]),
+      ),
+    ]),
+  );
+}
 
 Widget _chipsRow() => Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 0),
@@ -248,7 +307,25 @@ Widget homeHubPhone() {
         gradient: const LinearGradient(colors: [Color(0xFF2A3350), Color(0xFF15192A)]),
       ),
       child: gs.isEmpty
-          ? null
+          // a sample game when there are none yet (signed out, a first start)
+          ? Align(
+              alignment: Alignment.bottomLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.bottomLeft,
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('LIVE', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 30),
+                  const Text('Home team vs Away team', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(20)),
+                    child: const Text('Watch live', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ]),
+              ),
+            )
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(gs.first.league, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
               const Spacer(),
@@ -692,7 +769,7 @@ Widget livePhone(bool grid, {String countries = 'tiles'}) {
     }),
     Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-      child: Row(children: [
+      child: Wrap(runSpacing: 8, children: [
         for (final (t, on) in [('All', true), ('Sports', false), ('News', false), ('Movies', false)])
           Container(
             margin: const EdgeInsets.only(right: 8),
@@ -702,7 +779,14 @@ Widget livePhone(bool grid, {String countries = 'tiles'}) {
           ),
       ]),
     ),
-    if (grid)
+    if (chans.isEmpty && grid)
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Wrap(spacing: 10, runSpacing: 10, children: [for (var n = 0; n < 6; n++) _sampleChannel(n, true)]),
+      )
+    else if (chans.isEmpty)
+      for (var n = 0; n < 6; n++) _sampleChannel(n, false)
+    else if (grid)
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: Wrap(spacing: 10, runSpacing: 10, children: [

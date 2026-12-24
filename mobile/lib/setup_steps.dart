@@ -33,7 +33,7 @@ class _SetupPageState extends State<SetupPage> {
     SharedPreferences.getInstance().then((p) {
       if (!mounted) return;
       setState(() {
-        home = p.getString('setup_home') ?? 'regular';
+        home = p.getString('setup_home') ?? 'sports';
         look = p.getString('setup_look') ?? Looks.i.style;
       });
     });
@@ -59,18 +59,18 @@ class _SetupPageState extends State<SetupPage> {
     switch (v) {
       case 'sports':
         await p.setHomeLook('hub');
-        await p.setTabOrder([0, 1, 2, 3, 5]);
+        await p.setTabOrder(AppPrefs.defaultTabOrder); // always Home, Sports, Movies, Live TV, Downloads (the owner, 2026-12-23)
         // the order only: rows he turned off stay off (the owner, 2026-12-23: Your Teams came back)
         await p.setHomeOrder(['games', 'sports_today', 'continue', 'top_movies', 'mylist', 'top_series', 'countries', 'trending']);
       case 'movies':
         await p.setHomeLook('cine');
-        await p.setTabOrder([0, 3, 2, 1, 5]);
+        await p.setTabOrder(AppPrefs.defaultTabOrder); // always Home, Sports, Movies, Live TV, Downloads (the owner, 2026-12-23)
         await p.setHome('games', false);
         await p.setHome('sports_today', false);
         await p.setHomeOrder(['continue', 'top_movies', 'top_series', 'mylist', 'trending', 'countries', 'sports_today', 'games']);
       default:
         await p.setHomeLook('classic');
-        await p.setTabOrder([0, 2, 3, 1, 5]);
+        await p.setTabOrder(AppPrefs.defaultTabOrder); // always Home, Sports, Movies, Live TV, Downloads (the owner, 2026-12-23)
         await p.setHomeOrder(['continue', 'sports_today', 'top_movies', 'mylist', 'games', 'top_series', 'countries', 'trending']);
     }
   }
@@ -189,9 +189,9 @@ class _SetupPageState extends State<SetupPage> {
             pick: _setHome,
           ),
           SetupNote(switch (home) {
-            'sports' => 'The games of the teams you follow come first, with today\'s games under them. Sports is second in the bar.',
+            'sports' => 'The games on now large at the top, then live sports, then films and series.',
             'movies' => 'Continue watching, films and series first. The game rows leave Home; Sports stays in the bar.',
-            _ => 'Continue watching first, then today\'s games, films and series. Live TV is second in the bar.',
+            _ => 'Continue watching first, then today\'s games, films and series.',
           }),
           const SizedBox(height: 14),
           _next(),
