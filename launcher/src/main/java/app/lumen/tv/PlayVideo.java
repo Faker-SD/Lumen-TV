@@ -442,13 +442,36 @@ public class PlayVideo extends Activity {
     /** The next episode, when this is one and the series has another. */
     static Progress.Entry nextUp;
     static final int NEXT_EPISODE = Activity.RESULT_FIRST_USER + 1;
+    /** The end seen once (by the player or by the ticker): not handled twice. */
+    private boolean endedSeen;
+    private int stuckAtEnd;
+
+    /**
+     * A film is over; an episode: the next one, by itself in 10 s or asked first, as set in Settings → Movies (owner,
+     * 2026-12-01).
+     */
+    private void ended() {
+        if (endedSeen || endCard != null) return;
+        endedSeen = true;
+        if (nextUp != null && Prefs.of(this).getInt(NEXT_MODE, 0) != 2) {
+            remember();
+            endCard(Prefs.of(this).getInt(NEXT_MODE, 0) == 1 || stillAsk(this));
+        } else finish();
+    }
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
             if (player != null && !item().live) {
                 long pos = player.getCurrentPosition(), dur = player.getDuration();
-                // the keys moving it with a picture: the line shows where it's going, not where it is
-                long at = peek != null && peek.pending() >= 0 ? peek.pending() : pos;
+                long at = pos;
+                // the very end reached but the player never says "ended" (a file a little shorter than it says, held
+                // there loading): the episode is over all the same (the owner, 2026-12-24: "by itself" did nothing)
+                if (dur > 60_000 && pos >= dur - 1500 && endCard == null && !endedSeen && player.getPlaybackState() != Player.STATE_ENDED) {
+                    if (++stuckAtEnd >= 6) {
+                        stuckAtEnd = 0;
+                        ended();
+                    }
+                } else stuckAtEnd = 0;
                 if (dur > 0) {
                     seek.setProgress((int) (at * 1000 / dur));
                     if (marks != null && skips.length > 0) marks.invalidate();
@@ -1056,13 +1079,9 @@ public class PlayVideo extends Activity {
                     main.removeCallbacks(hideBar);
                     main.postDelayed(hideBar, barMs());
                 } else if (s == Player.STATE_ENDED) {
-                    // a channel that "ends" dropped: back on it; a film is over; an episode: the next one,
-                    // by itself in 10 s or asked first, as set in Settings → Movies (owner, 2026-12-01)
+                    // a channel that "ends" dropped: back on it
                     if (item().live) retry("ended");
-                    else if (nextUp != null && Prefs.of(PlayVideo.this).getInt(NEXT_MODE, 0) != 2) {
-                        remember();
-                        endCard(Prefs.of(PlayVideo.this).getInt(NEXT_MODE, 0) == 1 || stillAsk(PlayVideo.this));
-                    } else finish();
+                    else ended();
                 }
             }
 
@@ -1682,25 +1701,6 @@ public class PlayVideo extends Activity {
         main.postDelayed(hideBar, 600);
     }
 
-    private SeekPeek peek;
-
-    /** The picture while Left / Right move through a film; null when off or the link isn't a web one. */
-    private SeekPeek peek() {
-        String u = item().url;
-        if (!SeekPeek.on(this) || u == null || !u.startsWith("http") || u.contains(".m3u8")) {
-            if (peek != null) peek.close();
-            peek = null;
-            return null;
-        }
-        if (peek == null || !u.equals(peek.url())) {
-            if (peek != null) peek.close();
-            peek = new SeekPeek(this, root, seek, u, item().headers, ms -> {
-                if (player != null) player.seekTo(ms);
-            });
-        }
-        return peek;
-    }
-
     static String time(long ms) {
         long s = ms / 1000, h = s / 3600, m = s / 60 % 60, x = s % 60;
         return h > 0 ? String.format(Locale.ROOT, "%d:%02d:%02d", h, m, x) : String.format(Locale.ROOT, "%02d:%02d", m, x);
@@ -1773,17 +1773,12 @@ public class PlayVideo extends Activity {
         moveBy(s * 1000L);
     }
 
-    /**
-     * Forward or back by {@code ms} from where the keys have taken it: with a picture of the place and its time,
-     * the film going there once the keys rest (SeekPeek), else at once. The place gone to.
-     */
+    /** Forward or back by {@code ms}, at once (a picture while moving didn't work on the owner's TV: taken off,
+     * 2026-12-24). The place gone to. */
     private long moveBy(long ms) {
-        SeekPeek pk = peek();
-        long from = pk != null && pk.pending() >= 0 ? pk.pending() : player.getCurrentPosition();
         long d = player.getDuration();
-        long to = Math.max(0, d > 0 ? Math.min(d, from + ms) : from + ms);
-        if (pk != null && d > 0) pk.move(to, d);
-        else player.seekTo(to);
+        long to = Math.max(0, d > 0 ? Math.min(d, player.getCurrentPosition() + ms) : player.getCurrentPosition() + ms);
+        player.seekTo(to);
         return to;
     }
 
@@ -3078,8 +3073,6 @@ public class PlayVideo extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (peek != null) peek.close();
-        peek = null;
         // a game's channel: its page shows it again in the preview
         if (options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
         // a game's add-on event, opened from its page: it goes on in that page's preview too (the owner, 2026-12-21)

@@ -4937,6 +4937,10 @@ final class PlayHub extends android.content.ContextWrapper {
             details(p);
             return;
         }
+        // its Loading at once, over the page opening under it (the owner, 2026-12-24, a video: the page showed a
+        // moment first)
+        PlayVideo.coverWhat = e.what == null ? "" : e.what;
+        showLoading(PlayVideo.coverFor(e));
         // it plays at once either way, over the title's page, so Back from the player lands on the page with its
         // episodes, not on Movies (the owner, 2026-12-03: "plays at once" had played with no page under it)
         if (embedded) {
