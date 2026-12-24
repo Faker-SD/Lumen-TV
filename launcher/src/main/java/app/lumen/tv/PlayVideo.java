@@ -1702,6 +1702,8 @@ public class PlayVideo extends Activity {
         if (gameLike()) button(R.drawable.mi_dashboard, () -> toMulti(at));
         // a game: Restart, the same source opened again when it sticks on Loading (the owner, 2026-12-21; not films)
         if (gameLike()) button(R.drawable.mi_refresh, () -> open(true));
+        // the player's own settings, as the other app keeps them in its player (the owner, 2026-12-23)
+        button(R.drawable.mi_settings, () -> PlayerSettings.open(this));
         button(R.drawable.mi_more_horiz, this::moreMenu);
     }
 

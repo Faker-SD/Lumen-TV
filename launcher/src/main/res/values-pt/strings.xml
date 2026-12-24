@@ -2589,4 +2589,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="iptv_view_list">Lista</string>
     <string name="set_lumen_rows">Catálogo do Lumen em Filmes</string>
     <string name="set_lumen_rows_sub">Ligado: as filas e o Spotlight do Lumen, a partir do teu IPTV. Desligado: os filmes do teu IPTV, como o fornecedor os tem.</string>
+    <string name="pls_title">Definições do leitor</string>
+    <string name="pls_controls_hide">Os controlos escondem-se após</string>
 </resources>
