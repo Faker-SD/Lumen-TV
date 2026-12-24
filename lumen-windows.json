@@ -1,9 +1,9 @@
 {
-  "version": "3.69",
-  "notes": "Space pauses once in every player. Are you still watching? comes at the episode's end, and Keep watching plays the next one.",
+  "version": "3.70",
+  "notes": "The picture over the bar follows the mouse. Are you still watching? after two episodes.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "ad9cae0df735b8db5f30c131bcc0115ddc188de76aa33a87e054f09547144d6b",
-    "size": 30594754
+    "sha256": "ac8998a4c0f71ce21feaacb72b56ff57c95124bc12f2d7a0aa1a057767438a56",
+    "size": 30596285
   }
 }
