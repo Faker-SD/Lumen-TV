@@ -25,7 +25,8 @@ import java.util.concurrent.Executors;
  * there once the keys rest (the owner, 2026-12-23: as other apps show it). Light for a TV with little memory: one
  * picture at a time, the nearest key frame and small, only the newest asked for, 20 kept at most, all let go
  * when the film closes. Too little memory left, or a picture slower than 3 s or not given: only the time, as before.
- * Settings → Player → "Picture while moving". Nothing about the link is kept or logged.
+ * Settings → Player → "Picture while moving", off unless chosen (the owner's TV, 2026-12-24: "too slow", and the
+ * picture froze; a second reader may hold the TV's video decoder). Nothing about the link is kept or logged.
  */
 final class SeekPeek {
     static final String ON = "pl_peek";
@@ -74,7 +75,7 @@ final class SeekPeek {
     }
 
     static boolean on(Context c) {
-        return Prefs.of(c).getBoolean(ON, true);
+        return Prefs.of(c).getBoolean(ON, false);
     }
 
     /** Where the keys have taken it, not yet gone to; -1 when none. */

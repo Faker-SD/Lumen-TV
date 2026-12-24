@@ -73,7 +73,17 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
   final list = [...picked.where((s) => !locked(s)), ...picked.where(locked)];
   // the best few asked at once, the first to answer plays, still under Loading (the owner, 2026-12-14: as quick as
   // a page he showed); not when resuming (the same source as last time) or when he picks from the list
-  if (own == null && !pick && PlayPrefs.i.streamMode == 'auto' && startMs == 0 && Store.i.progress[title.id]?.videoId != videoId) {
+  // an episode: the release the last one played from (its season pack, or the same group's file), first, and no
+  // race to put another before it (the owner, 2026-12-24: the next episode took another source)
+  var sameRelease = false;
+  if (own == null && !pick && (title.type == 'series' || title.type == 'anime') && list.isNotEmpty) {
+    final k = await PlayPrefs.lastIndex(title.id, videoId, list);
+    if (k >= 0 && !locked(list[k])) {
+      list.insert(0, list.removeAt(k));
+      sameRelease = true;
+    }
+  }
+  if (own == null && !pick && !sameRelease && PlayPrefs.i.streamMode == 'auto' && startMs == 0 && Store.i.progress[title.id]?.videoId != videoId) {
     await SourceRace.waitFor(videoId);
     final quick = SourceRace.readied(videoId, list) ?? await SourceRace.fastest(list);
     list

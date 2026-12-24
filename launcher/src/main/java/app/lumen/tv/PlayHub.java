@@ -1271,11 +1271,27 @@ final class PlayHub extends android.content.ContextWrapper {
                 PlayVideo.lockedLast(links);
                 // an episode: the same release (season pack) the last one played from, first (owner, 2026-12-01)
                 String pk = type.equals("series") ? Prefs.of(app).getString("pack:" + w.metaId, null) : null;
+                boolean sameRelease = false;
                 if (pk != null) {
                     for (int i = 0; i < links.size(); i++) {
                         PlayVideo.Item it = links.get(i);
                         if (!it.pack.isEmpty() && (it.addon + "\n" + it.pack).equals(pk)) {
                             if (i > 0) links.add(0, links.remove(i));
+                            sameRelease = true;
+                            break;
+                        }
+                    }
+                }
+                // no pack: the same add-on's file from the same group ("...-QxR"), as the last episode's (the owner,
+                // 2026-12-24: the next episode took another source)
+                String rel = type.equals("series") && !sameRelease ? Prefs.of(app).getString("rel:" + w.metaId, null) : null;
+                if (rel != null) {
+                    for (int i = 0; i < links.size(); i++) {
+                        PlayVideo.Item it = links.get(i);
+                        String g = PlayVideo.releaseOf(it.desc);
+                        if (!g.isEmpty() && (it.addon + "\n" + g).equals(rel)) {
+                            if (i > 0) links.add(0, links.remove(i));
+                            sameRelease = true;
                             break;
                         }
                     }
@@ -1295,7 +1311,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 pendingEntry = w;
                 // the best three asked at once, and one whose server is awake goes first when the best is slow
                 // (as the phone and the PC); not when resuming, where the same source as last time leads
-                if (!save && w.pos <= 0 && !auto.equals("pick") && links.size() > 1) {
+                // nor for an episode whose release was found: the race would put another before it
+                if (!save && !sameRelease && w.pos <= 0 && !auto.equals("pick") && links.size() > 1) {
                     final List<PlayVideo.Item> race = links;
                     net.execute(() -> {
                         SourceRace.order(race);

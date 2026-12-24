@@ -155,7 +155,7 @@ final class PlayerSettings {
         all.add(new Line(pv.getString(R.string.pls_skip_fwd), stepNames, nearest(steps, sp.getInt(SKIP_FWD, 10)), k -> sp.edit().putInt(SKIP_FWD, steps[k]).apply()));
         final int[] rewinds = {0, 3, 5, 10, 30};
         all.add(new Line(pv.getString(R.string.pls_rewind), new String[]{pv.getString(R.string.off), "3 s", "5 s", "10 s", "30 s"}, nearest(rewinds, sp.getInt(REWIND, 0)), k -> sp.edit().putInt(REWIND, rewinds[k]).apply()));
-        all.add(new Line(pv.getString(R.string.pls_peek), onOff, sp.getBoolean(SeekPeek.ON, true) ? 1 : 0, k -> sp.edit().putBoolean(SeekPeek.ON, k == 1).apply()));
+        all.add(new Line(pv.getString(R.string.pls_peek), onOff, sp.getBoolean(SeekPeek.ON, false) ? 1 : 0, k -> sp.edit().putBoolean(SeekPeek.ON, k == 1).apply()));
         all.add(new Line(pv.getString(R.string.set_skip_mode), new String[]{pv.getString(R.string.set_skip_button), pv.getString(R.string.set_skip_auto), pv.getString(R.string.set_next_off)},
                 sp.getInt(Segments.MODE, 0), k -> sp.edit().putInt(Segments.MODE, k).apply()));
         // Episodes

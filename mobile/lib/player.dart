@@ -1045,7 +1045,10 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     // the same season pack first (no picking it again: owner, 2026-12-01), then the same add-on
     final same = widget.sources[at].addon, pack = widget.sources[at].pack;
-    int rank(Source s) => pack.isNotEmpty && s.pack == pack ? 0 : s.addon == same ? 1 : 2;
+    // then the same add-on's file from the same group (a show without packs: the owner, 2026-12-24)
+    final lastK = await PlayPrefs.lastIndex(widget.title.id, e.id, list);
+    final kin = lastK >= 0 ? list[lastK] : null;
+    int rank(Source s) => pack.isNotEmpty && s.pack == pack ? 0 : identical(s, kin) ? 1 : s.addon == same ? 2 : 3;
     list.sort((a, b) => rank(a) - rank(b));
     _save();
     Navigator.of(context).pushReplacement(MaterialPageRoute(

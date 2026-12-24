@@ -280,6 +280,16 @@ public class PlayVideo extends Activity {
         return pk != null && pack != null && !pack.isEmpty() && pk.equals(addon + "\n" + pack);
     }
 
+    /** A release's group: the word after its last dash ("...H265-QxR"), or its last [bracketed] word; "" if none. */
+    static String releaseOf(String desc) {
+        if (desc == null) return "";
+        String first = desc.split("\n")[0].trim();
+        java.util.regex.Matcher b = java.util.regex.Pattern.compile("\\[([^\\]]+)\\]\\s*$").matcher(first);
+        if (b.find()) return b.group(1).toLowerCase(java.util.Locale.ROOT);
+        java.util.regex.Matcher d = java.util.regex.Pattern.compile("-([A-Za-z0-9]+)(\\.[a-z0-9]{2,4})?\\s*$").matcher(first);
+        return d.find() ? d.group(1).toLowerCase(java.util.Locale.ROOT) : "";
+    }
+
     /** [s] with an orange LAST PLAYED tag after it. */
     static CharSequence lastTag(CharSequence s) {
         android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(s);
@@ -1114,6 +1124,9 @@ public class PlayVideo extends Activity {
                         // an episode: its release kept for the series, so the next episode plays from the same pack
                         if (watching.type.equals("series") && !it.pack.isEmpty())
                             Prefs.of(PlayVideo.this).edit().putString("pack:" + watching.metaId, it.addon + "\n" + it.pack).apply();
+                        String g = releaseOf(it.desc);
+                        if (watching.type.equals("series") && !g.isEmpty())
+                            Prefs.of(PlayVideo.this).edit().putString("rel:" + watching.metaId, it.addon + "\n" + g).apply();
                     }
                 } catch (RuntimeException ignored) {
                 }
