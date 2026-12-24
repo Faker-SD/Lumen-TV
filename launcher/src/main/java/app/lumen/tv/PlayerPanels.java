@@ -958,7 +958,9 @@ final class PlayerPanels {
             TextView n = t(13, Ui.bold, 0xFFFFFFFF);
             String nm = it.name.isEmpty() ? it.kicker : it.name.replace('\n', ' ');
             Progress.Entry w = PlayVideo.watching;
-            boolean last = w != null && PlayVideo.playedLast(pv, w.videoId, w.metaId, it.addon, it.desc, it.pack);
+            // a source that says nothing of itself (the IPTV's own versions) is never marked: every one matched
+            // (the owner, 2026-12-23: LAST PLAYED on all of them)
+            boolean last = w != null && !(it.addon.isEmpty() && it.desc.isEmpty()) && PlayVideo.playedLast(pv, w.videoId, w.metaId, it.addon, it.desc, it.pack);
             n.setText(last ? PlayVideo.lastTag(nm) : nm);
             n.setMaxLines(2);
             n.setEllipsize(TextUtils.TruncateAt.END);

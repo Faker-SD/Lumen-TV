@@ -2571,6 +2571,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
                 noPeek = true;
                 fillIptv(strip, got, key);
+                focusFirstOf(strip);
                 int at = col.indexOfChild(block) + 1;
                 for (int n = 0; n < cs.size() && at > 0 && col.getChildCount() < MAX_ROWS + 4; n++) {
                     if (inCs.get(n).isEmpty()) continue;
@@ -2581,21 +2582,46 @@ final class PlayHub extends android.content.ContextWrapper {
         });
     }
 
-    /** Rows, Grid or List for the provider's own Movies, at their top. */
-    private void iptvViewBar(LinearLayout col, String now) {
+    /** After the view is changed: the first title in focus, not the tabs at the top (the owner, 2026-12-23). */
+    private boolean focusIptvFirst;
+
+    /** One small key at the top of the provider's own Movies: how they show, Rows, Grid or List, in a short list. */
+    private void iptvViewBar(LinearLayout col, final String now) {
         LinearLayout bar = new LinearLayout(this);
-        bar.setPadding(Ui.dp(4), 0, 0, Ui.dp(14));
-        String[][] all = {{"rows", getString(R.string.iptv_view_rows)}, {"grid", getString(R.string.iptv_view_grid)}, {"list", getString(R.string.iptv_view_list)}};
-        for (final String[] v : all) {
-            bar.addView(button((v[0].equals(now) ? "✓  " : "") + v[1], v[0].equals(now), () -> {
-                Prefs.of(this).edit().putString(IptvVod.VIEW, v[0]).apply();
-                looksChanged();
-            }));
-        }
+        bar.setPadding(Ui.dp(4), 0, 0, Ui.dp(10));
+        final String[] keys = {"rows", "grid", "list"};
+        final String[] names = {getString(R.string.iptv_view_rows), getString(R.string.iptv_view_grid), getString(R.string.iptv_view_list)};
+        int at = java.util.Arrays.asList(keys).indexOf(now);
+        TextView b = button("\u25A6  " + names[Math.max(0, at)] + "  \u25BE", false, () -> new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setSingleChoiceItems(names, Math.max(0, at), (d, k) -> {
+                    d.dismiss();
+                    if (keys[k].equals(now)) return;
+                    Prefs.of(this).edit().putString(IptvVod.VIEW, keys[k]).apply();
+                    focusIptvFirst = true;
+                    looksChanged();
+                }).show());
+        b.setTextSize(11);
+        b.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+        bar.addView(b);
         col.addView(bar, lp(-1, -2, 0, 0, 0, 0));
     }
 
-    /** All the newest of the provider's films or series at once: posters in lines (Grid), or names one under another (List). */
+    /** The first title of a list just laid out in focus, once, after the view was changed. */
+    private void focusFirstOf(ViewGroup g) {
+        if (!focusIptvFirst) return;
+        focusIptvFirst = false;
+        g.post(() -> {
+            View f = firstFocusable(g);
+            if (f != null) f.requestFocus();
+        });
+    }
+
+    /** "EN - Dune (2021) 4K" as "Dune (2021) 4K": the provider's language mark said apart. */
+    private static String withoutMark(String name) {
+        return name == null ? "" : name.replaceFirst("^\\s*[\\[(|]?\\s*[A-Za-z]{2,7}\\s*[\\])|:\\-\u2013]+\\s*", "").trim();
+    }
+
+    /** All the newest of the provider's films or series at once: posters filling the screen's width (Grid), or one under another with its poster, name, language and year (List). */
     private void iptvAll(LinearLayout col, final boolean series, final boolean list) {
         final LinearLayout block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
@@ -2617,16 +2643,21 @@ final class PlayHub extends android.content.ContextWrapper {
                     return;
                 }
                 if (list) {
-                    for (int i = 0; i < got.size() && i < 120; i++) {
+                    for (int i = 0; i < got.size() && i < 80; i++) {
                         final Stremio.Preview p = got.get(i);
-                        block.addView(listRow(p.name, p.year, "", () -> details(p)));
+                        String lang = VodLang.of(p.name, null);
+                        String sub = (lang.isEmpty() ? "" : lang) + (p.year.isEmpty() ? "" : (lang.isEmpty() ? "" : "  \u00b7  ") + p.year);
+                        block.addView(iptvLine(withoutMark(p.name), sub, p.poster, () -> details(p)));
                     }
+                    focusFirstOf(block);
                     return;
                 }
-                // a few posters a line, as many lines as there are (60 at most: the TV's memory)
-                final int across = 6;
+                // as many posters a line as the screen's width holds (the owner, 2026-12-23: the whole screen)
+                int width = getResources().getDisplayMetrics().widthPixels - Ui.dp(120);
+                final int across = Math.max(4, width / (Ui.dp(posterW(this)) + Ui.dp(22)));
+                final int most = Math.min(got.size(), Math.min(72, across * 8));
                 LinearLayout line = null;
-                for (int i = 0; i < got.size() && i < 60; i++) {
+                for (int i = 0; i < most; i++) {
                     if (i % across == 0) {
                         line = new LinearLayout(this);
                         line.setClipChildren(false);
@@ -2636,8 +2667,37 @@ final class PlayHub extends android.content.ContextWrapper {
                     final Stremio.Preview p = got.get(i);
                     line.addView(poster(p, () -> details(p), Prefs.of(this).getBoolean(NAMES_KEY, true)));
                 }
+                focusFirstOf(block);
             });
         });
+    }
+
+    /** One title in List: a wide card, its poster, its name large, its language and year under it. */
+    private View iptvLine(String title, String sub, String poster, Runnable click) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(16), Ui.dp(10));
+        row.setBackground(pill(0x1AFFFFFF, 14));
+        ImageView img = new ImageView(this);
+        img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        img.setBackground(pill(0x22FFFFFF, 8));
+        row.addView(img, lp(Ui.dp(56), Ui.dp(84), 0, 0, 18, 0));
+        if (poster != null && !poster.isEmpty()) art.into(img, poster, Ui.dp(112));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        TextView tt = Ui.text(this, 17, Ui.semibold, INK);
+        tt.setMaxLines(2);
+        tt.setText(title);
+        words.addView(tt);
+        if (!sub.isEmpty()) {
+            TextView s2 = Ui.text(this, 12.5f, Ui.regular, SOFT);
+            s2.setText(sub);
+            words.addView(s2, lp(-1, -2, 0, 4, 0, 0));
+        }
+        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+        focusable(row, click);
+        row.setLayoutParams(lp(-1, -2, 0, 0, 40, 10));
+        return row;
     }
 
     private void fillIptv(LinearLayout strip, List<Stremio.Preview> got, final String key) {
