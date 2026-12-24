@@ -162,7 +162,7 @@ final class PlayerSettings {
         all.add(new Line(pv.getString(R.string.set_next_mode), new String[]{pv.getString(R.string.set_next_auto), pv.getString(R.string.set_next_ask_c), pv.getString(R.string.set_next_off)},
                 sp.getInt(PlayVideo.NEXT_MODE, 0), k -> sp.edit().putInt(PlayVideo.NEXT_MODE, k).apply()));
         all.add(new Line(pv.getString(R.string.set_still), new String[]{pv.getString(R.string.set_next_off), pv.getString(R.string.set_still_1), pv.getString(R.string.set_still_2), pv.getString(R.string.set_still_3)},
-                sp.getInt(PlayVideo.STILL_AFTER, 0), k -> sp.edit().putInt(PlayVideo.STILL_AFTER, k).apply()));
+                sp.getInt(PlayVideo.STILL_AFTER, 2), k -> sp.edit().putInt(PlayVideo.STILL_AFTER, k).apply()));
         // Picture and sound
         all.add(pv.getString(R.string.pls_picture));
         all.add(new Line(pv.getString(R.string.pls_aspect), new String[]{pv.getString(R.string.pc_fit), pv.getString(R.string.pc_fill), pv.getString(R.string.pc_stretch)}, sp.getInt(ASPECT, 0), k -> sp.edit().putInt(ASPECT, k).apply()));

@@ -36,7 +36,7 @@ class AppPrefs extends ChangeNotifier {
 
   /// After how many episodes started by themselves, nothing touched, it stops and asks "Are you still watching?"
   /// (someone asleep: the owner, 2026-12-07); 0 never. On by default, after one.
-  int stillAfter = 1;
+  int stillAfter = 2;
   /// The bottom bar's buttons in the owner's order, by tab number (0 Home, 1 Sports, 2 Live, 3 Movies, 5 Downloads);
   /// dragged in Settings → The app → Bottom bar, or with a long press on the bar (the owner, 2026-12-06).
   static const defaultTabOrder = [0, 1, 3, 2, 5];
@@ -70,7 +70,7 @@ class AppPrefs extends ChangeNotifier {
     autoNext = p.getBool('auto_next') ?? true;
     listsOff = p.getBool('lists_off') ?? false;
     gameAddonAuto = p.getBool('game_addon_auto') ?? false;
-    stillAfter = p.getInt('still_after') ?? 1;
+    stillAfter = p.getInt('still_after') ?? 2;
     audioLang = p.getString('audio_lang') ?? '';
     subLang = p.getString('sub_lang') ?? '';
     audioLang2 = p.getString('audio_lang2') ?? '';

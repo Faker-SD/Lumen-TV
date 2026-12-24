@@ -2365,13 +2365,13 @@ public class PlayVideo extends Activity {
 
     /**
      * Settings → Movies: after how many episodes started by themselves, no key pressed, it stops and asks "Are you
-     * still watching?" (someone asleep: the owner, 2026-12-07); 0 never. On by default, after one.
+     * still watching?" (someone asleep: the owner, 2026-12-07); 0 never. On by default, after two (the owner, 2026-12-23).
      */
     static final String STILL_AFTER = "still_after";
 
     private static boolean stillAsk(Context c) {
-        // off unless chosen: episodes go on by themselves (the owner, 2026-12-23)
-        int n = Prefs.of(c).getInt(STILL_AFTER, 0);
+        // asked after two by themselves unless set otherwise (the owner, 2026-12-23)
+        int n = Prefs.of(c).getInt(STILL_AFTER, 2);
         return n > 0 && autoInRow >= n;
     }
     private FrameLayout endCard;
