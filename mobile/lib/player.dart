@@ -148,7 +148,7 @@ class _PlayerPageState extends State<PlayerPage> {
     // the end: the next episode, when set so (Settings → Movies)
     subs.add(player.stream.completed.listen((done) {
       final n = _nextEp;
-      if (!done || !mounted || !AppPrefs.i.autoNext || n == null) return;
+      if (!done || !mounted || !AppPrefs.i.autoNext || n == null || noNext) return;
       // episodes on their own with nothing touched: stopped here, asked (someone asleep: the owner, 2026-12-07)
       final after = AppPrefs.i.stillAfter;
       if (after > 0 && _inRow >= after) {
@@ -837,7 +837,7 @@ class _PlayerPageState extends State<PlayerPage> {
   /// Night mode: loud and quiet evened out (mpv's compressor and level).
   bool night = false;
   /// The next-episode card closed by hand.
-  bool nextShut = false;
+  bool noNext = false, nextShut = false;
   Future<void> _night() async {
     night = !night;
     final p = player.platform;
@@ -1293,21 +1293,25 @@ class _PlayerPageState extends State<PlayerPage> {
               child: SafeArea(
                 child: Material(
                   color: const Color(0xE6181A20),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
+                  // small: the episode's number and the time left, Keep playing or No (the owner, 2026-12-23: the
+                  // whole name made it too long); No: this one ends and nothing starts by itself
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                    padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                        Text('Up next · in ${(dur - pos).inSeconds}s', style: const TextStyle(color: Colors.white60, fontSize: 12)),
-                        Text('S${next.season} E${next.episode}${next.title.isEmpty ? '' : ' · ${next.title}'}', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      ]),
-                      const SizedBox(width: 12),
+                      Text('S${next.season} E${next.episode} · ${(dur - pos).inSeconds}s', style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
+                      const SizedBox(width: 8),
                       FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: Ink2.accent, foregroundColor: Colors.black),
+                        style: FilledButton.styleFrom(backgroundColor: Ink2.accent, foregroundColor: Colors.black, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 12), textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                         onPressed: () => _play(next),
-                        child: const Text('Play now'),
+                        child: const Text('Keep playing'),
                       ),
-                      IconButton(onPressed: () => setState(() => nextShut = true), icon: const Icon(Icons.close_rounded, size: 18)),
+                      const SizedBox(width: 6),
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(foregroundColor: Colors.white, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 12), textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        onPressed: () => setState(() => nextShut = noNext = true),
+                        child: const Text('No'),
+                      ),
                     ]),
                   ),
                 ),
