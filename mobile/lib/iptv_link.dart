@@ -68,37 +68,63 @@ class IptvLinks {
     }
   }
 
-  /// The IPTV's own copy of what Play opens on a linked title's page, its address made now (never kept); null
-  /// when the title isn't one of the IPTV's.
-  Future<Source?> sourceFor(Preview title, String videoId) async {
+  /// The IPTV's own copies of what Play opens on a title's page, their addresses made now (never kept): the
+  /// one in a kept language first, then the other versions, each its own source so the player's Sources lists
+  /// them all (the owner, 2026-12-23: the other languages too); empty when the title isn't one of the IPTV's.
+  Future<List<Source>> sourcesFor(Preview title, String videoId) async {
     await _load();
     final meta = _byImdb[title.id];
-    // Lumen's own rows with add-ons off: the copy found by its name (the owner, 2026-12-23)
-    if (meta == null && !AppPrefs.i.moviesAddonsOff) return null;
+    if (meta == null && !AppPrefs.i.moviesAddonsOff) return const [];
     if (IptvVod.i.movies.isEmpty && IptvVod.i.series.isEmpty) await IptvVod.i.load();
-    final t = meta != null ? IptvVod.i.find(meta) : byName(title.name, title.type == 'series');
-    if (t == null) return null;
-    String? url;
-    if (t.kind == 'movie') {
-      url = IptvVod.i.address(t);
-    } else {
-      // "tt…:2:5": season 2, episode 5, found among the IPTV's own episodes of it
-      final p = videoId.split(':');
-      if (p.length < 3) return null;
-      final season = p[p.length - 2], number = int.tryParse(p.last) ?? -1;
-      final eps = (await IptvVod.i.info(t))['episodes'];
-      final list = eps is Map ? eps['$season'] ?? eps[int.tryParse(season)] : null;
-      if (list is! List) return null;
-      for (final e in list) {
-        if (e is Map && int.tryParse('${e['episode_num'] ?? ''}') == number) {
-          url = IptvVod.i.address(t, episodeId: '${e['id']}', ext: '${e['container_extension'] ?? 'mp4'}');
-          break;
+    final series = title.type == 'series';
+    final first = meta != null ? IptvVod.i.find(meta) : null;
+    final all = <IptvItem>[if (first != null) first, ...copiesByName(title.name, series).where((x) => x != first)];
+    final out = <Source>[];
+    var asked = 0;
+    for (final t in all.take(12)) {
+      String? url;
+      if (t.kind == 'movie') {
+        url = IptvVod.i.address(t);
+      } else {
+        // "tt…:2:5": season 2, episode 5, found among the IPTV's own episodes of it (a few copies at most)
+        if (asked++ >= 3) continue;
+        final p = videoId.split(':');
+        if (p.length < 3) continue;
+        final season = p[p.length - 2], number = int.tryParse(p.last) ?? -1;
+        final eps = (await IptvVod.i.info(t))['episodes'];
+        final list = eps is Map ? eps['$season'] ?? eps[int.tryParse(season)] : null;
+        if (list is! List) continue;
+        for (final e in list) {
+          if (e is Map && int.tryParse('${e['episode_num'] ?? ''}') == number) {
+            url = IptvVod.i.address(t, episodeId: '${e['id']}', ext: '${e['container_extension'] ?? 'mp4'}');
+            break;
+          }
         }
       }
+      if (url == null) continue;
+      final lang = langNames[t.lang] ?? t.lang;
+      out.add(Source('Your IPTV', {'name': 'Your IPTV', 'title': [if (lang.isNotEmpty) lang, t.name].join('\n'), 'url': url}));
     }
-    if (url == null) return null;
-    return Source('Your IPTV', {'name': 'Your IPTV', 'title': t.name, 'url': url});
+    return out;
   }
+}
+
+/// Every copy of a title the IPTV has, by its name with the year aside: a language kept first, then English, then the rest.
+List<IptvItem> copiesByName(String name, bool series) {
+  final want = vodKey(series ? 'series' : 'movie', name, '').split('|')[1];
+  if (want.isEmpty) return const [];
+  final kept = IptvLangs.i.kept;
+  int rank(IptvItem t) {
+    final l = t.lang;
+    return kept.contains(l) ? 0 : (kept.isEmpty && l == 'EN') ? 0 : l == 'EN' ? 1 : l.isEmpty ? 2 : 3;
+  }
+
+  final got = [
+    for (final t in series ? IptvVod.i.series : IptvVod.i.movies)
+      if ((t.key0 ?? vodKey(t.kind, t.clean, t.year)).split('|').elementAtOrNull(1) == want) t,
+  ];
+  got.sort((a, b) => rank(a) - rank(b));
+  return got;
 }
 
 /// The IPTV's copy of a title by its name, the year aside; a language kept first, then English, then any.

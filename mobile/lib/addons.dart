@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'prefs.dart';
 import 'package:flutter/foundation.dart' show compute;
 
 import 'package:http/http.dart' as http;
@@ -599,6 +600,10 @@ Future<Meta?> meta(List<Addon> addons, String type, String id) async {
 }
 
 /// Every add-on's sources for a film or an episode ({@code id}: the episode's), each asked at once.
+/// OpenSubtitles' own free subtitles add-on (no account), used when no add-on of the person's gives subtitles.
+const openSubtitlesAddon = 'https://opensubtitles-v3.strem.io/manifest.json';
+Addon? _openSubs;
+
 /// A subtitle file an add-on offers (OpenSubtitles and the like).
 class SubFile {
   final String addon, url, lang;
@@ -607,7 +612,14 @@ class SubFile {
 
 /// Every subtitles add-on's files for this film or episode, asked at once.
 Future<List<SubFile>> subtitlesFor(List<Addon> addons, String type, String id) async {
-  final asks = addons.where((a) => a.serves('subtitles', type)).map((a) async {
+  var givers = addons.where((a) => a.serves('subtitles', type)).toList();
+  // none of the person's add-ons gives subtitles: OpenSubtitles' own free one, built in, so the IPTV's films have
+  // them too (the owner, 2026-12-23: the same film had them on the phone and none on the TV); Settings can turn it off
+  if (givers.isEmpty && AppPrefs.i.builtinSubs) {
+    final b = _openSubs ??= await readAddon(openSubtitlesAddon);
+    if (b != null) givers = [b];
+  }
+  final asks = givers.map((a) async {
     final j = await _get(a.at('/subtitles/$type/${Uri.encodeComponent(id)}.json'));
     return ((j?['subtitles'] ?? []) as List).whereType<Map>().map((x) => SubFile(a.name, '${x['url'] ?? ''}', '${x['lang'] ?? ''}')).where((x) => x.url.startsWith('http')).toList();
   });

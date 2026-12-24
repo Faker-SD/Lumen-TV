@@ -61,9 +61,10 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
   );
   // one of the IPTV's titles opened on this page: its own copy plays (the owner, 2026-12-23), first, alone when
   // add-ons are off
-  final own = await IptvLinks.i.sourceFor(title, videoId);
+  final mine = await IptvLinks.i.sourcesFor(title, videoId);
+  final own = mine.isEmpty ? null : mine.first;
   final picked = <Source>[
-    if (own != null) own,
+    ...mine,
     if (own == null || !AppPrefs.i.moviesAddonsOff) ...PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true)),
   ];
   // a source the add-on says is locked (🔒, "Premium") last: it doesn't play (the owner, 2026-12-05: the live

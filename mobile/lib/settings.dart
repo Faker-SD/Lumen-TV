@@ -655,6 +655,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (p.moviesAddonsOff)
                     _Switch('Lumen\'s catalogs in Movies', 'On: Lumen\'s rows and spotlight, played from your IPTV. Off: your IPTV\'s own movies and series, as your provider has them.',
                         p.moviesLumenRows, (v) => p.set('movies_lumen_rows', v)),
+                  _Switch('Subtitles from OpenSubtitles', 'Free subtitles for your IPTV\'s films and any title, when none of your add-ons gives subtitles. No account needed.',
+                      p.builtinSubs, (v) => p.set('builtin_subs', v)),
                   // the languages of the IPTV's films kept (the owner, 2026-12-23: here, not on the Movies page)
                   ListenableBuilder(
                     listenable: IptvLangs.i,

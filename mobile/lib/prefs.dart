@@ -25,6 +25,8 @@ class AppPrefs extends ChangeNotifier {
   bool moviesAddonsOff = false;
   /// Add-ons off: Lumen's own rows and spotlight, the IPTV playing them (on), or the IPTV's own library (off).
   bool moviesLumenRows = true;
+  /// OpenSubtitles' free subtitles, built in, when no add-on gives subtitles (the owner, 2026-12-23).
+  bool builtinSubs = true;
   /// The next episode plays by itself when one ends.
   bool autoNext = true;
   /// Settings → Live TV: the lists switched off, to see Lumen with add-ons only; kept and synced (the owner, 2026-12-21).
@@ -64,6 +66,7 @@ class AppPrefs extends ChangeNotifier {
     iptvMovies = p.getBool('iptv_movies') ?? false;
     moviesAddonsOff = p.getBool('movies_addons_off') ?? false;
     moviesLumenRows = p.getBool('movies_lumen_rows') ?? true;
+    builtinSubs = p.getBool('builtin_subs') ?? true;
     autoNext = p.getBool('auto_next') ?? true;
     listsOff = p.getBool('lists_off') ?? false;
     gameAddonAuto = p.getBool('game_addon_auto') ?? false;
@@ -278,6 +281,8 @@ class AppPrefs extends ChangeNotifier {
         moviesAddonsOff = v;
       case 'movies_lumen_rows':
         moviesLumenRows = v;
+      case 'builtin_subs':
+        builtinSubs = v;
       case 'auto_next':
         autoNext = v;
       case 'lists_off':
