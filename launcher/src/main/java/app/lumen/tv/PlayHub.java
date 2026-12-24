@@ -1847,6 +1847,16 @@ final class PlayHub extends android.content.ContextWrapper {
         View block = f;
         while (block != null && block.getParent() != col) block = block.getParent() instanceof View ? (View) block.getParent() : null;
         if (block == null) return false;
+        // a poster or line that says which is under or over it (the provider's Grid and List): that one, not the
+        // next block (the owner, 2026-12-23: Down went to Series, Up to the top)
+        int nid = down ? f.getNextFocusDownId() : f.getNextFocusUpId();
+        if (nid != View.NO_ID) {
+            View n = col.findViewById(nid);
+            if (n != null && n.isShown()) {
+                n.requestFocus();
+                return true;
+            }
+        }
         // in a grid: the line under or over first, inside it
         for (View x = f; x != null && x != block; x = x.getParent() instanceof View ? (View) x.getParent() : null) {
             if (x instanceof PlayerPanels.FlowRow) {
