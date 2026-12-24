@@ -1,9 +1,9 @@
 {
-  "version": "3.74",
-  "notes": "The next episode keeps the same source, on this PC and from the phone and the TV.",
+  "version": "3.75",
+  "notes": "Esc puts away Are you still watching? and stays on the episode.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "80129363b3ce767b18bd6afef50719c316f9528b66758d6cba185aeb466c1d72",
-    "size": 30647877
+    "sha256": "b8b02e9942fe6fdd16fd131afe2cc8c153e6153c4eed83569f454991b6420b8a",
+    "size": 30651103
   }
 }
