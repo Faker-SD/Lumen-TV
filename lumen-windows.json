@@ -1,9 +1,9 @@
 {
-  "version": "3.61",
-  "notes": "Settings \u2192 Movies \u2192 Your IPTV: IPTV movies, add-ons, Lumen's catalog and languages. Movies keeps Lumen's catalog and spotlight with add-ons off.",
+  "version": "3.62",
+  "notes": "Add-ons off: Lumen's catalog shows whole in Movies, even rows hidden before.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "ee678fb62c520131f10595e2066cc62bafaa8a8184d564b635588ff83f8855cc",
-    "size": 30589789
+    "sha256": "a092e5ac7fc3aa0aabe1b942fdd69f7417b59a5e3a6cdb3820fc3e24eccdebf5",
+    "size": 30588015
   }
 }
