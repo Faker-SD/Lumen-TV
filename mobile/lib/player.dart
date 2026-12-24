@@ -22,6 +22,7 @@ import 'seen.dart';
 import 'skips.dart';
 import 'stall.dart';
 import 'store.dart';
+import 'iptv_link.dart';
 import 'player_settings.dart';
 import 'sub_look.dart';
 import 'cast_remote.dart' show CastSub;
@@ -1029,7 +1030,11 @@ class _PlayerPageState extends State<PlayerPage> {
     setState(() => panel = _Panel.none);
     final m = ScaffoldMessenger.of(context);
     m.showSnackBar(_small(Text('Opening S${e.season} E${e.episode}…'), duration: const Duration(seconds: 2)));
-    final list = PlayPrefs.i.pick(await sources(Store.i.addons, 'series', e.id));
+    // an episode from the IPTV: the next one from the IPTV too, its versions first (the owner, 2026-12-23: Keep
+    // watching must go on to the next episode, as on the TV and the PC)
+    final fromIptv = widget.sources.isNotEmpty && widget.sources[at].addon == 'Your IPTV';
+    final mine = fromIptv || AppPrefs.i.moviesAddonsOff ? await IptvLinks.i.sourcesFor(widget.title, e.id) : const <Source>[];
+    final list = [...mine, if (mine.isEmpty || !AppPrefs.i.moviesAddonsOff) ...PlayPrefs.i.pick(await sources(Store.i.addons, 'series', e.id))];
     if (!mounted) return;
     if (list.isEmpty) {
       m.showSnackBar(_small(Text('No source plays that episode.')));
