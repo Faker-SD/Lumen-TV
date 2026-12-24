@@ -1173,6 +1173,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private void watch(final Progress.Entry w, final boolean save) {
+        PlayVideo.coverWhat = w.what == null ? "" : w.what;
         // add-ons off: a title of Lumen's rows plays from the IPTV, its own copy found by its name
         if (!save && IptvVod.addonsOff(getApplicationContext()) && !IptvVod.is(w.metaId)) {
             iptvWatch(w);

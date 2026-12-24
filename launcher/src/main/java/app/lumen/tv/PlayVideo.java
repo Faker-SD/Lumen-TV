@@ -164,6 +164,8 @@ public class PlayVideo extends Activity {
     static volatile String cover, coverId;
     /** The same film's logo, name and IMDb rating, for the Loading screen (the owner, 2026-12-22). */
     static volatile String coverLogo, coverName, coverRating;
+    /** The episode about to play ("S2 E37"), under the name on the loading screen; "" for a film. */
+    static volatile String coverWhat = "";
     private FrameLayout coverBox;
 
     /** The film's picture for {@code w}: the one its page showed, else its poster. */
@@ -228,6 +230,14 @@ public class PlayVideo extends Activity {
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
             rl.topMargin = Ui.dp(10);
             mid.addView(row, rl);
+        }
+        String what = coverWhat;
+        if (what != null && !what.isEmpty()) {
+            TextView w = Ui.text(c, 16, Ui.bold, 0xE6FFFFFF);
+            w.setText(what);
+            LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2);
+            wl.topMargin = Ui.dp(10);
+            mid.addView(w, wl);
         }
         android.widget.ProgressBar bar = new android.widget.ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
@@ -1982,7 +1992,24 @@ public class PlayVideo extends Activity {
         nextUp = e;
         remember();
         setResult(NEXT_EPISODE);
+        leaveLoading(e);
+    }
+
+    /**
+     * Another episode: the loading screen at once, with its number, and no page between (the owner, 2026-12-23:
+     * ⏮ showed the series' page with Play and Resume a moment before it loaded).
+     */
+    private void leaveLoading(Progress.Entry e) {
+        if (e != null) {
+            coverWhat = e.what == null ? "" : e.what;
+            try {
+                root.addView(loadingCover(this, art, coverFor(e)), new FrameLayout.LayoutParams(-1, -1));
+            } catch (RuntimeException x) {
+                Trouble.caught("next cover", x);
+            }
+        }
         finish();
+        overridePendingTransition(0, 0);
     }
 
     // ---- the subtitle a film was left with, kept for it (Continue watching, owner 2026-11-29) ----
@@ -2554,7 +2581,7 @@ public class PlayVideo extends Activity {
         nextNot = item().url;
         remember();
         setResult(NEXT_EPISODE);
-        finish();
+        leaveLoading(nextUp);
     }
 
     /** The episode after this one, looked up in the series (off the main thread), for ⏭. */
