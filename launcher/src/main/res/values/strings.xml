@@ -2584,4 +2584,9 @@ This stays open while this page is up.</string>
     <string name="iptv_yours">Your IPTV</string>
     <string name="iptv_versions">Versions in your IPTV</string>
     <string name="iptv_searching">Searching…</string>
+    <string name="iptv_view_rows">Rows</string>
+    <string name="iptv_view_grid">Grid</string>
+    <string name="iptv_view_list">List</string>
+    <string name="set_lumen_rows">Lumen\'s catalog in Movies</string>
+    <string name="set_lumen_rows_sub">On: Lumen\'s rows and spotlight, played from your IPTV. Off: your IPTV\'s own movies, as your provider has them.</string>
 </resources>

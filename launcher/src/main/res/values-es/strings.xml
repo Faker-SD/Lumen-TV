@@ -2584,4 +2584,9 @@ Funciona mientras esta página esté abierta.</string>
     <string name="iptv_yours">Tu IPTV</string>
     <string name="iptv_versions">Versiones en tu IPTV</string>
     <string name="iptv_searching">Buscando…</string>
+    <string name="iptv_view_rows">Filas</string>
+    <string name="iptv_view_grid">Cuadrícula</string>
+    <string name="iptv_view_list">Lista</string>
+    <string name="set_lumen_rows">Catálogo de Lumen en Movies</string>
+    <string name="set_lumen_rows_sub">Encendido: las filas y el Spotlight de Lumen, desde tu IPTV. Apagado: las películas de tu IPTV, como las tiene tu proveedor.</string>
 </resources>

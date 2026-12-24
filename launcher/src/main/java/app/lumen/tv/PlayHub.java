@@ -1551,7 +1551,7 @@ final class PlayHub extends android.content.ContextWrapper {
         // add-ons off for Movies: the IPTV's own rows and its Continue watching, nothing else (the owner, 2026-12-23)
         final boolean onlyIptv = IptvVod.addonsOff(app);
         // with TMDB, Lumen's own rows and spotlight even with add-ons off: the IPTV plays them (the owner, 2026-12-23)
-        final boolean lumenRows = !onlyIptv || Tmdb.on(app);
+        final boolean lumenRows = !onlyIptv || Tmdb.on(app) && IptvVod.lumenRows(app);
         // the names' index made ahead, so the first Play and search are quick
         if (onlyIptv) vod.execute(() -> IptvVod.warm(app));
         final boolean follow = (banner(app).equals("follow") || view(app).equals("modern") && !banner(app).equals("off"))
@@ -1563,7 +1563,7 @@ final class PlayHub extends android.content.ContextWrapper {
             List<Stremio.Addon> list = onlyIptv ? new ArrayList<>() : Stremio.installed(app);
             final List<Progress.Entry> going = new ArrayList<>(Progress.shown(app));
             // add-ons off with Lumen's rows: what was watched from them stays (played from the IPTV)
-            if (onlyIptv && !Tmdb.on(app)) going.removeIf(e -> !IptvVod.is(e.metaId));
+            if (onlyIptv && !lumenRows) going.removeIf(e -> !IptvVod.is(e.metaId));
             main.post(() -> {
                 if (isDestroyed()) return;
                 int rows = 0;
@@ -1598,7 +1598,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 });
                 // with the Vesper account's TMDB key: Vesper's own rows, as its Home has them; the add-ons' after.
                 // Each row has a key: OK held on a poster moves the row, or hides it (as Vesper's Customize)
-                boolean tmdb = Tmdb.on(app);
+                boolean tmdb = Tmdb.on(app) && lumenRows;
                 final List<String> keys = new ArrayList<>();
                 final java.util.Map<String, Runnable> build = new java.util.HashMap<>();
                 // each row's name, kept for Settings → Movies → Movies rows (the owner, 2026-12-07)
@@ -1643,7 +1643,13 @@ final class PlayHub extends android.content.ContextWrapper {
                     for (final String key : new String[]{"iptv:movies", "iptv:series"}) {
                         keys.add(key);
                         names.put(key, getString(key.endsWith("series") ? R.string.iptv_row_series : R.string.iptv_row_movies));
-                        build.put(key, () -> iptvRow(col, key.endsWith("series"), key));
+                        // Lumen's catalog off: the provider's own, as rows, a grid or a list (the owner, 2026-12-23)
+                        build.put(key, () -> {
+                            String v = Prefs.of(app).getString(IptvVod.VIEW, "rows");
+                            if (onlyIptv && key.endsWith("movies")) iptvViewBar(col, v);
+                            if (onlyIptv && !v.equals("rows")) iptvAll(col, key.endsWith("series"), v.equals("list"));
+                            else iptvRow(col, key.endsWith("series"), key);
+                        });
                     }
                 }
                 keepRowNames(names);
@@ -2571,6 +2577,65 @@ final class PlayHub extends android.content.ContextWrapper {
                     col.addView(iptvCatRow(cs.get(n)[2], inCs.get(n), key), at++, lp(-1, -2, 0, 0, 0, 22));
                 }
                 noPeek = false;
+            });
+        });
+    }
+
+    /** Rows, Grid or List for the provider's own Movies, at their top. */
+    private void iptvViewBar(LinearLayout col, String now) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setPadding(Ui.dp(4), 0, 0, Ui.dp(14));
+        String[][] all = {{"rows", getString(R.string.iptv_view_rows)}, {"grid", getString(R.string.iptv_view_grid)}, {"list", getString(R.string.iptv_view_list)}};
+        for (final String[] v : all) {
+            bar.addView(button((v[0].equals(now) ? "✓  " : "") + v[1], v[0].equals(now), () -> {
+                Prefs.of(this).edit().putString(IptvVod.VIEW, v[0]).apply();
+                looksChanged();
+            }));
+        }
+        col.addView(bar, lp(-1, -2, 0, 0, 0, 0));
+    }
+
+    /** All the newest of the provider's films or series at once: posters in lines (Grid), or names one under another (List). */
+    private void iptvAll(LinearLayout col, final boolean series, final boolean list) {
+        final LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        TextView t = rowTitleView();
+        t.setText(getString(series ? R.string.iptv_row_series : R.string.iptv_row_movies));
+        block.addView(t, lp(-1, -2, 4, 0, 0, 8));
+        final TextView wait = Ui.text(this, 12, Ui.regular, FAINT);
+        wait.setText(R.string.iptv_loading);
+        block.addView(wait);
+        col.addView(block, lp(-1, -2, 0, 0, 0, 22));
+        final Context app = getApplicationContext();
+        vod.execute(() -> {
+            final List<Stremio.Preview> got = IptvVod.titles(app, series);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                block.removeView(wait);
+                if (got.isEmpty()) {
+                    col.removeView(block);
+                    return;
+                }
+                if (list) {
+                    for (int i = 0; i < got.size() && i < 120; i++) {
+                        final Stremio.Preview p = got.get(i);
+                        block.addView(listRow(p.name, p.year, "", () -> details(p)));
+                    }
+                    return;
+                }
+                // a few posters a line, as many lines as there are (60 at most: the TV's memory)
+                final int across = 6;
+                LinearLayout line = null;
+                for (int i = 0; i < got.size() && i < 60; i++) {
+                    if (i % across == 0) {
+                        line = new LinearLayout(this);
+                        line.setClipChildren(false);
+                        line.setPadding(Ui.dp(4), Ui.dp(10), 0, Ui.dp(10));
+                        block.addView(line);
+                    }
+                    final Stremio.Preview p = got.get(i);
+                    line.addView(poster(p, () -> details(p), Prefs.of(this).getBoolean(NAMES_KEY, true)));
+                }
             });
         });
     }

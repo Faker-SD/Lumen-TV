@@ -26,6 +26,14 @@ final class IptvVod {
 
     /** Settings → Movies: the IPTV's movies and series as rows. */
     static final String ON = "iptv_movies";
+    /** Add-ons off: Lumen's catalog and spotlight, the IPTV playing them (on, the default), or the provider's own rows. */
+    static final String LUMEN_ROWS = "movies_lumen_rows";
+    /** The provider's own Movies: "rows", "grid" or "list" (the owner, 2026-12-23: as the phone and the PC). */
+    static final String VIEW = "iptv_view";
+
+    static boolean lumenRows(Context c) {
+        return Prefs.of(c).getBoolean(LUMEN_ROWS, true);
+    }
     /** Ids: "iptv:m:<list>:<stream>:<ext>" for a film, "iptv:s:<list>:<series>" for a series. */
     static final String PREFIX = "iptv:";
 

@@ -587,6 +587,13 @@ final class SettingsPanel {
                             sp.edit().putBoolean(IptvVod.ADDONS_OFF, !on).apply();
                             if (hub != null) hub.looksChanged();
                         });
+                // add-ons off: Lumen's catalog, or the provider's own Movies (the owner, 2026-12-23)
+                if (IptvVod.addonsOff(act))
+                    w.toggle(IptvVod.LUMEN_ROWS, act.getString(R.string.set_lumen_rows), act.getString(R.string.set_lumen_rows_sub), IptvVod.lumenRows(act),
+                            on -> {
+                                sp.edit().putBoolean(IptvVod.LUMEN_ROWS, on).apply();
+                                if (hub != null) hub.looksChanged();
+                            });
                 // keep only some languages of the IPTV's films (the owner, 2026-12-23: EN, ES, FR…)
                 final java.util.Set<String> keptLangs = IptvVod.langs(act);
                 StringBuilder kl = new StringBuilder();
