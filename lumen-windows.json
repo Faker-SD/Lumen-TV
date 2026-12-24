@@ -1,9 +1,9 @@
 {
-  "version": "3.73",
-  "notes": "Anime episode names as Stremio shows them. The bar's picture shows each place. Up next counts once at the outro; episodes in order; watched episodes ticked.",
+  "version": "3.74",
+  "notes": "The next episode keeps the same source, on this PC and from the phone and the TV.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "735e243e570246bb3e65e3f3eb8cbbd077b69a7be08bb8948bd6d6f3b46ba967",
-    "size": 30647184
+    "sha256": "80129363b3ce767b18bd6afef50719c316f9528b66758d6cba185aeb466c1d72",
+    "size": 30647877
   }
 }
