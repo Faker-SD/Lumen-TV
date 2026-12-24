@@ -1,9 +1,9 @@
 {
-  "version": "3.75",
-  "notes": "Esc puts away Are you still watching? and stays on the episode.",
+  "version": "3.76",
+  "notes": "Player settings laid out line by line; Previous and Next show a loading screen.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "b8b02e9942fe6fdd16fd131afe2cc8c153e6153c4eed83569f454991b6420b8a",
-    "size": 30651103
+    "sha256": "969b2439b248cbd1b554a625ff7f84e8ee27dcca56b41e8a42a06bc4cba8cfce",
+    "size": 30653088
   }
 }
