@@ -714,12 +714,22 @@ final class PlayHub extends android.content.ContextWrapper {
             try {
                 JSONObject o = new JSONObject().put("id", id).put("type", i.getStringExtra(FILM_TYPE))
                         .put("name", i.getStringExtra(FILM_NAME)).put("poster", i.getStringExtra(FILM_POSTER));
-                details(new Stremio.Preview(o, i.getStringExtra(FILM_TYPE)));
                 final Progress.Entry go = playOnPage;
                 playOnPage = null;
-                if (go != null && id.equals(go.metaId)) main.postDelayed(() -> {
-                    if (!isDestroyed()) watch(go);
-                }, 250);
+                final boolean plays = go != null && id.equals(go.metaId);
+                // about to play: the Loading from the first frame, the page building under it (the owner, 2026-12-24)
+                if (plays) {
+                    PlayVideo.coverWhat = go.what == null ? "" : go.what;
+                    showLoading(PlayVideo.coverFor(go));
+                }
+                details(new Stremio.Preview(o, i.getStringExtra(FILM_TYPE)));
+                if (plays) {
+                    loadingOnTop();
+                    main.post(this::loadingOnTop);
+                    main.postDelayed(() -> {
+                        if (!isDestroyed()) watch(go);
+                    }, 250);
+                }
             } catch (org.json.JSONException ignored) {
             }
         }
@@ -4937,21 +4947,32 @@ final class PlayHub extends android.content.ContextWrapper {
             details(p);
             return;
         }
-        // its Loading at once, over the page opening under it (the owner, 2026-12-24, a video: the page showed a
-        // moment first)
+        // its Loading at once, over the page opening under it (the owner, 2026-12-24, twice: the page showed a moment
+        // first, as it was put over the Loading); kept on top while the page builds
         PlayVideo.coverWhat = e.what == null ? "" : e.what;
-        showLoading(PlayVideo.coverFor(e));
+        final String cover = PlayVideo.coverFor(e);
         // it plays at once either way, over the title's page, so Back from the player lands on the page with its
         // episodes, not on Movies (the owner, 2026-12-03: "plays at once" had played with no page under it)
+        if (embedded) playOnPage = e;
+        showLoading(cover);
+        details(p);
+        loadingOnTop();
+        main.post(this::loadingOnTop);
+        main.postDelayed(this::loadingOnTop, 120);
         if (embedded) {
-            playOnPage = e;
-            details(p);
+            // the title's own screen opens over home with its own Loading: this one isn't left behind it
+            main.postDelayed(this::hideLoading, 2000);
             return;
         }
-        details(p);
         main.postDelayed(() -> {
             if (!isDestroyed()) watch(e);
         }, 250);
+    }
+
+    /** The Loading over whatever was put over it since. */
+    private void loadingOnTop() {
+        View v = loadingView;
+        if (v != null && v.getParent() != null) v.bringToFront();
     }
 
     void details(Stremio.Preview p) {
