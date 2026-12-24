@@ -1013,7 +1013,7 @@ public class PlayVideo extends Activity {
                     // Continue watching: back where it was left, once
                     if (!started && watching != null && watching.pos > Progress.MIN_MS && !resumed) {
                         resumed = true;
-                        player.seekTo(watching.pos);
+                        player.seekTo(Math.max(0, watching.pos - Prefs.of(PlayVideo.this).getInt(PlayerSettings.REWIND, 0) * 1000L));
                     } else if (!started && sentPos > 0 && !resumed && !item().live) {
                         resumed = true;
                         long p = sentPos;
@@ -1204,7 +1204,8 @@ public class PlayVideo extends Activity {
             // playing (the sound ran on a frozen picture till the jump caught up: owner, 2026-11-29)
             if (!it.live && !resumed && watching != null && watching.pos > Progress.MIN_MS) {
                 resumed = true;
-                player.setMediaSource(source(this, it), watching.pos);
+                // a few seconds back on resume, as set in the player's settings
+                player.setMediaSource(source(this, it), Math.max(0, watching.pos - Prefs.of(this).getInt(PlayerSettings.REWIND, 0) * 1000L));
             } else player.setMediaSource(it.live && shiftOn(it) ? shiftSource(it) : source(this, it));
             player.prepare();
             player.setPlayWhenReady(true);
@@ -1546,9 +1547,10 @@ public class PlayVideo extends Activity {
         if (aspect < 0) {
             // a film as it was made, all of it on the screen, black bars if its shape asks (owner,
             // 2026-11-29: not zoomed to fill); the Aspect button still changes it
-            aspect = 0;
+            aspect = it.live ? 0 : Math.max(0, Math.min(2, Prefs.of(this).getInt(PlayerSettings.ASPECT, 0)));
             fitPicture();
         }
+        PlayerSettings.clock(this);
         kicker.setText(it.live ? (queue.size() > 1 ? (at + 1) + "  ·  " : "") + it.kicker : "");
         kicker.setVisibility(it.live ? View.VISIBLE : View.GONE);
         title.setText(it.live || watching == null ? it.title : watching.name);
@@ -1737,6 +1739,8 @@ public class PlayVideo extends Activity {
         does.add(() -> {
             aspect = (aspect + 1) % 3;
             fitPicture();
+            // kept for the next film when the player's settings say so
+            if (Prefs.of(this).getBoolean(PlayerSettings.KEEP_ASPECT, true)) Prefs.of(this).edit().putInt(PlayerSettings.ASPECT, aspect).apply();
             Toast.makeText(this, getString(aspect == 0 ? R.string.pc_fit : aspect == 1 ? R.string.pc_fill : R.string.pc_stretch), Toast.LENGTH_SHORT).show();
         });
         names.add(getString(R.string.pc_speed));
@@ -2874,7 +2878,7 @@ public class PlayVideo extends Activity {
             case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
                 if (!live && player != null && player.isCurrentMediaItemSeekable()) {
                     boolean back = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_MEDIA_REWIND;
-                    long to = player.getCurrentPosition() + (back ? -SKIP_MS : SKIP_MS);
+                    long to = player.getCurrentPosition() + (back ? -Prefs.of(this).getInt(PlayerSettings.SKIP_BACK, 10) * 1000L : Prefs.of(this).getInt(PlayerSettings.SKIP_FWD, 10) * 1000L);
                     player.seekTo(Math.max(0, to));
                     long d = player.getDuration();
                     if (d > 0) {

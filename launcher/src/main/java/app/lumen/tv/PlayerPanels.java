@@ -60,7 +60,7 @@ final class PlayerPanels {
         pv.sheetClosed(from);
     }
 
-    private void show(String name, View content, FrameLayout.LayoutParams lp, int shade, View first) {
+    void show(String name, View content, FrameLayout.LayoutParams lp, int shade, View first) {
         View f = pv.getCurrentFocus();
         if (layer != null) {
             pv.root.removeView(layer);
