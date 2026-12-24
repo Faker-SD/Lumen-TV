@@ -1,9 +1,9 @@
 {
-  "version": "3.64",
-  "notes": "The account's sync waits while a film plays.",
+  "version": "3.65",
+  "notes": "Player settings in a panel at the right, with a clock over the film.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "5cd023b5c6b0f24f65b2b09fe708edd542a0727acb719e43249c552af1647375",
-    "size": 30587851
+    "sha256": "87159cc18228bd3ce9735a253aee40bfd82542e0b8a05416b59b077d13733e9e",
+    "size": 30591405
   }
 }
