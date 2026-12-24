@@ -1553,7 +1553,9 @@ final class PlayHub extends android.content.ContextWrapper {
         // with TMDB, Lumen's own rows and spotlight even with add-ons off: the IPTV plays them (the owner, 2026-12-23)
         final boolean lumenRows = !onlyIptv || Tmdb.on(app) && IptvVod.lumenRows(app);
         // the names' index made ahead, so the first Play and search are quick
-        if (onlyIptv) vod.execute(() -> IptvVod.warm(app));
+        // on a thread of its own: on the IPTV's worker it held the rows back, "Loading" with no percent (the owner,
+        // 2026-12-23)
+        if (onlyIptv) new SafeThread(() -> IptvVod.warm(app)).start();
         final boolean follow = (banner(app).equals("follow") || view(app).equals("modern") && !banner(app).equals("off"))
                 && !Shelves.off(app).contains("hero") && lumenRows;
         followHero = follow ? new FrameLayout(this) : null;
@@ -2632,6 +2634,16 @@ final class PlayHub extends android.content.ContextWrapper {
         wait.setText(R.string.iptv_loading);
         block.addView(wait);
         col.addView(block, lp(-1, -2, 0, 0, 0, 22));
+        // how far it is, as the rows say it (the owner, 2026-12-23)
+        main.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isDestroyed() || wait.getParent() == null) return;
+                String pr = IptvVod.progress(PlayHub.this);
+                wait.setText(pr.isEmpty() ? getString(R.string.iptv_loading) : getString(R.string.iptv_loading_short) + "  " + pr);
+                main.postDelayed(this, 500);
+            }
+        }, 500);
         final Context app = getApplicationContext();
         vod.execute(() -> {
             final List<Stremio.Preview> got = IptvVod.titles(app, series);
@@ -2643,19 +2655,41 @@ final class PlayHub extends android.content.ContextWrapper {
                     return;
                 }
                 if (list) {
+                    View before = null;
                     for (int i = 0; i < got.size() && i < 80; i++) {
                         final Stremio.Preview p = got.get(i);
                         String lang = VodLang.of(p.name, null);
                         String sub = (lang.isEmpty() ? "" : lang) + (p.year.isEmpty() ? "" : (lang.isEmpty() ? "" : "  \u00b7  ") + p.year);
-                        block.addView(iptvLine(withoutMark(p.name), sub, p.poster, () -> details(p)));
+                        View line = iptvLine(withoutMark(p.name), sub, p.poster, () -> details(p));
+                        // one at a time up and down, never jumping past one (the owner, 2026-12-23)
+                        line.setId(View.generateViewId());
+                        if (before != null) {
+                            before.setNextFocusDownId(line.getId());
+                            line.setNextFocusUpId(before.getId());
+                        }
+                        line.setNextFocusLeftId(line.getId());
+                        line.setNextFocusRightId(line.getId());
+                        before = line;
+                        block.addView(line);
                     }
                     focusFirstOf(block);
                     return;
                 }
                 // as many posters a line as the screen's width holds (the owner, 2026-12-23: the whole screen)
-                int width = getResources().getDisplayMetrics().widthPixels - Ui.dp(120);
-                final int across = Math.max(4, width / (Ui.dp(posterW(this)) + Ui.dp(22)));
+                // a poster's real width, its margins too, measured: the lines were half the screen
+                boolean named = Prefs.of(this).getBoolean(NAMES_KEY, true);
+                View probe = poster(got.get(0), () -> { }, named);
+                probe.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+                int each = probe.getMeasuredWidth();
+                if (probe.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) probe.getLayoutParams();
+                    each += m.leftMargin + m.rightMargin;
+                }
+                if (each <= 0) each = Ui.dp(posterW(this)) + Ui.dp(22);
+                int width = col.getWidth() > 0 ? col.getWidth() : getResources().getDisplayMetrics().widthPixels - Ui.dp(120);
+                final int across = Math.max(4, (width - Ui.dp(8)) / each);
                 final int most = Math.min(got.size(), Math.min(72, across * 8));
+                final View[] cells = new View[most];
                 LinearLayout line = null;
                 for (int i = 0; i < most; i++) {
                     if (i % across == 0) {
@@ -2665,7 +2699,18 @@ final class PlayHub extends android.content.ContextWrapper {
                         block.addView(line);
                     }
                     final Stremio.Preview p = got.get(i);
-                    line.addView(poster(p, () -> details(p), Prefs.of(this).getBoolean(NAMES_KEY, true)));
+                    View c = poster(p, () -> details(p), named);
+                    c.setId(View.generateViewId());
+                    cells[i] = c;
+                    line.addView(c);
+                }
+                // the arrows go one poster at a time: up and down to the one right above or below (they jumped)
+                for (int i = 0; i < most; i++) {
+                    if (i - across >= 0) cells[i].setNextFocusUpId(cells[i - across].getId());
+                    if (i + across < most) cells[i].setNextFocusDownId(cells[i + across].getId());
+                    else if (i % across != (most - 1) % across && most - 1 >= (i / across + 1) * across) cells[i].setNextFocusDownId(cells[most - 1].getId());
+                    if (i % across > 0) cells[i].setNextFocusLeftId(cells[i - 1].getId());
+                    if (i % across < across - 1 && i + 1 < most) cells[i].setNextFocusRightId(cells[i + 1].getId());
                 }
                 focusFirstOf(block);
             });
@@ -4928,6 +4973,9 @@ final class PlayHub extends android.content.ContextWrapper {
         // Continue watching read again in its row; the page, and the title in focus, left as they were
         // (the whole page was made again, the covers came again and focus went to the top: owner, 2026-11-29)
         if (refreshContinue()) return;
+        // the provider's own Movies (no Lumen catalog): left as it was, its titles and focus (the owner, 2026-12-23:
+        // all of it loaded again after each film)
+        if (IptvVod.addonsOff(this) && !IptvVod.lumenRows(this)) return;
         View f = getCurrentFocus();
         boolean inside = f != null && contains(f);
         show(DISCOVER);
