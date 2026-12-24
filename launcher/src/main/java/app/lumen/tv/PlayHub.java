@@ -721,6 +721,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (plays) {
                     PlayVideo.coverWhat = go.what == null ? "" : go.what;
                     showLoading(PlayVideo.coverFor(go));
+                    // the screen's own start comes next and took every Loading away (picturesBack): this one stays
+                    nextAt = SystemClock.uptimeMillis();
                 }
                 details(new Stremio.Preview(o, i.getStringExtra(FILM_TYPE)));
                 if (plays) {
@@ -1136,9 +1138,12 @@ final class PlayHub extends android.content.ContextWrapper {
         if (!(top instanceof ViewGroup)) return;
         loadingView = PlayVideo.loadingCover(act, art, img);
         ((ViewGroup) top).addView(loadingView, new ViewGroup.LayoutParams(-1, -1));
-        // a source search that never answers: not left covering the screen
-        main.postDelayed(this::hideLoading, 30_000);
+        main.removeCallbacks(loadingTimeout);
+        main.postDelayed(loadingTimeout, 30_000);
     }
+
+    /** A source search that never answers: its Loading (only the latest one) not left covering the screen. */
+    private final Runnable loadingTimeout = this::hideLoading;
 
     void hideLoading() {
         View v = loadingView;

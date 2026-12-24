@@ -2627,6 +2627,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="pls_clock_size">Tamaño del reloj</string>
     <string name="pls_skip_back">Retroceder</string>
     <string name="pls_skip_fwd">Adelantar</string>
+    <string name="pls_seek_pause">Pausar al adelantar</string>
     <string name="pls_rewind">Retroceder al continuar</string>
     <string name="pls_aspect">Tamaño de imagen de películas</string>
     <string name="pls_keep_aspect">Recordar el tamaño de imagen</string>

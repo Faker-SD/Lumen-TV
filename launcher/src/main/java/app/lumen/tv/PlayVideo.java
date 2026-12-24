@@ -1784,10 +1784,14 @@ public class PlayVideo extends Activity {
 
     /** Where the keys have taken it, gone to once they rest; -1 when none. */
     private long seekPending = -1;
+    /** Paused by the keys moving it ("Pause while moving"): it plays on once there. */
+    private boolean seekPaused;
     private final Runnable seekGo = () -> {
         long to = seekPending;
         seekPending = -1;
         if (to >= 0 && player != null) player.seekTo(to);
+        if (seekPaused && player != null) player.setPlayWhenReady(true);
+        seekPaused = false;
     };
 
     /**
@@ -1800,6 +1804,11 @@ public class PlayVideo extends Activity {
         long from = seekPending >= 0 ? seekPending : player.getCurrentPosition();
         long to = Math.max(0, d > 0 ? Math.min(d, from + ms) : from + ms);
         seekPending = to;
+        // as set: the picture stops while the keys move it (the owner, 2026-12-24), else it plays on
+        if (!seekPaused && player.getPlayWhenReady() && Prefs.of(this).getBoolean(PlayerSettings.SEEK_PAUSE, false)) {
+            player.setPlayWhenReady(false);
+            seekPaused = true;
+        }
         main.removeCallbacks(seekGo);
         main.postDelayed(seekGo, 600);
         return to;
