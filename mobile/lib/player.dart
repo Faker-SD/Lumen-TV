@@ -567,6 +567,18 @@ class _PlayerPageState extends State<PlayerPage> {
             metaId: t.id, type: t.type, videoId: widget.videoId, name: t.name, poster: t.poster, what: widget.what, posMs: pos.inMilliseconds, durMs: dur.inMilliseconds, src: PlayPrefs.srcOf(widget.sources[at])));
   }
 
+  /// The "still watching?" card put away: this episode at its end, paused, its controls up.
+  void _stillAway() {
+    _inRow = 0;
+    setState(() {
+      stillNext = null;
+      shown = true;
+    });
+    final d = player.state.duration;
+    if (d > const Duration(seconds: 5)) unawaited(player.seek(d - const Duration(seconds: 3)).then((_) => player.pause()));
+    _later();
+  }
+
   void _later() {
     hide?.cancel();
     hide = Timer(const Duration(seconds: 4), () {
@@ -1486,10 +1498,15 @@ class _PlayerPageState extends State<PlayerPage> {
           // Next episode pressed: its card, 5 s, Cancel stays on this one (a press by mistake)
           if (stillNext != null)
             Positioned.fill(
-              child: Container(
+              // a tap beside the card, or "This episode": only the card goes, the episode stays at its end with its
+              // controls, to go back into it if its end was missed (the owner, 2026-12-24)
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _stillAway,
+                child: Container(
                 color: Colors.black54,
                 alignment: Alignment.center,
-                child: Container(
+                child: GestureDetector(onTap: () {}, child: Container(
                   width: 340,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(color: const Color(0xF2141820), borderRadius: BorderRadius.circular(20), border: Border.all(color: Ink2.accent.withValues(alpha: 0.5))),
@@ -1519,8 +1536,11 @@ class _PlayerPageState extends State<PlayerPage> {
                         ),
                       ),
                     ]),
+                    const SizedBox(height: 6),
+                    TextButton(onPressed: _stillAway, child: const Text('Back to this episode', style: TextStyle(color: Ink2.soft, fontSize: 13))),
                   ]),
-                ),
+                )),
+              ),
               ),
             ),
           if (asking != null)

@@ -466,7 +466,7 @@ public class PlayVideo extends Activity {
                 long at = pos;
                 // the very end reached but the player never says "ended" (a file a little shorter than it says, held
                 // there loading): the episode is over all the same (the owner, 2026-12-24: "by itself" did nothing)
-                if (dur > 60_000 && pos >= dur - 1500 && endCard == null && !endedSeen && player.getPlaybackState() != Player.STATE_ENDED) {
+                if (dur > 60_000 && pos >= dur - 1500 && endCard == null && !endedSeen && player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_ENDED) {
                     if (++stuckAtEnd >= 6) {
                         stuckAtEnd = 0;
                         ended();
@@ -2438,6 +2438,22 @@ public class PlayVideo extends Activity {
     private TextView endCount;
 
     /** At an episode's end: the next one named, Play next and Back; counting down unless {@code ask}. */
+    /** The end's card put away: the player as it is, paused, the bar up; played to the end again, it comes back. */
+    private void endAway() {
+        main.removeCallbacks(endTick);
+        if (endCard != null) root.removeView(endCard);
+        endCard = null;
+        endedSeen = false;
+        stuckAtEnd = -20;
+        try {
+            player.setPlayWhenReady(false);
+            if (player.getPlaybackState() == Player.STATE_ENDED) player.seekTo(Math.max(0, player.getDuration() - 3000));
+        } catch (RuntimeException e) {
+            Trouble.caught("end away", e);
+        }
+        showBar(true);
+    }
+
     private void endCard(boolean ask) {
         if (endCard != null) return;
         showBar(false);
@@ -2888,9 +2904,11 @@ public class PlayVideo extends Activity {
             main.removeCallbacks(endTick);
             if (endCount != null && endLeft > 0) endCount.setText(R.string.next_ask);
             endLeft = 0;
+            // Back: only the card goes; the episode stays, paused at its end with the bar, to go back into it if its
+            // end was missed (the owner, 2026-12-24)
             if (code == KeyEvent.KEYCODE_BACK) {
                 autoInRow = 0;
-                finish();
+                endAway();
                 return true;
             }
             return super.onKeyDown(code, e);
