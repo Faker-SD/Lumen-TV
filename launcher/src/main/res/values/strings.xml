@@ -2627,6 +2627,7 @@ This stays open while this page is up.</string>
     <string name="pls_clock_size">Clock size</string>
     <string name="pls_skip_back">Skip back</string>
     <string name="pls_skip_fwd">Skip forward</string>
+    <string name="pls_peek">Picture while moving</string>
     <string name="pls_rewind">Rewind on resume</string>
     <string name="pls_aspect">Picture size for films</string>
     <string name="pls_keep_aspect">Remember the picture size</string>

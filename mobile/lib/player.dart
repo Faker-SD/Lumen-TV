@@ -25,6 +25,7 @@ import 'store.dart';
 import 'iptv_link.dart';
 import 'player_settings.dart';
 import 'sub_look.dart';
+import 'scrub_preview.dart';
 import 'cast_remote.dart' show CastSub;
 import 'dl_pos.dart';
 import 'mini_player.dart';
@@ -1413,7 +1414,7 @@ class _PlayerPageState extends State<PlayerPage> {
                     ]),
                     if (!widget.live) ...[
                       const SizedBox(height: 6),
-                      _Line(pos: pos, dur: dur, buffered: buffered, marks: [for (final k in skips) ...[k.from, k.to]], seek: (d) {
+                      _Line(pos: pos, dur: dur, buffered: buffered, marks: [for (final k in skips) ...[k.from, k.to]], url: widget.sources.isEmpty ? '' : widget.sources[at].url, onMove: _later, seek: (d) {
                         _seek(d);
                         _later();
                       }),
@@ -1661,20 +1662,92 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 }
 
-/// The time line: what's played, what's loaded ahead, a dot to drag.
-class _Line extends StatelessWidget {
+/// The time line: what's played, what's loaded ahead, a dot to drag; while dragged, a small picture of that place
+/// and its time over the finger, and the film moves there when the finger lets go (the owner, 2026-12-23).
+class _Line extends StatefulWidget {
   final Duration pos, dur, buffered;
   final void Function(Duration) seek;
+  final String url;
+  final VoidCallback? onMove;
 
   /// The intro's, recap's and credits' edges: breaks in the line, as Lumen on a PC shows (owner, 2026-12-02).
   final List<Duration> marks;
-  const _Line({required this.pos, required this.dur, required this.buffered, required this.seek, this.marks = const []});
+  const _Line({required this.pos, required this.dur, required this.buffered, required this.seek, this.marks = const [], this.url = '', this.onMove});
+  @override
+  State<_Line> createState() => _LineState();
+}
+
+class _LineState extends State<_Line> {
+  Duration? drag;
+  ScrubPeek? _peek;
+
+  ScrubPeek? get peek {
+    final u = widget.url;
+    if (!u.startsWith('http')) return null;
+    if (_peek?.url != u) {
+      _peek?.dispose();
+      _peek = ScrubPeek(u);
+    }
+    return _peek;
+  }
+
+  @override
+  void dispose() {
+    _peek?.dispose();
+    super.dispose();
+  }
+
+  static String _clock(Duration d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
+    return h > 0 ? '$h:${two(m)}:${two(s)}' : '$m:${two(s)}';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final dur = widget.dur, buffered = widget.buffered, marks = widget.marks;
+    final pos = drag ?? widget.pos;
     final max = dur.inMilliseconds > 0 ? dur.inMilliseconds.toDouble() : 1.0;
+    final p = drag == null ? null : peek;
     return SizedBox(
       height: 26,
-      child: Stack(alignment: Alignment.centerLeft, children: [
+      child: Stack(alignment: Alignment.centerLeft, clipBehavior: Clip.none, children: [
+        if (drag != null)
+          LayoutBuilder(
+            builder: (context, c) {
+              const w = 160.0, h = 90.0;
+              final x = (c.maxWidth * pos.inMilliseconds / max - w / 2).clamp(0.0, (c.maxWidth - w).clamp(0.0, double.infinity));
+              return Stack(clipBehavior: Clip.none, children: [
+                Positioned(
+                  left: x,
+                  bottom: 30,
+                  child: IgnorePointer(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      if (p != null)
+                        ValueListenableBuilder<bool>(
+                          valueListenable: p.shown,
+                          builder: (_, on, __) => on
+                              ? Container(
+                                  width: w,
+                                  height: h,
+                                  decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white54)),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: p.view(),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(6)),
+                        child: Text(_clock(pos), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      ),
+                    ]),
+                  ),
+                ),
+              ]);
+            },
+          ),
         LayoutBuilder(
           builder: (context, c) => Stack(children: [
             Container(height: 5, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(4))),
@@ -1705,7 +1778,22 @@ class _Line extends StatelessWidget {
             overlayShape: SliderComponentShape.noOverlay,
             trackShape: const _FullTrack(),
           ),
-          child: Slider(padding: EdgeInsets.zero, value: pos.inMilliseconds.clamp(0, max.toInt()).toDouble(), max: max, onChanged: (v) => seek(Duration(milliseconds: v.round()))),
+          child: Slider(
+            padding: EdgeInsets.zero,
+            value: pos.inMilliseconds.clamp(0, max.toInt()).toDouble(),
+            max: max,
+            onChanged: (v) {
+              final d = Duration(milliseconds: v.round());
+              setState(() => drag = d);
+              peek?.aim(d);
+              widget.onMove?.call();
+            },
+            onChangeEnd: (v) {
+              widget.seek(Duration(milliseconds: v.round()));
+              _peek?.rest();
+              setState(() => drag = null);
+            },
+          ),
         ),
       ]),
     );
