@@ -3134,6 +3134,12 @@ public class PlayVideo extends Activity {
             player.setVolume(0f);
             boolean back = options && !queue.isEmpty() && item().live && !failed && shift == null;
             if (!back) player.setPlayWhenReady(false);
+            // a film or episode closing: its decoder and its link let go now, while the picture's surface is still
+            // there; let go later, after an episode's end, the screen froze till Home was held (the owner,
+            // 2026-12-24, on two TVs)
+            if (!item().live && addonGame == null) {
+                player.stop();
+            }
         } catch (RuntimeException ignored) {
         }
     }
