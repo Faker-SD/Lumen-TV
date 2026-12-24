@@ -13,12 +13,24 @@ import 'subs_settings.dart' show pickLang;
 /// read): a panel in parts (languages, subtitles, controls and the clock, skipping, episodes, picture and sound).
 /// A tap on a line moves it to its next choice, at once; the same settings Settings keeps, and a few of the
 /// player's own (the clock).
-Future<void> showPlayerSettings(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showPlayerSettings(BuildContext context) => showGeneralDialog<void>(
       context: context,
-      backgroundColor: const Color(0xF7101216),
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (c) => const FractionallySizedBox(heightFactor: 0.86, child: _Panel()),
+      barrierDismissible: true,
+      barrierLabel: 'Close',
+      barrierColor: const Color(0x55000000),
+      transitionDuration: const Duration(milliseconds: 220),
+      // a panel at the right, over the film, as on the TV (the owner, 2026-12-23: not the Settings pages)
+      pageBuilder: (c, _, __) {
+        final w = MediaQuery.of(c).size.width;
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Material(
+            color: const Color(0xF7101216),
+            child: SizedBox(width: w > 600 ? (w * 0.42).clamp(360.0, 460.0) : w * 0.92, height: double.infinity, child: const _Panel()),
+          ),
+        );
+      },
+      transitionBuilder: (c, a, _, child) => SlideTransition(position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
     );
 
 /// The clock over the film: 0 off, 1 the time, 2 time left, 3 when it ends, 4 all three; and where, and how big.
