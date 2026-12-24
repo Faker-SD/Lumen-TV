@@ -1348,6 +1348,7 @@ final class PlayHub extends android.content.ContextWrapper {
         if (request == REQ_SOURCES && result == PlayVideo.NEXT_EPISODE && PlayVideo.nextUp != null) {
             Progress.Entry n = PlayVideo.nextUp;
             PlayVideo.nextUp = null;
+            nextAt = SystemClock.uptimeMillis();
             watch(n);
             return;
         }
@@ -4994,9 +4995,13 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Back on screen after a film: its posters again. */
+    /** When another episode was asked for from the player: its Loading stays over the page as the page comes back. */
+    private long nextAt;
+
     void picturesBack() {
-        // back from a film: no Loading left over the page
-        hideLoading();
+        // back from a film: no Loading left over the page; but going on to another episode it stays, not the
+        // series' page between (the owner, 2026-12-23, a video: the page with Resume showed before the next one)
+        if (SystemClock.uptimeMillis() - nextAt > 2000) hideLoading();
         Mem.noteAll("back from a film");
         if (picturesOut > 0 && root != null) {
             picturesOut = 0;

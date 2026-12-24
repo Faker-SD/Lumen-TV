@@ -1681,7 +1681,7 @@ public class PlayVideo extends Activity {
         }
         if (peek == null || !u.equals(peek.url())) {
             if (peek != null) peek.close();
-            peek = new SeekPeek(this, root, u, item().headers, ms -> {
+            peek = new SeekPeek(this, root, seek, u, item().headers, ms -> {
                 if (player != null) player.seekTo(ms);
             });
         }
@@ -1757,7 +1757,21 @@ public class PlayVideo extends Activity {
     /** [s] seconds on (or back, below 0), from a key on the bar. */
     private void skipBy(int s) {
         if (player == null || !player.isCurrentMediaItemSeekable()) return;
-        player.seekTo(Math.max(0, player.getCurrentPosition() + s * 1000L));
+        moveBy(s * 1000L);
+    }
+
+    /**
+     * Forward or back by {@code ms} from where the keys have taken it: with a picture of the place and its time,
+     * the film going there once the keys rest (SeekPeek), else at once. The place gone to.
+     */
+    private long moveBy(long ms) {
+        SeekPeek pk = peek();
+        long from = pk != null && pk.pending() >= 0 ? pk.pending() : player.getCurrentPosition();
+        long d = player.getDuration();
+        long to = Math.max(0, d > 0 ? Math.min(d, from + ms) : from + ms);
+        if (pk != null && d > 0) pk.move(to, d);
+        else player.seekTo(to);
+        return to;
     }
 
     /** The picture's next size, from a key on the bar. */
@@ -2956,20 +2970,8 @@ public class PlayVideo extends Activity {
             case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
                 if (!live && player != null && player.isCurrentMediaItemSeekable()) {
                     boolean back = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_MEDIA_REWIND;
-                    SeekPeek pk = peek();
-                    long from = pk != null && pk.pending() >= 0 ? pk.pending() : player.getCurrentPosition();
-                    long to = from + (back ? -Prefs.of(this).getInt(PlayerSettings.SKIP_BACK, 10) * 1000L : Prefs.of(this).getInt(PlayerSettings.SKIP_FWD, 10) * 1000L);
+                    long to = moveBy(back ? -Prefs.of(this).getInt(PlayerSettings.SKIP_BACK, 10) * 1000L : Prefs.of(this).getInt(PlayerSettings.SKIP_FWD, 10) * 1000L);
                     long d = player.getDuration();
-                    if (d > 0) to = Math.min(d, to);
-                    // a picture of the place and its time, the film going there once the keys rest (SeekPeek)
-                    if (pk != null && d > 0) {
-                        int[] at = new int[2];
-                        seek.getLocationInWindow(at);
-                        int[] r = new int[2];
-                        root.getLocationInWindow(r);
-                        float x = at[0] - r[0] + seek.getWidth() * Math.max(0f, Math.min(1f, (float) Math.max(0, to) / d));
-                        pk.move(Math.max(0, to), d, x, at[1] - r[1]);
-                    } else player.seekTo(Math.max(0, to));
                     if (d > 0) {
                         seek.setProgress((int) (Math.max(0, Math.min(d, to)) * 1000 / d));
                         placeDot(Math.max(0, Math.min(d, to)), d);

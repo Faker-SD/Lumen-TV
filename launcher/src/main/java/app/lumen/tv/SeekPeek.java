@@ -36,6 +36,8 @@ final class SeekPeek {
 
     private final Context c;
     private final FrameLayout root;
+    /** The time line, for where the picture sits over it. */
+    private final View line;
     private final String url;
     private final Map<String, String> headers;
     private final Go go;
@@ -54,11 +56,14 @@ final class SeekPeek {
     private long pending = -1;
     private volatile long wanted = -1;
     private volatile boolean asking, broken, closed;
+    /** Pictures not given in a row; three, and it stops trying for this film. */
+    private int misses;
     private MediaMetadataRetriever mmr;
 
-    SeekPeek(Context c, FrameLayout root, String url, Map<String, String> headers, Go go) {
+    SeekPeek(Context c, FrameLayout root, View line, String url, Map<String, String> headers, Go go) {
         this.c = c;
         this.root = root;
+        this.line = line;
         this.url = url;
         this.headers = headers;
         this.go = go;
@@ -86,11 +91,11 @@ final class SeekPeek {
         if (to >= 0) go.to(to);
     }
 
-    /** The keys moved it to {@code to} of {@code dur}; {@code x} the dot's middle on the screen. */
-    void move(long to, long dur, float x, float lineTop) {
+    /** The keys moved it to {@code to} of {@code dur}. */
+    void move(long to, long dur) {
         if (closed) return;
         pending = to;
-        show(to, x, lineTop);
+        show(to, dur);
         main.removeCallbacks(commit);
         main.postDelayed(commit, 800);
         if (broken || Build.VERSION.SDK_INT < 27) return;
@@ -113,22 +118,33 @@ final class SeekPeek {
         wanted = -1;
         one.execute(() -> {
             Bitmap b = null;
-            long t0 = SystemClock.uptimeMillis();
+            long t0 = 0;
+            boolean slow = false;
             try {
                 if (lowMemory()) {
                     broken = true;
+                    Trouble.note("seek picture", "off, little memory left");
                 } else {
+                    // opening the link is allowed its time (a first look at the file); each picture then 3 s
                     if (mmr == null) {
                         mmr = new MediaMetadataRetriever();
                         mmr.setDataSource(url, headers == null ? new java.util.HashMap<>() : headers);
                     }
+                    t0 = SystemClock.uptimeMillis();
                     b = mmr.getScaledFrameAtTime(to * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 256, 144);
+                    slow = SystemClock.uptimeMillis() - t0 > 3000;
                 }
             } catch (Throwable e) {
                 broken = true;
-                Trouble.caught("seek picture", new RuntimeException(e.getClass().getSimpleName()));
+                Trouble.note("seek picture", "this link gives none (" + e.getClass().getSimpleName() + ")");
             }
-            if (b == null || SystemClock.uptimeMillis() - t0 > 3000) broken = true;
+            if (slow) {
+                broken = true;
+                Trouble.note("seek picture", "off, too slow");
+            } else if (b == null && !broken && ++misses >= 3) {
+                broken = true;
+                Trouble.note("seek picture", "off, none given");
+            } else if (b != null) misses = 0;
             final Bitmap got = b;
             main.post(() -> {
                 asking = false;
@@ -154,7 +170,7 @@ final class SeekPeek {
         return free < 48L * 1024 * 1024;
     }
 
-    private void show(long to, float x, float lineTop) {
+    private void show(long to, long dur) {
         if (box == null) {
             box = new LinearLayout(c);
             box.setOrientation(LinearLayout.VERTICAL);
@@ -185,12 +201,23 @@ final class SeekPeek {
         time.setText(PlayVideo.time(to));
         if (broken) pic.setVisibility(View.GONE);
         box.setVisibility(View.VISIBLE);
-        final float fx = x, top = lineTop;
+        // placed once laid out, the bar shown by then (from a hidden bar it sat off the screen: the owner, 2026-12-23)
         box.post(() -> {
             if (box == null) return;
             int w = box.getWidth(), sw = root.getWidth();
-            box.setTranslationX(Math.max(Ui.dp(16), Math.min(sw - w - Ui.dp(16), fx - w / 2f)));
-            box.setTranslationY(top - box.getHeight() - Ui.dp(14));
+            float x, top;
+            if (line != null && line.isShown() && line.getWidth() > 0) {
+                int[] at = new int[2], r = new int[2];
+                line.getLocationInWindow(at);
+                root.getLocationInWindow(r);
+                x = at[0] - r[0] + line.getWidth() * Math.min(1f, (float) to / Math.max(1, dur));
+                top = at[1] - r[1];
+            } else {
+                x = sw / 2f;
+                top = root.getHeight() - Ui.dp(120);
+            }
+            box.setTranslationX(Math.max(Ui.dp(16), Math.min(sw - w - Ui.dp(16), x - w / 2f)));
+            box.setTranslationY(Math.max(Ui.dp(16), top - box.getHeight() - Ui.dp(14)));
         });
     }
 
