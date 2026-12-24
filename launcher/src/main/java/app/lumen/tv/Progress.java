@@ -28,6 +28,11 @@ final class Progress {
     /** What's being watched: enough to show it again and to open it where it was. */
     static final class Entry {
         String type = "", metaId = "", videoId = "", name = "", what = "", poster = "";
+        /**
+         * The source it played from, by name only, carried to the other devices (the owner, 2026-12-24): its add-on,
+         * its release ("b:" binge group or "t:" pack name) and its group ("qxr"), a line each; never its link.
+         */
+        String src = "";
         long pos, dur, at;
 
         long left() {
@@ -40,7 +45,8 @@ final class Progress {
 
         JSONObject json() throws JSONException {
             return new JSONObject().put("type", type).put("meta", metaId).put("video", videoId).put("name", name)
-                    .put("what", what).put("poster", poster).put("pos", pos).put("dur", dur).put("at", at);
+                    .put("what", what).put("poster", poster).put("pos", pos).put("dur", dur).put("at", at)
+                    .put("src", src.isEmpty() ? null : src);
         }
 
         static Entry of(JSONObject o) {
@@ -54,6 +60,7 @@ final class Progress {
             e.pos = o.optLong("pos");
             e.dur = o.optLong("dur");
             e.at = o.optLong("at");
+            e.src = o.optString("src");
             return e;
         }
     }
@@ -125,7 +132,11 @@ final class Progress {
     static synchronized void save(Context c, Entry e) {
         if (e.metaId.isEmpty() || e.pos < minMs(c)) return;
         List<Entry> list = all(c);
-        for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).metaId.equals(e.metaId)) list.remove(i);
+        for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).metaId.equals(e.metaId)) {
+            // the source named before stays, till another plays
+            if (e.src.isEmpty()) e.src = list.get(i).src;
+            list.remove(i);
+        }
         if (!goes(e.type, e.pos, e.dur)) {
             e.at = System.currentTimeMillis();
             list.add(0, e);
@@ -169,8 +180,13 @@ final class Progress {
     static synchronized void upNext(Context c, Entry next) {
         if (next == null || next.metaId.isEmpty()) return;
         List<Entry> list = all(c);
-        for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).metaId.equals(next.metaId)) list.remove(i);
+        String src = next.src;
+        for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).metaId.equals(next.metaId)) {
+            if (src.isEmpty()) src = list.get(i).src;
+            list.remove(i);
+        }
         Entry e = new Entry();
+        e.src = src;
         e.type = next.type;
         e.metaId = next.metaId;
         e.videoId = next.videoId;

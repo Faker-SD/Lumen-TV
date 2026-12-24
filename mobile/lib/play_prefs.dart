@@ -165,6 +165,24 @@ class PlayPrefs extends ChangeNotifier {
     return l.indexWhere((s) => s.addon == addon && _shape(s.title) == shape);
   }
 
+  /// A source by name for Continue watching's "src" (never its link): add-on, release, group.
+  static String srcOf(Source s) {
+    final pk = s.pack;
+    return '${s.addon}\n${pk.startsWith('${s.addon}|') ? pk.substring(s.addon.length + 1) : pk}\n${_release(s.title)}';
+  }
+
+  /// Which of [l] is the release another device said played last ([src] from Continue watching); -1 when none.
+  static int fromSrc(String src, List<Source> l) {
+    final p = src.split('\n');
+    if (p.length != 3 || p[0].isEmpty) return -1;
+    for (final pass in [1, 2]) {
+      if (p[pass].isEmpty) continue;
+      final k = l.indexWhere((s) => s.addon == p[0] && (pass == 1 ? srcOf(s).split('\n')[1] == p[1] : _release(s.title) == p[2]));
+      if (k >= 0) return k;
+    }
+    return -1;
+  }
+
   static String _shape(String title) => title.split('\n').first.toLowerCase().replaceAll(RegExp(r'[\d.,/]+|\b[gmk]b\b'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
 
   // A release's group: the word after its last dash ("...H265-RIPBatista"), or its last [bracketed] word.

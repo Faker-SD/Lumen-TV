@@ -2419,8 +2419,10 @@ public class PlayVideo extends Activity {
 
     private static boolean stillAsk(Context c) {
         // asked after two by themselves unless set otherwise (the owner, 2026-12-23)
+        // counting the episode ending now (the owner, 2026-12-24: set to one, it never asked): "after one" asks at
+        // the end of an episode watched with no key pressed, "after two" at the second's in a row
         int n = Prefs.of(c).getInt(STILL_AFTER, 2);
-        return n > 0 && autoInRow >= n;
+        return n > 0 && autoInRow + 1 >= n;
     }
     private FrameLayout endCard;
     private int endLeft;
@@ -3020,6 +3022,9 @@ public class PlayVideo extends Activity {
         if (pos <= 0 || dur <= 0) return;
         watching.pos = pos;
         watching.dur = dur;
+        // the source by name, for the next episode here and on the other devices (never its link)
+        Item it = item();
+        if (!it.addon.isEmpty()) watching.src = it.addon + "\n" + it.pack + "\n" + releaseOf(it.desc);
         Progress.save(this, watching);
         Seen.note(this, watching.metaId, watching.videoId, pos, dur);
         // done with it: the next episode waits in Continue watching

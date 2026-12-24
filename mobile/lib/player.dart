@@ -564,7 +564,7 @@ class _PlayerPageState extends State<PlayerPage> {
     Store.i.save(n != null
         ? Progress(metaId: t.id, type: t.type, videoId: n.id, name: t.name, poster: t.poster, what: 'S${n.season} E${n.episode}', posMs: 0, durMs: 0)
         : Progress(
-            metaId: t.id, type: t.type, videoId: widget.videoId, name: t.name, poster: t.poster, what: widget.what, posMs: pos.inMilliseconds, durMs: dur.inMilliseconds));
+            metaId: t.id, type: t.type, videoId: widget.videoId, name: t.name, poster: t.poster, what: widget.what, posMs: pos.inMilliseconds, durMs: dur.inMilliseconds, src: PlayPrefs.srcOf(widget.sources[at])));
   }
 
   void _later() {
@@ -1046,7 +1046,9 @@ class _PlayerPageState extends State<PlayerPage> {
     // the same season pack first (no picking it again: owner, 2026-12-01), then the same add-on
     final same = widget.sources[at].addon, pack = widget.sources[at].pack;
     // then the same add-on's file from the same group (a show without packs: the owner, 2026-12-24)
-    final lastK = await PlayPrefs.lastIndex(widget.title.id, e.id, list);
+    // the latest from any device (Continue watching's "src"), else what this phone kept
+    var lastK = PlayPrefs.fromSrc(Store.i.progress[widget.title.id]?.src ?? '', list);
+    if (lastK < 0) lastK = await PlayPrefs.lastIndex(widget.title.id, e.id, list);
     final kin = lastK >= 0 ? list[lastK] : null;
     int rank(Source s) => pack.isNotEmpty && s.pack == pack ? 0 : identical(s, kin) ? 1 : s.addon == same ? 2 : 3;
     list.sort((a, b) => rank(a) - rank(b));

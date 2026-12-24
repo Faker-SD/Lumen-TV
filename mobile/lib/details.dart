@@ -77,7 +77,9 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
   // race to put another before it (the owner, 2026-12-24: the next episode took another source)
   var sameRelease = false;
   if (own == null && !pick && (title.type == 'series' || title.type == 'anime') && list.isNotEmpty) {
-    final k = await PlayPrefs.lastIndex(title.id, videoId, list);
+    // the latest from any device (Continue watching's "src"), else what this phone kept
+    var k = PlayPrefs.fromSrc(Store.i.progress[title.id]?.src ?? '', list);
+    if (k < 0) k = await PlayPrefs.lastIndex(title.id, videoId, list);
     if (k >= 0 && !locked(list[k])) {
       list.insert(0, list.removeAt(k));
       sameRelease = true;

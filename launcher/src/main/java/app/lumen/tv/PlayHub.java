@@ -1270,8 +1270,28 @@ final class PlayHub extends android.content.ContextWrapper {
                 // the locked ones (a premium add-on's not paid for) last, so the first tried is one that plays
                 PlayVideo.lockedLast(links);
                 // an episode: the same release (season pack) the last one played from, first (owner, 2026-12-01)
-                String pk = type.equals("series") ? Prefs.of(app).getString("pack:" + w.metaId, null) : null;
                 boolean sameRelease = false;
+                // the latest from any device (Continue watching's "src") first, else what this TV kept
+                if (type.equals("series")) {
+                    Progress.Entry had = Progress.of(app, w.metaId);
+                    String[] sp = had == null ? new String[0] : had.src.split("\n", -1);
+                    if (sp.length == 3 && !sp[0].isEmpty()) {
+                        for (int pass = 0; pass < 2 && !sameRelease; pass++) {
+                            for (int i = 0; i < links.size(); i++) {
+                                PlayVideo.Item it = links.get(i);
+                                if (!it.addon.equals(sp[0])) continue;
+                                boolean hit = pass == 0 ? !sp[1].isEmpty() && sp[1].equals(it.pack)
+                                        : !sp[2].isEmpty() && sp[2].equals(PlayVideo.releaseOf(it.desc));
+                                if (hit) {
+                                    if (i > 0) links.add(0, links.remove(i));
+                                    sameRelease = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                String pk = type.equals("series") && !sameRelease ? Prefs.of(app).getString("pack:" + w.metaId, null) : null;
                 if (pk != null) {
                     for (int i = 0; i < links.size(); i++) {
                         PlayVideo.Item it = links.get(i);

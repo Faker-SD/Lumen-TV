@@ -220,6 +220,11 @@ class Store extends ChangeNotifier {
   static void Function(Progress)? onSave;
 
   Future<void> save(Progress p) async {
+    // the source named before stays, till another plays
+    final had = progress[p.metaId];
+    if (p.src.isEmpty && had != null && had.src.isNotEmpty) {
+      p = Progress(metaId: p.metaId, type: p.type, videoId: p.videoId, name: p.name, poster: p.poster, what: p.what, posMs: p.posMs, durMs: p.durMs, at: p.at, src: had.src);
+    }
     progress[p.metaId] = p;
     if (Profiles.i.at > 0) {
       final k = 'cw_profile:${Profiles.i.me['name']}';
@@ -282,8 +287,11 @@ class Store extends ChangeNotifier {
 /// Where a title was left: the film, or which episode of a series.
 class Progress {
   final String metaId, type, videoId, name, poster, what;
+  /// The source it played from, by name only, carried to the other devices (the owner, 2026-12-24): its add-on, its
+  /// release ("b:" binge group or "t:" pack name) and its group ("qxr"), a line each; never its link.
+  final String src;
   final int posMs, durMs, at;
-  Progress({required this.metaId, required this.type, required this.videoId, required this.name, this.poster = '', this.what = '', this.posMs = 0, this.durMs = 0, int? at})
+  Progress({required this.metaId, required this.type, required this.videoId, required this.name, this.poster = '', this.what = '', this.posMs = 0, this.durMs = 0, int? at, this.src = ''})
       : at = at ?? DateTime.now().millisecondsSinceEpoch;
 
   bool get finished => durMs > 0 && posMs > durMs * 0.92;
@@ -301,9 +309,9 @@ class Progress {
   }
 
 
-  Map<String, dynamic> toJson() => {'meta': metaId, 'type': type, 'video': videoId, 'name': name, 'poster': poster, 'what': what, 'pos': posMs, 'dur': durMs, 'at': at};
+  Map<String, dynamic> toJson() => {'meta': metaId, 'type': type, 'video': videoId, 'name': name, 'poster': poster, 'what': what, 'pos': posMs, 'dur': durMs, 'at': at, if (src.isNotEmpty) 'src': src};
 
   factory Progress.fromJson(Map<String, dynamic> j) => Progress(
       metaId: '${j['meta']}', type: '${j['type']}', videoId: '${j['video']}', name: '${j['name']}', poster: '${j['poster'] ?? ''}', what: '${j['what'] ?? ''}',
-      posMs: (j['pos'] as num?)?.toInt() ?? 0, durMs: (j['dur'] as num?)?.toInt() ?? 0, at: (j['at'] as num?)?.toInt());
+      posMs: (j['pos'] as num?)?.toInt() ?? 0, durMs: (j['dur'] as num?)?.toInt() ?? 0, at: (j['at'] as num?)?.toInt(), src: '${j['src'] ?? ''}');
 }
