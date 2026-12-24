@@ -124,7 +124,9 @@ class _PlayerPageState extends State<PlayerPage> {
     subs.add(player.stream.position.listen((p) {
       pos = p;
       _checkSkip(p);
-      if (mounted && shown && panel == _Panel.none) setState(() {});
+      // also near the end with the controls hidden: the Up next card is drawn as the time comes (the owner,
+      // 2026-12-24: at 10, 20 or 30 s it never showed)
+      if (mounted && ((shown && panel == _Panel.none) || _nearEnd(p))) setState(() {});
       if (DateTime.now().difference(lastSave).inSeconds >= 10) _save();
       // two seconds in, once: still not in the preferred language (the file's own first one won)? set again
       if (!_audioChecked && p.inSeconds >= 2) {
@@ -882,6 +884,9 @@ class _PlayerPageState extends State<PlayerPage> {
   SkipPart? skipOn;
   final Set<String> _skipped = {};
 
+  bool _nearEnd(Duration p) =>
+      !widget.live && !nextShut && PlayPrefs.i.nextPrompt > 0 && dur.inSeconds > 60 && (dur - p).inSeconds <= PlayPrefs.i.nextPrompt + 1;
+
   void _checkSkip(Duration p) {
     if (skips.isEmpty) return;
     SkipPart? inside;
@@ -1477,7 +1482,8 @@ class _PlayerPageState extends State<PlayerPage> {
             ),
           ],
           // the Skip button while an intro, recap or outro plays
-          if (skipOn != null && asking == null && panel == _Panel.none)
+          // not over the loading screen (the owner, 2026-12-24: Skip intro showed while the next one opened)
+          if (skipOn != null && ready && !buffering && asking == null && panel == _Panel.none)
             Positioned(
               right: 24,
               bottom: shown ? 150 : 40,
