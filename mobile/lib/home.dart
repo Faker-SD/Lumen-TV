@@ -619,7 +619,9 @@ class _MoviesPageState extends State<MoviesPage> {
               child: ListView(controller: tabScrolls[3], padding: EdgeInsets.zero, children: [
                 if (off.contains('hero') || !order.contains('hero') || order.first != 'hero') SizedBox(height: MediaQuery.of(context).padding.top + 56),
                 for (var n = 0; n < order.length; n++) ...[
-                  if (!off.contains(order[n])) _part(order[n], going),
+                  // Lumen's rows with add-ons off: every one, whatever was turned off among the add-ons' rows (the
+                  // owner, 2026-12-23: Cinemeta's rows were off, and nothing came under Continue watching)
+                  if (!off.contains(order[n]) || (AppPrefs.i.moviesAddonsOff && order[n].startsWith('cat:'))) _part(order[n], going),
                   // your Jellyfin's rows under the first part (the spotlight) when signed in (the owner, 2026-12-08)
                   if (n == 0) const JellyfinRows(),
                 ],
