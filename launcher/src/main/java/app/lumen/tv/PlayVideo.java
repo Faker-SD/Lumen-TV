@@ -188,7 +188,11 @@ public class PlayVideo extends Activity {
             String big = img.replace("/background/medium/", "/background/large/").replace("/background/small/", "/background/large/")
                     .replace("/poster/small/", "/poster/large/").replace("/poster/medium/", "/poster/large/")
                     .replaceAll("image\\.tmdb\\.org/t/p/w\\d+/", "image.tmdb.org/t/p/original/");
-            art.into(iv, big.equals(img) ? img : big + " | " + img, Math.max(c.getResources().getDisplayMetrics().widthPixels, Ui.dp(960)));
+            // at the spotlight's own size: the picture home's spotlight already holds shows at once, no black while
+            // another size is fetched (the owner, 2026-12-24, a video)
+            int w = Math.min(1920, c.getResources().getDisplayMetrics().widthPixels);
+            boolean small = Perf.light(c) || Runtime.getRuntime().maxMemory() <= (256L << 20);
+            art.into(iv, big, small ? Math.min(1280, w) : Math.max(w, 1280));
         }
         // darker toward the foot, where the logo and the bar sit
         View dim = new View(c);
