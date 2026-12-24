@@ -1205,7 +1205,15 @@ final class PlayHub extends android.content.ContextWrapper {
             // each add-on on its own thread, its answers kept in the add-ons' order
             final List<List<Stremio.Stream>> per = new ArrayList<>();
             List<java.util.concurrent.Callable<List<Stremio.Stream>>> jobs = new ArrayList<>();
-            for (Stremio.Addon a : give) jobs.add(() -> Stremio.streams(a, type, id));
+            for (Stremio.Addon a : give) jobs.add(() -> {
+                try {
+                    return Stremio.streams(a, type, id);
+                } catch (IOException | RuntimeException x) {
+                    // which add-on, and why in a few words (never its address: it can hold a key)
+                    Trouble.note("SOURCES", a.name + ": " + (x instanceof PlayNet.Failed ? x.getMessage() : x.getClass().getSimpleName()));
+                    throw x;
+                }
+            });
             ExecutorService pool = Compat.pool("play-watch", 4);
             // not held up by the slowest add-on (the owner, 2026-12-22: "que cargue todo más rápido"): once one has
             // a source, the others get 2.5 s more; 20 s at most in all, as before
@@ -1215,14 +1223,18 @@ final class PlayHub extends android.content.ContextWrapper {
             try {
                 while (true) {
                     long now = SystemClock.uptimeMillis();
-                    boolean all = true, any = false;
+                    // "any": an add-on has sources and every add-on above it in your order has answered, so the
+                    // first in your list is waited for, not cut by a quicker one below it (the owner, 2026-12-24:
+                    // Selection, first in the list, never came)
+                    boolean all = true, any = false, above = true;
                     for (java.util.concurrent.Future<List<Stremio.Stream>> f : fs) {
                         if (!f.isDone()) {
                             all = false;
+                            above = false;
                             continue;
                         }
                         try {
-                            if (!f.isCancelled() && !f.get().isEmpty()) any = true;
+                            if (above && !f.isCancelled() && !f.get().isEmpty()) any = true;
                         } catch (Exception ignored) {
                         }
                     }
@@ -4947,15 +4959,64 @@ final class PlayHub extends android.content.ContextWrapper {
     void watchOverPage(Stremio.Preview p, Progress.Entry e) {
         hidePeekCard();
         dropPre();
-        // an episode finished, the next not known when it was left: the series' page, with its next episode
+        // one picture from the first frame to the film: the show's wide one (as its page and the player have it),
+        // its logo and name with it (the owner, 2026-12-24: a picture, then another)
+        String wide = p.raw == null ? "" : p.raw.optString("background", "");
+        final String cover = !wide.isEmpty() ? wide : PlayVideo.coverFor(e);
+        if (cover != null) {
+            PlayVideo.cover = cover;
+            PlayVideo.coverId = e.metaId;
+            PlayVideo.coverLogo = p.raw == null ? null : p.raw.optString("logo", null);
+            PlayVideo.coverName = e.name;
+            PlayVideo.coverRating = null;
+        }
+        PlayVideo.coverWhat = e.what == null ? "" : e.what;
+        // an episode finished, left in its credits: the next one is found, Loading up meanwhile, and played (the
+        // owner, 2026-12-24: Friends waited on its page)
+        if (Progress.finished(e) && "series".equals(e.type) && e.videoId.contains(":")) {
+            showLoading(cover);
+            final Context app = getApplicationContext();
+            net.execute(() -> {
+                Progress.Entry n = null;
+                try {
+                    Stremio.Meta m = Stremio.meta(Stremio.installed(app), e.type, e.metaId);
+                    if (m != null) {
+                        List<Stremio.Video> vs = new ArrayList<>(m.videos);
+                        java.util.Collections.sort(vs, (a, b) -> a.season != b.season ? (a.season == 0 ? 1 : b.season == 0 ? -1 : a.season - b.season) : a.episode - b.episode);
+                        for (int i = 0; i < vs.size() - 1; i++) {
+                            if (!vs.get(i).id.equals(e.videoId)) continue;
+                            Stremio.Video v = vs.get(i + 1);
+                            n = new Progress.Entry();
+                            n.type = e.type;
+                            n.metaId = e.metaId;
+                            n.videoId = v.id;
+                            n.name = e.name;
+                            n.what = "S" + v.season + " E" + v.episode;
+                            n.poster = e.poster;
+                            n.src = e.src;
+                            break;
+                        }
+                    }
+                } catch (RuntimeException ignored) {
+                }
+                final Progress.Entry next = n;
+                main.post(() -> {
+                    if (isDestroyed()) return;
+                    if (next != null) watchOverPage(p, next);
+                    else {
+                        hideLoading();
+                        details(p);
+                    }
+                });
+            });
+            return;
+        }
         if (Progress.finished(e)) {
             details(p);
             return;
         }
         // its Loading at once, over the page opening under it (the owner, 2026-12-24, twice: the page showed a moment
         // first, as it was put over the Loading); kept on top while the page builds
-        PlayVideo.coverWhat = e.what == null ? "" : e.what;
-        final String cover = PlayVideo.coverFor(e);
         // it plays at once either way, over the title's page, so Back from the player lands on the page with its
         // episodes, not on Movies (the owner, 2026-12-03: "plays at once" had played with no page under it)
         if (embedded) playOnPage = e;

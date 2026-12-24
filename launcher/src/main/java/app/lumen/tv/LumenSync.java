@@ -572,7 +572,9 @@ final class LumenSync {
                 if (mineA.contains(u) || u.isEmpty()) continue;
                 try {
                     Stremio.install(c, u);
-                } catch (Exception ignored) {
+                } catch (Exception x) {
+                    // why, in a few words (never its address: it can hold a key)
+                    Trouble.note("SYNC", "an add-on didn't install: " + (x instanceof PlayNet.Failed ? x.getMessage() : x.getClass().getSimpleName()));
                     addMore = true;
                     addonsBase.remove(u); // tried again next time
                 }
