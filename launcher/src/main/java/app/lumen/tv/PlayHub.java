@@ -4428,7 +4428,7 @@ final class PlayHub extends android.content.ContextWrapper {
             String html = "<html><head><meta name=viewport content='width=device-width,initial-scale=1'></head>"
                     + "<body style='margin:0;background:#000;overflow:hidden'>"
                     + "<iframe src='https://www.youtube.com/embed/" + id + "?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0"
-                    + "&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&loop=1&playlist=" + id + "' allow='autoplay; encrypted-media'"
+                    + "&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1&loop=1&playlist=" + id + "' allow='autoplay; encrypted-media'"
                     + " style='position:absolute;left:-8%;top:-14%;width:116%;height:128%;border:0;pointer-events:none'></iframe></body></html>";
             wv.setWebViewClient(new android.webkit.WebViewClient() {
                 @Override
@@ -4440,6 +4440,14 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
             });
             peekWeb = wv;
+            // Volume up on the remote: its sound on, as for the other trailers (the owner, 2026-12-24: it stopped
+            // doing so once trailers came from YouTube's player)
+            PlayVideo.previewSound = () -> {
+                if (peekWeb != wv) return;
+                wv.evaluateJavascript("(function(){var f=document.querySelector('iframe');if(!f)return;"
+                        + "f.contentWindow.postMessage('{\"event\":\"command\",\"func\":\"unMute\",\"args\":\"\"}','*');"
+                        + "f.contentWindow.postMessage('{\"event\":\"command\",\"func\":\"setVolume\",\"args\":[100]}','*');})()", null);
+            };
             pic.addView(wv, 1, new FrameLayout.LayoutParams(-1, -1));
             wv.loadDataWithBaseURL("https://lumentv.app/", html, "text/html", "utf-8", null);
         } catch (RuntimeException | LinkageError e) {
@@ -4509,9 +4517,25 @@ final class PlayHub extends android.content.ContextWrapper {
                     for (int k = 1; k <= 12; k++) tv.postDelayed(() -> cropBands(tv), 1500L + (k - 1) * 4000L);
                 }
 
+                private int tries;
+
                 @Override
                 public void onPlayerError(androidx.media3.common.PlaybackException e) {
-                    if (peekPlayer == pp) tv.setVisibility(View.GONE);
+                    if (peekPlayer != pp) return;
+                    // a moment's link dropping after a while (the owner, 2026-12-24: in a collection it stopped):
+                    // taken up again where it was, three times, before the picture comes back
+                    if (++tries <= 3) {
+                        tv.postDelayed(() -> {
+                            if (peekPlayer != pp) return;
+                            try {
+                                pp.prepare();
+                                pp.setPlayWhenReady(true);
+                            } catch (RuntimeException ignored) {
+                            }
+                        }, 1500);
+                        return;
+                    }
+                    tv.setVisibility(View.GONE);
                 }
             });
             if (ready == null) {

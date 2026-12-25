@@ -947,8 +947,16 @@ public class PlayVideo extends Activity {
     static volatile ExoPlayer preview;
 
     /** Volume up over a muted preview: its sound on. True when there was one. */
+    /** A trailer in YouTube's own player (a card's): its sound on, run on the screen's thread. */
+    static volatile Runnable previewSound;
+
     static boolean unmutePreview() {
         ExoPlayer p = preview;
+        Runnable web = previewSound;
+        if (p == null && web != null) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(web);
+            return true;
+        }
         if (p == null) return false;
         try {
             p.setVolume(1f);
