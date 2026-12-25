@@ -666,6 +666,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         super.onResume();
         Tint.read(this);
         resumed = true;
+        keysNoted = 0;
+        keysFrom = SystemClock.uptimeMillis();
         resumedAt = SystemClock.uptimeMillis();
         handler.postDelayed(this::sideAway, 800);
         // back on home: what the other devices added or took off comes here (not more than every 2 minutes)
@@ -5887,8 +5889,29 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     /** When home came back to the front: a Back pressed before then (in the player) isn't home's. */
     private long resumedAt;
 
+    /** The first arrow presses after coming back, noted with what has them (the owner, 2026-12-24: after a film,
+     *  stuck on the top tabs, no press moving anything, and no hang noted). */
+    private int keysNoted = 3;
+    private long keysFrom;
+
+    private void noteKey(KeyEvent e) {
+        if (keysNoted >= 3 || e.getAction() != KeyEvent.ACTION_DOWN || SystemClock.uptimeMillis() - keysFrom > 60_000) return;
+        int c = e.getKeyCode();
+        if (c != KeyEvent.KEYCODE_DPAD_LEFT && c != KeyEvent.KEYCODE_DPAD_RIGHT && c != KeyEvent.KEYCODE_DPAD_DOWN && c != KeyEvent.KEYCODE_DPAD_UP) return;
+        keysNoted++;
+        View f = getCurrentFocus();
+        String at = f == null ? "nothing" : f.getClass().getSimpleName() + (f.getId() != View.NO_ID ? "#" + f.getId() : "") + (f.isShown() ? "" : " (hidden)");
+        Trouble.note("KEYS", KeyEvent.keyCodeToString(c).replace("KEYCODE_", "") + " after coming back: focus on " + at
+                + (movingTab != null ? ", a tab moving" : "") + (splash != null ? ", splash" : "") + (quietScreen ? ", screen off" : "")
+                + (menu.isOpen() ? ", menu" : "") + (settings.isOpen() ? ", settings" : "") + (hasWindowFocus() ? "" : ", no window focus"));
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        try {
+            noteKey(e);
+        } catch (RuntimeException ignored) {
+        }
         // the remote's microphone, where it comes to Lumen rather than to Android's assistant: say a title,
         // and Movies looks for it (the owner, 2026-12-03)
         int mic = e.getKeyCode();
