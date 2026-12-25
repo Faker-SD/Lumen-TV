@@ -6518,8 +6518,20 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         }
     }
 
+    private long zoneNoted;
+
     private void route(int code) {
         View f = getCurrentFocus();
+        // the focus on a tab, home thinking it elsewhere (the owner, 2026-12-25, STUCK on a tab after episodes: focus
+        // put back on a tab without home told, every arrow went to the apps' grid hidden under Movies and moved
+        // nothing): the tabs have the arrows
+        if (homeTabs != null && zone != TABS && homeTabs.focused() >= 0) {
+            if (SystemClock.uptimeMillis() - zoneNoted > 60_000) {
+                zoneNoted = SystemClock.uptimeMillis();
+                Trouble.note("STUCK", "the focus was on a tab, home's arrows elsewhere (" + zone + "); put right");
+            }
+            zone = TABS;
+        }
         if (zone == SIDE && side.indexOf(f) < 0 || zone == WIDGETS && widgets.indexOf(f) < 0
                 || zone == SHELF && shelf.cards.indexOf(f) < 0 || zone == TOP && !tops.contains(f)
                 || zone == TABS && homeTabs.focused() < 0) zone = contentZone;
