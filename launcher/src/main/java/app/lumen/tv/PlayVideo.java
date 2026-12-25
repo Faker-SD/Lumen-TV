@@ -175,6 +175,9 @@ public class PlayVideo extends Activity {
     static String coverFor(Progress.Entry w) {
         if (w == null) return null;
         if (cover != null && coverId != null && coverId.equals(w.metaId)) return cover;
+        // not from its page (a card, Search, a collection): its wide picture by its IMDb id, not the tall poster cut
+        // down (the owner, 2026-12-25, Elf: the picture looked wrong and no logo)
+        if (w.metaId != null && w.metaId.matches("tt\\d+")) return "https://images.metahub.space/background/large/" + w.metaId + "/img";
         return w.poster == null || w.poster.isEmpty() ? null : w.poster;
     }
 
@@ -209,6 +212,11 @@ public class PlayVideo extends Activity {
         mid.setGravity(Gravity.CENTER_HORIZONTAL);
         boolean same = img != null && img.equals(cover) && coverId != null;
         String logo = same ? coverLogo : null, name = same ? coverName : null, rating = same ? coverRating : null;
+        // its logo by the same IMDb id when its page didn't give one
+        if ((logo == null || logo.isEmpty()) && img != null) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("metahub\\.space/background/\\w+/(tt\\d+)/").matcher(img);
+            if (m.find()) logo = "https://images.metahub.space/logo/medium/" + m.group(1) + "/img";
+        }
         if (logo != null && !logo.isEmpty() && art != null) {
             ImageView lg = new ImageView(c);
             lg.setScaleType(ImageView.ScaleType.FIT_CENTER);
