@@ -117,6 +117,7 @@ final class DetailsPage {
             trailer.setVideoTextureView(tv);
             trailer.setPlayWhenReady(true);
             PlayVideo.preview = trailer;
+            HomeKeys.trailer(hub, true);
             shade = new View[]{left, foot, sv};
             // it opens on the trailer, full screen, going on; Back shows the page (the owner, 2026-12-03)
             page.post(() -> trailerFull(true));
@@ -155,6 +156,7 @@ final class DetailsPage {
         trailer = null;
         if (t == null) return;
         if (PlayVideo.preview == t) PlayVideo.preview = null;
+        HomeKeys.trailer(hub, false);
         try {
             t.release();
         } catch (RuntimeException ignored) {

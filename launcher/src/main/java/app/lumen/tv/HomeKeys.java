@@ -183,6 +183,30 @@ public class HomeKeys extends AccessibilityService {
      * {@code AccessibilityInputFilter} before {@link #onKeyEvent} or {@code InputDispatcher} key
      * repeats ever run).
      */
+    /** A muted trailer on Lumen's own screens: the remote read for Volume up there too (the owner, 2026-12-25). */
+    private static boolean trailerMuted;
+
+    /**
+     * A trailer started muted (true) or went (false). On Google TV the volume keys go to the TV without ever reaching
+     * Lumen's screen, so the remote's own presses are read meanwhile, where Lumen has the TV's ADB.
+     */
+    static void trailer(android.content.Context c, boolean on) {
+        if (trailerMuted == on) return;
+        trailerMuted = on;
+        HomeKeys s = running;
+        if (on) {
+            long now = SystemClock.uptimeMillis();
+            if (now - trailerNoted > 600_000) {
+                trailerNoted = now;
+                Trouble.note("SOUND", "a trailer, muted; volume up seen by " + (s == null ? "nothing (the remote buttons service is off)"
+                        : s.keyLog ? "the TV's log" : Adb.on(c) ? "the remote (ADB)" : "nothing (no ADB link)"));
+            }
+        }
+        if (s != null) RawKeys.watch(s, (s.filtering || on) && !s.keyLog);
+    }
+
+    private static long trailerNoted;
+
     static void onVolumeKey(int key, boolean up) {
         HomeKeys s = running;
         if (s == null) return;
@@ -745,7 +769,7 @@ public class HomeKeys extends AccessibilityService {
         }
         // the remote's own presses, for a volume button held in an app (see RawKeys), unless the
         // TV's log already says when a volume button goes down and up
-        RawKeys.watch(this, filtering && !keyLog);
+        RawKeys.watch(this, (filtering || trailerMuted) && !keyLog);
     }
 
     /**

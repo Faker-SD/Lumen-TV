@@ -4057,6 +4057,7 @@ final class PlayHub extends android.content.ContextWrapper {
             }
         }, 260);
         peekView = null;
+        HomeKeys.trailer(this, false);
         if (widened != null) unwide(widened);
         final FrameLayout stage = followStage;
         if (stage != null && stage.getChildCount() > 0) {
@@ -4479,6 +4480,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
             });
             peekWeb = wv;
+            HomeKeys.trailer(this, true);
             // Volume up on the remote: its sound on, as for the other trailers (the owner, 2026-12-24: it stopped
             // doing so once trailers came from YouTube's player)
             final long since = android.os.SystemClock.uptimeMillis();
@@ -4598,6 +4600,7 @@ final class PlayHub extends android.content.ContextWrapper {
             }
             // Volume up on the remote: its sound on (the owner, 2026-12-03)
             PlayVideo.preview = pp;
+            HomeKeys.trailer(this, true);
             pp.setPlayWhenReady(true);
         } catch (RuntimeException | LinkageError e) {
             Trouble.caught("card preview", e);
