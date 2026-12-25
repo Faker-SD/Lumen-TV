@@ -3014,7 +3014,10 @@ public class PlayVideo extends Activity {
             return true;
         }
         if (ok && (skipUp || !lineUp) && skipNow()) return true;
-        if (ok && lineUp) {
+        // OK with nothing on screen, in a film or an episode: it pauses (or plays) at the first press, the bar up to
+        // show it (the owner's wife, 2026-12-24: it took two presses, the first one only bringing the controls)
+        boolean film = !live && player != null && !failed && !item().live;
+        if (ok && (lineUp || film)) {
             player.setPlayWhenReady(!player.getPlayWhenReady());
             showBar(player.getPlayWhenReady());
             return true;
