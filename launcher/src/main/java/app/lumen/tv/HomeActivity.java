@@ -5899,26 +5899,37 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private long drawNoted;
     private boolean drawWatched;
 
+    /** When a frame last reached the screen (Android's own count of frames shown), from Android 7. */
+    private volatile long shownAt;
+
     private void watchDraw(KeyEvent e) {
         if (!drawWatched) {
             drawWatched = true;
             getWindow().getDecorView().getViewTreeObserver().addOnDrawListener(() -> drewAt = SystemClock.uptimeMillis());
+            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                getWindow().addOnFrameMetricsAvailableListener((w, m, dropped) -> shownAt = SystemClock.uptimeMillis(), handler);
+            }
         }
         if (e.getAction() != KeyEvent.ACTION_DOWN || !Pad.isArrow(e.getKeyCode()) || !resumed) return;
         final long pressed = SystemClock.uptimeMillis();
         final View before = getCurrentFocus();
         handler.postDelayed(() -> {
             // only when the focus moved: a press at an edge draws nothing, rightly
-            if (!resumed || !hasWindowFocus() || drewAt >= pressed || getCurrentFocus() == before || SystemClock.uptimeMillis() - drawNoted < 30_000) return;
+            if (!resumed || !hasWindowFocus() || getCurrentFocus() == before || SystemClock.uptimeMillis() - drawNoted < 60_000) return;
+            boolean drawn = drewAt >= pressed;
+            // frames counted on this TV at all (shownAt set once), else only "not drawn" is believed
+            boolean shown = shownAt == 0 || shownAt >= pressed;
+            if (drawn && shown) return;
             drawNoted = SystemClock.uptimeMillis();
-            // the remote moves focus, nothing changes on screen (the owner, 2026-12-24, after films): the moments of
-            // film over cards stopped, their pictures let go, and home asked to draw again
-            Trouble.note("DRAW", "the screen didn't draw after a press, for " + ((drawNoted - drewAt) / 1000) + " s; previews stopped");
+            // the remote moves focus, nothing changes on screen (the owner, 2026-12-24 and 25, after episodes and
+            // films): drawn but never shown means the screen's own drawing is stuck, not Lumen; home is built again on
+            // a new screen, as holding Home did
+            Trouble.note("DRAW", (drawn ? "drawn but not shown" : "not drawn") + " after a press; home built again");
             try {
                 if (panel != null) panel.quiet();
-                getWindow().getDecorView().invalidate();
-                root.requestLayout();
-            } catch (RuntimeException ignored) {
+                recreate();
+            } catch (RuntimeException x) {
+                Trouble.caught("draw again", x);
             }
         }, 1500);
     }
