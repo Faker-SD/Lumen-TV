@@ -5185,6 +5185,19 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Back from home's Movies after a title's own screen: Continue watching read again. */
     void cameBack() {
         picturesBack();
+        // back from a film: a moment later, what holds the screen noted, and something given focus if nothing
+        // has it (the owner, 2026-12-24: frozen after a film, on two TVs, while no hang was noted)
+        main.postDelayed(() -> {
+            if (isDestroyed()) return;
+            boolean win = act.hasWindowFocus();
+            View f = getCurrentFocus();
+            if (!win) Trouble.note("FOCUS", "back from a film: another window holds the screen");
+            else if (f == null) {
+                Trouble.note("FOCUS", "back from a film: nothing had focus");
+                View first = firstFocusable(root);
+                if (first != null) first.requestFocus();
+            }
+        }, 3000);
         if (!embedded || !watchedSince || section != DISCOVER || !stack.isEmpty()) return;
         watchedSince = false;
         // Continue watching read again in its row; the page, and the title in focus, left as they were

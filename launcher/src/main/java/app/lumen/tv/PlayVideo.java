@@ -3138,7 +3138,14 @@ public class PlayVideo extends Activity {
             // there; let go later, after an episode's end, the screen froze till Home was held (the owner,
             // 2026-12-24, on two TVs)
             if (!item().live && addonGame == null) {
+                long t0 = SystemClock.uptimeMillis();
                 player.stop();
+                // and the picture's surface taken from it and hidden: a TV's video layer left on top showed the
+                // film's last picture over a working Lumen, as if frozen (no hang was ever noted)
+                player.setVideoSurfaceView(null);
+                if (surface != null) surface.setVisibility(View.GONE);
+                long took = SystemClock.uptimeMillis() - t0;
+                if (took > 300) Trouble.note("PLAYER", "stopping took " + took + " ms");
             }
         } catch (RuntimeException ignored) {
         }
@@ -3195,7 +3202,13 @@ public class PlayVideo extends Activity {
                     } catch (RuntimeException ignored) {
                     }
                 }, 3_000);
-            } else player.release();
+            } else {
+                long t0 = SystemClock.uptimeMillis();
+                player.release();
+                long took = SystemClock.uptimeMillis() - t0;
+                // a release that waits on a stuck decoder (it gives up after half a second, the decoder left behind)
+                if (took > 300) Trouble.note("PLAYER", "letting go took " + took + " ms");
+            }
             player = null;
         }
         if (art != null) art.release();
