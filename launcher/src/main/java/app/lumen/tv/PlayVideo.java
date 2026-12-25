@@ -461,6 +461,14 @@ public class PlayVideo extends Activity {
     private void ended() {
         if (endedSeen || endCard != null) return;
         endedSeen = true;
+        // its decoder let go here, at the end, the picture still on screen: let go later, as the player closed,
+        // the TV's screen stopped showing anything new while Lumen still took the remote (the owner, 2026-12-24,
+        // after episodes and films ended, on two onn TVs)
+        try {
+            if (player != null) player.stop();
+        } catch (RuntimeException e) {
+            Trouble.caught("end stop", e);
+        }
         if (nextUp != null && Prefs.of(this).getInt(NEXT_MODE, 0) != 2) {
             remember();
             endCard(Prefs.of(this).getInt(NEXT_MODE, 0) == 1 || stillAsk(this));
@@ -2491,7 +2499,10 @@ public class PlayVideo extends Activity {
         stuckAtEnd = -20;
         try {
             player.setPlayWhenReady(false);
-            if (player.getPlaybackState() == Player.STATE_ENDED) player.seekTo(Math.max(0, player.getDuration() - 3000));
+            long d = player.getDuration();
+            // stopped at its end (ended()): made ready again, a little before the end
+            if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare();
+            if (d > 0) player.seekTo(Math.max(0, d - 3000));
         } catch (RuntimeException e) {
             Trouble.caught("end away", e);
         }
