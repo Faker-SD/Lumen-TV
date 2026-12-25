@@ -5934,6 +5934,79 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         }, 1500);
     }
 
+    /** Arrows that moved nothing, by direction, lately: Up and Down (or Left and Right) both stuck is not an edge. */
+    private long stuckFrom;
+    private int stuckDirs;
+    private int stuckPresses;
+    private long stuckNoted;
+
+    /**
+     * The menu that won't move (the owner, 2026-12-25, after episodes: the picture behind still moving, the clock
+     * too, the tabs drawn as All apps lit and Movies dim, and no arrow moving anything): opposite arrows that both
+     * leave the focus where it was are noted with what's around it, and home is built again, as holding Home did.
+     */
+    private void watchStuck(KeyEvent e) {
+        if (e.getAction() != KeyEvent.ACTION_DOWN || !Pad.isArrow(e.getKeyCode()) || !resumed) return;
+        final int c = e.getKeyCode();
+        final View before = getCurrentFocus();
+        handler.postDelayed(() -> {
+            if (!resumed || isFinishing()) return;
+            long now = SystemClock.uptimeMillis();
+            if (getCurrentFocus() != before) {
+                stuckDirs = 0;
+                stuckPresses = 0;
+                return;
+            }
+            if (now - stuckFrom > 6000) {
+                stuckFrom = now;
+                stuckDirs = 0;
+                stuckPresses = 0;
+            }
+            stuckDirs |= c == KeyEvent.KEYCODE_DPAD_UP ? 1 : c == KeyEvent.KEYCODE_DPAD_DOWN ? 2 : c == KeyEvent.KEYCODE_DPAD_LEFT ? 4 : 8;
+            stuckPresses++;
+            boolean stuck = stuckPresses >= 3 && ((stuckDirs & 3) == 3 || (stuckDirs & 12) == 12);
+            if (!stuck || now - stuckNoted < 60_000) return;
+            stuckNoted = now;
+            stuckDirs = 0;
+            stuckPresses = 0;
+            String at;
+            try {
+                View f = getCurrentFocus();
+                int[] xy = new int[2];
+                if (f != null) f.getLocationOnScreen(xy);
+                View d = getWindow().getDecorView();
+                at = (f == null ? "nothing" : f.getClass().getSimpleName() + (f.getId() != View.NO_ID ? "#" + f.getId() : "")
+                        + " at " + xy[0] + "," + xy[1] + (f.isShown() ? "" : " hidden") + (f.getAlpha() < 1f ? " faded" : "")
+                        + (inside(f, homeTabs) ? " (a tab)" : ""))
+                        + "; tabs " + (homeTabs == null ? "none" : homeTabs.isShown() ? "shown" : "hidden")
+                        + "; page " + (panelShown() ? "shown" : "hidden") + (panel != null && panel.loading() ? ", loading" : "")
+                        + (watchOpen() ? ", watch" : "") + (allApps.isOpen() ? ", all apps" : "") + (menu.isOpen() ? ", menu" : "")
+                        + (settings.isOpen() ? ", settings" : "") + (who.isOpen() ? ", who" : "")
+                        + "; home " + (home.getDescendantFocusability() == ViewGroup.FOCUS_BLOCK_DESCENDANTS ? "blocked" : "open")
+                        + "; layers " + (d instanceof ViewGroup ? ((ViewGroup) d).getChildCount() : 0)
+                        + (hasWindowFocus() ? "" : "; no window focus");
+            } catch (RuntimeException x) {
+                at = "?";
+            }
+            Trouble.note("STUCK", "arrows moved nothing: focus on " + at + "; home built again");
+            try {
+                if (panel != null) {
+                    panel.hideLoading();
+                    panel.quiet();
+                }
+                recreate();
+            } catch (RuntimeException x) {
+                Trouble.caught("stuck", x);
+            }
+        }, 250);
+    }
+
+    private static boolean inside(View v, View in) {
+        if (in == null) return false;
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) if (p == in) return true;
+        return false;
+    }
+
     private void noteKey(KeyEvent e) {
         if (keysNoted >= 3 || e.getAction() != KeyEvent.ACTION_DOWN || SystemClock.uptimeMillis() - keysFrom > 60_000) return;
         int c = e.getKeyCode();
@@ -5951,6 +6024,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         try {
             noteKey(e);
             watchDraw(e);
+            watchStuck(e);
         } catch (RuntimeException ignored) {
         }
         // the remote's microphone, where it comes to Lumen rather than to Android's assistant: say a title,
