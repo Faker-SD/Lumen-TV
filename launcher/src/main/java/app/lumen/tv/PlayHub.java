@@ -1307,7 +1307,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 // an episode: the same release (season pack) the last one played from, first (owner, 2026-12-01); under
                 // "First add-on in my list", only your first add-on's (the owner, 2026-12-24)
                 boolean sameRelease = false;
-                final String topAddon = auto.equals("first") && !links.isEmpty() ? links.get(0).addon : null;
+                // the source you watched the last episode from wins over "First add-on in my list", from any add-on (the owner,
+                // 2026-12-25: the TV still changed it); that rule picks only when nothing was kept
                 // the latest from any device (Continue watching's "src") first, else what this TV kept
                 if (type.equals("series")) {
                     Progress.Entry had = Progress.of(app, w.metaId);
@@ -1316,7 +1317,6 @@ final class PlayHub extends android.content.ContextWrapper {
                         for (int pass = 0; pass < 2 && !sameRelease; pass++) {
                             for (int i = 0; i < links.size(); i++) {
                                 PlayVideo.Item it = links.get(i);
-                            if (topAddon != null && !topAddon.equals(it.addon)) continue;
                                 if (!it.addon.equals(sp[0])) continue;
                                 boolean hit = pass == 0 ? !sp[1].isEmpty() && sp[1].equals(it.pack)
                                         : !sp[2].isEmpty() && sp[2].equals(it.rel);
@@ -1333,7 +1333,6 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (pk != null) {
                     for (int i = 0; i < links.size(); i++) {
                         PlayVideo.Item it = links.get(i);
-                            if (topAddon != null && !topAddon.equals(it.addon)) continue;
                         if (!it.pack.isEmpty() && (it.addon + "\n" + it.pack).equals(pk)) {
                             if (i > 0) links.add(0, links.remove(i));
                             sameRelease = true;
@@ -1347,7 +1346,6 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (rel != null) {
                     for (int i = 0; i < links.size(); i++) {
                         PlayVideo.Item it = links.get(i);
-                            if (topAddon != null && !topAddon.equals(it.addon)) continue;
                         String g = it.rel;
                         if (!g.isEmpty() && (it.addon + "\n" + g).equals(rel)) {
                             if (i > 0) links.add(0, links.remove(i));
@@ -1356,12 +1354,16 @@ final class PlayHub extends android.content.ContextWrapper {
                         }
                     }
                 }
+                if (type.equals("series") && !sameRelease) {
+                    Progress.Entry had2 = Progress.of(app, w.metaId);
+                    if (had2 != null && !had2.src.isEmpty())
+                        Trouble.note("SOURCES", "the last episode's source (" + had2.src.split("\n", -1)[0] + ", " + (had2.src.split("\n", -1).length == 3 ? had2.src.split("\n", -1)[2] : "") + ") not among " + links.size() + "; the first played");
+                }
                 // Resume: the source it played from last, first, when it's still there
                 String was = Prefs.of(app).getString("last_file:" + id, null);
                 if (was != null && w.pos > 0) {
                     for (int i = 1; i < links.size(); i++) {
                         PlayVideo.Item it = links.get(i);
-                            if (topAddon != null && !topAddon.equals(it.addon)) continue;
                         if ((it.addon + "\n" + it.desc).equals(was)) {
                             links.add(0, links.remove(i));
                             break;
