@@ -1279,6 +1279,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     it.desc = x.title;
                     it.bytes = x.videoSize;
                     it.pack = packOf(x);
+                    it.rel = PlayVideo.relOf(x.filename, x.title, x.name);
                     it.subs = x.subs;
                     links.add(it);
                 }
@@ -1318,7 +1319,7 @@ final class PlayHub extends android.content.ContextWrapper {
                             if (topAddon != null && !topAddon.equals(it.addon)) continue;
                                 if (!it.addon.equals(sp[0])) continue;
                                 boolean hit = pass == 0 ? !sp[1].isEmpty() && sp[1].equals(it.pack)
-                                        : !sp[2].isEmpty() && sp[2].equals(PlayVideo.releaseOf(it.desc));
+                                        : !sp[2].isEmpty() && sp[2].equals(it.rel);
                                 if (hit) {
                                     if (i > 0) links.add(0, links.remove(i));
                                     sameRelease = true;
@@ -1347,7 +1348,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     for (int i = 0; i < links.size(); i++) {
                         PlayVideo.Item it = links.get(i);
                             if (topAddon != null && !topAddon.equals(it.addon)) continue;
-                        String g = PlayVideo.releaseOf(it.desc);
+                        String g = it.rel;
                         if (!g.isEmpty() && (it.addon + "\n" + g).equals(rel)) {
                             if (i > 0) links.add(0, links.remove(i));
                             sameRelease = true;
@@ -5521,6 +5522,7 @@ final class PlayHub extends android.content.ContextWrapper {
             it.desc = s.title;
             it.bytes = s.videoSize;
             it.pack = packOf(s);
+            it.rel = PlayVideo.relOf(s.filename, s.title, s.name);
             it.subs = s.subs;
             one.add(it);
             // in Lumen's player: remembered as the title it is, so subtitles and episodes are found for it

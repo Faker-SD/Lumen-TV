@@ -98,6 +98,9 @@ public class PlayVideo extends Activity {
         /** The file's own size in bytes (0: not said) and the release it belongs to (a season pack), for the next episode. */
         long bytes;
         String pack = "";
+        /** Its release group ("qxr"), from the file's name first (an aggregator's description is its own words), else
+         *  its description's; else "n:" its name as the add-on gives it ("2K · SEL"), for the next episode. */
+        String rel = "";
         /** A live channel's language ("en", "es"…; "" not known), for the player's Language button. */
         String lang = "";
         /** Subtitles the source carries itself ({url, lang, add-on}). */
@@ -285,6 +288,14 @@ public class PlayVideo extends Activity {
     }
 
     /** A release's group: the word after its last dash ("...H265-QxR"), or its last [bracketed] word; "" if none. */
+    /** The release an episode's source belongs to, for the next one (see {@link Item#rel}). */
+    static String relOf(String filename, String desc, String name) {
+        String g = releaseOf(filename);
+        if (g.isEmpty()) g = releaseOf(desc);
+        if (g.isEmpty() && name != null && !name.trim().isEmpty()) g = "n:" + name.trim().replace('\n', ' ');
+        return g;
+    }
+
     static String releaseOf(String desc) {
         if (desc == null) return "";
         String first = desc.split("\n")[0].trim();
@@ -1171,7 +1182,7 @@ public class PlayVideo extends Activity {
                         // an episode: its release kept for the series, so the next episode plays from the same pack
                         if (watching.type.equals("series") && !it.pack.isEmpty())
                             Prefs.of(PlayVideo.this).edit().putString("pack:" + watching.metaId, it.addon + "\n" + it.pack).apply();
-                        String g = releaseOf(it.desc);
+                        String g = it.rel;
                         if (watching.type.equals("series") && !g.isEmpty())
                             Prefs.of(PlayVideo.this).edit().putString("rel:" + watching.metaId, it.addon + "\n" + g).apply();
                     }
@@ -3116,7 +3127,7 @@ public class PlayVideo extends Activity {
         watching.dur = dur;
         // the source by name, for the next episode here and on the other devices (never its link)
         Item it = item();
-        if (!it.addon.isEmpty()) watching.src = it.addon + "\n" + it.pack + "\n" + releaseOf(it.desc);
+        if (!it.addon.isEmpty()) watching.src = it.addon + "\n" + it.pack + "\n" + it.rel;
         Progress.save(this, watching);
         Seen.note(this, watching.metaId, watching.videoId, pos, dur);
         // done with it: the next episode waits in Continue watching
