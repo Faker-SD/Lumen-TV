@@ -5894,6 +5894,35 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private int keysNoted = 3;
     private long keysFrom;
 
+    /** When home last drew; an arrow press that moves focus but draws nothing means the screen stopped drawing. */
+    private volatile long drewAt;
+    private long drawNoted;
+    private boolean drawWatched;
+
+    private void watchDraw(KeyEvent e) {
+        if (!drawWatched) {
+            drawWatched = true;
+            getWindow().getDecorView().getViewTreeObserver().addOnDrawListener(() -> drewAt = SystemClock.uptimeMillis());
+        }
+        if (e.getAction() != KeyEvent.ACTION_DOWN || !Pad.isArrow(e.getKeyCode()) || !resumed) return;
+        final long pressed = SystemClock.uptimeMillis();
+        final View before = getCurrentFocus();
+        handler.postDelayed(() -> {
+            // only when the focus moved: a press at an edge draws nothing, rightly
+            if (!resumed || !hasWindowFocus() || drewAt >= pressed || getCurrentFocus() == before || SystemClock.uptimeMillis() - drawNoted < 30_000) return;
+            drawNoted = SystemClock.uptimeMillis();
+            // the remote moves focus, nothing changes on screen (the owner, 2026-12-24, after films): the moments of
+            // film over cards stopped, their pictures let go, and home asked to draw again
+            Trouble.note("DRAW", "the screen didn't draw after a press, for " + ((drawNoted - drewAt) / 1000) + " s; previews stopped");
+            try {
+                if (panel != null) panel.quiet();
+                getWindow().getDecorView().invalidate();
+                root.requestLayout();
+            } catch (RuntimeException ignored) {
+            }
+        }, 1500);
+    }
+
     private void noteKey(KeyEvent e) {
         if (keysNoted >= 3 || e.getAction() != KeyEvent.ACTION_DOWN || SystemClock.uptimeMillis() - keysFrom > 60_000) return;
         int c = e.getKeyCode();
@@ -5910,6 +5939,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     public boolean dispatchKeyEvent(KeyEvent e) {
         try {
             noteKey(e);
+            watchDraw(e);
         } catch (RuntimeException ignored) {
         }
         // the remote's microphone, where it comes to Lumen rather than to Android's assistant: say a title,

@@ -3170,8 +3170,12 @@ public class PlayVideo extends Activity {
         finish();
     }
 
+    /** When the last film's player closed (home's moments of film wait a little after it). */
+    static volatile long closedAt;
+
     @Override
     protected void onDestroy() {
+        closedAt = SystemClock.uptimeMillis();
         // a game's channel: its page shows it again in the preview
         if (options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
         // a game's add-on event, opened from its page: it goes on in that page's preview too (the owner, 2026-12-21)

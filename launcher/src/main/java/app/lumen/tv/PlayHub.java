@@ -1582,7 +1582,7 @@ final class PlayHub extends android.content.ContextWrapper {
         main.postDelayed(followNow, 280);
         main.removeCallbacks(stageNow);
         hidePeekCard();
-        long wait = Prefs.of(this).getInt(PEEK_MS, PEEK_DEFAULT);
+        long wait = peekWait();
         if (wait > 0) main.postDelayed(stageNow, wait);
     }
 
@@ -1919,6 +1919,18 @@ final class PlayHub extends android.content.ContextWrapper {
     private LivePage livePage;
 
     /** Nothing previewing out of sight (All apps, another app): its connection let go. */
+    /**
+     * How long a card or the spotlight waits before its moment of film: longer just after a film closed, so the
+     * film's decoder is let go before another starts (the owner, 2026-12-24: after a film, home stopped drawing
+     * while the remote still moved its focus, on two onn TVs).
+     */
+    private long peekWait() {
+        long wait = Prefs.of(this).getInt(PEEK_MS, PEEK_DEFAULT);
+        if (wait <= 0) return wait;
+        long since = SystemClock.uptimeMillis() - PlayVideo.closedAt;
+        return since < 10_000 ? Math.max(wait, 10_000 - since) : wait;
+    }
+
     void quiet() {
         // put away: the film moment playing over a card, and the one being readied, stop
         try {
@@ -3960,7 +3972,7 @@ final class PlayHub extends android.content.ContextWrapper {
             if (has && peeks && section == DISCOVER && !filmOnly) {
                 peekFor = v;
                 peekWhat = p;
-                long wait = Prefs.of(this).getInt(PEEK_MS, PEEK_DEFAULT);
+                long wait = peekWait();
                 if (wait > 0) {
                     main.postDelayed(peekCard, wait);
                     // its moment of film asked for now, ready when the card comes (owner, 2026-12-01)

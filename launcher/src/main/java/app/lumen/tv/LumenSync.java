@@ -568,11 +568,19 @@ final class LumenSync {
             Set<String> addons = ra instanceof JSONArray ? Sync3.set(Sync3.baseSet(c, "addons"), mineA, Sync3.strings(ra)) : mineA;
             Set<String> addonsBase = new java.util.LinkedHashSet<>(addons);
             boolean addMore = false;
+            android.content.SharedPreferences bad = Prefs.device(c);
             for (String u : addons) {
                 if (mineA.contains(u) || u.isEmpty()) continue;
+                // one that answered "not an add-on" isn't asked again for a day (it was asked at every sync)
+                String badKey = "addon_bad_" + Integer.toHexString(u.hashCode());
+                if (System.currentTimeMillis() - bad.getLong(badKey, 0) < 24 * 3600_000L) {
+                    addonsBase.remove(u);
+                    continue;
+                }
                 try {
                     Stremio.install(c, u);
                 } catch (Exception x) {
+                    if ("not an add-on".equals(x.getMessage())) bad.edit().putLong(badKey, System.currentTimeMillis()).apply();
                     // why, in a few words (never its address: it can hold a key)
                     Trouble.note("ADDON", "an add-on didn't install: " + (x instanceof PlayNet.Failed ? x.getMessage() : x.getClass().getSimpleName()));
                     addMore = true;
