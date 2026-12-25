@@ -2091,6 +2091,15 @@ Funciona mientras esta página esté abierta.</string>
     <string name="menu_discover">Discover</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="holiday_christmas">Navidad</string>
+    <string name="holiday_halloween">Halloween</string>
+    <string name="holiday_thanksgiving">Acción de Gracias</string>
+    <string name="holiday_newyear">Año Nuevo</string>
+    <string name="holiday_valentine">San Valentín</string>
+    <string name="holiday_easter">Pascua</string>
+    <string name="holiday_hanukkah">Janucá</string>
+    <string name="holiday_muertos">Día de Muertos</string>
+    <string name="holiday_july4">4 de Julio</string>
     <string name="genre_all">Todos</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->

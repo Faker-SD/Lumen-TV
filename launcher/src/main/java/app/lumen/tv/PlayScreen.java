@@ -41,6 +41,9 @@ public class PlayScreen extends Activity {
         if (hub != null && hub.grabbed(e)) return true;
         // the remote's microphone: a title said, looked for in Movies (as on home)
         int k = e.getKeyCode();
+        // Volume up over a muted trailer on a title's page or a collection: its sound on, as on home (the owner,
+        // 2026-12-25: it stopped)
+        if (k == android.view.KeyEvent.KEYCODE_VOLUME_UP && e.getAction() == android.view.KeyEvent.ACTION_DOWN) PlayVideo.unmutePreview();
         if (hub != null && (k == android.view.KeyEvent.KEYCODE_SEARCH || k == android.view.KeyEvent.KEYCODE_VOICE_ASSIST)) {
             if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
                 try {

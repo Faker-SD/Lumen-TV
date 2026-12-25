@@ -209,7 +209,9 @@ final class PlayHub extends android.content.ContextWrapper {
             wait.setText(R.string.play_loading);
             grid.addView(wait);
             net.execute(() -> {
-                List<Stremio.Preview> a = fetch(films, gnr), b = fetch(shows, gnr);
+                boolean holiday = Holidays.is(gnr);
+                List<Stremio.Preview> a = holiday ? Holidays.find(app, "movie", gnr) : fetch(films, gnr),
+                        b = holiday ? Holidays.find(app, "series", gnr) : fetch(shows, gnr);
                 // the two taken in turn, so films and series both show near the top
                 final List<Stremio.Preview> l = new ArrayList<>();
                 java.util.Set<String> seen = new java.util.HashSet<>();
@@ -231,13 +233,17 @@ final class PlayHub extends android.content.ContextWrapper {
         final Runnable[] paint = {null};
         paint[0] = () -> {
             chips.removeAllViews();
+            // holidays too (the owner, 2026-12-25): the next one beside All, the others after the genres
+            List<String> hol = Holidays.upcoming(java.util.Calendar.getInstance());
             List<String> all = new ArrayList<>();
             all.add(null);
+            all.add(hol.get(0));
             all.addAll(genres);
+            all.addAll(hol.subList(1, hol.size()));
             for (final String g : all) {
                 final boolean on = g == null ? picked[0] == null : g.equals(picked[0]);
                 final TextView c = Ui.text(this, 11.5f, Ui.bold, INK);
-                c.setText(g == null ? getString(R.string.genre_all) : g);
+                c.setText(chipName(g));
                 c.setPadding(Ui.dp(13), Ui.dp(6), Ui.dp(13), Ui.dp(6));
                 c.setFocusable(true);
                 c.setClickable(true);
@@ -253,7 +259,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     load.run();
                     for (int i = 0; i < chips.getChildCount(); i++) {
                         View x = chips.getChildAt(i);
-                        if (((TextView) x).getText().toString().equals(g == null ? getString(R.string.genre_all) : g)) x.requestFocus();
+                        if (((TextView) x).getText().toString().equals(chipName(g))) x.requestFocus();
                     }
                 });
                 chips.addView(c, lp(-2, -2, 0, 0, 8, 0));
@@ -261,6 +267,11 @@ final class PlayHub extends android.content.ContextWrapper {
         };
         paint[0].run();
         load.run();
+    }
+
+    private String chipName(String g) {
+        if (g == null) return getString(R.string.genre_all);
+        return Holidays.is(g) ? getString(Holidays.name(g)) : g;
     }
 
     /** One catalog's first titles, of a genre when it has that one; none when it hasn't. */
@@ -4456,7 +4467,7 @@ final class PlayHub extends android.content.ContextWrapper {
             String html = "<html><head><meta name=viewport content='width=device-width,initial-scale=1'></head>"
                     + "<body style='margin:0;background:#000;overflow:hidden'>"
                     + "<iframe src='https://www.youtube.com/embed/" + id + "?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0"
-                    + "&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1&loop=1&playlist=" + id + "' allow='autoplay; encrypted-media'"
+                    + "&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1&origin=https://lumentv.app&loop=1&playlist=" + id + "' allow='autoplay; encrypted-media'"
                     + " style='position:absolute;left:-8%;top:-14%;width:116%;height:128%;border:0;pointer-events:none'></iframe></body></html>";
             wv.setWebViewClient(new android.webkit.WebViewClient() {
                 @Override
@@ -4472,7 +4483,9 @@ final class PlayHub extends android.content.ContextWrapper {
             // doing so once trailers came from YouTube's player)
             PlayVideo.previewSound = () -> {
                 if (peekWeb != wv) return;
+                // YouTube's player takes commands once told someone listens
                 wv.evaluateJavascript("(function(){var f=document.querySelector('iframe');if(!f)return;"
+                        + "f.contentWindow.postMessage('{\"event\":\"listening\",\"id\":1,\"channel\":\"widget\"}','*');"
                         + "f.contentWindow.postMessage('{\"event\":\"command\",\"func\":\"unMute\",\"args\":\"\"}','*');"
                         + "f.contentWindow.postMessage('{\"event\":\"command\",\"func\":\"setVolume\",\"args\":[100]}','*');})()", null);
             };

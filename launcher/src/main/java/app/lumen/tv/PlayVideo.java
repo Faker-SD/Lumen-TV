@@ -972,11 +972,9 @@ public class PlayVideo extends Activity {
     static boolean unmutePreview() {
         ExoPlayer p = preview;
         Runnable web = previewSound;
-        if (p == null && web != null) {
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(web);
-            return true;
-        }
-        if (p == null) return false;
+        // YouTube's trailer too when a player's preview is still held (it went to that one alone)
+        if (web != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(web);
+        if (p == null) return web != null;
         try {
             p.setVolume(1f);
         } catch (RuntimeException e) {
