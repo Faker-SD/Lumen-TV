@@ -591,7 +591,9 @@ final class PlayHub extends android.content.ContextWrapper {
     /** The IPTV list's movies and series, apart from [net], so a slow catalog never holds up Sports (owner, 2026-12-02). */
     final ExecutorService vod = Compat.pool("play-vod", 1);
     /** Search, on its own: never behind a slow catalog, guide or ESPN. */
-    final ExecutorService find = Compat.pool("play-find", 2);
+    final ExecutorService find = Compat.pool("play-find", 4);
+    /** The words Search is showing now: older searches still waiting are dropped. */
+    static volatile String searchNow = "";
     /** One guide read at a time for search. */
     private static final java.util.concurrent.atomic.AtomicBoolean GUIDE_ASKED = new java.util.concurrent.atomic.AtomicBoolean();
     Posters art;
@@ -1301,8 +1303,10 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
                 // the locked ones (a premium add-on's not paid for) last, so the first tried is one that plays
                 PlayVideo.lockedLast(links);
-                // an episode: the same release (season pack) the last one played from, first (owner, 2026-12-01)
+                // an episode: the same release (season pack) the last one played from, first (owner, 2026-12-01); under
+                // "First add-on in my list", only your first add-on's (the owner, 2026-12-24)
                 boolean sameRelease = false;
+                final String topAddon = auto.equals("first") && !links.isEmpty() ? links.get(0).addon : null;
                 // the latest from any device (Continue watching's "src") first, else what this TV kept
                 if (type.equals("series")) {
                     Progress.Entry had = Progress.of(app, w.metaId);
@@ -1311,6 +1315,7 @@ final class PlayHub extends android.content.ContextWrapper {
                         for (int pass = 0; pass < 2 && !sameRelease; pass++) {
                             for (int i = 0; i < links.size(); i++) {
                                 PlayVideo.Item it = links.get(i);
+                            if (topAddon != null && !topAddon.equals(it.addon)) continue;
                                 if (!it.addon.equals(sp[0])) continue;
                                 boolean hit = pass == 0 ? !sp[1].isEmpty() && sp[1].equals(it.pack)
                                         : !sp[2].isEmpty() && sp[2].equals(PlayVideo.releaseOf(it.desc));
@@ -1327,6 +1332,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (pk != null) {
                     for (int i = 0; i < links.size(); i++) {
                         PlayVideo.Item it = links.get(i);
+                            if (topAddon != null && !topAddon.equals(it.addon)) continue;
                         if (!it.pack.isEmpty() && (it.addon + "\n" + it.pack).equals(pk)) {
                             if (i > 0) links.add(0, links.remove(i));
                             sameRelease = true;
@@ -1340,6 +1346,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (rel != null) {
                     for (int i = 0; i < links.size(); i++) {
                         PlayVideo.Item it = links.get(i);
+                            if (topAddon != null && !topAddon.equals(it.addon)) continue;
                         String g = PlayVideo.releaseOf(it.desc);
                         if (!g.isEmpty() && (it.addon + "\n" + g).equals(rel)) {
                             if (i > 0) links.add(0, links.remove(i));
@@ -1353,6 +1360,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (was != null && w.pos > 0) {
                     for (int i = 1; i < links.size(); i++) {
                         PlayVideo.Item it = links.get(i);
+                            if (topAddon != null && !topAddon.equals(it.addon)) continue;
                         if ((it.addon + "\n" + it.desc).equals(was)) {
                             links.add(0, links.remove(i));
                             break;
@@ -1364,7 +1372,9 @@ final class PlayHub extends android.content.ContextWrapper {
                 // the best three asked at once, and one whose server is awake goes first when the best is slow
                 // (as the phone and the PC); not when resuming, where the same source as last time leads
                 // nor for an episode whose release was found: the race would put another before it
-                if (!save && !sameRelease && w.pos <= 0 && !auto.equals("pick") && links.size() > 1) {
+                // nor under "First add-on in my list": your first add-on's source plays, not a quicker one (the owner,
+                // 2026-12-24: Selection, first, lost to the second)
+                if (!save && !sameRelease && w.pos <= 0 && auto.equals("best") && links.size() > 1) {
                     final List<PlayVideo.Item> race = links;
                     net.execute(() -> {
                         SourceRace.order(race);
@@ -3791,6 +3801,9 @@ final class PlayHub extends android.content.ContextWrapper {
             state[1] = 1;
             final int skip = state[0];
             (search != null ? find : net).execute(() -> {
+                // a search typed past since: not asked at all, so the newest words aren't left waiting behind the
+                // older ones (the owner, 2026-12-24: after four or five letters everything went empty)
+                if (search != null && !search.equals(searchNow)) return;
                 List<Stremio.Preview> got;
                 try {
                     got = Stremio.catalog(a, k, search, skip);
@@ -4883,6 +4896,7 @@ final class PlayHub extends android.content.ContextWrapper {
         final int[] asked = {0};
         Runnable go = () -> {
             String q = box.getText().toString().trim();
+            searchNow = q;
             final int mine = ++asked[0];
             results.removeAllViews();
             // which search the list is showing: a "Nothing found" meant for an older one doesn't come in
