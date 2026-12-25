@@ -977,9 +977,18 @@ public class PlayVideo extends Activity {
     /** A trailer in YouTube's own player (a card's): its sound on, run on the screen's thread. */
     static volatile Runnable previewSound;
 
+    private static long soundNoted;
+
     static boolean unmutePreview() {
         ExoPlayer p = preview;
         Runnable web = previewSound;
+        // whether Volume up reached Lumen at all, and what it found (the owner, 2026-12-25: trailers stayed silent)
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - soundNoted > 60_000) {
+            soundNoted = now;
+            Trouble.note("SOUND", "volume up: " + (p != null ? "a trailer playing here" : "") + (web != null ? (p != null ? " and " : "") + "YouTube's trailer" : "")
+                    + (p == null && web == null ? "no trailer to unmute" : ""));
+        }
         // YouTube's trailer too when a player's preview is still held (it went to that one alone)
         if (web != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(web);
         if (p == null) return web != null;

@@ -4481,13 +4481,14 @@ final class PlayHub extends android.content.ContextWrapper {
             peekWeb = wv;
             // Volume up on the remote: its sound on, as for the other trailers (the owner, 2026-12-24: it stopped
             // doing so once trailers came from YouTube's player)
+            final long since = android.os.SystemClock.uptimeMillis();
             PlayVideo.previewSound = () -> {
                 if (peekWeb != wv) return;
-                // YouTube's player takes commands once told someone listens
-                wv.evaluateJavascript("(function(){var f=document.querySelector('iframe');if(!f)return;"
-                        + "f.contentWindow.postMessage('{\"event\":\"listening\",\"id\":1,\"channel\":\"widget\"}','*');"
-                        + "f.contentWindow.postMessage('{\"event\":\"command\",\"func\":\"unMute\",\"args\":\"\"}','*');"
-                        + "f.contentWindow.postMessage('{\"event\":\"command\",\"func\":\"setVolume\",\"args\":[100]}','*');})()", null);
+                // YouTube's player won't take an unmute sent from here on these TVs (the owner, 2026-12-25: still
+                // silent): it starts again with its sound, from where it was
+                int at = (int) Math.max(0, (android.os.SystemClock.uptimeMillis() - since - 2000) / 1000);
+                wv.evaluateJavascript("(function(){var f=document.querySelector('iframe');if(!f||f.src.indexOf('mute=1')<0)return;"
+                        + "f.src=f.src.replace('mute=1','mute=0')+'&start=" + at + "';})()", null);
             };
             pic.addView(wv, 1, new FrameLayout.LayoutParams(-1, -1));
             wv.loadDataWithBaseURL("https://lumentv.app/", html, "text/html", "utf-8", null);
