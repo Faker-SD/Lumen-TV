@@ -728,8 +728,12 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (plays) {
                     loadingOnTop();
                     main.post(this::loadingOnTop);
+                    final long wanted = playOnPageAt;
                     main.postDelayed(() -> {
-                        if (!isDestroyed()) watch(go);
+                        if (isDestroyed()) return;
+                        // Back on home's Loading before this screen came: its page only
+                        if (cancelledAt > wanted) hideLoading();
+                        else watch(go);
                     }, 250);
                 }
             } catch (org.json.JSONException ignored) {
@@ -1195,6 +1199,7 @@ final class PlayHub extends android.content.ContextWrapper {
             return;
         }
         final String type = w.type, id = w.videoId, title = w.what.isEmpty() ? w.name : w.name + "  ·  " + w.what, poster = w.poster;
+        askedAt = SystemClock.uptimeMillis();
         // the film's picture full screen with Loading while its sources are asked (owner, 2026-11-29)
         if (!save) showLoading(PlayVideo.coverFor(w));
         else toast(getString(R.string.dl_finding));
@@ -1374,6 +1379,11 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private void go(List<PlayVideo.Item> links, String auto, String type, String id, String title, String poster, Progress.Entry w) {
         if (isDestroyed()) return;
+        // Back left its Loading meanwhile: nothing opens
+        if (cancelledAt > askedAt) {
+            hideLoading();
+            return;
+        }
         {
             {
                 // gone once the player is up over it (or the sources page in its place)
@@ -1493,10 +1503,25 @@ final class PlayHub extends android.content.ContextWrapper {
     /** A page's own Back, asked first (a title's trailer full screen: Back shows its page, the owner, 2026-12-05). */
     java.util.function.BooleanSupplier pageBack;
 
+    /**
+     * When Back last left a Loading, on any screen of Lumen's: what was asked before it opens nothing after (the
+     * owner, 2026-12-24: back on the menu, the film came up two seconds later anyway).
+     */
+    static volatile long cancelledAt;
+    /** When the title now being found was asked for. */
+    private long askedAt;
+    private static volatile long playOnPageAt;
+
+    /** A title's Loading is up. */
+    boolean loading() {
+        return loadingView != null;
+    }
+
     boolean back() {
         // Back while a title is being found: left, nothing opens after (the owner, 2026-12-23)
         if (loadingView != null) {
             hideLoading();
+            cancelledAt = SystemClock.uptimeMillis();
             return true;
         }
         java.util.function.BooleanSupplier own = pageBack;
@@ -4975,6 +5000,7 @@ final class PlayHub extends android.content.ContextWrapper {
         // owner, 2026-12-24: Friends waited on its page)
         if (Progress.finished(e) && "series".equals(e.type) && e.videoId.contains(":")) {
             showLoading(cover);
+            final long asked = SystemClock.uptimeMillis();
             final Context app = getApplicationContext();
             net.execute(() -> {
                 Progress.Entry n = null;
@@ -5001,7 +5027,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
                 final Progress.Entry next = n;
                 main.post(() -> {
-                    if (isDestroyed()) return;
+                    if (isDestroyed() || cancelledAt > asked) return;
                     if (next != null) watchOverPage(p, next);
                     else {
                         hideLoading();
@@ -5019,7 +5045,10 @@ final class PlayHub extends android.content.ContextWrapper {
         // first, as it was put over the Loading); kept on top while the page builds
         // it plays at once either way, over the title's page, so Back from the player lands on the page with its
         // episodes, not on Movies (the owner, 2026-12-03: "plays at once" had played with no page under it)
-        if (embedded) playOnPage = e;
+        if (embedded) {
+            playOnPage = e;
+            playOnPageAt = SystemClock.uptimeMillis();
+        }
         showLoading(cover);
         details(p);
         loadingOnTop();

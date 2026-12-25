@@ -6003,6 +6003,12 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             return swallow(code);
         }
         if (isVolumeKey(code)) return super.dispatchKeyEvent(e);
+        // Back on a title's Loading: it's left, and nothing opens after (the owner, 2026-12-24)
+        if (code == KeyEvent.KEYCODE_BACK && panel != null && panel.loading()) {
+            if (!down) return true;
+            panel.back();
+            return swallow(code);
+        }
         // teaching a remote button (Settings, Remote buttons): it may reach this window and not the service
         if (HomeKeys.teaching() && HomeKeys.teachable(code)) {
             if (down && e.getRepeatCount() == 0) HomeKeys.taught(code, e.getScanCode());
