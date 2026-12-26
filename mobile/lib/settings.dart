@@ -133,7 +133,7 @@ class _SettingsPageState extends State<SettingsPage> {
     if (v != null) {
       offerUpdate(context, v);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This is the newest Lumen Mobile.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(updateUnknown ? 'Couldn\'t look for a new version. Check the internet and try again.' : 'This is the newest Lumen Mobile.')));
     }
   }
 

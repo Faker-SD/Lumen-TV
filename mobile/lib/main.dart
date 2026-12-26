@@ -195,6 +195,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   // synced as the app opens, comes back, and goes to the background
+  Future<void> _tellUpdate() async {
+    final v = await updateToTell();
+    // never over a player
+    if (v != null && mounted && playersOpen == 0) offerUpdate(context, v);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState st) {
     if (st == AppLifecycleState.resumed || st == AppLifecycleState.paused) Account.i.sync();
@@ -206,6 +212,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       if (playersOpen == 0) uprightOutsidePlayer();
       Net.check();
       _every();
+      if (playersOpen == 0) _tellUpdate();
       // the scores at once when it's been half a minute (the owner, 2026-12-18)
       unawaited(Sports.i.load(every: 30).catchError((_) {}));
     }
@@ -246,8 +253,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       if (await Welcome.due() && mounted) {
         await Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const WelcomePage()));
       }
-      final v = await checkForUpdate();
-      if (v != null && mounted) offerUpdate(context, v);
+      _tellUpdate();
     });
   }
 

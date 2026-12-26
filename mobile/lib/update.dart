@@ -33,13 +33,36 @@ bool _newer(String a, String b) {
   return false;
 }
 
-/// The newest Lumen Mobile on GitHub when it's newer than this one, else null.
+/// The last look for a new version got no answer: "newest" isn't said then.
+bool updateUnknown = false;
+
+DateTime? _looked;
+String _told = '';
+
+/// The newest one, when it hasn't been offered yet since Lumen opened: asked as Lumen opens and each time it's come
+/// back to, at most every 15 minutes (the owner, 2026-12-26: Lumen left open behind other apps never said one was
+/// there).
+Future<NewVersion?> updateToTell() async {
+  final now = DateTime.now();
+  if (_looked != null && now.difference(_looked!) < const Duration(minutes: 15)) return null;
+  _looked = now;
+  final v = await checkForUpdate();
+  if (updateUnknown) _looked = null;
+  if (v == null || v.tag == _told) return null;
+  _told = v.tag;
+  return v;
+}
+
+/// The newest Lumen Mobile on GitHub when it's newer than this one, else null. A hundred releases are read: the TV's
+/// are in the same list and come first, and past twenty of them the phone's were never seen.
 Future<NewVersion?> checkForUpdate() async {
+  updateUnknown = true;
   try {
     final early = await Account.i.early();
-    final r = await http.get(Uri.parse('https://api.github.com/repos/Faker-SD/lumen-tv/releases?per_page=20'), headers: {'Accept': 'application/vnd.github+json'})
+    final r = await http.get(Uri.parse('https://api.github.com/repos/Faker-SD/lumen-tv/releases?per_page=100'), headers: {'Accept': 'application/vnd.github+json'})
         .timeout(const Duration(seconds: 15));
     if (r.statusCode != 200) return null;
+    updateUnknown = false;
     NewVersion? best;
     for (final rel in jsonDecode(r.body) as List) {
       final tag = '${rel['tag_name']}';
