@@ -1247,7 +1247,8 @@ final class PlayHub extends android.content.ContextWrapper {
             List<java.util.concurrent.Callable<List<Stremio.Stream>>> jobs = new ArrayList<>();
             for (Stremio.Addon a : give) jobs.add(() -> {
                 try {
-                    return Stremio.streams(a, type, id);
+                    List<Stremio.Stream> early = Stremio.readied(a, type, id);
+                    return early != null ? early : Stremio.streams(a, type, id);
                 } catch (IOException | RuntimeException x) {
                     // which add-on, and why in a few words (never its address: it can hold a key)
                     Trouble.note("SOURCES", a.name + ": " + (x instanceof PlayNet.Failed ? x.getMessage() : x.getClass().getSimpleName()));
@@ -1344,6 +1345,9 @@ final class PlayHub extends android.content.ContextWrapper {
                     return;
                 }
                 // the locked ones (a premium add-on's not paid for) last, so the first tried is one that plays
+                // a server that keeps failing on this TV after the rest; only where Lumen picks the best, never over
+                // "First add-on in my list" (the owner, 2026-12-25)
+                if (auto.equals("best")) PlayLog.badLast(app, links);
                 PlayVideo.lockedLast(links);
                 // an episode: the same release (season pack) the last one played from, first (owner, 2026-12-01); under
                 // "First add-on in my list", only your first add-on's (the owner, 2026-12-24)
@@ -6049,7 +6053,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 health.setText("●  " + getString(R.string.addon_checking) + "   ·   " + counts);
                 words.addView(health);
                 find.execute(() -> {
-                    final String[] h = addonHealth(a);
+                    final String[] h = CheckUp.addon(getApplicationContext(), a);
                     main.post(() -> {
                         if (isDestroyed()) return;
                         health.setTextColor(h[0].equals("ok") ? 0xFF4ADE80 : h[0].equals("empty") ? 0xFFFBBF24 : 0xFFFF6B6B);
@@ -6064,42 +6068,6 @@ final class PlayHub extends android.content.ContextWrapper {
             into.addView(listRow(getString(R.string.play_suggested), getString(R.string.play_cinemeta), "",
                     () -> installAddon(Stremio.CINEMETA, () -> fillAddons(into))));
         }
-    }
-
-    /** Asked of an add-on now: {"ok"|"empty"|"bad", in plain words}. Off the main thread. */
-    private String[] addonHealth(Stremio.Addon a) {
-        if (a.needsSetup) return new String[]{"bad", getString(R.string.addon_h_setup)};
-        java.net.HttpURLConnection c = null;
-        try {
-            c = (java.net.HttpURLConnection) new java.net.URL(a.url).openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(8000);
-            c.setInstanceFollowRedirects(true);
-            int code = c.getResponseCode();
-            if (code == 401 || code == 403) return new String[]{"bad", getString(R.string.addon_h_refused)};
-            if (code == 404 || code == 410) return new String[]{"bad", getString(R.string.addon_h_gone)};
-            if (code >= 500) return new String[]{"bad", getString(R.string.addon_h_server)};
-            if (code >= 400) return new String[]{"bad", getString(R.string.addon_h_refused)};
-        } catch (java.net.SocketTimeoutException e) {
-            return new String[]{"bad", getString(R.string.addon_h_slow)};
-        } catch (java.net.UnknownHostException e) {
-            return new String[]{"bad", getString(R.string.addon_h_nohost)};
-        } catch (IOException | RuntimeException e) {
-            return new String[]{"bad", getString(R.string.addon_h_server)};
-        } finally {
-            if (c != null) c.disconnect();
-        }
-        // it answers; its first catalog asked too, for whether Movies' rows get titles from it
-        for (Stremio.Catalog k : a.catalogs) {
-            if (k.required.contains("search") || !k.required.isEmpty()) continue;
-            try {
-                return Stremio.catalog(a, k, null, 0).isEmpty() ? new String[]{"empty", getString(R.string.addon_h_empty)}
-                        : new String[]{"ok", getString(R.string.addon_h_ok)};
-            } catch (IOException | RuntimeException e) {
-                return new String[]{"bad", getString(R.string.addon_h_rows_fail)};
-            }
-        }
-        return new String[]{"ok", getString(R.string.addon_h_ok_streams)};
     }
 
     /** A list's menu: Update, Guide, Remove; {@code then} after a change. */

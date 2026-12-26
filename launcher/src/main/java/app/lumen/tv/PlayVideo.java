@@ -513,6 +513,8 @@ public class PlayVideo extends Activity {
                     seek.setSecondaryProgress((int) (Math.min(dur, player.getBufferedPosition()) * 1000 / dur));
                     clock.setText(time(at) + " / " + time(dur));
                 }
+                // the next episode's sources asked for quietly, so it starts at once (the owner, 2026-12-25, as on the PC)
+                if (nextUp != null && dur > 60_000 && dur - pos < NEXT_READY_MS && !nextUp.videoId.equals(readied)) readyNext();
                 placeDot(at, dur);
                 if (skips.length > 0 || skipShown != null) checkSkip(pos);
             } else if (player != null) paintLive();
@@ -1104,11 +1106,18 @@ public class PlayVideo extends Activity {
             }
 
             @Override
+            public void onPositionDiscontinuity(Player.PositionInfo was, Player.PositionInfo is, int why) {
+                if (why == Player.DISCONTINUITY_REASON_SEEK) PlayLog.moved();
+            }
+
+            @Override
             public void onPlaybackStateChanged(int s) {
                 if (s == Player.STATE_BUFFERING) {
+                    if (player.getPlayWhenReady()) PlayLog.loading();
                     status.setText(R.string.play_loading);
                 } else if (s == Player.STATE_READY) {
                     if (shortClip()) return;
+                    PlayLog.playing();
                     // after the jump back to where it was left (the first ready makes it): exact again
                     if (started && !item().live && player.getSeekParameters() != androidx.media3.exoplayer.SeekParameters.DEFAULT)
                         player.setSeekParameters(androidx.media3.exoplayer.SeekParameters.DEFAULT);
@@ -1300,6 +1309,7 @@ public class PlayVideo extends Activity {
         }
         failed = false;
         started = false;
+        PlayLog.asked(this, addonGame != null ? "event" : it.live ? "channel" : "film", it.live ? "" : it.addon, it.url);
         status.setText(R.string.play_loading);
         try {
             // Continue watching: opened where it was left, not from the start and moved there once
@@ -1440,6 +1450,7 @@ public class PlayVideo extends Activity {
         // the channel in other resolutions: beside Language, to go sharper or lighter
         final List<Object[]> vs = versions.get(item().url);
         if (vs != null && vs.size() > 1) button(R.drawable.mi_hd, () -> chooseVersion(vs));
+        button(R.drawable.mi_flag, this::didntWork);
         // small, plain white over the picture: no coloured circle, no band behind them (owner, 2026-11-29)
         for (int i = 0; i < buttons.getChildCount(); i++) {
             final ImageView b = (ImageView) buttons.getChildAt(i);
@@ -1563,6 +1574,7 @@ public class PlayVideo extends Activity {
     private int refusedCode;
 
     private void giveUp() {
+        PlayLog.gaveUp(this);
         if (sources && !started) {
             if (at + 1 < queue.size() && triedSources < sourcesTried(this)) {
                 triedSources++;
@@ -1816,6 +1828,7 @@ public class PlayVideo extends Activity {
         if (on.contains("speed")) button(R.drawable.mi_speed, panels::speed);
         if (on.contains("size")) button(R.drawable.mi_aspect_ratio, this::nextAspect);
         if (on.contains("info")) button(R.drawable.mi_info_outline, panels::info);
+        if (on.contains("report")) button(R.drawable.mi_flag, this::didntWork);
         // the player's own settings, as the other app keeps them in its player (the owner, 2026-12-23)
         button(R.drawable.mi_settings, () -> PlayerSettings.open(this));
         if (on.contains("more")) button(R.drawable.mi_more_horiz, this::moreMenu);
@@ -1920,6 +1933,9 @@ public class PlayVideo extends Activity {
                 }
             });
         }
+        names.add(getString(R.string.didnt_work));
+        icons.add(R.drawable.mi_flag);
+        does.add(this::didntWork);
         names.add(getString(R.string.ps_info));
         icons.add(R.drawable.mi_info_outline);
         does.add(panels::info);
@@ -2694,6 +2710,7 @@ public class PlayVideo extends Activity {
      */
     private void nextPop() {
         if (nextUp == null || pop != null) return;
+        readyNext();
         pop = new FrameLayout(this);
         LinearLayout box = new LinearLayout(this);
         box.setGravity(Gravity.CENTER_VERTICAL);
@@ -2772,6 +2789,67 @@ public class PlayVideo extends Activity {
     /** Next episode: the screen closes and Play finds its sources, as Watch does. */
     /** The link of the episode just over: never the next one's (the same episode again: the owner, 2026-12-23). */
     static String nextNot = "";
+
+    /** So long before an episode's end the next one's sources are asked for; asked for already. */
+    private static final long NEXT_READY_MS = 3 * 60_000L;
+    private String readied = "";
+
+    private void readyNext() {
+        final Progress.Entry n = nextUp;
+        if (n == null || n.videoId.equals(readied)) return;
+        readied = n.videoId;
+        // from the IPTV alone: found on the TV itself, nothing to ask
+        if (IptvVod.addonsOff(this) || IptvVod.is(n.metaId)) return;
+        Stremio.ready(getApplicationContext(), n.type, n.videoId);
+    }
+
+    /**
+     * "Didn't work": what was going on just now sent to Lumen's developer (the owner, 2026-12-25), asked first, as
+     * anyone can read it. Never what was on nor where from: its add-on, how it opened, the picture's kind.
+     */
+    void didntWork() {
+        if (!LumenSync.signedIn(this)) {
+            Toast.makeText(this, R.string.send_report_sign, Toast.LENGTH_LONG).show();
+            return;
+        }
+        final String what = nowText();
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.didnt_work).setMessage(R.string.didnt_work_body)
+                .setPositiveButton(R.string.send_report, (d, x) -> {
+                    Toast.makeText(this, R.string.send_report_going, Toast.LENGTH_SHORT).show();
+                    final Context app = getApplicationContext();
+                    new SafeThread(() -> {
+                        boolean sent;
+                        try {
+                            sent = Trouble.send(app, what);
+                        } catch (RuntimeException e) {
+                            sent = false;
+                        }
+                        final int say = sent ? R.string.send_report_sent : R.string.didnt_work_failed;
+                        new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(app, say, Toast.LENGTH_LONG).show());
+                    }, "didn't work").start();
+                })
+                .setNegativeButton(R.string.play_cancel, null).show();
+    }
+
+    private String nowText() {
+        StringBuilder b = new StringBuilder(PlayLog.nowText());
+        b.append("\nway: ").append(queue.size()).append(" sources, at ").append(at + 1).append(", tries ").append(tries)
+                .append(failed ? ", given up" : started ? ", started" : ", not started").append(refusedCode > 0 ? ", http " + refusedCode : "");
+        try {
+            if (player != null) {
+                androidx.media3.common.Format v = player.getVideoFormat(), a = player.getAudioFormat();
+                b.append("\nplayer: state ").append(player.getPlaybackState()).append(player.getPlayWhenReady() ? "" : ", paused")
+                        .append(", ").append(Math.max(0, player.getTotalBufferedDuration()) / 1000).append(" s ahead");
+                if (v != null) b.append("\npicture: ").append(v.sampleMimeType).append(' ').append(v.width).append('x').append(v.height);
+                if (a != null) b.append("\nsound: ").append(a.sampleMimeType).append(' ').append(a.channelCount).append(" channels");
+                PlaybackException e = player.getPlayerError();
+                if (e != null) b.append("\nerror: ").append(e.getErrorCodeName());
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return b.toString();
+    }
 
     private void playNext() {
         nextNot = item().url;
@@ -3267,6 +3345,7 @@ public class PlayVideo extends Activity {
     @Override
     protected void onDestroy() {
         closedAt = SystemClock.uptimeMillis();
+        PlayLog.left(this);
         // a game's channel: its page shows it again in the preview
         if (options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
         // a game's add-on event, opened from its page: it goes on in that page's preview too (the owner, 2026-12-21)

@@ -57,8 +57,8 @@ final class PlayerSettings {
     }
 
     /** The bar's keys that can be chosen, in the bar's order, and those on as Lumen starts. */
-    static final String[] KEYS = {"prev", "next", "back10", "fwd10", "subs", "audio", "sources", "episodes", "multi", "restart", "speed", "size", "info", "more"};
-    private static final String DEFAULT_KEYS = "prev,next,subs,audio,sources,episodes,multi,restart,more";
+    static final String[] KEYS = {"prev", "next", "back10", "fwd10", "subs", "audio", "sources", "episodes", "multi", "restart", "speed", "size", "info", "report", "more"};
+    private static final String DEFAULT_KEYS = "prev,next,subs,audio,sources,episodes,multi,restart,report,more";
     static final String BAR = "pl_bar";
 
     static java.util.Set<String> barKeys(android.content.Context c) {
@@ -68,7 +68,7 @@ final class PlayerSettings {
     /** Edit buttons: each key of the bar on or off, at once on the bar. */
     private static void editButtons(final PlayVideo pv) {
         final int[] names = {R.string.plb_prev, R.string.plb_next, R.string.plb_back, R.string.plb_fwd, R.string.pc_subs, R.string.plb_audio, R.string.plb_sources, R.string.plb_episodes,
-                R.string.plb_multi, R.string.plb_restart, R.string.pc_speed, R.string.ps_size, R.string.ps_info, R.string.plb_more};
+                R.string.plb_multi, R.string.plb_restart, R.string.pc_speed, R.string.ps_size, R.string.ps_info, R.string.didnt_work, R.string.plb_more};
         final String[] labels = new String[KEYS.length];
         final boolean[] on = new boolean[KEYS.length];
         java.util.Set<String> now = barKeys(pv);

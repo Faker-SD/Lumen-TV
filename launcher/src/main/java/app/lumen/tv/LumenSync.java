@@ -245,6 +245,30 @@ final class LumenSync {
         }
     }
 
+    /** Whether the account answers with this TV signed in to it. Off the main thread. */
+    static boolean answers(Context c) {
+        String t = token(c);
+        if (t == null) return false;
+        Reply r = call("GET", "/auth/v1/user", t, null, null);
+        return r.code >= 200 && r.code < 300;
+    }
+
+    /** The account as reports name it ("TV report [1a2b3c4d]"), or "" signed out: a piece of a sum of its number. */
+    static String shortName(Context c) {
+        try {
+            String[] p = p(c).getString("lumen_access", "").split("\\.");
+            if (p.length < 2) return "";
+            String id = new JSONObject(new String(android.util.Base64.decode(p[1], android.util.Base64.URL_SAFE), StandardCharsets.UTF_8)).optString("sub");
+            if (id.isEmpty()) return "";
+            byte[] d = java.security.MessageDigest.getInstance("MD5").digest(id.getBytes(StandardCharsets.UTF_8));
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < 4; i++) b.append(String.format(java.util.Locale.ROOT, "%02x", d[i]));
+            return b.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     /**
      * A problem report sent as it is, with nothing to scan or sign (the owner, 2026-12-25): the account's server
      * opens the public issue with a key only it holds (tools/server/reports.sql). False when it didn't take it.

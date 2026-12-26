@@ -569,6 +569,35 @@ final class Stremio {
         return out;
     }
 
+    /** The next episode's sources, asked for before it's wanted: {when, what each add-on gave}. Links go stale. */
+    private static final java.util.Map<String, Object[]> readied = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long READY_MS = 10 * 60_000L;
+
+    /** {@code id}'s sources asked of each add-on quietly, kept for {@link #readied}. */
+    static void ready(final Context app, final String type, final String id) {
+        readied.clear();
+        for (final Addon a : installed(app)) {
+            if (!a.serves("stream", type, id)) continue;
+            Thread t = new SafeThread(() -> {
+                try {
+                    List<Stream> l = streams(a, type, id);
+                    if (!l.isEmpty()) readied.put(a.url + "\n" + type + "\n" + id, new Object[]{android.os.SystemClock.elapsedRealtime(), l});
+                } catch (IOException | RuntimeException ignored) {
+                    // asked again when it's wanted, and noted then
+                }
+            }, "next ready");
+            t.setPriority(Thread.MIN_PRIORITY);
+            t.start();
+        }
+    }
+
+    /** What {@code a} gave for {@code id} a little before, once; null: ask it. */
+    @SuppressWarnings("unchecked")
+    static List<Stream> readied(Addon a, String type, String id) {
+        Object[] r = readied.remove(a.url + "\n" + type + "\n" + id);
+        return r == null || android.os.SystemClock.elapsedRealtime() - (Long) r[0] > READY_MS ? null : (List<Stream>) r[1];
+    }
+
     /** A catalog of live things (an add-on's events or channels), not films or series. */
     static boolean live(String type) {
         return !type.equals("movie") && !type.equals("series") && !type.equals("anime");

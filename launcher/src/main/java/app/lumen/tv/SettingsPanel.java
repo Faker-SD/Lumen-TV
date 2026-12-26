@@ -1419,6 +1419,7 @@ final class SettingsPanel {
         open();
         // the problem report: its QR code and the phone page with Copy and Open a GitHub issue
         if (at.equals("trouble")) openTrouble();
+        else if (at.equals("check")) openCheck();
         else go(at);
         entry = at;
     }
@@ -2526,6 +2527,13 @@ final class SettingsPanel {
                         : String.format(java.util.Locale.ROOT, "%.1f MB", release.size / 1048576f), "u:install", this::installUpdate);
             }
             if (!updateState.equals("checking") && !updateState.equals("downloading")) add(act.getString(R.string.check_again), "", "u:check", this::checkUpdate);
+            // new versions some days before everyone, to find what's wrong with them first (the owner, 2026-12-25)
+            final boolean early = Updater.early(act);
+            rowHelp.put("u:early", act.getString(R.string.upd_early_help));
+            add(act.getString(R.string.upd_early), act.getString(early ? R.string.upd_early_on : R.string.upd_early_off), "u:early", () -> {
+                Prefs.device(act).edit().putBoolean(Updater.EARLY, !early).apply();
+                checkUpdate();
+            });
             // the way round a TV whose installer won't take Aura's own updates (seen on Fire TV)
             final Intent downloader = updateState.equals("error")
                     ? act.getPackageManager().getLaunchIntentForPackage("com.esaba.downloader") : null;
@@ -2670,6 +2678,18 @@ final class SettingsPanel {
             Ui.fit(title, act.getString(R.string.your_setup), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.save_your_profiles_app_order));
             if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
+        } else if (page.equals("check")) {
+            Ui.fit(title, act.getString(R.string.cu_title), Ui.dp(300), 52, 30);
+            boolean over = checked != null;
+            // what it comes to, first; then each thing asked, the ones with something wrong marked
+            add(over ? act.getString(CheckUp.sum(checked)) : act.getString(R.string.cu_going), "", "check:sum", () -> { });
+            int k = 0;
+            for (CheckUp.Line l : checking) {
+                String tag = "check:" + k++;
+                rowHelp.put(tag, l.name + ": " + l.said);
+                add((l.how == CheckUp.OK ? "✓  " : l.how == CheckUp.WARN ? "!  " : "✕  ") + l.name, l.said, tag, () -> host.hud(l.how == CheckUp.OK ? R.drawable.ic_check : R.drawable.ic_info, l.name + ": " + l.said));
+            }
+            if (over) add(act.getString(R.string.check_again), "", "check:again", this::openCheck);
         } else if (page.equals("trouble")) {
             Ui.fit(title, act.getString(R.string.problem_reports), Ui.dp(300), 52, 30);
             boolean any = false;
@@ -2858,6 +2878,8 @@ final class SettingsPanel {
             }
             if (!more) {
             section("LUMEN");
+            rowHelp.put("check", act.getString(R.string.cu_help));
+            add(act.getString(R.string.cu_title), act.getString(R.string.cu_sub), "check", this::openCheck);
             int problems = Trouble.count(act);
             add(act.getString(R.string.problem_reports), problems == 0 ? act.getString(R.string.none_lately) : act.getResources().getQuantityString(R.plurals.n_notes_read_on_your_phone, problems, problems),
                     "trouble", this::openTrouble);
@@ -3362,6 +3384,31 @@ final class SettingsPanel {
 
     private boolean confirmClearTrouble;
     /** What the Problem reports page lists: read once as it opens. */
+    /** Check Lumen's answers so far, and all of them once it's over (null: still asking). */
+    private java.util.List<CheckUp.Line> checking = new java.util.ArrayList<>(), checked;
+    private int checkTurn;
+
+    private void openCheck() {
+        final int turn = ++checkTurn;
+        checking = new java.util.ArrayList<>();
+        checked = null;
+        if (page.equals("check")) build();
+        else go("check");
+        final android.content.Context app = act.getApplicationContext();
+        new SafeThread(() -> {
+            final java.util.List<CheckUp.Line> all = CheckUp.run(app, l -> act.runOnUiThread(() -> {
+                if (turn != checkTurn) return;
+                checking.add(l);
+                if (page.equals("check")) build();
+            }));
+            act.runOnUiThread(() -> {
+                if (turn != checkTurn) return;
+                checked = all;
+                if (page.equals("check")) build();
+            });
+        }, "check up").start();
+    }
+
     private java.util.List<Trouble.Item> troubles = new java.util.ArrayList<>();
 
     /** What went wrong lately, read on the phone behind a QR code (see {@link Trouble}). */
@@ -4291,7 +4338,7 @@ final class SettingsPanel {
             Updater.Release r = null;
             String state;
             try {
-                r = Updater.latest();
+                r = Updater.latest(act);
                 state = r != null && Updater.newer(r.version, Updater.installed(act)) ? "available" : "latest";
             } catch (Exception e) {
                 state = "error";
@@ -4869,6 +4916,7 @@ final class SettingsPanel {
         icon(GREY, R.drawable.ic_settings, "android", "");
         icon(INDIGO, R.drawable.ic_box, "backup");
         icon(ORANGE, R.drawable.ic_info, "trouble");
+        icon(GREEN, R.drawable.ic_check, "check");
         icon(BLUE, R.drawable.ic_download, "updates");
         icon(RED, R.drawable.ic_trash, "remove");
         // every row of the main list with its icon, so they all line up (the owner, 2026-12-21)

@@ -456,9 +456,15 @@ final class Trouble {
 
     /** This report sent through the Lumen account; false when it wasn't taken. Off the main thread. */
     static boolean send(Context c) {
+        return send(c, null);
+    }
+
+    /** With {@code now}: sent from the player, what was going on there first. */
+    static boolean send(Context c, String now) {
         List<Item> items = items(c);
         List<String> parts = new ArrayList<>();
-        String first = null;
+        String first = now == null ? null : "didn't work, " + now.split("\n", 2)[0];
+        if (now != null) parts.add("DIDN'T WORK, just now\n" + now + "\n");
         for (Item i : items) {
             StringBuilder b = new StringBuilder();
             told(b, i);
@@ -514,6 +520,8 @@ final class Trouble {
         if (!starts.isEmpty()) b.append("Last starts (newest first):\n").append(starts);
         int kills = Prefs.device(c).getInt("trouble_bg_kills", 0);
         if (kills > 0) line(b, "Memory", "Android closed Lumen in the background to free memory " + kills + " times (a slower return to home each time)");
+        String plays = PlayLog.summary(PlayLog.all(c), System.currentTimeMillis());
+        if (!plays.isEmpty()) b.append("How things played, two weeks:\n").append(plays);
         return b.toString();
     }
 

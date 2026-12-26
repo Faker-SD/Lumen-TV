@@ -14,6 +14,13 @@ final class Brand {
         return "https://github.com/" + OWNER + "/" + REPO;
     }
 
+    /** The owner's own account, as its reports are named: his TVs get new versions first. */
+    static final String OWNER_ACCOUNT = "7a8957ad";
+
+    static String releasesApi() {
+        return "https://api.github.com/repos/" + OWNER + "/" + REPO + "/releases?per_page=50";
+    }
+
     static String latestApi() {
         return "https://api.github.com/repos/" + OWNER + "/" + REPO + "/releases/latest";
     }

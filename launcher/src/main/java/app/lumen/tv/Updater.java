@@ -4,6 +4,7 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInstaller;
 import android.widget.Toast;
 
@@ -52,30 +53,70 @@ final class Updater {
 
     private Updater() { }
 
-    /** The latest release with an APK attached, or null if there's none (call off the main thread). */
-    static Release latest() throws IOException, JSONException {
-        HttpURLConnection con = open(LATEST);
+    /** Settings → Updates: new versions some days before everyone (the owner, 2026-12-25). */
+    static final String EARLY = "updates_early";
+
+    /** On as set here; not set, on for the owner's own account, on any of his TVs. */
+    static boolean early(Context c) {
+        SharedPreferences p = Prefs.device(c);
+        return p.contains(EARLY) ? p.getBoolean(EARLY, false) : Brand.OWNER_ACCOUNT.equals(LumenSync.shortName(c));
+    }
+
+    /**
+     * The newest version for this TV, or null if there's none (call off the main thread): the latest one, or with
+     * {@link #early} on, one still being tried (a "pre-release" on GitHub, which "latest" never gives).
+     */
+    static Release latest(Context c) throws IOException, JSONException {
+        if (early(c)) {
+            try {
+                Release r = newest(new JSONArray(read(Brand.releasesApi())));
+                if (r != null) return r;
+            } catch (IOException | JSONException e) {
+                // the way everyone asks, then
+            }
+        }
+        return release(new JSONObject(read(LATEST)));
+    }
+
+    /** The highest version of the TV's own ("v5.81") among {@code all}. */
+    static Release newest(JSONArray all) throws JSONException {
+        Release best = null;
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject o = all.getJSONObject(i);
+            if (!o.optString("tag_name").matches("v\\d+(\\.\\d+)*") || o.optBoolean("draft")) continue;
+            Release r = release(o);
+            if (r != null && (best == null || newer(r.version, best.version))) best = r;
+        }
+        return best;
+    }
+
+    private static String read(String url) throws IOException {
+        HttpURLConnection con = open(url);
         con.setRequestProperty("Accept", "application/vnd.github+json");
         try (InputStream in = con.getInputStream()) {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];
             for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
-            JSONObject r = new JSONObject(new String(b.toByteArray(), StandardCharsets.UTF_8));
-            JSONArray assets = r.optJSONArray("assets");
-            for (int i = 0; assets != null && i < assets.length(); i++) {
-                JSONObject a = assets.getJSONObject(i);
-                if (a.optString("name").endsWith(".apk")) {
-                    Release rel = new Release(r.optString("tag_name").replaceFirst("^[vV]", ""), plain(r.optString("body")),
-                            a.optString("browser_download_url"), a.optLong("size"));
-                    String digest = a.optString("digest", "");
-                    if (digest.startsWith("sha256:") && digest.length() == 71) rel.sha256 = digest.substring(7).toLowerCase(java.util.Locale.ROOT);
-                    return rel;
-                }
-            }
-            return null;
+            return new String(b.toByteArray(), StandardCharsets.UTF_8);
         } finally {
             con.disconnect();
         }
+    }
+
+    /** One release as GitHub tells it, or null with no APK in it. */
+    private static Release release(JSONObject r) throws JSONException {
+        JSONArray assets = r.optJSONArray("assets");
+        for (int i = 0; assets != null && i < assets.length(); i++) {
+            JSONObject a = assets.getJSONObject(i);
+            if (a.optString("name").endsWith(".apk")) {
+                Release rel = new Release(r.optString("tag_name").replaceFirst("^[vV]", ""), plain(r.optString("body")),
+                        a.optString("browser_download_url"), a.optLong("size"));
+                String digest = a.optString("digest", "");
+                if (digest.startsWith("sha256:") && digest.length() == 71) rel.sha256 = digest.substring(7).toLowerCase(java.util.Locale.ROOT);
+                return rel;
+            }
+        }
+        return null;
     }
 
     /** True when {@code remote} is a later dotted version than {@code local} (7.10 is after 7.9). */
@@ -96,7 +137,7 @@ final class Updater {
      */
     static void notice(Context c) {
         try {
-            Release r = latest();
+            Release r = latest(c);
             if (r != null) Prefs.device(c).edit().putString("update_ver", r.version).apply();
         } catch (Exception ignored) {
             // offline or rate-limited: the next run tries again
