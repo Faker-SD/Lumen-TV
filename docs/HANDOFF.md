@@ -31,9 +31,9 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
 5. **"Send report" sends by itself** (released 5.77 / 3.86 / 3.80). The signed-in Lumen account calls `lumen_report` on
    the Supabase project (`tools/server/reports.sql`: 10 a day per account, 40 in all), which opens the issue with a
    GitHub key kept in Vault as `lumen_github_issues`. Signed out, each app asks to sign in. Not taken: the TV's code
-   or GitHub in the browser. The SQL is run and the key works (it ends 2027-12-25). **Pending:** his first
-   real report, to learn his code.
-   **Owner's code:** not known yet.
+   or GitHub in the browser. The SQL is run and the key works (it ends 2027-12-25). His first report came
+   through (issue 1, from the onn 4K Pro).
+   **Owner's code:** 7a8957ad
    Those issues are all written as Faker-SD, whoever sent them: the code in the title ("TV report [1a2b3c4d]: ") says
    which account. The scheduled task acts only on the owner's code written here.
 
