@@ -84,6 +84,8 @@ public class MediaWatch extends NotificationListenerService {
     private static long bindAt;
     private static MediaSessionManager.OnActiveSessionsChangedListener sessionListener;
     private static volatile boolean listening;
+    /** When Android last said no: not asked again for a few seconds, home reads this on every tick. */
+    private static volatile long refusedAt;
     private static Playing lastAny;
     private static volatile String cachedUri;
     private static volatile Bitmap cachedBmp;
@@ -92,6 +94,7 @@ public class MediaWatch extends NotificationListenerService {
     public void onListenerConnected() {
         super.onListenerConnected();
         connected = this;
+        refusedAt = 0; // allowed now
         ensureWatching(getApplicationContext());
         notesChanged();
         // Android connects this listener again soon after firmware force-stops Aura (Xiaomi's does in
@@ -227,26 +230,55 @@ public class MediaWatch extends NotificationListenerService {
     }
 
     static void ensureWatching(Context ctx) {
-        if (listening || ctx == null) return;
+        if (listening || ctx == null || refusedAt > 0 && SystemClock.elapsedRealtime() - refusedAt < 5_000) return;
         // held by a static listener for as long as Aura runs: never an activity
         final Context c = ctx.getApplicationContext();
         final MediaSessionManager msm = Compat.svc(c, MediaSessionManager.class);
         if (msm == null) return;
         main.post(() -> {
-            if (listening) return;
-            ComponentName cn = new ComponentName(c, MediaWatch.class);
-            try {
-                sessionListener = controllers -> {
-                    bindControllers(c, controllers);
+            if (listening || sessionListener != null) return;
+            final ComponentName cn = new ComponentName(c, MediaWatch.class);
+            final boolean[] heard = {false};
+            final MediaSessionManager.OnActiveSessionsChangedListener mine = controllers -> {
+                heard[0] = true;
+                bindControllers(c, controllers);
+                changed();
+            };
+            sessionListener = mine;
+            // Android asked off the main thread: short of memory after a film it took over 2.7 s to answer, and home
+            // stood still for it (the owner's report, 2026-12-25)
+            new SafeThread(() -> {
+                List<MediaController> now = null;
+                boolean ok = false;
+                try {
+                    msm.addOnActiveSessionsChangedListener(mine, cn, main);
+                    now = msm.getActiveSessions(cn);
+                    ok = true;
+                } catch (RuntimeException ignored) {
+                    // not allowed, or the TV is too busy: asked again the next time home shows
+                }
+                final boolean on = ok;
+                final List<MediaController> first = now;
+                main.post(() -> {
+                    if (!on || sessionListener != mine) {
+                        // refused, or stopped while it was asking: taken off again
+                        try {
+                            msm.removeOnActiveSessionsChangedListener(mine);
+                        } catch (RuntimeException ignored) {
+                        }
+                        if (sessionListener == mine) {
+                            sessionListener = null;
+                            refusedAt = SystemClock.elapsedRealtime();
+                        }
+                        return;
+                    }
+                    listening = true;
+                    // it may have been told of a newer list already
+                    if (heard[0]) return;
+                    bindControllers(c, first);
                     changed();
-                };
-                msm.addOnActiveSessionsChangedListener(sessionListener, cn, main);
-                listening = true;
-                bindControllers(c, msm.getActiveSessions(cn));
-            } catch (SecurityException ignored) {
-                sessionListener = null;
-                listening = false;
-            }
+                });
+            }, "media-watch").start();
         });
     }
 

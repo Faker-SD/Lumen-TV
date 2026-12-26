@@ -5264,7 +5264,7 @@ final class PlayHub extends android.content.ContextWrapper {
         // back from a film: no Loading left over the page; but going on to another episode it stays, not the
         // series' page between (the owner, 2026-12-23, a video: the page with Resume showed before the next one)
         if (SystemClock.uptimeMillis() - nextAt > 2000) hideLoading();
-        Mem.noteAll("back from a film");
+        Mem.noteAll("back from " + Mem.playing);
         if (picturesOut > 0 && root != null) {
             picturesOut = 0;
             // a few at a time, not all at once: tens of posters decoded together, the moment the player let go, could

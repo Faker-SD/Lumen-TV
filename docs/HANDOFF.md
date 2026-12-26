@@ -40,6 +40,10 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    says which kinds are problems, the same one counted once; KEYS notes are gone; memory, sources and the rest stay in
    the report, uncounted. Phone: errors of a video's server go in the report, not on the page. K League 1 reads from
    TheSportsDB (`tsdb/4689`; ESPN has none). PC: an add-on that isn't one rests a day and is named in Add-ons.
+   Issue 5 (his other onn 4K Pro, still on 5.78): home stood still 2.7 s asking Android who plays (`MediaWatch`), now
+   asked off the main thread. Just before, Lumen held 1.3 to 1.4 GB (native 663 MB) back from something not named, and
+   350 MB later: the cause is NOT found. MEM notes now say what was on, and one is taken a minute into it. Waits for
+   his OK to release as 5.80.
    Issues 3 and 4 are his tests, left open at his ask: nothing more to fix in them.
 
 

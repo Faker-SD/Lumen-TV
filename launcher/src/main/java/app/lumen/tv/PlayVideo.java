@@ -545,6 +545,9 @@ public class PlayVideo extends Activity {
         at = startAt;
         // a film needs the memory the screens behind hold: they let it go now, and load it again later
         if (!item().live) Mem.free();
+        // what was on, for the memory notes: 1.4 GB once after something, and nothing said after what (issue 5)
+        Mem.playing = addonGame != null ? "an add-on's event" : item().live ? "a channel" : "a film";
+        main.postDelayed(() -> Mem.noteAll("a minute into " + Mem.playing), 60_000);
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
         surface = new SurfaceView(this);

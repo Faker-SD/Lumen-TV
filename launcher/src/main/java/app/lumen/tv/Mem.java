@@ -12,6 +12,9 @@ import java.util.WeakHashMap;
 final class Mem {
     private Mem() { }
 
+    /** What the player last had on, in a word or two: never its name. */
+    static volatile String playing = "a title's page";
+
     private static final Map<Object, Runnable> DROPPERS = new WeakHashMap<>();
 
     /** {@code owner}'s way to let its pictures go; kept only while the owner is. */
@@ -61,7 +64,7 @@ final class Mem {
                 android.os.Debug.getMemoryInfo(m);
                 Runtime rt = Runtime.getRuntime();
                 Trouble.note("MEM", when + ": all " + (m.getTotalPss() >> 10) + " MB (pictures and player included), " + ((rt.totalMemory() - rt.freeMemory()) >> 20) + " MB of " + (rt.maxMemory() >> 20) + " in Lumen's own; "
-                        + screens() + " screens" + stat(m, "native-heap", "native") + stat(m, "graphics", "graphics") + stat(m, "code", "code") + stat(m, "private-other", "other"));
+                        + screens() + " screens" + stat(m, "native-heap", "native") + stat(m, "graphics", "graphics") + stat(m, "code", "code") + stat(m, "private-other", "other") + stat(m, "system", "shared and swapped"));
             } catch (RuntimeException ignored) {
             }
         }).start();
