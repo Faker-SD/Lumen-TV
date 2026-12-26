@@ -1,9 +1,9 @@
 {
-  "version": "3.83",
-  "notes": "What you just watched reaches your TV and phone at once, even if you close Lumen right away.",
+  "version": "3.84",
+  "notes": "Lighter: syncing no longer reads and redraws everything every two minutes. Team names fit on narrow Sports cards.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "5ff0c0b49b6d124fb30f02de6d9d930a14e510fadec73e63947d34107b546e80",
-    "size": 30702542
+    "sha256": "36e507d7e7f955394dc045cecfb8eebe3578c65316e137999199ca714342a18a",
+    "size": 30701499
   }
 }
