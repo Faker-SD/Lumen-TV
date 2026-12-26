@@ -388,6 +388,14 @@ Widget homeStadiumPhone() => _phone([
       _goingRow(),
     ]);
 
+/// Home's Mix look, small: a game, and the film that comes after it.
+Widget homeMixPhone() => _phone([
+      if (_games.isEmpty) const SizedBox(height: 350) else SizedBox(height: 350, child: StadiumSlide(_games.first, mine: false, open: () {})),
+      _pic(_going.isEmpty ? '' : _going.first.poster, w: 360, h: 230, r: 0),
+      _title('Continue watching'),
+      _goingRow(),
+    ]);
+
 Widget homeClassicPhone() => _phone([
       Stack(children: [
         _pic(_going.isEmpty ? '' : _going.first.poster, w: 360, h: 300, r: 0),

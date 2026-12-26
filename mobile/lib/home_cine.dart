@@ -71,7 +71,7 @@ class _CineHeroState extends State<CineHero> {
                 controller: page,
                 // no end: past the last comes the first again (the owner, 2026-12-18)
                 onPageChanged: (k) => setState(() => at = k % films.length),
-                itemBuilder: (c, k) => _Slide(films[k % films.length]),
+                itemBuilder: (c, k) => FilmBig(films[k % films.length]),
               )),
             // Lumen and the profile, over the picture
             Positioned(
@@ -108,14 +108,15 @@ class _CineHeroState extends State<CineHero> {
   }
 }
 
-class _Slide extends StatefulWidget {
+/// A film the spotlight's whole height: Movies' own, and the Mix look's.
+class FilmBig extends StatefulWidget {
   final Preview p;
-  const _Slide(this.p);
+  const FilmBig(this.p, {super.key});
   @override
-  State<_Slide> createState() => _SlideState();
+  State<FilmBig> createState() => _FilmBigState();
 }
 
-class _SlideState extends State<_Slide> {
+class _FilmBigState extends State<FilmBig> {
   String pic = '', logo = '';
   bool shown = false;
 

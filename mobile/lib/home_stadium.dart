@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'addons.dart';
-import 'home_cine.dart' show AutoTurn;
+import 'home_cine.dart' show AutoTurn, FilmBig;
 import 'home_hub.dart' show GameChannel;
-import 'home_tab.dart' show HomeCarouselSlide;
 import 'sports.dart' show TeamBadge;
 import 'sports_board.dart' show teamColor;
 import 'sports_board_look.dart' show clockOf, timeOf;
@@ -13,34 +12,45 @@ import 'ui.dart';
 /// Home's "Stadium" look (the owner, 2026-12-26: a spotlight as large as the films', but of sports): only games, one
 /// at a time, almost two thirds of the screen. The two teams' colours meet on a slant with a crest large in each; under
 /// them the two names and their scores as on a stadium's board, where it's on, Watch live and Details. With no game
-/// today, films take its place.
+/// today, films take its place. The Mix look is the same with a film after each game (the owner, 2026-12-26).
 class StadiumSpot extends StatefulWidget {
   final List<Game> today;
   final Future<List<Preview>>? films;
   final bool Function(Game) follows;
-  final List<String> sports;
-  final void Function(Game) open;
-  const StadiumSpot({required this.today, required this.films, required this.follows, required this.sports, required this.open, super.key});
 
-  /// The games to show, at most eight: a followed team's first, then those on now, then those still to start, each
-  /// by his order of sports. The ones over only when nothing else is left today.
-  static List<Game> pick(List<Game> today, bool Function(Game) follows, List<String> sports) {
-    final rank = <String, int>{};
-    for (final s in sports) {
-      rank.putIfAbsent(s, () => rank.length);
-    }
+  /// His competitions' names, in his order.
+  final List<String> leagues;
+  final void Function(Game) open;
+
+  /// A game, a film, a game, a film.
+  final bool mix;
+  const StadiumSpot({required this.today, required this.films, required this.follows, required this.leagues, required this.open, this.mix = false, super.key});
+
+  /// The games to show, at most eight: those on now, then those still to start, each by his order of competitions as
+  /// Live Sports Now has them, a followed team first within its own (the owner, 2026-12-26: Premier League is his
+  /// first, and two others came before it). The ones over only when nothing else is left today.
+  static List<Game> pick(List<Game> today, bool Function(Game) follows, List<String> leagues) {
+    final rank = {for (final (i, l) in leagues.indexed) l: i};
     // two sides only: a race or a tournament has no two crests
     final all = today.where((g) => g.home.isNotEmpty && g.away.isNotEmpty).toList();
     final left = all.where((g) => g.state != 'post').toList();
-    int place(Game g) => follows(g) ? 0 : (g.live ? 1 : 2);
-    (left.isEmpty ? all : left).sort((a, b) {
-      final p = place(a) - place(b);
-      if (p != 0) return p;
+    final out = left.isEmpty ? all : left;
+    out.sort((a, b) {
       if (a.live != b.live) return a.live ? -1 : 1;
-      final r = (rank[a.sport] ?? 999) - (rank[b.sport] ?? 999);
-      return r != 0 ? r : a.startMs - b.startMs;
+      final r = (rank[a.league] ?? 999) - (rank[b.league] ?? 999);
+      if (r != 0) return r;
+      if (follows(a) != follows(b)) return follows(a) ? -1 : 1;
+      return a.startMs - b.startMs;
     });
-    return (left.isEmpty ? all : left).take(8).toList();
+    return out.take(8).toList();
+  }
+
+  /// A game and a film by turns, three to five of each; with fewer games than films they come round again, so it's
+  /// never two films in a row. Either alone when there's none of the other.
+  static List<T> turns<T>(List<T> games, List<T> films) {
+    if (games.isEmpty || films.isEmpty) return [...games, ...films].take(8).toList();
+    final n = games.length.clamp(3, 5);
+    return [for (var k = 0; k < n; k++) ...[games[k % games.length], films[k % films.length]]];
   }
 
   @override
@@ -74,15 +84,18 @@ class _StadiumSpotState extends State<StadiumSpot> {
   Widget build(BuildContext context) {
     // as tall as Movies' spotlight
     final h = (MediaQuery.sizeOf(context).height * 0.66).clamp(460.0, 720.0);
-    final games = StadiumSpot.pick(widget.today, widget.follows, widget.sports);
+    final games = StadiumSpot.pick(widget.today, widget.follows, widget.leagues);
     return FutureBuilder<List<Preview>>(
-      future: games.isEmpty ? widget.films : null,
+      future: widget.mix || games.isEmpty ? widget.films : null,
       builder: (context, s) {
-        final slides = <Widget>[
-          for (final g in games) StadiumSlide(g, key: ValueKey(g.id), mine: widget.follows(g), open: () => widget.open(g)),
-          if (games.isEmpty)
-            for (final p in (s.data ?? const <Preview>[]).take(8)) HomeCarouselSlide(p),
+        final big = <Widget>[for (final g in games) StadiumSlide(g, mine: widget.follows(g), open: () => widget.open(g))];
+        final films = <Widget>[
+          if (widget.mix || games.isEmpty)
+            for (final p in (s.data ?? const <Preview>[]).where((p) => p.id.isNotEmpty).take(8)) FilmBig(p),
         ];
+        final all = StadiumSpot.turns(big, films);
+        // each its own place: the same game can be in it twice
+        final slides = <Widget>[for (final (i, w) in all.indexed) KeyedSubtree(key: ValueKey('$i ${w is StadiumSlide ? w.g.id : (w as FilmBig).p.id}'), child: w)];
         count = slides.length;
         if (slides.isEmpty) return SizedBox(height: MediaQuery.paddingOf(context).top + 64);
         if (at >= count) at = 0;

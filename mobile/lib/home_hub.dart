@@ -182,8 +182,8 @@ class HomeHub extends StatelessWidget {
                 ),
               ],
             ];
-        final stadium = AppPrefs.i.homeLook == 'stadium';
-        // the two tall looks: no greeting, a large spotlight under Lumen's name and the profile
+        final mix = AppPrefs.i.homeLook == 'mix', stadium = mix || AppPrefs.i.homeLook == 'stadium';
+        // the tall looks: no greeting, a large spotlight under Lumen's name and the profile
         final cine = stadium || AppPrefs.i.homeLook == 'cine';
         return Scaffold(
           backgroundColor: Ink2.page,
@@ -192,7 +192,7 @@ class HomeHub extends StatelessWidget {
             if (cine) ...[
               Stack(children: [
                 if (stadium)
-                  StadiumSpot(today: today, films: films ? movies : null, follows: Sports.i.follows, sports: [for (final l in Sports.i.ordered) l.sport], open: (g) => _game(context, g))
+                  StadiumSpot(today: today, films: films ? movies : null, follows: Sports.i.follows, leagues: [for (final l in Sports.i.ordered) l.name], mix: mix, open: (g) => _game(context, g))
                 else
                 HomeSpot(movies: films ? movies : null, series: films ? series : null, today: today, follows: Sports.i.follows, open: (g) => _game(context, g)),
                 // Lumen and the profile over it

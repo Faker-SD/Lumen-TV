@@ -109,6 +109,8 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
 
 16. **Stadium, a Home look on the phone** (his ask, 2026-12-26; phone 3.93, `home_stadium.dart`): only games in the
    spotlight, as tall as Movies'. In Settings → Home → Look; not switched on for him: he'll say what he thinks.
+   3.95: his order of competitions decides (live first, a followed team first within its own), as Live Sports Now. And
+   **Mix**, the same size: a game, a film, a game, a film (`StadiumSpot.turns`). He'll say if the design changes.
 
 ### Watch for
 
@@ -164,7 +166,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.88**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.94**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.95**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
