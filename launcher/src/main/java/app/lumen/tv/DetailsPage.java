@@ -122,6 +122,20 @@ final class DetailsPage {
             page.addView(tv, 1, PlayHub.match());
             trailer.setVideoTextureView(tv);
             trailer.setPlayWhenReady(true);
+            // at its end the title's picture and its page come back (the owner, 2026-12-26)
+            final androidx.media3.exoplayer.ExoPlayer mine = trailer;
+            mine.addListener(new androidx.media3.common.Player.Listener() {
+                @Override
+                public void onPlaybackStateChanged(int state) {
+                    if (state != androidx.media3.common.Player.STATE_ENDED || trailer != mine) return;
+                    if (fullCatch != null && fullCatch.getVisibility() == View.VISIBLE) trailerFull(false);
+                    tv.animate().alpha(0f).setDuration(500).start();
+                    tv.postDelayed(() -> {
+                        if (trailer == mine) letTrailerGo();
+                        page.removeView(tv);
+                    }, 560);
+                }
+            });
             PlayVideo.preview = trailer;
             HomeKeys.trailer(hub, true);
             shade = new View[]{left, foot, sv};

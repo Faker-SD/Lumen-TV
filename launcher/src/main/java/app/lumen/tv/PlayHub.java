@@ -4624,6 +4624,22 @@ final class PlayHub extends android.content.ContextWrapper {
     /** The language the film was made in, for its moment's sound; null: as the file has it. */
     private String peekLang;
 
+    /** A trailer that came to its end: it fades into the picture under it, and its player goes. */
+    private void peekOver(final androidx.media3.exoplayer.ExoPlayer pp, final View tv) {
+        peekPlayer = null;
+        peekTrailerId = null;
+        if (PlayVideo.preview == pp) PlayVideo.preview = null;
+        HomeKeys.trailer(this, false);
+        tv.animate().alpha(0f).setDuration(500).start();
+        main.postDelayed(() -> {
+            try {
+                pp.release();
+            } catch (RuntimeException ignored) {
+            }
+            if (tv.getParent() instanceof ViewGroup) ((ViewGroup) tv.getParent()).removeView(tv);
+        }, 560);
+    }
+
     private void playPeek(FrameLayout pic, PlayVideo.Item it, androidx.media3.exoplayer.ExoPlayer ready, long fromMs) {
         // the modern layout: behind everything, the whole screen, not in the card; a collection's folder opened over
         // Movies plays it in the card, where it's seen (the owner, 2026-12-07: it played behind the folder)
@@ -4652,6 +4668,11 @@ final class PlayHub extends android.content.ContextWrapper {
                 }
 
                 private int tries;
+
+                @Override
+                public void onPlaybackStateChanged(int state) {
+                    if (state == androidx.media3.common.Player.STATE_ENDED && peekPlayer == pp) peekOver(pp, tv);
+                }
 
                 @Override
                 public void onPlayerError(androidx.media3.common.PlaybackException e) {
@@ -4684,8 +4705,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (snd != null) src = new androidx.media3.exoplayer.source.MergingMediaSource(src,
                         PlayVideo.source(this, new PlayVideo.Item(it.title, snd, "", "", false, Trailers.headers(snd))));
                 pp.setMediaSource(src, fromMs);
-                // a trailer starts over when it ends, for as long as the card stays open (the owner, 2026-12-03)
-                if (fromMs == 0) pp.setRepeatMode(androidx.media3.common.Player.REPEAT_MODE_ONE);
+                // played once: at its end the title's picture comes back (the owner, 2026-12-26; it started over before)
                 pp.prepare();
             }
             // Volume up on the remote: its sound on (the owner, 2026-12-03)

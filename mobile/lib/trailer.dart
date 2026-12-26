@@ -107,8 +107,14 @@ class _TrailerBackState extends State<TrailerBack> with RouteAware {
       _subs.add(p.stream.width.listen((w) {
         if ((w ?? 0) > 0 && mounted && !_on) setState(() => _on = true);
       }));
-      // it starts over when it ends, for as long as the page stays open (the owner, 2026-12-03)
-      await p.setPlaylistMode(PlaylistMode.single);
+      // played once: at its end the title's picture comes back (the owner, 2026-12-26; it started over before)
+      _subs.add(p.stream.completed.listen((over) {
+        if (!over || !mounted || _player != p || !_on) return;
+        setState(() => _on = false);
+        _wait = Timer(const Duration(milliseconds: 600), () {
+          if (mounted && _player == p) _stop();
+        });
+      }));
       await p.open(Media(link));
       // its sound beside it, muted until the speaker is pressed (the owner, 2026-12-03)
       final snd = _sound[id];
