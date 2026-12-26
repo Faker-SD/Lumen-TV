@@ -61,6 +61,14 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    an episode and the TV and phone never had it. `SyncClock` in the PC's `core/sync/film_hold.dart` now sends it 2 seconds
    after, and before closing; the first sync comes at 6 seconds, not 2 minutes. The TV reads the account every 2 minutes.
 
+9. **Faster, and what nothing used gone** (he asked, 2026-12-26; released TV 5.82, phone 3.89, PC 3.84, not yet seen on his
+   devices). No app sends `snap:` rows any more ("Sync from…" was gone from all three; the old rows are still on the
+   account). TV: opened with the TV already on, the sun and the intro are short (`quickIntro`, `Splash.quick`): look at
+   "Last starts" in his next report, 1.3 s before. 38 unused methods, 96 texts and 7 icons deleted: an Android callback
+   without @Override looks unused and isn't (`onRequestPermissionsResult`). Phone: `Net.check` asks both addresses at
+   once. PC: see its FOUNDER_NOTES. His Live TV lists on the account are still locked with a code from before the
+   password's key: the PC can't open them (it has its own list). The PC's old player (`watch_player.dart`) is still there.
+
 ### Watch for
 
 - **Lumen closed for memory (issue 1):** `Mem` held every closed title's screen (its let-go holds its owner, so the
@@ -112,10 +120,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.81**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.82**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.88**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.89**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
@@ -124,7 +132,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **3.83**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **3.84**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)
