@@ -2655,4 +2655,9 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="find_setting_hint">Digite o que você procura</string>
     <string name="find_setting_how">Qualquer palavra serve, mesmo pela metade</string>
     <string name="find_setting_none">Nada parecido. Tente outra palavra</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="send_report">Enviar relatório</string>
+    <string name="send_report_scan">Escaneie o código acima</string>
+    <string name="send_report_help">Aperte OK e escaneie o código: o GitHub abre no celular com o relatório escrito. Confira e aperte Create. Lá qualquer um pode ler; links, servidores e chaves são retirados.</string>
 </resources>

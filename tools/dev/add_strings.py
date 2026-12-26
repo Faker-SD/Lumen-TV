@@ -4,6 +4,9 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "send_report": ("Send report", "Enviar reporte", "Enviar relatório", "Bericht senden"),
+    "send_report_scan": ("Scan the code above", "Escanea el código de arriba", "Escaneie o código acima", "Code oben scannen"),
+    "send_report_help": ("Press OK and scan the code: GitHub opens on your phone with the report written. Look it over and press Create. Anyone can read it there; links, servers and keys are taken out.", "Pulsa OK y escanea el código: GitHub se abre en tu teléfono con el reporte escrito. Míralo y pulsa Create. Allí cualquiera puede leerlo; se quitan enlaces, servidores y claves.", "Aperte OK e escaneie o código: o GitHub abre no celular com o relatório escrito. Confira e aperte Create. Lá qualquer um pode ler; links, servidores e chaves são retirados.", "OK drücken und Code scannen: GitHub öffnet sich auf dem Handy mit dem fertigen Bericht. Prüfen und Create drücken. Dort kann ihn jeder lesen; Links, Server und Schlüssel sind entfernt."),
     "sub_sample": ("This is how your subtitles will look", "Así se verán tus subtítulos", "É assim que suas legendas vão aparecer", "So werden deine Untertitel aussehen"),
     "find_setting": ("Search Settings", "Buscar en Ajustes", "Buscar nos Ajustes", "Einstellungen durchsuchen"),
     "find_setting_hint": ("Type what you're looking for", "Escribe lo que buscas", "Digite o que você procura", "Wonach suchst du?"),

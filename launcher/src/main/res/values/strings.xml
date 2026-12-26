@@ -2667,4 +2667,9 @@ This stays open while this page is up.</string>
     <string name="find_setting_hint">Type what you\'re looking for</string>
     <string name="find_setting_how">Any word will do, even half of it</string>
     <string name="find_setting_none">Nothing like that. Try another word</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="send_report">Send report</string>
+    <string name="send_report_scan">Scan the code above</string>
+    <string name="send_report_help">Press OK and scan the code: GitHub opens on your phone with the report written. Look it over and press Create. Anyone can read it there; links, servers and keys are taken out.</string>
 </resources>

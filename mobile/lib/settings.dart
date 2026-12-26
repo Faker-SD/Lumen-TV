@@ -22,6 +22,7 @@ import 'jellyfin.dart';
 import 'jellyfin_page.dart';
 import 'menu_look.dart';
 import 'prefs.dart';
+import 'problems.dart';
 import 'settings_search.dart';
 import 'tab_order.dart';
 import 'profiles.dart';
@@ -106,6 +107,8 @@ class _SettingsPageState extends State<SettingsPage> {
         _head('App'),
         _Card([
           _Nav(Icons.phone_iphone_rounded, 'The app', 'Your TV, the clock, updates', () => _area('app')),
+          // the same in all three apps (the owner, 2026-12-25)
+          _Nav(Icons.bug_report_rounded, 'Problem reports', 'Send report: say what went wrong, and it gets fixed', () => _go(const ProblemsPage())),
         ]),
       ];
 

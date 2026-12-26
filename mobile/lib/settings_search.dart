@@ -15,6 +15,7 @@ import 'loose.dart';
 import 'notes.dart';
 import 'pair_page.dart';
 import 'play_prefs.dart';
+import 'problems.dart';
 import 'settings.dart';
 import 'sports.dart';
 import 'subs_settings.dart';
@@ -45,7 +46,8 @@ enum SettingsPlace {
   jellyfin('Jellyfin'),
   app('The app'),
   tv('The app › Sign in your TV'),
-  notes('The app › Notifications');
+  notes('The app › Notifications'),
+  problems('Problem reports');
 
   const SettingsPlace(this.way);
   final String way;
@@ -75,6 +77,7 @@ enum SettingsPlace {
         app => const SettingsPage(section: 'app'),
         tv => const ScanTvPage(),
         notes => const NotesPage(),
+        problems => const ProblemsPage(),
       };
 }
 
@@ -200,6 +203,7 @@ const settingsIndex = <SettingsPlace, Map<String, String>>{
     'Remove everything from this phone': 'borrar todo eliminar reset delete',
   },
   SettingsPlace.tv: {'Sign in your TV': 'conectar la tele codigo qr escanear scan'},
+  SettingsPlace.problems: {'Send report': 'enviar reporte problema error fallo bug ayuda help problem reports'},
   SettingsPlace.notes: {
     'New episodes': 'notificaciones avisos episodios nuevos notifications',
     'Your teams\' games': 'notificaciones avisos partidos equipos',

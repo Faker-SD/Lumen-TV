@@ -17,6 +17,7 @@ import 'downloads.dart';
 import 'party.dart';
 import 'play_prefs.dart';
 import 'player_panels.dart';
+import 'problems.dart';
 import 'prefs.dart';
 import 'seen.dart';
 import 'skips.dart';
@@ -183,6 +184,7 @@ class _PlayerPageState extends State<PlayerPage> {
       }
     }));
     subs.add(player.stream.error.listen((e) {
+      Problems.i.note('player', e);
       // a file on this phone: no other source to go to, so the reason is said, not Loading for ever
       if (_local) {
         if (!_asFile && !_hasPicture) {

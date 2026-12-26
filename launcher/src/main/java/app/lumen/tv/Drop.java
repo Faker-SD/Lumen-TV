@@ -508,6 +508,9 @@ final class Drop {
                     }
                 }
                 send(s, 200, "text/html; charset=utf-8", pageBytes);
+            } else if (rest.equals("/report/send")) {
+                // the code beside "Send report": straight to GitHub's new issue, the report written in it
+                send(s, 302, "text/plain; charset=utf-8", new byte[0], "Location: " + Trouble.issueUrl(app, Trouble.items(app)) + "\r\n");
             } else if (rest.equals("/report.txt")) {
                 send(s, 200, "text/plain; charset=utf-8", Trouble.report(app).getBytes(StandardCharsets.UTF_8),
                         "Content-Disposition: attachment; filename=\"aura-report.txt\"\r\n");
@@ -636,7 +639,7 @@ final class Drop {
         b.append("<h2>The whole report</h2>");
         return page("Problem report", "What went wrong lately on this TV, and what TV it is. Nothing is sent by itself.",
                 // the button first, over everything (the owner, 2026-12-25)
-                "<a class=\"b\" href=\"" + esc(issue) + "\" target=\"_blank\" rel=\"noopener\">Send to the developer</a>"
+                "<a class=\"b\" href=\"" + esc(issue) + "\" target=\"_blank\" rel=\"noopener\">Send report</a>"
                         + "<p style=\"margin:12px 4px 22px;font-size:14px\">Opens a new issue on GitHub with this report written in it. "
                         + "Sign in with your own account, look it over and press Create. <b>Anyone can read it there.</b> "
                         + "Links, servers, e-mails and keys are taken out; the TV's model and the names of add-ons and files stay.</p>"

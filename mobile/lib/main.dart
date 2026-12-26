@@ -30,6 +30,7 @@ import 'update.dart';
 import 'collections.dart';
 import 'notes.dart';
 import 'prefs.dart';
+import 'problems.dart';
 import 'profiles.dart';
 import 'settings.dart';
 import 'sign_in.dart';
@@ -54,6 +55,7 @@ bool startedOffline = false;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
+  unawaited(Problems.i.start());
   // no internet: every request stops at once (left waiting, they held up reading the downloaded files)
   Net.install();
   // side by side: one after the other they added up, a black screen for seconds at each start (the owner, 2026-12-14)

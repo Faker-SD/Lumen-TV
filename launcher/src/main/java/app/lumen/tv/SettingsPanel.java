@@ -2676,6 +2676,14 @@ final class SettingsPanel {
             for (Trouble.Item i : troubles) any |= i.problem;
             note.setText((any ? "" : act.getString(R.string.nothing_has_gone_wrong) + "\n\n") + act.getString(R.string.when_something_goes_wrong_aura));
             if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
+            // the same in all three apps (the owner, 2026-12-25): the code beside it then goes straight to GitHub
+            rowHelp.put("trouble:send", act.getString(R.string.send_report_help));
+            add(act.getString(R.string.send_report), sendingReport ? act.getString(R.string.send_report_scan) : "", "trouble:send", () -> {
+                sendingReport = !sendingReport;
+                reportCard();
+                build();
+                focusTag("trouble:send");
+            });
             // the problems themselves, the same one once: OK says the error; the whole of it is on the phone
             int shown = 0;
             for (Trouble.Item i : troubles) {
@@ -3368,10 +3376,19 @@ final class SettingsPanel {
         troubles = Trouble.items(act);
         // the same link every time, and still there for two hours after (the owner, 2026-12-25: refreshing the page
         // half an hour later, the code had changed): its own server, the report alone, its token kept on this TV
-        String url = reportLink(act);
-        keyCard = qrCard(url == null ? null : url + "/report", url != null ? act.getString(R.string.scan_with_your_phone) : act.getString(R.string.not_connected),
-                url != null ? act.getString(R.string.read_the_report) : act.getString(R.string.no_network), url != null ? act.getString(R.string.same_wi_fi_no_app) : act.getString(R.string.connect_the_tv_to_wi));
+        sendingReport = false;
+        reportCard();
         go("trouble");
+    }
+
+    /** Send report was pressed: the code leads to GitHub, not to the report's page. */
+    private boolean sendingReport;
+
+    private void reportCard() {
+        String url = reportLink(act);
+        keyCard = qrCard(url == null ? null : url + (sendingReport ? "/report/send" : "/report"), url != null ? act.getString(R.string.scan_with_your_phone) : act.getString(R.string.not_connected),
+                url == null ? act.getString(R.string.no_network) : act.getString(sendingReport ? R.string.send_report : R.string.read_the_report),
+                url != null ? act.getString(R.string.same_wi_fi_no_app) : act.getString(R.string.connect_the_tv_to_wi));
     }
 
     private String artPkg, artLabel = "";
@@ -4452,7 +4469,7 @@ final class SettingsPanel {
         if (reportDrop == null || reportDrop.url() == null) {
             if (reportDrop != null) reportDrop.stop();
             reportDrop = new Drop(c, new Drop.Quiet(), token);
-            reportDrop.only("/report", "/report.txt");
+            reportDrop.only("/report", "/report.txt", "/report/send");
             if (reportDrop.start() == null) {
                 reportDrop = null;
                 return null;
