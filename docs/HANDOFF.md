@@ -57,6 +57,10 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    - *Check Lumen*: `CheckUp.java`, `check_up.dart` (phone and PC). In Settings.
    - *New versions first*: see "A version being tried" under Releasing. On by itself for the owner's account.
 
+8. **What was just watched on the PC** (released 3.83, not yet seen on his devices): he closed Lumen soon after leaving
+   an episode and the TV and phone never had it. `SyncClock` in the PC's `core/sync/film_hold.dart` now sends it 2 seconds
+   after, and before closing; the first sync comes at 6 seconds, not 2 minutes. The TV reads the account every 2 minutes.
+
 ### Watch for
 
 - **Lumen closed for memory (issue 1):** `Mem` held every closed title's screen (its let-go holds its owner, so the
@@ -120,10 +124,13 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **3.82**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **3.83**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)
+
+**Not used for now** (his word, 2026-12-25): every version goes to everyone, since only he uses Lumen. Start with
+test versions only when he says it is out for others. Still ask before publishing each one.
 
 - **TV**: `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY -f test=true` (a pre-release: "latest"
   skips it). For everyone, on his word: `gh api -X PATCH repos/Faker-SD/lumen-tv/releases/<id> -F prerelease=false -f make_latest=true`.
