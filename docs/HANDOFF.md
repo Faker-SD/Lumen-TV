@@ -69,6 +69,11 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    once. PC: see its FOUNDER_NOTES. His Live TV lists on the account are still locked with a code from before the
    password's key: the PC can't open them (it has its own list). The PC's old player (`watch_player.dart`) is still there.
 
+10. **Asked 2026-12-26 in the morning** (built; ask his OK to release TV 5.83, phone 3.90, PC 3.85): Multi's game lists
+   show each game's minute first, in red; a channel named for the game (THIS GAME) comes before his own pins and order
+   in the three apps, and is the one that plays by itself, his right after (`Sports.feedsOf`, `findFeeds`, `gameFirst`);
+   on the PC a right click on a game in Sports, or on an add-on in its page, opens it in another window.
+
 ### Watch for
 
 - **Lumen closed for memory (issue 1):** `Mem` held every closed title's screen (its let-go holds its owner, so the

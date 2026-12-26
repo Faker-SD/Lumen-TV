@@ -508,7 +508,16 @@ public class MultiActivity extends Activity {
             final Sports.Game g = on.get(w);
             say(getString(R.string.play_loading));
             new SafeThread(() -> {
-                final List<M3u.Channel> best = new ArrayList<>(Sports.quick(g, allChannels));
+                // as the game's page lists them: this game's own first, then the owner's (2026-12-26; they came in the
+                // list's order); the whole search only when the quick look finds nothing
+                final android.content.Context app = getApplicationContext();
+                Sports.pins = Pins.all(app);
+                Sports.blocked = Sports.blocked(app);
+                Sports.orders.put(g.league, Sports.order(app, g.league));
+                final List<M3u.Channel> best = new ArrayList<>();
+                List<Sports.Feed> feeds = Sports.feeds(g, Sports.quick(g, allChannels));
+                if (feeds.isEmpty()) feeds = Sports.feeds(g, allChannels);
+                for (Sports.Feed f : feeds) if (!f.versions.isEmpty()) best.add(f.versions.values().iterator().next());
                 main.post(() -> {
                     if (isFinishing()) return;
                     if (note != null) note.setVisibility(View.GONE);

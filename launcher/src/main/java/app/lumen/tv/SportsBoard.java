@@ -1465,24 +1465,15 @@ final class SportsBoard {
         return false;
     }
 
-    /** The quick look's channels, the ones named for the game first, then the owner's pinned and moved ones. */
+    /** The quick look's channels as the game's page lists them (this game's own, then the owner's), locked ones last. */
     private static List<M3u.Channel> quickOrder(Sports.Game g, List<M3u.Channel> all) {
-        List<M3u.Channel> q = Sports.quick(g, all), named = new ArrayList<>(), rest = new ArrayList<>();
-        String h = g.home.toLowerCase(java.util.Locale.ROOT), a = g.away.toLowerCase(java.util.Locale.ROOT);
-        for (M3u.Channel c : q) {
+        List<M3u.Channel> open = new ArrayList<>(), rest = new ArrayList<>();
+        for (Sports.Feed f : Sports.feeds(g, Sports.quick(g, all))) for (M3u.Channel c : f.versions.values()) {
             String n = c.name.toLowerCase(java.util.Locale.ROOT);
-            boolean locked = n.contains("\uD83D\uDD12") || n.contains("premium");
-            if (locked) rest.add(c);
-            else if (n.contains(firstWord(h)) && n.contains(firstWord(a))) named.add(c);
-            else rest.add(c);
+            (n.contains("\uD83D\uDD12") || n.contains("premium") ? rest : open).add(c);
         }
-        named.addAll(rest);
-        return named;
-    }
-
-    private static String firstWord(String s) {
-        for (String w : s.split(" ")) if (w.length() >= 4) return w;
-        return s;
+        open.addAll(rest);
+        return open;
     }
 
     private void play() {

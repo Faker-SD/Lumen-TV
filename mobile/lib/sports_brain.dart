@@ -1066,6 +1066,8 @@ List<Feed> findFeeds(FindJob j) {
   final home = teamKeys(g.home, g.homeShort), away = teamKeys(g.away, g.awayShort);
   final homeFull = fullKeys(g.home), awayFull = fullKeys(g.away);
   final score = <int, int>{};
+  // named for this very game, both sides in the name (THIS GAME)
+  final own = <int>{};
   final usualRank = <int, int>{};
   var sureCount = 0;
   // the owner's pinned channels: this competition's, or the whole sport's
@@ -1126,6 +1128,7 @@ List<Feed> findFeeds(FindJob j) {
     if (h && a) {
       s += 1100;
       sureCount++;
+      own.add(i);
     }
     if (s > 0 || usualRank.containsKey(i)) score[i] = s;
   }
@@ -1179,6 +1182,9 @@ List<Feed> findFeeds(FindJob j) {
   }
 
   var found = score.keys.where((i) => !isOff(i)).toList()..sort((p, q) => score[q]! - score[p]!);
+  // the game's own channels first, then the owner's and the rest, each in its order (the owner, 2026-12-26: the
+  // ones put by hand played before THIS GAME's)
+  found = [...found.where(own.contains), ...found.where((i) => !own.contains(i))];
   if (found.length > 60) found = found.sublist(0, 60);
   final by = <String, Feed>{};
   for (final i in found) {
@@ -1250,7 +1256,8 @@ List<Feed> findFeeds(FindJob j) {
       return was.indexOf(p) - was.indexOf(q);
     });
   }
-  return out;
+  bool mine(Feed f) => f.index.any(own.contains);
+  return [...out.where(mine), ...out.where((f) => !mine(f))];
 }
 
 

@@ -1552,22 +1552,26 @@ final class Sports {
             });
         }
         // a channel named for this very match ("Live | Villa vs. Palace", a PPV event's) above the ones the owner
-        // moved, in the order above: those are only usually showing it (the owner, 2026-12-05); the pins stay first
+        // moved, in the order above: those are only usually showing it (the owner, 2026-12-05), and above the pins
+        // too (2026-12-26: the ones put by hand played before THIS GAME's)
+        final List<Feed> named = new ArrayList<>();
         {
             final List<String> home = teamKeys(g.home, g.homeShort), away = teamKeys(g.away, g.awayShort);
             List<Feed> match = new ArrayList<>(), other = new ArrayList<>();
             for (Feed f : out) (forThisMatch(g, f, home, away) ? match : other).add(f);
+            named.addAll(match);
             if (!match.isEmpty() && !other.isEmpty()) {
                 out.clear();
                 out.addAll(match);
                 out.addAll(other);
             }
         }
-        // the channels pinned to this competition above all (the owner, 2026-12-03: pinned from Live TV, they were far
+        // the channels pinned to this competition above the rest (the owner, 2026-12-03: pinned from Live TV, they were far
         // down under the ones moved), in the order among them above; moved again, the pin's place holds the move
         final List<Feed> pinned = new ArrayList<>(), rest = new ArrayList<>();
         Map<String, java.util.Set<String>> pm = pins;
         for (Feed f : out) {
+            if (named.contains(f)) continue;
             boolean p = false;
             // one already in the owner's order goes by it: moved, it stays where it was moved to
             if (mine == null || f.rankIn(mine) < 0) for (M3u.Channel c : f.versions.values()) {
@@ -1581,6 +1585,7 @@ final class Sports {
         }
         if (!pinned.isEmpty()) {
             out.clear();
+            out.addAll(named);
             out.addAll(pinned);
             out.addAll(rest);
         }

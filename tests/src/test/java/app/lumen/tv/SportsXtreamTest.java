@@ -44,6 +44,32 @@ public class SportsXtreamTest {
         assertFalse(names.contains("ESPN 2") || names.contains("CNN"));
     }
 
+    /** The channel named for the game before the ones the owner pinned or moved, which stay after it (2026-12-26). */
+    @Test
+    public void thisGameFirst() {
+        Sports.Game g = new Sports.Game();
+        g.league = "Premier League";
+        g.sport = "soccer";
+        g.home = "Aston Villa";
+        g.away = "Leeds United";
+        g.state = "in";
+        g.startMs = System.currentTimeMillis() - 30 * 60_000L;
+        M3u.Channel pinned = ch("UK: SKY SPORTS MAIN EVENT", "UK"), moved = ch("UK: TNT SPORTS 1", "UK");
+        List<M3u.Channel> list = Arrays.asList(pinned, moved, ch("PPV 07: Aston Villa vs Leeds United", "PPV"), ch("PPV 08: Chelsea vs Everton", "PPV"));
+        Sports.pins = java.util.Collections.singletonMap(pinned.url, java.util.Collections.singleton(Pins.LEAGUE + g.league));
+        Sports.orders.put(g.league, Arrays.asList(moved.url));
+        try {
+            List<String> names = new ArrayList<>();
+            for (Sports.Feed f : Sports.feeds(g, list)) names.add(f.name);
+            assertTrue(names.toString(), names.get(0).contains("Aston Villa vs Leeds"));
+            assertTrue(names.toString(), names.toString().contains("SKY SPORTS") && names.toString().contains("TNT SPORTS"));
+            assertFalse(names.toString(), names.toString().contains("Everton"));
+        } finally {
+            Sports.pins = new java.util.HashMap<>();
+            Sports.orders.remove(g.league);
+        }
+    }
+
     @Test
     public void xtreamLoginStaysOut() {
         assertEquals("http://h:80", M3u.xtreamServer("http://h:80/get.php?username=a&password=b"));
