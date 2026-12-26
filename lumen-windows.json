@@ -1,9 +1,9 @@
 {
-  "version": "3.88",
-  "notes": "Everyone starts with Discover, Platform Streaming, Genres and Decades once a TMDB key is in. A trailer plays once, then the picture comes back.",
+  "version": "3.89",
+  "notes": "Movies' menus have Holiday and Year, all working together. The marks under the Movies banner can be clicked.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "0438b1a732d74e1aca115988afb867734d5414d8775bd9f4ddaa5e157ff0f14e",
-    "size": 30711692
+    "sha256": "b49e741b5cc66264c88b771ead75a0a81c5239b233faccaf44395739093dbe2e",
+    "size": 30718945
   }
 }
