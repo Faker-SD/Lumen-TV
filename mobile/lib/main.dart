@@ -87,7 +87,7 @@ Future<void> main() async {
         Account.i.load().catchError((_) {}),
         Guides.i.load().catchError((_) {}),
         Collections.i.load().catchError((_) {}),
-      ]).timeout(const Duration(milliseconds: 600));
+      ]).timeout(const Duration(milliseconds: 250));
     } catch (_) {}
   }
   // back online after opening without it: the add-ons and the rest read again, no restart needed

@@ -763,23 +763,6 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         }, 1500);
     }
 
-    // no @Override: the callback only exists from Android 6, and older TVs never call it
-    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
-        // Continue Watching appears as soon as it's allowed
-        if (code == 41 && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) refreshWidgets(true);
-        // the beat glow, allowed just now from Settings: it comes on
-        if (code == SettingsPanel.BEAT_ASK && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            Prefs.set(this, Prefs.BEAT, true);
-            if (settings.isOpen()) settings.refresh();
-        }
-        // Wi-Fi or Bluetooth allowed from Control Center: its pills and status follow at once
-        if ((code == 7 || code == 8) && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            refreshStatus();
-            if (ccOpen) cc.refresh();
-            if (ccOpen && code == 7) cc.wifiGranted();
-        }
-    }
-
     @Override
     protected void onPause() {
         super.onPause();
@@ -3457,23 +3440,6 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     }
 
     /** Started: on the first tab of your order, when that's Live TV, Sports or Movies. */
-    /** After a crash or Android closing Lumen: send the report (phone page, then a GitHub issue) or not now. */
-    private void offerReport(final int count) {
-        if (isFinishing() || isDestroyed()) return;
-        Prefs.device(this).edit().putInt("trouble_offered", count).apply();
-        try {
-            new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                    .setTitle(R.string.report_offer_title)
-                    .setMessage(R.string.report_offer_body)
-                    .setPositiveButton(R.string.report_offer_send, (d, w) -> {
-                        openSettings("trouble");
-                    })
-                    .setNegativeButton(R.string.report_offer_later, null)
-                    .show();
-        } catch (RuntimeException e) {
-            Trouble.caught("report offer", e);
-        }
-    }
 
     /** The side menu shows only while it has focus: anywhere else, it slides away. */
     private void sideAway() {
@@ -3829,129 +3795,6 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     /** The screen in Play a content tab opens fully. */
     private static int playSection(String tab) {
         return HomeFeeds.MOVIES.equals(tab) ? PlayHub.DISCOVER : HomeFeeds.SPORTS.equals(tab) ? PlayHub.SPORTS : PlayHub.LIVE;
-    }
-
-    /** A content tab's tiles, from what {@link HomeFeeds} keeps; one "Loading" tile until it's read, and the grid filled again then. */
-    private void contentCells(Map<String, Cell> old, boolean tvosTiles, String nameMode, boolean calm) {
-        final String tab = homeTab;
-        HomeFeeds.Feed feed = HomeFeeds.get(this, tab, (t, f) -> {
-            if (!isDestroyed() && t.equals(homeTab)) {
-                populate(false);
-                if (zone == GRID && !cells.isEmpty()) focusGrid(Math.min(gridAt, cells.size() - 1));
-            }
-        });
-        if (feed == null) {
-            String label = getString(R.string.home_loading_tab);
-            Cell wait = new Cell(this, Tiles.action(label, "", Tiles.PLAY), Tiles.PLAY, label, HomeFeeds.TAG + "loading", TILE_W, TILE_H);
-            wait.card.setGrowRoom(GAP / 2f);
-            wait.card.opaque = true;
-            wait.card.tvos = tvosTiles;
-            wait.setNameMode(nameMode, false);
-            cells.add(wait);
-            return;
-        }
-        Set<String> tags = new HashSet<>();
-        java.text.DateFormat clock = android.text.format.DateFormat.getTimeFormat(this);
-        String liveWord = getString(R.string.home_live_tag);
-        for (HomeFeeds.Item it : feed.items) {
-            final String tag = it.tag();
-            if (!tags.add(tag)) continue;
-            String sig = "feed|" + tvosTiles + "|" + it.title + "|" + it.sub + "|" + feed.at;
-            Cell cell = reuse(old, tag, sig);
-            if (cell == null) {
-                Tiles.Painter painter;
-                int color;
-                if (it.game != null) {
-                    painter = Tiles.game(it.game, liveWord, it.game.startMs > 0 ? clock.format(new java.util.Date(it.game.startMs)) : "");
-                    color = 0xFFE5304A;
-                } else if (it.channel != null) {
-                    painter = Tiles.channel(it.title, it.sub, it.art);
-                    color = 0xFF46D7C8;
-                } else if (it.film != null) {
-                    painter = Tiles.film(it.title, it.sub, it.art);
-                    color = it.art != null ? Ui.tone(it.art, Tiles.PLAY) : Tiles.PLAY;
-                } else {
-                    painter = Tiles.action(it.title, it.sub, Tiles.PLAY);
-                    color = Tiles.PLAY;
-                }
-                cell = new Cell(this, painter, color, it.title, tag, TILE_W, TILE_H);
-                cell.card.setGrowRoom(GAP / 2f);
-                cell.sig = sig;
-                cell.card.opaque = true;
-                behindScreen(old, tag, cell);
-                cell.card.tvos = tvosTiles;
-                final Card card = cell.card;
-                final HomeFeeds.Item item = it;
-                final HomeFeeds.Feed from = feed;
-                cell.card.onClick = () -> openFeedItem(item, from, card);
-                cell.card.onLongClick = it.channel != null ? () -> favouriteFromHome(item) : null;
-            }
-            cell.setNameMode(nameMode, false);
-            cell.card.sway = !calm;
-            cells.add(cell);
-        }
-    }
-
-    /** A content tile chosen: a channel plays (Up and Down then step through all of them), a game finds its channel, a title opens in Play. */
-    private void openFeedItem(HomeFeeds.Item it, HomeFeeds.Feed feed, View from) {
-        // whatever a list or an add-on holds, home itself never falls over for it
-        try {
-            openFeedItemNow(it, feed, from);
-        } catch (RuntimeException | OutOfMemoryError e) {
-            Trouble.caught("home tile", e);
-            hud(R.drawable.ic_info, getString(R.string.play_cant_open_that));
-        }
-    }
-
-    private void openFeedItemNow(HomeFeeds.Item it, HomeFeeds.Feed feed, View from) {
-        if (it.channel != null) {
-            int at = feed.channels.indexOf(it.channel);
-            if (at < 0) {
-                PlayHub.play(this, PlayHub.channelItems(this, java.util.Collections.singletonList(it.channel)), 0);
-            } else {
-                PlayHub.play(this, PlayHub.channelItems(this, feed.channels), at);
-            }
-        } else if (it.game != null) {
-            // the list can be long: searched behind the screen, the remote free meanwhile
-            hud(R.drawable.ic_search, getString(R.string.home_finding_channel));
-            final Sports.Game game = it.game;
-            worker.execute(() -> {
-                final List<M3u.Channel> found = Sports.channelsFor(game, feed.channels);
-                runOnUiThread(() -> {
-                    if (!isDestroyed()) showGameChannels(game, found);
-                });
-            });
-        } else if (it.film != null) {
-            openPlay(PlayHub.film(this, it.film), from);
-        } else if (!it.key.equals("loading")) {
-            openPlay(PlayHub.at(this, it.section), from);
-        }
-    }
-
-    /** What the search for a game's channel found: nothing (and where it's on), one (it plays), or several to choose from. */
-    private void showGameChannels(Sports.Game game, List<M3u.Channel> found) {
-        if (found.isEmpty()) {
-            String nets = android.text.TextUtils.join(", ", game.networks);
-            hud(R.drawable.ic_info, nets.isEmpty() ? getString(R.string.home_no_channel_no_net) : getString(R.string.home_no_channel_for_game, nets));
-        } else if (found.size() == 1) {
-            PlayHub.play(this, PlayHub.channelItems(this, found), 0);
-        } else {
-            String[] names = new String[found.size()];
-            for (int i = 0; i < names.length; i++) names[i] = found.get(i).name + (found.get(i).group.isEmpty() ? "" : "   ·   " + found.get(i).group);
-            new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                    .setTitle(getString(R.string.home_where_game) + "  ·  " + game.title())
-                    .setItems(names, (d, w) -> PlayHub.play(this, PlayHub.channelItems(this, found), w))
-                    .show();
-        }
-    }
-
-    /** OK held on a channel tile: a favourite now (first on Live TV), or no longer. */
-    private void favouriteFromHome(HomeFeeds.Item it) {
-        swallow(heldConfirm);
-        boolean now = M3u.toggleFavourite(this, it.channel.url);
-        HomeFeeds.forget(HomeFeeds.LIVE);
-        hud(R.drawable.ic_star, getString(now ? R.string.play_fav_added : R.string.play_fav_removed));
-        if (HomeFeeds.LIVE.equals(homeTab)) populate(false);
     }
 
     /** How many tiles at the head of the grid keep their place: the live inputs, then Watch. */
@@ -9185,12 +9028,20 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
      * of a choreography of a dozen moving parts, while Android is still busy starting everything else.
      */
     private boolean quietIntro() {
-        return Compat.justBooted() || Perf.light(this);
+        return Compat.justBooted() || quickIntro() || Perf.light(this);
+    }
+
+    /**
+     * Opened with the TV already on: home is ready in half a second, and its arriving took a second and a half more
+     * (his onn 4K Pro, 2026-12-26). Now a short fade, begun as the loading screen goes.
+     */
+    private boolean quickIntro() {
+        return !Compat.justBooted();
     }
 
     /** The photograph arrives sharp, then softens as the glass slides in around it. */
     private void playIntro() {
-        introUntil = SystemClock.uptimeMillis() + (quietIntro() ? 1300 : 2300);
+        introUntil = SystemClock.uptimeMillis() + (quickIntro() ? 450 : quietIntro() ? 1300 : 2300);
         // cards left up from before (the TV slept on them) go, and come back after the tiles do
         if (shelf.shownFor() != null) {
             hideShelf();
@@ -9198,13 +9049,14 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             if (zone == GRID && !cells.isEmpty()) shelfFor(gridAt);
         }
         if (quietIntro()) {
-            for (View v : new View[]{greeting, gridLabel, homeTabs, dockGlass, tvosHint}) if (v != null) enter(v, 0, 0, 500, 600);
+            final long wait = quickIntro() ? 60 : 500, dur = quickIntro() ? 260 : 600;
+            for (View v : new View[]{greeting, gridLabel, homeTabs, dockGlass, tvosHint}) if (v != null) enter(v, 0, 0, wait, dur);
             if (!dock) {
-                if (!panelShown()) enter(sidebar, 0, 0, 500, 600);
+                if (!panelShown()) enter(sidebar, 0, 0, wait, dur);
                 else sideShown(false, false);
-                enter(status, 0, 0, 500, 600);
+                enter(status, 0, 0, wait, dur);
             }
-            for (Widget w : widgets) enter(w, 0, 0, 500, 600);
+            for (Widget w : widgets) enter(w, 0, 0, wait, dur);
             backdrop.setDefocus(homeDefocus(), 700);
             bloom.setStrength(glow(), 700);
             return;
@@ -9267,7 +9119,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             order.add(quiet ? 0 : Math.min(i, 14));
         }
         if (going.isEmpty()) return;
-        final long wait = quiet ? 500 : 1350, step = quiet ? 0 : 40, dur = quiet ? 600 : 720;
+        final long wait = quickIntro() ? 60 : quiet ? 500 : 1350, step = quiet ? 0 : 40, dur = quickIntro() ? 260 : quiet ? 600 : 720;
         final TimeInterpolator ease = quiet ? Ui.SOFT : Ui.EMPHASIZED;
         final long total = wait + order.get(order.size() - 1) * step + dur;
         rise = ValueAnimator.ofFloat(0f, 1f);
@@ -9396,6 +9248,23 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
             c.drawRoundRect(0, 0, getWidth(), h, r, r, p);
             p.setColor(0xE6FFFFFF);
             c.drawRoundRect(0, 0, Math.max(h, getWidth() * value), h, r, r, p);
+        }
+    }
+
+    // no @Override: the callback only exists from Android 6, and older TVs never call it
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        // Continue Watching appears as soon as it's allowed
+        if (code == 41 && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) refreshWidgets(true);
+        // the beat glow, allowed just now from Settings: it comes on
+        if (code == SettingsPanel.BEAT_ASK && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Prefs.set(this, Prefs.BEAT, true);
+            if (settings.isOpen()) settings.refresh();
+        }
+        // Wi-Fi or Bluetooth allowed from Control Center: its pills and status follow at once
+        if ((code == 7 || code == 8) && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            refreshStatus();
+            if (ccOpen) cc.refresh();
+            if (ccOpen && code == 7) cc.wifiGranted();
         }
     }
 }

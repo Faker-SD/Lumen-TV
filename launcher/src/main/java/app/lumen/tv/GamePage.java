@@ -1700,48 +1700,6 @@ final class GamePage {
     /** A language chosen on this page, this time (a US game opens on all of them otherwise). */
     private boolean langPicked;
 
-    private List<Sports.Feed> byLanguage(final List<Sports.Feed> all) {
-        java.util.LinkedHashMap<String, Integer> langs = new java.util.LinkedHashMap<>();
-        for (Sports.Feed f : all) {
-            String l = language(f);
-            if (!l.isEmpty()) langs.put(l, langs.containsKey(l) ? langs.get(l) + 1 : 1);
-        }
-        String want = Prefs.of(hub).getString(FEED_LANG, "");
-        // a US game: every channel shown, the US's first (a language chosen for soccer hid them)
-        if (Sports.usFirst(g) && !langPicked) want = "";
-        if (!langs.containsKey(want)) want = "";
-        langRow.removeAllViews();
-        langScroll.setVisibility(langs.size() > 1 ? View.VISIBLE : View.GONE);
-        if (langs.size() > 1) {
-            addLang("", hub.getString(R.string.ps_all) + "  " + all.size(), want.isEmpty(), all);
-            for (java.util.Map.Entry<String, Integer> e : langs.entrySet()) {
-                String name = PlayerSubs.name(hub, e.getKey());
-                addLang(e.getKey(), name + "  " + e.getValue(), e.getKey().equals(want), all);
-            }
-        }
-        if (want.isEmpty()) return all;
-        List<Sports.Feed> out = new ArrayList<>();
-        for (Sports.Feed f : all) if (language(f).equals(want)) out.add(f);
-        return out.isEmpty() ? all : out;
-    }
-
-    private void addLang(final String code, String label, boolean on, final List<Sports.Feed> all) {
-        final TextView b = hub.button(label, on, () -> {
-            langPicked = true;
-            Prefs.of(hub).edit().putString(FEED_LANG, code).apply();
-            shownFeeds = null;
-            show(all, false);
-            // focus stays on the language chosen
-            View again = langRow.findViewWithTag("lang:" + code);
-            if (again != null) again.requestFocus();
-        });
-        b.setTag("lang:" + code);
-        b.setTextSize(11);
-        b.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
-        ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = Ui.dp(8);
-        langRow.addView(b);
-    }
-
     /** The feeds taken off, under the others: each with Preview, Watch and Put back. */
     private void showRemoved(List<Sports.Feed> gone) {
         removedBox.removeAllViews();
@@ -2064,23 +2022,6 @@ final class GamePage {
     private final Map<M3u.Channel, TextView> qualChips = new java.util.HashMap<>();
     private final Map<M3u.Channel, View> cardOf = new java.util.HashMap<>();
     /** The colour of what's playing (in the preview): a quality chip, its card's edge. */
-
-    /** A quality chip: green while it's the one playing, white in focus. */
-    private TextView qualChip(String text, final M3u.Channel ch, Runnable click) {
-        final TextView b = Ui.text(hub, 10.5f, Ui.bold, PlayHub.INK);
-        b.setText(text);
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(Ui.dp(11), Ui.dp(5), Ui.dp(11), Ui.dp(5));
-        b.setFocusable(true);
-        b.setClickable(true);
-        b.setOnClickListener(v -> click.run());
-        b.setOnFocusChangeListener((v, has) -> paintChip(b, ch));
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
-        l.rightMargin = Ui.dp(6);
-        b.setLayoutParams(l);
-        paintChip(b, ch);
-        return b;
-    }
 
     private void paintChip(TextView b, M3u.Channel ch) {
         boolean on = ch == previewing, has = b.hasFocus();

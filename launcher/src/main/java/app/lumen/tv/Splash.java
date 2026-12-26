@@ -137,7 +137,7 @@ final class Splash extends View {
         // ease toward the target, with a slow creep so the sun never looks stalled
         float gap = target - shown;
         // once home is ready the sun hurries home: the wait was the TV's, not the animation's
-        shown += Math.max(gap * Math.min(1f, dt * (finishing ? (quick ? 16f : 9f) : 4f)), Math.min(gap, dt * 0.05f));
+        shown += Math.max(gap * Math.min(1f, dt * (finishing ? (quick ? 40f : 9f) : 4f)), Math.min(gap, dt * 0.05f));
         if (next != null) {
             statusAlpha -= dt * 6f;
             if (statusAlpha <= 0f) {
@@ -161,7 +161,7 @@ final class Splash extends View {
     private void dissolve() {
         if (onExit != null) onExit.run();
         ValueAnimator f = ValueAnimator.ofFloat(0f, 1f);
-        long fade = quick ? 400 : 600;
+        long fade = quick ? 220 : 600;
         f.setDuration(fade);
         f.setInterpolator(Ui.SOFT);
         f.addUpdateListener(a -> flare = (float) a.getAnimatedValue());

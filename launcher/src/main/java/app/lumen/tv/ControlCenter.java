@@ -1370,11 +1370,6 @@ final class ControlCenter {
     /** Each refresh's readings, so an older one arriving late doesn't paint over a newer one. */
     private int readGen;
 
-    /** Location (for Wi-Fi scanning) was just allowed while the Wi-Fi sheet waited on it. */
-    void wifiGranted() {
-        if (wifiSheet.isOpen()) wifiSheet.granted();
-    }
-
     void refresh() {
         volume.sync();
         refreshSleep();
@@ -1461,12 +1456,6 @@ final class ControlCenter {
     private static void label(Round r, TextView cap, String s) {
         cap.setText(s);
         r.setContentDescription(s);
-    }
-
-    private void refreshMemory() {
-        ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-        Compat.svc(act, ActivityManager.class).getMemoryInfo(mi);
-        showMemory(mi);
     }
 
     private void showMemory(ActivityManager.MemoryInfo mi) {
@@ -2156,5 +2145,10 @@ final class ControlCenter {
                 c.drawCircle(r + i * step, cy, r, p);
             }
         }
+    }
+
+    /** Location (for Wi-Fi scanning) was just allowed while the Wi-Fi sheet waited on it. */
+    void wifiGranted() {
+        if (wifiSheet.isOpen()) wifiSheet.granted();
     }
 }

@@ -499,45 +499,6 @@ final class SettingsPanel {
         });
     }
 
-    private void showWide(String p) {
-        if (wide != null && p.equals(wideFor)) {
-            wide.refresh();
-            return;
-        }
-        hideWide();
-        wideFor = p;
-        boolean live = p.equals("live");
-        wide = new WideSettings(act, act.getString(live ? R.string.play_live : R.string.home_tab_movies), this::fillWide);
-        if (live) {
-            wide.navItem("lumen", R.drawable.mi_dashboard, act.getString(R.string.ls_title));
-            wide.navItem("overview", R.drawable.mi_dashboard, act.getString(R.string.ws_overview));
-            wide.navHeading(act.getString(R.string.ws_library));
-            wide.navItem("sources", R.drawable.mi_dns, act.getString(R.string.ws_sources));
-            wide.navItem("channels", R.drawable.mi_list, act.getString(R.string.ws_channels));
-            wide.navItem("guide", R.drawable.mi_event_note, act.getString(R.string.ws_guide));
-            if (AccountSync.ENABLED) wide.navItem("account", R.drawable.mi_dashboard, act.getString(R.string.acct_title));
-            wide.navHeading(act.getString(R.string.ws_watching));
-            wide.navItem("playback", R.drawable.mi_play_circle, act.getString(R.string.ws_playback));
-            wide.navItem("sports", R.drawable.mi_emoji_events, act.getString(R.string.home_tab_sports));
-            wide.navHeading(act.getString(R.string.ws_help));
-            wide.navItem("advanced", R.drawable.mi_tune, act.getString(R.string.ws_advanced));
-        } else {
-            wide.navItem("lumen", R.drawable.mi_dashboard, act.getString(R.string.ls_title));
-            wide.navItem("look", R.drawable.mi_palette, act.getString(R.string.ws_look));
-            wide.navItem("addons", R.drawable.mi_extension, act.getString(R.string.play_addons));
-            wide.navItem("media", R.drawable.mi_play_arrow, act.getString(R.string.ws_media));
-            wide.navItem("services", R.drawable.mi_tune, act.getString(R.string.ws_services));
-            wide.navItem("player", R.drawable.mi_play_circle, act.getString(R.string.ws_player));
-            wide.navItem("general", R.drawable.mi_settings, act.getString(R.string.ws_system));
-        }
-        head.setVisibility(View.INVISIBLE);
-        rightCol.setVisibility(View.INVISIBLE);
-        panel.addView(wide.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        wide.prune();
-        wide.show(live ? "overview" : "look");
-        wide.view.post(wide::focusNav);
-    }
-
     /** One part of Live TV's or Movies' settings, in the list's place at the left, the preview still beside it. */
     private void openPart(String id) {
         hideWide();
@@ -1605,54 +1566,6 @@ final class SettingsPanel {
             if (v.getVisibility() != View.VISIBLE || !v.hasFocus()) return;
             Compat.keyboard(v, true);
         });
-    }
-
-    /** A list's guide (XMLTV) address: which list, then the address; read straight away. */
-    private void addGuide() {
-        final List<M3u.Playlist> lists = M3u.lists(act);
-        if (lists.isEmpty()) {
-            host.hud(R.drawable.ic_info, act.getString(R.string.play_no_lists));
-            return;
-        }
-        String[] names = new String[lists.size()];
-        for (int i = 0; i < names.length; i++) names[i] = lists.get(i).name + (lists.get(i).epg.isEmpty() ? "" : "   ·   " + act.getString(R.string.play_guide));
-        new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(R.string.set_add_guide)
-                .setItems(names, (d, w) -> {
-                    final M3u.Playlist pl = lists.get(w);
-                    final android.widget.EditText url = new android.widget.EditText(act);
-                    url.setHint("http://…/epg.xml.gz");
-                    url.setSingleLine(true);
-                    url.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-                    url.setText(pl.epg);
-                    android.widget.FrameLayout box = new android.widget.FrameLayout(act);
-                    box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
-                    box.addView(url);
-                    new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                            .setTitle(act.getString(R.string.play_guide) + "  ·  " + pl.name)
-                            .setMessage(R.string.play_guide_body)
-                            .setView(box)
-                            .setPositiveButton(R.string.play_add, (d2, w2) -> {
-                                final android.content.Context app = act.getApplicationContext();
-                                M3u.setGuide(app, pl.id, url.getText().toString());
-                                host.hud(R.drawable.ic_info, act.getString(R.string.set_guides_going));
-                                new SafeThread(() -> {
-                                    for (M3u.Playlist x : M3u.lists(app)) {
-                                        if (!x.id.equals(pl.id)) continue;
-                                        try {
-                                            Guide.ready(app, x, true);
-                                        } catch (java.io.IOException | RuntimeException ignored) {
-                                        }
-                                    }
-                                }, "guide").start();
-                                build();
-                            })
-                            .setNegativeButton(R.string.play_cancel, null)
-                            .show();
-                    url.requestFocus();
-                })
-                .setNegativeButton(R.string.play_cancel, null)
-                .show();
     }
 
     /**
@@ -3255,46 +3168,6 @@ final class SettingsPanel {
     }
 
     /** Signed in with the remote: username, password and the sync code typed on the TV. */
-    /** "Bring everything from…": the devices that kept a copy, then a word on what it does, then done. */
-    private void takeFromPick() {
-        final java.util.List<String[]> cs = new java.util.ArrayList<>(LumenSync.copies);
-        if (cs.isEmpty()) {
-            host.hud(R.drawable.ic_info, act.getString(R.string.ls_take_none));
-            return;
-        }
-        String[] names = new String[cs.size()];
-        java.text.DateFormat df = android.text.format.DateFormat.getMediumDateFormat(act), tf = android.text.format.DateFormat.getTimeFormat(act);
-        for (int i = 0; i < cs.size(); i++) {
-            java.util.Date d = new java.util.Date(Long.parseLong(cs.get(i)[3].isEmpty() ? "0" : cs.get(i)[3]));
-            names[i] = cs.get(i)[1] + "   ·   " + act.getString(R.string.ls_last, df.format(d) + " " + tf.format(d));
-        }
-        new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(R.string.ls_take)
-                .setItems(names, (d, w) -> {
-                    final String[] pick = cs.get(w);
-                    new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                            .setTitle(act.getString(R.string.ls_take_confirm, pick[1]))
-                            .setMessage(R.string.ls_take_warn)
-                            .setPositiveButton(R.string.ls_take_go, (d2, w2) -> {
-                                final android.content.Context app = act.getApplicationContext();
-                                host.hud(R.drawable.ic_info, act.getString(R.string.ls_syncing));
-                                new SafeThread(() -> {
-                                    final String err = LumenSync.takeFrom(app, pick[0]);
-                                    act.runOnUiThread(() -> {
-                                        // a TV's settings came too: Movies made again with them
-                                        if (err == null) PlayHub.phoneRowsWin(app);
-                                        if (err == null && host.hub() != null) host.hub().looksChanged();
-                                        host.hud(err == null ? R.drawable.ic_check : R.drawable.ic_info, err == null ? act.getString(R.string.ls_took, pick[1]) : err);
-                                        if (isOpen() && "lumen".equals(page)) build();
-                                    });
-                                }, "take").start();
-                            })
-                            .setNegativeButton(R.string.play_cancel, null)
-                            .show();
-                })
-                .setNegativeButton(R.string.play_cancel, null)
-                .show();
-    }
 
     private void lumenByHand() {
         final android.widget.LinearLayout box = new android.widget.LinearLayout(act);
@@ -3345,20 +3218,6 @@ final class SettingsPanel {
                     }, "sign-in").start();
                 })
                 .setNegativeButton(R.string.play_cancel, null).show();
-    }
-
-    private void openMobile() {
-        keepDrop = false;
-        stopDrop();
-        drop = new Drop(act, new Drop.Quiet());
-        drop.only("/phone.json");
-        String url = drop.start();
-        // "http://192.168.50.136:8686/abc123" shown as "192.168.50.136:8686/abc123"
-        mobileCode = url == null ? null : url.replaceFirst("^https?://", "");
-        // a QR code the app scans (owner, 2026-11-29: typing it was hard); not a web link, so a phone's
-        // camera alone shows it as text, never opens the setup in a browser
-        keyCard = mobileCode == null ? null : qrCard("lumen-tv:" + mobileCode, act.getString(R.string.mob_scan_kicker), act.getString(R.string.mob_scan_head), mobileCode);
-        go("mobile");
     }
 
     /** Save or bring back your setup, from the phone, behind a QR code. */
@@ -4764,88 +4623,6 @@ final class SettingsPanel {
             float next = Math.max(0f, Math.min(1f, a));
             if (c.getAlpha() != next) c.setAlpha(next);
         }
-    }
-
-    /**
-     * Set up on this TV, first in Settings and set apart: the one step that makes Home, ad blocking
-     * and freeing memory work, said plainly, with whether it's done.
-     */
-    private void addSetupCard() {
-        boolean done = Adb.on(act);
-        // its colour: blue while it waits, green once it's done
-        final int accent = done ? 0xFF30D158 : 0xFF2F7BFF, deep = done ? 0xFF1A8F3A : 0xFF1747C8;
-        Pad p = new Pad(act, null, 22, 0f);
-        p.row = true;
-        p.plainColor = 0x1FFFFFFF;
-        p.edgeLight = true;
-        p.focusScale = 1.03f;
-        p.setTag("tv");
-        // a wash of its colour from the left, at rest; it gives way to the white of focus
-        android.graphics.drawable.GradientDrawable wash = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{Ui.alpha(accent, 0.30f), Ui.alpha(accent, 0.08f), 0x00000000});
-        wash.setCornerRadius(Ui.dpf(22));
-        View washView = new View(act);
-        washView.setBackground(wash);
-        p.addView(washView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        LinearLayout r = new LinearLayout(act);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(14), 0, Ui.dp(16), 0);
-        // its icon on a tile of its own colour, light at the top to deep at the foot, as tvOS Settings draws them
-        FrameLayout tile = new FrameLayout(act);
-        android.graphics.drawable.GradientDrawable tileBg = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Ui.mix(accent, 0xFFFFFFFF, 0.18f), deep});
-        tileBg.setCornerRadius(Ui.dpf(12));
-        tile.setBackground(tileBg);
-        android.widget.ImageView glyph = new android.widget.ImageView(act);
-        glyph.setImageResource(done ? R.drawable.ic_check : R.drawable.ic_bolt);
-        glyph.setColorFilter(0xFFFFFFFF);
-        tile.addView(glyph, new FrameLayout.LayoutParams(Ui.dp(22), Ui.dp(22), Gravity.CENTER));
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(Ui.dp(44), Ui.dp(44));
-        tl.rightMargin = Ui.dp(14);
-        r.addView(tile, tl);
-        LinearLayout text = new LinearLayout(act);
-        text.setOrientation(LinearLayout.VERTICAL);
-        TextView name = p.tint(Ui.text(act, 15, Ui.semibold, 0xFFFFFFFF), 1f);
-        name.setText(act.getString(R.string.set_up_on_this_tv));
-        text.addView(name);
-        TextView sub = p.tint(Ui.text(act, 11, Ui.regular, 0xFFFFFFFF), 0.62f);
-        sub.setSingleLine(false);
-        sub.setMaxLines(2);
-        sub.setEllipsize(TextUtils.TruncateAt.END);
-        sub.setLineSpacing(Ui.dpf(1.5f), 1f);
-        // a TV that let Aura in without asking is open to anything on the Wi-Fi: said here too
-        sub.setText(act.getString(!done ? R.string.setup_card_todo : Adb.unguarded(act) ? R.string.connected_open_to_your_wi : R.string.setup_card_done));
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sl.topMargin = Ui.dp(3);
-        text.addView(sub, sl);
-        r.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        // the button: a white capsule at rest, in its own colour once the card is lit white; done, a quiet green mark
-        final TextView pill = Ui.text(act, 11.5f, Ui.semibold, done ? accent : 0xFF15171B);
-        pill.setText(act.getString(done ? R.string.setup_card_done_pill : R.string.setup_card_start));
-        final android.graphics.drawable.GradientDrawable pillBg = new android.graphics.drawable.GradientDrawable();
-        pillBg.setCornerRadius(Ui.dpf(999));
-        pillBg.setColor(done ? Ui.alpha(accent, 0.18f) : 0xFFFFFFFF);
-        pill.setBackground(pillBg);
-        pill.setPadding(Ui.dp(14), Ui.dp(6), Ui.dp(14), Ui.dp(6));
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pl.leftMargin = Ui.dp(12);
-        r.addView(pill, pl);
-        p.fillListener = f -> {
-            washView.setAlpha(1f - f);
-            if (!done) {
-                pillBg.setColor(Ui.mix(0xFFFFFFFF, accent, f));
-                pill.setTextColor(Ui.mix(0xFF15171B, 0xFFFFFFFF, f));
-            }
-        };
-        p.addView(r, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        p.onClick = () -> go("tv");
-        p.setOnFocusChangeListener((v, has) -> {
-            if (has) explain("tv");
-        });
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(72));
-        l.topMargin = Ui.dp(4);
-        l.bottomMargin = Ui.dp(8);
-        rows.addView(p, l);
     }
 
     /**

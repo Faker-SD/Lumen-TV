@@ -246,14 +246,6 @@ final class Safety {
         }
     }
 
-    static boolean googleTvHomeOn(Context c) {
-        try {
-            return c.getPackageManager().getApplicationInfo(GOOGLE_TV_HOME, 0).enabled;
-        } catch (PackageManager.NameNotFoundException e) {
-            return false;
-        }
-    }
-
     /**
      * Switches Google TV's own home screen back on over ADB, and its setup app's recovery Home with
      * it; Home stays Aura's. Off the main thread. Null when debugging couldn't be reached, else

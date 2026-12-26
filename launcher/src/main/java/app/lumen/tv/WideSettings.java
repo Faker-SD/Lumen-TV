@@ -167,47 +167,6 @@ final class WideSettings {
         side.setVisibility(View.VISIBLE);
     }
 
-    // ---- the pages at the left -------------------------------------------------------------------
-
-    void navHeading(String name) {
-        TextView h = Ui.text(act, 10.5f, Ui.medium, SOFT);
-        h.setText(name);
-        h.setPadding(Ui.dp(10), Ui.dp(14), 0, Ui.dp(4));
-        nav.addView(h);
-    }
-
-    void navItem(final String id, int icon, String name) {
-        final LinearLayout r = new LinearLayout(act);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(10), Ui.dp(7), Ui.dp(10), Ui.dp(7));
-        ImageView i = new ImageView(act);
-        i.setImageResource(icon);
-        i.setColorFilter(0xE6FFFFFF);
-        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Ui.dp(16), Ui.dp(16));
-        il.rightMargin = Ui.dp(10);
-        r.addView(i, il);
-        TextView n = Ui.text(act, 13, Ui.medium, 0xFFFFFFFF);
-        n.setText(name);
-        n.setSingleLine(true);
-        r.addView(n);
-        r.setFocusable(true);
-        r.setClickable(true);
-        r.setOnClickListener(v -> {
-            show(id);
-            focusBody();
-        });
-        r.setOnFocusChangeListener((v, has) -> {
-            // a page opens on OK only, not by moving over it: going down the list landed on pages not meant (the
-            // owner, 2026-12-14)
-            paintNav();
-        });
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        l.topMargin = Ui.dp(2);
-        nav.addView(r, l);
-        navRows.add(r);
-        navIds.add(id);
-    }
-
     private void showFocusedNow() {
         View f = act.getCurrentFocus();
         int i = navRows.indexOf(f);

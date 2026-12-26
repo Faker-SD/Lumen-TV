@@ -917,13 +917,6 @@ final class Backdrop extends View implements Choreographer.FrameCallback {
         return incoming == null && introAlpha() >= 1f && current != null && current.alpha >= 1f ? current.blur : null;
     }
 
-    /** Draws the blurred scene as seen from a view whose top-left sits at (ox, oy) in the window. */
-    void drawBlur(Canvas c, float ox, float oy, Paint p) {
-        float ia = introAlpha();
-        blurSlide(c, current, ox, oy, p, ia);
-        blurSlide(c, incoming, ox, oy, p, ia);
-    }
-
     /**
      * The blurred scene filling a rounded rectangle, as seen from a view whose top-left sits at
      * (ox, oy): a single draw with anti-aliased corners and no clip. The paint's colour filter
@@ -960,15 +953,6 @@ final class Backdrop extends View implements Choreographer.FrameCallback {
         p.setAlpha(Math.round(255 * s.alpha * ia));
         if (calm && radius <= 0f) c.drawRect(r, p);
         else c.drawRoundRect(r, radius, radius, p);
-    }
-
-    private void blurSlide(Canvas c, Slide s, float ox, float oy, Paint p, float ia) {
-        if (s == null || s.blur == null) return;
-        tmp.set(s.m);
-        tmp.preScale(s.sw / (float) s.blur.getWidth(), s.sh / (float) s.blur.getHeight());
-        tmp.postTranslate(-ox, -oy);
-        p.setAlpha(Math.round(255 * s.alpha * ia));
-        c.drawBitmap(s.blur, tmp, p);
     }
 
     private void load(int i, boolean first) {

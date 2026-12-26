@@ -321,12 +321,6 @@ final class Sayings extends Scene {
     /** Where the quote sits, as a share of the height: a little higher while a song plays beneath it. */
     private float centre = 0.46f;
 
-    void setCentre(float c) {
-        if (c == centre) return;
-        centre = c;
-        invalidate();
-    }
-
     /** How long each line takes to light, as a lyric would as it's sung. */
     private static final long LINE_MS = 1_700;
 

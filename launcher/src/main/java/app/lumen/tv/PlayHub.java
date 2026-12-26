@@ -2195,11 +2195,6 @@ final class PlayHub extends android.content.ContextWrapper {
         if (changed) sp.edit().putStringSet(ROW_KNOWN, known).putStringSet(ROW_HIDDEN, hidden).apply();
     }
 
-    /** Synced from a phone: its rows win, what was set here forgotten. */
-    static void phoneRowsWin(Context c) {
-        Prefs.of(c).edit().remove(ROW_ORDER).remove(ROW_HIDDEN).remove(ROW_OWN).apply();
-    }
-
     /** Settings → Movies → Movies rows: each row with its switch, and ▲ ▼ to move it, in a list that stays open. */
     void rowsChooser(final Runnable after) {
         final java.util.Map<String, String> names = new java.util.LinkedHashMap<>();
@@ -2573,51 +2568,6 @@ final class PlayHub extends android.content.ContextWrapper {
             b.setBackground(g);
             v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
         });
-    }
-
-    /** A round button on the spotlight: an icon only, its name said under focus. */
-    private View heroIcon(int icon, final String name, Runnable click) {
-        final ImageView b = new ImageView(this);
-        b.setImageResource(icon);
-        b.setColorFilter(INK);
-        b.setPadding(Ui.dp(12), Ui.dp(12), Ui.dp(12), Ui.dp(12));
-        b.setContentDescription(name);
-        b.setFocusable(true);
-        b.setClickable(true);
-        b.setOnClickListener(v -> click.run());
-        b.setBackground(pill(0x40FFFFFF, 23));
-        b.setOnFocusChangeListener((v, has) -> {
-            b.setBackground(pill(has ? 0xF2FFFFFF : 0x40FFFFFF, 23));
-            b.setColorFilter(has ? 0xFF111111 : INK);
-            v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(140).start();
-        });
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(44), Ui.dp(44));
-        l.rightMargin = Ui.dp(14);
-        b.setLayoutParams(l);
-        return b;
-    }
-
-    private TextView heroButton(String text, final boolean main, Runnable click) {
-        final int acc = accent(this);
-        final boolean light = acc == 0xFFFFFFFF;
-        final TextView b = Ui.text(this, 14.5f, Ui.bold, main && light ? 0xFF0A0A0A : INK);
-        b.setText(text);
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(Ui.dp(26), Ui.dp(11), Ui.dp(28), Ui.dp(11));
-        b.setFocusable(true);
-        b.setClickable(true);
-        b.setOnClickListener(v -> click.run());
-        final int rest = main ? acc : 0x40FFFFFF;
-        b.setBackground(pill(rest, 26));
-        b.setOnFocusChangeListener((v, has) -> {
-            // no frame: brighter, and a little bigger
-            b.setBackground(pill(has ? (main ? Ui.mix(acc, 0xFFFFFFFF, 0.18f) : 0x80FFFFFF) : rest, 26));
-            v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(140).start();
-        });
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
-        l.rightMargin = Ui.dp(14);
-        b.setLayoutParams(l);
-        return b;
     }
 
     /** The hero from TMDB's trending: the week's titles, each with its logo when TMDB has one. */
@@ -4481,60 +4431,6 @@ final class PlayHub extends android.content.ContextWrapper {
                 .build();
     }
 
-    /**
-     * The trailer over the card's picture: YouTube's own embedded player, muted, its buttons off and its
-     * edges cropped, shown once it plays (as Nuvio's trailers). A trailer YouTube won't let play outside its
-     * site simply never shows: the picture stays.
-     */
-    private void playTrailer(FrameLayout pic, String yt) {
-        try {
-            final android.webkit.WebView wv = new android.webkit.WebView(this);
-            wv.setFocusable(false);
-            wv.setFocusableInTouchMode(false);
-            wv.setBackgroundColor(Color.BLACK);
-            wv.setAlpha(0f);
-            wv.setVerticalScrollBarEnabled(false);
-            wv.setHorizontalScrollBarEnabled(false);
-            android.webkit.WebSettings ws = wv.getSettings();
-            ws.setJavaScriptEnabled(true);
-            ws.setMediaPlaybackRequiresUserGesture(false);
-            ws.setDomStorageEnabled(true);
-            String id = yt.replaceAll("[^A-Za-z0-9_-]", "");
-            String html = "<html><head><meta name=viewport content='width=device-width,initial-scale=1'></head>"
-                    + "<body style='margin:0;background:#000;overflow:hidden'>"
-                    + "<iframe src='https://www.youtube.com/embed/" + id + "?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0"
-                    + "&playsinline=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1&origin=https://lumentv.app&loop=1&playlist=" + id + "' allow='autoplay; encrypted-media'"
-                    + " style='position:absolute;left:-8%;top:-14%;width:116%;height:128%;border:0;pointer-events:none'></iframe></body></html>";
-            wv.setWebViewClient(new android.webkit.WebViewClient() {
-                @Override
-                public void onPageFinished(android.webkit.WebView view, String url) {
-                    // a moment for the player to start, so its loading screen isn't seen
-                    main.postDelayed(() -> {
-                        if (peekWeb == wv) wv.animate().alpha(1f).setDuration(400).start();
-                    }, 2200);
-                }
-            });
-            peekWeb = wv;
-            HomeKeys.trailer(this, true);
-            // Volume up on the remote: its sound on, as for the other trailers (the owner, 2026-12-24: it stopped
-            // doing so once trailers came from YouTube's player)
-            final long since = android.os.SystemClock.uptimeMillis();
-            PlayVideo.previewSound = () -> {
-                if (peekWeb != wv) return;
-                // YouTube's player won't take an unmute sent from here on these TVs (the owner, 2026-12-25: still
-                // silent): it starts again with its sound, from where it was
-                int at = (int) Math.max(0, (android.os.SystemClock.uptimeMillis() - since - 2000) / 1000);
-                wv.evaluateJavascript("(function(){var f=document.querySelector('iframe');if(!f||f.src.indexOf('mute=1')<0)return;"
-                        + "f.src=f.src.replace('mute=1','mute=0')+'&start=" + at + "';})()", null);
-            };
-            pic.addView(wv, 1, new FrameLayout.LayoutParams(-1, -1));
-            wv.loadDataWithBaseURL("https://lumentv.app/", html, "text/html", "utf-8", null);
-        } catch (RuntimeException | LinkageError e) {
-            // no WebView on this TV: the picture stays
-            Trouble.caught("card trailer", e);
-        }
-    }
-
     private String peekSound;
     /** The title whose YouTube trailer the card plays: opened, its page carries the trailer on. */
     private String peekTrailerId;
@@ -6361,49 +6257,6 @@ final class PlayHub extends android.content.ContextWrapper {
     void askGuide(M3u.Playlist p, Runnable then) {
         guideFor = p.id;
         openPhone();
-    }
-
-    private void askGuideTyped(M3u.Playlist p, Runnable then) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), 0);
-        TextView why = new TextView(this);
-        why.setText(R.string.play_guide_body);
-        box.addView(why);
-        EditText url = new EditText(this);
-        url.setHint("http://…/epg.xml.gz");
-        url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        url.setSingleLine(true);
-        url.setText(p.epg);
-        box.addView(url);
-        final Context app = getApplicationContext();
-        new AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(getString(R.string.play_guide) + "  ·  " + p.name)
-                .setView(box)
-                .setNeutralButton(R.string.play_from_phone, (d, w) -> {
-                    guideFor = p.id;
-                    openPhone();
-                })
-                .setPositiveButton(R.string.play_add, (d, w) -> {
-                    M3u.setGuide(app, p.id, url.getText().toString());
-                    toast(getString(R.string.play_guide_saved));
-                    then.run();
-                    net.execute(() -> {
-                        String err = null;
-                        for (M3u.Playlist x : M3u.lists(app)) {
-                            if (!x.id.equals(p.id)) continue;
-                            try {
-                                Guide.ready(app, x, true);
-                            } catch (IOException | RuntimeException e) {
-                                err = PlayNet.clean(e.getMessage());
-                            }
-                        }
-                        final String why2 = err;
-                        main.post(() -> toast(why2 == null ? getString(R.string.play_guide_read) : getString(R.string.play_add_failed, why2)));
-                    });
-                })
-                .setNegativeButton(R.string.play_cancel, null)
-                .show();
     }
 
     /** An Xtream Codes account: server, user and password, typed with the TV's keyboard. */

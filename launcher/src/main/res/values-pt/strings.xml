@@ -494,9 +494,7 @@
     <string name="use_my_connections_city">Usar a cidade da minha conexão</string>
     <string name="this_tv">ESTA TV</string>
     <string name="animations">Animações</string>
-    <string name="no_computer_needed">Sem computador</string>
     <string name="connected">Conectado</string>
-    <string name="connected_open_to_your_wi">Conectado · aberto para o seu Wi-Fi</string>
     <string name="set_up_on_this_tv">Configurar nesta TV</string>
     <string name="android_settings">Configurações do Android</string>
     <string name="save_to_your_phone_or">Salve no celular ou traga de volta</string>
@@ -669,7 +667,6 @@
         <item quantity="other">%1$d botões com apps</item>
     </plurals>
     <string name="hello_name">Olá, %1$s</string>
-    <string name="a_fresh_home_screen">uma tela inicial nova, só sua</string>
     <string name="name_is_for_kids">%1$s é para crianças</string>
     <string name="remove_name">Remover %1$s</string>
     <string name="name_removed">%1$s removido</string>
@@ -682,7 +679,6 @@
     <string name="span_without_use">%1$s sem uso</string>
     <string name="aura_version_is_out">O Lumen %1$s saiu.</string>
     <string name="install_name">Instalar %1$s</string>
-    <string name="n_on_the_tv">%1$d na TV</string>
     <string name="the_tv_keeps_n_remove_some">A TV guarda %1$d. Remova algumas ou aumente o limite em Configurações › Do seu celular</string>
     <string name="keep_up_to">Guardar até</string>
     <string name="photo_sharpness">Nitidez da foto</string>
@@ -1002,7 +998,6 @@
     <string name="skipped_photos_show_instead">Ignoradas · aparecem fotografias</string>
     <string name="screen_off_keep_sound">Tela desligada (com som)</string>
     <string name="screen_off_press_any_button">Tela desligada · aperte qualquer botão para voltar</string>
-    <string name="hold_ok_for_screen_off">Segure OK para desligar a tela</string>
     <string name="time_left">faltam %1$s</string>
     <string name="cat_favorites">Favoritos</string>
     <string name="cat_video">Filmes e séries</string>
@@ -1073,8 +1068,6 @@
     <string name="switch_off_name_q">Desligar %1$s?</string>
     <string name="retire_body_tv">O Lumen agora é sua tela inicial, mas %1$s continua rodando por trás, ocupando memória, e em algumas TVs retoma o botão Início. Desligado, Início abre sempre o Lumen e essa memória fica livre para seus apps.</string>
     <string name="tv_home_is_off">%1$s está desligado · Configurações, Configurar nesta TV traz de volta</string>
-    <string name="setup_card_todo">Um passo, sem computador. O Início abre o Lumen e bloqueia anúncios.</string>
-    <string name="setup_card_done">Conectado. Os extras do Lumen e Liberar memória estão prontos.</string>
     <string name="setup_card_start">Começar</string>
     <string name="setup_card_done_pill">✓ Feito</string>
     <string name="inputs_title">Entradas</string>
@@ -1144,7 +1137,6 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="play_name">Play</string>
-    <string name="play_discover">Descobrir</string>
     <string name="play_search">Buscar</string>
     <string name="play_live">TV ao vivo</string>
     <string name="play_addons">Add-ons</string>
@@ -1156,11 +1148,9 @@
     <string name="play_no_addons_body">Adicione os mesmos add-ons que você usa no Stremio ou Nuvio: o endereço termina em manifest.json.</string>
     <string name="play_add_addon">Adicionar add-on</string>
     <string name="play_from_phone">Pelo celular</string>
-    <string name="play_search_hint">Filmes, séries, canais…</string>
     <string name="play_no_results">Nada encontrado.</string>
     <string name="play_watch_now">Play</string>
     <string name="play_open_stremio">Abrir no Stremio</string>
-    <string name="play_open_nuvio">Abrir Nuvio</string>
     <string name="play_season">Temporada %1$d</string>
     <string name="play_specials">Especiais</string>
     <string name="play_episode">E%1$d</string>
@@ -1192,7 +1182,6 @@
     <string name="play_name_hint">Nome (opcional)</string>
     <string name="play_add">Adicionar</string>
     <string name="play_cancel">Cancelar</string>
-    <string name="play_adding">Adicionando…</string>
     <string name="play_added">Adicionado: %1$s</string>
     <string name="play_add_failed">Não foi possível adicionar (%1$s)</string>
     <string name="play_updating">Atualizando…</string>
@@ -1225,19 +1214,15 @@
     <string name="home_tab_live">TV ao vivo</string>
     <string name="home_tab_sports">Esportes</string>
     <string name="home_tab_movies">Filmes</string>
-    <string name="home_live_tag">AO VIVO</string>
     <string name="home_add_channels">Adicione seus canais</string>
     <string name="home_add_channels_sub">Uma lista M3U ou sua conta Xtream</string>
     <string name="home_no_games">Nenhum jogo agora</string>
     <string name="home_no_games_sub">Seus canais estão em TV ao vivo</string>
-    <string name="home_where_game">Onde assistir</string>
     <string name="home_no_channel_for_game">Nenhum dos seus canais parece passar este jogo. Passa em: %1$s</string>
     <string name="home_no_channel_no_net">Nenhum dos seus canais parece passar este jogo.</string>
-    <string name="home_loading_tab">Carregando…</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="play_vesper_import">Importar do Vesper</string>
-    <string name="play_vesper_import_sub">Entre com sua conta Vesper: suas listas de TV ao vivo (M3U, Xtream) e os add-ons de um perfil vêm para cá</string>
     <string name="play_vesper_body">O Lumen lê sua conta Vesper uma vez e adiciona o que ainda não tem. Sua senha do Vesper não é guardada.</string>
     <string name="play_vesper_email">Usuário</string>
     <string name="play_vesper_go">Importar</string>
@@ -1250,7 +1235,6 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="play_reconnecting">Reconectando…  %1$d de %2$d</string>
-    <string name="play_cant_open_that">Não foi possível abrir isso.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="home_finding_channel">Procurando o canal…</string>
@@ -1258,10 +1242,7 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="sports_today">Hoje</string>
     <string name="sports_tomorrow">Amanhã</string>
-    <string name="sports_all">Tudo  %1$d</string>
     <string name="sports_live_now">Ao vivo agora</string>
-    <string name="sports_later">Mais tarde</string>
-    <string name="sports_games">Jogos</string>
     <string name="sports_over">Encerrados</string>
     <string name="sport_soccer">Futebol</string>
     <string name="sport_basketball">Basquete</string>
@@ -1271,7 +1252,6 @@
     <string name="sport_fighting">Lutas</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="play_finding_source">Procurando uma fonte que funcione…</string>
     <string name="play_none_played">Nenhuma das primeiras fontes funcionou: escolha uma</string>
     <string name="play_next_source">Tentando outra fonte…  %1$d de %2$d</string>
     <string name="play_director">Direção: %1$s</string>
@@ -1286,7 +1266,6 @@
     <string name="home_all_movies">Todos os filmes e séries</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="play_collections">Coleções</string>
     <string name="row_trending_movies">Filmes em alta</string>
     <string name="row_trending_series">Séries em alta</string>
     <string name="row_popular_movies">Filmes populares</string>
@@ -1297,15 +1276,11 @@
     <string name="row_featured_series">Séries em destaque</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="sports_every">Todos</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_other">Outros</string>
     <string name="play_guide">Guia (EPG)</string>
-    <string name="play_guide_hint">Endereço do guia (XMLTV), opcional</string>
-    <string name="play_guide_body">Um endereço XMLTV (.xml ou .xml.gz). Vazio: o da própria lista, ou o do servidor Xtream.</string>
     <string name="play_guide_saved">Guia salvo: lendo…</string>
-    <string name="play_guide_read">Guia pronto</string>
     <string name="play_now_next">Agora: %1$s   ·   Depois: %2$s</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
@@ -1335,7 +1310,6 @@
     <string name="live_shown_done">Visível de novo</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="fondo_title">Papel de parede Lumen</string>
     <string name="fondo_moving">Em movimento</string>
     <string name="fondo_still">Imagem fixa</string>
 
@@ -1346,13 +1320,11 @@
     <string name="vesper_need_both">Digite o usuário e a senha da sua conta Vesper.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="sports_move_up">Subir um</string>
     <string name="sports_move_top">Colocar no topo</string>
     <string name="sports_order_reset">Voltar à ordem por número de jogos</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_preview_hint">OK numa fonte a mostra aqui</string>
-    <string name="game_preview_again">OK de novo: tela cheia</string>
     <string name="game_preview_failed">Esta não abriu. Tente outra.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
@@ -1386,14 +1358,10 @@
     <string name="set_cw_cleared">Continuar assistindo limpo</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="tab_move_left">Mover para a esquerda</string>
-    <string name="tab_move_right">Mover para a direita</string>
     <string name="tab_order_reset">Voltar à ordem original</string>
     <string name="sports_hide">Ocultar este esporte</string>
     <string name="sports_show_hidden">Mostrar os esportes ocultos</string>
-    <string name="find_games">Buscar um jogo</string>
     <string name="find_channels">Buscar um canal</string>
-    <string name="find_games_hint">Um time ou uma liga</string>
     <string name="find_channels_hint">O nome de um canal</string>
     <string name="find_looking">Buscando…</string>
     <string name="find_nothing">Nada corresponde.</string>
@@ -1407,8 +1375,6 @@
     <string name="live_promoted_done">Agora está na lista da esquerda</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="set_add_guide">Adicionar um guia</string>
-    <string name="set_add_guide_sub">Um endereço XMLTV (EPG) para uma das suas listas</string>
     <string name="find_sports_hint">Um canal (ESPN, SporTV…) ou um time</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
@@ -1478,8 +1444,6 @@
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="hero_movie">Filme</string>
     <string name="hero_series">Série</string>
-    <string name="hero_play">Assistir</string>
-    <string name="hero_info">Mais info</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="tmdb_cinemas">Nos cinemas agora</string>
@@ -1498,7 +1462,6 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_on_networks">Na %1$s</string>
-    <string name="game_others">Também ao vivo</string>
     <string name="game_watch">Assistir</string>
     <string name="game_preview">Prévia</string>
 
@@ -1517,8 +1480,6 @@
     <string name="acct_report">A conta tem %1$d perfis. O Lumen leu “%2$s”: %3$d add-ons, e a conta tem %4$d listas de canais.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="menu_title">Filmes e séries</string>
-    <string name="menu_home">Início</string>
     <string name="menu_search">Buscar</string>
     <string name="menu_library">Biblioteca</string>
     <string name="menu_settings">Ajustes</string>
@@ -1555,19 +1516,13 @@
     <string name="row_reset">Todas de volta, na ordem original</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="pc_play">Reproduzir / pausar</string>
-    <string name="pc_next">Próximo episódio</string>
-    <string name="pc_back10">Voltar 10 s</string>
-    <string name="pc_fwd10">Avançar 10 s</string>
     <string name="pc_subs">Legendas</string>
     <string name="pc_audio">Áudio</string>
     <string name="pc_speed">Velocidade</string>
-    <string name="pc_aspect">Imagem</string>
     <string name="pc_fit">Imagem: inteira</string>
     <string name="pc_fill">Imagem: preenche a tela</string>
     <string name="pc_stretch">Imagem: esticada</string>
     <string name="pc_sources">Fontes</string>
-    <string name="pc_off">Desligadas</string>
     <string name="pc_track">Faixa %1$d</string>
     <string name="pc_finding_subs">Buscando legendas nos seus add-ons…</string>
     <string name="pc_one_audio">Este tem uma só faixa de áudio.</string>
@@ -1583,10 +1538,6 @@
     <string name="sp_more_settings">Mais ajustes de Sports</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="report_offer_title">O Lumen teve um problema</string>
-    <string name="report_offer_body">Enviar o relatório? Escaneie o código com o celular e toque em Open a GitHub issue. Nada é enviado sozinho.</string>
-    <string name="report_offer_send">Enviar relatório</string>
-    <string name="report_offer_later">Agora não</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="why_limit">Esta conta tem conexões demais abertas (erro %1$d). Pare de assistir em outro aparelho, espere um minuto e tente de novo.</string>
@@ -1599,7 +1550,6 @@
     <string name="why_unreachable">O Lumen não conseguiu chegar ao servidor. Confira sua internet.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="game_stop_preview">Parar prévia</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_trying_way">Tentando outro jeito de pedir ao servidor (%1$d)…</string>
@@ -1609,7 +1559,6 @@
     <string name="game_next_feed">Essa não deu imagem: tentando a próxima fonte…</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="game_reading_guide">lendo o guia para achar mais…</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ct_title">Testar canais</string>
@@ -1664,22 +1613,18 @@
     <string name="game_usual">Canal habitual de %1$s</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="game_more_in">Mais de %1$s hoje</string>
     <string name="game_final">Final</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="peek_next">Depois</string>
-    <string name="peek_pick">Pare num canal para ver aqui</string>
     <string name="peek_no_guide">O guia não tem programação para este canal</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="game_more_in_round">Mais de %1$s nesta rodada</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_checking_events">verificando canais de evento…</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="peek_pick_ok">OK num canal mostra aqui; OK de novo: tela cheia</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_languages">Idiomas</string>
@@ -1711,7 +1656,6 @@
     <string name="ps_reload">Recarregar</string>
     <string name="ps_close">Fechar</string>
     <string name="ps_all">Todas</string>
-    <string name="ps_episodes">Episódios</string>
     <string name="ps_season">Temporada %1$d</string>
     <string name="ps_specials">Especiais</string>
     <string name="ps_episode_n">Episódio %1$d</string>
@@ -1732,7 +1676,6 @@
     <string name="ws_library">Sua biblioteca</string>
     <string name="ws_sources">Fontes</string>
     <string name="ws_sources_sub">De onde vêm seus canais.</string>
-    <string name="ws_lists_sub">Adicione, renomeie ou remova uma lista.</string>
     <string name="ws_channels">Canais</string>
     <string name="ws_channels_sub">Quais canais aparecem, e como.</string>
     <string name="ws_how_they_look">Como aparecem</string>
@@ -1763,7 +1706,6 @@
     <string name="ws_soon_sub">Filmes não lançados saem das filas</string>
     <string name="ws_addons_sub">De onde vêm filmes e séries, e sua conta.</string>
     <string name="ws_tried_sub">Quantas fontes são testadas antes da lista</string>
-    <string name="ws_general">Geral</string>
     <string name="ws_cw_clear_sub">OK esquece onde você parou</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
@@ -1848,7 +1790,6 @@
     <string name="ws_tmdb_key">Chave TMDB</string>
     <string name="ws_tmdb_sub">Para pôsteres e detalhes. Grátis em themoviedb.org</string>
     <string name="ws_tmdb_hint">Cole sua chave TMDB</string>
-    <string name="ws_set_up_guide">Configurar o guia</string>
     <string name="ws_show_all">Mostrar tudo</string>
     <string name="ws_smaller">Preferir arquivos menores</string>
     <string name="ws_smaller_sub">Mesma qualidade, menor primeiro</string>
@@ -1933,14 +1874,12 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_remove">Remover de Continuar assistindo</string>
-    <string name="ps_delay_live">Atraso: Esquerda e Direita movem as legendas, OK ou Voltar para terminar</string>
     <string name="ps_delay_adjust">Ajustar assistindo</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_delay_only_later">As legendas do próprio vídeo só podem ser atrasadas. Para adiantar, escolha uma de um add-on</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="game_full_screen">Tela cheia</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_removed">Removido de Continuar assistindo</string>
@@ -1964,7 +1903,6 @@
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="mob_title">Para o telefone ou iPad</string>
-    <string name="mob_sub">Suas listas, add-ons e Continuar assistindo para o Lumen Mobile</string>
     <string name="mob_note">No telefone ou iPad, nesta mesma Wi-Fi: Lumen Mobile → Ajustes → Trazer da TV, e digite:
 
 %1$s
@@ -1972,8 +1910,6 @@
 Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="mob_scan_kicker">LUMEN MOBILE</string>
-    <string name="mob_scan_head">Escaneie no app: Ajustes → Trazer da TV → Escanear</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ws_mdblist_key">Chave do MDBList</string>
@@ -2037,25 +1973,15 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="find_comps">Competições</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="cw_left_min">faltam %1$d min</string>
-    <string name="ep_watched">✓ Assistido</string>
     <string name="next_in">Próximo episódio em %1$d</string>
     <string name="next_ask">Continuar assistindo?</string>
     <string name="next_play">Ver o próximo</string>
-    <string name="next_stop">Voltar</string>
     <string name="set_next_mode">Quando um episódio termina</string>
     <string name="set_next_auto">O próximo sozinho (10 s)</string>
     <string name="set_next_ask_c">Perguntar e esperar a resposta</string>
     <string name="set_next_off">Parar no final</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="ls_take">Sincronizar de…</string>
-    <string name="ls_take_sub">Pega tudo de um aparelho: as coisas e, se for uma TV, os ajustes</string>
-    <string name="ls_take_none">Nenhum outro aparelho sincronizou ainda com esta versão</string>
-    <string name="ls_take_confirm">Sincronizar de %1$s?</string>
-    <string name="ls_take_warn">Continuar assistindo, add-ons, listas, favoritos e ajustes ficam como estavam nesse aparelho na última sincronização. O que só está nesta TV sai. Os outros aparelhos recebem na próxima sincronização.</string>
-    <string name="ls_take_go">Sincronizar</string>
-    <string name="ls_took">Pronto: esta TV ficou igual a %1$s</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="cw_up_next">A seguir</string>
@@ -2071,7 +1997,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="lib_unsaved">Tirado da Library</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="ps_delay_ok">OK: está certo</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="set_ring">Contorno em foco</string>
@@ -2120,16 +2045,12 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="cw_mark_watched">Marcar como assistido</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="ps_delay_keys">◀ ▶ move as legendas   ·   ▼ volta a 0   ·   OK pronto</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ps_sub_height">Altura na tela</string>
     <string name="ps_sub_height_default">Padrão</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="ps_delay_k_sooner">Antes</string>
-    <string name="ps_delay_k_later">Depois</string>
-    <string name="ps_delay_keys2">Legenda depois da voz? ◀   ·   Antes da voz? ▶   ·   ▼ volta a 0   ·   OK pronto</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="skip_intro">Pular abertura</string>
@@ -2141,7 +2062,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="set_skip_auto">Pular sozinho</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="play_short_clip">Essa fonte era só um clipe curto: tentando a próxima</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="game_highlights">Melhores momentos</string>
@@ -2167,9 +2087,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="ep_playing">Reproduzindo</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="mirror_title">Igual em todos os meus aparelhos</string>
-    <string name="mirror_on">Movies, coleções e ordem de Sports como nos outros</string>
-    <string name="mirror_off">Esta TV mantém sua própria ordem e aparência</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="voice_say_title">Diga um filme ou uma série</string>
@@ -2187,7 +2104,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="game_your_channels">Seus canais</string>
     <string name="game_pick_copy">Qualidade da imagem</string>
     <string name="game_copy_plain">Normal</string>
-    <string name="game_tab_overview">Resumo</string>
     <string name="game_tab_stats">Estatísticas</string>
     <string name="game_tab_events">Lances</string>
     <string name="game_tab_lineups">Escalações</string>
@@ -2228,7 +2144,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="game_sort_quality">Melhor imagem primeiro</string>
     <string name="game_sort_name">Por nome</string>
     <string name="game_recheck">Verificar de novo</string>
-    <string name="game_regions_all">Todas as regiões</string>
     <string name="game_rechecking">Verificando os canais de novo…</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
@@ -2249,9 +2164,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="board_my_sports">Meus esportes</string>
     <string name="board_all_events">Todos os eventos</string>
     <string name="board_tables">Tabelas</string>
-    <string name="board_networks">Canais da liga</string>
-    <string name="board_classic">Visual clássico</string>
-    <string name="board_new">Visual novo</string>
     <string name="board_yesterday">Ontem</string>
     <string name="board_no_teams">Seus times não jogam neste dia.</string>
     <string name="board_live_now">Ao vivo</string>
@@ -2442,10 +2354,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="ws_restart_go">Restart</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="addon_turn_off">Desligar</string>
-    <string name="addon_turn_on">Ligar</string>
-    <string name="addon_turned_off">Add-on desligado</string>
-    <string name="addon_turned_on">Add-on ligado</string>
     <string name="addon_is_off">Desligado: nada é pedido a ele</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
@@ -2508,7 +2416,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="live_loading_channels">Carregando seus canais</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
-    <string name="board_league_ok">Sem jogo hoje. OK: tabela e jogos</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="help_background">O que fica atrás de tudo: fotos que mudam, um dos fundos do Lumen ou uma cor só.</string>
@@ -2543,8 +2450,6 @@ Funciona enquanto esta página estiver aberta.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="live_customize">Personalizar</string>
-    <string name="live_hide_country_short">Ocultar %1$s</string>
-    <string name="live_its_groups">Seus grupos: mostrar ou ocultar</string>
     <string name="live_no_groups">Este país não tem grupos</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
@@ -2591,7 +2496,6 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="iptv_loading_short">A carregar os filmes do teu IPTV:</string>
     <string name="iptv_not_there">O teu IPTV não tem este.</string>
     <string name="iptv_no_episode">O teu IPTV não tem este episódio.</string>
-    <string name="iptv_yours">O teu IPTV</string>
     <string name="iptv_versions">Versões no teu IPTV</string>
     <string name="iptv_searching">A procurar…</string>
     <string name="iptv_view_rows">Filas</string>

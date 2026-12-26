@@ -196,10 +196,6 @@ final class LumenSync {
         }
     }
 
-    static void setCode(Context c, String code) {
-        p(c).edit().putString("lumen_code", code == null ? "" : code.trim()).commit();
-    }
-
     /**
      * The key the Live TV lists are locked with, from the account's email and password: the same as the PC's and the
      * phone's (the owner, 2026-12-22: no sync code to type). The server never has the password, so it can't open them.
@@ -330,8 +326,6 @@ final class LumenSync {
 
     /** The devices on the account, as the last sync saw them: "Lumen TV · Chromecast", "iPhone"… with when last seen. */
     static volatile List<String[]> devices = new ArrayList<>();
-    /** The other devices' copies of their things, as the last sync saw them: {id, name, kind, at}. */
-    static volatile List<String[]> copies = new ArrayList<>();
 
     static String deviceId(Context c) {
         String id = p(c).getString("lumen_device", "");
@@ -340,49 +334,6 @@ final class LumenSync {
             p(c).edit().putString("lumen_device", id).apply();
         }
         return id;
-    }
-
-    /**
-     * "Bring everything from…": another device's things (its copy from its last sync) put on the account as they
-     * are, then taken here whole: what's only on this TV goes. The other devices take it at their next sync.
-     */
-    static synchronized String takeFrom(Context c, String id) {
-        String t = token(c);
-        if (t == null) return "Sign in again on the TV: the session ended.";
-        Reply r = call("GET", "/rest/v1/lumen_state?select=value&key=eq.snap:" + id, t, null, null);
-        if (r.code < 0) return "Couldn't reach the Lumen server.";
-        if (r.code >= 300) return "The Lumen server didn't answer (" + r.code + ").";
-        try {
-            JSONArray rows = new JSONArray(r.body);
-            JSONObject snap = rows.length() > 0 ? rows.getJSONObject(0).optJSONObject("value") : null;
-            JSONObject parts = snap == null ? null : snap.optJSONObject("parts");
-            if (parts == null) return "That device hasn't kept a copy yet: sync it once, then try again.";
-            JSONArray up = new JSONArray();
-            java.util.Iterator<String> it = parts.keys();
-            while (it.hasNext()) {
-                String k = it.next();
-                up.put(row(k, parts.get(k)));
-            }
-            if (snap.optJSONObject("lists") != null) up.put(row("lists", snap.getJSONObject("lists")));
-            // another TV's: its own settings too, once its things are here
-            tvFrom = snap.optJSONObject("tv");
-            Map<String, String> more = new HashMap<>();
-            more.put("Prefer", "resolution=merge-duplicates,return=minimal");
-            Reply w = call("POST", "/rest/v1/lumen_state?on_conflict=user_id,key", t, up.toString(), more);
-            if (w.code < 0 || w.code >= 300) return "The Lumen server didn't keep the changes (" + w.code + ").";
-        } catch (Exception e) {
-            Trouble.caught("take from", e);
-            return "That device's copy couldn't be read. Try again.";
-        }
-        Sync3.takeAll = true;
-        String err;
-        try {
-            err = sync(c);
-        } finally {
-            Sync3.takeAll = false;
-        }
-        if (err == null && tvFrom != null) takeTvSettings(c, tvFrom);
-        return err;
     }
 
     /** The TV's own settings worth taking to another TV: how Movies look, sources, subtitles, episodes' ends. */
@@ -398,47 +349,7 @@ final class LumenSync {
         return false;
     }
 
-    private static JSONObject tvSettings(Context c) throws org.json.JSONException {
-        JSONObject out = new JSONObject();
-        for (Map.Entry<String, ?> e : Prefs.of(c).getAll().entrySet()) {
-            if (!tvKey(e.getKey())) continue;
-            Object v = e.getValue();
-            String t = v instanceof Integer ? "i" : v instanceof Long ? "l" : v instanceof Boolean ? "b" : v instanceof Float ? "f" : v instanceof String ? "s" : v instanceof Set ? "set" : null;
-            if (t == null) continue;
-            out.put(e.getKey(), new JSONObject().put("t", t).put("v", v instanceof Set ? new JSONArray((Set<?>) v) : v));
-        }
-        return out;
-    }
-
     private static JSONObject tvFrom;
-
-    private static void takeTvSettings(Context c, JSONObject tv) {
-        SharedPreferences.Editor e = Prefs.of(c).edit();
-        java.util.Iterator<String> it = tv.keys();
-        while (it.hasNext()) {
-            String k = it.next();
-            if (!tvKey(k)) continue;
-            JSONObject x = tv.optJSONObject(k);
-            if (x == null) continue;
-            switch (x.optString("t")) {
-                case "i": e.putInt(k, x.optInt("v")); break;
-                case "l": e.putLong(k, x.optLong("v")); break;
-                case "b": e.putBoolean(k, x.optBoolean("v")); break;
-                case "f": e.putFloat(k, (float) x.optDouble("v")); break;
-                case "s": e.putString(k, x.optString("v")); break;
-                case "set": {
-                    Set<String> v = new java.util.HashSet<>();
-                    JSONArray a = x.optJSONArray("v");
-                    for (int i = 0; a != null && i < a.length(); i++) v.add(a.optString(i));
-                    e.putStringSet(k, v);
-                    break;
-                }
-                default: break;
-            }
-        }
-        e.apply();
-        tvFrom = null;
-    }
 
     /**
      * The account's parts from their times: only those changed since the last sync are downloaded, the rest come
@@ -514,14 +425,11 @@ final class LumenSync {
             Map<String, Object> remote = new HashMap<>();
             JSONArray rows = rows(c, t, new JSONArray(r.body));
             if (rows == null) return "Couldn't reach the Lumen server.";
-            List<String[]> seen = new ArrayList<>(), snaps = new ArrayList<>();
+            List<String[]> seen = new ArrayList<>();
             for (int i = 0; i < rows.length(); i++) {
                 String k = rows.getJSONObject(i).getString("key");
                 Object v = rows.getJSONObject(i).opt("value");
                 remote.put(k, v);
-                // each device's copy isn't read with the rest (it would be downloaded at every sync): only when chosen
-                if (k.startsWith("device:") && v instanceof JSONObject && !k.equals("device:" + deviceId(c)))
-                    snaps.add(new String[]{k.substring(7), ((JSONObject) v).optString("name"), ((JSONObject) v).optString("kind"), String.valueOf(((JSONObject) v).optLong("at"))});
                 if (k.startsWith("device:") && v instanceof JSONObject && !k.equals("device:" + deviceId(c)))
                     seen.add(new String[]{((JSONObject) v).optString("name"), ((JSONObject) v).optString("kind"), String.valueOf(((JSONObject) v).optLong("at"))});
             }
@@ -530,7 +438,6 @@ final class LumenSync {
             String me = "Lumen TV · " + android.os.Build.MODEL;
             seen.add(0, new String[]{me, "tv", String.valueOf(System.currentTimeMillis())});
             devices = seen;
-            copies = snaps;
             boolean all = Sync3.takeAll;
             // taking another device's: the phone's choices taken again even if seen before
             if (all) Prefs.of(c).edit().remove("ph_player_seen").remove("ph_resume_seen").remove("ph_country_order_seen").apply();
@@ -851,7 +758,6 @@ final class LumenSync {
             if (rsp == null || !sports.toString().equals(rsp.toString())) up.put(row("sports", sports));
 
             // the lists, locked with the sync code: added, edited and taken off as on the other devices
-            JSONObject listsBox = remote.get("lists") instanceof JSONObject ? (JSONObject) remote.get("lists") : null;
             String code = code(c);
             if (code.length() >= 6) {
                 Object rl = remote.get("lists");
@@ -921,7 +827,6 @@ final class LumenSync {
                     boolean push = relockL || (tl == null ? !res.isEmpty() : !sameLists(res, tl));
                     if (push) {
                         JSONObject locked = lock(resArr.toString(), code);
-                        listsBox = locked;
                         up.put(row("lists", locked));
                         s.edit().putString("lumen_lists_seen", locked.optString("iv") + locked.optString("data")).putString("lumen_lists_plain", resArr.toString()).apply();
                     }
@@ -929,15 +834,6 @@ final class LumenSync {
                 }
             }
 
-            // this TV's things as they are now, for "Bring everything from…" on another device (owner, 2026-12-01)
-            JSONObject parts = new JSONObject().put("progress", asText).put("addons", addonsUp).put("prefs", prefs).put("sports", sports);
-            parts.put("library", Shelves.library(c));
-            JSONObject snap = new JSONObject().put("name", me).put("kind", "tv").put("at", System.currentTimeMillis()).put("parts", parts);
-            // and this TV's own settings (how Movies look, sources, subtitles, the end of an episode), for another
-            // TV that syncs from this one (owner, 2026-12-01)
-            snap.put("tv", tvSettings(c));
-            if (listsBox != null) snap.put("lists", listsBox);
-            up.put(row("snap:" + deviceId(c), snap));
             if (up.length() > 0) {
                 Map<String, String> more = new HashMap<>();
                 more.put("Prefer", "resolution=merge-duplicates,return=representation");

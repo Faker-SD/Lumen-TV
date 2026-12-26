@@ -1366,10 +1366,6 @@ public class PlayVideo extends Activity {
         return Math.max(0, SystemClock.elapsedRealtime() - anchor - player.getCurrentPosition());
     }
 
-    private boolean atLive() {
-        return lagMs() < 6_000;
-    }
-
     /** Left / Right: back or ahead, 5 s a press; a few presses in a row go as one. */
     private void shiftBy(long ms) {
         if (shift == null) {

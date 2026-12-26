@@ -15,26 +15,38 @@ class Net {
   static final List<void Function()> onBack = [];
 
   static Future<bool> check() async {
-    for (final ip in const ['1.1.1.1', '8.8.8.8']) {
-      try {
-        final s = await Socket.connect(ip, 443, timeout: const Duration(milliseconds: 1500));
-        s.destroy();
-        final was = offline;
-        offline = false;
-        _every();
-        if (was) {
-          for (final f in [...onBack]) {
-            try {
-              f();
-            } catch (_) {}
-          }
-        }
-        return true;
-      } catch (_) {}
-    }
-    offline = true;
+    final on = await anyAnswers([for (final ip in const ['1.1.1.1', '8.8.8.8']) () => _reach(ip)]);
+    final was = offline;
+    offline = !on;
     _every();
-    return false;
+    if (on && was) {
+      for (final f in [...onBack]) {
+        try {
+          f();
+        } catch (_) {}
+      }
+    }
+    return on;
+  }
+
+  static Future<bool> _reach(String ip) async {
+    (await Socket.connect(ip, 443, timeout: const Duration(milliseconds: 1500))).destroy();
+    return true;
+  }
+
+  /// Asked together, true as soon as one answers; false once none has. One after the other, a network that lets
+  /// neither through kept Lumen's first screen waiting three seconds.
+  static Future<bool> anyAnswers(List<Future<bool> Function()> asks) {
+    final done = Completer<bool>();
+    var left = asks.length;
+    void no() {
+      if (--left == 0 && !done.isCompleted) done.complete(false);
+    }
+
+    for (final ask in asks) {
+      ask().then((ok) => !ok ? no() : done.isCompleted ? null : done.complete(true), onError: (Object _) => no());
+    }
+    return done.future;
   }
 
   // every 10 s while there's none (so Lumen notices it's back), every minute while there is

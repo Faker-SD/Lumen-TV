@@ -886,17 +886,6 @@ final class LivePage {
         return sorted;
     }
 
-    private void countryChoices(final String code) {
-        final boolean off = set(hub, HID_CO).contains(code);
-        String[] items = {hub.getString(off ? R.string.live_show_country : R.string.live_hide_country_short, countryName(code)), hub.getString(R.string.live_its_groups)};
-        TvPicker.show(hub.act, countryName(code), items, 0, w -> {
-            if (w == 0) {
-                change(HID_CO, code, !off);
-                hub.main.postDelayed(this::customize, 300);
-            } else groupChoices(code, 0);
-        });
-    }
-
     /** A country's folders: those shown, and those hidden that are its. */
     private List<String> folderNames(String code) {
         final List<String> gs = new ArrayList<>();

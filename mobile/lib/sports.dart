@@ -6,7 +6,6 @@ import 'dart:ui' as ui show Clip;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:lumen_cast/lumen_cast.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;

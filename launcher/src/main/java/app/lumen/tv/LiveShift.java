@@ -172,14 +172,6 @@ final class LiveShift {
         return Math.max(0, w - w % TS);
     }
 
-    /** How far back the TV can go, in ms. */
-    long keptMs() {
-        synchronized (marks) {
-            if (marks.isEmpty()) return 0;
-            return SystemClock.elapsedRealtime() - marks.get(0)[0];
-        }
-    }
-
     /** What the player reads: the files from {@code start} on, waiting at the live edge for more. */
     DataSource.Factory from(final long start) {
         // only the first reader starts at {@code start}: one made again for the same source (the player
