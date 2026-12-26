@@ -1,9 +1,9 @@
 {
-  "version": "3.86",
-  "notes": "A game that just began shows your addons' links the first time you open its page.",
+  "version": "3.87",
+  "notes": "Movies has a bigger Spotlight that reaches behind Continue watching. The mouse wheel glides, and posters rise more gently.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "8cf2f7efb423f5f93a084882e26bcc7a8326dcef89b823c3bfda2abb6c8008d8",
-    "size": 30709574
+    "sha256": "d4db3e2bacf9cd091018a0e996a060d3f96fe8a97ba785ccb0d15039ba907722",
+    "size": 30710903
   }
 }
