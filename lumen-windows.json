@@ -1,9 +1,9 @@
 {
-  "version": "3.84",
-  "notes": "Lighter: syncing no longer reads and redraws everything every two minutes. Team names fit on narrow Sports cards.",
+  "version": "3.85",
+  "notes": "Right-click a game to open it in another window. The game's own channels play first. Each game's minute shows when you add it to Multi.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "36e507d7e7f955394dc045cecfb8eebe3578c65316e137999199ca714342a18a",
-    "size": 30701499
+    "sha256": "2f77849fce4833bd949d31d780d55cb74bedb591b868f50b192df83a4cd8eee7",
+    "size": 30709147
   }
 }
