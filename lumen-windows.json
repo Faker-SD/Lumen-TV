@@ -1,9 +1,9 @@
 {
-  "version": "3.81",
-  "notes": "Add-ons says which add-on on your account isn't working, and lets you take it off. K League scores.",
+  "version": "3.82",
+  "notes": "Check Lumen in Settings, Didn't work in the player, the next episode ready early, and sources that failed are no longer picked first. Fixes for low and narrow windows.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "43a403bc621776a92df14bc708415fcf65d4182ef71d0f5d58510c229bda8b4b",
-    "size": 30686132
+    "sha256": "07acaa4a44f64e1fda84ac0824861872edad5393885c51e53b5b6b23cef364be",
+    "size": 30702424
   }
 }
