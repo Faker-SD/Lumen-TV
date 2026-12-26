@@ -1,9 +1,9 @@
 {
-  "version": "3.78",
-  "notes": "See your subtitles as you change them, and a search in Settings that finds the closest thing, in English or Spanish.",
+  "version": "3.79",
+  "notes": "Send report: say what went wrong in Settings, Support, and send it.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "24f0b2adc2a0ccb95676727651ecbd28c97de27bbff6ca78424597ec0c6e9c96",
-    "size": 30670066
+    "sha256": "0a0ba9b8ba5ee8bff450da0870228a8159339ef0de63b2fc77fd476a1b97407f",
+    "size": 30678639
   }
 }
