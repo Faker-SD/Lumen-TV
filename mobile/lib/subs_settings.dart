@@ -10,8 +10,10 @@ const langChoices = ['English', 'Spanish', 'Spanish (Latin America)', 'Portugues
 
 Widget _head(String s) => Padding(padding: const EdgeInsets.fromLTRB(8, 22, 8, 8), child: Text(s.toUpperCase(), style: const TextStyle(color: Ink2.soft, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)));
 
-Widget _card(List<Widget> rows) => Container(
-      decoration: BoxDecoration(color: const Color(0xFF17191F), borderRadius: BorderRadius.circular(18)),
+Widget _card(List<Widget> rows) => Material(
+      color: const Color(0xFF17191F),
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
     );
 
@@ -96,6 +98,56 @@ Future<void> _hideLangs(BuildContext context) => showModalBottomSheet(
       ),
     );
 
+/// A line drawn as the player draws it, over a picture bright at one side and dark at the other, following every
+/// change to the look.
+class SubSample extends StatelessWidget {
+  const SubSample({super.key, this.height = 190, this.scale = 0.5});
+  final double height, scale;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: SubLook.i,
+        builder: (context, _) => ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            height: height,
+            decoration: const BoxDecoration(
+                gradient: LinearGradient(colors: [Color(0xFFE9C38F), Color(0xFF7C8FA6), Color(0xFF1B2634)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+            alignment: Alignment.bottomCenter,
+            padding: SubLook.i.padding(scale: scale),
+            child: Text('This is how your subtitles will look', textAlign: TextAlign.center, style: SubLook.i.style(scale: scale)),
+          ),
+        ),
+      );
+}
+
+/// [list] with the sample beside it, at the right, or over it where the screen is narrow.
+class SubsBeside extends StatelessWidget {
+  const SubsBeside({super.key, required this.list});
+  final Widget list;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        if (box.maxWidth < 640) {
+          return Column(children: [
+            const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 8), child: SubSample(height: 140, scale: 0.42)),
+            Expanded(child: list),
+          ]);
+        }
+        return SafeArea(
+          top: false,
+          bottom: false,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: list),
+            SizedBox(
+              width: (box.maxWidth * 0.42).clamp(260.0, 460.0),
+              child: Padding(padding: const EdgeInsets.fromLTRB(4, 14, 16, 0), child: SubSample(height: (box.maxHeight - 40).clamp(140.0, 250.0), scale: 0.6)),
+            ),
+          ]),
+        );
+      });
+}
+
 /// Settings → Movies → Subtitles: which come by themselves, and how they look, with a preview.
 class SubtitlesSettingsPage extends StatelessWidget {
   const SubtitlesSettingsPage({super.key});
@@ -108,19 +160,10 @@ class SubtitlesSettingsPage extends StatelessWidget {
           return Scaffold(
             backgroundColor: Ink2.page,
             appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Subtitles')),
-            body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 60), children: [
-              _head('Preview'),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  height: 190,
-                  decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2B3A4A), Color(0xFF151A22)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-                  alignment: Alignment.bottomCenter,
-                  padding: s.padding(scale: 0.5),
-                  child: Text('Every story begins with a little curiosity.', textAlign: TextAlign.center, style: s.style(scale: 0.5)),
-                ),
-              ),
-              const Padding(padding: EdgeInsets.fromLTRB(8, 6, 8, 0), child: Text('For text subtitles. Styled ones (ASS) and picture ones keep their own look.', style: TextStyle(color: Ink2.faint, fontSize: 12))),
+            // the sample stays in sight while the settings go by: at the right where there's room (an iPad, a phone on
+            // its side), over them on a phone held upright (the owner, 2026-12-25)
+            body: SubsBeside(list: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 60), children: [
+              const Padding(padding: EdgeInsets.fromLTRB(8, 12, 8, 0), child: Text('For text subtitles. Styled ones (ASS) and picture ones keep their own look.', style: TextStyle(color: Ink2.faint, fontSize: 12))),
               _head('Which come by themselves'),
               _card([
                 ListTile(
@@ -214,7 +257,7 @@ class SubtitlesSettingsPage extends StatelessWidget {
                 _slider('Height on the screen', s.offset, 0, 160, '${s.offset.round()}', (v) => s.put('sub_offset', v)),
                 TextButton(onPressed: s.reset, child: Text('Reset the look', style: TextStyle(color: _gold))),
               ]),
-            ]),
+            ])),
           );
         },
       );

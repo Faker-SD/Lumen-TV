@@ -57,6 +57,7 @@ final class PlayerPanels {
         pv.root.removeView(layer);
         layer = null;
         open = "";
+        pv.endSample();
         pv.sheetClosed(from);
     }
 
@@ -298,6 +299,21 @@ final class PlayerPanels {
         c3.addView(header(R.string.ps_style));
         c3.addView(scroll(style()), gap(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f), 0, 10));
         cols.addView(c3, gap(new LinearLayout.LayoutParams(Ui.dp(196), ViewGroup.LayoutParams.MATCH_PARENT), 16, 0));
+
+        // in the Style column, a sample at the right to see it by when the film has no subtitle on screen (the owner,
+        // 2026-12-25)
+        final View look = c3, whole = page;
+        look.getViewTreeObserver().addOnGlobalFocusChangeListener(new android.view.ViewTreeObserver.OnGlobalFocusChangeListener() {
+            @Override
+            public void onGlobalFocusChanged(View was, View now) {
+                if (!look.isAttachedToWindow()) {
+                    pv.root.getViewTreeObserver().removeOnGlobalFocusChangeListener(this);
+                    return;
+                }
+                if (look.hasFocus()) pv.sampleSubs(Math.min(whole.getWidth(), pv.root.getWidth() - Ui.dp(220)), Ui.dp(16));
+                else pv.endSample();
+            }
+        });
 
         // opened again: on the subtitle that's on now, not its language (owner, 2026-12-01)
         if (chosenCard != null) first = chosenCard;

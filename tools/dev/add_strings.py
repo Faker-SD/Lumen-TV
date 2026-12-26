@@ -4,6 +4,11 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "sub_sample": ("This is how your subtitles will look", "Así se verán tus subtítulos", "É assim que suas legendas vão aparecer", "So werden deine Untertitel aussehen"),
+    "find_setting": ("Search Settings", "Buscar en Ajustes", "Buscar nos Ajustes", "Einstellungen durchsuchen"),
+    "find_setting_hint": ("Type what you're looking for", "Escribe lo que buscas", "Digite o que você procura", "Wonach suchst du?"),
+    "find_setting_how": ("Any word will do, even half of it", "Sirve cualquier palabra, aunque sea la mitad", "Qualquer palavra serve, mesmo pela metade", "Jedes Wort genügt, auch ein halbes"),
+    "find_setting_none": ("Nothing like that. Try another word", "Nada parecido. Prueba con otra palabra", "Nada parecido. Tente outra palavra", "Nichts Ähnliches. Versuch ein anderes Wort"),
     "game_finding_addons": ("Looking for this game in your add-ons…", "Buscando este partido en tus add-ons…", "Procurando este jogo nos seus add-ons…", "Dieses Spiel wird in deinen Add-ons gesucht…"),
     "game_in_addons": ("In your add-ons: %1$d", "En tus add-ons: %1$d", "Nos seus add-ons: %1$d", "In deinen Add-ons: %1$d"),
     "ws_addon_auto": ("Open a game's add-on at once", "Abrir el add-on del partido de una vez", "Abrir o add-on do jogo na hora", "Add-on eines Spiels sofort öffnen"),

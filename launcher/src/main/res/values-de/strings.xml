@@ -2648,4 +2648,11 @@ Solange diese Seite offen ist.</string>
     <string name="iptv_sort_new">Neueste</string>
     <string name="iptv_sort_az">A bis Z</string>
     <string name="iptv_sort_year">Jahr</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sub_sample">So werden deine Untertitel aussehen</string>
+    <string name="find_setting">Einstellungen durchsuchen</string>
+    <string name="find_setting_hint">Wonach suchst du?</string>
+    <string name="find_setting_how">Jedes Wort genügt, auch ein halbes</string>
+    <string name="find_setting_none">Nichts Ähnliches. Versuch ein anderes Wort</string>
 </resources>

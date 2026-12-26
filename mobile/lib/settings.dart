@@ -22,6 +22,7 @@ import 'jellyfin.dart';
 import 'jellyfin_page.dart';
 import 'menu_look.dart';
 import 'prefs.dart';
+import 'settings_search.dart';
 import 'tab_order.dart';
 import 'profiles.dart';
 import 'ratings.dart';
@@ -430,13 +431,22 @@ class _SettingsPageState extends State<SettingsPage> {
               ? AppBar(
                   backgroundColor: Ink2.bar,
                   title: Text(const {'home': 'Home', 'sports': 'Sports', 'live': 'Live TV', 'movies': 'Movies', 'app': 'The app'}[widget.section] ??
-                      'Settings'))
+                      'Settings'),
+                  actions: [
+                    IconButton(tooltip: 'Search Settings', icon: const Icon(Icons.search_rounded), onPressed: () => _go(const SettingsSearchPage())),
+                  ])
               : null,
           body: SafeArea(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
               if (!widget.pushed && widget.section == null)
-                const Padding(
-                    padding: EdgeInsets.fromLTRB(4, 8, 4, 16), child: Text('Settings', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -0.5))),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 0, 16),
+                  child: Row(children: [
+                    const Expanded(child: Text('Settings', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -0.5))),
+                    // any setting by a word near its name (the owner, 2026-12-25)
+                    IconButton.filledTonal(tooltip: 'Search Settings', icon: const Icon(Icons.search_rounded), onPressed: () => _go(const SettingsSearchPage())),
+                  ]),
+                ),
               if (widget.section == null)
                 ..._menu(p)
               else if (widget.section == 'home') ...[

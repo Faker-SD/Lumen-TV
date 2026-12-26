@@ -2306,6 +2306,56 @@ public class PlayVideo extends Activity {
         subStyle = PlayerSubs.style(this);
         PlayerSubs.apply(subStyle, subs);
         placeSubs();
+        if (sample != null) {
+            PlayerSubs.apply(subStyle, sample);
+            placeSample();
+        }
+    }
+
+    /**
+     * A line to see the subtitles' look by, while it's being changed and the film has none on screen; it sits in a
+     * strip of the picture clear of the panel.
+     */
+    private PlayerSubs.Outlined sample;
+    private FrameLayout sampleBox;
+    private final Runnable sampleTurn = new Runnable() {
+        @Override
+        public void run() {
+            if (sample == null) return;
+            // the film's own words are the better sample: this one gives way to them
+            sample.setVisibility(subs.getText().length() > 0 ? View.INVISIBLE : View.VISIBLE);
+            main.postDelayed(this, 200);
+        }
+    };
+
+    /** The sample shown: {@code left} and {@code right} are what the panel takes at each side. */
+    void sampleSubs(int left, int right) {
+        endSample();
+        sampleBox = new FrameLayout(this);
+        sample = new PlayerSubs.Outlined(this);
+        sample.setGravity(Gravity.CENTER);
+        sample.setText(R.string.sub_sample);
+        sampleBox.addView(sample, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+        FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        l.leftMargin = left;
+        l.rightMargin = right;
+        root.addView(sampleBox, l);
+        PlayerSubs.apply(subStyle, sample);
+        placeSample();
+        sampleTurn.run();
+    }
+
+    private void placeSample() {
+        FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) sampleBox.getLayoutParams();
+        l.bottomMargin = ((FrameLayout.LayoutParams) subs.getLayoutParams()).bottomMargin;
+        sampleBox.setLayoutParams(l);
+    }
+
+    void endSample() {
+        main.removeCallbacks(sampleTurn);
+        if (sampleBox != null) root.removeView(sampleBox);
+        sampleBox = null;
+        sample = null;
     }
 
     /** The subtitles' height on the picture: at the bottom, or so many percent up it. */

@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'play_prefs.dart';
 import 'prefs.dart';
 import 'sub_look.dart';
-import 'subs_settings.dart' show pickLang;
+import 'subs_settings.dart' show SubSample, pickLang;
 
 /// The player's own settings, from the key on its bar (the owner, 2026-12-23: as on the TV, all of them, easy to
 /// read): a panel in parts (languages, subtitles, controls and the clock, skipping, episodes, picture and sound).
@@ -136,6 +136,9 @@ class _PanelState extends State<_Panel> {
     );
   }
 
+  Widget _part(List<Widget> rows, {bool first = false, bool last = false}) =>
+      SliverPadding(padding: EdgeInsets.fromLTRB(4, first ? 16 : 0, 4, last ? 30 : 0), sliver: SliverList.list(children: rows));
+
   @override
   Widget build(BuildContext context) {
     final a = AppPrefs.i, s = SubLook.i, pp = PlayPrefs.i;
@@ -147,7 +150,8 @@ class _PanelState extends State<_Panel> {
     const steps = [5, 10, 15, 30, 60];
     const prompts = [10, 20, 30, 60];
     return SafeArea(
-      child: ListView(padding: const EdgeInsets.fromLTRB(4, 16, 4, 30), children: [
+      child: CustomScrollView(slivers: [
+        _part(first: true, [
         const Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: Text('Player settings', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
@@ -168,6 +172,11 @@ class _PanelState extends State<_Panel> {
         _line('Forced subtitles (signs, other languages)', onOff, s.forced ? 1 : 0, (k) => s.put('sub_forced', k == 1)),
         _line('Only my languages in Subtitles', onOff, s.onlyPreferred ? 1 : 0, (k) => s.put('sub_only_pref', k == 1)),
         _line('Subtitles from OpenSubtitles', onOff, a.builtinSubs ? 1 : 0, (k) => a.set('builtin_subs', k == 1)),
+        ]),
+        // the sample stays at the top while the subtitles' lines go by, and leaves with them (the owner, 2026-12-25)
+        SliverMainAxisGroup(slivers: [
+        const SliverPersistentHeader(pinned: true, delegate: _Sample()),
+        _part([
         _head('Subtitles'),
         _line('Size', const ['Small', 'Medium', 'Normal', 'Large', 'Huge'], _near(sizes, s.size), (k) => s.put('sub_px', sizes[k])),
         _line('Colour', [for (final c in colours) c.key], colours.indexWhere((c) => c.value == s.colour).clamp(0, colours.length - 1), (k) => s.put('sub_colour', colours[k].value)),
@@ -177,6 +186,9 @@ class _PanelState extends State<_Panel> {
         _line('Bold', onOff, s.bold ? 1 : 0, (k) => s.put('sub_bold', k == 1)),
         _line('Outline', onOff, s.outline ? 1 : 0, (k) => s.put('sub_outline', k == 1)),
         _line('Shadow', onOff, s.shadow ? 1 : 0, (k) => s.put('sub_shadow', k == 1)),
+        ]),
+        ]),
+        _part(last: true, [
         _head('Controls and clock'),
         _open('Edit buttons', '${PlayPrefs.buttons.keys.where(pp.shows).length} on the bar', _editButtons),
         _line('Clock while watching', const ['Off', 'Time', 'Time left', 'Finish time', 'All three'], PlayerClockPrefs.mode, (k) => PlayerClockPrefs.put('pl_clock', k)),
@@ -198,9 +210,24 @@ class _PanelState extends State<_Panel> {
           padding: EdgeInsets.fromLTRB(16, 18, 16, 0),
           child: Text('A tap changes a line. The same settings as in Settings, kept on this phone.', style: TextStyle(color: Colors.white54, fontSize: 12.5)),
         ),
+        ]),
       ]),
     );
   }
+}
+
+/// The subtitles' sample, held at the panel's top.
+class _Sample extends SliverPersistentHeaderDelegate {
+  const _Sample();
+  @override
+  double get minExtent => 126;
+  @override
+  double get maxExtent => 126;
+  @override
+  bool shouldRebuild(_Sample old) => false;
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      const ColoredBox(color: Color(0xFF101216), child: Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 8), child: SubSample(height: 110, scale: 0.42)));
 }
 
 /// The clock over the film, as set in the player's settings.

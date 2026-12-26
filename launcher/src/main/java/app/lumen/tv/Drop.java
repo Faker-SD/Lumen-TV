@@ -623,27 +623,28 @@ final class Drop {
         b.append("<div class=\"sum").append(problems == 0 ? " ok" : "").append("\"><b>").append(problems == 0 ? "✓" : String.valueOf(problems)).append("</b><span>")
                 .append(problems == 0 ? "Nothing has gone wrong lately" : problems == 1 ? "problem lately" : "problems lately")
                 .append("<br>Lumen ").append(esc(Updater.installed(c))).append(" · ").append(esc(tv)).append("</span></div>");
-        String first = null;
         for (Trouble.Item i : items) {
             if (!i.problem) continue;
-            if (first == null) first = Trouble.title(c, i);
             card(b, c, i);
         }
         if (problems < items.size()) {
             b.append("<h2>Also noted, not problems</h2>");
             for (Trouble.Item i : items) if (!i.problem) card(b, c, i);
         }
-        String issue = Brand.repoUrl() + "/issues/new";
-        if (first != null) issue += "?title=" + android.net.Uri.encode(first + " (Lumen " + Updater.installed(c) + ")");
+        String issue = Trouble.issueUrl(c, items);
         String text = esc(Trouble.report(c, items));
         b.append("<h2>The whole report</h2>");
-        return page("Problem report", "What went wrong lately on this TV, and what TV it is. Nothing is sent by itself: copy it into a GitHub issue or a message to the developer.",
-                b + "<textarea id=\"r\" readonly style=\"width:100%;height:30vh;box-sizing:border-box;padding:14px;border-radius:18px;"
+        return page("Problem report", "What went wrong lately on this TV, and what TV it is. Nothing is sent by itself.",
+                // the button first, over everything (the owner, 2026-12-25)
+                "<a class=\"b\" href=\"" + esc(issue) + "\" target=\"_blank\" rel=\"noopener\">Send to the developer</a>"
+                        + "<p style=\"margin:12px 4px 22px;font-size:14px\">Opens a new issue on GitHub with this report written in it. "
+                        + "Sign in with your own account, look it over and press Create. <b>Anyone can read it there.</b> "
+                        + "Links, servers, e-mails and keys are taken out; the TV's model and the names of add-ons and files stay.</p>"
+                        + b + "<textarea id=\"r\" readonly style=\"width:100%;height:30vh;box-sizing:border-box;padding:14px;border-radius:18px;"
                         + "border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:12px/1.45 ui-monospace,Menlo,monospace\">"
                         + text + "</textarea>"
-                        + "<button class=\"b\" id=\"c\" style=\"border:0\">Copy</button>"
-                        + "<a class=\"b ghost\" href=\"report.txt\" download=\"aura-report.txt\">Save as a file</a>"
-                        + "<a class=\"b ghost\" href=\"" + issue + "\" target=\"_blank\" rel=\"noopener\">Open a GitHub issue</a>",
+                        + "<button class=\"b ghost\" id=\"c\">Copy</button>"
+                        + "<a class=\"b ghost\" href=\"report.txt\" download=\"aura-report.txt\">Save as a file</a>",
                 "c.onclick=()=>{r.focus();r.select();r.setSelectionRange(0,r.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}"
                         + "s.textContent=ok?'Copied. Paste it into the issue or message.':'Select the text and copy it.'}");
     }

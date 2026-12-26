@@ -31,6 +31,37 @@ final class WideSettings {
         void set(boolean on);
     }
 
+    /** Told each row a page has, in place of its being drawn: Settings' search reads the pages this way. */
+    interface Reader {
+        void row(String section, String tag, String title, String sub);
+    }
+
+    Reader reader;
+    private String readSection = "";
+
+    /** Every row of page {@code id}, told to {@link #reader}; nothing is drawn. */
+    void read(String id) {
+        readSection = "";
+        safeFill(id);
+    }
+
+    private boolean told(String tag, String title, String sub) {
+        if (reader == null) return false;
+        reader.row(readSection, tag, title, sub == null ? "" : sub);
+        return true;
+    }
+
+    /** The row {@code tag} in focus, wherever on the page it is: itself, or the first thing to press in it. */
+    boolean focusOn(String tag) {
+        View v = body.findViewWithTag(tag);
+        if (v == null) v = body.findViewWithTag(tag + ":0");
+        if (v == null) return false;
+        if (v.isFocusable()) return v.requestFocus();
+        ArrayList<View> in = new ArrayList<>();
+        v.addFocusables(in, View.FOCUS_DOWN);
+        return !in.isEmpty() && in.get(0).requestFocus();
+    }
+
     interface Choice {
         void pick(int i);
     }
@@ -298,11 +329,13 @@ final class WideSettings {
 
     /** Each row a card of its own from here on (the Look page's way), not one card per section. */
     void singleCards() {
+        if (reader != null) return;
         grouped = false;
         card = null;
     }
 
     void heading(String title, String sub) {
+        if (reader != null) return;
         TextView t = Ui.text(act, 21, Ui.bold, 0xFFFFFFFF);
         t.setText(title);
         body.addView(t);
@@ -317,6 +350,10 @@ final class WideSettings {
     }
 
     void section(String name) {
+        if (reader != null) {
+            readSection = name;
+            return;
+        }
         TextView h = Ui.text(act, 13, Ui.medium, 0xCCFFFFFF);
         h.setText(name);
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -405,12 +442,14 @@ final class WideSettings {
 
     /** A row that opens another page (or does something else that leads on): an arrow at its end. */
     void link(String tag, int icon, String title, String sub, Runnable go) {
+        if (told(tag, title, sub)) return;
         LinearLayout r = row(tag, icon, title, sub, chevron(), true);
         r.setOnClickListener(v -> go.run());
     }
 
     /** A row that does something on OK, its value said at the end. */
     void action(String tag, int icon, String title, String sub, String value, Runnable run) {
+        if (told(tag, title, sub)) return;
         View end;
         if (value != null && !value.isEmpty()) {
             TextView v = Ui.text(act, 12, Ui.medium, 0xCCFFFFFF);
@@ -429,6 +468,7 @@ final class WideSettings {
      * with right, that turns it on or off in its place; OK on the row opens its menu (move, update, remove).
      */
     void addon(String tag, Posters art, String picture, String title, String sub, final boolean on, final Toggle t, Runnable menu) {
+        if (told(tag, title, sub)) return;
         final View sw = new View(act);
         sw.setBackground(switchLook(on));
         sw.setTag(tag + ":on");
@@ -468,6 +508,7 @@ final class WideSettings {
 
     /** A switch, as Vesper's: white with the dot at the right when on. OK flips it. */
     void toggle(String tag, String title, String sub, final boolean on, final Toggle t) {
+        if (told(tag, title, sub)) return;
         View sw = new View(act);
         sw.setBackground(switchLook(on));
         sw.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(40), Ui.dp(22)));
@@ -498,6 +539,7 @@ final class WideSettings {
      * under it, a tick on the one chosen.
      */
     void pictures(final String tag, String title, String sub, String[] labels, View[] drawings, int chosen, final Choice c) {
+        if (told(tag, title, sub)) return;
         LinearLayout box = holder();
         LinearLayout in = new LinearLayout(act);
         in.setOrientation(LinearLayout.VERTICAL);
@@ -550,6 +592,7 @@ final class WideSettings {
     }
 
     void choices(final String tag, String title, String sub, String[] labels, int chosen, final Choice c) {
+        if (told(tag, title, sub)) return;
         LinearLayout pills = new LinearLayout(act);
         pills.setGravity(Gravity.CENTER_VERTICAL);
         for (int i = 0; i < labels.length; i++) {
@@ -598,6 +641,7 @@ final class WideSettings {
 
     /** A pill to press at the row's end ("Review", "Clean up"), its value said before it. */
     void button(String tag, String title, String sub, String value, String label, Runnable run) {
+        if (told(tag, title, sub)) return;
         LinearLayout end = new LinearLayout(act);
         end.setGravity(Gravity.CENTER_VERTICAL);
         if (value != null && !value.isEmpty()) {
@@ -616,6 +660,10 @@ final class WideSettings {
 
     /** Pills in a line of their own, under the cards ("Add a source", "Add with your phone"). */
     void buttons(String tag, String[] labels, Runnable[] runs) {
+        if (reader != null) {
+            for (int i = 0; i < labels.length; i++) told(tag + ":" + i, labels[i], "");
+            return;
+        }
         LinearLayout l = new LinearLayout(act);
         for (int i = 0; i < labels.length; i++) {
             LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -630,6 +678,7 @@ final class WideSettings {
 
     /** − value + at the row's end. */
     void stepper(String tag, String title, String sub, String value, Runnable minus, Runnable plus) {
+        if (told(tag, title, sub)) return;
         LinearLayout end = new LinearLayout(act);
         end.setGravity(Gravity.CENTER_VERTICAL);
         end.setBackground(box(PILL, 10));
@@ -657,6 +706,7 @@ final class WideSettings {
      * Down carry it, OK leaves it there; the order is saved at each step.
      */
     void orderList(final String tag, final List<String[]> items, final Ordered saved) {
+        if (reader != null) return;
         final LinearLayout box = new LinearLayout(act);
         box.setOrientation(LinearLayout.VERTICAL);
         body.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -724,6 +774,7 @@ final class WideSettings {
 
     /** A line of small print under the cards. */
     void note(String text) {
+        if (reader != null) return;
         TextView t = Ui.text(act, 11, Ui.regular, SOFT);
         t.setText(text);
         t.setSingleLine(false);
@@ -754,6 +805,7 @@ final class WideSettings {
 
     /** Colours to choose from at the row's end (the accent): the chosen one ringed. */
     void dots(final String tag, String title, String sub, int[] colors, int chosen, final Choice c) {
+        if (told(tag, title, sub)) return;
         LinearLayout row = new LinearLayout(act);
         row.setGravity(Gravity.CENTER_VERTICAL);
         for (int i = 0; i < colors.length; i++) {

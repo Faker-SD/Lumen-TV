@@ -2660,4 +2660,11 @@ Funciona mientras esta página esté abierta.</string>
     <string name="plb_multi">Multi (partidos)</string>
     <string name="plb_restart">Reiniciar (partidos)</string>
     <string name="plb_more">Más (…)</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sub_sample">Así se verán tus subtítulos</string>
+    <string name="find_setting">Buscar en Ajustes</string>
+    <string name="find_setting_hint">Escribe lo que buscas</string>
+    <string name="find_setting_how">Sirve cualquier palabra, aunque sea la mitad</string>
+    <string name="find_setting_none">Nada parecido. Prueba con otra palabra</string>
 </resources>

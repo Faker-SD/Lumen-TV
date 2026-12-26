@@ -2660,4 +2660,11 @@ This stays open while this page is up.</string>
     <string name="plb_multi">Multi (games)</string>
     <string name="plb_restart">Restart (games)</string>
     <string name="plb_more">More (…)</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="sub_sample">This is how your subtitles will look</string>
+    <string name="find_setting">Search Settings</string>
+    <string name="find_setting_hint">Type what you\'re looking for</string>
+    <string name="find_setting_how">Any word will do, even half of it</string>
+    <string name="find_setting_none">Nothing like that. Try another word</string>
 </resources>

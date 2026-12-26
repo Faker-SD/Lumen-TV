@@ -284,13 +284,14 @@ final class Trouble {
         Item(String entry) {
             int nl = entry.indexOf('\n');
             String head = nl < 0 ? entry : entry.substring(0, nl);
-            detail = nl < 0 ? "" : entry.substring(nl + 1);
+            // cleaned as it's read, so neither the phone's page, the file nor an issue holds a link or a server's name
+            detail = nl < 0 ? "" : PublicReport.clean(entry.substring(nl + 1));
             when = head.length() >= 19 ? head.substring(0, 19) : head;
             int end = head.lastIndexOf("  (Lumen ");
             String what = head.length() > 21 ? head.substring(21, end > 21 ? end : head.length()) : "";
             int two = what.indexOf("  ");
             kind = two < 0 ? what : what.substring(0, two);
-            where = two < 0 ? "" : what.substring(two + 2);
+            where = two < 0 ? "" : PublicReport.clean(what.substring(two + 2));
             problem = Trouble.problem(entry);
         }
 
@@ -411,6 +412,24 @@ final class Trouble {
             for (Item i : items) if (!i.problem) told(b.append("\n"), i);
         }
         return b.toString();
+    }
+
+    /** A new public issue with this report in it, for the phone to open: its owner reads it there and sends it. */
+    static String issueUrl(Context c, List<Item> items) {
+        List<String> parts = new ArrayList<>();
+        String first = null;
+        for (Item i : items) {
+            StringBuilder b = new StringBuilder();
+            told(b, i);
+            // the error and where it was; a trace's far end says little and crowds out the next problem
+            String[] lines = b.toString().split("\n");
+            StringBuilder s = new StringBuilder();
+            for (int k = 0; k < lines.length && k < 9; k++) s.append(lines[k].replaceAll("^\\s+", " ")).append('\n');
+            parts.add(s.toString());
+            if (first == null && i.problem) first = i.kind + (i.where.isEmpty() ? "" : " " + i.where);
+        }
+        String title = "TV report: " + (first == null ? "nothing went wrong" : first) + " (Lumen " + version(c) + ")";
+        return PublicReport.issue(Brand.repoUrl(), title, about(c), parts, android.net.Uri::encode);
     }
 
     private static void told(StringBuilder b, Item i) {

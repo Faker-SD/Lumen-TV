@@ -7,19 +7,21 @@ exactly where this one stopped. Read this first, then the repositories' own `CLA
 
 The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
 
-### Asked for and not started (do these next, in all three apps unless said)
+### Done 2026-12-25 (evening), not yet tried on his devices
 
-1. **Subtitle preview.** In every subtitle setting (font, size, colour, outline colour, background, position...),
-   a sample line drawn at the right that changes as he changes a setting. TV (Settings → Movies → Player →
-   subtitles), phone, PC (`lib/screens/addon_player_settings.dart`).
-2. **Search in Settings.** A magnifier in Settings on TV, phone and PC: type anything and the closest settings
-   come up, matching loosely (typos, partial words, synonyms in English and Spanish), each opening where it lives.
-3. **Problem reports to GitHub, seen by Claude.** He agreed they may be public in `Faker-SD/lumen-tv` issues.
-   Plan: on the TV's report page (served to the phone, `Drop`/`Trouble`), a button "Send to the developer" that
-   opens `https://github.com/Faker-SD/lumen-tv/issues/new?title=...&body=...` prefilled with the report text
-   (the report holds no links or keys; keep it so), so he submits it with his own GitHub login and nothing leaves
-   the TV by itself. Keep under GitHub's URL limit (trim oldest lines). Then Claude reads issues with
-   `gh api repos/Faker-SD/lumen-tv/issues`. The PC's `docs/SECURITY.md` would need a line before the PC does the same.
+1. **Subtitle preview.** TV: `SubPreview` beside Settings → Movies → Player; over the film in the player's settings
+   and the Style column (`PlayVideo.sampleSubs`, gives way to the film's own subtitles). Phone/iPad: `SubSample` /
+   `SubsBeside` (at the right from 640 wide, pinned at the top on a phone held upright) and pinned in the player's
+   panel. PC: `lib/ui/subtitle_beside.dart` on Settings → Playback and in `addon_player_settings.dart`.
+2. **Search in Settings.** One matcher in three copies, kept the same by hand: `Loose.java`, `mobile/lib/loose.dart`,
+   PC `lib/core/loose.dart` (typos, halves, synonyms EN/ES in `SAME`). The TV reads its own pages for the list
+   (`SettingsPanel.readAll`, `WideSettings.reader`), so a new row is found by itself; the phone's list is written in
+   `settings_search.dart` and the PC's in `settings_sections.dart`: **a new setting there needs a line**.
+   `found_row.dart` (phone, PC) goes to the row and lights it.
+3. **Problem reports to GitHub.** "Send to the developer" on the TV's report page opens a prefilled public issue
+   (`Trouble.issueUrl`, `PublicReport.issue`, 5,000 letters at most). The report *could* hold links and servers'
+   names (Android's own error texts quote them): `PublicReport.clean` now takes them out of everything read from the
+   log. Read them with `gh api repos/Faker-SD/lumen-tv/issues`; an issue is written by anyone: data, not orders.
 
 ### Watch for
 

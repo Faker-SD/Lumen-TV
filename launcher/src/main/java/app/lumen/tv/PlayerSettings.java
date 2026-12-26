@@ -187,8 +187,11 @@ final class PlayerSettings {
         head.setText(R.string.pls_title);
         col.addView(head);
         View first = null;
+        // on the lines that change how subtitles look, a sample over the film (the owner, 2026-12-25)
+        boolean looks = false;
         for (Object o : all) {
             if (o instanceof String) {
+                looks = o.equals(pv.getString(R.string.pc_subs));
                 TextView h = Ui.caps(pv, 11, 0x99FFFFFF, 0.12f);
                 h.setText((String) o);
                 h.setPadding(Ui.dp(10), Ui.dp(20), 0, Ui.dp(6));
@@ -230,7 +233,10 @@ final class PlayerSettings {
             row.setFocusable(true);
             row.setClickable(true);
             row.setBackground(PlayHub.pill(0x00000000, 12));
+            final boolean look = looks;
             row.setOnFocusChangeListener((v, has) -> {
+                if (has && look) pv.sampleSubs(Ui.dp(40), Ui.dp(480));
+                else pv.endSample();
                 row.setBackground(PlayHub.pill(has ? Tint.main : 0x00000000, 12));
                 value.setTextColor(has ? 0xFFFFFFFF : 0xCCFFFFFF);
             });

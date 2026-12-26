@@ -206,8 +206,29 @@ final class SettingsPanel {
             else if (inputFor != null && inputFor.startsWith("rename:")) renameProfile(inputFor.substring(7), city.getText().toString().trim());
             else if ("tmdb".equals(inputFor)) setTmdbKey(city.getText().toString().trim());
             else if ("pin".equals(inputFor)) setPin(city.getText().toString().trim());
+            else if ("find".equals(inputFor)) {
+                // the keyboard's search key: down to what was found
+                hideKeyboard();
+                focusFirst();
+            }
             else findCity(city.getText().toString().trim());
             return true;
+        });
+        city.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                if (!page.equals("find") || !"find".equals(inputFor) || findText.contentEquals(e)) return;
+                findText = e.toString();
+                fillFound();
+            }
         });
         right.addView(city, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(40)));
         // rows fade in and out by themselves at the list's top and bottom edges: Android's own
@@ -275,6 +296,209 @@ final class SettingsPanel {
     private WideSettings wide;
     private String wideFor;
 
+    // ---- the magnifier: any setting by words near its name (the owner, 2026-12-25) ----------------------
+
+    /** A setting there is: the page it's on, the part of Live TV's or Movies' ("" none), and its row. */
+    private static final class Found {
+        final String page, part, section, tag, name, sub;
+
+        Found(String page, String part, String section, String tag, String name, String sub) {
+            this.page = page;
+            this.part = part;
+            this.section = section;
+            this.tag = tag;
+            this.name = name;
+            this.sub = sub;
+        }
+    }
+
+    /** While the pages are being read for the search: rows go here in place of the screen. */
+    private List<Found> reading;
+    private String readingSection = "", findText = "", foundPage;
+    private int foundAt;
+    private List<Found> allFound = new java.util.ArrayList<>();
+    private List<Loose.Entry> findIn = new java.util.ArrayList<>();
+    private static final java.util.Map<String, Integer> PAGE_NAMES = new java.util.HashMap<>();
+
+    static {
+        PAGE_NAMES.put("", R.string.settings);
+        PAGE_NAMES.put("more", R.string.set_general);
+        PAGE_NAMES.put("home", R.string.set_all_apps);
+        PAGE_NAMES.put("sports", R.string.home_tab_sports);
+        PAGE_NAMES.put("wallpaper", R.string.wallpaper);
+        PAGE_NAMES.put("widgets", R.string.widgets);
+        PAGE_NAMES.put("keys", R.string.remote_buttons);
+        PAGE_NAMES.put("shield", R.string.block_ads);
+        PAGE_NAMES.put("picks", R.string.tonights_pick);
+        PAGE_NAMES.put("tv", R.string.set_up_on_this_tv);
+        PAGE_NAMES.put("live", R.string.play_live);
+        PAGE_NAMES.put("movies", R.string.home_tab_movies);
+        PAGE_NAMES.put("live:sources", R.string.ws_sources);
+        PAGE_NAMES.put("live:channels", R.string.ws_channels);
+        PAGE_NAMES.put("live:guide", R.string.ws_guide);
+        PAGE_NAMES.put("movies:iptv", R.string.ws_iptv);
+        PAGE_NAMES.put("movies:look", R.string.ws_look);
+        PAGE_NAMES.put("movies:addons", R.string.play_addons);
+        PAGE_NAMES.put("movies:media", R.string.ws_media);
+        PAGE_NAMES.put("movies:services", R.string.ws_services);
+        PAGE_NAMES.put("movies:player", R.string.ws_player);
+        PAGE_NAMES.put("movies:general", R.string.ws_system);
+    }
+
+    /** "Movies › Player". */
+    private String whereIs(Found f) {
+        String p = act.getString(PAGE_NAMES.get(f.page));
+        return f.part.isEmpty() ? p : p + " › " + act.getString(PAGE_NAMES.get(f.page + ":" + f.part));
+    }
+
+    private void openFind() {
+        readAll();
+        foundPage = null;
+        findText = "";
+        showFind();
+        slidePage(false);
+        city.requestFocus();
+        keyboardFor(city);
+    }
+
+    private void showFind() {
+        inputFor = "find";
+        city.setHint(act.getString(R.string.find_setting_hint));
+        city.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        city.setText(findText);
+        city.setSelection(city.length());
+        city.setVisibility(View.VISIBLE);
+        page = "find";
+        build();
+    }
+
+    /**
+     * Every setting there is now, read off the pages themselves as they'd be drawn: a setting added to a page is
+     * found with nothing more to write, and one this TV or this profile hasn't is not offered.
+     */
+    private void readAll() {
+        List<Found> all = new java.util.ArrayList<>();
+        String was = page;
+        reading = all;
+        try {
+            for (String p : new String[]{"", "more", "home", "sports", "wallpaper", "widgets", "keys", "shield", "picks", "tv", "live", "movies"}) {
+                // only a page this profile can get to
+                boolean there = p.isEmpty();
+                for (Found f : all) there |= f.tag.equals(p);
+                if (!there) continue;
+                page = p;
+                readingSection = "";
+                try {
+                    build();
+                } catch (RuntimeException e) {
+                    Trouble.caught("settings search " + p, e);
+                }
+                if (!p.equals("live") && !p.equals("movies")) continue;
+                for (String key : new java.util.TreeSet<>(PAGE_NAMES.keySet())) {
+                    if (!key.startsWith(p + ":")) continue;
+                    final String in = p, part = key.substring(p.length() + 1);
+                    WideSettings w = new WideSettings(act, "", this::fillWide);
+                    w.reader = (section, tag, name, sub) -> all.add(new Found(in, part, section, tag, name, sub));
+                    w.read(part);
+                }
+            }
+        } finally {
+            reading = null;
+            page = was;
+        }
+        allFound = all;
+        findIn = entries(all, new java.util.HashMap<>());
+        // each one's name in English and in Spanish too, whichever the TV speaks: read off the main thread
+        final java.util.Set<String> names = new java.util.HashSet<>();
+        for (Found f : all) {
+            names.add(f.name);
+            names.add(f.section);
+        }
+        final android.content.Context app = act.getApplicationContext(), here = act;
+        new SafeThread(() -> {
+            final java.util.Map<String, String> also = inOtherWords(app, here, names);
+            act.runOnUiThread(() -> {
+                if (allFound != all) return;
+                findIn = entries(all, also);
+                if (isOpen() && page.equals("find") && !findText.isEmpty()) fillFound();
+            });
+        }, "settings words").start();
+    }
+
+    private List<Loose.Entry> entries(List<Found> all, java.util.Map<String, String> also) {
+        List<Loose.Entry> out = new java.util.ArrayList<>();
+        for (int i = 0; i < all.size(); i++) {
+            Found f = all.get(i);
+            String more = also.get(f.name), sec = also.get(f.section);
+            out.add(new Loose.Entry(String.valueOf(i), f.name + (more == null ? "" : " " + more),
+                    f.section + " " + (sec == null ? "" : sec + " ") + whereIs(f) + " " + f.sub));
+        }
+        return out;
+    }
+
+    /** Lumen's texts among {@code names}, each with the same text in English and in Spanish. */
+    private static java.util.Map<String, String> inOtherWords(android.content.Context app, android.content.Context here, java.util.Set<String> names) {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        android.content.res.Resources[] langs = new android.content.res.Resources[2];
+        String[] codes = {"en", "es"};
+        for (int i = 0; i < 2; i++) {
+            android.content.res.Configuration c = new android.content.res.Configuration(app.getResources().getConfiguration());
+            c.setLocale(new java.util.Locale(codes[i]));
+            langs[i] = app.createConfigurationContext(c).getResources();
+        }
+        for (java.lang.reflect.Field f : R.string.class.getFields()) {
+            try {
+                int id = f.getInt(null);
+                String now = here.getString(id);
+                if (!names.contains(now)) continue;
+                String had = out.get(now);
+                out.put(now, (had == null ? "" : had + " ") + langs[0].getString(id) + " " + langs[1].getString(id));
+            } catch (IllegalAccessException | RuntimeException ignored) {
+                // a text with no such name here: found by the TV's own language alone
+            }
+        }
+        return out;
+    }
+
+    /** What comes nearest to the words typed, the nearest first, each saying where it is. */
+    private void fillFound() {
+        rows.removeAllViews();
+        scroll.scrollTo(0, 0);
+        List<String> hits = Loose.find(findIn, findText, 12);
+        if (hits.isEmpty()) {
+            section(act.getString(findText.trim().isEmpty() ? R.string.find_setting_how : R.string.find_setting_none));
+            return;
+        }
+        java.util.Set<String> said = new java.util.HashSet<>();
+        for (String h : hits) {
+            final int at = Integer.parseInt(h);
+            final Found f = allFound.get(at);
+            // the same row on two pages is two places; twice on one page is one
+            if (!said.add(f.page + "|" + f.part + "|" + f.name)) continue;
+            Integer id = HELP.get(f.tag);
+            rowHelp.put("find:" + at, !f.sub.isEmpty() ? f.sub : id == null ? "" : act.getString(id));
+            add(f.name, whereIs(f), "find:" + at, () -> openFound(at));
+        }
+    }
+
+    /** The page a setting lives on, with it in focus; Back returns to the search. */
+    private void openFound(int at) {
+        final Found f = allFound.get(at);
+        hideKeyboard();
+        city.setVisibility(View.GONE);
+        foundPage = f.page;
+        foundAt = at;
+        go(f.page);
+        if (f.part.isEmpty()) {
+            focusTag(f.tag);
+            return;
+        }
+        openPart(f.part);
+        wide.view.post(() -> {
+            if (wide != null) wide.focusOn(f.tag);
+        });
+    }
+
     private void showWide(String p) {
         if (wide != null && p.equals(wideFor)) {
             wide.refresh();
@@ -327,7 +551,8 @@ final class SettingsPanel {
         wide.show(id);
         wide.view.post(wide::focusBody);
         // the section's preview beside it the whole time, drawn again as a choice changes it (the owner, 2026-12-21)
-        final String kind = page.equals("live") ? "live" : "movies";
+        // the player's own page: how the subtitles will look (the owner, 2026-12-25)
+        final String kind = page.equals("live") ? "live" : id.equals("player") ? "subs" : "movies";
         previewKind = "";
         preview(kind);
         wide.changed = () -> {
@@ -1146,6 +1371,8 @@ final class SettingsPanel {
 
     void open() {
         open = true;
+        foundPage = null;
+        if (page.equals("find")) city.setVisibility(View.GONE);
         page = "";
         entry = null;
         disarm();
@@ -1201,6 +1428,8 @@ final class SettingsPanel {
 
     /** Straight to one page, as when Android's screensaver settings hand over to Aura. */
     void show(String p) {
+        if (page.equals("find")) city.setVisibility(View.GONE);
+        foundPage = null;
         go(p);
     }
 
@@ -1239,6 +1468,24 @@ final class SettingsPanel {
 
     /** Back leaves the city field, then the hidden-apps page; returns false when the panel should close. */
     boolean back() {
+        if (page.equals("find")) {
+            city.setVisibility(View.GONE);
+            hideKeyboard();
+            page = "";
+            build();
+            slidePage(true);
+            focusTag("find");
+            return true;
+        }
+        if (foundPage != null && page.equals(foundPage) && city.getVisibility() != View.VISIBLE && newKey == null && !teachingKey) {
+            // opened from the search: back to what it found
+            foundPage = null;
+            hideWide();
+            showFind();
+            slidePage(true);
+            focusTag("find:" + foundAt);
+            return true;
+        }
         if (city.getVisibility() == View.VISIBLE) {
             city.setVisibility(View.GONE);
             hideKeyboard();
@@ -1467,6 +1714,8 @@ final class SettingsPanel {
 
     private void go(String p) {
         disarm();
+        // found on the main list, then somewhere else opened by hand: Back is its own again
+        if ("".equals(foundPage) && !p.isEmpty()) foundPage = null;
         if (p.equals("tv")) tvHomeCache = null;
         if (p.equals("home") || p.equals("cats")) catsEmpty.clear();
         if (p.equals("apps")) inputNames.clear();
@@ -1519,7 +1768,9 @@ final class SettingsPanel {
         help.setText("");
         // a page shows its own icon over its title; the main page's follows the row in focus
         hero(page);
-        if (page.equals("live")) {
+        if (page.equals("find")) {
+            fillFound();
+        } else if (page.equals("live")) {
             // only what's Live TV's own: no Lumen account, no Sports, no Playback (Movies has the player)
             add(act.getString(R.string.ws_sources), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "wp:sources", () -> openPart("sources"));
             add(act.getString(R.string.ws_channels), act.getString(R.string.ws_channels_sub), "wp:channels", () -> openPart("channels"));
@@ -2509,6 +2760,8 @@ final class SettingsPanel {
             Weather.Now w = Weather.now(act);
             note.setText(act.getString(more ? R.string.set_general_note : R.string.changes_apply_at_once_everything));
             if (!more) {
+            // any setting by a word near its name (the owner, 2026-12-25)
+            add(act.getString(R.string.find_setting), "", "find", this::openFind);
             // the Lumen account first of all (owner, 2026-11-29)
             add(act.getString(R.string.ls_title), LumenSync.signedIn(act)
                     ? act.getString(R.string.ls_on_as, LumenSync.user(act), Math.max(1, LumenSync.devices.size()))
@@ -2612,7 +2865,7 @@ final class SettingsPanel {
                 go("updates");
                 checkUpdate();
             });
-            if (Updater.unseen(act)) {
+            if (reading == null && Updater.unseen(act)) {
                 View dot = HomeActivity.redDot(act);
                 dot.setVisibility(View.VISIBLE);
                 FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(Ui.dp(7), Ui.dp(7), Gravity.START | Gravity.CENTER_VERTICAL);
@@ -4564,6 +4817,7 @@ final class SettingsPanel {
         icon(GREY, R.drawable.mi_tune, "more");
         icon(TEAL, R.drawable.mi_refresh, "restart");
         icon(BLUE, R.drawable.ic_person, "account");
+        icon(GREY, R.drawable.mi_search, "find");
         // Live TV's and Movies' parts, in the same list (the owner, 2026-12-21)
         icon(BLUE, R.drawable.mi_dns, "wp:sources");
         icon(GREEN, R.drawable.mi_list, "wp:channels");
@@ -4590,6 +4844,7 @@ final class SettingsPanel {
         String kind = tag == null ? "" : tag.equals("tiles") || tag.equals("home") || tag.equals("grid") || tag.equals("layout") || tag.equals("apps:look") ? "home"
                 : tag.equals("wallpaper") || tag.equals("photos") ? "wall"
                 : tag.startsWith("sp:") || tag.equals("sports") ? "sport"
+                : tag.equals("subs") || tag.equals("wp:player") ? "subs"
                 : tag.equals("live") || tag.equals("wp:sources") || tag.equals("wp:channels") || tag.equals("wp:guide") ? "live"
                 : tag.equals("movies") || tag.startsWith("wp:") ? "movies" : "";
         if (kind.isEmpty()) {
@@ -4603,6 +4858,7 @@ final class SettingsPanel {
         previewKind = kind;
         preview.removeAllViews();
         View pic = kind.equals("sport") ? SettingsPreview.sport(act) : kind.equals("live") ? SettingsPreview.live(act)
+                : kind.equals("subs") ? SubPreview.card(act, 169)
                 : kind.equals("movies") ? SettingsPreview.movies(act) : SettingsPreview.home(act, host.apps(), host.backdrop());
         preview.addView(pic, new FrameLayout.LayoutParams(-1, -1));
         preview.setVisibility(View.VISIBLE);
@@ -4765,6 +5021,10 @@ final class SettingsPanel {
 
     /** {@code sw}, when not null: the row is a switch, on or off. */
     private void add(String label, String value, String tag, android.graphics.Bitmap thumb, Runnable run, Boolean sw) {
+        if (reading != null) {
+            if (!tag.equals("find")) reading.add(new Found(page, "", readingSection, tag, label, ""));
+            return;
+        }
         Pad p = new Pad(act, null, 16, 0f);
         p.row = true;
         // at rest the card behind it shows through; focused, it lights white over it
@@ -4853,6 +5113,10 @@ final class SettingsPanel {
 
     /** A quiet label over a group of rows; never focused, so the remote moves straight past it. */
     private void section(String name) {
+        if (reading != null) {
+            readingSection = name;
+            return;
+        }
         TextView t = Ui.caps(act, 8, 0xA6FFFFFF, 0.28f);
         t.setText(name);
         t.setPadding(Ui.dp(16), 0, 0, 0);
