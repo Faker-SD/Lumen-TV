@@ -1,9 +1,9 @@
 {
-  "version": "3.85",
-  "notes": "Right-click a game to open it in another window. The game's own channels play first. Each game's minute shows when you add it to Multi.",
+  "version": "3.86",
+  "notes": "A game that just began shows your addons' links the first time you open its page.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "2f77849fce4833bd949d31d780d55cb74bedb591b868f50b192df83a4cd8eee7",
-    "size": 30709147
+    "sha256": "8cf2f7efb423f5f93a084882e26bcc7a8326dcef89b823c3bfda2abb6c8008d8",
+    "size": 30709574
   }
 }
