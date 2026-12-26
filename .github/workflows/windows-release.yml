@@ -25,3 +25,7 @@ jobs:
               --notes "Lumen for Windows. Download Lumen-Setup.exe and run it once; after that Lumen updates itself."
           fi
           gh release upload windows Lumen-Setup.exe lumen-windows.json --clobber -R ${{ github.repository }}
+          # a version being tried, for copies with "New versions first" (its own files; the others never read them)
+          if [ -f lumen-windows-test.json ]; then
+            gh release upload windows Lumen-Setup-test.exe lumen-windows-test.json --clobber -R ${{ github.repository }}
+          fi
