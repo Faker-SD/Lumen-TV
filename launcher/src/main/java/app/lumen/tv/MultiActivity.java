@@ -461,19 +461,38 @@ public class MultiActivity extends Activity {
 
     /** The games on now, their teams' whole names; one picked: its four best channels to choose from. */
     private void pickGameChannel() {
-        // today's games read here, not only what the home screen had at hand (it said none were on while
-        // basketball was: the owner, 2026-12-21)
+        gamesNow(on -> {
+            if (on.isEmpty()) say(getString(R.string.multi_none_on));
+            else gamesOn(on);
+        });
+    }
+
+    private interface Games {
+        void read(List<Sports.Game> on);
+    }
+
+    /** Today's games on now, read here, not only what the home screen had at hand (it said none were on while
+     * basketball was: the owner, 2026-12-21). */
+    private void gamesNow(final Games then) {
         say(getString(R.string.play_loading));
+        final boolean[] shown = {false};
+        final Games show = on -> {
+            if (shown[0] || isFinishing()) return;
+            shown[0] = true;
+            if (note != null) note.setVisibility(View.GONE);
+            then.read(on);
+        };
         new SafeThread(() -> {
             final List<Sports.Game> on = new ArrayList<>();
             for (Sports.Game g : Sports.day(0)) if (g.live() && !g.home.isEmpty() && !g.away.isEmpty()) on.add(g);
-            main.post(() -> {
-                if (isFinishing()) return;
-                if (note != null) note.setVisibility(View.GONE);
-                if (on.isEmpty()) say(getString(R.string.multi_none_on));
-                else gamesOn(on);
-            });
+            main.post(() -> show.read(on));
         }, "multi-games").start();
+        // a slow league doesn't hold the list: what was last read, after four seconds
+        main.postDelayed(() -> {
+            final List<Sports.Game> had = new ArrayList<>();
+            for (Sports.Game g : Sports.today()) if (g.live() && !g.home.isEmpty() && !g.away.isEmpty()) had.add(g);
+            if (!had.isEmpty()) show.read(had);
+        }, 4000);
     }
 
     private void gamesOn(final List<Sports.Game> on) {
@@ -481,11 +500,11 @@ public class MultiActivity extends Activity {
         String[][] crests = new String[on.size()][];
         for (int i = 0; i < names.length; i++) {
             Sports.Game g = on.get(i);
-            names[i] = g.away + " vs " + g.home + "   ·   " + g.league + (g.clock.isEmpty() ? "" : "  ·  " + g.clock);
+            names[i] = g.away + " vs " + g.home + "   ·   " + g.league;
             crests[i] = new String[]{g.awayLogo, g.homeLogo};
         }
         if (crestArt == null) crestArt = new Posters();
-        TvPicker.show(this, getString(R.string.multi_add_title), names, crests, crestArt, -1, -1, w -> {
+        TvPicker.show(this, getString(R.string.multi_add_title), names, clocks(on), crests, crestArt, -1, -1, w -> {
             final Sports.Game g = on.get(w);
             say(getString(R.string.play_loading));
             new SafeThread(() -> {
@@ -639,27 +658,36 @@ public class MultiActivity extends Activity {
     private Posters crestArt;
 
     private void addGame() {
-        final List<Sports.Game> live = new ArrayList<>();
-        // a game in already isn't offered again (the owner, 2026-12-07)
-        for (Sports.Game g : Sports.today()) {
-            if (!g.live()) continue;
-            boolean in = false;
-            for (Tile t : tiles) if (t.label.equals(g.home + " v " + g.away)) in = true;
-            if (!in) live.add(g);
-        }
-        if (live.isEmpty()) {
-            say(getString(R.string.multi_none_on));
-            return;
-        }
-        String[] names = new String[live.size()];
-        String[][] crests = new String[live.size()][];
-        for (int i = 0; i < names.length; i++) {
-            Sports.Game g = live.get(i);
-            names[i] = g.home + " v " + g.away + "   ·   " + g.league;
-            crests[i] = new String[] {g.homeLogo, g.awayLogo};
-        }
-        if (crestArt == null) crestArt = new Posters();
-        TvPicker.show(this, getString(R.string.multi_add_title), names, crests, crestArt, -1, -1, w -> find(live.get(w)));
+        // read now, not as home last had them: the minute beside each is the one it's in
+        gamesNow(on -> {
+            final List<Sports.Game> live = new ArrayList<>();
+            // a game in already isn't offered again (the owner, 2026-12-07)
+            for (Sports.Game g : on) {
+                boolean in = false;
+                for (Tile t : tiles) if (t.label.equals(g.home + " v " + g.away)) in = true;
+                if (!in) live.add(g);
+            }
+            if (live.isEmpty()) {
+                say(getString(R.string.multi_none_on));
+                return;
+            }
+            String[] names = new String[live.size()];
+            String[][] crests = new String[live.size()][];
+            for (int i = 0; i < names.length; i++) {
+                Sports.Game g = live.get(i);
+                names[i] = g.home + " v " + g.away + "   ·   " + g.league;
+                crests[i] = new String[] {g.homeLogo, g.awayLogo};
+            }
+            if (crestArt == null) crestArt = new Posters();
+            TvPicker.show(this, getString(R.string.multi_add_title), names, clocks(live), crests, crestArt, -1, -1, w -> find(live.get(w)));
+        });
+    }
+
+    /** Each game's minute ("67'", "HT", "3:12 - 4th"), as the scores give it. */
+    private String[] clocks(List<Sports.Game> on) {
+        String[] out = new String[on.size()];
+        for (int i = 0; i < out.length; i++) out[i] = on.get(i).clock.isEmpty() ? getString(R.string.multi_live) : on.get(i).clock;
+        return out;
     }
 
     /**

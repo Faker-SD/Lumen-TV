@@ -18,6 +18,9 @@ import android.widget.TextView;
  * 2026-12-07: "no me gusta ese menú"). The one chosen now has a ✓; OK picks, Back closes.
  */
 final class TvPicker {
+    /** A game's minute, as on its page. */
+    private static final int LIVE = 0xFFFF5A6E;
+
     private TvPicker() {
     }
 
@@ -36,6 +39,11 @@ final class TvPicker {
 
     /** The same, each row with its pictures before it (both crests of a game: the owner, 2026-12-08). */
     static Dialog show(Activity a, String title, String[] items, String[][] pics, Posters art, int checked, int focusAt, Pick pick) {
+        return show(a, title, items, null, pics, art, checked, focusAt, pick);
+    }
+
+    /** The same, each row with its game's minute first, in red (to choose by it: the owner, 2026-12-26). */
+    static Dialog show(Activity a, String title, String[] items, String[] clocks, String[][] pics, Posters art, int checked, int focusAt, Pick pick) {
         final Dialog d = new Dialog(a, android.R.style.Theme_Translucent_NoTitleBar);
         FrameLayout dim = new FrameLayout(a);
         dim.setBackgroundColor(0x99000000);
@@ -65,6 +73,13 @@ final class TvPicker {
             row.setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9));
             row.setFocusable(true);
             row.setClickable(true);
+            final TextView clock = clocks == null ? null : Ui.text(a, 13.5f, Ui.bold, LIVE);
+            if (clock != null) {
+                clock.setText(clocks[i]);
+                clock.setMaxLines(2);
+                clock.setGravity(Gravity.CENTER);
+                row.addView(clock, PlayHub.lp(Ui.dp(72), -2, 0, 0, Ui.dp(12), 0));
+            }
             if (pics != null && art != null && i < pics.length && pics[i] != null) {
                 for (String u : pics[i]) {
                     ImageView img = new ImageView(a);
@@ -87,6 +102,7 @@ final class TvPicker {
                 p.setColor(has ? Tint.fill() : w == checked ? Tint.a(0x24) : 0x00000000);
                 row.setBackground(p);
                 name.setTextColor(has ? 0xFFFFFFFF : w == checked ? 0xFFFF8A63 : 0xFFE8EAF0);
+                if (clock != null) clock.setTextColor(has ? 0xFFFFFFFF : LIVE);
                 tick.setTextColor(has ? 0xFFFFFFFF : Tint.main);
             };
             paint.run();
@@ -101,7 +117,7 @@ final class TvPicker {
         ScrollView sv = new ScrollView(a);
         sv.addView(list);
         box.addView(sv, new LinearLayout.LayoutParams(-1, -2));
-        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(pics != null ? 460 : 380), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(clocks != null ? 540 : pics != null ? 460 : 380), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         dim.addView(box, bl);
         d.setContentView(dim);
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new ColorDrawable(0));

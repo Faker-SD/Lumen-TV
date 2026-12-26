@@ -2263,6 +2263,7 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="multi_all">Voltar a todos</string>
     <string name="multi_reload">Recarregar</string>
     <string name="multi_out">Tirar do Multi</string>
+    <string name="multi_live">AO VIVO</string>
     <string name="multi_none_on">Nenhum jogo ao vivo agora.</string>
     <string name="multi_finding">Procurando %1$s nos seus add-ons…</string>
     <string name="multi_which">Qual é %1$s?</string>

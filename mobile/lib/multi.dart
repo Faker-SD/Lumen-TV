@@ -155,6 +155,25 @@ class MultiAddButton extends StatelessWidget {
       );
 }
 
+/// A game's minute ("67'", "HT", "3:12 - 4th") first in its row, in red, to choose by it (the owner, 2026-12-26).
+class GameMinute extends StatelessWidget {
+  const GameMinute(this.clock, {super.key});
+  final String clock;
+
+  /// What it takes of the row, the gap after it too.
+  static const room = 56.0;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: SizedBox(
+          width: room - 8,
+          child: Text(clock.isEmpty ? 'LIVE' : clock,
+              maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFFF453A), fontSize: 13, height: 1.15, fontWeight: FontWeight.w800)),
+        ),
+      );
+}
+
 /// Multi's round button at the top of Sports: Multi opens, its places to fill with games on now.
 class MultiCircle extends StatelessWidget {
   final double size;
@@ -520,11 +539,11 @@ class _MultiPageState extends State<MultiPage> {
                   ListTile(
                     // both crests, to see the game at a glance (the owner, 2026-12-08)
                     leading: SizedBox(
-                      width: 62,
-                      child: Row(children: [TeamBadge(x.homeLogo, size: 28), const SizedBox(width: 6), TeamBadge(x.awayLogo, size: 28)]),
+                      width: 62 + GameMinute.room,
+                      child: Row(children: [GameMinute(x.clock), TeamBadge(x.homeLogo, size: 28), const SizedBox(width: 6), TeamBadge(x.awayLogo, size: 28)]),
                     ),
-                    title: Text('${x.home} v ${x.away}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text('${x.league} · ${x.clock}', style: const TextStyle(color: Ink2.soft)),
+                    title: Text('${x.home} v ${x.away}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(x.league, style: const TextStyle(color: Ink2.soft)),
                     trailing: Icon(Icons.add_rounded, color: Ink2.accent),
                     onTap: () => Navigator.pop(c, x),
                   ),
@@ -873,9 +892,9 @@ class _LivePickState extends State<_LivePick> {
     return ListView(children: [
       for (final g in games) ...[
         ListTile(
-          leading: SizedBox(width: 62, child: Row(children: [TeamBadge(g.awayLogo, size: 28), const SizedBox(width: 6), TeamBadge(g.homeLogo, size: 28)])),
+          leading: SizedBox(width: 62 + GameMinute.room, child: Row(children: [GameMinute(g.clock), TeamBadge(g.awayLogo, size: 28), const SizedBox(width: 6), TeamBadge(g.homeLogo, size: 28)])),
           title: Text('${g.away} ${g.awayScore}  vs  ${g.home} ${g.homeScore}', maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text('${g.league} · ${g.clock}', style: const TextStyle(color: Ink2.soft)),
+          subtitle: Text(g.league, style: const TextStyle(color: Ink2.soft)),
         ),
         FutureBuilder<List<Feed>>(
           future: _feeds[g.id] ??= Finder.i.feeds(g),
