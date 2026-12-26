@@ -25,8 +25,8 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
 4. **"Send report" in all three.** TV: Problem reports → Send report turns the code into one that goes straight to
    GitHub (`/report/send`). Phone: Settings → Problem reports (`problems.dart`, which also began keeping the phone's
    errors). PC: Settings → Support (`send_report.dart`). Titles start "TV report", "Phone report", "PC report".
-   `report_issue.dart` is one file in two places (phone, PC). He wants them read and fixed when it's our fault; an evening
-   scheduled task for that was proposed to him (check whether it exists).
+   `report_issue.dart` is one file in two places (phone, PC). He wants them read, and fixed when it's our fault:
+   whenever he says there is one, and every day at 9:00 am by the scheduled task "Reportes de Lumen".
 
 ### Watch for
 
@@ -75,10 +75,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.75**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.76**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.84** (in Feather). Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.85** (in Feather). Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
@@ -87,7 +87,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **3.78**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **3.79**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ## Checking work locally
