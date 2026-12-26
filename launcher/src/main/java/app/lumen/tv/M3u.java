@@ -288,23 +288,55 @@ final class M3u {
             JSONObject o = ca.optJSONObject(i);
             if (o != null) cats.put(o.optString("category_id"), o.optString("category_name"));
         }
-        JSONArray streams = xtreamArray(p, "get_live_streams");
-        if (streams == null || streams.length() == 0) throw new PlayNet.Failed("no channels", 0);
-        StringBuilder b = new StringBuilder("#EXTM3U\n");
-        int n = 0;
-        for (int i = 0; i < streams.length() && n < MAX_CHANNELS; i++) {
-            JSONObject o = streams.optJSONObject(i);
-            if (o == null || o.optString("stream_id").isEmpty()) continue;
-            String nm = o.optString("name", "").replace('\n', ' ').replace(",", " ").trim();
-            String group = cats.containsKey(o.optString("category_id")) ? cats.get(o.optString("category_id")) : "";
-            b.append("#EXTINF:-1 tvg-id=\"").append(attr(o.optString("epg_channel_id"))).append("\" tvg-logo=\"")
-                    .append(attr(o.optString("stream_icon"))).append("\" group-title=\"").append(attr(group)).append("\",")
-                    .append(nm).append('\n').append(XTREAM).append(p.id).append(':').append(o.optString("stream_id")).append('\n');
-            n++;
-        }
+        // read and written a channel at a time: the answer whole, its JSON and the list put together were held at once,
+        // and a large list ran Lumen out of memory (the owner's report, 2026-12-25)
         File f = file(c, p.id), part = new File(f.getPath() + ".part");
-        try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(part), StandardCharsets.UTF_8)) {
-            w.write(b.toString());
+        int n = 0;
+        java.net.HttpURLConnection h = PlayNet.open(xtreamApi(p, "get_live_streams"), null);
+        try (android.util.JsonReader r = new android.util.JsonReader(new java.io.BufferedReader(new InputStreamReader(h.getInputStream(), StandardCharsets.UTF_8), 32 * 1024));
+             java.io.Writer w = new java.io.BufferedWriter(new java.io.OutputStreamWriter(new java.io.FileOutputStream(part), StandardCharsets.UTF_8), 32 * 1024)) {
+            r.setLenient(true);
+            w.write("#EXTM3U\n");
+            if (r.peek() == android.util.JsonToken.BEGIN_ARRAY) {
+                r.beginArray();
+                while (r.hasNext() && n < MAX_CHANNELS) {
+                    if (r.peek() != android.util.JsonToken.BEGIN_OBJECT) {
+                        r.skipValue();
+                        continue;
+                    }
+                    String stream = "", nm = "", cat = "", epg = "", icon = "";
+                    r.beginObject();
+                    while (r.hasNext()) {
+                        switch (r.nextName()) {
+                            case "stream_id": stream = IptvVod.text(r); break;
+                            case "name": nm = IptvVod.text(r); break;
+                            case "category_id": cat = IptvVod.text(r); break;
+                            case "epg_channel_id": epg = IptvVod.text(r); break;
+                            case "stream_icon": icon = IptvVod.text(r); break;
+                            default: r.skipValue(); break;
+                        }
+                    }
+                    r.endObject();
+                    if (stream.isEmpty()) continue;
+                    String group = cats.containsKey(cat) ? cats.get(cat) : "";
+                    w.write("#EXTINF:-1 tvg-id=\"" + attr(epg) + "\" tvg-logo=\"" + attr(icon) + "\" group-title=\"" + attr(group) + "\","
+                            + nm.replace('\n', ' ').replace(",", " ").trim() + "\n" + XTREAM + p.id + ":" + stream + "\n");
+                    n++;
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // cut short or not a list: the one kept from before stays
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+            if (e instanceof android.util.MalformedJsonException || e instanceof RuntimeException) throw new PlayNet.Failed("not an Xtream server", 0);
+            throw e;
+        } finally {
+            h.disconnect();
+        }
+        if (n == 0) {
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+            throw new PlayNet.Failed("no channels", 0);
         }
         //noinspection ResultOfMethodCallIgnored
         f.delete();

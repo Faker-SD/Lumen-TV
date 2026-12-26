@@ -490,7 +490,7 @@ final class IptvVod {
     }
 
     /** A value as text, whatever the server wrote it as; empty for null or a list. */
-    private static String text(android.util.JsonReader r) throws IOException {
+    static String text(android.util.JsonReader r) throws IOException {
         switch (r.peek()) {
             case STRING:
             case NUMBER:

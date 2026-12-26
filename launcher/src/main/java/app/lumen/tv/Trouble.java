@@ -432,6 +432,8 @@ final class Trouble {
         return PublicReport.issue(Brand.repoUrl(), title, about(c), parts, android.net.Uri::encode);
     }
 
+    private static final java.util.Set<String> SERIOUS = new java.util.HashSet<>(Arrays.asList("CRASH", "NATIVE CRASH", "OUT OF MEMORY", "NOT RESPONDING", "FREEZE", "HANG", "CAUGHT"));
+
     /** This report sent through the Lumen account; false when it wasn't taken. Off the main thread. */
     static boolean send(Context c) {
         List<Item> items = items(c);
@@ -441,9 +443,10 @@ final class Trouble {
             StringBuilder b = new StringBuilder();
             told(b, i);
             parts.add(b.toString());
-            if (first == null && i.problem) first = i.kind + (i.where.isEmpty() ? "" : " " + i.where);
+            // named by what's worst, not by the newest note (the first one came titled "KEYS", the memory below it)
+            if (first == null && SERIOUS.contains(i.kind)) first = i.kind + (i.where.isEmpty() ? "" : " " + i.where);
         }
-        return LumenSync.sendReport(c, (first == null ? "nothing went wrong" : first) + " (Lumen " + version(c) + ")", PublicReport.whole(about(c), parts, 50_000));
+        return LumenSync.sendReport(c, (first == null ? "nothing serious noted" : first) + " (Lumen " + version(c) + ")", PublicReport.whole(about(c), parts, 50_000));
     }
 
     private static void told(StringBuilder b, Item i) {

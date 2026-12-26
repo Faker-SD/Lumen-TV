@@ -19,6 +19,19 @@ final class Mem {
         DROPPERS.put(owner, drop);
     }
 
+    /**
+     * {@code owner} closed: forgotten at once. Its way to let go holds it (it's a piece of it), so the map being weak
+     * never let one go: every title's screen ever opened stayed, pictures and all, until Android closed Lumen (the
+     * owner's report, 2026-12-25).
+     */
+    static synchronized void remove(Object owner) {
+        DROPPERS.remove(owner);
+    }
+
+    private static synchronized int screens() {
+        return DROPPERS.size();
+    }
+
     /** Everything droppable, let go now, on the main thread. */
     static void free() {
         Runnable[] all;
@@ -47,9 +60,21 @@ final class Mem {
                 android.os.Debug.MemoryInfo m = new android.os.Debug.MemoryInfo();
                 android.os.Debug.getMemoryInfo(m);
                 Runtime rt = Runtime.getRuntime();
-                Trouble.note("MEM", when + ": all " + (m.getTotalPss() >> 10) + " MB (pictures and player included), " + ((rt.totalMemory() - rt.freeMemory()) >> 20) + " MB of " + (rt.maxMemory() >> 20) + " in Lumen's own");
+                Trouble.note("MEM", when + ": all " + (m.getTotalPss() >> 10) + " MB (pictures and player included), " + ((rt.totalMemory() - rt.freeMemory()) >> 20) + " MB of " + (rt.maxMemory() >> 20) + " in Lumen's own; "
+                        + screens() + " screens" + stat(m, "native-heap", "native") + stat(m, "graphics", "graphics") + stat(m, "code", "code") + stat(m, "private-other", "other"));
             } catch (RuntimeException ignored) {
             }
         }).start();
+    }
+
+    /** One part of the whole, so the next report says where it went. */
+    private static String stat(android.os.Debug.MemoryInfo m, String key, String name) {
+        if (android.os.Build.VERSION.SDK_INT < 23) return "";
+        String v = m.getMemoryStat("summary." + key);
+        try {
+            return v == null ? "" : ", " + name + " " + (Long.parseLong(v) >> 10) + " MB";
+        } catch (NumberFormatException e) {
+            return "";
+        }
     }
 }

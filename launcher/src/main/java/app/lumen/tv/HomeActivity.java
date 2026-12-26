@@ -946,6 +946,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         if (allApps != null) allApps.release();
         handler.removeCallbacks(dropWatch);
         if (watch != null) watch.release();
+        Mem.remove(this);
+        // Movies and Live TV's panel too: its players, its pictures and its place in Mem
+        if (panel != null) panel.release();
         super.onDestroy();
     }
 

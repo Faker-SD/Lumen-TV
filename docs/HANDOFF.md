@@ -39,6 +39,10 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
 
 ### Watch for
 
+- **Lumen closed for memory (issue 1):** `Mem` held every closed title's screen (its let-go holds its owner, so the
+  weak map never freed it): `Mem.remove` on release. And an Xtream list was read whole, three times over: now a
+  channel at a time (`M3u.xtreamFetch`). The 1.8 GB seen isn't proven to be all from those: MEM notes now say how
+  many screens are held and where it is (native, graphics, code); look at them in the next report.
 - **The TV menu that wouldn't move after an episode/film** (tabs shown with All apps lit and Movies dim):
   found and fixed in 5.71/5.74. Focus landed on a home tab while `HomeActivity.zone` still said GRID, so every
   arrow went to the hidden apps grid. Now a focus listener and `route()` put `zone = TABS`; a STUCK note says

@@ -786,6 +786,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     void release() {
         LumenSync.progressHeard.remove(syncedProgress);
+        Mem.remove(this);
         // the film moment's players too: left playing, each kept a video decoder the TV has few of
         try {
             androidx.media3.exoplayer.ExoPlayer pp = peekPlayer;
