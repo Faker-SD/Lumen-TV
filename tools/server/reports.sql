@@ -21,6 +21,9 @@ set search_path = pg_catalog, extensions
 as $$
 declare
   me uuid := auth.uid();
+  code text := left(md5(me::text), 8);
+  -- the owner's own account, on any of his devices: no limit (his ask, 2026-12-25)
+  owner boolean := code = '7a8957ad';
   key text;
   answer extensions.http_response;
 begin
@@ -28,11 +31,14 @@ begin
   if app is null or app not in ('TV', 'Phone', 'PC') then raise exception 'unknown app'; end if;
   if coalesce(length(body), 0) not between 1 and 60000 then raise exception 'too long'; end if;
 
-  perform pg_advisory_xact_lock(hashtext('lumen_report'));
-  delete from public.lumen_report_log l where l.at < now() - interval '1 day';
-  if (select count(*) from public.lumen_report_log l where l.user_id = me) >= 10
-     or (select count(*) from public.lumen_report_log) >= 40 then
-    raise exception 'too many today';
+  -- anyone else: 3 a day each, 20 a day among them all
+  if not owner then
+    perform pg_advisory_xact_lock(hashtext('lumen_report'));
+    delete from public.lumen_report_log l where l.at < now() - interval '1 day';
+    if (select count(*) from public.lumen_report_log l where l.user_id = me) >= 3
+       or (select count(*) from public.lumen_report_log) >= 20 then
+      raise exception 'too many today';
+    end if;
   end if;
 
   select s.decrypted_secret into key from vault.decrypted_secrets s where s.name = 'lumen_github_issues' limit 1;
@@ -50,14 +56,14 @@ begin
     ],
     'application/json',
     json_build_object(
-      'title', app || ' report [' || left(md5(me::text), 8) || ']: ' ||
+      'title', app || ' report [' || code || ']: ' ||
         replace(left(regexp_replace(coalesce(title, ''), '\s+', ' ', 'g'), 120), '@', '(at)'),
       'body', replace(body, '@', '@' || chr(8203))
     )::text
   )::http_request);
   if answer.status <> 201 then raise exception 'github said %', answer.status; end if;
 
-  insert into public.lumen_report_log (user_id) values (me);
+  if not owner then insert into public.lumen_report_log (user_id) values (me); end if;
   return (answer.content::json ->> 'number')::integer;
 end
 $$;
