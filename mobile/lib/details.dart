@@ -19,6 +19,7 @@ import 'prefs.dart';
 import 'ratings.dart';
 import 'seen.dart';
 import 'source_race.dart';
+import 'play_log.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
@@ -86,6 +87,14 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
     }
   }
   if (own == null && !pick && !sameRelease && PlayPrefs.i.streamMode == 'auto' && startMs == 0 && Store.i.progress[title.id]?.videoId != videoId) {
+    // a server that keeps failing on this phone after the rest; never over an add-on put first (the owner, 2026-12-25)
+    if (PlayPrefs.i.favAddon.isEmpty) {
+      final good = PlayLog.i.badLast(list.where((s) => !locked(s)).toList(), (s) => s.addon, (s) => s.url);
+      final shut = list.where(locked).toList();
+      list
+        ..clear()
+        ..addAll([...good, ...shut]);
+    }
     await SourceRace.waitFor(videoId);
     final quick = SourceRace.readied(videoId, list) ?? await SourceRace.fastest(list);
     list
@@ -247,7 +256,8 @@ class _DetailsPageState extends State<DetailsPage> {
     final type = widget.p.type == 'movie' ? 'movie' : 'series';
     final got = PlayPrefs.i.pick(await sources(Store.i.addons, type, videoId));
     if (!mounted || PlayPrefs.i.streamMode != 'auto') return;
-    await SourceRace.prepare(videoId, got.where((s) => !s.unplayable).toList());
+    final can = got.where((s) => !s.unplayable).toList();
+    await SourceRace.prepare(videoId, PlayPrefs.i.favAddon.isEmpty ? PlayLog.i.badLast(can, (s) => s.addon, (s) => s.url) : can);
   }
 
   Map<String, String> omdb = {};

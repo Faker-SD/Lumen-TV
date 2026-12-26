@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'sync.dart' show Account;
 import 'ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
@@ -15,7 +16,8 @@ class NewVersion {
 
 /// [0, 2] from "mobile-v0.2"; empty when it isn't one.
 List<int> _parts(String tag) {
-  final m = RegExp(r'mobile-v(\d+(?:\.\d+)*)').firstMatch(tag);
+  // "mobile-test-v3.88": one still being tried, for those who get new versions first
+  final m = RegExp(r'^mobile-(?:test-)?v(\d+(?:\.\d+)*)$').firstMatch(tag);
   if (m == null) return [];
   return m.group(1)!.split('.').map(int.parse).toList();
 }
@@ -34,13 +36,14 @@ bool _newer(String a, String b) {
 /// The newest Lumen Mobile on GitHub when it's newer than this one, else null.
 Future<NewVersion?> checkForUpdate() async {
   try {
+    final early = await Account.i.early();
     final r = await http.get(Uri.parse('https://api.github.com/repos/Faker-SD/lumen-tv/releases?per_page=20'), headers: {'Accept': 'application/vnd.github+json'})
         .timeout(const Duration(seconds: 15));
     if (r.statusCode != 200) return null;
     NewVersion? best;
     for (final rel in jsonDecode(r.body) as List) {
       final tag = '${rel['tag_name']}';
-      if (_parts(tag).isEmpty) continue;
+      if (_parts(tag).isEmpty || !early && tag.startsWith('mobile-test-')) continue;
       if (best != null && !_newer(tag, best.tag)) continue;
       String ipa = '';
       for (final a in (rel['assets'] ?? []) as List) {
@@ -49,8 +52,9 @@ Future<NewVersion?> checkForUpdate() async {
       if (ipa.isEmpty) continue;
       best = NewVersion(tag, '${rel['html_url']}', ipa, '${rel['body'] ?? ''}');
     }
+    // as it's told: its number alone
     if (best == null || !_newer(best.tag, version)) return null;
-    return best;
+    return NewVersion(best.tag.replaceFirst('mobile-test-', 'mobile-'), best.page, best.ipa, best.notes);
   } catch (_) {
     return null;
   }

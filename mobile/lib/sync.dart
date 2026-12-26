@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'early.dart';
 import 'live_more.dart';
 import 'livetv.dart';
 import 'looks.dart';
@@ -199,6 +200,19 @@ class Account extends ChangeNotifier {
 
   /// The signed-in session's token, for the server's live channel (a watch party); empty when signed out.
   Future<String> liveToken() async => await _fresh() ? _access : '';
+
+  /// Whether the account answers with this phone signed in to it (Check Lumen).
+  Future<bool> answers() async {
+    if (!await _fresh()) return false;
+    try {
+      return (await http.get(Uri.parse('$lumenServer/auth/v1/user'), headers: _auth).timeout(const Duration(seconds: 15))).statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// New versions some days before everyone (early.dart).
+  Future<bool> early() => earlyOn(_access);
 
   /// A problem report sent as it is, nothing to open or sign (the owner, 2026-12-25): the account's server makes the
   /// public issue with a key only it holds. False when it didn't take it.

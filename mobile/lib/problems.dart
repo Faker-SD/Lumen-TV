@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'account_page.dart';
+import 'play_log.dart';
 import 'report_issue.dart';
 import 'sync.dart' show Account;
 import 'ui.dart';
@@ -39,6 +40,14 @@ class Problems extends ChangeNotifier {
       return false;
     };
     try {
+      final log = File('${(await getApplicationSupportDirectory()).path}/plays.log');
+      var kept = await log.exists() ? await log.readAsString() : '';
+      PlayLog.i
+        ..read = (() => kept)
+        ..write = (t) {
+          kept = t;
+          _writing = _writing.then((_) => log.writeAsString(t)).then((_) {}, onError: (_) {});
+        };
       final f = File('${(await getApplicationSupportDirectory()).path}/problems.log');
       if (await f.exists()) all.addAll((await f.readAsString()).split(_mark).where((x) => x.trim().isNotEmpty));
       if (all.length > _most) all.removeRange(_most, all.length);
@@ -80,7 +89,34 @@ class Problems extends ChangeNotifier {
     if (f != null) _writing = _writing.then((_) => f.writeAsString(text)).then((_) {}, onError: (_) {});
   }
 
-  String get about => 'Lumen Mobile $version\n${Platform.isIOS ? 'iOS' : Platform.operatingSystem} ${Platform.operatingSystemVersion}';
+  String get about => 'Lumen Mobile $version\n${Platform.isIOS ? 'iOS' : Platform.operatingSystem} ${Platform.operatingSystemVersion}'
+      '${PlayLog.i.summary.isEmpty ? '' : '\nHow things played, two weeks:\n${PlayLog.i.summary}'}';
+}
+
+/// "Didn't work" in the player (the owner, 2026-12-25): [now] and [more] sent with the report, asked first, as anyone
+/// can read it.
+Future<void> didntWork(BuildContext context, String now, List<String> more) async {
+  final tell = ScaffoldMessenger.maybeOf(context);
+  if (!Account.i.signedIn) {
+    tell?.showSnackBar(const SnackBar(content: Text('To send a report, sign in with your Lumen account, in Settings.')));
+    return;
+  }
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('Didn\'t work?'),
+      content: const Text('Send Lumen\'s developer what was happening just now? It says which add-on, how it opened and what failed, never what you were watching. Anyone can read it on GitHub.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Send report')),
+      ],
+    ),
+  );
+  if (yes != true) return;
+  final w = reportWords(
+      version: version.replaceFirst('mobile-', ''), said: 'didn\'t work, $now', about: Problems.i.about, parts: ['DIDN\'T WORK, just now\n${more.join('\n')}', ...Problems.i.all]);
+  final ok = await Account.i.sendReport(w.title, w.body);
+  tell?.showSnackBar(SnackBar(content: Text(ok ? 'Report sent. Thank you.' : 'It couldn\'t be sent. Try again in a while.')));
 }
 
 /// Settings → Problem reports: say what went wrong, see what was noted, and Send report.

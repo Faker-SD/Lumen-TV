@@ -13,6 +13,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'live_edit.dart';
 import 'live_more.dart';
 import 'livetv.dart';
+import 'play_log.dart';
+import 'problems.dart' show didntWork;
 import 'prefs.dart';
 import 'tv_send.dart';
 import 'ui.dart';
@@ -64,10 +66,15 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     });
     at = copies.indexOf(ch).clamp(0, copies.length - 1);
     subs.add(player.stream.buffering.listen((b) {
+      if (b && player.state.playing) PlayLog.i.loading();
+      if (!b && ready) PlayLog.i.playing();
       if (mounted) setState(() => buffering = b);
     }));
     subs.add(player.stream.width.listen((w) {
-      if ((w ?? 0) > 0 && !ready && mounted) setState(() => ready = true);
+      if ((w ?? 0) > 0 && !ready && mounted) {
+        PlayLog.i.playing();
+        setState(() => ready = true);
+      }
     }));
     subs.add(player.stream.playing.listen((_) {
       if (mounted) setState(() {});
@@ -91,6 +98,8 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
   void _open() {
     final c = copies[at];
     ChannelPrefs.i.played(c);
+    // the server's other ending is the same try
+    PlayLog.i.asked('channel', '', Live.i.urlOf(c, hls: false));
     setState(() {
       ready = false;
       buffering = true;
@@ -118,6 +127,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
       hls = true;
       return _open();
     }
+    PlayLog.i.gaveUp();
     if (at + 1 < copies.length) {
       at++;
       hls = false;
@@ -162,6 +172,15 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
     if (mounted) Navigator.pop(context);
   }
 
+  /// What was going on just now, for Lumen's developer: never the channel nor its server.
+  void _didntWork() {
+    final st = player.state;
+    didntWork(context, PlayLog.i.nowText, [
+      'way: ${copies.length} copies, at ${at + 1}${hls ? ', the other ending' : ''}${failed ? ', given up' : ready ? ', started' : ', not started'}',
+      'player: ${st.playing ? 'playing' : 'paused'}${st.buffering ? ', loading' : ''}, picture ${st.width ?? 0}x${st.height ?? 0}',
+    ]);
+  }
+
   void _later() {
     hide?.cancel();
     hide = Timer(const Duration(seconds: 4), () {
@@ -171,6 +190,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
 
   @override
   void dispose() {
+    PlayLog.i.left();
     autoPip.dispose();
     hide?.cancel();
     for (final s in subs) {
@@ -506,8 +526,15 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
                   const Spacer(),
                   if (copies.length > 1)
                     _glass(TextButton(onPressed: _resolution, child: Text(_q(copies[at]), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)))),
+                  // a phone upright has no room for one more
+                  if (failed || !ready || MediaQuery.sizeOf(context).width > 600) ...[
+                    const SizedBox(width: 8),
+                    _glass(_i(Icons.flag_outlined, 'Didn\'t work', _didntWork), round: true),
+                  ],
+                  if (MediaQuery.sizeOf(context).width > 600 || ready && !failed) ...[
                   const SizedBox(width: 8),
                   _glass(_i(Icons.lock_open_rounded, 'Lock the screen', () => setState(() => locked = true)), round: true),
+                  ],
                   const SizedBox(width: 8),
                   _glass(_i(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, muted ? 'Sound on' : 'Sound off', () {
                     muted = !muted;

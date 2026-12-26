@@ -15,6 +15,7 @@ import 'addons.dart';
 import 'addon_events.dart';
 import 'downloads.dart';
 import 'party.dart';
+import 'play_log.dart';
 import 'play_prefs.dart';
 import 'player_panels.dart';
 import 'problems.dart';
@@ -129,6 +130,7 @@ class _PlayerPageState extends State<PlayerPage> {
       // 2026-12-24: at 10, 20 or 30 s it never showed)
       if (mounted && ((shown && panel == _Panel.none) || _nearEnd(p))) setState(() {});
       if (DateTime.now().difference(lastSave).inSeconds >= 10) _save();
+      _readyNext(p);
       // two seconds in, once: still not in the preferred language (the file's own first one won)? set again
       if (!_audioChecked && p.inSeconds >= 2) {
         _audioChecked = true;
@@ -165,6 +167,8 @@ class _PlayerPageState extends State<PlayerPage> {
     GestureBinding.instance.pointerRouter.addGlobalRoute(_touched);
     // "Loading" till a picture shows (a channel opened, a resolution changed), and while it waits for more
     subs.add(player.stream.buffering.listen((b) {
+      if (b && player.state.playing) PlayLog.i.loading();
+      if (!b && ready) PlayLog.i.playing();
       if (mounted) setState(() => buffering = b);
     }));
     subs.add(player.stream.width.listen((w) {
@@ -172,7 +176,10 @@ class _PlayerPageState extends State<PlayerPage> {
       _showWhenOk();
     }));
     subs.add(player.stream.position.listen((p) {
-      if (!ready && p > const Duration(milliseconds: 600) && mounted && _lenFine) setState(() => ready = true);
+      if (!ready && p > const Duration(milliseconds: 600) && mounted && _lenFine) {
+        PlayLog.i.playing();
+        setState(() => ready = true);
+      }
     }));
     subs.add(player.stream.log.listen((l) {
       if (!_local) return;
@@ -254,6 +261,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// The player's own jumps and play/pause, told to a watch party.
   void _seek(Duration d) {
+    PlayLog.i.moved();
     player.seek(d);
     Party.i.acted();
   }
@@ -313,6 +321,7 @@ class _PlayerPageState extends State<PlayerPage> {
       });
     }
     final s = widget.sources[at];
+    if (!_local) PlayLog.i.asked(widget.live ? 'channel' : _liveLike ? 'event' : 'film', widget.live ? '' : s.addon, s.url);
     _hasPicture = false;
     _stall?.opened();
     // no picture in 20 s: the next source, the best after it (the owner, 2026-12-03: a locked one, "Upgrade to
@@ -472,6 +481,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   void _showWhenOk() {
     if (!_hasPicture || ready || !mounted || !_lenFine) return;
+    PlayLog.i.playing();
     setState(() => ready = true);
     if (!widget.live && !_local) PlayPrefs.played(widget.title.id, widget.sources[at].addon, video: widget.videoId, source: widget.sources[at]);
   }
@@ -520,6 +530,7 @@ class _PlayerPageState extends State<PlayerPage> {
   bool _handPicked() {
     if (_picked != at || !mounted) return false;
     _picked = -1;
+    PlayLog.i.gaveUp();
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(_small(Text("That source didn't start. Open Sources and pick another.")));
     return true;
   }
@@ -531,6 +542,7 @@ class _PlayerPageState extends State<PlayerPage> {
       _open(_from);
       return;
     }
+    PlayLog.i.gaveUp();
     if (at + 1 >= widget.sources.length) return;
     // never onto a locked one (premium) by itself: it can't play
     if (widget.sources[at + 1].unplayable) return;
@@ -661,6 +673,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   @override
   void dispose() {
+    PlayLog.i.left();
     _noPicture?.cancel();
     _save();
     hide?.cancel();
@@ -896,7 +909,10 @@ class _PlayerPageState extends State<PlayerPage> {
       if (p >= s.from && p < s.to - const Duration(milliseconds: 1500)) inside = s;
     }
     if (inside != null && PlayPrefs.i.skipMode == 1) {
-      if (_skipped.add('${inside.kind}${inside.from.inMilliseconds}')) player.seek(inside.to);
+      if (_skipped.add('${inside.kind}${inside.from.inMilliseconds}')) {
+        PlayLog.i.moved();
+        player.seek(inside.to);
+      }
       return;
     }
     if (inside != skipOn && mounted) setState(() => skipOn = inside);
@@ -1008,6 +1024,7 @@ class _PlayerPageState extends State<PlayerPage> {
         _open(here);
       } else {
         _filmAgain = 0;
+        PlayLog.i.gaveUp();
         at = (at + 1) % widget.sources.length;
         _open(here);
       }
@@ -1042,6 +1059,32 @@ class _PlayerPageState extends State<PlayerPage> {
   void _stayHere() {
     _nextTick?.cancel();
     setState(() => asking = null);
+  }
+
+  /// The next episode's sources asked for quietly three minutes before this one ends, so it starts at once (the
+  /// owner, 2026-12-25); kept ten minutes by [sources] itself.
+  String _readied = '';
+
+  void _readyNext(Duration p) {
+    if (widget.live || dur.inSeconds < 60 || (dur - p).inSeconds > 180) return;
+    final n = _nextEp;
+    if (n == null || n.id == _readied) return;
+    _readied = n.id;
+    if (AppPrefs.i.moviesAddonsOff || widget.title.id.startsWith('iptv:')) return;
+    unawaited(sources(Store.i.addons, 'series', n.id).then((_) {}, onError: (_) {}));
+  }
+
+  /// "Didn't work": what was going on just now, for Lumen's developer. Never what was on nor where from.
+  void _didntWork() {
+    hide?.cancel();
+    final st = player.state;
+    String codecs(List<dynamic> l) => l.map((t) => t.codec).whereType<String>().toSet().join(', ');
+    didntWork(context, PlayLog.i.nowText, [
+      'way: ${widget.sources.length} sources, at ${at + 1}${ready ? ', started' : ', not started'}',
+      'player: ${st.playing ? 'playing' : 'paused'}${st.buffering ? ', loading' : ''}, ${(st.buffer - st.position).inSeconds} s ahead',
+      'picture: ${codecs(st.tracks.video)} ${st.width ?? 0}x${st.height ?? 0}',
+      'sound: ${codecs(st.tracks.audio)}',
+    ]).whenComplete(_later);
   }
 
   Future<void> _play(Episode e) async {
@@ -1223,6 +1266,7 @@ class _PlayerPageState extends State<PlayerPage> {
   List<(IconData, String, VoidCallback)> get _more {
     final p = PlayPrefs.i;
     return [
+      (Icons.flag_outlined, 'Didn\'t work', _didntWork),
       if (p.shows('speed')) (Icons.speed_rounded, 'Speed', () => _show(_Panel.speed)),
       if (p.shows('fit')) (_fitIcon, 'Picture size', _nextFit),
       if (SubLook.i.nightButton) (night ? Icons.nightlight_rounded : Icons.nightlight_outlined, night ? 'Night mode: on' : 'Night mode', _night),
@@ -1369,6 +1413,12 @@ class _PlayerPageState extends State<PlayerPage> {
               left: 0,
               child: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: _round(Icons.arrow_back_rounded, () => Navigator.pop(context), size: 56, icon: 26))),
             ),
+          if (!ready && _why == null && !_local)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: _round(Icons.flag_outlined, _didntWork, size: 56, icon: 24))),
+            ),
           if (shown && !locked && panel == _Panel.none && (ready || _why != null)) ...[
             Positioned.fill(child: IgnorePointer(child: Container(color: Colors.black26))),
             // the top: back on the left (owner, 2026-12-01); party, turn and lock on the right
@@ -1457,6 +1507,7 @@ class _PlayerPageState extends State<PlayerPage> {
                               if (widget.live) ...[
                                 if (widget.variants > 1) _btn(Icons.hd_rounded, 'Resolution', () => _show(_Panel.resolution)),
                                 if (PlayPrefs.i.shows('fit')) _btn(_fitIcon, 'Picture size', _nextFit),
+                                _btn(Icons.flag_outlined, 'Didn\'t work', _didntWork),
                               ] else ...[
                                 // the order of the PC's and the TV's (owner, 2026-12-03): the episode before and after, subtitles, audio, sources, episodes, …
                                 if (_prevEp case final prev?) _btn(Icons.skip_previous_rounded, 'Previous episode', () => _play(prev)),

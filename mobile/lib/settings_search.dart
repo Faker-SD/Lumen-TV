@@ -16,6 +16,7 @@ import 'notes.dart';
 import 'pair_page.dart';
 import 'play_prefs.dart';
 import 'problems.dart';
+import 'check_page.dart';
 import 'settings.dart';
 import 'sports.dart';
 import 'subs_settings.dart';
@@ -47,6 +48,7 @@ enum SettingsPlace {
   app('The app'),
   tv('The app › Sign in your TV'),
   notes('The app › Notifications'),
+  check('Check Lumen'),
   problems('Problem reports');
 
   const SettingsPlace(this.way);
@@ -77,6 +79,7 @@ enum SettingsPlace {
         app => const SettingsPage(section: 'app'),
         tv => const ScanTvPage(),
         notes => const NotesPage(),
+        check => const CheckPage(),
         problems => const ProblemsPage(),
       };
 }
@@ -199,10 +202,12 @@ const settingsIndex = <SettingsPlace, Map<String, String>>{
     'Watch party': 'ver juntos fiesta codigo',
     '12-hour clock': 'reloj hora 12 24 am pm',
     'Check for updates': 'buscar actualizaciones version nueva',
+    'New versions first': 'versiones nuevas primero prueba antes beta early test',
     'Add Lumen to Feather': 'feather instalar',
     'Remove everything from this phone': 'borrar todo eliminar reset delete',
   },
   SettingsPlace.tv: {'Sign in your TV': 'conectar la tele codigo qr escanear scan'},
+  SettingsPlace.check: {'Check Lumen': 'revisar comprobar que falla internet no funciona lista addon test diagnose'},
   SettingsPlace.problems: {'Send report': 'enviar reporte problema error fallo bug ayuda help problem reports'},
   SettingsPlace.notes: {
     'New episodes': 'notificaciones avisos episodios nuevos notifications',

@@ -23,6 +23,8 @@ import 'jellyfin_page.dart';
 import 'menu_look.dart';
 import 'prefs.dart';
 import 'problems.dart';
+import 'check_page.dart';
+import 'early.dart';
 import 'settings_search.dart';
 import 'tab_order.dart';
 import 'profiles.dart';
@@ -108,6 +110,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _Card([
           _Nav(Icons.phone_iphone_rounded, 'The app', 'Your TV, the clock, updates', () => _area('app')),
           // the same in all three apps (the owner, 2026-12-25)
+          _Nav(Icons.health_and_safety_rounded, 'Check Lumen', 'Find out what\'s failing: internet, a list, an add-on', () => _go(const CheckPage())),
           _Nav(Icons.bug_report_rounded, 'Problem reports', 'Send report: say what went wrong, and it gets fixed', () => _go(const ProblemsPage())),
         ]),
       ];
@@ -783,6 +786,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   _Switch('12-hour clock', '9:00 PM instead of 21:00', p.clock12, (v) => p.set('clock12', v)),
                   _Nav(Icons.system_update_rounded, 'Check for updates', 'Lumen Mobile ${version.replaceFirst('mobile-', '')}',
                       checking ? () {} : _check),
+                  // before everyone, to find what's wrong with them first (the owner, 2026-12-25)
+                  FutureBuilder<bool>(
+                    future: Account.i.early(),
+                    builder: (context, on) => _Switch('New versions first', 'Some days before everyone; they may still have something wrong', on.data ?? false, (v) async {
+                      await setEarly(v);
+                      if (mounted) setState(() {});
+                    }),
+                  ),
                   _Nav(Icons.add_link_rounded, 'Add Lumen to Feather', 'New versions then show in Feather, to install over this one',
                       () => openInFeather()),
                 ]),
