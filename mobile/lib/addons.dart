@@ -633,6 +633,9 @@ final Map<String, (int, List<Source>)> _found = {};
 class _Asking {
   final List<List<Source>?> got;
   final done = Completer<void>(), ready = Completer<void>();
+  /// As [ready], but an add-on above in the list still to answer is waited for (10 s at most past the first answer).
+  final inOrder = Completer<void>();
+  bool counting = false;
   /// Told each time one more add-on has answered.
   final listeners = <void Function()>[];
   _Asking(int n) : got = List.filled(n, null);
@@ -641,15 +644,25 @@ class _Asking {
 
 final Map<String, _Asking> _asking = {};
 
+/// Whether the first add-on with sources is known: every one above it has answered (null: not yet) with none.
+bool firstAnswered<T>(List<List<T>?> got) {
+  for (final l in got) {
+    if (l == null) return false;
+    if (l.isNotEmpty) return true;
+  }
+  return false;
+}
+
 /// Every add-on's sources for a film or an episode, each asked at once. [quick]: once some have come, the
-/// slower add-ons get 0.8 seconds more, not their full 20. A film's page asks ahead as it opens, so Play
+/// slower add-ons get 0.8 seconds more, not their full 20; [order]: only once those above it in the list have answered
+/// (the owner, 2026-12-26: the second in his list always played, the first being slower). A film's page asks ahead as it opens, so Play
 /// finds them already there (or joins the asking under way instead of asking again).
-Future<List<Source>> sources(List<Addon> addons, String type, String id, {bool quick = false}) async {
+Future<List<Source>> sources(List<Addon> addons, String type, String id, {bool quick = false, bool order = false}) async {
   final key = '$type|$id';
   final had = _found[key];
   if (had != null && DateTime.now().millisecondsSinceEpoch - had.$1 < 10 * 60000 && had.$2.isNotEmpty) return had.$2;
   final a = _asking[key] ??= _start(addons, type, id, key);
-  await (quick ? Future.any([a.done.future, a.ready.future]) : a.done.future);
+  await (quick ? Future.any([a.done.future, order ? a.inOrder.future : a.ready.future]) : a.done.future);
   return a.now;
 }
 
@@ -700,7 +713,16 @@ _Asking _start(List<Addon> addons, String type, String id, String key) {
           if (!a.ready.isCompleted) a.ready.complete();
         });
       }
+      void go() {
+        if (!a.inOrder.isCompleted) a.inOrder.complete();
+      }
+      if (a.got[k]!.isNotEmpty) Timer(const Duration(seconds: 10), go);
+      if (!a.counting && firstAnswered(a.got)) {
+        a.counting = true;
+        Timer(const Duration(milliseconds: 800), go);
+      }
       if (left == 0) {
+        go();
         if (!a.ready.isCompleted) a.ready.complete();
         a.done.complete();
         _asking.remove(key);

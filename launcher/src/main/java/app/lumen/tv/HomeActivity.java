@@ -5866,6 +5866,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        // the focus on a tab: the tabs have the arrows, before anything reads where they go (his reports, 2026-12-26)
+        if (homeTabs != null && zone != TABS && homeTabs.focused() >= 0) zone = TABS;
         try {
             watchDraw(e);
             watchStuck(e);

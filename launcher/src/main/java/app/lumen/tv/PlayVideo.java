@@ -1175,6 +1175,12 @@ public class PlayVideo extends Activity {
                     step(1);
                     return;
                 }
+                // a playlist whose address doesn't say so, read as one plain file: asked again as what it is (the
+                // owner's report, 2026-12-26: every game of an add-on "never opened")
+                if (!started && e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED && hlsNext(item())) {
+                    open(false);
+                    return;
+                }
                 // never started: the next way to ask (the other ending, another player's name)
                 if (item().live && !started && extFlips < LIVE_WAYS - 1 && wayWorth(PlayVideo.this, e)) {
                     extFlips++;
@@ -1348,7 +1354,8 @@ public class PlayVideo extends Activity {
     private androidx.media3.exoplayer.source.MediaSource shiftSource(Item it) {
         if (shift != null) shift.stop();
         java.util.Map<String, String> h = new java.util.HashMap<>(it.headers);
-        h.put("User-Agent", liveAgent(this));
+        // the channel's own name for its player, when its list gives one
+        if (agentOf(h) == null) h.put("User-Agent", liveAgent(this));
         shift = new LiveShift(this, liveUrl(this, it.url), h);
         return shiftAt(0);
     }
@@ -1515,6 +1522,22 @@ public class PlayVideo extends Activity {
         clock.setText(live ? "" : "−" + time(Math.max(0, lag)));
     }
 
+    /** The player's name {@code headers} ask for, however it's written ("user-agent" too), or null. */
+    static String agentOf(Map<String, String> headers) {
+        for (Map.Entry<String, String> h : headers.entrySet()) if ("user-agent".equalsIgnoreCase(h.getKey())) return h.getValue();
+        return null;
+    }
+
+    /** Addresses found to be HLS playlists though nothing in them says so; this run only. */
+    private static final java.util.Set<String> HLS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** {@code it} couldn't be read as a file: as a playlist from now on. False when it already was, or its address says what it is. */
+    static boolean hlsNext(Item it) {
+        String low = it.url.toLowerCase(Locale.ROOT);
+        if (!low.startsWith("http") || low.contains("m3u8") || low.contains("/hls/") || low.contains(".mpd")) return false;
+        return HLS.add(it.url);
+    }
+
     /** What ExoPlayer reads {@code it} from: its headers, and its kind when the address tells. Also the game page's preview. */
     static androidx.media3.exoplayer.source.MediaSource source(Context c, Item it) {
         return source(c, it, null);
@@ -1523,9 +1546,11 @@ public class PlayVideo extends Activity {
     static androidx.media3.exoplayer.source.MediaSource source(Context c, Item it, List<MediaItem.SubtitleConfiguration> subs) {
         // a live channel goes out as a player, not a browser: many IPTV servers turn a browser's name
         // away (403) while letting a player in, as the owner's did (Vesper plays as libmpv)
+        String own = agentOf(it.headers);
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                // a source's own name, when it has one (a YouTube trailer's, which is slowed under any other)
-                .setUserAgent(it.headers.containsKey("User-Agent") ? it.headers.get("User-Agent") : it.live ? liveAgent(c) : PlayNet.UA)
+                // a source's own name, when it has one (a YouTube trailer's, which is slowed under any other; an
+                // add-on's, whose server refuses, 403, any player but the one it names)
+                .setUserAgent(own != null ? own : it.live ? liveAgent(c) : PlayNet.UA)
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15_000)
                 .setReadTimeoutMs(20_000);
@@ -1536,7 +1561,7 @@ public class PlayVideo extends Activity {
         String path = Uri.parse(url).getPath();
         String low = (path != null ? path : url).toLowerCase(Locale.ROOT);
         // addresses without a telling ending: say what they are when the address does
-        if (low.endsWith(".m3u8") || low.contains("/hls/") || url.toLowerCase(Locale.ROOT).contains("m3u8")) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
+        if (low.endsWith(".m3u8") || low.contains("/hls/") || url.toLowerCase(Locale.ROOT).contains("m3u8") || HLS.contains(it.url)) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
         else if (low.endsWith(".mpd")) mi.setMimeType(MimeTypes.APPLICATION_MPD);
         if (subs != null) mi.setSubtitleConfigurations(subs);
         return sources.createMediaSource(mi.build());

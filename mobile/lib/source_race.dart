@@ -12,9 +12,11 @@ class SourceRace {
   static final Map<Source, bool> checked = {};
 
   /// [list] with the quickest of its first [few] playable ones first. Waits at most [wait].
-  static Future<List<Source>> fastest(List<Source> list, {int few = 3, Duration wait = const Duration(milliseconds: 1500)}) async {
+  /// [oneAddon]: only among the first one's add-on, so a quicker add-on below it in the list never takes its place.
+  static Future<List<Source>> fastest(List<Source> list, {bool oneAddon = false, int few = 3, Duration wait = const Duration(milliseconds: 1500)}) async {
     // only ones ready now: asking an uncached debrid one would start fetching it on his account
-    final top = list.where((s) => !s.unplayable && s.cachedOn('')).take(few).toList();
+    final lead = list.where((s) => !s.unplayable).firstOrNull?.addon;
+    final top = list.where((s) => !s.unplayable && s.cachedOn('') && (!oneAddon || s.addon == lead)).take(few).toList();
     if (top.length < 2) return list;
     checked.clear(); // only the film being opened
     final won = Completer<Source?>();
@@ -83,8 +85,8 @@ class SourceRace {
   static final Map<String, Future<void>> _going = {};
 
   /// Races [list] now, kept for Play (3 minutes).
-  static Future<void> prepare(String videoId, List<Source> list) => _going[videoId] ??= () async {
-        final out = await fastest(list);
+  static Future<void> prepare(String videoId, List<Source> list, {bool oneAddon = false}) => _going[videoId] ??= () async {
+        final out = await fastest(list, oneAddon: oneAddon);
         final won = out.isNotEmpty && checked[out.first] == true ? out.first : null;
         _early[videoId] = (DateTime.now().millisecondsSinceEpoch, won, {for (final e in checked.entries) if (!e.value) e.key});
         _going.remove(videoId);

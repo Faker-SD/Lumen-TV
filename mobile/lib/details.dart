@@ -66,7 +66,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
   final own = mine.isEmpty ? null : mine.first;
   final picked = <Source>[
     ...mine,
-    if (own == null || !AppPrefs.i.moviesAddonsOff) ...PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true)),
+    if (own == null || !AppPrefs.i.moviesAddonsOff) ...PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true, order: PlayPrefs.i.byAddon)),
   ];
   // a source the add-on says is locked (🔒, "Premium") last: it doesn't play (the owner, 2026-12-05: the live
   // sports add-on's first was always one)
@@ -88,7 +88,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
   }
   if (own == null && !pick && !sameRelease && PlayPrefs.i.streamMode == 'auto' && startMs == 0 && Store.i.progress[title.id]?.videoId != videoId) {
     // a server that keeps failing on this phone after the rest; never over an add-on put first (the owner, 2026-12-25)
-    if (PlayPrefs.i.favAddon.isEmpty) {
+    if (!PlayPrefs.i.byAddon) {
       final good = PlayLog.i.badLast(list.where((s) => !locked(s)).toList(), (s) => s.addon, (s) => s.url);
       final shut = list.where(locked).toList();
       list
@@ -96,7 +96,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
         ..addAll([...good, ...shut]);
     }
     await SourceRace.waitFor(videoId);
-    final quick = SourceRace.readied(videoId, list) ?? await SourceRace.fastest(list);
+    final quick = SourceRace.readied(videoId, list) ?? await SourceRace.fastest(list, oneAddon: PlayPrefs.i.byAddon);
     list
       ..clear()
       ..addAll(quick);
@@ -257,7 +257,7 @@ class _DetailsPageState extends State<DetailsPage> {
     final got = PlayPrefs.i.pick(await sources(Store.i.addons, type, videoId));
     if (!mounted || PlayPrefs.i.streamMode != 'auto') return;
     final can = got.where((s) => !s.unplayable).toList();
-    await SourceRace.prepare(videoId, PlayPrefs.i.favAddon.isEmpty ? PlayLog.i.badLast(can, (s) => s.addon, (s) => s.url) : can);
+    await SourceRace.prepare(videoId, PlayPrefs.i.byAddon ? can : PlayLog.i.badLast(can, (s) => s.addon, (s) => s.url), oneAddon: PlayPrefs.i.byAddon);
   }
 
   Map<String, String> omdb = {};

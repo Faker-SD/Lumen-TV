@@ -32,8 +32,11 @@ class PlayPrefs extends ChangeNotifier {
   bool smallFirst = true;
   /// An episode's intro, recap and outro (IntroDB, as on the TV): 0 a Skip button, 1 skipped by itself, 2 nothing.
   int skipMode = 0;
-  /// The add-on whose sources come first (its name as it calls itself); empty: none.
+  /// The add-on whose sources come first (its name as it calls itself); empty: the first in his list that has any, as
+  /// on the TV and the PC (the owner, 2026-12-26); [bestOfAll]: none before another.
   String favAddon = '';
+  static const bestOfAll = '*';
+  bool get byAddon => favAddon != bestOfAll;
 
   static const buttons = {
     'speed': 'Speed',
@@ -117,6 +120,11 @@ class PlayPrefs extends ChangeNotifier {
     }
     // your add-on's first, the quickest of them playing (the owner, 2026-12-14: his TorBox one, not another's);
     // the others after, for when none of yours plays
+    if (byAddon) {
+      // the add-ons in his list's order, as they came, each one's sources as put in order above
+      final names = <String>{for (final s in all) s.addon};
+      out = [for (final n in names) ...out.where((s) => s.addon == n)];
+    }
     if (favAddon.isNotEmpty && out.any((s) => s.addon == favAddon)) {
       out = [...out.where((s) => s.addon == favAddon), ...out.where((s) => s.addon != favAddon)];
     }
@@ -265,12 +273,12 @@ class PlayerSettingsPage extends StatelessWidget {
               ),
               _head('Stream selection'),
               _card([
-                _chips<String>('Which source plays', 'The best one, the add-on you used last time, or the list each time', const ['auto', 'last', 'ask'], s.streamMode,
+                _chips<String>('Which source plays', 'By itself, the add-on you used last time, or the list each time', const ['auto', 'last', 'ask'], s.streamMode,
                     (v) => const {'auto': 'The best', 'last': 'As last time', 'ask': 'Ask me'}[v]!, (v) => s.put('pp_stream', v)),
                 // one add-on's sources first, the quickest of them playing (the owner, 2026-12-14)
                 ListTile(
                   title: const Text('Your add-on first'),
-                  subtitle: Text(s.favAddon.isEmpty ? 'None: the best of all of them' : '${s.favAddon}: its sources first, the quickest playing'),
+                  subtitle: Text(s.favAddon.isEmpty ? 'The first in your list that has it' : !s.byAddon ? 'None: the best of all of them' :'${s.favAddon}: its sources first, the quickest playing'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
                     final names = [
@@ -291,12 +299,12 @@ class PlayerSettingsPage extends StatelessWidget {
                               padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
                               child: Text('Which add-on plays first?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                             ),
-                            for (final n in ['', ...names])
+                            for (final n in ['', PlayPrefs.bestOfAll, ...names])
                               ListTile(
                                 leading: Icon(n == s.favAddon ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
                                     color: n == s.favAddon ? Ink2.accent : Colors.white38),
-                                title: Text(n.isEmpty ? 'None' : n),
-                                subtitle: n.isEmpty ? const Text('The best of all of them') : null,
+                                title: Text(n.isEmpty ? 'First in my list' : n == PlayPrefs.bestOfAll ? 'None' : n),
+                                subtitle: n.isEmpty ? const Text('In the order of your add-ons, from the top') : n == PlayPrefs.bestOfAll ? const Text('The best of all of them') : null,
                                 onTap: () => Navigator.pop(c, n),
                               ),
                           ]),

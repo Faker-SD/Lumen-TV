@@ -74,9 +74,16 @@ final class Trailers {
         synchronized (ONE) {
             had = found.get(ytId);
             if (had != null) return (String) had[0];
-            if (gone.getAsBoolean()) return null;
+            if (gone.getAsBoolean() || refused.contains(ytId)) return null;
             return read(ytId);
         }
+    }
+
+    /** Trailers YouTube won't give without signing in (an age limit, a country): not read again this run. */
+    private static final java.util.Set<String> refused = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static boolean refused(String ytId) {
+        return refused.contains(ytId);
     }
 
     private static String read(String ytId) {
@@ -115,6 +122,10 @@ final class Trailers {
                     break;
                 }
             }
+        } catch (org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException e) {
+            // nothing wrong in Lumen: the title's next trailer, else its picture
+            refused.add(ytId);
+            best = null;
         } catch (Throwable e) {
             // a trailer YouTube won't give, or an older TV without what the reader needs: the picture stays
             Trouble.caught("trailer", e);

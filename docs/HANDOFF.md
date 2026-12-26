@@ -112,6 +112,15 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    3.95: his order of competitions decides (live first, a followed team first within its own), as Live Sports Now. And
    **Mix**, the same size: a game, a film, a game, a film (`StadiumSpot.turns`). He'll say if the design changes.
 
+17. **His add-ons' order, and issues 7 and 8** (2026-12-26; TV 5.89, phone 3.96, PC 3.90, not yet seen on his devices). SELection is
+   first in his list and the second always played. Phone: 0.8 s after *any* add-on answered it went on (`_Asking.inOrder`
+   now), and the race let a quicker one win (`oneAddon`); the default is now the first in the list, "None" (`*`) the best
+   of all. PC: the race under "First addon in my list" (`raceRivals`). TV: language, resolution, size and Dolby Vision
+   came before the add-on (`SourceRules.apply`). A series still goes on with the source of its last episode (his ask).
+   Issue 7: an add-on's games whose address doesn't say it's HLS are asked again as HLS (`PlayVideo.hlsNext`), and a
+   "user-agent" header in small letters was replaced by Lumen's (`agentOf`). An age-limited trailer: the next one, no
+   note. Home's arrows told of a focused tab before each press. Look in the next report at "event" under "How things played".
+
 ### Watch for
 
 - **Lumen closed for memory (issue 1):** `Mem` held every closed title's screen (its let-go holds its owner, so the
@@ -163,10 +172,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.88**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.89**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.95**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.96**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

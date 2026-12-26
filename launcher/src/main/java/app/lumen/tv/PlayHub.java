@@ -1741,16 +1741,9 @@ final class PlayHub extends android.content.ContextWrapper {
         final int ticket = ++peekTicket;
         final Context app = getApplicationContext();
         net.execute(() -> {
-            String yt = trailerOf(p.raw);
-            if (yt == null) {
-                try {
-                    Stremio.Meta m = Stremio.meta(Stremio.installed(app), p.type, p.id);
-                    if (m != null) yt = trailerOf(m.raw);
-                } catch (RuntimeException ignored) {
-                }
-            }
-            if (yt == null || ticket != peekTicket) return;
-            final String link = Trailers.videoUrl(yt, () -> ticket != peekTicket);
+            final String[] t = trailerLink(app, p.raw, p.type, p.id, () -> ticket != peekTicket);
+            if (ticket != peekTicket) return;
+            final String yt = t[0], link = t[1];
             if (link == null) return;
             final PlayVideo.Item tr = new PlayVideo.Item(p.name, link, "", "", false, Trailers.headers(link));
             final String snd = Trailers.soundUrl(yt);
@@ -4537,16 +4530,9 @@ final class PlayHub extends android.content.ContextWrapper {
         final JSONObject raw0 = p.raw;
         final Context app = getApplicationContext();
         net.execute(() -> {
-            String yt = trailerOf(raw0);
-            if (yt == null) {
-                try {
-                    Stremio.Meta m = Stremio.meta(Stremio.installed(app), type, id);
-                    if (m != null) yt = trailerOf(m.raw);
-                } catch (RuntimeException ignored) {
-                }
-            }
+            final String[] t = trailerLink(app, raw0, type, id, () -> ticket != peekTicket);
             if (ticket != peekTicket) return;
-            final String link = yt == null ? null : Trailers.videoUrl(yt, () -> ticket != peekTicket);
+            final String yt = t[0], link = t[1];
             if (link != null) {
                 final PlayVideo.Item tr = new PlayVideo.Item(name, link, "", "", false, Trailers.headers(link));
                 final String snd = Trailers.soundUrl(yt);
@@ -4833,16 +4819,42 @@ final class PlayHub extends android.content.ContextWrapper {
         }
     }
 
+    /** A title's trailer that YouTube gives: {its YouTube id, its link}, the link null with none. Up to three of its
+     *  trailers are asked, past those with an age limit. Off the main thread. */
+    private static String[] trailerLink(Context app, JSONObject raw, String type, String id, java.util.function.BooleanSupplier gone) {
+        JSONObject full = null;
+        for (int i = 0; i < 3 && !gone.getAsBoolean(); i++) {
+            String yt = trailerOf(raw);
+            if (yt == null) {
+                try {
+                    if (full == null) {
+                        Stremio.Meta m = Stremio.meta(Stremio.installed(app), type, id);
+                        if (m == null) break;
+                        full = m.raw;
+                    }
+                    yt = trailerOf(full);
+                } catch (RuntimeException ignored) {
+                }
+            }
+            if (yt == null) break;
+            String link = Trailers.videoUrl(yt, gone);
+            if (link != null) return new String[]{yt, link};
+            // only one refused is worth asking past: with no internet the next fails the same
+            if (!Trailers.refused(yt)) break;
+        }
+        return new String[]{null, null};
+    }
+
     private static String trailerOf(JSONObject raw) {
         org.json.JSONArray a = raw.optJSONArray("trailerStreams");
         for (int i = 0; a != null && i < a.length(); i++) {
             JSONObject t = a.optJSONObject(i);
-            if (t != null && !t.optString("ytId").isEmpty()) return t.optString("ytId");
+            if (t != null && !t.optString("ytId").isEmpty() && !Trailers.refused(t.optString("ytId"))) return t.optString("ytId");
         }
         org.json.JSONArray b = raw.optJSONArray("trailers");
         for (int i = 0; b != null && i < b.length(); i++) {
             JSONObject t = b.optJSONObject(i);
-            if (t != null && !t.optString("source").isEmpty()) return t.optString("source");
+            if (t != null && !t.optString("source").isEmpty() && !Trailers.refused(t.optString("source"))) return t.optString("source");
         }
         return null;
     }

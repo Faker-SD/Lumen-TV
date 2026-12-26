@@ -115,6 +115,9 @@ final class SourceRules {
         }
         // the language asked for first; then (Best ready stream) the sharpest; then, asked, the smaller of the same quality
         final List<Stremio.Stream> order = new ArrayList<>(out);
+        // whose each is, by the add-ons' place in the list
+        final Map<Stremio.Stream, Integer> whose = new java.util.IdentityHashMap<>();
+        for (int i = 0; i < perAddon.size(); i++) for (Stremio.Stream x : perAddon.get(i)) whose.put(x, i);
         // a TV with no Dolby Vision decoder: those sources last (one showed a green picture), not left out
         final boolean dvLast = !p.contains(NO_DV) && !dvDecoder();
         Collections.sort(out, (a, b) -> {
@@ -122,6 +125,12 @@ final class SourceRules {
             // here, and the live sports add-on put it first every time (the owner, 2026-12-05)
             boolean pa = locked(text(a)), pb = locked(text(b));
             if (pa != pb) return pa ? 1 : -1;
+            // "First add-on in my list": its sources before any other's, whatever the language, resolution or size asked
+            // for, which only order each add-on's own (the owner, 2026-12-26: the second in his list always played)
+            if (!best) {
+                int wa = whose.get(a), wb = whose.get(b);
+                if (wa != wb) return wa - wb;
+            }
             if (dvLast) {
                 boolean da = DV.matcher(text(a)).find(), db = DV.matcher(text(b)).find();
                 if (da != db) return da ? 1 : -1;
