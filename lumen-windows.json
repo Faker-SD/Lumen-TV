@@ -1,9 +1,9 @@
 {
-  "version": "3.79",
-  "notes": "Send report: say what went wrong in Settings, Support, and send it.",
+  "version": "3.80",
+  "notes": "Send report sends by itself, with your Lumen account.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "0a0ba9b8ba5ee8bff450da0870228a8159339ef0de63b2fc77fd476a1b97407f",
-    "size": 30678639
+    "sha256": "8c6820460b8b568314be4b2f4d1c9c037c6bc01137f2b7fab808646ef16cea7b",
+    "size": 30684897
   }
 }
