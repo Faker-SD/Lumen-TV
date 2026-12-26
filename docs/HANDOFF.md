@@ -88,6 +88,15 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    `Posters.show`: a fade inside a fade kept every picture seen in memory; it may be part of issue 5's memory peak.
    **PC 3.87** the same day: a bigger Spotlight and a wheel that glides (its FOUNDER_NOTES).
 
+13. **Collections for everyone** (he asked, 2026-12-26; TV 5.86, phone 3.91, PC 3.88, not yet seen on a device with no
+   collections). Discover, Platform Streaming, Genres and Decades show with a TMDB key while a person never chose any:
+   nothing is saved or synced until one is changed, then the list is theirs ("[]": all taken off, and it stays so). No
+   key: one card says how to get a free one, with a way to send it off. Each person brings their own key: **never put his
+   in the app**. TV and phone read `assets/collections/start.json` with Lumen's own covers (`lumen:netflix`); both come
+   from `tools/collections/make.py`, no service's logo in them. The PC draws the same folders from their first titles
+   (`defaultCollections`). His own collections are untouched; the phone's Collections page offers to add these.
+   A kids' profile on the TV gets none. Changing the list: edit make.py, run it, and match `defaultCollections`.
+
 ### Watch for
 
 - **Lumen closed for memory (issue 1):** `Mem` held every closed title's screen (its let-go holds its owner, so the
@@ -139,10 +148,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.85**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.86**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.90**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.91**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

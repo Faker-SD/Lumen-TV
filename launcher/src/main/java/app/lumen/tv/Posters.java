@@ -53,7 +53,7 @@ final class Posters {
     void into(ImageView v, String url, int widthPx, boolean keep) {
         final String key = url + "@" + widthPx;
         v.setTag(key);
-        if (url == null || url.isEmpty() || !(url.startsWith("http://") || url.startsWith("https://"))) {
+        if (url == null || url.isEmpty() || !(url.startsWith("http://") || url.startsWith("https://") || url.startsWith(Shelves.OURS))) {
             v.setImageDrawable(null);
             return;
         }
@@ -106,8 +106,8 @@ final class Posters {
         if (hit != null) return hit;
         final Bitmap[] fetched = {null};
         java.util.concurrent.FutureTask<Bitmap> mine = new java.util.concurrent.FutureTask<>(() -> {
-            Bitmap b = fromDisk(key);
-            if (b == null) {
+            Bitmap b = url.startsWith(Shelves.OURS) ? ours(url) : fromDisk(key);
+            if (b == null && !url.startsWith(Shelves.OURS)) {
                 b = fetch(url, widthPx);
                 fetched[0] = b;
             }
@@ -132,6 +132,21 @@ final class Posters {
             Thread.currentThread().interrupt();
             return null;
         } catch (java.util.concurrent.ExecutionException e) {
+            return null;
+        }
+    }
+
+    /** Lumen's own pictures, for "lumen:netflix" (assets/collections/netflix.jpg) and "lumen:bg/netflix". */
+    static volatile android.content.res.AssetManager assets;
+
+    private static Bitmap ours(String url) {
+        if (assets == null || !url.matches("lumen:[a-z0-9/-]+")) return null;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inPreferredConfig = Bitmap.Config.RGB_565;
+        try (InputStream in = assets.open("collections/" + url.substring(Shelves.OURS.length()) + ".jpg")) {
+            // the one behind the whole screen in full colour, or its soft light shows in bands
+            return BitmapFactory.decodeStream(in, null, url.contains("/") ? null : o);
+        } catch (IOException | OutOfMemoryError e) {
             return null;
         }
     }

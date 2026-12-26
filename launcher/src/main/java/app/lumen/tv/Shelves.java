@@ -195,17 +195,62 @@ final class Shelves {
         }
     }
 
+    /** This profile's collections: its own, or the ones Lumen starts with (Discover, Platform Streaming, Genres, Decades). */
     static List<JSONObject> collections(Context c) {
+        if (starting(c)) return start(c);
         List<JSONObject> out = new ArrayList<>();
+        if (unset(c)) return out;
         try {
             String raw = Prefs.of(c).getString(COLLECTIONS, "[]").trim();
             // the PC's own keeping, {"v":1,"list":[…]}, read as the list in it
-            JSONArray a = raw.startsWith("{") ? new JSONObject(raw).optJSONArray("list") : new JSONArray(raw);
-            if (a == null) a = new JSONArray();
-            for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i) != null) out.add(a.optJSONObject(i));
+            out = list(raw.startsWith("{") ? new JSONObject(raw).optJSONArray("list") : new JSONArray(raw));
         } catch (JSONException ignored) {
         }
         return out;
+    }
+
+    private static List<JSONObject> list(JSONArray a) {
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length(); i++) if (a.optJSONObject(i) != null) out.add(a.optJSONObject(i));
+        return out;
+    }
+
+    // ---- the collections Lumen starts with (the owner, 2026-12-26) -----------------------------------
+
+    /** The notice about them, sent away. */
+    static final String START_NOTE_OFF = "col_start_note_off";
+    /** In every starting folder's cover: a picture of Lumen's own, in its assets (tools/collections/make.py). */
+    static final String OURS = "lumen:";
+
+    /** No collections ever chosen here or on the account. All of them taken off is a choice: "[]". */
+    static boolean unset(Context c) {
+        return Prefs.of(c).getString(COLLECTIONS, "").trim().isEmpty();
+    }
+
+    /** The starting ones show: none chosen, and a TMDB key to fill them. Never on a kids' profile (Horror, Crime). */
+    static boolean starting(Context c) {
+        return unset(c) && Tmdb.on(c) && !Profiles.kids(c);
+    }
+
+    /** They would show with a TMDB key: what the one notice says, until it's sent away. */
+    static boolean offered(Context c) {
+        return unset(c) && !Tmdb.on(c) && !Profiles.kids(c) && !Prefs.of(c).getBoolean(START_NOTE_OFF, false);
+    }
+
+    private static String startText;
+
+    private static List<JSONObject> start(Context c) {
+        try {
+            if (startText == null) {
+                try (java.io.InputStream in = c.getAssets().open("collections/start.json")) {
+                    startText = new String(PlayNet.read(in, 1 << 20), java.nio.charset.StandardCharsets.UTF_8);
+                }
+            }
+            return list(new JSONArray(startText));
+        } catch (IOException | JSONException e) {
+            Trouble.caught("starting collections", e);
+            return new ArrayList<>();
+        }
     }
 
     static List<JSONObject> folders(JSONObject col) {

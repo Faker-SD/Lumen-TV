@@ -108,6 +108,9 @@ class KeptNetImage extends ImageProvider<KeptNetImage> {
   int get hashCode => url.hashCode;
 }
 
+/// Lumen's own covers, "lumen:netflix": the starting collections' (start_collections.dart). Null for any other.
+AssetImage? ourPicture(String src) => RegExp(r'^lumen:[a-z0-9-]+$').hasMatch(src) ? AssetImage('assets/collections/${src.substring(6)}.jpg') : null;
+
 /// In place of Image.network: the same picture, kept on the phone.
 Image netImage(
   String src, {
@@ -127,7 +130,7 @@ Image netImage(
 }) =>
     Image(
       key: key,
-      image: ResizeImage.resizeIfNeeded(cacheWidth, cacheHeight, src.startsWith('http') ? KeptNetImage(src) : NetworkImage(src)),
+      image: ResizeImage.resizeIfNeeded(cacheWidth, cacheHeight, src.startsWith('http') ? KeptNetImage(src) : ourPicture(src) ?? NetworkImage(src)),
       width: width,
       height: height,
       fit: fit,

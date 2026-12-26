@@ -656,6 +656,7 @@ final class PlayHub extends android.content.ContextWrapper {
         LumenSync.progressHeard.add(syncedProgress);
         Ui.init(a);
         if (Posters.dir == null) Posters.dir = new java.io.File(a.getCacheDir(), "posters");
+        Posters.assets = a.getApplicationContext().getAssets();
         art = new Posters();
         // a film opening: the card previews stop and the posters held go (Mem)
         Mem.add(this, () -> {
@@ -1682,7 +1683,9 @@ final class PlayHub extends android.content.ContextWrapper {
         followWhat = null;
         followedAt = SystemClock.uptimeMillis();
         hidePeekCard();
-        if (screenBack != null && cover != null && !cover.isEmpty()) art.into(screenBack, cover, Math.min(1280, getResources().getDisplayMetrics().widthPixels));
+        // one of Lumen's own: its colours without its words
+        if (screenBack != null && cover != null && cover.startsWith(Shelves.OURS)) art.into(screenBack, Shelves.OURS + "bg/" + cover.substring(Shelves.OURS.length()), 960, true);
+        else if (screenBack != null && cover != null && !cover.isEmpty()) art.into(screenBack, cover, Math.min(1280, getResources().getDisplayMetrics().widthPixels));
         followHero.removeAllViews();
         TextView t = Ui.text(this, 34, Ui.heavy, INK);
         t.setText(title);
@@ -1876,12 +1879,23 @@ final class PlayHub extends android.content.ContextWrapper {
                     build.put(key, () -> row(col, (Stremio.Addon) r[0], k, null, named(key, (k.name.isEmpty() ? k.id : k.name) + "  ·  " + ((Stremio.Addon) r[0]).name), key));
                 }
                 // the phone's collections, each a row of folders, where its order puts them
+                final boolean starting = Shelves.starting(app);
+                int lead2 = 0;
                 for (final JSONObject cl : onlyIptv ? new ArrayList<JSONObject>() : Shelves.collections(app)) {
                     final String key = "col:" + cl.optString("id");
                     if (keys.contains(key)) continue;
-                    keys.add(key);
+                    // the starting ones: Discover and Platform Streaming first, Genres and Decades a few rows down
+                    if (starting) keys.add(Math.min(keys.size(), lead2 < 2 ? lead2 : lead2 + 3), key);
+                    else keys.add(key);
+                    lead2++;
                     names.put(key, named(key, cl.optString("title", "").replace("\u200e", "").trim()));
                     build.put(key, () -> collectionRow(col, cl, key));
+                }
+                // someone new, with no TMDB key: one card says what a free one brings
+                if (!onlyIptv && Shelves.offered(app)) {
+                    keys.add(Math.min(keys.size(), 1), "col:setup");
+                    names.put("col:setup", getString(R.string.col_start_title));
+                    build.put("col:setup", () -> startNote(col));
                 }
                 // the IPTV's own movies and series, when chosen in Settings → Movies (owner, 2026-12-01)
                 // the provider's own rows only where Lumen's aren't (no TMDB key): its catalogs' names aren't Lumen's
@@ -2458,6 +2472,37 @@ final class PlayHub extends android.content.ContextWrapper {
     private String named(String key, String own) {
         String n = Shelves.name(this, key);
         return n == null ? own : n;
+    }
+
+    /** The one notice about the starting collections: what they are, and how to have them. OK: its choices. */
+    private void startNote(LinearLayout col) {
+        View r = listRow(getString(R.string.col_start_title), getString(R.string.col_start_sub), Shelves.OURS + "latest-movies", () -> {
+            final String[] pick = {getString(R.string.col_start_phone), getString(R.string.col_start_type), getString(R.string.col_start_no)};
+            new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                    .setTitle(R.string.col_start_how)
+                    .setItems(pick, (d, w) -> {
+                        if (w == 0) openPhone();
+                        else if (w == 1) typeTmdbKey();
+                        else {
+                            Prefs.of(this).edit().putBoolean(Shelves.START_NOTE_OFF, true).apply();
+                            looksChanged();
+                        }
+                    }).show();
+        });
+        col.addView(r, lp(-1, -2, 0, 0, 40, 22));
+    }
+
+    private void typeTmdbKey() {
+        final android.widget.EditText in = new android.widget.EditText(act);
+        in.setSingleLine(true);
+        in.setHint(R.string.ws_tmdb_hint);
+        new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.ws_tmdb_key).setMessage(R.string.col_start_steps).setView(in)
+                .setPositiveButton(R.string.set_save, (d, x) -> {
+                    Tmdb.setKey(this, in.getText().toString().trim());
+                    if (Tmdb.on(this)) looksChanged();
+                })
+                .setNegativeButton(R.string.play_cancel, null).show();
     }
 
     /** A collection from the phone: its name, then its folders' covers; OK opens a folder's titles. */

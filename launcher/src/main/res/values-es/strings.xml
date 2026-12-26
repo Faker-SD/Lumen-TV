@@ -2340,6 +2340,13 @@ Funciona mientras esta página esté abierta.</string>
     <string name="addon_h_ok">Funciona</string>
     <string name="addon_h_rows_fail">Responde, pero sus catálogos fallan</string>
     <string name="addon_h_ok_streams">Funciona</string>
+    <string name="col_start_title">Discover, Netflix, géneros y décadas</string>
+    <string name="col_start_sub">Cuatro filas de colecciones ya hechas. Necesitan tu propia clave de TMDB, que es gratis: pulsa OK para ver cómo.</string>
+    <string name="col_start_how">¿Cómo quieres poner la clave?</string>
+    <string name="col_start_phone">Desde mi teléfono</string>
+    <string name="col_start_type">Escribirla aquí</string>
+    <string name="col_start_no">No, gracias: no mostrar más</string>
+    <string name="col_start_steps">1. Haz una cuenta gratis en themoviedb.org\n2. Entra a Ajustes → API y pide una clave\n3. Copia la clave de la API y escríbela aquí</string>
     <string name="shelf_needs_tmdb">Las películas de esta carpeta vienen de TMDB y esta tele no tiene clave de TMDB. Pon una gratis en Ajustes → Servicios → TMDB key y vuelve a entrar.</string>
     <string name="shelf_needs_addons">Esta carpeta saca sus películas de add-ons que no están en esta tele: %1$s. Agrégalos en Movies → Add-ons (los mismos que en Nuvio) y vuelve a entrar.</string>
     <string name="ws_keys_phone">Poner las claves desde el teléfono</string>

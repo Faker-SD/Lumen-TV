@@ -1132,6 +1132,8 @@ final class SettingsPanel {
                                     .setTitle(R.string.ws_tmdb_key).setView(in)
                                     .setPositiveButton(R.string.set_save, (d, x) -> {
                                         Tmdb.setKey(act, in.getText().toString().trim());
+                                        // Movies made again with it: its rows and the starting collections
+                                        host.hub().looksChanged();
                                         w.refresh();
                                     })
                                     .setNegativeButton(R.string.play_cancel, null).show();

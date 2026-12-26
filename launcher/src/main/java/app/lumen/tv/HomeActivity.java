@@ -409,6 +409,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         handler.postDelayed(this::sideAway, 1_500);
         Stremio.pageDir = getCacheDir();
         Posters.dir = new java.io.File(getCacheDir(), "posters");
+        Posters.assets = getApplicationContext().getAssets();
         // the guides in memory early: the game pages read them to find where a game is on
         worker.execute(() -> {
             try {

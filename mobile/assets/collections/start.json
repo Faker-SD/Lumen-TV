@@ -1,0 +1,1043 @@
+[
+ {
+  "id": "discover",
+  "title": "Discover",
+  "folders": [
+   {
+    "id": "latest-movies",
+    "title": "Latest Movies",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:latest-movies",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "primary_release_date.desc",
+      "filters": {
+       "voteCountGte": 50
+      }
+     }
+    ]
+   },
+   {
+    "id": "latest-shows",
+    "title": "Latest Shows",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:latest-shows",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "primary_release_date.desc",
+      "filters": {
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "trending-movies",
+    "title": "Trending Movies",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:trending-movies",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {}
+     }
+    ]
+   },
+   {
+    "id": "trending-shows",
+    "title": "Trending Shows",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:trending-shows",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {}
+     }
+    ]
+   },
+   {
+    "id": "top-movies",
+    "title": "Top Rated Movies",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:top-movies",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "vote_average.desc",
+      "filters": {
+       "voteCountGte": 2000
+      }
+     }
+    ]
+   },
+   {
+    "id": "top-shows",
+    "title": "Top Rated Shows",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:top-shows",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "vote_average.desc",
+      "filters": {
+       "voteCountGte": 500
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "streaming",
+  "title": "Platform Streaming",
+  "folders": [
+   {
+    "id": "netflix",
+    "title": "Netflix",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:netflix",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "8|1796",
+       "watchRegion": "{region}"
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "8|1796",
+       "watchRegion": "{region}"
+      }
+     }
+    ]
+   },
+   {
+    "id": "max",
+    "title": "HBO Max",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:max",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "1899|384",
+       "watchRegion": "{region}"
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "1899|384",
+       "watchRegion": "{region}"
+      }
+     }
+    ]
+   },
+   {
+    "id": "prime",
+    "title": "Prime Video",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:prime",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "9|119",
+       "watchRegion": "{region}"
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "9|119",
+       "watchRegion": "{region}"
+      }
+     }
+    ]
+   },
+   {
+    "id": "apple",
+    "title": "Apple TV+",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:apple",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "350",
+       "watchRegion": "{region}"
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "350",
+       "watchRegion": "{region}"
+      }
+     }
+    ]
+   },
+   {
+    "id": "disney",
+    "title": "Disney+",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:disney",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "337",
+       "watchRegion": "{region}"
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "337",
+       "watchRegion": "{region}"
+      }
+     }
+    ]
+   },
+   {
+    "id": "hulu",
+    "title": "Hulu",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:hulu",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "15",
+       "watchRegion": "{region}"
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "15",
+       "watchRegion": "{region}"
+      }
+     }
+    ]
+   },
+   {
+    "id": "peacock",
+    "title": "Peacock",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:peacock",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "386|387",
+       "watchRegion": "{region}"
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "386|387",
+       "watchRegion": "{region}"
+      }
+     }
+    ]
+   },
+   {
+    "id": "paramount",
+    "title": "Paramount+",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:paramount",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "531|2303|2616",
+       "watchRegion": "{region}"
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "531|2303|2616",
+       "watchRegion": "{region}"
+      }
+     }
+    ]
+   },
+   {
+    "id": "crunchyroll",
+    "title": "Crunchyroll",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:crunchyroll",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withWatchProviders": "283",
+       "watchRegion": "{region}"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "genres",
+  "title": "Genres",
+  "folders": [
+   {
+    "id": "action",
+    "title": "Action",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:action",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "28",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "10759",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "adventure",
+    "title": "Adventure",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:adventure",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "12",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "10759",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "animation",
+    "title": "Animation",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:animation",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "16",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "16",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "anime",
+    "title": "Anime",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:anime",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "16",
+       "withOriginalLanguage": "ja",
+       "voteCountGte": 20
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "16",
+       "withOriginalLanguage": "ja",
+       "voteCountGte": 50
+      }
+     }
+    ]
+   },
+   {
+    "id": "comedy",
+    "title": "Comedy",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:comedy",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "35",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "35",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "crime",
+    "title": "Crime",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:crime",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "80",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "80",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "documentary",
+    "title": "Documentary",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:documentary",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "99",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "99",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "drama",
+    "title": "Drama",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:drama",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "18",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "18",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "family",
+    "title": "Family",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:family",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "10751",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "10751",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "fantasy",
+    "title": "Fantasy",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:fantasy",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "14",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "10765",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "history",
+    "title": "History",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:history",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "36",
+       "voteCountGte": 50
+      }
+     }
+    ]
+   },
+   {
+    "id": "horror",
+    "title": "Horror",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:horror",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "27",
+       "voteCountGte": 50
+      }
+     }
+    ]
+   },
+   {
+    "id": "mystery",
+    "title": "Mystery",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:mystery",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "9648",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "9648",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "romance",
+    "title": "Romance",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:romance",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "10749",
+       "voteCountGte": 50
+      }
+     }
+    ]
+   },
+   {
+    "id": "scifi",
+    "title": "Sci-Fi",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:scifi",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "878",
+       "voteCountGte": 50
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "10765",
+       "voteCountGte": 20
+      }
+     }
+    ]
+   },
+   {
+    "id": "thriller",
+    "title": "Thriller",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:thriller",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "withGenres": "53",
+       "voteCountGte": 50
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "decades",
+  "title": "Decades",
+  "folders": [
+   {
+    "id": "decade-2020",
+    "title": "2020s",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:decade-2020",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "2020-01-01",
+       "releaseDateLte": "2029-12-31",
+       "voteCountGte": 200
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "2020-01-01",
+       "releaseDateLte": "2029-12-31",
+       "voteCountGte": 60
+      }
+     }
+    ]
+   },
+   {
+    "id": "decade-2010",
+    "title": "2010s",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:decade-2010",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "2010-01-01",
+       "releaseDateLte": "2019-12-31",
+       "voteCountGte": 200
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "2010-01-01",
+       "releaseDateLte": "2019-12-31",
+       "voteCountGte": 60
+      }
+     }
+    ]
+   },
+   {
+    "id": "decade-2000",
+    "title": "2000s",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:decade-2000",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "2000-01-01",
+       "releaseDateLte": "2009-12-31",
+       "voteCountGte": 200
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "2000-01-01",
+       "releaseDateLte": "2009-12-31",
+       "voteCountGte": 60
+      }
+     }
+    ]
+   },
+   {
+    "id": "decade-1990",
+    "title": "1990s",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:decade-1990",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "1990-01-01",
+       "releaseDateLte": "1999-12-31",
+       "voteCountGte": 200
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "1990-01-01",
+       "releaseDateLte": "1999-12-31",
+       "voteCountGte": 60
+      }
+     }
+    ]
+   },
+   {
+    "id": "decade-1980",
+    "title": "1980s",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:decade-1980",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "1980-01-01",
+       "releaseDateLte": "1989-12-31",
+       "voteCountGte": 200
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "1980-01-01",
+       "releaseDateLte": "1989-12-31",
+       "voteCountGte": 60
+      }
+     }
+    ]
+   },
+   {
+    "id": "decade-1970",
+    "title": "1970s",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:decade-1970",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "1970-01-01",
+       "releaseDateLte": "1979-12-31",
+       "voteCountGte": 200
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "1970-01-01",
+       "releaseDateLte": "1979-12-31",
+       "voteCountGte": 60
+      }
+     }
+    ]
+   },
+   {
+    "id": "decade-1960",
+    "title": "1960s",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:decade-1960",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "1960-01-01",
+       "releaseDateLte": "1969-12-31",
+       "voteCountGte": 200
+      }
+     },
+     {
+      "provider": "tmdb",
+      "mediaType": "TV",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateGte": "1960-01-01",
+       "releaseDateLte": "1969-12-31",
+       "voteCountGte": 60
+      }
+     }
+    ]
+   },
+   {
+    "id": "decade-classic",
+    "title": "Before 1960",
+    "tileShape": "LANDSCAPE",
+    "hideTitle": true,
+    "coverImageUrl": "lumen:decade-classic",
+    "sources": [
+     {
+      "provider": "tmdb",
+      "mediaType": "MOVIE",
+      "title": "",
+      "sortBy": "popularity.desc",
+      "filters": {
+       "releaseDateLte": "1959-12-31",
+       "voteCountGte": 100
+      }
+     }
+    ]
+   }
+  ]
+ }
+]

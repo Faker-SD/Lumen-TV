@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'addons.dart';
 import 'collections.dart';
+import 'start_collections.dart';
 import 'details.dart';
 import 'jellyfin.dart';
 import 'jellyfin_page.dart';
@@ -301,7 +302,9 @@ class _MoviesPageState extends State<MoviesPage> {
     if (AppPrefs.i.moviesAddonsOff && !AppPrefs.i.moviesLumenRows) return ['continue', 'iptv:movies', 'iptv:series'];
     // Lumen's rows: the spotlight, Continue watching, My list and Lumen's catalog, nothing of the add-ons'
     if (AppPrefs.i.moviesAddonsOff) return ['hero', 'continue', 'mylist', ...byId.keys];
-    final all = ['hero', 'continue', 'mylist', 'genres', if (AppPrefs.i.iptvMovies) ...['iptv:movies', 'iptv:series'], for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
+    // the starting collections bring a Genres of their own: this one steps aside while they show
+    final cols = Collections.i.starting && Collections.i.all.isNotEmpty;
+    final all = ['hero', 'continue', 'mylist', if (!cols) 'genres', if (AppPrefs.i.iptvMovies) ...['iptv:movies', 'iptv:series'], for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
     final o = [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
     // the large titles always on top when on: moved down they never showed, and Movies opened on Continue watching
     // with no spotlight (the owner, 2026-12-13)
@@ -622,6 +625,7 @@ class _MoviesPageState extends State<MoviesPage> {
                   // Lumen's rows with add-ons off: every one, whatever was turned off among the add-ons' rows (the
                   // owner, 2026-12-23: Cinemeta's rows were off, and nothing came under Continue watching)
                   if (!off.contains(order[n]) || (AppPrefs.i.moviesAddonsOff && order[n].startsWith('cat:'))) _part(order[n], going),
+                  if (n == (order.length > 4 ? 4 : order.length - 1) && !AppPrefs.i.moviesAddonsOff && Collections.i.offersStart) const StartNote(),
                   // your Jellyfin's rows under the first part (the spotlight) when signed in (the owner, 2026-12-08)
                   if (n == 0) const JellyfinRows(),
                 ],

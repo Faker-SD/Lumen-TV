@@ -11,6 +11,7 @@ import 'details.dart';
 import 'home.dart';
 import 'looks.dart';
 import 'prefs.dart';
+import 'start_collections.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'menu_look.dart';
@@ -24,24 +25,59 @@ import 'zoom_route.dart';
 class Collections extends ChangeNotifier {
   Collections._();
   static final Collections i = Collections._();
-  List<Map<String, dynamic>> all = [];
+  /// This person's own, or the ones Lumen starts with while none were ever chosen (StartCollections).
+  List<Map<String, dynamic>> get all => _own ?? StartCollections.list;
+
+  /// Null: never chosen, here or on the account. Empty: all of them taken off, and it stays so.
+  List<Map<String, dynamic>>? _own;
+  bool _read = false;
+
+  bool get starting => _own == null;
+
+  /// Someone new, with no TMDB key: the one card about the starting ones.
+  bool get offersStart => _read && _own == null && AppPrefs.i.tmdbKey.isEmpty && !StartCollections.noteOff;
+
+  void touch() => notifyListeners();
+
+  /// The starting ones become this person's own the moment one is changed.
+  List<Map<String, dynamic>> get _mine => _own ??= [...StartCollections.list];
+
+  /// Which of the starting ones aren't in the list, by their ids.
+  Future<List<Map<String, dynamic>>> missingStart() async {
+    final have = {for (final c in all) '${c['id']}'};
+    return [for (final c in await StartCollections.read()) if (!have.contains('${c['id']}')) c];
+  }
+
+  Future<void> addStart() async {
+    final more = await missingStart();
+    _mine.addAll(more);
+    await save();
+  }
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
+    await StartCollections.load().catchError((_) {});
+    _read = true;
+    final raw = p.getString('collections')?.trim() ?? '';
+    if (raw.isEmpty) {
+      _own = null;
+      notifyListeners();
+      return;
+    }
     try {
-      var j = jsonDecode(p.getString('collections') ?? '[]');
+      var j = jsonDecode(raw);
       // the PC's own keeping ({"v":1,"list":[…]}, its own field names), read as ours (owner, 2026-12-03: it emptied them here)
       if (j is Map && j['list'] is List) j = [for (final c in j['list'] as List) if (c is Map) fromPc(c)];
-      all = (j as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      _own = (j as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     } catch (_) {
-      all = [];
+      _own = [];
     }
     notifyListeners();
   }
 
   Future<void> save() async {
     final p = await SharedPreferences.getInstance();
-    await p.setString('collections', jsonEncode(all));
+    await p.setString('collections', jsonEncode(_mine));
     notifyListeners();
   }
 
@@ -109,8 +145,8 @@ class Collections extends ChangeNotifier {
     for (final c in j.cast<Map>()) {
       final m = Map<String, dynamic>.from(c);
       m['id'] ??= 'c-${DateTime.now().microsecondsSinceEpoch}';
-      final at = all.indexWhere((x) => x['id'] == m['id']);
-      at >= 0 ? all[at] = m : all.add(m);
+      final at = _mine.indexWhere((x) => x['id'] == m['id']);
+      at >= 0 ? _mine[at] = m : _mine.add(m);
     }
     await save();
     return null;
@@ -119,7 +155,7 @@ class Collections extends ChangeNotifier {
   String copy() => jsonEncode(all);
 
   Future<void> add(String title) async {
-    all.add({'id': 'c-${DateTime.now().microsecondsSinceEpoch}', 'title': title, 'folders': <Map>[], 'viewMode': 'FOLLOW_LAYOUT', 'showAllTab': true});
+    _mine.add({'id': 'c-${DateTime.now().microsecondsSinceEpoch}', 'title': title, 'folders': <Map>[], 'viewMode': 'FOLLOW_LAYOUT', 'showAllTab': true});
     await save();
   }
 
@@ -138,13 +174,13 @@ class Collections extends ChangeNotifier {
   }
 
   Future<void> remove(Map c) async {
-    all.remove(c);
+    _mine.remove(c);
     await save();
   }
 
   Future<void> move(int from, int to) async {
     if (to > from) to--;
-    all.insert(to, all.removeAt(from));
+    _mine.insert(to, _mine.removeAt(from));
     await save();
   }
 
@@ -304,7 +340,8 @@ Future<List<Preview>> _tmdb(Map s, int page) async {
     if (v('withoutCompanies') != null) 'without_companies': v('withoutCompanies')!,
     if (v('withNetworks') != null) 'with_networks': v('withNetworks')!,
     if (v('year') != null) (tv ? 'first_air_date_year' : 'primary_release_year'): v('year')!,
-    if (v('watchRegion') != null) 'watch_region': v('watchRegion')!,
+    // {region}: where this phone is (the starting Netflix, Prime Video…)
+    if (v('watchRegion') != null) 'watch_region': v('watchRegion')!.replaceAll('{region}', WidgetsBinding.instance.platformDispatcher.locale.countryCode ?? 'US'),
     if (v('withWatchProviders') != null) 'with_watch_providers': v('withWatchProviders')!,
     if (v('withoutWatchProviders') != null) 'without_watch_providers': v('withoutWatchProviders')!,
   };
@@ -723,6 +760,24 @@ class CollectionsPage extends StatelessWidget {
                 },
               ),
             ]),
+            // the starting ones, for a list of one's own that lacks some (the owner, 2026-12-26)
+            FutureBuilder(
+              future: Collections.i.missingStart(),
+              builder: (context, got) => got.data == null || got.data!.isEmpty || AppPrefs.i.tmdbKey.isEmpty
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: MenuGroup([
+                        MenuRow(
+                          lead: const [MenuIcon(Icons.auto_awesome_rounded, Color(0xFFBF5AF2))],
+                          title: 'Add Lumen\'s collections',
+                          sub: [for (final c in got.data!) Collections.nameOf(c)].join(', '),
+                          trail: const [Icon(Icons.add_rounded, color: Colors.white38)],
+                          onTap: Collections.i.addStart,
+                        ),
+                      ]),
+                    ),
+            ),
             menuHead('Your collections · ${cs.length} · $n folders'),
             ReorderableListView(
               shrinkWrap: true,
