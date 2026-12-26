@@ -101,9 +101,15 @@ final class DetailsPage {
         col.addView(below, PlayHub.lp(-1, -2, 0, 26, 0, 0));
         // the very picture the spotlight showed, at its size (already kept): no other one flashing in as the page
         // opens (the owner, 2026-12-23); the poster only when the card had none
-        final String seen = PlayHub.sharpest(p.raw.optString("background"));
-        if (!seen.isEmpty()) hub.art.into(back, seen, hub.heroWidth());
+        final int wide = hub.heroWidth();
+        final String quick = Posters.quickest(p.raw.optString("background")), best = Posters.bestFor(p.raw.optString("background"), wide);
+        final String seen = hub.art.kept(best, wide) ? best : quick;
+        if (!seen.isEmpty()) hub.art.into(back, seen, wide);
         else hub.art.into(back, PlayHub.sharper(p.poster), Ui.dp(320));
+        // the same one at its sharpest a moment later, faded in over it
+        if (!seen.equals(best)) back.postDelayed(() -> {
+            if ((seen + "@" + wide).equals(back.getTag())) hub.art.into(back, best, wide, true);
+        }, 1200);
         // a film's cast starts below the screen's foot: the page opens on its picture and words alone (the owner,
         // 2026-12-23)
         if (!"series".equals(p.type)) words.setMinimumHeight(hub.getResources().getDisplayMetrics().heightPixels - Ui.dp(150) - Ui.dp(40));

@@ -563,6 +563,13 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Up to home's tabs from the page: back at its top, so Movies' spotlight is seen (owner, 2026-12-01). */
     void toTop() {
+        // off the rows: the spotlight turns by itself again (the owner, 2026-12-26: only while nothing's stood on)
+        if (followHero != null && section == DISCOVER && stack.isEmpty()) {
+            followedAt = 0;
+            followWhat = null;
+            main.removeCallbacks(followNow);
+            main.removeCallbacks(sharpNow);
+        }
         if (content == null || content.getChildCount() == 0) return;
         final View top = content.getChildAt(content.getChildCount() - 1);
         final ScrollView sv = top instanceof ScrollView ? (ScrollView) top : findScroll(top);
@@ -1627,8 +1634,7 @@ final class PlayHub extends android.content.ContextWrapper {
         if (followHero == null || section != DISCOVER) return;
         followWhat = p;
         followedAt = SystemClock.uptimeMillis();
-        main.removeCallbacks(followNow);
-        main.postDelayed(followNow, 280);
+        followSoon(p);
         main.removeCallbacks(stageNow);
         hidePeekCard();
         long wait = peekWait();
@@ -1672,7 +1678,9 @@ final class PlayHub extends android.content.ContextWrapper {
         if (followHero == null || section != DISCOVER) return;
         main.removeCallbacks(followNow);
         main.removeCallbacks(stageNow);
+        main.removeCallbacks(sharpNow);
         followWhat = null;
+        followedAt = SystemClock.uptimeMillis();
         hidePeekCard();
         if (screenBack != null && cover != null && !cover.isEmpty()) art.into(screenBack, cover, Math.min(1280, getResources().getDisplayMetrics().widthPixels));
         followHero.removeAllViews();
@@ -1693,6 +1701,90 @@ final class PlayHub extends android.content.ContextWrapper {
             followHero.setVisibility(View.VISIBLE);
         }
     };
+
+    /** The title shown a moment after focus rests: almost at once when its picture is already here. */
+    private void followSoon(Stremio.Preview p) {
+        main.removeCallbacks(followNow);
+        main.postDelayed(followNow, art.has(Posters.quickest(p.raw.optString("background")), heroWidth()) ? 90 : 170);
+    }
+
+    // ---- what's beside the title in focus, read before it's reached (the owner, 2026-12-26: a picture came
+    //      quickly only the second time) --------------------------------------------------------------------
+
+    /** Each poster's title, to know which come next. */
+    private final java.util.Map<View, Stremio.Preview> cardOf = new java.util.WeakHashMap<>();
+
+    private void readAround(View card) {
+        art.forgetAhead();
+        if (!(card.getParent() instanceof ViewGroup)) return;
+        ViewGroup strip = (ViewGroup) card.getParent();
+        int at = strip.indexOfChild(card);
+        // the next two, the one before, then the row under this one
+        List<Stremio.Preview> near = new ArrayList<>();
+        for (int i : new int[]{at + 1, at + 2, at - 1}) if (i >= 0 && i < strip.getChildCount()) near.add(cardOf.get(strip.getChildAt(i)));
+        near.add(cardUnder(strip));
+        // every picture first, their words after
+        for (Stremio.Preview p : near) if (p != null) art.ahead(Posters.quickest(p.raw.optString("background")), heroWidth());
+        for (Stremio.Preview p : near) readAhead(p);
+    }
+
+    /** The first title of the row under this one, or null. */
+    private Stremio.Preview cardUnder(View strip) {
+        View v = strip;
+        for (int up = 0; up < 6 && v.getParent() instanceof ViewGroup; up++) {
+            ViewGroup in = (ViewGroup) v.getParent();
+            if (in instanceof LinearLayout && ((LinearLayout) in).getOrientation() == LinearLayout.VERTICAL) {
+                for (int i = in.indexOfChild(v) + 1; i < in.getChildCount(); i++) {
+                    View f = firstFocusable(in.getChildAt(i));
+                    if (f != null) return cardOf.get(f);
+                }
+            }
+            v = in;
+        }
+        return null;
+    }
+
+    /** A title's picture, its details and its logo read quietly, so the spotlight has them when it comes to it. */
+    private void readAhead(final Stremio.Preview p) {
+        if (p == null) return;
+        art.ahead(Posters.quickest(p.raw.optString("background")), heroWidth());
+        final String key = p.type + ":" + p.id;
+        JSONObject had = heroMeta.get(key);
+        if (had != null) {
+            art.ahead(logoOf(p, had), Ui.dp(700));
+            return;
+        }
+        if (p.id.startsWith("folder:")) return;
+        final Context app = getApplicationContext();
+        art.ahead(() -> {
+            final JSONObject got = heroDetails(app, p);
+            if (got == null) return;
+            main.post(() -> {
+                if (isDestroyed()) return;
+                // asked for by the spotlight itself meanwhile: that one stays
+                if (!heroMeta.containsKey(key)) heroMeta.put(key, got);
+                art.ahead(logoOf(p, got), Ui.dp(700));
+            });
+        });
+    }
+
+    private static String logoOf(Stremio.Preview p, JSONObject o) {
+        String logo = o.optString("logo", "");
+        if (logo.isEmpty()) logo = p.raw.optString("logo", "");
+        return logo.isEmpty() && p.id.startsWith("tt") ? "https://images.metahub.space/logo/medium/" + p.id + "/img" : logo;
+    }
+
+    /** The title the spotlight shows now. */
+    private Stremio.Preview heroShown;
+
+    /** The largest picture there is, once a title has been stayed on: over the quick one, the same picture sharper. */
+    private final Runnable sharpNow = this::sharpen;
+
+    private void sharpen() {
+        if (heroShown == null || screenBack == null || !screenBack.isAttachedToWindow()) return;
+        String bg = heroShown.raw.optString("background");
+        if ((Posters.quickest(bg) + "@" + heroWidth()).equals(screenBack.getTag())) art.into(screenBack, Posters.bestFor(bg, heroWidth()), heroWidth(), true);
+    }
 
     private View discover() {
         ScrollView sv = scroller();
@@ -2604,6 +2696,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 final int[] at = {0};
                 final boolean follows = box == followHero;
                 if (!follows || followWhat == null) fillHero(box, picks, 0);
+                if (follows && picks.size() > 1) readAhead(picks.get(1));
                 final Runnable turn = new Runnable() {
                     @Override
                     public void run() {
@@ -2619,6 +2712,7 @@ final class PlayHub extends android.content.ContextWrapper {
                         if (turn && picks.size() > 1) {
                             at[0] = (at[0] + 1) % picks.size();
                             fillHero(box, picks, at[0]);
+                            if (follows) readAhead(picks.get((at[0] + 1) % picks.size()));
                         }
                         box.postDelayed(this, 10_000);
                     }
@@ -3257,6 +3351,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 // following the title in focus: that one only, never a turn of others (the owner, 2026-12-05)
                 final boolean follows = box == followHero;
                 if (!follows || followWhat == null) fillHero(box, picks, 0);
+                if (follows && picks.size() > 1) readAhead(picks.get(1));
                 Runnable turn = new Runnable() {
                     @Override
                     public void run() {
@@ -3269,6 +3364,7 @@ final class PlayHub extends android.content.ContextWrapper {
                         if (turn && picks.size() > 1) {
                             at[0] = (at[0] + 1) % picks.size();
                             fillHero(box, picks, at[0]);
+                            if (follows) readAhead(picks.get((at[0] + 1) % picks.size()));
                         }
                         box.postDelayed(this, 10_000);
                     }
@@ -3276,13 +3372,6 @@ final class PlayHub extends android.content.ContextWrapper {
                 box.postDelayed(turn, 10_000);
             });
         });
-    }
-
-    /** A backdrop's largest size: TMDB's original, metahub's large. */
-    static String sharpest(String url) {
-        if (url == null) return "";
-        return url.replace("image.tmdb.org/t/p/w1280/", "image.tmdb.org/t/p/original/").replace("image.tmdb.org/t/p/w780/", "image.tmdb.org/t/p/original/")
-                .replace("/background/medium/", "/background/large/").replace("/background/small/", "/background/large/");
     }
 
     /** The spotlight's picture at the screen's width (a small TV kept to 1280, for its memory). */
@@ -3302,9 +3391,18 @@ final class PlayHub extends android.content.ContextWrapper {
         final int keepAt = had != null && had.getParent() instanceof ViewGroup ? ((ViewGroup) had.getParent()).indexOfChild(had) : 1;
         box.removeAllViews();
         // the largest picture there is, drawn at the screen's own width (the owner, 2026-12-22: the best resolution)
-        final String bg = sharpest(p.raw.optString("background"));
+        final String any = p.raw.optString("background");
+        final String bg = Posters.bestFor(any, heroWidth());
+        heroShown = p;
         if (whole && screenBack != null) {
-            art.into(screenBack, bg, heroWidth(), true);
+            main.removeCallbacks(sharpNow);
+            // the quick one first, the largest once it's stayed on (the owner, 2026-12-26: it came late, or not at
+            // all before he moved on); the largest at once when it's here already
+            if (art.has(bg, heroWidth())) art.into(screenBack, bg, heroWidth(), true);
+            else {
+                art.into(screenBack, Posters.quickest(any), heroWidth(), true);
+                if (!bg.equals(Posters.quickest(any))) main.postDelayed(sharpNow, 1200);
+            }
         } else {
         ImageView back = new ImageView(this);
         back.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -3386,6 +3484,45 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Each title's full details, read once for the modern layout's spotlight. */
     private final java.util.Map<String, JSONObject> heroMeta = new java.util.HashMap<>();
 
+    /** A title's full details for the spotlight: the add-ons', what the list had, its logo and age rating. Off the main thread. */
+    private static JSONObject heroDetails(Context app, final Stremio.Preview p) {
+        // a TMDB title: by its IMDb id for the add-ons' details, its logo and rating from TMDB
+        String id = p.id;
+        String tmdbLogo = "";
+        if (id.startsWith("tmdb:")) {
+            tmdbLogo = Tmdb.logo(app, id);
+            try {
+                String im = Tmdb.imdb(app, id);
+                if (im != null) id = im;
+            } catch (IOException | RuntimeException ignored) {
+            }
+        }
+        Stremio.Meta m = null;
+        try {
+            if (id.startsWith("tt") || !id.startsWith("tmdb:")) m = Stremio.meta(Stremio.installed(app), p.type, id);
+        } catch (RuntimeException ignored) {
+        }
+        JSONObject got0;
+        try {
+            got0 = new JSONObject((m != null ? m.raw : p.raw).toString());
+            // what the list had and the details lack (TMDB's description, its rating)
+            java.util.Iterator<String> it = p.raw.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                if (got0.optString(k, "").isEmpty()) got0.put(k, p.raw.opt(k));
+            }
+            if (got0.optString("logo", "").isEmpty() || !tmdbLogo.isEmpty()) {
+                if (!tmdbLogo.isEmpty()) got0.put("logo", tmdbLogo);
+                else if (id.startsWith("tt")) got0.put("logo", "https://images.metahub.space/logo/medium/" + id + "/img");
+            }
+            String[] r = Tmdb.rating(app, p.id.startsWith("tmdb:") ? p.id : id, p.type);
+            if (r != null) got0.put("certification", r[0]).put("status", r[1]);
+        } catch (org.json.JSONException e) {
+            return null;
+        }
+        return got0;
+    }
+
     /**
      * The modern layout's spotlight, as Nuvio's: the logo large, "Movie • Genre • 2h 25m • July 28, 2026", the
      * rating and IMDb, and four lines of what it's about (the owner, 2026-12-05); the details read when the list
@@ -3398,44 +3535,12 @@ final class PlayHub extends android.content.ContextWrapper {
             heroMeta.put(p.type + ":" + p.id, p.raw);
             final Context app = getApplicationContext();
             net.execute(() -> {
-                // a TMDB title: by its IMDb id for the add-ons' details, its logo and rating from TMDB
-                String id = p.id;
-                String tmdbLogo = "";
-                if (id.startsWith("tmdb:")) {
-                    tmdbLogo = Tmdb.logo(app, id);
-                    try {
-                        String im = Tmdb.imdb(app, id);
-                        if (im != null) id = im;
-                    } catch (IOException | RuntimeException ignored) {
-                    }
-                }
-                Stremio.Meta m = null;
-                try {
-                    if (id.startsWith("tt") || !id.startsWith("tmdb:")) m = Stremio.meta(Stremio.installed(app), p.type, id);
-                } catch (RuntimeException ignored) {
-                }
-                JSONObject got0;
-                try {
-                    got0 = new JSONObject((m != null ? m.raw : p.raw).toString());
-                    // what the list had and the details lack (TMDB's description, its rating)
-                    java.util.Iterator<String> it = p.raw.keys();
-                    while (it.hasNext()) {
-                        String k = it.next();
-                        if (got0.optString(k, "").isEmpty()) got0.put(k, p.raw.opt(k));
-                    }
-                    if (got0.optString("logo", "").isEmpty() || !tmdbLogo.isEmpty()) {
-                        if (!tmdbLogo.isEmpty()) got0.put("logo", tmdbLogo);
-                        else if (id.startsWith("tt")) got0.put("logo", "https://images.metahub.space/logo/medium/" + id + "/img");
-                    }
-                    String[] r = Tmdb.rating(app, p.id.startsWith("tmdb:") ? p.id : id, p.type);
-                    if (r != null) got0.put("certification", r[0]).put("status", r[1]);
-                } catch (org.json.JSONException e) {
-                    return;
-                }
-                final JSONObject got = got0;
+                final JSONObject got = heroDetails(app, p);
+                if (got == null) return;
                 main.post(() -> {
                     heroMeta.put(p.type + ":" + p.id, got);
-                    if (followWhat == p && box.isAttachedToWindow()) {
+                    // whichever way it came to the spotlight, standing on it or by its own turn
+                    if (heroShown == p && box.isAttachedToWindow()) {
                         List<Stremio.Preview> one = new ArrayList<>();
                         one.add(p);
                         fillHero(box, one, 0);
@@ -3608,8 +3713,13 @@ final class PlayHub extends android.content.ContextWrapper {
                     // the modern layout: the spotlight and its trailer behind for this one too (the owner, 2026-12-05)
                     final View inner = ((FrameLayout) wide).getChildAt(0);
                     final Stremio.Preview big = cwPreview(e);
+                    cardOf.put(wide, big);
+                    cardOf.put(inner, big);
                     inner.setOnFocusChangeListener(chainFocus(inner.getOnFocusChangeListener(), (v, has) -> {
-                        if (has) followTitle(big);
+                        if (has) {
+                            followTitle(big);
+                            readAround(wide);
+                        }
                         else if (followHero != null) hidePeekCard();
                     }));
                     ((FrameLayout) wide).getChildAt(0).setOnLongClickListener(v -> {
@@ -3962,8 +4072,11 @@ final class PlayHub extends android.content.ContextWrapper {
             // the spotlight following the title in focus, a moment after it stops (not each poster passed)
             if (has && followHero != null && section == DISCOVER) {
                 followWhat = p;
-                main.removeCallbacks(followNow);
-                main.postDelayed(followNow, 280);
+                // said here too: without it the spotlight went on turning over the film stood on (the owner's
+                // video, 2026-12-26: Proxies and Jumanji came up, ten seconds apart)
+                followedAt = SystemClock.uptimeMillis();
+                followSoon(p);
+                readAround(v);
             }
             // resting on a title in Movies' rows: its card opens over it, as Vesper's (owner, 2026-11-29)
             main.removeCallbacks(peekCard);
@@ -3997,6 +4110,7 @@ final class PlayHub extends android.content.ContextWrapper {
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
         l.rightMargin = Ui.dp(6);
         card.setLayoutParams(l);
+        cardOf.put(card, p);
         return card;
     }
 

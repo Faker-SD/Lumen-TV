@@ -59,7 +59,7 @@ final class Posters {
         }
         Bitmap hit = cache.get(key);
         if (hit != null) {
-            v.setImageBitmap(hit);
+            show(v, key, hit, keep);
             return;
         }
         if (!keep) v.setImageDrawable(null);
@@ -67,27 +67,135 @@ final class Posters {
             if (!key.equals(v.getTag())) return;
             // kept on the TV once read: Movies' covers at once the next time, not fetched again
             // (they came in one by one, and again after each film: owner, 2026-11-29)
+            final Bitmap got = load(key, url, widthPx);
+            if (got == null) return;
+            main.post(() -> {
+                if (key.equals(v.getTag())) show(v, key, got, keep);
+            });
+        });
+    }
+
+    /** The picture put in its place, faded over the one there with {@code keep}. */
+    private void show(ImageView v, String key, Bitmap b, boolean keep) {
+        android.graphics.drawable.Drawable was = v.getDrawable();
+        // the picture of a fade not over yet, never the fade itself: one inside another kept every picture seen in
+        // memory (2026-12-26)
+        if (was instanceof android.graphics.drawable.TransitionDrawable) was = ((android.graphics.drawable.TransitionDrawable) was).getDrawable(1);
+        if (!keep || was == null) {
+            v.setImageBitmap(b);
+            return;
+        }
+        if (was instanceof android.graphics.drawable.BitmapDrawable && ((android.graphics.drawable.BitmapDrawable) was).getBitmap() == b) return;
+        final android.graphics.drawable.TransitionDrawable fade = new android.graphics.drawable.TransitionDrawable(new android.graphics.drawable.Drawable[]{
+                was, new android.graphics.drawable.BitmapDrawable(v.getResources(), b)});
+        fade.setCrossFadeEnabled(true);
+        v.setImageDrawable(fade);
+        fade.startTransition(220);
+        // the one before let go once it can't be seen
+        main.postDelayed(() -> {
+            if (v.getDrawable() == fade && key.equals(v.getTag())) v.setImageBitmap(b);
+        }, 300);
+    }
+
+    /** Pictures being read now: a second ask for one waits for the first, not downloads it again. */
+    private final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.FutureTask<Bitmap>> reading = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The picture from memory, the TV's disk or the network, kept in memory; null when there's none. Off the main thread. */
+    private Bitmap load(final String key, final String url, final int widthPx) {
+        Bitmap hit = cache.get(key);
+        if (hit != null) return hit;
+        final Bitmap[] fetched = {null};
+        java.util.concurrent.FutureTask<Bitmap> mine = new java.util.concurrent.FutureTask<>(() -> {
             Bitmap b = fromDisk(key);
             if (b == null) {
                 b = fetch(url, widthPx);
-                if (b == null) return;
-                toDisk(key, b);
+                fetched[0] = b;
             }
-            final Bitmap got = b;
-            cache.put(key, got);
-            final Bitmap b2 = got;
-            main.post(() -> {
-                if (!key.equals(v.getTag())) return;
-                android.graphics.drawable.Drawable was = v.getDrawable();
-                if (keep && was != null) {
-                    android.graphics.drawable.TransitionDrawable fade = new android.graphics.drawable.TransitionDrawable(new android.graphics.drawable.Drawable[]{
-                            was, new android.graphics.drawable.BitmapDrawable(v.getResources(), b2)});
-                    fade.setCrossFadeEnabled(true);
-                    v.setImageDrawable(fade);
-                    fade.startTransition(220);
-                } else v.setImageBitmap(b2);
-            });
+            if (b != null) cache.put(key, b);
+            return b;
         });
+        java.util.concurrent.FutureTask<Bitmap> first = reading.putIfAbsent(key, mine);
+        if (first == null) {
+            first = mine;
+            try {
+                mine.run();
+            } finally {
+                reading.remove(key, mine);
+            }
+        }
+        try {
+            Bitmap b = first.get();
+            // written after it's handed over, not before: the picture waited on its own copy being saved
+            if (fetched[0] != null) saver.execute(() -> toDisk(key, fetched[0]));
+            return b;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (java.util.concurrent.ExecutionException e) {
+            return null;
+        }
+    }
+
+    private final ExecutorService saver = Compat.background("play-art-save", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+
+    // ---- pictures read before they're asked for ------------------------------------------------------
+
+    private final java.util.concurrent.ThreadPoolExecutor ahead = new java.util.concurrent.ThreadPoolExecutor(2, 2, 30, java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.LinkedBlockingQueue<>(), r -> new SafeThread(() -> {
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                r.run();
+            }, "play-art-ahead"));
+
+    /** What was going to be read ahead is dropped: the remote moved on. What's being read goes on. */
+    void forgetAhead() {
+        ahead.getQueue().clear();
+    }
+
+    /** Something done after the pictures asked for ahead of it, dropped with them. */
+    void ahead(Runnable r) {
+        try {
+            ahead.execute(r);
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // Movies closed meanwhile
+        }
+    }
+
+    /** {@code url} read now, quietly, so it's there when it's shown. */
+    void ahead(final String url, final int widthPx) {
+        if (url == null || !(url.startsWith("http://") || url.startsWith("https://")) || has(url, widthPx)) return;
+        ahead(() -> load(url + "@" + widthPx, url, widthPx));
+    }
+
+    /** Whether it's on this TV already, in memory or on its disk. */
+    boolean kept(String url, int widthPx) {
+        if (has(url, widthPx)) return true;
+        java.io.File f = fileFor(url + "@" + widthPx);
+        return f != null && f.isFile();
+    }
+
+    /** Whether it's in memory: it shows at once. */
+    boolean has(String url, int widthPx) {
+        return cache.get(url + "@" + widthPx) != null;
+    }
+
+    /** A backdrop's largest size: TMDB's original, metahub's large. */
+    static String sharpest(String url) {
+        if (url == null) return "";
+        return url.replace("image.tmdb.org/t/p/w1280/", "image.tmdb.org/t/p/original/").replace("image.tmdb.org/t/p/w780/", "image.tmdb.org/t/p/original/")
+                .replace("/background/medium/", "/background/large/").replace("/background/small/", "/background/large/");
+    }
+
+    /** A backdrop's size that comes quickly: TMDB's 1280 (its original can be a 4K one, megabytes), metahub's medium. */
+    static String quickest(String url) {
+        if (url == null) return "";
+        return url.replace("image.tmdb.org/t/p/original/", "image.tmdb.org/t/p/w1280/").replace("image.tmdb.org/t/p/w780/", "image.tmdb.org/t/p/w1280/")
+                .replace("/background/large/", "/background/medium/").replace("/background/small/", "/background/medium/");
+    }
+
+    /** The sharpest one worth reading at {@code width}: TMDB's original only for a screen wider than its 1280. */
+    static String bestFor(String url, int width) {
+        String quick = quickest(url);
+        return width <= 1280 && quick.contains("image.tmdb.org/t/p/w1280/") ? quick : sharpest(url);
     }
 
     /** Where the pictures read are kept (the app's cache folder: Android may clear it when short of room). */
@@ -213,7 +321,8 @@ final class Posters {
         int sample = 1;
         // a little wider than shown (a card grows in focus), and never more: a metahub poster read whole
         // was 2 MB, a hundred to a row, and Android closed Lumen for it
-        int want = widthPx * 5 / 4;
+        // (the whole screen's wide never grows: read at its own width, or a 4K one took 33 MB to shrink)
+        int want = widthPx >= 900 ? widthPx : widthPx * 5 / 4;
         while (o.outWidth / (sample * 2) >= want) sample *= 2;
         boolean opaque = "image/jpeg".equals(o.outMimeType);
         o = new BitmapFactory.Options();
@@ -241,6 +350,8 @@ final class Posters {
 
     void release() {
         pool.shutdownNow();
+        ahead.shutdownNow();
+        saver.shutdown();
         cache.evictAll();
     }
 }
