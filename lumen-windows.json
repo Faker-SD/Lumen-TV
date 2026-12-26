@@ -1,9 +1,9 @@
 {
-  "version": "3.87",
-  "notes": "Movies has a bigger Spotlight that reaches behind Continue watching. The mouse wheel glides, and posters rise more gently.",
+  "version": "3.88",
+  "notes": "Everyone starts with Discover, Platform Streaming, Genres and Decades once a TMDB key is in. A trailer plays once, then the picture comes back.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "d4db3e2bacf9cd091018a0e996a060d3f96fe8a97ba785ccb0d15039ba907722",
-    "size": 30710903
+    "sha256": "0438b1a732d74e1aca115988afb867734d5414d8775bd9f4ddaa5e157ff0f14e",
+    "size": 30711692
   }
 }
