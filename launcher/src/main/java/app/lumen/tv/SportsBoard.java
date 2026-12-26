@@ -172,6 +172,27 @@ final class SportsBoard {
         buildModes();
         buildDays();
         load(false);
+        new Scores.Watch(root) {
+            @Override
+            int day() {
+                return day;
+            }
+
+            @Override
+            boolean whole() {
+                return previewGame == null;
+            }
+
+            @Override
+            java.util.Set<String> only() {
+                return Scores.leagues(shownGames());
+            }
+
+            @Override
+            void look() {
+                bringScores();
+            }
+        };
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -525,6 +546,37 @@ final class SportsBoard {
         }
     }
 
+    /** The games' cards in the list, and the big one at the right, to bring up to date in place (Scores). */
+    private final List<Scores.Card> cards = new ArrayList<>();
+    private Scores.Card bigCard;
+    private View goalsRow;
+
+    /** The scores as last read shown: only the cards that changed; the list laid out again when a game begins or ends. */
+    private void bringScores() {
+        List<Sports.Game> now = Sports.inMemory(day);
+        if (now == null || now.isEmpty() || games.isEmpty()) return;
+        boolean[] moved = new boolean[1];
+        games = Scores.bring(games, now, moved);
+        if (!moved[0]) for (Scores.Card c : cards) if (!c.state.equals(c.g.state)) moved[0] = true;
+        if (moved[0] && mode <= 1) {
+            View f = hub.getCurrentFocus();
+            Object[] was = Scores.focused(f, cards);
+            boolean in = f != null && within(f, list);
+            render();
+            if (in && !Scores.focus(was, cards) && !cards.isEmpty()) Scores.inner(cards.get(0).at).requestFocus();
+        } else Scores.redraw(root, cards);
+        if (bigCard != null && bigCard.at.isAttachedToWindow() && bigCard.old()) {
+            bigCard.draw();
+            // who scored, while it previews
+            if (previewGame == bigCard.g && goalsRow != null && goalsRow.getParent() == bigCard.at.getParent()) Scores.swap(goalsRow, watching(previewGame));
+        }
+    }
+
+    private static boolean within(View v, View in) {
+        for (Object p = v; p instanceof View; p = ((View) p).getParent()) if (p == in) return true;
+        return false;
+    }
+
     private TextView quiet(String text) {
         TextView t = Ui.text(hub, 13, Ui.regular, PlayHub.SOFT);
         t.setText(text);
@@ -545,6 +597,7 @@ final class SportsBoard {
         tableFor = null;
         list.removeAllViews();
         pills.clear();
+        cards.clear();
         List<Sports.Game> l = picked();
         if (mode == 0 && l.isEmpty()) {
             list.addView(quiet(hub.getString(R.string.board_no_teams)));
@@ -646,11 +699,11 @@ final class SportsBoard {
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();
         for (Sports.Game g : l) (g.live() ? live : g.state.equals("pre") ? later : over).add(g);
         if (!live.isEmpty()) head(hub.getString(R.string.board_live_now), live.size());
-        for (Sports.Game g : live) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
+        for (Sports.Game g : live) list.addView(kept(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
         if (!later.isEmpty()) head(hub.getString(R.string.board_later), later.size());
-        for (Sports.Game g : later) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
+        for (Sports.Game g : later) list.addView(kept(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
         if (!over.isEmpty()) head(hub.getString(R.string.board_over), over.size());
-        for (Sports.Game g : over) list.addView(card(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
+        for (Sports.Game g : over) list.addView(kept(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
         readAhead(l);
         Sports.Game top = !live.isEmpty() ? live.get(0) : !later.isEmpty() ? later.get(0) : over.get(0);
         if (shown == null || !l.contains(shown)) showSoon(top);
@@ -762,6 +815,12 @@ final class SportsBoard {
     private boolean focusRefresh;
 
     // ---- a game's card: the competition's badge, the two sides in their colours, the score, the clock -----
+
+    private View kept(Sports.Game g) {
+        View v = card(g);
+        cards.add(new Scores.Card(g, v, this::card));
+        return v;
+    }
 
     private View card(final Sports.Game g) {
         final FrameLayout outer = new FrameLayout(hub);
@@ -994,6 +1053,7 @@ final class SportsBoard {
         hub.main.removeCallbacks(fill);
         if (name.equals(tableFor) && side.getChildCount() > 0) return;
         tableFor = name;
+        bigCard = null;
         side.removeAllViews();
         TextView n = Ui.text(hub, 18, Ui.heavy, PlayHub.INK);
         n.setText(name);
@@ -1226,25 +1286,8 @@ final class SportsBoard {
         }
     }
 
-    private void fillSide() {
-        final Sports.Game g = want;
-        if (g == null || !root.isAttachedToWindow() && shown != null) return;
-        // a game previewing: the right side stays on it (held OK on another changes it)
-        if (previewGame != null && g != previewGame) return;
-        shown = g;
-        // built whole, then put in at once, from what's already known: moving down the games stays smooth (the
-        // owner, 2026-12-05: the right side blanked and filled in on each step)
-        LinearLayout page = new LinearLayout(hub);
-        page.setOrientation(LinearLayout.VERTICAL);
-        if (mode == 3) {
-            side.removeAllViews();
-            networks(g);
-            return;
-        }
-        if (previewGame == g && previewBox != null) {
-            if (previewBox.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) previewBox.getParent()).removeView(previewBox);
-            page.addView(previewBox, PlayHub.lp(-1, -2, 0, 0, 0, 10));
-        }
+    /** The game in focus, big, at the top of the right side. */
+    private View bigOne(Sports.Game g) {
         FrameLayout big = new FrameLayout(hub);
         GradientDrawable bf = new GradientDrawable();
         bf.setColor(0xFF1B2150);
@@ -1286,9 +1329,34 @@ final class SportsBoard {
         c.addView(teams, new LinearLayout.LayoutParams(0, -2, 1f));
         c.addView(clock(g, 11, false), new LinearLayout.LayoutParams(Ui.dp(120), -1));
         big.addView(c, PlayHub.match());
+        return big;
+    }
+
+    private void fillSide() {
+        final Sports.Game g = want;
+        if (g == null || !root.isAttachedToWindow() && shown != null) return;
+        // a game previewing: the right side stays on it (held OK on another changes it)
+        if (previewGame != null && g != previewGame) return;
+        shown = g;
+        // built whole, then put in at once, from what's already known: moving down the games stays smooth (the
+        // owner, 2026-12-05: the right side blanked and filled in on each step)
+        LinearLayout page = new LinearLayout(hub);
+        page.setOrientation(LinearLayout.VERTICAL);
+        if (mode == 3) {
+            side.removeAllViews();
+            networks(g);
+            return;
+        }
+        if (previewGame == g && previewBox != null) {
+            if (previewBox.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) previewBox.getParent()).removeView(previewBox);
+            page.addView(previewBox, PlayHub.lp(-1, -2, 0, 0, 0, 10));
+        }
+        View big = bigOne(g);
+        bigCard = new Scores.Card(g, big, this::bigOne);
         page.addView(big, new LinearLayout.LayoutParams(-1, -2));
         if (previewGame == g) {
-            page.addView(watching(g), PlayHub.lp(-1, -2, 0, 10, 0, 0));
+            goalsRow = watching(g);
+            page.addView(goalsRow, PlayHub.lp(-1, -2, 0, 10, 0, 0));
         } else {
             final TextView on = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
             Integer n = counts.get(g.id);

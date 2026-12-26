@@ -31,7 +31,11 @@ final class Compat {
      * it competed for every frame, worst just after the TV starts, while Android is busy too.
      */
     static java.util.concurrent.ExecutorService background(String name, int priority) {
-        return quiet(1, r -> new SafeThread(() -> {
+        return background(name, 1, priority);
+    }
+
+    static java.util.concurrent.ExecutorService background(String name, int threads, int priority) {
+        return quiet(threads, r -> new SafeThread(() -> {
             android.os.Process.setThreadPriority(priority);
             r.run();
         }, name));

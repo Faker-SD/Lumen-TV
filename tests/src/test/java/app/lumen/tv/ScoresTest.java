@@ -1,0 +1,91 @@
+package app.lumen.tv;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/** The scores brought up to date by themselves: which competitions are read again, and what a page then changes. */
+public class ScoresTest {
+    private static final long NOW = 1_800_000_000_000L;
+
+    private static Sports.Game game(String id, String league, String state, String score, long startMs) {
+        Sports.Game g = new Sports.Game();
+        g.id = id;
+        g.league = league;
+        g.state = state;
+        g.homeScore = score;
+        g.awayScore = "0";
+        g.startMs = startMs;
+        return g;
+    }
+
+    @Test
+    public void onlyCompetitionsWithAGameOn() {
+        List<Sports.Game> day = Arrays.asList(game("1", "Live", "in", "1", NOW - 60_000), game("2", "Due", "pre", "", NOW - 60_000),
+                game("3", "Later", "pre", "", NOW + 60_000), game("4", "Over", "post", "2", NOW - 9_000_000),
+                game("5", "Never began", "pre", "", NOW - 7 * 3_600_000L));
+        assertEquals("[Live, Due]", Sports.leaguesOn(day, null, NOW).toString());
+        assertEquals("[Due]", Sports.leaguesOn(day, Collections.singleton("Due"), NOW).toString());
+        assertTrue(Sports.leaguesOn(null, null, NOW).isEmpty());
+        assertFalse(Sports.on(null, NOW));
+    }
+
+    @Test
+    public void howOften() {
+        assertFalse(Scores.due(NOW, NOW + 29_000, Scores.LIVE_MS));
+        assertTrue(Scores.due(NOW, NOW + 30_000, Scores.LIVE_MS));
+        assertTrue(Scores.due(NOW, NOW - 5_000, Scores.LIVE_MS));
+    }
+
+    @Test
+    public void aGoalChangesTheSameGame() {
+        Sports.Game mine = game("1", "L", "in", "0", NOW);
+        String before = mine.shows();
+        Sports.Game fresh = game("1", "L", "in", "1", NOW);
+        fresh.homeGoals.add("Messi 23'");
+        boolean[] moved = new boolean[1];
+        List<Sports.Game> out = Scores.bring(Collections.singletonList(mine), Collections.singletonList(fresh), moved);
+        assertSame(mine, out.get(0));
+        assertEquals("1", mine.homeScore);
+        assertEquals("[Messi 23']", mine.homeGoals.toString());
+        assertFalse(mine.shows().equals(before));
+        // the page isn't laid out again for a goal
+        assertFalse(moved[0]);
+        // nor does the same object lose its goals
+        mine.take(mine);
+        assertEquals(1, mine.homeGoals.size());
+    }
+
+    @Test
+    public void begunOverNewOrGoneLaysItOutAgain() {
+        Sports.Game a = game("1", "L", "pre", "", NOW), b = game("2", "L", "in", "0", NOW);
+        for (List<Sports.Game> now : Arrays.asList(
+                Arrays.asList(game("1", "L", "in", "0", NOW), b),
+                Collections.singletonList(b),
+                Arrays.asList(a, b, game("3", "L", "pre", "", NOW)))) {
+            boolean[] moved = new boolean[1];
+            a.state = "pre";
+            assertEquals(now.size(), Scores.bring(new ArrayList<>(Arrays.asList(a, b)), now, moved).size());
+            assertTrue(moved[0]);
+        }
+        boolean[] moved = new boolean[1];
+        a.state = "pre";
+        Scores.bring(Arrays.asList(a, b), Arrays.asList(b, a), moved);
+        assertFalse(moved[0]);
+    }
+
+    @Test
+    public void aGameNoDayHasIsKeptByItself() {
+        Sports.keepNew(Collections.singletonList(game("loose:1", "L", "in", "3", NOW)));
+        assertEquals("3", Sports.now("loose:1").homeScore);
+        assertEquals(null, Sports.now("not there"));
+    }
+}

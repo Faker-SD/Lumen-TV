@@ -156,7 +156,10 @@ final class GamePage {
         cap.setText("");
         pv.addView(cap, PlayHub.lp(Ui.dp(PREVIEW_W), -2, 2, 4, 0, 0));
         top.addView(pv);
-        top.addView(scoreSide(), PlayHub.lp(0, -2, 14, 0, 0, 0));
+        View side = scoreSide();
+        infoState = g.state;
+        scoreCard = new Scores.Card(g, side, x -> scoreSide());
+        top.addView(side, PlayHub.lp(0, -2, 14, 0, 0, 0));
         ((LinearLayout.LayoutParams) top.getChildAt(1).getLayoutParams()).weight = 1f;
         left.addView(top);
         // the tabs, and under them what the one picked shows
@@ -236,6 +239,34 @@ final class GamePage {
         two.addView(right, rl);
         buildTabs();
         otherGames();
+        new Scores.Watch(root) {
+            @Override
+            int day() {
+                return 0;
+            }
+
+            @Override
+            java.util.Set<String> only() {
+                java.util.Set<String> in = new java.util.HashSet<>();
+                for (Scores.Card c : cards) in.add(c.g.league);
+                return in;
+            }
+
+            @Override
+            Sports.Game also() {
+                return GamePage.this.g;
+            }
+
+            @Override
+            boolean whole() {
+                return false;
+            }
+
+            @Override
+            void look() {
+                bringScores();
+            }
+        };
         // opened from the board while it previewed this game: its player goes on here, the same channel, no
         // other one loaded first (the owner, 2026-12-05)
         androidx.media3.exoplayer.ExoPlayer carried = carry;
@@ -513,7 +544,7 @@ final class GamePage {
 
     /** The games at the top (the owner, 2026-12-03): this one first, then the others on now, then this round's. */
     private void otherGames() {
-        others.addView(chip(g, true), PlayHub.lp(-2, -2, 0, 0, 8, 0));
+        others.addView(kept(g, true), PlayHub.lp(-2, -2, 0, 0, 8, 0));
         // the owner's sports only, in his order (Soccer, then Basketball…), the competitions he switched off left
         // out (the owner, 2026-12-05: golf came up, which he doesn't have)
         final java.util.Set<String> offLeagues = new java.util.HashSet<>(Prefs.of(hub).getStringSet(SportsPage.OFF_LEAGUES, java.util.Collections.<String>emptySet()));
@@ -562,7 +593,47 @@ final class GamePage {
             while (on.size() > 16) on.remove(on.size() - 1);
             hub.main.post(() -> {
                 if (hub.isDestroyed()) return;
-                for (final Sports.Game x : on) others.addView(chip(x, false), PlayHub.lp(-2, -2, 0, 0, 8, 0));
+                for (final Sports.Game x : on) others.addView(kept(x, false), PlayHub.lp(-2, -2, 0, 0, 8, 0));
+            });
+        });
+    }
+
+    /** The strip's games and the score beside the picture, to bring up to date in place (Scores). */
+    private final List<Scores.Card> cards = new ArrayList<>();
+    private Scores.Card scoreCard;
+    /** How the game stood when its tabs were last read. */
+    private String infoState;
+
+    private View kept(Sports.Game x, boolean here) {
+        View v = chip(x, here);
+        cards.add(new Scores.Card(x, v, y -> chip(y, here)));
+        return v;
+    }
+
+    /** The scores as last read shown, only what changed; the game's own events, stats and line-ups each minute. */
+    private void bringScores() {
+        for (Scores.Card c : cards) {
+            Sports.Game n = Sports.now(c.g.id);
+            if (n != null) c.g.take(n);
+        }
+        Scores.redraw(root, cards);
+        if (scoreCard.old()) scoreCard.draw();
+        boolean turned = !g.state.equals(infoState);
+        infoState = g.state;
+        // its first reading, asked as the page opened, not doubled
+        if (infoAt > 0 && (turned || g.live() && System.currentTimeMillis() - infoAt >= 60_000)) freshInfo();
+    }
+
+    /** The open tab read again quietly; while it's being gone through it's drawn the next time. */
+    private void freshInfo() {
+        infoAt = System.currentTimeMillis();
+        hub.net.execute(() -> {
+            final MatchInfo m = MatchInfo.of(g);
+            if (m == null) return;
+            hub.main.post(() -> {
+                if (hub.isDestroyed()) return;
+                info = m;
+                if (tab != TABLE && !tabBody.hasFocus()) showTab();
             });
         });
     }

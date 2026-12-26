@@ -84,6 +84,27 @@ final class SportsPage {
         col.addView(body, PlayHub.lp(-1, -2, 0, 8, 0, 0));
         buildDays();
         load(false);
+        new Scores.Watch(root) {
+            @Override
+            int day() {
+                return day;
+            }
+
+            @Override
+            boolean whole() {
+                return true;
+            }
+
+            @Override
+            java.util.Set<String> only() {
+                return Scores.leagues(dayGames());
+            }
+
+            @Override
+            void look() {
+                bringScores();
+            }
+        };
     }
 
     View view() {
@@ -687,8 +708,36 @@ final class SportsPage {
         }
     }
 
+    /** The games' cards on the page, to bring up to date in place (Scores). */
+    private final List<Scores.Card> cards = new ArrayList<>();
+
+    private View kept(Sports.Game g, Scores.Card.Make how) {
+        View v = how.make(g);
+        cards.add(new Scores.Card(g, v, how));
+        return v;
+    }
+
+    /** The scores as last read shown: only the cards that changed; the page laid out again when a game begins or ends. */
+    private void bringScores() {
+        List<Sports.Game> now = Sports.inMemory(day);
+        if (now == null || now.isEmpty() || games.isEmpty()) return;
+        boolean[] moved = new boolean[1];
+        games = Scores.bring(games, now, moved);
+        if (!moved[0]) for (Scores.Card c : cards) if (!c.state.equals(c.g.state)) moved[0] = true;
+        if (!moved[0]) {
+            Scores.redraw(root, cards);
+            return;
+        }
+        Object[] was = Scores.focused(hub.getCurrentFocus(), cards);
+        // the sports' counts too, unless they're being gone through
+        if (!sportsRow.hasFocus()) buildSports();
+        render();
+        if (was != null && !Scores.focus(was, cards)) focusFirstGame();
+    }
+
     private void render() {
         body.removeAllViews();
+        cards.clear();
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();
         final java.util.Set<String> away = hiddenSports();
         for (Sports.Game g : byDay()) {
@@ -752,7 +801,7 @@ final class SportsPage {
         LinearLayout row = new LinearLayout(hub);
         row.setPadding(Ui.dp(2), Ui.dp(2), Ui.dp(40), Ui.dp(4));
         hs.addView(row);
-        for (int i = 0; i < Math.min(40, list.size()); i++) row.addView(cell(list.get(i)), PlayHub.lp(Ui.dp(132), -2, 0, 0, 6, 0));
+        for (int i = 0; i < Math.min(40, list.size()); i++) row.addView(kept(list.get(i), this::cell), PlayHub.lp(Ui.dp(132), -2, 0, 0, 6, 0));
         body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 8));
     }
 
@@ -815,7 +864,7 @@ final class SportsPage {
         for (Sports.Game g : list) {
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(290), Ui.dp(178));
             l.rightMargin = Ui.dp(12);
-            row.addView(big(g), l);
+            row.addView(kept(g, this::big), l);
         }
         hs.setTag("bigrow");
         body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 10));
@@ -924,7 +973,7 @@ final class SportsPage {
             for (Sports.Game g : e.getValue()) {
                 LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(CARD_W), -2);
                 l.rightMargin = Ui.dp(12);
-                row.addView(card(g), l);
+                row.addView(kept(g, this::card), l);
             }
             body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 4));
         }
@@ -980,7 +1029,7 @@ final class SportsPage {
         for (int i = 0; i < list.size(); i++) {
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(CARD_W), -2);
             l.rightMargin = Ui.dp(12);
-            row.addView(card(list.get(i)), l);
+            row.addView(kept(list.get(i), this::card), l);
         }
         body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 6));
     }

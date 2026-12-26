@@ -280,6 +280,34 @@ final class Sports {
         /** ESPN's own highlight videos of it: name, picture, address (a video file, played here). */
         final List<String[]> clips = new ArrayList<>();
 
+        /** How it stands now, from a newer reading of the same game. On the main thread. */
+        void take(Game n) {
+            if (n == this) return;
+            homeScore = n.homeScore;
+            awayScore = n.awayScore;
+            clock = n.clock;
+            state = n.state;
+            startMs = n.startMs;
+            homeReds = n.homeReds;
+            awayReds = n.awayReds;
+            homeRecord = n.homeRecord;
+            awayRecord = n.awayRecord;
+            homeGoals.clear();
+            homeGoals.addAll(n.homeGoals);
+            awayGoals.clear();
+            awayGoals.addAll(n.awayGoals);
+            if (!n.clips.isEmpty()) {
+                clips.clear();
+                clips.addAll(n.clips);
+            }
+        }
+
+        /** Everything of it a card shows that can change, as one text: a card drawn with another is old. */
+        String shows() {
+            return state + '|' + awayScore + '|' + homeScore + '|' + clock + '|' + startMs + '|' + awayReds + '|' + homeReds
+                    + '|' + awayGoals + '|' + homeGoals;
+        }
+
         boolean live() {
             return state.equals("in");
         }
@@ -503,6 +531,11 @@ final class Sports {
         }
     }
 
+    /** That competition's games of the same day, as they were. */
+    private static void stay(List<Game> had, String league, long about, List<Game> into) {
+        if (had != null) for (Game g : had) if (g.league.equals(league) && Math.abs(g.startMs - about) < 30 * 3_600_000L) into.add(g);
+    }
+
     private static List<Game> dayNow(int offset) {
         long now = System.currentTimeMillis();
         Long at = cachedAt.get(offset);
@@ -514,19 +547,24 @@ final class Sports {
         List<java.util.concurrent.Callable<List<Game>>> jobs = new ArrayList<>();
         for (League l : LEAGUES) jobs.add(() -> league(l, date));
         List<Game> all = new ArrayList<>();
-        int answered = 0, slow = 0;
+        int answered = 0, slow = 0, k = 0;
         String first = null;
+        // a competition that doesn't answer keeps the games it had: with the page reading by itself they'd go in
+        // front of the owner's eyes
+        List<Game> had = cached.get(offset);
         try {
             for (Future<List<Game>> f : pool.invokeAll(jobs, 15, TimeUnit.SECONDS)) {
+                String name = LEAGUES[k++].name;
                 if (f.isCancelled()) {
                     slow++;
+                    stay(had, name, now + offset * 86_400_000L, all);
                     continue;
                 }
                 try {
                     all.addAll(f.get());
                     answered++;
                 } catch (Exception e) {
-                    // that league stays out this time
+                    stay(had, name, now + offset * 86_400_000L, all);
                     if (first == null) first = why(e);
                 }
             }
@@ -554,6 +592,100 @@ final class Sports {
         cachedAt.put(offset, now);
         if (offset == 0) lastToday = out;
         return out;
+    }
+
+    // ---- the scores by themselves (Scores) ---------------------------------------------------------
+
+    /** When a day was last read whole; 0 when it wasn't. */
+    static long readAt(int offset) {
+        Long at = cachedAt.get(offset);
+        return at == null ? 0 : at;
+    }
+
+    /** On now, or due to have begun (ESPN says so a little late); one hours late isn't waited for. Pure, for tests. */
+    static boolean on(Game g, long now) {
+        return g != null && (g.live() || g.state.equals("pre") && g.startMs > 0 && g.startMs <= now && now - g.startMs < 6 * 3_600_000L);
+    }
+
+    /** The competitions with a game on, of [only] when given. Pure, for tests. */
+    static Set<String> leaguesOn(List<Game> games, Set<String> only, long now) {
+        Set<String> out = new LinkedHashSet<>();
+        if (games != null) for (Game g : games) if ((only == null || only.contains(g.league)) && on(g, now)) out.add(g.league);
+        return out;
+    }
+
+    /** The free feed allows few questions a minute: once in two. */
+    private static volatile long freeAt;
+
+    /**
+     * Those competitions' games as they stand now, nothing else asked; one that fails is left as it was. [also] is
+     * looked for on the day before too (it began before midnight). Off the main thread.
+     */
+    static List<Game> read(Set<String> leagues, int offset, Game also) {
+        List<java.util.concurrent.Callable<List<Game>>> jobs = new ArrayList<>();
+        final String date = dateOf(offset), before = dateOf(offset - 1);
+        long now = System.currentTimeMillis();
+        boolean free = Scores.due(freeAt, now, 120_000);
+        for (final League l : LEAGUES) {
+            if (!leagues.contains(l.name)) continue;
+            if (TsdbScores.is(l.path)) {
+                if (!free) continue;
+                freeAt = now;
+            }
+            jobs.add(() -> board(l, date));
+            if (also != null && also.league.equals(l.name) && !new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(new java.util.Date(also.startMs)).equals(date))
+                jobs.add(() -> board(l, before));
+        }
+        List<Game> out = new ArrayList<>();
+        if (jobs.isEmpty()) return out;
+        // few at a time: a picture may be previewing
+        ExecutorService pool = Compat.background("scores-read", 3, android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        try {
+            for (Future<List<Game>> f : pool.invokeAll(jobs, 20, TimeUnit.SECONDS)) {
+                if (f.isCancelled()) continue;
+                try {
+                    out.addAll(f.get());
+                } catch (java.util.concurrent.ExecutionException ignored) {
+                    // that one stays as it was till the next time
+                }
+            }
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        pool.shutdownNow();
+        return out;
+    }
+
+    /** One competition's day, read and not kept on the TV's disk (every half minute would wear it). */
+    private static List<Game> board(League l, String date) throws IOException, JSONException {
+        return parse(l, TsdbScores.is(l.path) ? TsdbScores.board(l.path, date) : PlayNet.text(address(l, date), 8 << 20));
+    }
+
+    /** Games read lately that no day in memory has, by id (a page opened from somewhere else). */
+    private static final Map<String, Game> loose = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A reading put into the days in memory, the same objects brought up to date. On the main thread. */
+    static void keepNew(List<Game> fresh) {
+        Map<String, Game> by = new HashMap<>();
+        for (Game g : fresh) by.put(g.id, g);
+        Set<String> found = new java.util.HashSet<>();
+        for (List<Game> day : cached.values()) for (Game g : day) {
+            Game n = by.get(g.id);
+            if (n == null) continue;
+            g.take(n);
+            found.add(g.id);
+        }
+        loose.clear();
+        for (Game g : fresh) if (!found.contains(g.id)) loose.put(g.id, g);
+    }
+
+    /** That game as last read, or null: from memory. */
+    static Game now(String id) {
+        for (int d : new int[]{0, -1, 1}) {
+            List<Game> day = cached.get(d);
+            if (day != null) for (Game g : day) if (g.id.equals(id)) return g;
+        }
+        return loose.get(id);
     }
 
     /** One of each game, the finished ones of earlier days left out of today, in order. */
@@ -616,8 +748,12 @@ final class Sports {
         return new ArrayList<>();
     }
 
+    private static String address(League l, String date) {
+        return "https://site.api.espn.com/apis/site/v2/sports/" + l.path + "/scoreboard?limit=300&dates=" + date;
+    }
+
     private static List<Game> league(League l, String date) throws IOException {
-        String url = "https://site.api.espn.com/apis/site/v2/sports/" + l.path + "/scoreboard?limit=300&dates=" + date;
+        String url = address(l, date);
         try {
             // a competition ESPN does not carry: TheSportsDB's, in ESPN's shape (the owner, 2026-12-23)
             String body = TsdbScores.is(l.path) ? TsdbScores.board(l.path, date) : PlayNet.text(url, 8 << 20);
