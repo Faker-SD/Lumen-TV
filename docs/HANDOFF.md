@@ -1,7 +1,43 @@
 # Lumen: handoff for the next session
 
-Written 2026-12-07 at the end of a long session, so another Claude (another account, a new chat) can carry on
+Written 2026-12-07 (updated 2026-12-25) at the end of a long session, so another Claude (another account, a new chat) can carry on
 exactly where this one stopped. Read this first, then the repositories' own `CLAUDE.md` files.
+
+## Update 2026-12-25 (read this part first)
+
+The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
+
+### Asked for and not started (do these next, in all three apps unless said)
+
+1. **Subtitle preview.** In every subtitle setting (font, size, colour, outline colour, background, position...),
+   a sample line drawn at the right that changes as he changes a setting. TV (Settings → Movies → Player →
+   subtitles), phone, PC (`lib/screens/addon_player_settings.dart`).
+2. **Search in Settings.** A magnifier in Settings on TV, phone and PC: type anything and the closest settings
+   come up, matching loosely (typos, partial words, synonyms in English and Spanish), each opening where it lives.
+3. **Problem reports to GitHub, seen by Claude.** He agreed they may be public in `Faker-SD/lumen-tv` issues.
+   Plan: on the TV's report page (served to the phone, `Drop`/`Trouble`), a button "Send to the developer" that
+   opens `https://github.com/Faker-SD/lumen-tv/issues/new?title=...&body=...` prefilled with the report text
+   (the report holds no links or keys; keep it so), so he submits it with his own GitHub login and nothing leaves
+   the TV by itself. Keep under GitHub's URL limit (trim oldest lines). Then Claude reads issues with
+   `gh api repos/Faker-SD/lumen-tv/issues`. The PC's `docs/SECURITY.md` would need a line before the PC does the same.
+
+### Watch for
+
+- **The TV menu that wouldn't move after an episode/film** (tabs shown with All apps lit and Movies dim):
+  found and fixed in 5.71/5.74. Focus landed on a home tab while `HomeActivity.zone` still said GRID, so every
+  arrow went to the hidden apps grid. Now a focus listener and `route()` put `zone = TABS`; a STUCK note says
+  "put right" when it happens. Backup: opposite arrows that both move nothing rebuild home (STUCK note).
+- **Trailer sound with Volume up can't work on his TVs:** his onn remote sends volume to the TV by infrared; the
+  box never sees the key (no SOUND "volume up:" line even with ADB connected). Offered instead: Settings → Movies →
+  Look → "Opening a title during its trailer" → "The trailer, with sound" (OK opens it loud), or trailers that
+  start with sound as an option (he hasn't answered).
+- **Source kept between episodes / Continue watching:** 5.66 lets the last source win over "First add-on in my
+  list" from any add-on; 5.73 waits for the add-on played last when resuming and finds the source by file or
+  release when its wording changed, with a toast and a SOURCES note when it's gone. Ask for the SOURCES line if it
+  changes again.
+- The problem report link (QR) now stays the same and stays open two hours (5.74).
+- PC: collections (Discover) slow to load pictures: never diagnosed (the device bridge was down). He gave
+  permission to read the PC log (`~/AppData/Roaming/com.lumentv/Lumen/logs/vesper.log`); never `vesper.db`.
 
 ## The owner
 
@@ -32,10 +68,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v4.03**.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.74**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v2.08**.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.83** (in Feather). Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
@@ -44,7 +80,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **2.63**.
+  commit "Lumen for Windows X.YY" and push. Last relayed: **3.77**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ## Checking work locally
