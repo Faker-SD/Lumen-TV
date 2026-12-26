@@ -28,12 +28,14 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    `report_issue.dart` is one file in two places (phone, PC). He wants them read, and fixed when it's our fault:
    whenever he says there is one, and every day at 9:00 am by the scheduled task "Reportes de Lumen".
 
-5. **"Send report" sends by itself** (built, NOT released yet). The signed-in Lumen account calls `lumen_report` on
+5. **"Send report" sends by itself** (released 5.77 / 3.86 / 3.80). The signed-in Lumen account calls `lumen_report` on
    the Supabase project (`tools/server/reports.sql`: 10 a day per account, 40 in all), which opens the issue with a
    GitHub key kept in Vault as `lumen_github_issues`. Signed out, each app asks to sign in. Not taken: the TV's code
-   or GitHub in the browser. **Pending:** he creates the key and puts it in Vault, the SQL is run, a test, the release.
+   or GitHub in the browser. The SQL is run and the key works (it ends 2027-12-25). **Pending:** his first
+   real report, to learn his code.
+   **Owner's code:** not known yet.
    Those issues are all written as Faker-SD, whoever sent them: the code in the title ("TV report [1a2b3c4d]: ") says
-   which account. Before it goes live, the scheduled task must be told his code and to act on no other.
+   which account. The scheduled task acts only on the owner's code written here.
 
 ### Watch for
 
@@ -82,10 +84,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.76**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.77**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.85** (in Feather). Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.86** (in Feather). Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
@@ -94,7 +96,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **3.79**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **3.80**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ## Checking work locally
