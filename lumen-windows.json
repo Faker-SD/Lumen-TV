@@ -1,9 +1,9 @@
 {
-  "version": "3.82",
-  "notes": "Check Lumen in Settings, Didn't work in the player, the next episode ready early, and sources that failed are no longer picked first. Fixes for low and narrow windows.",
+  "version": "3.83",
+  "notes": "What you just watched reaches your TV and phone at once, even if you close Lumen right away.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "07acaa4a44f64e1fda84ac0824861872edad5393885c51e53b5b6b23cef364be",
-    "size": 30702424
+    "sha256": "5ff0c0b49b6d124fb30f02de6d9d930a14e510fadec73e63947d34107b546e80",
+    "size": 30702542
   }
 }
