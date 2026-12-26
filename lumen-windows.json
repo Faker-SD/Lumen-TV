@@ -1,9 +1,9 @@
 {
-  "version": "3.89",
-  "notes": "Movies' menus have Holiday and Year, all working together. The marks under the Movies banner can be clicked.",
+  "version": "3.90",
+  "notes": "The first add-on in your list plays, not a quicker one below it.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "b49e741b5cc66264c88b771ead75a0a81c5239b233faccaf44395739093dbe2e",
-    "size": 30718945
+    "sha256": "dc581b7ec7a8934f8390a2bb93b54be4d6c6731abfd853a60e7034a0551b84c4",
+    "size": 30720306
   }
 }
