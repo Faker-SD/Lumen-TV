@@ -69,7 +69,7 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    once. PC: see its FOUNDER_NOTES. His Live TV lists on the account are still locked with a code from before the
    password's key: the PC can't open them (it has its own list). The PC's old player (`watch_player.dart`) is still there.
 
-10. **Asked 2026-12-26 in the morning** (built; ask his OK to release TV 5.83, phone 3.90, PC 3.85): Multi's game lists
+10. **Asked 2026-12-26 in the morning** (released TV 5.83, phone 3.90, PC 3.85, not yet seen on his devices): Multi's game lists
    show each game's minute first, in red; a channel named for the game (THIS GAME) comes before his own pins and order
    in the three apps, and is the one that plays by itself, his right after (`Sports.feedsOf`, `findFeeds`, `gameFirst`);
    on the PC a right click on a game in Sports, or on an add-on in its page, opens it in another window.
@@ -125,10 +125,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.82**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.83**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.89**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.90**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
@@ -137,13 +137,14 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **3.84**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **3.85**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)
 
 **Not used for now** (his word, 2026-12-25): every version goes to everyone, since only he uses Lumen. Start with
-test versions only when he says it is out for others. Still ask before publishing each one.
+test versions only when he says it is out for others. **Publish each change once it is tested, without asking**
+(his word, 2026-12-26: "todo lo que hagas cambio, públicalo… no me preguntes otra vez").
 
 - **TV**: `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY -f test=true` (a pre-release: "latest"
   skips it). For everyone, on his word: `gh api -X PATCH repos/Faker-SD/lumen-tv/releases/<id> -F prerelease=false -f make_latest=true`.
