@@ -156,7 +156,7 @@ class _HomeTabState extends State<HomeTab> {
               };
         // the Hub look follows the same rows, in the same order, on or off (the owner, 2026-12-13: rows set in
         // Settings → Home never showed on it)
-        if (AppPrefs.i.homeLook == 'hub' || AppPrefs.i.homeLook == 'cine') {
+        if (const ['hub', 'cine', 'stadium'].contains(AppPrefs.i.homeLook)) {
           return HomeHub(movies: movies, series: series, going: going, today: today, openSettings: widget.openSettings, openTab: widget.openTab, rowOf: rowOf);
         }
         return Scaffold(

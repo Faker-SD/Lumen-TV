@@ -15,6 +15,7 @@ import 'sports_board_look.dart' show clockOf, timeOf, leagueMark;
 import 'sports_brain.dart';
 import 'game_row_look.dart';
 import 'home_cine.dart';
+import 'home_stadium.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
@@ -181,13 +182,18 @@ class HomeHub extends StatelessWidget {
                 ),
               ],
             ];
-        final cine = AppPrefs.i.homeLook == 'cine';
+        final stadium = AppPrefs.i.homeLook == 'stadium';
+        // the two tall looks: no greeting, a large spotlight under Lumen's name and the profile
+        final cine = stadium || AppPrefs.i.homeLook == 'cine';
         return Scaffold(
           backgroundColor: Ink2.page,
           body: ListView(controller: tabScrolls[0], padding: EdgeInsets.only(top: cine ? 0 : MediaQuery.of(context).padding.top + 10, bottom: 110), children: [
             // Cine: a film large at the top in place of the greeting and the spotlight (the owner, 2026-12-18)
             if (cine) ...[
               Stack(children: [
+                if (stadium)
+                  StadiumSpot(today: today, films: films ? movies : null, follows: Sports.i.follows, sports: [for (final l in Sports.i.ordered) l.sport], open: (g) => _game(context, g))
+                else
                 HomeSpot(movies: films ? movies : null, series: films ? series : null, today: today, follows: Sports.i.follows, open: (g) => _game(context, g)),
                 // Lumen and the profile over it
                 Positioned(
@@ -404,7 +410,7 @@ Widget _button(IconData i, String t, VoidCallback tap, {bool main = false}) => M
 /// Where a game is on, as found in the owner's lists ("beIN SPORTS 1 · FHD"), kept per game.
 final Map<String, String> _onKept = {};
 
-mixin _Channel<T extends StatefulWidget> on State<T> {
+mixin GameChannel<T extends StatefulWidget> on State<T> {
   String _asked = '';
   String channelOf(Game g) {
     if (!_onKept.containsKey(g.id) && _asked != g.id && g.state != 'post' && Store.i.lists.isNotEmpty) {
@@ -430,7 +436,7 @@ class _GameSlide extends StatefulWidget {
   State<_GameSlide> createState() => _GameSlideState();
 }
 
-class _GameSlideState extends State<_GameSlide> with _Channel<_GameSlide> {
+class _GameSlideState extends State<_GameSlide> with GameChannel<_GameSlide> {
   @override
   Widget build(BuildContext context) {
     final g = widget.g;
@@ -580,7 +586,7 @@ class _LiveCard extends StatefulWidget {
   State<_LiveCard> createState() => _LiveCardState();
 }
 
-class _LiveCardState extends State<_LiveCard> with _Channel<_LiveCard> {
+class _LiveCardState extends State<_LiveCard> with GameChannel<_LiveCard> {
   @override
   Widget build(BuildContext context) {
     final g = widget.g;

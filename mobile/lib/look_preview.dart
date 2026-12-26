@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'addons.dart' show Preview;
+import 'home_stadium.dart' show StadiumSlide;
 import 'home.dart' show PosterCard, continueCard;
 import 'looks.dart';
 import 'live_look.dart' show ChannelCard, ChannelLine, CountryCard, CountryChip, CountryCircle;
@@ -376,6 +377,13 @@ Widget homeCinePhone() => _phone([
           ),
         ),
       ]),
+      _title('Continue watching'),
+      _goingRow(),
+    ]);
+
+/// Home's Stadium look, small: a game of today's, large.
+Widget homeStadiumPhone() => _phone([
+      if (_games.isEmpty) const SizedBox(height: 470) else SizedBox(height: 470, child: StadiumSlide(_games.first, mine: false, open: () {})),
       _title('Continue watching'),
       _goingRow(),
     ]);

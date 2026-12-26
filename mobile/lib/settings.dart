@@ -459,14 +459,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 _head('Look'),
                 // each look as a small phone, drawn from your own films and today's games (the owner, 2026-12-13)
                 LookCards(
-                  looks: [('cine', 'Cine', homeCinePhone()), ('hub', 'Hub', homeHubPhone()), ('classic', 'Classic', homeClassicPhone())],
+                  looks: [('stadium', 'Stadium', homeStadiumPhone()), ('cine', 'Cine', homeCinePhone()), ('hub', 'Hub', homeHubPhone()), ('classic', 'Classic', homeClassicPhone())],
                   chosen: p.homeLook,
                   pick: (id) => p.setHomeLook(id),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 2, 8, 0),
                   child: Text(
-                      p.homeLook == 'cine'
+                      p.homeLook == 'stadium'
+                          ? 'Stadium: only games in the spotlight, as large as the movies\' one: your team first, then what\'s on now. Then the rows in your order.'
+                          : p.homeLook == 'cine'
                           ? 'Cine: a film large at the top, almost the whole screen, then Continue watching, live games and the rows in your order.'
                           : p.homeLook == 'hub'
                           ? 'Hub: your team\'s game large when it plays, shortcuts, live games and popular movies.'
