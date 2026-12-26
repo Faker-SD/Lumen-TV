@@ -22,6 +22,10 @@ on:
         description: "Release tag to build and attach the APK to (v1.0). Empty: just build."
         required: false
         default: ""
+      test:
+        description: "A version being tried: only TVs with New versions first are offered it"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -77,6 +81,9 @@ jobs:
           tag_name: ${{ steps.v.outputs.tag }}
           files: launcher/*.apk
           generate_release_notes: true
+          # a pre-release is never GitHub's "latest", which is what every other TV asks for
+          prerelease: ${{ github.event.inputs.test == 'true' }}
+          make_latest: ${{ github.event.inputs.test == 'true' && 'false' || 'true' }}
       - name: Keep the APK (manual runs)
         if: steps.v.outputs.tag == ''
         uses: actions/upload-artifact@v4

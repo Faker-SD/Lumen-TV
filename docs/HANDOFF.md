@@ -47,6 +47,16 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    Issues 3 and 4 are his tests, left open at his ask: nothing more to fix in them.
 
 
+7. **Six things at once** (he said yes to all; wait for his OK to release: TV 5.81, phone 3.88, PC 3.82):
+   - *How things play*: `PlayLog.java`, and `play_log.dart` (one file, phone and PC). The last 80 tries on the device:
+     time to open, stops, failures. Reports carry sums and add-ons' names under "How things played". Read them first.
+   - *Failing servers last*: 3 tries at least of the last 6 in 14 days, half failed or 12 s+. Only where Lumen picks
+     the best; never over "First add-on in my list", a favourite add-on, a resume or the same release.
+   - *Next episode ready*: its sources asked 3 minutes before the end (`Stremio.ready`, `_readyNext`).
+   - *Didn't work*: a flag in each player; the issue's title starts "didn't work, ...".
+   - *Check Lumen*: `CheckUp.java`, `check_up.dart` (phone and PC). In Settings.
+   - *New versions first*: see "A version being tried" under Releasing. On by itself for the owner's account.
+
 ### Watch for
 
 - **Lumen closed for memory (issue 1):** `Mem` held every closed title's screen (its let-go holds its owner, so the
@@ -112,6 +122,15 @@ tests, read the output, then commit (a failed test blocks a commit).
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
   commit "Lumen for Windows X.YY" and push. Last relayed: **3.81**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
+
+### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)
+
+- **TV**: `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY -f test=true` (a pre-release: "latest"
+  skips it). For everyone, on his word: `gh api -X PATCH repos/Faker-SD/lumen-tv/releases/<id> -F prerelease=false -f make_latest=true`.
+- **Phone**: `mobile.yml` with `-f tag=mobile-test-vX.YY` (Feather's list isn't touched; Lumen itself offers it). For
+  everyone: run it again with `-f tag=mobile-vX.YY`.
+- **PC**: build `win-vX.YY` as always, but on `windows-bin` commit it as `Lumen-Setup-test.exe` and
+  `lumen-windows-test.json` (its `url` ends `Lumen-Setup-test.exe`). For everyone: the usual two files.
 
 ## Checking work locally
 

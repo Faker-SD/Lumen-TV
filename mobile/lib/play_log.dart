@@ -148,18 +148,22 @@ class PlayLog {
     return l.length >= 3 && l.where((t) => t.failed || t.openMs >= slowMs).length * 2 >= l.length;
   }
 
-  /// [list] with those from servers that do badly here after the rest, each part in its own order.
-  List<T> badLast<T>(List<T> list, String Function(T) addon, String Function(T) url) {
+  /// [list] without those from servers that do badly here; all of it when nothing else is left.
+  List<T> good<T>(List<T> list, String Function(T) addon, String Function(T) url) {
     final log = all;
     if (log.length < 3 || list.length < 2) return list;
     final known = <String, bool>{};
-    bool isBad(T x) {
+    final out = list.where((x) {
       final a = addon(x), s = server(url(x));
-      return known['$a\n$s'] ??= bad(log, a, s);
-    }
+      return !(known['$a\n$s'] ??= bad(log, a, s));
+    }).toList();
+    return out.isEmpty ? list : out;
+  }
 
-    final out = [...list.where((x) => !isBad(x)), ...list.where(isBad)];
-    return out;
+  /// [list] with those from servers that do badly here after the rest, each part in its own order.
+  List<T> badLast<T>(List<T> list, String Function(T) addon, String Function(T) url) {
+    final well = good(list, addon, url), had = {...well};
+    return well.length == list.length ? list : [...well, ...list.where((x) => !had.contains(x))];
   }
 
   /// For the report: each kind's sums, then each add-on's. Empty with nothing played yet.
