@@ -76,11 +76,16 @@ public class LogicTest {
         // an install that failed is one
         Trouble.note("INSTALLER", "status 6 (no space)");
         assertEquals(2, Trouble.count(c));
-        for (int i = 0; i < 40; i++) Trouble.note("N", "note " + i);
-        assertEquals(30, Trouble.count(c));
+        // the same one again is still one; memory and how a film was found are none (the owner, 2026-12-25)
+        for (int i = 0; i < 3; i++) Trouble.note("INSTALLER", "status 6 (no space)");
+        Trouble.note("MEM", "back from a film: all 300 MB");
+        Trouble.note("PLAY", "the picture stalled");
+        assertEquals(2, Trouble.count(c));
+        for (int i = 0; i < 70; i++) Trouble.note("LISTS", "note " + i);
+        assertEquals(60, Trouble.count(c));
         String r = Trouble.report(c);
         assertTrue(r.contains("Lumen problem report"));
-        assertTrue(r.contains("note 39"));
+        assertTrue(r.contains("note 69"));
         assertFalse(r.contains("note 9\n"));
         Trouble.started(c, 2100, 800, 650, 42, 1200);
         assertTrue(Trouble.report(c).contains("home in 2100 ms"));

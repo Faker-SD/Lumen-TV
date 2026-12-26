@@ -79,7 +79,7 @@ const builtInLeagues = <League>[
   League('soccer/slv.1', 'Primera División de El Salvador', 'Soccer'),
   League('soccer/jpn.1', 'J1 League', 'Soccer'),
   League('soccer/aus.1', 'A-League', 'Soccer'),
-  League('soccer/kor.1', 'K League 1', 'Soccer'),
+  League('tsdb/4689', 'K League 1', 'Soccer'),
   League('soccer/uefa.nations', 'Nations League', 'Soccer'),
   League('soccer/concacaf.nations.league', 'Concacaf Nations League', 'Soccer'),
   League('soccer/caf.nations', 'Africa Cup of Nations', 'Soccer'),

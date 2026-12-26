@@ -216,7 +216,7 @@ final class Sports {
             new League("soccer/jpn.1", "J1 League", "Soccer"),
             new League("soccer/chn.1", "Chinese Super League", "Soccer"),
             new League("soccer/aus.1", "A-League", "Soccer"),
-            new League("soccer/kor.1", "K League 1", "Soccer"),
+            new League("tsdb/4689", "K League 1", "Soccer"),
             new League("soccer/uefa.nations", "Nations League", "Soccer"),
             new League("soccer/concacaf.nations.league", "Concacaf Nations League", "Soccer"),
             new League("soccer/caf.nations", "Africa Cup of Nations", "Soccer"),

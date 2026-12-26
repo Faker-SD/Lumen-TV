@@ -36,6 +36,12 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    **Owner's code:** 7a8957ad
    Those issues are all written as Faker-SD, whoever sent them: the code in the title ("TV report [1a2b3c4d]: ") says
    which account. The scheduled task acts only on the owner's code written here.
+6. **Only real problems are counted** (waits for his OK to release: TV 5.79, phone 3.87, PC 3.81). TV: `Trouble.REAL`
+   says which kinds are problems, the same one counted once; KEYS notes are gone; memory, sources and the rest stay in
+   the report, uncounted. Phone: errors of a video's server go in the report, not on the page. K League 1 reads from
+   TheSportsDB (`tsdb/4689`; ESPN has none). PC: an add-on that isn't one rests a day and is named in Add-ons.
+   Issues 3 and 4 are his tests, left open at his ask: nothing more to fix in them.
+
 
 ### Watch for
 

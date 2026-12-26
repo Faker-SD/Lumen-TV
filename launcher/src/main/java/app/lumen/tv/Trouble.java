@@ -134,7 +134,7 @@ final class Trouble {
     }
 
     /** Notes that only say how things went (a sync, a search, a guide read): the first to go when the file is full. */
-    private static final java.util.Set<String> CHATTY = new java.util.HashSet<>(java.util.Arrays.asList("SYNC", "FIND", "GUIDE", "LISTS", "VOD", "SPORTS"));
+    private static final java.util.Set<String> CHATTY = new java.util.HashSet<>(java.util.Arrays.asList("SYNC", "FIND", "GUIDE", "VOD", "SPORTS", "FOCUS", "PLAYER", "SOUND"));
 
     /**
      * Room for one more: the oldest chatty note goes first, so a channel's error or a crash stays in the report
@@ -243,32 +243,49 @@ final class Trouble {
             byte[] buf = new byte[(int) Math.min(f.length(), MAX_CHARS * 4L)];
             int n = 0;
             for (int r; n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0; ) n += r;
-            for (String e : new String(buf, 0, n, StandardCharsets.UTF_8).split(SEP)) if (!e.trim().isEmpty()) out.add(e);
+            for (String e : new String(buf, 0, n, StandardCharsets.UTF_8).split(SEP)) {
+                // every arrow pressed after coming back was noted while home got stuck; not since 5.79
+                if (!e.trim().isEmpty() && !e.startsWith("  KEYS  ", 19)) out.add(e);
+            }
         } catch (IOException ignored) {
         }
         return out;
     }
 
     /**
-     * Whether an entry is a problem, or only something noted on the way: an install that went
-     * through, was asked about or was called off, home taking the remote back by itself, a phone
-     * page closed after wrong codes. Those stay in the report for whoever reads it, uncounted.
+     * What someone using the TV would call a problem: Lumen crashed, froze or was stopped, an error of its own, an
+     * app, an update, an add-on, a list or a cast that didn't go through. The rest (memory, how a film was found, a
+     * source that didn't answer and was passed over) stays in the report for whoever reads it, uncounted: a TV with
+     * nothing wrong said "50 problems" (the owner, 2026-12-25).
      */
+    private static final java.util.Set<String> REAL = new java.util.HashSet<>(Arrays.asList("CRASH", "NATIVE CRASH", "OUT OF MEMORY", "NOT RESPONDING",
+            "STOPPED BY ANDROID", "FREEZE", "HANG", "CAUGHT", "STUCK", "DRAW", "INSTALLER", "UPDATE", "ADDON", "LISTS", "CAST", "AERIAL"));
+
     static boolean problem(String entry) {
         int at = entry.indexOf("  ");
-        if (at < 0) return true;
+        if (at < 0) return false;
         String rest = entry.substring(at + 2);
-        if (rest.startsWith("FOCUS  ") || rest.startsWith("PHONE LINK  ")) return false;
-        if (!rest.startsWith("INSTALLER  ")) return true;
-        int nl = rest.indexOf('\n');
+        int two = rest.indexOf("  "), nl = rest.indexOf('\n');
+        int end = two < 0 ? nl : nl < 0 ? two : Math.min(two, nl);
+        String kind = end < 0 ? rest : rest.substring(0, end);
+        if (!REAL.contains(kind)) return false;
+        if (!kind.equals("INSTALLER")) return true;
         String said = nl < 0 ? "" : rest.substring(nl + 1);
         return !(said.contains("(installed)") || said.contains("(asking to confirm)") || said.contains("(cancelled)"));
     }
 
-    private static int problems(List<String> entries) {
-        int n = 0;
-        for (String e : entries) if (problem(e)) n++;
-        return n;
+    /** The same problem once, however often: the number Settings says is the number of lines its page shows. */
+    static int problems(List<String> entries) {
+        java.util.Set<String> one = new java.util.HashSet<>();
+        for (String e : entries) if (problem(e)) one.add(same(e));
+        return one.size();
+    }
+
+    /** What makes two entries the same problem: its kind, where it was and the first line of what was said. */
+    private static String same(String entry) {
+        String[] l = entry.split("\n", 3);
+        int from = l[0].indexOf("  "), to = l[0].lastIndexOf("  (Lumen ");
+        return (from < 0 ? l[0] : l[0].substring(from, Math.max(from, to < 0 ? l[0].length() : to))) + "|" + (l.length > 1 ? l[1] : "");
     }
 
     /** One thing that happened, however many times: a line on the TV's page, a card on the phone's. */
@@ -361,7 +378,10 @@ final class Trouble {
             case "UPDATE": return c.getString(R.string.trouble_update_didnt_install);
             case "CAST": return c.getString(R.string.trouble_cast);
             case "AERIAL": return c.getString(R.string.trouble_aerial);
-            default: return i.kind;
+            case "HANG": return c.getString(R.string.trouble_not_answering);
+            case "STUCK":
+            case "DRAW": return c.getString(R.string.trouble_froze);
+            default: return i.first().isEmpty() ? i.kind : i.first();
         }
     }
 

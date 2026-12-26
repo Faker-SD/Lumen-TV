@@ -631,8 +631,9 @@ final class Drop {
             card(b, c, i);
         }
         if (problems < items.size()) {
-            b.append("<h2>Also noted, not problems</h2>");
+            b.append("<details class=\"t n\"><summary><b>Also noted, not problems</b></summary><div style=\"padding:0 10px 10px\">");
             for (Trouble.Item i : items) if (!i.problem) card(b, c, i);
+            b.append("</div></details>");
         }
         String issue = Trouble.issueUrl(c, items);
         String text = esc(Trouble.report(c, items));

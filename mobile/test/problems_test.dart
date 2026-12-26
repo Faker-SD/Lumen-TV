@@ -31,13 +31,16 @@ void main() {
   });
 
   testWidgets('the page has the button and what was noted', (t) async {
-    Problems.i.note('player', StateError('it stopped at http://prov.example.test/a'));
+    Problems.i.note('app', StateError('it stopped at http://prov.example.test/a'));
+    Problems.i.note('player', 'Failed to open the stream'); // in the report, not in sight
     await t.pumpWidget(const MaterialApp(home: ProblemsPage()));
     await t.pump();
     // signed out: it says to sign in, and there's nothing to send with
     expect(find.text('To send a report, sign in with your Lumen account.'), findsOneWidget);
     expect(find.text('Send report'), findsNothing);
     expect(find.textContaining('it stopped at (link)'), findsOneWidget);
+    expect(find.textContaining('Failed to open'), findsNothing);
+    expect(Problems.i.all, hasLength(2));
     expect(t.takeException(), isNull);
   });
 }

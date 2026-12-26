@@ -21,6 +21,9 @@ class Problems extends ChangeNotifier {
   /// The newest first.
   final List<String> all = [];
   final _last = <String, DateTime>{};
+
+  /// Those that are errors of Lumen's own, not a video's server that didn't answer.
+  List<String> get real => [for (final x in all) if (!x.split('\n').first.contains('  player  ')) x];
   File? _file;
   Future<void> _writing = Future.value();
 
@@ -125,7 +128,9 @@ class _ProblemsPageState extends State<ProblemsPage> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([Problems.i, Account.i]),
         builder: (context, _) {
-          final all = Problems.i.all;
+          // Lumen's own errors only: a source that didn't open and was passed over goes in the report, not in sight
+          // (the owner, 2026-12-25: a list of things that aren't problems frightens people)
+          final all = Problems.i.real;
           return Scaffold(
             backgroundColor: Ink2.page,
             appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Problem reports')),
