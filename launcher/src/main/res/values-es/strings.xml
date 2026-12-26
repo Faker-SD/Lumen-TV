@@ -2100,6 +2100,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="holiday_hanukkah">Janucá</string>
     <string name="holiday_muertos">Día de Muertos</string>
     <string name="holiday_july4">4 de Julio</string>
+    <string name="last_source_gone">La fuente de la última vez ya no está: se puso otra</string>
     <string name="genre_all">Todos</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->

@@ -1193,7 +1193,8 @@ public class PlayVideo extends Activity {
                     Item it = item();
                     if (watching != null && it != null && !it.live && watching.videoId != null && !watching.videoId.isEmpty())
                     {
-                        Prefs.of(PlayVideo.this).edit().putString("last_file:" + watching.videoId, it.addon + "\n" + it.desc).apply();
+                        Prefs.of(PlayVideo.this).edit().putString("last_file:" + watching.videoId, it.addon + "\n" + it.desc)
+                                .putString("last_rel:" + watching.videoId, it.name + "\n" + it.rel).apply();
                         // an episode: its release kept for the series, so the next episode plays from the same pack
                         if (watching.type.equals("series") && !it.pack.isEmpty())
                             Prefs.of(PlayVideo.this).edit().putString("pack:" + watching.metaId, it.addon + "\n" + it.pack).apply();

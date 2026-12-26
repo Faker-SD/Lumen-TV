@@ -269,6 +269,27 @@ final class PlayHub extends android.content.ContextWrapper {
         load.run();
     }
 
+    /** Where the source played last is among {@code links}: its very words, its file, its release; -1 if gone. */
+    static int resumeAt(List<PlayVideo.Item> links, String was, String rel) {
+        String[] w = was.split("\n", 2);
+        String addon = w[0], desc = w.length > 1 ? w[1] : "", file = desc.split("\n", 2)[0].trim();
+        String[] r = rel.split("\n", 2);
+        String name = r[0], group = r.length > 1 ? r[1] : "";
+        for (int pass = 0; pass < 4; pass++) {
+            for (int i = 0; i < links.size(); i++) {
+                PlayVideo.Item it = links.get(i);
+                boolean same = addon.equals(it.addon);
+                String f = it.desc == null ? "" : it.desc.split("\n", 2)[0].trim();
+                boolean hit = pass == 0 ? same && desc.equals(it.desc)
+                        : pass == 1 ? same && !file.isEmpty() && file.equals(f)
+                        : pass == 2 ? same && !group.isEmpty() && group.equals(it.rel) && name.equals(it.name)
+                        : !file.isEmpty() && file.length() > 12 && file.equals(f);
+                if (hit) return i;
+            }
+        }
+        return -1;
+    }
+
     private String chipName(String g) {
         if (g == null) return getString(R.string.genre_all);
         return Holidays.is(g) ? getString(Holidays.name(g)) : g;
@@ -1238,6 +1259,13 @@ final class PlayHub extends android.content.ContextWrapper {
             List<java.util.concurrent.Future<List<Stremio.Stream>>> fs = new ArrayList<>();
             for (java.util.concurrent.Callable<List<Stremio.Stream>> j : jobs) fs.add(pool.submit(j));
             long end = SystemClock.uptimeMillis() + 20_000, soon = Long.MAX_VALUE;
+            // resuming: the add-on it played from last is waited for too, slow as it may be just after Lumen starts
+            int mine = -1;
+            String lastFile = w.pos > 0 ? Prefs.of(app).getString("last_file:" + id, null) : null;
+            if (lastFile != null) {
+                String la = lastFile.split("\n", 2)[0];
+                for (int i = 0; i < give.size(); i++) if (give.get(i).name.equals(la)) mine = i;
+            }
             try {
                 while (true) {
                     long now = SystemClock.uptimeMillis();
@@ -1257,7 +1285,8 @@ final class PlayHub extends android.content.ContextWrapper {
                         }
                     }
                     if (any && soon == Long.MAX_VALUE) soon = now + 2_500;
-                    if (all || now >= end || now >= soon) break;
+                    boolean mineDone = mine < 0 || fs.get(mine).isDone();
+                    if (all || now >= end || now >= soon && mineDone) break;
                     Thread.sleep(60);
                 }
             } catch (InterruptedException e) {
@@ -1370,15 +1399,16 @@ final class PlayHub extends android.content.ContextWrapper {
                     if (had2 != null && !had2.src.isEmpty())
                         Trouble.note("SOURCES", "the last episode's source (" + had2.src.split("\n", -1)[0] + ", " + (had2.src.split("\n", -1).length == 3 ? had2.src.split("\n", -1)[2] : "") + ") not among " + links.size() + "; the first played");
                 }
-                // Resume: the source it played from last, first, when it's still there
+                // Resume: the source it played from last, first, when it's still there; found again even when its
+                // add-on words it a little differently this time (seeders, a mark), else told (the owner, 2026-12-25:
+                // Continue watching played a 4K film from another add-on after Lumen restarted)
                 String was = Prefs.of(app).getString("last_file:" + id, null);
-                if (was != null && w.pos > 0) {
-                    for (int i = 1; i < links.size(); i++) {
-                        PlayVideo.Item it = links.get(i);
-                        if ((it.addon + "\n" + it.desc).equals(was)) {
-                            links.add(0, links.remove(i));
-                            break;
-                        }
+                if (was != null && w.pos > 0 && !links.isEmpty()) {
+                    int at = resumeAt(links, was, Prefs.of(app).getString("last_rel:" + id, ""));
+                    if (at > 0) links.add(0, links.remove(at));
+                    else if (at < 0) {
+                        Trouble.note("SOURCES", "resuming: the last source (" + was.split("\n", -1)[0] + ") not among " + links.size() + "; another played");
+                        main.post(() -> toast(getString(R.string.last_source_gone)));
                     }
                 }
                 pending = new String[]{type, id, title, poster};
