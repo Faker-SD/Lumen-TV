@@ -432,6 +432,20 @@ final class Trouble {
         return PublicReport.issue(Brand.repoUrl(), title, about(c), parts, android.net.Uri::encode);
     }
 
+    /** This report sent through the Lumen account; false when it wasn't taken. Off the main thread. */
+    static boolean send(Context c) {
+        List<Item> items = items(c);
+        List<String> parts = new ArrayList<>();
+        String first = null;
+        for (Item i : items) {
+            StringBuilder b = new StringBuilder();
+            told(b, i);
+            parts.add(b.toString());
+            if (first == null && i.problem) first = i.kind + (i.where.isEmpty() ? "" : " " + i.where);
+        }
+        return LumenSync.sendReport(c, (first == null ? "nothing went wrong" : first) + " (Lumen " + version(c) + ")", PublicReport.whole(about(c), parts, 50_000));
+    }
+
     private static void told(StringBuilder b, Item i) {
         b.append(i.when).append("  ").append(i.kind);
         if (!i.where.isEmpty()) b.append("  ").append(i.where);

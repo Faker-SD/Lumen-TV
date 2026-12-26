@@ -28,6 +28,13 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    `report_issue.dart` is one file in two places (phone, PC). He wants them read, and fixed when it's our fault:
    whenever he says there is one, and every day at 9:00 am by the scheduled task "Reportes de Lumen".
 
+5. **"Send report" sends by itself** (built, NOT released yet). The signed-in Lumen account calls `lumen_report` on
+   the Supabase project (`tools/server/reports.sql`: 10 a day per account, 40 in all), which opens the issue with a
+   GitHub key kept in Vault as `lumen_github_issues`. Signed out, each app asks to sign in. Not taken: the TV's code
+   or GitHub in the browser. **Pending:** he creates the key and puts it in Vault, the SQL is run, a test, the release.
+   Those issues are all written as Faker-SD, whoever sent them: the code in the title ("TV report [1a2b3c4d]: ") says
+   which account. Before it goes live, the scheduled task must be told his code and to act on no other.
+
 ### Watch for
 
 - **The TV menu that wouldn't move after an episode/film** (tabs shown with All apps lit and Movies dim):

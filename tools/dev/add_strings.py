@@ -4,9 +4,15 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "send_report_help": ("Sends this report to Lumen's developer, straight from the TV. Anyone can read it on GitHub; links, servers and keys are taken out.", "Manda este reporte al desarrollador de Lumen, directo desde la tele. Cualquiera puede leerlo en GitHub; se quitan enlaces, servidores y claves.", "Envia este relatório ao desenvolvedor do Lumen, direto da TV. Qualquer um pode ler no GitHub; links, servidores e chaves são retirados.", "Schickt diesen Bericht direkt vom Fernseher an den Lumen-Entwickler. Auf GitHub kann ihn jeder lesen; Links, Server und Schlüssel sind entfernt."),
+    "send_report_sign": ("To send a report, sign in with your Lumen account.", "Para enviar un reporte, inicia sesión con tu cuenta de Lumen.", "Para enviar um relatório, entre com sua conta Lumen.", "Um einen Bericht zu senden, melde dich mit deinem Lumen-Konto an."),
+    "send_report_sign_short": ("Sign in with Lumen first", "Primero inicia sesión con Lumen", "Primeiro entre com Lumen", "Erst mit Lumen anmelden"),
+    "send_report_public": ("Anyone can read it. OK again to send", "Cualquiera podrá leerlo. OK otra vez para enviar", "Qualquer um poderá ler. OK de novo para enviar", "Jeder kann ihn lesen. Nochmal OK zum Senden"),
+    "send_report_going": ("Sending…", "Enviando…", "Enviando…", "Wird gesendet…"),
+    "send_report_sent": ("Report sent. Thank you", "Reporte enviado. Gracias", "Relatório enviado. Obrigado", "Bericht gesendet. Danke"),
+    "send_report_failed": ("Couldn't send it. Try again, or scan the code", "No se pudo enviar. Prueba otra vez o escanea el código", "Não foi possível enviar. Tente de novo ou escaneie o código", "Senden fehlgeschlagen. Nochmal versuchen oder Code scannen"),
     "send_report": ("Send report", "Enviar reporte", "Enviar relatório", "Bericht senden"),
     "send_report_scan": ("Scan the code above", "Escanea el código de arriba", "Escaneie o código acima", "Code oben scannen"),
-    "send_report_help": ("Press OK and scan the code: GitHub opens on your phone with the report written. Look it over and press Create. Anyone can read it there; links, servers and keys are taken out.", "Pulsa OK y escanea el código: GitHub se abre en tu teléfono con el reporte escrito. Míralo y pulsa Create. Allí cualquiera puede leerlo; se quitan enlaces, servidores y claves.", "Aperte OK e escaneie o código: o GitHub abre no celular com o relatório escrito. Confira e aperte Create. Lá qualquer um pode ler; links, servidores e chaves são retirados.", "OK drücken und Code scannen: GitHub öffnet sich auf dem Handy mit dem fertigen Bericht. Prüfen und Create drücken. Dort kann ihn jeder lesen; Links, Server und Schlüssel sind entfernt."),
     "sub_sample": ("This is how your subtitles will look", "Así se verán tus subtítulos", "É assim que suas legendas vão aparecer", "So werden deine Untertitel aussehen"),
     "find_setting": ("Search Settings", "Buscar en Ajustes", "Buscar nos Ajustes", "Einstellungen durchsuchen"),
     "find_setting_hint": ("Type what you're looking for", "Escribe lo que buscas", "Digite o que você procura", "Wonach suchst du?"),

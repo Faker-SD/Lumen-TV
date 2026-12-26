@@ -245,6 +245,22 @@ final class LumenSync {
         }
     }
 
+    /**
+     * A problem report sent as it is, with nothing to scan or sign (the owner, 2026-12-25): the account's server
+     * opens the public issue with a key only it holds (tools/server/reports.sql). False when it didn't take it.
+     * Off the main thread.
+     */
+    static boolean sendReport(Context c, String title, String body) {
+        String t = token(c);
+        if (t == null) return false;
+        try {
+            Reply r = call("POST", "/rest/v1/rpc/lumen_report", t, new JSONObject().put("app", "TV").put("title", title).put("body", body).toString(), null);
+            return r.code >= 200 && r.code < 300;
+        } catch (org.json.JSONException e) {
+            return false;
+        }
+    }
+
     // ---- the lock ------------------------------------------------------------------------------
 
     /** PBKDF2-HMAC-SHA256, one 32-byte block (the phone's cryptography package gives the same). */

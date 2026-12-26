@@ -85,6 +85,14 @@ final class PublicReport {
         return url;
     }
 
+    /** The whole report for the account's server, which takes 60,000 letters: the oldest left out past {@code most}. */
+    static String whole(String about, List<String> parts, int most) {
+        int kept = parts.size();
+        String b = body(about, parts, kept);
+        while (b.length() > most && kept > 0) b = body(about, parts, --kept);
+        return b.length() > most ? b.substring(0, most) : b;
+    }
+
     private static String body(String about, List<String> parts, int kept) {
         // in a code block, so no @ or # in it calls anyone; nothing inside may close it
         StringBuilder b = new StringBuilder("Sent from the TV's problem report.\n\n```\n").append(about.replace("```", "'''").trim()).append("\n");

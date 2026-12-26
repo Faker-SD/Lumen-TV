@@ -2677,13 +2677,9 @@ final class SettingsPanel {
             note.setText((any ? "" : act.getString(R.string.nothing_has_gone_wrong) + "\n\n") + act.getString(R.string.when_something_goes_wrong_aura));
             if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
             // the same in all three apps (the owner, 2026-12-25): the code beside it then goes straight to GitHub
-            rowHelp.put("trouble:send", act.getString(R.string.send_report_help));
-            add(act.getString(R.string.send_report), sendingReport ? act.getString(R.string.send_report_scan) : "", "trouble:send", () -> {
-                sendingReport = !sendingReport;
-                reportCard();
-                build();
-                focusTag("trouble:send");
-            });
+            final boolean in = LumenSync.signedIn(act);
+            rowHelp.put("trouble:send", act.getString(in ? R.string.send_report_help : R.string.send_report_sign));
+            add(act.getString(R.string.send_report), !in ? act.getString(R.string.send_report_sign_short) : reportSaid == 0 ? "" : act.getString(reportSaid), "trouble:send", this::sendReport);
             // the problems themselves, the same one once: OK says the error; the whole of it is on the phone
             int shown = 0;
             for (Trouble.Item i : troubles) {
@@ -3377,12 +3373,62 @@ final class SettingsPanel {
         // the same link every time, and still there for two hours after (the owner, 2026-12-25: refreshing the page
         // half an hour later, the code had changed): its own server, the report alone, its token kept on this TV
         sendingReport = false;
+        reportSaid = 0;
         reportCard();
         go("trouble");
     }
 
-    /** Send report was pressed: the code leads to GitHub, not to the report's page. */
+    /** The report couldn't be sent from here: the code leads to GitHub, not to the report's page. */
     private boolean sendingReport;
+    /** What Send report's row says: it's going, it went, it didn't; 0 nothing. */
+    private int reportSaid;
+
+    /** Sent from the TV itself with the Lumen account; it says first, once, that anyone can read it. */
+    private void sendReport() {
+        if (!LumenSync.signedIn(act)) {
+            host.hud(R.drawable.ic_info, act.getString(R.string.send_report_sign));
+            openLumen();
+            return;
+        }
+        if (reportSaid == R.string.send_report_going) return;
+        final android.content.SharedPreferences d = Prefs.device(act);
+        if (!d.getBoolean("report_public_ok", false)) {
+            if (reportSaid != R.string.send_report_public) {
+                sayReport(R.string.send_report_public);
+                return;
+            }
+            d.edit().putBoolean("report_public_ok", true).apply();
+        }
+        sayReport(R.string.send_report_going);
+        final android.content.Context app = act.getApplicationContext();
+        new SafeThread(() -> {
+            boolean sent;
+            try {
+                sent = Trouble.send(app);
+            } catch (RuntimeException e) {
+                sent = false;
+            }
+            final boolean ok = sent;
+            act.runOnUiThread(() -> {
+                if (act.isFinishing()) return;
+                host.hud(ok ? R.drawable.ic_check : R.drawable.ic_info, act.getString(ok ? R.string.send_report_sent : R.string.send_report_failed));
+                if (!page.equals("trouble") || !isOpen()) {
+                    reportSaid = 0;
+                    return;
+                }
+                // not taken (no internet, the server away): the code to scan, as a way round
+                sendingReport = !ok;
+                reportCard();
+                sayReport(ok ? R.string.send_report_sent : R.string.send_report_scan);
+            });
+        }, "send report").start();
+    }
+
+    private void sayReport(int what) {
+        reportSaid = what;
+        build();
+        focusTag("trouble:send");
+    }
 
     private void reportCard() {
         String url = reportLink(act);

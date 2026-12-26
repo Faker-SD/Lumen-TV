@@ -2659,5 +2659,13 @@ Solange diese Seite offen ist.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="send_report">Bericht senden</string>
     <string name="send_report_scan">Code oben scannen</string>
-    <string name="send_report_help">OK drücken und Code scannen: GitHub öffnet sich auf dem Handy mit dem fertigen Bericht. Prüfen und Create drücken. Dort kann ihn jeder lesen; Links, Server und Schlüssel sind entfernt.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="send_report_help">Schickt diesen Bericht direkt vom Fernseher an den Lumen-Entwickler. Auf GitHub kann ihn jeder lesen; Links, Server und Schlüssel sind entfernt.</string>
+    <string name="send_report_sign">Um einen Bericht zu senden, melde dich mit deinem Lumen-Konto an.</string>
+    <string name="send_report_sign_short">Erst mit Lumen anmelden</string>
+    <string name="send_report_public">Jeder kann ihn lesen. Nochmal OK zum Senden</string>
+    <string name="send_report_going">Wird gesendet…</string>
+    <string name="send_report_sent">Bericht gesendet. Danke</string>
+    <string name="send_report_failed">Senden fehlgeschlagen. Nochmal versuchen oder Code scannen</string>
 </resources>

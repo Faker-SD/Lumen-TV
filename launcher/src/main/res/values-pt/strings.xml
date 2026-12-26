@@ -2659,5 +2659,13 @@ Funciona enquanto esta página estiver aberta.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="send_report">Enviar relatório</string>
     <string name="send_report_scan">Escaneie o código acima</string>
-    <string name="send_report_help">Aperte OK e escaneie o código: o GitHub abre no celular com o relatório escrito. Confira e aperte Create. Lá qualquer um pode ler; links, servidores e chaves são retirados.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="send_report_help">Envia este relatório ao desenvolvedor do Lumen, direto da TV. Qualquer um pode ler no GitHub; links, servidores e chaves são retirados.</string>
+    <string name="send_report_sign">Para enviar um relatório, entre com sua conta Lumen.</string>
+    <string name="send_report_sign_short">Primeiro entre com Lumen</string>
+    <string name="send_report_public">Qualquer um poderá ler. OK de novo para enviar</string>
+    <string name="send_report_going">Enviando…</string>
+    <string name="send_report_sent">Relatório enviado. Obrigado</string>
+    <string name="send_report_failed">Não foi possível enviar. Tente de novo ou escaneie o código</string>
 </resources>

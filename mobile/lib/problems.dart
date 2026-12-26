@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'account_page.dart';
 import 'report_issue.dart';
+import 'sync.dart' show Account;
 import 'ui.dart';
 import 'update.dart' show version;
 
@@ -94,7 +96,26 @@ class _ProblemsPageState extends State<ProblemsPage> {
     super.dispose();
   }
 
+  bool _going = false, _failed = false;
+
   Future<void> _send() async {
+    setState(() {
+      _going = true;
+      _failed = false;
+    });
+    final w = reportWords(version: version.replaceFirst('mobile-', ''), said: _said.text, about: Problems.i.about, parts: Problems.i.all);
+    final ok = await Account.i.sendReport(w.title, w.body);
+    if (!mounted) return;
+    setState(() {
+      _going = false;
+      _failed = !ok;
+      if (ok) _said.clear();
+    });
+    if (ok) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report sent. Thank you.')));
+  }
+
+  /// The way round when the account's server doesn't take it: GitHub, with one's own login.
+  Future<void> _github() async {
     final u = reportIssue(app: 'Phone', version: version.replaceFirst('mobile-', ''), said: _said.text, about: Problems.i.about, parts: Problems.i.all);
     final ok = await launchUrl(u, mode: LaunchMode.externalApplication).catchError((_) => false);
     if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('GitHub couldn\'t be opened on this phone.')));
@@ -102,7 +123,7 @@ class _ProblemsPageState extends State<ProblemsPage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Problems.i,
+        listenable: Listenable.merge([Problems.i, Account.i]),
         builder: (context, _) {
           final all = Problems.i.all;
           return Scaffold(
@@ -110,6 +131,17 @@ class _ProblemsPageState extends State<ProblemsPage> {
             appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Problem reports')),
             body: SafeArea(
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 40), children: [
+                if (!Account.i.signedIn) ...[
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(4, 4, 4, 14),
+                    child: Text('To send a report, sign in with your Lumen account.', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: Ink2.accent, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountPage())),
+                    child: const Text('Sign in', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  ),
+                ] else ...[
                 TextField(
                   controller: _said,
                   minLines: 3,
@@ -126,18 +158,26 @@ class _ProblemsPageState extends State<ProblemsPage> {
                 const SizedBox(height: 6),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: Ink2.accent, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  onPressed: _send,
+                  onPressed: _going ? null : _send,
                   icon: const Icon(Icons.send_rounded),
-                  label: const Text('Send report', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  label: Text(_going ? 'Sending…' : 'Send report', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                 ),
+                if (_failed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      const Text('It couldn\'t be sent. Try again in a while.', textAlign: TextAlign.center),
+                      TextButton(onPressed: _github, child: Text('Send it on GitHub instead', style: TextStyle(color: Ink2.accent))),
+                    ]),
+                  ),
                 const Padding(
                   padding: EdgeInsets.fromLTRB(4, 10, 4, 0),
-                  child: Text(
-                      'Opens GitHub with the report written: sign in, look it over and press Create. Anyone can read it there. Links, servers, e-mails and keys are taken out.',
+                  child: Text('It goes straight to Lumen\'s developer. Anyone can read it on GitHub; links, servers, e-mails and keys are taken out.',
                       style: TextStyle(color: Ink2.soft, fontSize: 13)),
                 ),
+                ],
                 const SizedBox(height: 22),
-                Text(all.isEmpty ? 'Nothing noted lately. You can still send a report.' : 'Noted on this phone', style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(all.isEmpty ? 'Nothing noted lately.' : 'Noted on this phone', style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 for (final p in all)
                   Container(

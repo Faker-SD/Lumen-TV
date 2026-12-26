@@ -200,6 +200,20 @@ class Account extends ChangeNotifier {
   /// The signed-in session's token, for the server's live channel (a watch party); empty when signed out.
   Future<String> liveToken() async => await _fresh() ? _access : '';
 
+  /// A problem report sent as it is, nothing to open or sign (the owner, 2026-12-25): the account's server makes the
+  /// public issue with a key only it holds. False when it didn't take it.
+  Future<bool> sendReport(String title, String body) async {
+    if (!await _fresh()) return false;
+    try {
+      final r = await http
+          .post(Uri.parse('$lumenServer/rest/v1/rpc/lumen_report'), headers: _auth, body: jsonEncode({'app': 'Phone', 'title': title, 'body': body}))
+          .timeout(const Duration(seconds: 25));
+      return r.statusCode >= 200 && r.statusCode < 300;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Map<String, String> get _auth => {..._base, 'Authorization': 'Bearer $_access'};
 
   // ---- the sync code, for the lists -------------------------------------------------------

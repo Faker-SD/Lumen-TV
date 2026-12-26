@@ -2671,5 +2671,13 @@ This stays open while this page is up.</string>
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="send_report">Send report</string>
     <string name="send_report_scan">Scan the code above</string>
-    <string name="send_report_help">Press OK and scan the code: GitHub opens on your phone with the report written. Look it over and press Create. Anyone can read it there; links, servers and keys are taken out.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="send_report_help">Sends this report to Lumen\'s developer, straight from the TV. Anyone can read it on GitHub; links, servers and keys are taken out.</string>
+    <string name="send_report_sign">To send a report, sign in with your Lumen account.</string>
+    <string name="send_report_sign_short">Sign in with Lumen first</string>
+    <string name="send_report_public">Anyone can read it. OK again to send</string>
+    <string name="send_report_going">Sending…</string>
+    <string name="send_report_sent">Report sent. Thank you</string>
+    <string name="send_report_failed">Couldn\'t send it. Try again, or scan the code</string>
 </resources>
