@@ -2027,6 +2027,13 @@ This stays open while this page is up.</string>
     <string name="holiday_july4">4th of July</string>
     <string name="last_source_gone">The source from last time isn\'t there now: another one is playing</string>
     <string name="genre_all">All</string>
+    <string name="find_service">Service</string>
+    <string name="find_genre">Genre</string>
+    <string name="find_holiday">Holiday</string>
+    <string name="find_year">Year</string>
+    <string name="find_clear">Clear</string>
+    <string name="find_decade">%1$ss</string>
+    <string name="find_failed">Couldn\'t load these. Check the internet and try again.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ep_card">Episode %1$d</string>

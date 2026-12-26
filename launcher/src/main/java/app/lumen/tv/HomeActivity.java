@@ -767,6 +767,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     @Override
     protected void onPause() {
         super.onPause();
+        DropList.close();
         resumed = false;
         handler.removeCallbacks(focusCheck);
         handler.removeCallbacks(focusBack);
@@ -1008,6 +1009,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        DropList.close();
         // Home pressed on home: a remote that seemed dead gets its answer here
         if (resumed) checkFocusSoon(600);
         if (quietScreen) {

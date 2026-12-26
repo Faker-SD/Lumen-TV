@@ -48,12 +48,33 @@ final class Holidays {
         }
     }
 
-    /** Every holiday, the next one first (its own day still counts as next), then on around the year. */
+    /** TMDB's own keywords for each, where they aren't the words looked for. */
+    private static final String[][] KEYS = {
+            {"christmas", "christmas"}, {"newyear", "new year's eve", "new year's day", "new year"}, {"valentine", "valentine's day"},
+            {"july4", "4th of july", "fourth of july", "independence day"}, {"halloween", "halloween"},
+            {"muertos", "dia de los muertos", "día de los muertos", "day of the dead"},
+    };
+    private static final java.util.Map<String, String> KEYWORDS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The numbers of TMDB's keywords for a holiday ("207317|…"), asked by name once a run; empty when it has none. */
+    static String keywords(Context c, String g) throws java.io.IOException {
+        String had = KEYWORDS.get(g);
+        if (had != null) return had;
+        String id = g.substring(MARK.length());
+        List<String> words = new ArrayList<>();
+        for (String[] k : KEYS) if (k[0].equals(id)) words.addAll(java.util.Arrays.asList(k).subList(1, k.length));
+        if (words.isEmpty()) for (Object[] h : ALL) if (h[0].equals(id)) words.addAll(java.util.Arrays.asList((String[]) h[3]));
+        String ids = android.text.TextUtils.join("|", Tmdb.keywords(c, words));
+        KEYWORDS.put(g, ids);
+        return ids;
+    }
+
+    /** Every holiday, the nearest first; one just past counts for two weeks (Christmas films on the 26th). */
     static List<String> upcoming(Calendar now) {
         int today = now.get(Calendar.DAY_OF_YEAR);
         List<Object[]> l = new ArrayList<>();
         for (Object[] h : ALL) l.add(h);
-        java.util.Collections.sort(l, (x, y) -> Integer.compare(until(x, today), until(y, today)));
+        java.util.Collections.sort(l, (x, y) -> Integer.compare(Math.abs(until(x, today)), Math.abs(until(y, today))));
         List<String> out = new ArrayList<>();
         for (Object[] h : l) out.add(MARK + h[0]);
         return out;
@@ -64,7 +85,8 @@ final class Holidays {
         c.set(Calendar.MONTH, (Integer) h[1] - 1);
         c.set(Calendar.DAY_OF_MONTH, (Integer) h[2]);
         int d = c.get(Calendar.DAY_OF_YEAR) - today;
-        return d < 0 ? d + 366 : d;
+        if (d > 351) d -= 365;
+        return d < -14 ? d + 366 : d;
     }
 
     /** A holiday's films (or series): each word looked for in the first add-on that searches that kind, merged. */

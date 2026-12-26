@@ -2027,6 +2027,13 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="holiday_july4">4 de Julho</string>
     <string name="last_source_gone">A fonte da última vez não está mais lá: outra está tocando</string>
     <string name="genre_all">Todos</string>
+    <string name="find_service">Serviço</string>
+    <string name="find_genre">Gênero</string>
+    <string name="find_holiday">Feriado</string>
+    <string name="find_year">Ano</string>
+    <string name="find_clear">Limpar</string>
+    <string name="find_decade">Anos %1$s</string>
+    <string name="find_failed">Não foi possível carregar. Verifique a internet e tente de novo.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ep_card">Episódio %1$d</string>

@@ -127,6 +127,21 @@ final class Tmdb {
         return out;
     }
 
+    /** The numbers of the keywords that are exactly one of {@code words}. Off the main thread. */
+    static java.util.Set<String> keywords(Context c, List<String> words) throws IOException {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (String w : words) {
+            Map<String, String> p = new HashMap<>();
+            p.put("query", w);
+            JSONArray res = get(c, "/search/keyword", p).optJSONArray("results");
+            for (int i = 0; res != null && i < res.length(); i++) {
+                JSONObject x = res.optJSONObject(i);
+                if (x != null && words.contains(x.optString("name").toLowerCase(Locale.ROOT).replace('\u2019', '\'').trim())) out.add(String.valueOf(x.optLong("id")));
+            }
+        }
+        return out;
+    }
+
     static Stremio.Preview preview(JSONObject x, String type) {
         boolean tv = type.equals("series");
         JSONObject o = new JSONObject();

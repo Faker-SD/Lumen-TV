@@ -167,11 +167,14 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Discover's kind, catalogs and titles, into {@code col} (Search has them under its box, before typing). */
     /**
-     * Before anything is typed: every genre in one line at the top, films and series of the one picked together
-     * under it (the owner, 2026-12-21: no Movie and Series keys, no catalog key, no menu over the whole screen).
+     * Before anything is typed: a menu each for kind, service, genre, holiday and year, as the PC's, and the titles
+     * that are all of them under it, more as you go down (the owner, 2026-12-26: a long line of genres, and once one
+     * was chosen the line couldn't be gone back to).
      */
     private void fillBrowse(final LinearLayout col) {
         final Context app = getApplicationContext();
+        // TMDB answers every menu; without a key (or on a kids' profile) the add-ons' own lists do, with no services
+        final boolean all = Tmdb.on(app) && !Profiles.kids(app);
         // the first film catalog and the first series one, those with genres first
         Object[] mv = null, sr = null;
         for (int pass = 0; pass < 2; pass++) {
@@ -185,88 +188,179 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         final Object[] films = mv, shows = sr;
         final List<String> genres = new ArrayList<>();
-        if (films != null) genres.addAll(((Stremio.Catalog) films[1]).genres);
-        if (shows != null) for (String g : ((Stremio.Catalog) shows[1]).genres) if (!genres.contains(g)) genres.add(g);
-        HorizontalScrollView hs = new Smooth.Horizontal(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.setClipToPadding(false);
-        hs.setClipChildren(false);
-        final LinearLayout chips = new LinearLayout(this);
-        chips.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(40), Ui.dp(4));
-        chips.setClipChildren(false);
-        hs.addView(chips);
-        col.addView(hs, lp(-1, -2, 0, 0, 0, 12));
+        if (all) {
+            for (Picks.Genre g : Picks.GENRES) genres.add(g.id);
+            genres.add(FilmFilter.ANIME);
+        } else {
+            if (films != null) genres.addAll(((Stremio.Catalog) films[1]).genres);
+            if (shows != null) for (String g : ((Stremio.Catalog) shows[1]).genres) if (!genres.contains(g)) genres.add(g);
+        }
+        final List<String> services = new ArrayList<>();
+        if (all) for (Object[] x : FilmFilter.SERVICES) services.add((String) x[0]);
+        final List<String> holidays = Holidays.upcoming(java.util.Calendar.getInstance());
+        final List<String> years = FilmFilter.years(FilmFilter.thisYear());
+        final FilmFilter pick = new FilmFilter();
+
+        final LinearLayout bar = new LinearLayout(this);
+        bar.setClipChildren(false);
+        bar.setPadding(Ui.dp(2), Ui.dp(4), 0, Ui.dp(4));
+        col.addView(bar, lp(-1, -2, 0, 0, 0, 12));
         final LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         col.addView(grid);
-        final String[] picked = {null};
         final int[] gen = {0};
         final Runnable load = () -> {
             final int mine = ++gen[0];
-            final String gnr = picked[0];
-            grid.removeAllViews();
-            TextView wait = Ui.text(this, 13, Ui.regular, FAINT);
-            wait.setText(R.string.play_loading);
-            grid.addView(wait);
-            net.execute(() -> {
-                boolean holiday = Holidays.is(gnr);
-                List<Stremio.Preview> a = holiday ? Holidays.find(app, "movie", gnr) : fetch(films, gnr),
-                        b = holiday ? Holidays.find(app, "series", gnr) : fetch(shows, gnr);
-                // the two taken in turn, so films and series both show near the top
-                final List<Stremio.Preview> l = new ArrayList<>();
-                java.util.Set<String> seen = new java.util.HashSet<>();
-                for (int i = 0; i < Math.max(a.size(), b.size()); i++) {
-                    if (i < a.size() && seen.add(a.get(i).id)) l.add(a.get(i));
-                    if (i < b.size() && seen.add(b.get(i).id)) l.add(b.get(i));
+            browseGrid(grid, bar, pick.copy(), all, films, shows, () -> mine == gen[0]);
+        };
+        // made once and only relabelled, so focus stays on the one just used
+        final TextView[] pills = new TextView[6];
+        final Runnable paint = () -> {
+            browsePill(pills[0], pick.type == null ? getString(R.string.genre_all) : typeName(pick.type), pick.type != null);
+            browsePill(pills[1], pick.service == null ? getString(R.string.find_service) : pick.service, pick.service != null);
+            browsePill(pills[2], pick.genre == null ? getString(R.string.find_genre) : genreName(pick.genre), pick.genre != null);
+            browsePill(pills[3], pick.holiday == null ? getString(R.string.find_holiday) : getString(Holidays.name(pick.holiday)), pick.holiday != null);
+            browsePill(pills[4], pick.year == null ? getString(R.string.find_year) : yearName(pick.year), pick.year != null);
+            pills[5].setVisibility(pick.any() ? View.GONE : View.VISIBLE);
+        };
+        for (int i = 0; i < pills.length; i++) {
+            final int at = i;
+            final TextView c = pills[i] = Ui.text(this, 12, Ui.bold, INK);
+            c.setId(View.generateViewId());
+            c.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
+            c.setFocusable(true);
+            c.setClickable(true);
+            if (i == 1 && services.isEmpty() || i == 2 && genres.isEmpty()) c.setVisibility(View.GONE);
+            c.setOnClickListener(v -> {
+                if (at == 5) {
+                    pills[0].requestFocus();
+                    pick.clear();
+                    paint.run();
+                    load.run();
+                    return;
                 }
+                // the values, and their names under "Any"
+                final List<String> values = at == 0 ? java.util.Arrays.asList("movie", "series") : at == 1 ? services : at == 2 ? genres : at == 3 ? holidays : years;
+                List<String> names = new ArrayList<>();
+                names.add(getString(at == 0 ? R.string.genre_all : R.string.any_genre_short));
+                for (String x : values) names.add(at == 0 ? typeName(x) : at == 1 ? x : at == 2 ? genreName(x) : at == 3 ? getString(Holidays.name(x)) : yearName(x));
+                String was = at == 0 ? pick.type : at == 1 ? pick.service : at == 2 ? pick.genre : at == 3 ? pick.holiday : pick.year;
+                DropList.show(c, names, was == null ? 0 : values.indexOf(was) + 1, k -> {
+                    String x = k == 0 ? null : values.get(k - 1);
+                    if (at == 0) pick.type = x;
+                    else if (at == 1) pick.service = x;
+                    else if (at == 2) pick.genre = x;
+                    else if (at == 3) pick.holiday = x;
+                    else pick.year = x;
+                    // the add-ons answer a genre or a holiday, not the two at once
+                    if (!all && x != null && at == 2) pick.holiday = null;
+                    if (!all && x != null && at == 3) pick.genre = null;
+                    paint.run();
+                    load.run();
+                });
+            });
+            bar.addView(c, lp(-2, -2, 0, 0, 8, 0));
+        }
+        pills[5].setText(R.string.find_clear);
+        browsePill(pills[5], null, false);
+        paint.run();
+        load.run();
+    }
+
+    /** A menu's button: what it's set to, a mark that it opens, light in focus and tinted while it narrows. */
+    private void browsePill(final TextView c, String name, boolean on) {
+        if (name != null) c.setText(name + "  \u25BE");
+        final int rest = on ? Tint.fill() : 0x24FFFFFF;
+        View.OnFocusChangeListener look = (v, has) -> {
+            c.setBackground(pill(has ? Ui.RING_TOP : rest, 17));
+            c.setTextColor(has ? 0xFF111111 : INK);
+        };
+        c.setOnFocusChangeListener(look);
+        look.onFocusChange(c, c.isFocused());
+    }
+
+    private String genreName(String g) {
+        for (Picks.Genre x : Picks.GENRES) if (x.id.equals(g)) return getString(x.name);
+        return g;
+    }
+
+    private String yearName(String y) {
+        return y.endsWith("s") ? getString(R.string.find_decade, y.substring(0, 4)) : y;
+    }
+
+    interface Still {
+        boolean on();
+    }
+
+    /** Search's titles for what its menus say, in rows of posters, a page more each time the last rows are near. */
+    private void browseGrid(final LinearLayout grid, final LinearLayout bar, final FilmFilter f, final boolean all, final Object[] films, final Object[] shows, final Still still) {
+        final Context app = getApplicationContext();
+        grid.removeAllViews();
+        final TextView wait = Ui.text(this, 13, Ui.regular, FAINT);
+        wait.setText(R.string.play_loading);
+        grid.addView(wait);
+        final int per = Math.max(3, (getResources().getDisplayMetrics().widthPixels - Ui.dp(100)) / Ui.dp(posterW(this) + 8));
+        final java.util.Set<String> seen = new java.util.HashSet<>();
+        final int[] page = {0}, count = {0}, skips = {0, 0};
+        final boolean[] busy = {false}, end = {false};
+        final Runnable[] more = {null};
+        more[0] = () -> {
+            if (busy[0] || end[0] || !still.on()) return;
+            busy[0] = true;
+            final int pg = ++page[0];
+            net.execute(() -> {
+                List<Stremio.Preview> l;
+                boolean failed = false, last = false;
+                try {
+                    if (all) l = f.tmdb(app, pg);
+                    else {
+                        List<List<Stremio.Preview>> two = new ArrayList<>();
+                        for (int i = 0; i < 2; i++) {
+                            String t = i == 0 ? "movie" : "series";
+                            if (f.type != null && !f.type.equals(t)) continue;
+                            List<Stremio.Preview> x = f.holiday != null ? (pg == 1 ? Holidays.find(app, t, f.holiday) : new ArrayList<>()) : fetch(i == 0 ? films : shows, f.genre, skips[i]);
+                            skips[i] += x.size();
+                            two.add(x);
+                        }
+                        l = FilmFilter.turns(two);
+                        last = l.isEmpty();
+                    }
+                } catch (java.io.IOException | RuntimeException e) {
+                    l = new ArrayList<>();
+                    failed = true;
+                }
+                final List<Stremio.Preview> got = new ArrayList<>();
+                for (Stremio.Preview p : l) if (all || FilmFilter.fits(p.year, f.year)) got.add(p);
+                final boolean bad = failed, done = last || pg >= 20 || all && l.isEmpty();
                 main.post(() -> {
-                    if (isDestroyed() || mine != gen[0]) return;
-                    grid.removeAllViews();
-                    if (l.isEmpty()) {
-                        TextView t = Ui.text(this, 13, Ui.regular, SOFT);
-                        t.setText(R.string.play_no_results);
-                        grid.addView(t);
-                    } else grid(grid, l);
+                    busy[0] = false;
+                    if (isDestroyed() || !still.on()) return;
+                    if (done || bad) end[0] = true;
+                    for (final Stremio.Preview p : got) {
+                        if (!seen.add(p.id)) continue;
+                        if (count[0] == 0) grid.removeAllViews();
+                        if (count[0] % per == 0) {
+                            LinearLayout line = new LinearLayout(this);
+                            line.setClipChildren(false);
+                            grid.addView(line, lp(-1, -2, 0, 0, 0, 10));
+                        }
+                        final int row = count[0] / per;
+                        View v = poster(p, () -> picked(p), true);
+                        // Up from the first line is always the menus
+                        if (row == 0) v.setNextFocusUpId(bar.getChildAt(0).getId());
+                        v.setOnFocusChangeListener(chainFocus(v.getOnFocusChangeListener(), (x, has) -> {
+                            if (has && row >= (count[0] - 1) / per - 3) more[0].run();
+                        }));
+                        ((LinearLayout) grid.getChildAt(grid.getChildCount() - 1)).addView(v);
+                        count[0]++;
+                    }
+                    if (count[0] == 0 && end[0]) wait.setText(bad ? R.string.find_failed : R.string.play_no_results);
+                    // under three lines (a year without TMDB leaves few of each page): the next page at once
+                    if (!end[0] && count[0] < per * 3) more[0].run();
                 });
             });
         };
-        final Runnable[] paint = {null};
-        paint[0] = () -> {
-            chips.removeAllViews();
-            // holidays too (the owner, 2026-12-25): the next one beside All, the others after the genres
-            List<String> hol = Holidays.upcoming(java.util.Calendar.getInstance());
-            List<String> all = new ArrayList<>();
-            all.add(null);
-            all.add(hol.get(0));
-            all.addAll(genres);
-            all.addAll(hol.subList(1, hol.size()));
-            for (final String g : all) {
-                final boolean on = g == null ? picked[0] == null : g.equals(picked[0]);
-                final TextView c = Ui.text(this, 11.5f, Ui.bold, INK);
-                c.setText(chipName(g));
-                c.setPadding(Ui.dp(13), Ui.dp(6), Ui.dp(13), Ui.dp(6));
-                c.setFocusable(true);
-                c.setClickable(true);
-                final int rest = on ? Tint.fill() : 0x24FFFFFF;
-                c.setBackground(pill(rest, 16));
-                c.setOnFocusChangeListener((v, has) -> {
-                    c.setBackground(pill(has ? Ui.RING_TOP : rest, 16));
-                    c.setTextColor(has ? 0xFF111111 : INK);
-                });
-                c.setOnClickListener(v -> {
-                    picked[0] = g;
-                    paint[0].run();
-                    load.run();
-                    for (int i = 0; i < chips.getChildCount(); i++) {
-                        View x = chips.getChildAt(i);
-                        if (((TextView) x).getText().toString().equals(chipName(g))) x.requestFocus();
-                    }
-                });
-                chips.addView(c, lp(-2, -2, 0, 0, 8, 0));
-            }
-        };
-        paint[0].run();
-        load.run();
+        more[0].run();
     }
 
     /** Where the source played last is among {@code links}: its very words, its file, its release; -1 if gone. */
@@ -290,18 +384,13 @@ final class PlayHub extends android.content.ContextWrapper {
         return -1;
     }
 
-    private String chipName(String g) {
-        if (g == null) return getString(R.string.genre_all);
-        return Holidays.is(g) ? getString(Holidays.name(g)) : g;
-    }
-
-    /** One catalog's first titles, of a genre when it has that one; none when it hasn't. */
-    private static List<Stremio.Preview> fetch(Object[] at, String genre) {
+    /** One catalog's titles past the first {@code skip}, of a genre when it has that one; none when it hasn't. */
+    private static List<Stremio.Preview> fetch(Object[] at, String genre, int skip) {
         if (at == null) return new ArrayList<>();
         Stremio.Catalog k = (Stremio.Catalog) at[1];
         if (genre != null && !k.genres.contains(genre)) return new ArrayList<>();
         try {
-            return Stremio.catalog((Stremio.Addon) at[0], k, null, 0, genre);
+            return Stremio.catalog((Stremio.Addon) at[0], k, null, skip, genre);
         } catch (Exception e) {
             return new ArrayList<>();
         }

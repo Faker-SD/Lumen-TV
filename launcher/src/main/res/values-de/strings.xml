@@ -2027,6 +2027,13 @@ Solange diese Seite offen ist.</string>
     <string name="holiday_july4">4. Juli</string>
     <string name="last_source_gone">Die Quelle vom letzten Mal ist nicht mehr da: eine andere läuft</string>
     <string name="genre_all">Alle</string>
+    <string name="find_service">Dienst</string>
+    <string name="find_genre">Genre</string>
+    <string name="find_holiday">Feiertag</string>
+    <string name="find_year">Jahr</string>
+    <string name="find_clear">Zurücksetzen</string>
+    <string name="find_decade">%1$ser</string>
+    <string name="find_failed">Konnte nicht geladen werden. Prüfe das Internet und versuche es erneut.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="ep_card">Folge %1$d</string>
