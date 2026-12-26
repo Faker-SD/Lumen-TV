@@ -43,8 +43,7 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    Issue 5 (his other onn 4K Pro, still on 5.78): home stood still 2.7 s asking Android who plays (`MediaWatch`), now
    asked off the main thread. Just before, Lumen held 1.3 to 1.4 GB (native 663 MB) back from something not named, and
    350 MB later: he was watching a series' episode (Harry Potter or Friends). Part of it is found: pictures read
-   back from the TV's disk took double (`Posters.fromDisk`), fixed; the rest is NOT. MEM notes now say what was on, and one is taken a minute into it. Waits for
-   his OK to release as 5.80.
+   back from the TV's disk took double (`Posters.fromDisk`), fixed; the rest is NOT. MEM notes now say what was on, and one is taken a minute into it. Released in 5.80.
    Issues 3 and 4 are his tests, left open at his ask: nothing more to fix in them.
 
 
@@ -99,7 +98,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.79**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.80**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.87**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
