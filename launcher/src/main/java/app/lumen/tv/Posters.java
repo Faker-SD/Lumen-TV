@@ -101,11 +101,28 @@ final class Posters {
         return new java.io.File(d, Integer.toHexString(key.hashCode()) + "_" + Integer.toHexString(key.length()) + ".img");
     }
 
+    /** Whether {@code key} ("address@width") is shown under 900 wide: a wider one keeps full colour, or it bands. */
+    static boolean small(String key) {
+        try {
+            return Integer.parseInt(key.substring(key.lastIndexOf('@') + 1)) < 900;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
     private static Bitmap fromDisk(String key) {
         java.io.File f = fileFor(key);
         if (f == null || !f.isFile()) return null;
         try {
-            Bitmap b = BitmapFactory.decodeFile(f.getPath());
+            // a photo again at two bytes a dot, as when it was first fetched: read back from here it took four, so every
+            // poster and episode's picture weighed double from the second time on (the owner's report, 2026-12-25)
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getPath(), o);
+            boolean photo = "image/jpeg".equals(o.outMimeType) && small(key);
+            o = new BitmapFactory.Options();
+            if (photo) o.inPreferredConfig = Bitmap.Config.RGB_565;
+            Bitmap b = BitmapFactory.decodeFile(f.getPath(), o);
             if (b != null) //noinspection ResultOfMethodCallIgnored
                 f.setLastModified(System.currentTimeMillis());
             return b;
