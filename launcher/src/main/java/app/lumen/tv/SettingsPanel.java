@@ -3112,10 +3112,10 @@ final class SettingsPanel {
         keepDrop = false;
         stopDrop();
         confirmClearTrouble = false;
-        drop = new Drop(act, new Drop.Quiet());
-        drop.only("/report", "/report.txt");
         troubles = Trouble.items(act);
-        String url = drop.start();
+        // the same link every time, and still there for two hours after (the owner, 2026-12-25: refreshing the page
+        // half an hour later, the code had changed): its own server, the report alone, its token kept on this TV
+        String url = reportLink(act);
         keyCard = qrCard(url == null ? null : url + "/report", url != null ? act.getString(R.string.scan_with_your_phone) : act.getString(R.string.not_connected),
                 url != null ? act.getString(R.string.read_the_report) : act.getString(R.string.no_network), url != null ? act.getString(R.string.same_wi_fi_no_app) : act.getString(R.string.connect_the_tv_to_wi));
         go("trouble");
@@ -4179,6 +4179,35 @@ final class SettingsPanel {
         dropCard = dropCard(drop.start());
         build();
         focusTag(Prefs.MINE_ONLY);
+    }
+
+    private static Drop reportDrop;
+    private static final android.os.Handler REPORT = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Runnable REPORT_STOP = () -> {
+        if (reportDrop != null) reportDrop.stop();
+        reportDrop = null;
+    };
+
+    /** The problem report's link, its server opened (or kept) for two hours more. */
+    static String reportLink(android.content.Context c) {
+        android.content.SharedPreferences d = Prefs.device(c);
+        String token = d.getString("report_token", null);
+        if (token == null) {
+            token = Drop.newToken();
+            d.edit().putString("report_token", token).apply();
+        }
+        if (reportDrop == null || reportDrop.url() == null) {
+            if (reportDrop != null) reportDrop.stop();
+            reportDrop = new Drop(c, new Drop.Quiet(), token);
+            reportDrop.only("/report", "/report.txt");
+            if (reportDrop.start() == null) {
+                reportDrop = null;
+                return null;
+            }
+        }
+        REPORT.removeCallbacks(REPORT_STOP);
+        REPORT.postDelayed(REPORT_STOP, 2 * 3600_000L);
+        return reportDrop.url();
     }
 
     private void stopDrop() {

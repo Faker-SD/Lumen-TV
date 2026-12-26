@@ -160,12 +160,21 @@ final class Drop {
     private String url;
 
     Drop(Context c, Listener l) {
+        this(c, l, null);
+    }
+
+    /** With {@code fixed} as its token (the problem report's, kept so its link stays the same), else a new one. */
+    Drop(Context c, Listener l, String fixed) {
         app = c.getApplicationContext();
         listener = l;
+        token = fixed != null ? fixed : newToken();
+    }
+
+    static String newToken() {
         SecureRandom r = new SecureRandom();
         StringBuilder t = new StringBuilder();
         for (int i = 0; i < 6; i++) t.append(ALPHABET.charAt(r.nextInt(ALPHABET.length())));
-        token = t.toString();
+        return t.toString();
     }
 
     /** The link the page is served at while the server is open, else null. */

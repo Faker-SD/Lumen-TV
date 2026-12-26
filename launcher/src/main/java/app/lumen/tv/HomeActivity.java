@@ -664,6 +664,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     @Override
     protected void onResume() {
         super.onResume();
+        watchesOn();
         Tint.read(this);
         resumed = true;
         keysNoted = 0;
@@ -5903,14 +5904,28 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
     private volatile long shownAt;
 
     private void watchDraw(KeyEvent e) {
+        watchesOn();
+        if (e.getAction() != KeyEvent.ACTION_DOWN || !Pad.isArrow(e.getKeyCode()) || !resumed) return;
+        watchPress(e);
+    }
+
+    /** The draw and focus watches, once, from the first time home comes up. */
+    private void watchesOn() {
         if (!drawWatched) {
             drawWatched = true;
+            // a tab given focus, however it got it: the tabs have the arrows from the first press (the owner,
+            // 2026-12-25: after Sports the menu looked stuck until a press put it right)
+            getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> {
+                if (now != null && homeTabs != null && zone != TABS && inside(now, homeTabs)) zone = TABS;
+            });
             getWindow().getDecorView().getViewTreeObserver().addOnDrawListener(() -> drewAt = SystemClock.uptimeMillis());
             if (android.os.Build.VERSION.SDK_INT >= 24) {
                 getWindow().addOnFrameMetricsAvailableListener((w, m, dropped) -> shownAt = SystemClock.uptimeMillis(), handler);
             }
         }
-        if (e.getAction() != KeyEvent.ACTION_DOWN || !Pad.isArrow(e.getKeyCode()) || !resumed) return;
+    }
+
+    private void watchPress(KeyEvent e) {
         final long pressed = SystemClock.uptimeMillis();
         final View before = getCurrentFocus();
         handler.postDelayed(() -> {
