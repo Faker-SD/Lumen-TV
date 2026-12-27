@@ -1,9 +1,9 @@
 {
-  "version": "3.95",
-  "notes": "A game's add-ons keep your order, and the one playing is marked in green",
+  "version": "3.96",
+  "notes": "Games from add-ons no longer stop every few seconds",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "d0400bcd980a4253bd3d5a925f52a48827cbbb119afe94f62c845d1cd1e2f6c7",
-    "size": 30727238
+    "sha256": "456b5f4db6d36483ced42bd59a7819727c6ccb3ae04bd0fa863dfed4fd410310",
+    "size": 30727737
   }
 }
