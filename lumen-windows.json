@@ -1,9 +1,9 @@
 {
-  "version": "3.92",
-  "notes": "Scores load sooner: games on now first, and each competition shows as it answers.",
+  "version": "3.93",
+  "notes": "Autoplay has a new choice: First addon, best quality",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "b247ca84a670d45a04382bb77c24391dee0fee9b9920756d3d38ce1c88aa80f0",
-    "size": 30723036
+    "sha256": "539b82c333e68baf015a8e6c1648eb3ec76088e7db2d49c86404e13e9b84fc37",
+    "size": 30726108
   }
 }
