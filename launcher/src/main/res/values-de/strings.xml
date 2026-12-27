@@ -1719,6 +1719,7 @@
     <string name="ws_audio_lang_sub">Gewählt, wenn vorhanden. Automatisch: Sprache des TV.</string>
     <string name="ws_auto_best">Beste Qualität</string>
     <string name="ws_auto_first">Erstes Add-on der Liste</string>
+    <string name="ws_auto_first_best">Erstes Add-on, beste Qualität</string>
     <string name="ws_auto_pick">Aus, ich wähle</string>
     <string name="ws_auto_preview">Spiele automatisch vorschauen</string>
     <string name="ws_auto_preview_sub">Kurz nach dem Öffnen läuft der erste Feed stumm.</string>

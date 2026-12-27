@@ -11,6 +11,7 @@ void main() {
   final all = [s('SELection', '720p a'), s('SELection', '1080p b'), s('Other', '2160p c'), s('Other', '1080p d')];
   tearDown(() => PlayPrefs.i
     ..favAddon = ''
+    ..streamMode = 'auto'
     ..firstRes = 'best');
 
   test('the first in the list goes first, even when another has the resolution asked for', () {
@@ -27,6 +28,15 @@ void main() {
       ..favAddon = PlayPrefs.bestOfAll
       ..firstRes = '4k';
     expect(PlayPrefs.i.pick(all).first.name, '2160p c');
+  });
+
+  test('best resolution: the first add-on\'s sharpest, not its first nor a sharper one below it', () {
+    final l = [s('SELection', '1080p a'), s('SELection', '4K HDCAM'), s('SELection', '[RD download] 2160p'), s('SELection', '4K b'), s('SELection', '4K c'), s('Other', '2160p d')];
+    PlayPrefs.i.streamMode = 'sharp';
+    PlayPrefs.i.firstRes = '1080p';
+    expect(PlayPrefs.i.pick(l).map((x) => x.name), ['4K b', '4K c', '1080p a', '4K HDCAM', '[RD download] 2160p', '2160p d']);
+    PlayPrefs.i.favAddon = PlayPrefs.bestOfAll;
+    expect(PlayPrefs.i.pick(l).take(3).map((x) => x.name), ['4K b', '4K c', '2160p d']);
   });
 
   test('an add-on above still to answer is waited for; one with nothing is not', () {

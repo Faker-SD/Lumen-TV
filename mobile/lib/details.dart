@@ -66,7 +66,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
   final own = mine.isEmpty ? null : mine.first;
   final picked = <Source>[
     ...mine,
-    if (own == null || !AppPrefs.i.moviesAddonsOff) ...PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: true, order: PlayPrefs.i.byAddon)),
+    if (own == null || !AppPrefs.i.moviesAddonsOff) ...PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: PlayPrefs.i.byAddon || PlayPrefs.i.streamMode != 'sharp', order: PlayPrefs.i.byAddon)),
   ];
   // a source the add-on says is locked (🔒, "Premium") last: it doesn't play (the owner, 2026-12-05: the live
   // sports add-on's first was always one)

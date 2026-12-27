@@ -14,7 +14,7 @@ class PlayPrefs extends ChangeNotifier {
   PlayPrefs._();
   static final PlayPrefs i = PlayPrefs._();
 
-  /// 'auto' the best first, 'last' the add-on used last time first, 'ask' the list each time.
+  /// 'auto' the first of the best few to answer, 'sharp' the sharpest however long it takes, 'last' the add-on used last time first, 'ask' the list each time.
   String streamMode = 'auto';
   /// Seconds before the end the next-episode card shows (0: not shown).
   int nextPrompt = 30;
@@ -113,7 +113,18 @@ class PlayPrefs extends ChangeNotifier {
       }
       out = next;
     }
-    if (firstRes != 'best') {
+    if (streamMode == 'sharp') {
+      // the sharpest ready one, not the quickest (the owner, 2026-12-26: his first add-on had a 4K and its 1080p
+      // played); a cinema copy, or one the debrid service has still to fetch, after the rest whatever it says
+      int late(Source s) => s.unplayable ? 3 : !s.cachedOn('') ? 2 : _cam.hasMatch(s.text) ? 1 : 0;
+      final at = {for (var i = 0; i < out.length; i++) out[i]: i};
+      out = List.of(out)
+        ..sort((a, b) {
+          final l = late(a) - late(b);
+          if (l != 0) return l;
+          return a.quality != b.quality ? b.quality - a.quality : at[a]! - at[b]!;
+        });
+    } else if (firstRes != 'best') {
       // a stable sort: the add-ons' own order kept inside each group
       final first = [for (final s in out) if (resOf(s) == firstRes) s];
       out = [...first, ...out.where((s) => resOf(s) != firstRes)];
@@ -130,6 +141,8 @@ class PlayPrefs extends ChangeNotifier {
     }
     return out;
   }
+
+  static final _cam = RegExp(r'\b(cam|camrip|hdcam|telesync|hdts|telecine|hdtc|screener|dvdscr)\b', caseSensitive: false);
 
   /// The add-on that played this title last (and any title, after).
   static Future<String> lastAddon(String metaId) async {
@@ -273,12 +286,12 @@ class PlayerSettingsPage extends StatelessWidget {
               ),
               _head('Stream selection'),
               _card([
-                _chips<String>('Which source plays', 'By itself, the add-on you used last time, or the list each time', const ['auto', 'last', 'ask'], s.streamMode,
-                    (v) => const {'auto': 'The best', 'last': 'As last time', 'ask': 'Ask me'}[v]!, (v) => s.put('pp_stream', v)),
+                _chips<String>('Which source plays', 'The quickest to open, the best resolution even if it takes longer, the add-on you used last time, or the list each time', const ['auto', 'sharp', 'last', 'ask'], s.streamMode,
+                    (v) => const {'auto': 'The quickest', 'sharp': 'Best resolution', 'last': 'As last time', 'ask': 'Ask me'}[v]!, (v) => s.put('pp_stream', v)),
                 // one add-on's sources first, the quickest of them playing (the owner, 2026-12-14)
                 ListTile(
                   title: const Text('Your add-on first'),
-                  subtitle: Text(s.favAddon.isEmpty ? 'The first in your list that has it' : !s.byAddon ? 'None: the best of all of them' :'${s.favAddon}: its sources first, the quickest playing'),
+                  subtitle: Text(s.favAddon.isEmpty ? 'The first in your list that has it' : !s.byAddon ? 'None: the best of all of them' :'${s.favAddon}: its sources first'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
                     final names = [

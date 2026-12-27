@@ -1719,6 +1719,7 @@
     <string name="ws_audio_lang_sub">Picked when a stream has it. Automatic uses the TV\'s language.</string>
     <string name="ws_auto_best">Best ready stream</string>
     <string name="ws_auto_first">First add-on in my list</string>
+    <string name="ws_auto_first_best">First add-on, best quality</string>
     <string name="ws_auto_pick">Off, I pick</string>
     <string name="ws_auto_preview">Preview games automatically</string>
     <string name="ws_auto_preview_sub">A moment after a game opens, its first feed plays muted on its page.</string>

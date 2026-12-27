@@ -965,9 +965,9 @@ final class SettingsPanel {
                 w.button("mrowsphone", act.getString(R.string.rows_phone), act.getString(R.string.rows_phone_sub), "",
                         act.getString(R.string.ws_keys_phone_go), () -> hub.openPhone("/rows"));
                 w.section(act.getString(R.string.ws_starting));
-                final String[] autos = {"first", "best", "pick"};
+                final String[] autos = {"first", SourceRules.FIRST_BEST, "best", "pick"};
                 w.choices(SourceRules.AUTOPLAY, act.getString(R.string.ws_autoplay), act.getString(R.string.ws_autoplay_sub),
-                        new String[]{act.getString(R.string.ws_auto_first), act.getString(R.string.ws_auto_best), act.getString(R.string.ws_auto_pick)},
+                        new String[]{act.getString(R.string.ws_auto_first), act.getString(R.string.ws_auto_first_best), act.getString(R.string.ws_auto_best), act.getString(R.string.ws_auto_pick)},
                         Math.max(0, java.util.Arrays.asList(autos).indexOf(sp.getString(SourceRules.AUTOPLAY, "first"))), i -> sp.edit().putString(SourceRules.AUTOPLAY, autos[i]).apply());
                 w.choices(SourceRules.CLICK, act.getString(R.string.ws_click), act.getString(R.string.ws_click_sub), new String[]{act.getString(R.string.ws_click_page), act.getString(R.string.ws_click_play)},
                         sp.getString(SourceRules.CLICK, "page").equals("play") ? 1 : 0, i -> sp.edit().putString(SourceRules.CLICK, i == 1 ? "play" : "page").apply());

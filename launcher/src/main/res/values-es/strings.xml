@@ -1719,6 +1719,7 @@
     <string name="ws_audio_lang_sub">Se elige cuando el video lo tiene. Automático usa el idioma del TV.</string>
     <string name="ws_auto_best">La mejor calidad</string>
     <string name="ws_auto_first">El primer add-on de mi lista</string>
+    <string name="ws_auto_first_best">El primer add-on, en su mejor calidad</string>
     <string name="ws_auto_pick">No, yo elijo</string>
     <string name="ws_auto_preview">Vista previa automática de partidos</string>
     <string name="ws_auto_preview_sub">Un momento después de abrir un partido, su primer canal se ve sin sonido en la página.</string>

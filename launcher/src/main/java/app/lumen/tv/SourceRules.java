@@ -30,6 +30,31 @@ final class SourceRules {
     private static final Pattern DV = Pattern.compile("(?i)\\b(dv|dovi|dolby ?vision)\\b");
     private static final Pattern SIZE = Pattern.compile("(?i)(\\d+(?:[.,]\\d+)?)\\s*(GB|MB|GiB|MiB)\\b");
 
+    /** Autoplay's "First add-on, best quality": the first add-on's, its sharpest first, however long it takes to open. */
+    static final String FIRST_BEST = "firstbest";
+
+    private static final Pattern WAITS = Pattern.compile("(?i)⏳|⬇|uncached|not cached|download");
+
+    /**
+     * Which of two of one add-on's sources goes first by "First add-on, best quality" (the owner, 2026-12-26: his first
+     * add-on had a 4K and its 1080p played): one still to be fetched by the debrid service last, then one in another
+     * language than asked, then the sharpest. 0: as the add-on had them.
+     */
+    static int sharper(String a, String b, String lang) {
+        boolean wa = WAITS.matcher(a).find(), wb = WAITS.matcher(b).find();
+        if (wa != wb) return wa ? 1 : -1;
+        if (!lang.isEmpty()) {
+            boolean oa = another(a, lang), ob = another(b, lang);
+            if (oa != ob) return oa ? 1 : -1;
+        }
+        return quality(b) - quality(a);
+    }
+
+    /** It names a language, and not {@code lang}; one that says none is not left for that. */
+    private static boolean another(String t, String lang) {
+        return PlayerSubs.byName(t) != null && !speaks(t, lang);
+    }
+
     /** 2160, 1080, 720, 480, or 0 when the source doesn't say. */
     static int quality(String t) {
         String s = t.toLowerCase(Locale.ROOT);
@@ -71,6 +96,11 @@ final class SourceRules {
 
     /** {@code all}'s sources as the settings say: some left out, the rest in order. Per add-on lists in, one list out. */
     static List<Stremio.Stream> apply(Context c, List<List<Stremio.Stream>> perAddon, boolean best) {
+        return apply(c, perAddon, best, false);
+    }
+
+    /** {@code sharp}: by add-on, each one's sharpest first ({@link #FIRST_BEST}). */
+    static List<Stremio.Stream> apply(Context c, List<List<Stremio.Stream>> perAddon, boolean best, final boolean sharp) {
         SharedPreferences p = Prefs.of(c);
         int maxQ = p.getInt(MAX_Q, 2160), perQ = p.getInt(PER_Q, 0);
         double minGb = p.getInt(MIN_GB, 0) / 10.0, maxGb = p.getInt(MAX_GB, 0);
@@ -135,11 +165,15 @@ final class SourceRules {
                 boolean da = DV.matcher(text(a)).find(), db = DV.matcher(text(b)).find();
                 if (da != db) return da ? 1 : -1;
             }
+            if (sharp) {
+                int s = sharper(text(a), text(b), lang);
+                if (s != 0) return s;
+            }
             if (!lang.isEmpty()) {
                 boolean la = speaks(text(a), lang), lb = speaks(text(b), lang);
                 if (la != lb) return la ? -1 : 1;
             }
-            if (firstQ > 0) {
+            if (firstQ > 0 && !sharp) {
                 boolean fa = quality(text(a)) == firstQ, fb = quality(text(b)) == firstQ;
                 if (fa != fb) return fa ? -1 : 1;
             }

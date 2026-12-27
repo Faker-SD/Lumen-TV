@@ -1411,7 +1411,7 @@ final class PlayHub extends android.content.ContextWrapper {
             // Settings → Movies → Media: some sources left out, the rest in order; Off, I pick: the list
             final String auto = Prefs.of(app).getString(SourceRules.AUTOPLAY, "first");
             {
-                List<Stremio.Stream> kept = SourceRules.apply(app, per, auto.equals("best"));
+                List<Stremio.Stream> kept = SourceRules.apply(app, per, auto.equals("best"), auto.equals(SourceRules.FIRST_BEST));
                 per.clear();
                 per.add(kept);
             }
