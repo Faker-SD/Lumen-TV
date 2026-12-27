@@ -345,9 +345,13 @@ final class Trouble {
      * noted, each newest first. Reads the file: not for every redraw.
      */
     static List<Item> items(Context c) {
+        return itemsOf(entries(c));
+    }
+
+    private static List<Item> itemsOf(List<String> entries) {
         Map<String, Item> by = new java.util.LinkedHashMap<>();
         String latest = "";
-        for (String e : entries(c)) {
+        for (String e : entries) {
             Item i = new Item(e);
             if (i.when.compareTo(latest) < 0) i.clockUnset = true;
             else latest = i.when;
@@ -412,6 +416,41 @@ final class Trouble {
     }
 
     /**
+     * Those sent go from the list, so the next ones seen are new (the owner, 2026-12-26: two old ones looked like two
+     * more). What was noted while it was on its way stays. Off the main thread.
+     */
+    static void sent(Context c, List<String> went) {
+        java.util.Set<String> gone = new java.util.HashSet<>(went);
+        synchronized (DISK) {
+            List<String> left = new ArrayList<>();
+            for (String e : saved(c)) if (!gone.contains(e)) left.add(e);
+            StringBuilder all = new StringBuilder();
+            for (String e : left) all.append(all.length() > 0 ? SEP : "").append(e);
+            File f = file(c), part = new File(f.getPath() + ".part");
+            boolean ok;
+            if (left.isEmpty()) ok = !f.exists() || f.delete();
+            else {
+                try (FileOutputStream out = new FileOutputStream(part)) {
+                    out.write(all.toString().getBytes(StandardCharsets.UTF_8));
+                    out.getFD().sync();
+                    ok = true;
+                } catch (IOException e) {
+                    ok = false;
+                }
+                if (ok) ok = part.renameTo(f) || f.delete() && part.renameTo(f);
+                if (!ok) part.delete();
+            }
+            synchronized (QUEUE) {
+                pending.removeAll(gone);
+                pendingCount = problems(pending);
+            }
+            // counted again from the file, should it not have been written
+            known = ok ? problems(left) : -1;
+        }
+        Prefs.device(c).edit().putInt("trouble_bg_kills", 0).apply();
+    }
+
+    /**
      * The whole report: what TV this is, the problems (the same one once, with how often), then
      * what was only noted. Newest first. Off the main thread.
      */
@@ -461,7 +500,8 @@ final class Trouble {
 
     /** With {@code now}: sent from the player, what was going on there first. */
     static boolean send(Context c, String now) {
-        List<Item> items = items(c);
+        List<String> went = entries(c);
+        List<Item> items = itemsOf(went);
         List<String> parts = new ArrayList<>();
         String first = now == null ? null : "didn't work, " + now.split("\n", 2)[0];
         if (now != null) parts.add("DIDN'T WORK, just now\n" + now + "\n");
@@ -472,7 +512,9 @@ final class Trouble {
             // named by what's worst, not by the newest note (the first one came titled "KEYS", the memory below it)
             if (first == null && SERIOUS.contains(i.kind)) first = i.kind + (i.where.isEmpty() ? "" : " " + i.where);
         }
-        return LumenSync.sendReport(c, (first == null ? "nothing serious noted" : first) + " (Lumen " + version(c) + ")", PublicReport.whole(about(c), parts, 50_000));
+        boolean ok = LumenSync.sendReport(c, (first == null ? "nothing serious noted" : first) + " (Lumen " + version(c) + ")", PublicReport.whole(about(c), parts, 50_000));
+        if (ok) sent(c, went);
+        return ok;
     }
 
     private static void told(StringBuilder b, Item i) {

@@ -30,6 +30,20 @@ void main() {
     expect(u.queryParameters['title'], 'Phone report: La película se cierra 😀 (Lumen 3.85)');
   });
 
+  testWidgets('what was sent goes from the list; what came meanwhile stays', (t) async {
+    await Problems.i.clear();
+    Problems.i.note('app', StateError('first'));
+    Problems.i.note('screen', StateError('second'));
+    final went = List.of(Problems.i.all);
+    Problems.i.note('app', StateError('while it was sent'));
+    Problems.i.sent(went);
+    expect(Problems.i.all.single, contains('while it was sent'));
+    Problems.i.sent(List.of(Problems.i.all));
+    await t.pumpWidget(const MaterialApp(home: ProblemsPage()));
+    await t.pump();
+    expect(find.text('Nothing noted lately.'), findsOneWidget);
+  });
+
   testWidgets('the page has the button and what was noted', (t) async {
     Problems.i.note('app', StateError('it stopped at http://prov.example.test/a'));
     Problems.i.note('player', 'Failed to open the stream'); // in the report, not in sight

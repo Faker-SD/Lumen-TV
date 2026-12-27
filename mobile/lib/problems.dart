@@ -77,6 +77,14 @@ class Problems extends ChangeNotifier {
     }
   }
 
+  /// Those sent go from the list, so the next ones seen are new (the owner, 2026-12-26: two old ones looked like two
+  /// more); what was noted while the report was on its way stays.
+  void sent(List<String> went) {
+    final gone = went.toSet();
+    all.removeWhere(gone.contains);
+    _save();
+  }
+
   Future<void> clear() async {
     all.clear();
     _last.clear();
@@ -113,9 +121,11 @@ Future<void> didntWork(BuildContext context, String now, List<String> more) asyn
     ),
   );
   if (yes != true) return;
+  final went = List.of(Problems.i.all);
   final w = reportWords(
-      version: version.replaceFirst('mobile-', ''), said: 'didn\'t work, $now', about: Problems.i.about, parts: ['DIDN\'T WORK, just now\n${more.join('\n')}', ...Problems.i.all]);
+      version: version.replaceFirst('mobile-', ''), said: 'didn\'t work, $now', about: Problems.i.about, parts: ['DIDN\'T WORK, just now\n${more.join('\n')}', ...went]);
   final ok = await Account.i.sendReport(w.title, w.body);
+  if (ok) Problems.i.sent(went);
   tell?.showSnackBar(SnackBar(content: Text(ok ? 'Report sent. Thank you.' : 'It couldn\'t be sent. Try again in a while.')));
 }
 
@@ -142,8 +152,10 @@ class _ProblemsPageState extends State<ProblemsPage> {
       _going = true;
       _failed = false;
     });
-    final w = reportWords(version: version.replaceFirst('mobile-', ''), said: _said.text, about: Problems.i.about, parts: Problems.i.all);
+    final went = List.of(Problems.i.all);
+    final w = reportWords(version: version.replaceFirst('mobile-', ''), said: _said.text, about: Problems.i.about, parts: went);
     final ok = await Account.i.sendReport(w.title, w.body);
+    if (ok) Problems.i.sent(went);
     if (!mounted) return;
     setState(() {
       _going = false;

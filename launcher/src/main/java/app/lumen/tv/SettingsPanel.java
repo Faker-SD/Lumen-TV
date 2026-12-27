@@ -3326,6 +3326,9 @@ final class SettingsPanel {
                 }
                 // not taken (no internet, the server away): the code to scan, as a way round
                 sendingReport = !ok;
+                // those sent are gone from the list
+                if (ok) troubles = Trouble.items(act);
+                confirmClearTrouble = false;
                 reportCard();
                 sayReport(ok ? R.string.send_report_sent : R.string.send_report_scan);
             });
