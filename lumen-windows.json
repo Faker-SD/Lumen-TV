@@ -1,9 +1,9 @@
 {
-  "version": "3.93",
-  "notes": "Autoplay has a new choice: First addon, best quality",
+  "version": "3.94",
+  "notes": "Games from add-ons no longer stop by themselves, and more of them open",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "539b82c333e68baf015a8e6c1648eb3ec76088e7db2d49c86404e13e9b84fc37",
-    "size": 30726108
+    "sha256": "03500687c999c96f616205c5c9298ab6abe7a1498916a95aeff064700c1560a4",
+    "size": 30727314
   }
 }
