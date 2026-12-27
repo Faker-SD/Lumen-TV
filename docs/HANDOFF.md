@@ -143,6 +143,10 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    `sharpestFirst`). Its sharpest goes first, not raced against a lesser one; one still to be fetched by the debrid service, a
    cinema copy or another language than asked goes after. Resuming, and the next episode from the same release, still win.
 
+22. **Add-ons' games on the PC** (his report 12, 2026-12-27; PC 3.94, not seen with his add-ons): they stopped by themselves or didn't
+   open, and played on the phone. The PC's player left out the headers an add-on asks for (the phone and the TV send them),
+   opened a game as a film (never reopened when it ended) and at the place it was left. Issue 12 open until he confirms.
+
 ### Watch for
 
 - **Lumen closed for memory (issue 1):** `Mem` held every closed title's screen (its let-go holds its owner, so the
@@ -206,7 +210,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **3.93**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **3.94**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)
