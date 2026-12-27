@@ -1,9 +1,9 @@
 {
-  "version": "3.90",
-  "notes": "The first add-on in your list plays, not a quicker one below it.",
+  "version": "3.91",
+  "notes": "A problem report sent isn't sent again: the next one has only what's new.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "dc581b7ec7a8934f8390a2bb93b54be4d6c6731abfd853a60e7034a0551b84c4",
-    "size": 30720306
+    "sha256": "fb69c98360e3b1ff222a1bb10353109481b813c784b265c1f3d137a396360fb4",
+    "size": 30721806
   }
 }
