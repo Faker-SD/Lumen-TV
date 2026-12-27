@@ -69,7 +69,8 @@ final class Scores {
         @Override
         public void run() {
             page.removeCallbacks(this);
-            page.postDelayed(this, LOOK_MS);
+            // while the day is being read its scores come one competition after another
+            page.postDelayed(this, Sports.reading(day()) ? 700 : LOOK_MS);
             if (!page.isShown() || page.getWindowVisibility() != View.VISIBLE) return;
             try {
                 look();

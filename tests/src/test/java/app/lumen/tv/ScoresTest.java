@@ -88,4 +88,23 @@ public class ScoresTest {
         assertEquals("3", Sports.now("loose:1").homeScore);
         assertEquals(null, Sports.now("not there"));
     }
+
+    @Test
+    public void whatIsOnIsAskedFirstThenHisOrder() {
+        Sports.League nfl = new Sports.League("a", "NFL", "Football"), epl = new Sports.League("b", "Premier League", "Soccer"), nba = new Sports.League("c", "NBA", "Basketball"),
+                mls = new Sports.League("d", "MLS", "Soccer"), off = new Sports.League("e", "Off", "Soccer");
+        long now = 1_000_000_000L;
+        Sports.Game on = new Sports.Game(), later = new Sports.Game();
+        on.league = "NBA";
+        on.state = "in";
+        later.league = "MLS";
+        later.state = "pre";
+        later.startMs = now + 3_600_000;
+        java.util.List<String> got = new java.util.ArrayList<>();
+        for (Sports.League l : Sports.inTurn(java.util.Arrays.asList(nfl, off, epl, nba, mls), java.util.Arrays.asList(on, later),
+                java.util.Arrays.asList("Off", "Premier League", "NFL", "MLS", "NBA"), java.util.Collections.singleton("Off"), now)) got.add(l.name);
+        assertEquals(java.util.Arrays.asList("NBA", "MLS", "Premier League", "NFL", "Off"), got);
+        // nothing seen yet: his order alone
+        assertEquals("Premier League", Sports.inTurn(java.util.Arrays.asList(nfl, epl), null, java.util.Arrays.asList("Premier League"), new java.util.HashSet<>(), now).get(0).name);
+    }
 }

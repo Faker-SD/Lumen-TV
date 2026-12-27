@@ -386,7 +386,11 @@ final class Sports {
     /** Where ESPN's last answers are kept, so Sports opens with them at once and is then brought up to date. */
     static volatile java.io.File diskDir;
 
+    /** For the owner's order of competitions. */
+    private static volatile Context app;
+
     static void keepOn(Context c) {
+        app = c.getApplicationContext();
         if (diskDir == null) diskDir = new java.io.File(c.getApplicationContext().getCacheDir(), "espn");
     }
 
@@ -521,13 +525,64 @@ final class Sports {
      * asked at once, at most a minute and a half old: live first, then by start, finished last.
      */
     static List<Game> day(int offset) {
+        return day(offset, null);
+    }
+
+    /** The first games of a day that had none to show, while the rest are read. */
+    interface Part {
+        void on(List<Game> some);
+    }
+
+    /** The days being read now: a page looks more often then. */
+    private static final Set<Integer> reading = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static boolean reading(int offset) {
+        return reading.contains(offset);
+    }
+
+    /** {@code fresh} put into the same objects of {@code had}, which the pages hold. On the main thread. */
+    private static void into(List<Game> had, List<Game> fresh) {
+        Map<String, Game> by = new HashMap<>();
+        for (Game g : fresh) by.put(g.id, g);
+        for (Game g : had) {
+            Game n = by.get(g.id);
+            if (n != null) g.take(n);
+        }
+    }
+
+    private static List<League> order(List<Game> had, long now) {
+        Context c = app;
+        List<String> mine = c == null ? new ArrayList<>() : leaguesInOrder(c);
+        Set<String> off = c == null ? new java.util.HashSet<>() : Prefs.of(c).getStringSet(SportsPage.OFF_LEAGUES, new java.util.HashSet<>());
+        return inTurn(java.util.Arrays.asList(LEAGUES), had, mine, off, now);
+    }
+
+    /**
+     * Which competition is asked first: those with a game on, then those with one that day (as last seen), then the
+     * rest; each by the owner's order. The ones he switched off go last. Pure, for tests.
+     */
+    static List<League> inTurn(List<League> all, List<Game> had, List<String> mine, Set<String> off, long now) {
+        final Set<String> live = leaguesOn(had, null, now), some = Scores.leagues(had == null ? new ArrayList<>() : had);
+        final Map<String, Integer> rank = new HashMap<>();
+        for (int i = 0; i < mine.size(); i++) if (!rank.containsKey(mine.get(i))) rank.put(mine.get(i), i);
+        final Map<League, Integer> at = new java.util.IdentityHashMap<>();
+        for (League l : all) {
+            int r = rank.containsKey(l.name) ? rank.get(l.name) : 9_999;
+            at.put(l, (off.contains(l.name) ? 3 : live.contains(l.name) ? 0 : some.contains(l.name) ? 1 : 2) * 10_000 + r);
+        }
+        List<League> out = new ArrayList<>(all);
+        Collections.sort(out, (a, b) -> Integer.compare(at.get(a), at.get(b)));
+        return out;
+    }
+
+    static List<Game> day(int offset, Part part) {
         Object lock = locks.get(offset);
         if (lock == null) {
             locks.putIfAbsent(offset, new Object());
             lock = locks.get(offset);
         }
         synchronized (lock) {
-            return dayNow(offset);
+            return dayNow(offset, part);
         }
     }
 
@@ -536,40 +591,64 @@ final class Sports {
         if (had != null) for (Game g : had) if (g.league.equals(league) && Math.abs(g.startMs - about) < 30 * 3_600_000L) into.add(g);
     }
 
-    private static List<Game> dayNow(int offset) {
+    private static List<Game> dayNow(int offset, Part part) {
         long now = System.currentTimeMillis();
         Long at = cachedAt.get(offset);
         if (at != null && now - at < KEEP_MS) return cached.get(offset);
         final String date = dateOf(offset);
         if (offset == 0) prune();
-        // every competition at once (it was 8 at a time: the slowest held the rest)
-        ExecutorService pool = Compat.pool("sports", 24);
-        List<java.util.concurrent.Callable<List<Game>>> jobs = new ArrayList<>();
-        for (League l : LEAGUES) jobs.add(() -> league(l, date));
-        List<Game> all = new ArrayList<>();
-        int answered = 0, slow = 0, k = 0;
-        String first = null;
         // a competition that doesn't answer keeps the games it had: with the page reading by itself they'd go in
         // front of the owner's eyes
-        List<Game> had = cached.get(offset);
+        final List<Game> had = cached.get(offset);
+        final boolean empty = had == null || had.isEmpty();
+        final List<League> asked = order(had, now);
+        // 24 at a time, those with a game on first; each answer shown as it comes, the slowest holding none (the
+        // owner, 2026-12-26: the scores slow to load)
+        ExecutorService pool = Compat.pool("sports", 24);
+        java.util.concurrent.ExecutorCompletionService<List<Game>> line = new java.util.concurrent.ExecutorCompletionService<>(pool);
+        Map<Future<List<Game>>, League> whose = new java.util.IdentityHashMap<>();
+        for (League l : asked) whose.put(line.submit(() -> league(l, date)), l);
+        List<Game> all = new ArrayList<>();
+        int answered = 0, slow = 0;
+        String first = null;
+        long end = android.os.SystemClock.elapsedRealtime() + 15_000, told = 0;
+        reading.add(offset);
         try {
-            for (Future<List<Game>> f : pool.invokeAll(jobs, 15, TimeUnit.SECONDS)) {
-                String name = LEAGUES[k++].name;
-                if (f.isCancelled()) {
-                    slow++;
-                    stay(had, name, now + offset * 86_400_000L, all);
-                    continue;
-                }
+            while (!whose.isEmpty()) {
+                long wait = end - android.os.SystemClock.elapsedRealtime();
+                Future<List<Game>> f = wait <= 0 ? null : line.poll(wait, TimeUnit.MILLISECONDS);
+                if (f == null) break;
+                League l = whose.remove(f);
                 try {
-                    all.addAll(f.get());
+                    final List<Game> got = f.get();
+                    all.addAll(got);
                     answered++;
+                    if (!empty) {
+                        if (!got.isEmpty()) new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> into(had, got));
+                        continue;
+                    }
+                    // nothing was there to show: the first ones in, then more every little while
+                    long at2 = android.os.SystemClock.elapsedRealtime();
+                    if (all.isEmpty() || answered < 6 || at2 - told < 700) continue;
+                    List<Game> some = tidy(all, offset);
+                    if (some.isEmpty()) continue;
+                    cached.put(offset, some);
+                    if (offset == 0) lastToday = some;
+                    if (told == 0 && part != null) part.on(some);
+                    told = at2;
                 } catch (Exception e) {
-                    stay(had, name, now + offset * 86_400_000L, all);
+                    if (l != null) stay(had, l.name, now + offset * 86_400_000L, all);
                     if (first == null) first = why(e);
                 }
             }
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
+        } finally {
+            reading.remove(offset);
+        }
+        for (League l : whose.values()) {
+            slow++;
+            stay(had, l.name, now + offset * 86_400_000L, all);
         }
         pool.shutdownNow();
         if (answered == 0) {

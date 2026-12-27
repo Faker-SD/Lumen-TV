@@ -78,7 +78,10 @@ Map<String, Object?>? _event(Map e) {
   return {'id': '${e['idEvent']}', 'name': '${e['strEvent'] ?? '$home vs $away'}', 'date': date, 'competitions': [c]};
 }
 
-/// A league's day (`yyyymmdd`) from ESPN, or from TheSportsDB for a `tsdb/` one.
-Future<http.Response> scoreboardGet(String path, String date, Duration wait) => isTsdb(path)
-    ? tsdbScoreboard(path, date).timeout(wait)
-    : http.get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/$path/scoreboard?limit=300&dates=$date')).timeout(wait);
+/// A league's day (`yyyymmdd`) from ESPN, or from TheSportsDB for a `tsdb/` one. [client]: one for a whole reading, so
+/// its connections are used again instead of a new one opened for each league.
+Future<http.Response> scoreboardGet(String path, String date, Duration wait, {http.Client? client}) {
+  if (isTsdb(path)) return tsdbScoreboard(path, date).timeout(wait);
+  final u = Uri.parse('https://site.api.espn.com/apis/site/v2/sports/$path/scoreboard?limit=300&dates=$date');
+  return (client?.get(u) ?? http.get(u)).timeout(wait);
+}

@@ -41,6 +41,21 @@ import 'zoom_route.dart';
 
 Color get _lime => Ink2.accent;
 
+/// [leagues], in his order, as they're asked: those with a game on first, then those with one that day as last seen in
+/// [had], then the rest.
+List<League> scoreTurns(List<League> leagues, List<Game> had, int now) {
+  final live = <String>{}, some = <String>{};
+  for (final g in had) {
+    some.add(g.league);
+    if (g.live || g.state == 'pre' && g.startMs > 0 && g.startMs <= now) live.add(g.league);
+  }
+  return [
+    ...leagues.where((l) => live.contains(l.name)),
+    ...leagues.where((l) => !live.contains(l.name) && some.contains(l.name)),
+    ...leagues.where((l) => !some.contains(l.name)),
+  ];
+}
+
 /// Today's and tomorrow's games from ESPN's scoreboards, every league asked at once.
 League? firstLeague(String name) {
   for (final l in leagues) {
@@ -69,8 +84,29 @@ class Sports extends ChangeNotifier {
     _tick ??= Timer.periodic(const Duration(seconds: 30), (_) {
       final now = DateTime.now().millisecondsSinceEpoch;
       final on = today.any((g) => g.live) || today.any((g) => g.state == 'pre' && g.startMs < now);
-      load(every: on ? 25 : 290);
+      if (on) _readLive();
+      load(every: 290);
     });
+  }
+
+  /// Between readings of the whole day, only the leagues with a game on are asked: a few answers, not all of them.
+  bool _liveReading = false;
+  Future<void> _readLive() async {
+    if (loading || _liveReading || at == null) return;
+    _liveReading = true;
+    try {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final names = {for (final g in today) if (g.live || g.state == 'pre' && g.startMs < now) g.league};
+      final seen = today;
+      final t = await _day(0, had: seen, only: names);
+      // a whole reading that finished meanwhile is newer
+      if (t.isNotEmpty && identical(seen, today)) {
+        today = t;
+        notifyListeners();
+      }
+    } finally {
+      _liveReading = false;
+    }
   }
 
   /// [every]: not read again within that many seconds of the last time, unless [force].
@@ -83,12 +119,10 @@ class Sports extends ChangeNotifier {
     await _readHidden();
     // the day as it was last seen, shown at once while it's read again (the owner, 2026-12-12: Sports slow)
     if (today.isEmpty) await _readKept();
-    final t = await _day(0, onPart: (part) {
-      // the first leagues in, shown as they come, the rest joining
-      if (today.isEmpty) {
-        today = part;
-        notifyListeners();
-      }
+    // shown as they come in, those with a game on first, over the games there were (the owner, 2026-12-26)
+    final t = await _day(0, had: today, onPart: (part) {
+      today = part;
+      notifyListeners();
     });
     if (t.isNotEmpty) unawaited(_keep(t));
     if (t.isEmpty && today.isEmpty) error = 'The scores didn\'t come. Check the phone\'s connection and pull to try again.';
@@ -99,7 +133,7 @@ class Sports extends ChangeNotifier {
     loadNext(force: force);
     if (tomorrow.isEmpty || force) {
       tomorrow = [];
-      final n = await _day(1);
+      final n = await _day(1, had: tomorrow);
       if (n.isNotEmpty) tomorrow = n.where((g) => g.state == 'pre').toList();
       notifyListeners();
     }
@@ -454,43 +488,51 @@ class Sports extends ChangeNotifier {
     return one.values.toList();
   }
 
-  /// [onPart]: the games read so far, told once the owner's first leagues are in.
-  Future<List<Game>> _day(int offset, {void Function(List<Game>)? onPart}) async {
+  /// The day read, [had] being its games as last seen: a league still to answer, or that didn't, keeps those.
+  /// [onPart]: told as they come in, at most twice a second. [only]: those leagues alone.
+  Future<List<Game>> _day(int offset, {List<Game> had = const [], Set<String>? only, void Function(List<Game>)? onPart}) async {
     final day = DateTime.now().add(Duration(days: offset));
     final date = _date(day);
     final all = <Game>[];
-    // the owner's leagues in his order first, so his come in first
-    final order = {for (final (i, l) in ordered.indexed) l.name: i};
-    final wanted = [
-      for (var k = 0; k < leagues.length; k++)
-        if (!hidden.contains(leagues[k].name)) k
-    ]..sort((a, b) => (order[leagues[a].name] ?? 999) - (order[leagues[b].name] ?? 999));
-    var told = false;
-    var next = 0;
+    final wanted = scoreTurns([
+      for (final l in ordered)
+        if (!hidden.contains(l.name) && (only == null || only.contains(l.name))) l
+    ], had, DateTime.now().millisecondsSinceEpoch);
+    final answered = <String>{};
+    // by the league as the games name it
+    List<Game> now() => _sorted([...all, for (final g in had) if (!answered.contains(g.league)) g], day, offset);
+    final watch = Stopwatch()..start();
+    var told = -1, next = 0;
+    // one client for them all, its connections used again: a new one each was a handshake each
+    final client = http.Client();
     Future<void> worker() async {
       while (next < wanted.length) {
-        final k = wanted[next++];
+        final l = wanted[next++];
         try {
-          final r = await scoreboardGet(leagues[k].path, date, const Duration(seconds: 12));
+          final r = await scoreboardGet(l.path, date, const Duration(seconds: 12), client: client);
           if (r.statusCode != 200) continue;
           final body = r.body;
-          if (!logos.containsKey(leagues[k].name)) keepLogo(leagues[k].name, body);
-          all.addAll(body.length > 60000 ? await compute(parseBoard, boardFor(leagues[k], body)) : parseBoard(boardFor(leagues[k], body)));
-          // the first dozen leagues in: shown, the rest joining after
-          if (!told && onPart != null && next >= 12 && all.isNotEmpty) {
-            told = true;
-            onPart(_sorted(List.of(all), day, offset));
+          if (!logos.containsKey(l.name)) keepLogo(l.name, body);
+          all.addAll(body.length > 60000 ? await compute(parseBoard, boardFor(l, body)) : parseBoard(boardFor(l, body)));
+          answered.add(l.name);
+          // the first six in, so a page isn't shown with one game; then every half second
+          if (onPart != null && answered.length >= 6 && (told < 0 || watch.elapsedMilliseconds - told > 500)) {
+            final some = now();
+            if (some.isEmpty) continue;
+            told = watch.elapsedMilliseconds;
+            onPart(some);
           }
         } catch (_) {
-          // that league stays out this time
+          // that league stays as it was this time
         }
       }
     }
 
     // twelve asked at a time, not eight (the owner, 2026-12-12)
     await Future.wait(List.generate(12, (_) => worker()));
+    client.close();
     unawaited(saveLogos());
-    return _sorted(all, day, offset);
+    return answered.isEmpty ? [] : now();
   }
 
   List<Game> _sorted(List<Game> all, DateTime day, int offset) {

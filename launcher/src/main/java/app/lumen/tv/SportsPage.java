@@ -681,7 +681,10 @@ final class SportsPage {
                 if (hub.isDestroyed() || mine != gen) return;
                 show(quick);
             });
-            final List<Sports.Game> got = Sports.day(d);
+            // nothing to show yet: the first ones in, the rest joining as they come
+            final List<Sports.Game> got = Sports.day(d, some -> hub.main.post(() -> {
+                if (!hub.isDestroyed() && mine == gen) show(some);
+            }));
             Sports.warmAround(d);
             if (got == quick) return;
             hub.main.post(() -> {
@@ -696,13 +699,15 @@ final class SportsPage {
         View f = hub.getCurrentFocus();
         while (f != null && f.getParent() instanceof View && f.getParent() != body) f = (View) f.getParent();
         if (f != null && f.getParent() == body) at = body.indexOfChild(f);
+        Object[] was = Scores.focused(hub.getCurrentFocus(), cards);
         games = got;
         if (day != 0) liveOnly = false;
         if (sport != null && !Sports.sportsIn(byDay()).contains(sport)) sport = null;
         note.setText("");
         buildSports();
         render();
-        if (at >= 0 && body.getChildCount() > 0) {
+        // on the same game, wherever it is now; else the same row
+        if (at >= 0 && !Scores.focus(was, cards) && body.getChildCount() > 0) {
             View back = body.getChildAt(Math.min(at, body.getChildCount() - 1));
             if (back != null) back.requestFocus();
         }

@@ -519,7 +519,10 @@ final class SportsBoard {
                 if (hub.isDestroyed() || mine != gen) return;
                 show(quick);
             });
-            final List<Sports.Game> got = Sports.day(d);
+            // nothing to show yet: the first ones in, the rest joining as they come
+            final List<Sports.Game> got = Sports.day(d, some -> hub.main.post(() -> {
+                if (!hub.isDestroyed() && mine == gen) show(some);
+            }));
             Sports.warmAround(d);
             if (got == quick || got == ready) return;
             hub.main.post(() -> {
@@ -535,12 +538,14 @@ final class SportsBoard {
         View f = hub.getCurrentFocus();
         while (f != null && f.getParent() instanceof View && f.getParent() != list) f = (View) f.getParent();
         if (f != null && f.getParent() == list) at = list.indexOfChild(f);
+        Object[] was = Scores.focused(hub.getCurrentFocus(), cards);
         games = got;
         if (sport != null && !Sports.sportsIn(games).contains(sport)) sport = null;
         buildSports();
         buildModes();
         render();
-        if (at >= 0 && list.getChildCount() > 0) {
+        // on the same game, wherever it is now; else the same row
+        if (at >= 0 && !Scores.focus(was, cards) && list.getChildCount() > 0) {
             View back = list.getChildAt(Math.min(at, list.getChildCount() - 1));
             if (back != null) back.requestFocus();
         }
