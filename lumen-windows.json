@@ -1,9 +1,9 @@
 {
-  "version": "3.91",
-  "notes": "A problem report sent isn't sent again: the next one has only what's new.",
+  "version": "3.92",
+  "notes": "Scores load sooner: games on now first, and each competition shows as it answers.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "fb69c98360e3b1ff222a1bb10353109481b813c784b265c1f3d137a396360fb4",
-    "size": 30721806
+    "sha256": "b247ca84a670d45a04382bb77c24391dee0fee9b9920756d3d38ce1c88aa80f0",
+    "size": 30723036
   }
 }
