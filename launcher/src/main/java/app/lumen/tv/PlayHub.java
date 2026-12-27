@@ -983,7 +983,8 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         // a tab seen a moment ago: its page as it was, at once (moving between tabs stays smooth)
         Object[] k = kept.get(s);
-        if (!stale && k != null && SystemClock.uptimeMillis() - (Long) k[0] < KEEP_PAGE_MS) {
+        // Sports longer: it reads its own scores, and is drawn again for a new day (the owner, 2026-12-26)
+        if (!stale && k != null && (s == SPORTS ? today() == sportsDay : SystemClock.uptimeMillis() - (Long) k[0] < KEEP_PAGE_MS)) {
             restore(s, (View) k[1]);
             return;
         }
@@ -991,6 +992,12 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private SportsBoard sportsBoard;
+    private int sportsDay;
+
+    private static int today() {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        return c.get(java.util.Calendar.YEAR) * 1000 + c.get(java.util.Calendar.DAY_OF_YEAR);
+    }
 
     private View board() {
         sportsPage = null;
@@ -1247,6 +1254,7 @@ final class PlayHub extends android.content.ContextWrapper {
         content.removeAllViews();
         int k = tabIndex(s);
         if (k >= 0 && strip != null) strip.choose(k, true);
+        if (s == SPORTS) sportsDay = today();
         View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? (livePage = new LivePage(this)).view() : s == SPORTS ? (SportsBoard.on(this) ? board() : (sportsPage = new SportsPage(this)).view()) : addons();
         content.addView(page, match());
         if (s == DISCOVER || s == LIVE || s == SPORTS) kept.put(s, new Object[]{SystemClock.uptimeMillis(), page});

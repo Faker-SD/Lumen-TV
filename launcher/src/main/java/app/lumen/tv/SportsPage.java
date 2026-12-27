@@ -80,6 +80,7 @@ final class SportsPage {
         head.addView(look, PlayHub.lp(-2, -2, 8, 0, 0, 0));
         col.addView(head, PlayHub.lp(-1, -2, 0, 0, 0, 4));
         body = new LinearLayout(hub);
+        stages = new Stages(body);
         body.setOrientation(LinearLayout.VERTICAL);
         col.addView(body, PlayHub.lp(-1, -2, 0, 8, 0, 0));
         buildDays();
@@ -694,7 +695,22 @@ final class SportsPage {
         }, "sports-day").start();
     }
 
+    /** The day laid out now, when; and that a game began or ended since (as the board). */
+    private int drawnDay = Integer.MIN_VALUE;
+    private long drawnAt;
+    private boolean owed, owedNow;
+    private final Stages stages;
+    private long wantFirst;
+
     private void show(List<Sports.Game> got) {
+        // this day is on the screen already: only what changed
+        if (drawnDay == day && !cards.isEmpty() && !got.isEmpty()) {
+            note.setText("");
+            owedNow = true;
+            bringScores();
+            owedNow = false;
+            return;
+        }
         int at = -1;
         View f = hub.getCurrentFocus();
         while (f != null && f.getParent() instanceof View && f.getParent() != body) f = (View) f.getParent();
@@ -707,7 +723,7 @@ final class SportsPage {
         buildSports();
         render();
         // on the same game, wherever it is now; else the same row
-        if (at >= 0 && !Scores.focus(was, cards) && body.getChildCount() > 0) {
+        if (at >= 0 && !(was != null && stages.until(() -> Scores.focus(was, cards))) && body.getChildCount() > 0) {
             View back = body.getChildAt(Math.min(at, body.getChildCount() - 1));
             if (back != null) back.requestFocus();
         }
@@ -717,8 +733,12 @@ final class SportsPage {
     private final List<Scores.Card> cards = new ArrayList<>();
 
     private View kept(Sports.Game g, Scores.Card.Make how) {
+        return kept(g, how, g.state);
+    }
+
+    private View kept(Sports.Game g, Scores.Card.Make how, String state) {
         View v = how.make(g);
-        cards.add(new Scores.Card(g, v, how));
+        cards.add(new Scores.Card(g, v, how, state));
         return v;
     }
 
@@ -729,7 +749,10 @@ final class SportsPage {
         boolean[] moved = new boolean[1];
         games = Scores.bring(games, now, moved);
         if (!moved[0]) for (Scores.Card c : cards) if (!c.state.equals(c.g.state)) moved[0] = true;
-        if (!moved[0]) {
+        moved[0] |= owed;
+        // still being read: not laid out again for each competition that answers
+        owed = moved[0] && !owedNow && Sports.reading(day) && android.os.SystemClock.uptimeMillis() - drawnAt < Scores.AGAIN_MS;
+        if (owed || !moved[0]) {
             Scores.redraw(root, cards);
             return;
         }
@@ -737,12 +760,16 @@ final class SportsPage {
         // the sports' counts too, unless they're being gone through
         if (!sportsRow.hasFocus()) buildSports();
         render();
-        if (was != null && !Scores.focus(was, cards)) focusFirstGame();
+        if (was != null && !stages.until(() -> Scores.focus(was, cards))) focusFirstGame();
     }
 
     private void render() {
+        stages.clear();
         body.removeAllViews();
         cards.clear();
+        drawnDay = day;
+        drawnAt = android.os.SystemClock.uptimeMillis();
+        owed = false;
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();
         final java.util.Set<String> away = hiddenSports();
         for (Sports.Game g : byDay()) {
@@ -762,16 +789,16 @@ final class SportsPage {
         // Live now in the column's order: your first sport's games first
         final List<String> rank = ordered(Sports.sportsIn(dayGames()));
         // the owner's order of competitions, when there is one, above the sports' (Premier League first, say)
-        final List<String> leagues = Sports.leagueOrder(hub), lumen = Sports.leaguesInOrder(hub);
+        final java.util.Map<String, Integer> leagues = Scores.places(Sports.leagueOrder(hub)), lumen = Scores.places(Sports.leaguesInOrder(hub));
         java.util.Collections.sort(live, (a, b) -> {
             if (!leagues.isEmpty()) {
-                int la = leagues.indexOf(a.league), lb = leagues.indexOf(b.league);
+                int la = Scores.place(leagues, a.league), lb = Scores.place(leagues, b.league);
                 if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
             }
             int sa = rank.indexOf(a.sport), sb = rank.indexOf(b.sport);
             if (sa != sb) return sa - sb;
             // within a sport, the big competitions first (Premier League, LaLiga before Scotland, Belgium, Greece)
-            int la = lumen.indexOf(a.league), lb = lumen.indexOf(b.league);
+            int la = Scores.place(lumen, a.league), lb = Scores.place(lumen, b.league);
             return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
         });
         // the teams followed on the phone first: each one's game today, or its next one (only that sport's under a sport)
@@ -795,6 +822,10 @@ final class SportsPage {
         all.addAll(later);
         all.addAll(over);
         byLeague(all, false);
+        // a screen's worth now, the rest behind
+        stages.go(10);
+        if (android.os.SystemClock.uptimeMillis() < wantFirst && root.hasFocus() && !body.hasFocus()) focusFirstGame();
+        wantFirst = 0;
     }
 
     /** ESPN's scores strip: every game of the day in a small cell (who, the score, the time), OK opens it. */
@@ -866,10 +897,13 @@ final class SportsPage {
         row.setClipChildren(false);
         row.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(40), Ui.dp(8));
         hs.addView(row);
-        for (Sports.Game g : list) {
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(290), Ui.dp(178));
-            l.rightMargin = Ui.dp(12);
-            row.addView(kept(g, this::big), l);
+        for (final Sports.Game g : list) {
+            final String state = g.state;
+            stages.add(() -> {
+                LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(290), Ui.dp(178));
+                l.rightMargin = Ui.dp(12);
+                row.addView(kept(g, this::big, state), l);
+            });
         }
         hs.setTag("bigrow");
         body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 10));
@@ -880,7 +914,10 @@ final class SportsPage {
         if (body == null) return false;
         View row = body.findViewWithTag("bigrow");
         View f = row != null ? PlayHub.firstFocusable(row) : PlayHub.firstFocusable(body);
-        if (f == null) return false;
+        if (f == null) {
+            wantFirst = android.os.SystemClock.uptimeMillis() + 6_000;
+            return false;
+        }
         f.requestFocus();
         return true;
     }
@@ -953,35 +990,48 @@ final class SportsPage {
         final List<String> rank = ordered(Sports.sportsIn(dayGames()));
         List<java.util.Map.Entry<String, List<Sports.Game>>> rows = new ArrayList<>();
         for (java.util.Map.Entry<String, List<Sports.Game>> e : by.entrySet()) if (!e.getValue().isEmpty()) rows.add(e);
-        final List<String> leagues = Sports.leagueOrder(hub), lumen = Sports.leaguesInOrder(hub);
+        final java.util.Map<String, Integer> leagues = Scores.places(Sports.leagueOrder(hub)), lumen = Scores.places(Sports.leaguesInOrder(hub));
         java.util.Collections.sort(rows, (a, b) -> {
             if (!leagues.isEmpty()) {
-                int la = leagues.indexOf(a.getKey()), lb = leagues.indexOf(b.getKey());
+                int la = Scores.place(leagues, a.getKey()), lb = Scores.place(leagues, b.getKey());
                 if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
             }
             int ra = rank.indexOf(a.getValue().get(0).sport), rb = rank.indexOf(b.getValue().get(0).sport);
             if (ra != rb) return (ra < 0 ? 999 : ra) - (rb < 0 ? 999 : rb);
-            int la = lumen.indexOf(a.getKey()), lb = lumen.indexOf(b.getKey());
+            int la = Scores.place(lumen, a.getKey()), lb = Scores.place(lumen, b.getKey());
             return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
         });
-        for (java.util.Map.Entry<String, List<Sports.Game>> e : rows) {
+        // each row with the cards a screen shows, one row after another; then the rest of each
+        List<Runnable> rest = new ArrayList<>();
+        for (final java.util.Map.Entry<String, List<Sports.Game>> e : rows) {
             if (e.getValue().isEmpty()) continue;
-            String logo = Sports.LEAGUE_LOGOS.get(e.getKey());
-            head(e.getKey(), e.getValue().size(), logo != null ? logo : "", false);
-            Smooth.Horizontal hs = new Smooth.Horizontal(hub);
-            hs.setClipToPadding(false);
-            hs.setClipChildren(false);
-            LinearLayout row = new LinearLayout(hub);
-            row.setClipChildren(false);
-            row.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(40), Ui.dp(6));
-            hs.addView(row);
-            for (Sports.Game g : e.getValue()) {
-                LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(CARD_W), -2);
-                l.rightMargin = Ui.dp(12);
-                row.addView(kept(g, this::card), l);
+            final LinearLayout row = new LinearLayout(hub);
+            final List<Sports.Game> of = e.getValue();
+            for (int i = 0; i < of.size(); i++) {
+                final int k = i;
+                final Sports.Game g = of.get(i);
+                final String state = g.state;
+                Runnable one = () -> {
+                    if (k == 0) {
+                        String logo = Sports.LEAGUE_LOGOS.get(e.getKey());
+                        head(e.getKey(), of.size(), logo != null ? logo : "", false);
+                        Smooth.Horizontal hs = new Smooth.Horizontal(hub);
+                        hs.setClipToPadding(false);
+                        hs.setClipChildren(false);
+                        row.setClipChildren(false);
+                        row.setPadding(Ui.dp(2), Ui.dp(4), Ui.dp(40), Ui.dp(6));
+                        hs.addView(row);
+                        body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 4));
+                    }
+                    LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(Ui.dp(CARD_W), -2);
+                    l.rightMargin = Ui.dp(12);
+                    row.addView(kept(g, this::card, state), l);
+                };
+                if (i < 5) stages.add(one);
+                else rest.add(one);
             }
-            body.addView(hs, PlayHub.lp(-1, -2, 0, 0, 0, 4));
         }
+        for (Runnable r : rest) stages.add(r);
     }
 
     /** A row's heading: a dot for Live now, or the competition's badge, its name and how many. */

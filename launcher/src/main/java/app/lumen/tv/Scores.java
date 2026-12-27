@@ -139,11 +139,16 @@ final class Scores {
         final String state;
 
         Card(Sports.Game g, View at, Make make) {
+            this(g, at, make, g.state);
+        }
+
+        /** {@code state}: as the page was laid out, the card itself drawn a moment later. */
+        Card(Sports.Game g, View at, Make make, String state) {
             this.g = g;
             this.at = at;
             this.make = make;
             drawn = g.shows();
-            state = g.state;
+            this.state = state;
         }
 
         boolean old() {
@@ -190,6 +195,30 @@ final class Scores {
             f.removeViewAt(0);
             o.addView(c, lp);
         }
+    }
+
+    /** While a day is being read, how long between two layings out of its page. */
+    static final long AGAIN_MS = 2_500;
+
+    /** Each name's place in {@code names}, for sorting: looked up, not searched for. */
+    static java.util.Map<String, Integer> places(List<String> names) {
+        java.util.Map<String, Integer> m = new java.util.HashMap<>();
+        for (int i = 0; i < names.size(); i++) if (!m.containsKey(names.get(i))) m.put(names.get(i), i);
+        return m;
+    }
+
+    static int place(java.util.Map<String, Integer> places, String name) {
+        Integer i = places.get(name);
+        return i == null ? 9_999 : i;
+    }
+
+    /** What the owner chose of how Sports is laid out, as one text: come back to with another, it's drawn again. */
+    static String choices(android.content.Context c) {
+        android.content.SharedPreferences p = Prefs.of(c);
+        StringBuilder s = new StringBuilder();
+        for (String k : new String[]{SportsPage.ORDER, Sports.LEAGUE_ORDER, SportsBoard.SORT, SportsBoard.CARDS, Teams.TEAMS}) s.append(p.getString(k, "")).append('\u0001');
+        for (String k : new String[]{SportsPage.OFF_LEAGUES, SportsPage.HIDDEN_SPORTS}) s.append(new java.util.TreeSet<>(p.getStringSet(k, new java.util.HashSet<>()))).append('\u0001');
+        return s.append(p.getBoolean(SportsPage.TEAMS_ROW, false)).toString();
     }
 
     /** The card in focus: {its game's id, which of that game's cards}, or null. */

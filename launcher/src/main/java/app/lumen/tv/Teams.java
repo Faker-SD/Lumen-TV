@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * schedule (fixture=true: the games to come) in the competitions the phone found it plays in.
  */
 final class Teams {
-    private static final String TEAMS = "ph_teams", PATHS = "ph_team_paths";
+    static final String TEAMS = "ph_teams", PATHS = "ph_team_paths";
     private static final Map<String, Sports.Game> NEXT = new ConcurrentHashMap<>();
     private static volatile long readAt;
     private static volatile boolean reading;

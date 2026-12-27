@@ -130,6 +130,12 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    for the slowest. TV `Sports.inTurn`, `Sports.day(offset, part)`; phone `scoreTurns`, `_day(had:, onPart:)`, and every 30 s
    only the leagues with a game on (`_readLive`), the whole day every 5 minutes; PC `score_order.dart`.
 
+20. **Sports opens at once on the TV** (his report, 2026-12-26; TV 5.92, not timed on his onn 4K Pro): every game of the day was
+   drawn before the page showed, two or three times over, and the remote waited. Now a screen's worth is drawn, the rest
+   between frames (`Stages`); the day's fresh reading changes only what's different (`show` → `bringScores`), at most a
+   new layout every 2.5 s while reading; the page is kept all day (while its panel is), and isn't drawn again on coming
+   back unless its choices changed (`Scores.choices`). Down before any game is drawn goes to the first one when it comes.
+
 ### Watch for
 
 - **Lumen closed for memory (issue 1):** `Mem` held every closed title's screen (its let-go holds its owner, so the
@@ -181,7 +187,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.91**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.92**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v3.98**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

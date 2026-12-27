@@ -154,6 +154,7 @@ final class SportsBoard {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(Ui.dp(4), Ui.dp(6), Ui.dp(10), Ui.dp(40));
         list.setClipChildren(false);
+        stages = new Stages(list);
         sv.addView(list, new FrameLayout.LayoutParams(-1, -2));
         left.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         hint = Ui.text(hub, 10.5f, Ui.regular, PlayHub.FAINT);
@@ -196,8 +197,9 @@ final class SportsBoard {
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
-                // back from Sports and leagues: its order and choices shown
-                if (!games.isEmpty()) {
+                // back from Sports and leagues: its order and choices shown; from a game's page or another tab with
+                // nothing chosen, the page as it was
+                if (!games.isEmpty() && !Scores.choices(hub).equals(drawnAs)) {
                     buildSports();
                     buildModes();
                     render();
@@ -506,6 +508,9 @@ final class SportsBoard {
         if (ready != null && !ready.isEmpty()) {
             show(ready);
         } else {
+            stages.clear();
+            cards.clear();
+            drawnDay = Integer.MIN_VALUE;
             list.removeAllViews();
             pills.clear();
             list.addView(quiet(hub.getString(R.string.play_loading)));
@@ -532,7 +537,23 @@ final class SportsBoard {
         }, "sports-day").start();
     }
 
+    /** The day laid out now, when, and by which choices; and that a game began or ended since. */
+    private int drawnDay = Integer.MIN_VALUE;
+    private long drawnAt;
+    private String drawnAs = "";
+    private boolean owed;
+    private final Stages stages;
+    /** Down pressed with no game drawn yet: onto the first one until then. */
+    private long wantFirst;
+
     private void show(List<Sports.Game> got) {
+        // this day is on the screen already: only what changed
+        if (drawnDay == day && !cards.isEmpty() && !got.isEmpty()) {
+            owedNow = true;
+            bringScores();
+            owedNow = false;
+            return;
+        }
         // the row stood on stays stood on when the fresh games replace the kept ones
         int at = -1;
         View f = hub.getCurrentFocus();
@@ -545,7 +566,7 @@ final class SportsBoard {
         buildModes();
         render();
         // on the same game, wherever it is now; else the same row
-        if (at >= 0 && !Scores.focus(was, cards) && list.getChildCount() > 0) {
+        if (at >= 0 && !(was != null && stages.until(() -> Scores.focus(was, cards))) && list.getChildCount() > 0) {
             View back = list.getChildAt(Math.min(at, list.getChildCount() - 1));
             if (back != null) back.requestFocus();
         }
@@ -557,18 +578,27 @@ final class SportsBoard {
     private View goalsRow;
 
     /** The scores as last read shown: only the cards that changed; the list laid out again when a game begins or ends. */
+    /** The reading is over: what was put off is drawn now. */
+    private boolean owedNow;
+
     private void bringScores() {
         List<Sports.Game> now = Sports.inMemory(day);
         if (now == null || now.isEmpty() || games.isEmpty()) return;
         boolean[] moved = new boolean[1];
         games = Scores.bring(games, now, moved);
         if (!moved[0]) for (Scores.Card c : cards) if (!c.state.equals(c.g.state)) moved[0] = true;
+        moved[0] |= owed;
+        // still being read: not laid out again for each competition that answers
+        owed = moved[0] && !owedNow && Sports.reading(day) && android.os.SystemClock.uptimeMillis() - drawnAt < Scores.AGAIN_MS;
+        if (owed) moved[0] = false;
         if (moved[0] && mode <= 1) {
+            if (!sportsRow.hasFocus()) buildSports();
+            if (!modes.hasFocus()) buildModes();
             View f = hub.getCurrentFocus();
             Object[] was = Scores.focused(f, cards);
             boolean in = f != null && within(f, list);
             render();
-            if (in && !Scores.focus(was, cards) && !cards.isEmpty()) Scores.inner(cards.get(0).at).requestFocus();
+            if (in && !(was != null && stages.until(() -> Scores.focus(was, cards))) && !cards.isEmpty()) Scores.inner(cards.get(0).at).requestFocus();
         } else Scores.redraw(root, cards);
         if (bigCard != null && bigCard.at.isAttachedToWindow() && bigCard.old()) {
             bigCard.draw();
@@ -600,9 +630,14 @@ final class SportsBoard {
         // a table has nothing to do with the day: no days over Tables (the owner, 2026-12-21)
         days.setVisibility(mode == 2 || mode == 3 ? View.GONE : View.VISIBLE);
         tableFor = null;
+        stages.clear();
         list.removeAllViews();
         pills.clear();
         cards.clear();
+        drawnDay = day;
+        drawnAt = android.os.SystemClock.uptimeMillis();
+        drawnAs = Scores.choices(hub);
+        owed = false;
         List<Sports.Game> l = picked();
         if (mode == 0 && l.isEmpty()) {
             list.addView(quiet(hub.getString(R.string.board_no_teams)));
@@ -662,17 +697,13 @@ final class SportsBoard {
         // the first sport's games first (Soccer's, when it's first), then the next sport's; the competitions in the
         // owner's order inside (the owner, 2026-12-05)
         final List<String> rank = sportOrder();
-        final List<String> leagues = Sports.leagueOrder(hub), lumen = Sports.leaguesInOrder(hub);
-        final List<Sports.Game> was = new ArrayList<>(l);
+        final Map<String, Integer> leagues = Scores.places(Sports.leagueOrder(hub)), lumen = Scores.places(Sports.leaguesInOrder(hub));
         java.util.Collections.sort(l, (a, b) -> {
             int sa = rank.indexOf(a.sport), sb = rank.indexOf(b.sport);
             if (sa != sb) return (sa < 0 ? 999 : sa) - (sb < 0 ? 999 : sb);
-            int la = leagues.indexOf(a.league), lb = leagues.indexOf(b.league);
-            if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
-            la = lumen.indexOf(a.league);
-            lb = lumen.indexOf(b.league);
-            if (la != lb) return (la < 0 ? 9999 : la) - (lb < 0 ? 9999 : lb);
-            return was.indexOf(a) - was.indexOf(b);
+            int c = Scores.place(leagues, a.league) - Scores.place(leagues, b.league);
+            // the rest as they were (the sort keeps equals in place)
+            return c != 0 ? c : Scores.place(lumen, a.league) - Scores.place(lumen, b.league);
         });
         // the owner's own sort over it (Sort beside ↻, the owner, 2026-12-07): by time, latest first, by
         // competition, his teams first; "mine" leaves it as above
@@ -695,20 +726,29 @@ final class SportsBoard {
         // a team followed: its games first (the owner, 2026-12-07); none followed, nothing changes
         final java.util.Set<Sports.Game> mine = new java.util.HashSet<>(Teams.games(hub, l));
         if (!mine.isEmpty()) {
-            final List<Sports.Game> was2 = new ArrayList<>(l);
-            java.util.Collections.sort(l, (a, b) -> {
-                int c = Boolean.compare(mine.contains(b), mine.contains(a));
-                return c != 0 ? c : was2.indexOf(a) - was2.indexOf(b);
-            });
+            java.util.Collections.sort(l, (a, b) -> Boolean.compare(mine.contains(b), mine.contains(a)));
         }
         List<Sports.Game> live = new ArrayList<>(), later = new ArrayList<>(), over = new ArrayList<>();
         for (Sports.Game g : l) (g.live() ? live : g.state.equals("pre") ? later : over).add(g);
-        if (!live.isEmpty()) head(hub.getString(R.string.board_live_now), live.size());
-        for (Sports.Game g : live) list.addView(kept(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
-        if (!later.isEmpty()) head(hub.getString(R.string.board_later), later.size());
-        for (Sports.Game g : later) list.addView(kept(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
-        if (!over.isEmpty()) head(hub.getString(R.string.board_over), over.size());
-        for (Sports.Game g : over) list.addView(kept(g), PlayHub.lp(-1, -2, 0, 0, 0, 6));
+        final int[] names = {R.string.board_live_now, R.string.board_later, R.string.board_over};
+        final List<List<Sports.Game>> parts = java.util.Arrays.asList(live, later, over);
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            final List<Sports.Game> part = parts.get(i);
+            for (int j = 0; j < part.size(); j++) {
+                final boolean first = j == 0;
+                final Sports.Game g = part.get(j);
+                final String state = g.state;
+                stages.add(() -> {
+                    if (first) head(hub.getString(names[k]), part.size());
+                    list.addView(kept(g, state), PlayHub.lp(-1, -2, 0, 0, 0, 6));
+                });
+            }
+        }
+        // a screen's worth now, the rest behind
+        stages.go(FIRST);
+        if (android.os.SystemClock.uptimeMillis() < wantFirst && root.hasFocus() && !list.hasFocus()) focusFirstGame();
+        wantFirst = 0;
         readAhead(l);
         Sports.Game top = !live.isEmpty() ? live.get(0) : !later.isEmpty() ? later.get(0) : over.get(0);
         if (shown == null || !l.contains(shown)) showSoon(top);
@@ -821,9 +861,12 @@ final class SportsBoard {
 
     // ---- a game's card: the competition's badge, the two sides in their colours, the score, the clock -----
 
-    private View kept(Sports.Game g) {
+    /** Cards a screen shows, and one or two more. */
+    private static final int FIRST = 9;
+
+    private View kept(Sports.Game g, String state) {
         View v = card(g);
-        cards.add(new Scores.Card(g, v, this::card));
+        cards.add(new Scores.Card(g, v, this::card, state));
         return v;
     }
 
@@ -1605,7 +1648,9 @@ final class SportsBoard {
     /** Focus on the first game in the list; false when there's none yet. */
     boolean focusFirstGame() {
         View f = list.findViewWithTag(GAME);
-        return f != null && f.requestFocus();
+        if (f != null) return f.requestFocus();
+        wantFirst = android.os.SystemClock.uptimeMillis() + 6_000;
+        return false;
     }
 
     /** Back on the board: a game previewing stops (true), else nothing here. */
