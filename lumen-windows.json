@@ -1,9 +1,9 @@
 {
-  "version": "3.96",
-  "notes": "Games from add-ons no longer stop every few seconds",
+  "version": "3.97",
+  "notes": "One row per add-on, and the preview goes on after full screen",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "456b5f4db6d36483ced42bd59a7819727c6ccb3ae04bd0fa863dfed4fd410310",
-    "size": 30727737
+    "sha256": "8eb1105ec230f4edcc02274f7a8e49547505bc28801dfc4b4b0a8040826b6a4e",
+    "size": 30727688
   }
 }
