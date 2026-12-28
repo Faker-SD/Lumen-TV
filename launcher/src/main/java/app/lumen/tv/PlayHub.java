@@ -1903,7 +1903,8 @@ final class PlayHub extends android.content.ContextWrapper {
         net.execute(() -> {
             final String[] t = trailerLink(app, p.raw, p.type, p.id, () -> ticket != peekTicket);
             if (ticket != peekTicket) return;
-            final String yt = t[0], link = t[1];
+            // the whole screen behind the rows: at 1080p, and its page carries that very one on
+            final String yt = t[0], big = Perf.light(app) ? null : Trailers.largeUrl(yt), link = big != null ? big : t[1];
             if (link == null) return;
             final PlayVideo.Item tr = new PlayVideo.Item(p.name, link, "", "", false, Trailers.headers(link));
             final String snd = Trailers.soundUrl(yt);
@@ -4722,7 +4723,8 @@ final class PlayHub extends android.content.ContextWrapper {
         net.execute(() -> {
             final String[] t = trailerLink(app, raw0, type, id, () -> ticket != peekTicket);
             if (ticket != peekTicket) return;
-            final String yt = t[0], link = t[1];
+            // behind the whole screen in the modern layout: at 1080p, and its page carries that very one on
+            final String yt = t[0], big = followStage == null || Perf.light(app) ? null : Trailers.largeUrl(yt), link = big != null ? big : t[1];
             if (link != null) {
                 final PlayVideo.Item tr = new PlayVideo.Item(name, link, "", "", false, Trailers.headers(link));
                 final String snd = Trailers.soundUrl(yt);
@@ -5010,43 +5012,56 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** A title's trailer that YouTube gives: {its YouTube id, its link}, the link null with none. Up to three of its
-     *  trailers are asked, past those with an age limit. Off the main thread. */
+     *  trailers are asked, past those with an age limit; with {@code sharpest}, past soft ones too, and the widest is
+     *  taken. Off the main thread. */
     static String[] trailerLink(Context app, JSONObject raw, String type, String id, java.util.function.BooleanSupplier gone) {
-        JSONObject full = null;
-        for (int i = 0; i < 3 && !gone.getAsBoolean(); i++) {
-            String yt = trailerOf(raw);
-            if (yt == null) {
-                try {
-                    if (full == null) {
-                        Stremio.Meta m = Stremio.meta(Stremio.installed(app), type, id);
-                        if (m == null) break;
-                        full = m.raw;
-                    }
-                    yt = trailerOf(full);
-                } catch (RuntimeException ignored) {
-                }
-            }
-            if (yt == null) break;
-            String link = Trailers.videoUrl(yt, gone);
-            if (link != null) return new String[]{yt, link};
-            // only one refused is worth asking past: with no internet the next fails the same
-            if (!Trailers.refused(yt)) break;
-        }
-        return new String[]{null, null};
+        return trailerLink(app, raw, type, id, gone, false);
     }
 
-    private static String trailerOf(JSONObject raw) {
-        org.json.JSONArray a = raw.optJSONArray("trailerStreams");
-        for (int i = 0; a != null && i < a.length(); i++) {
-            JSONObject t = a.optJSONObject(i);
-            if (t != null && !t.optString("ytId").isEmpty() && !Trailers.refused(t.optString("ytId"))) return t.optString("ytId");
+    static String[] trailerLink(Context app, JSONObject raw, String type, String id, java.util.function.BooleanSupplier gone, boolean sharpest) {
+        String[] got = {null, null};
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        trailersOf(raw, ids);
+        boolean full = false;
+        java.util.Set<String> asked = new java.util.HashSet<>();
+        while (asked.size() < 3 && !gone.getAsBoolean()) {
+            String yt = null;
+            for (String x : ids) if (!asked.contains(x)) {
+                yt = x;
+                break;
+            }
+            if (yt == null) {
+                if (full || got[1] != null) break;
+                full = true;
+                try {
+                    Stremio.Meta m = Stremio.meta(Stremio.installed(app), type, id);
+                    if (m != null) trailersOf(m.raw, ids);
+                } catch (RuntimeException ignored) {
+                }
+                continue;
+            }
+            asked.add(yt);
+            String link = Trailers.videoUrl(yt, gone);
+            if (link == null) {
+                // only one refused is worth asking past: with no internet the next fails the same
+                if (!Trailers.refused(yt)) break;
+                continue;
+            }
+            if (got[1] == null || Trailers.across(yt) > Trailers.across(got[0]) * 5 / 4) got = new String[]{yt, link};
+            if (!sharpest || Trailers.across(got[0]) >= 1700) break;
         }
-        org.json.JSONArray b = raw.optJSONArray("trailers");
-        for (int i = 0; b != null && i < b.length(); i++) {
-            JSONObject t = b.optJSONObject(i);
-            if (t != null && !t.optString("source").isEmpty() && !Trailers.refused(t.optString("source"))) return t.optString("source");
+        return got;
+    }
+
+    private static void trailersOf(JSONObject raw, java.util.Set<String> out) {
+        for (String[] k : new String[][]{{"trailerStreams", "ytId"}, {"trailers", "source"}}) {
+            org.json.JSONArray a = raw.optJSONArray(k[0]);
+            for (int i = 0; a != null && i < a.length(); i++) {
+                JSONObject t = a.optJSONObject(i);
+                String yt = t == null ? "" : t.optString(k[1]);
+                if (!yt.isEmpty() && !Trailers.refused(yt)) out.add(yt);
+            }
         }
-        return null;
     }
 
     // ---- Search ------------------------------------------------------------------------------

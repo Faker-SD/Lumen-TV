@@ -198,6 +198,8 @@ final class DetailsPage {
     private boolean trailerOnce;
     private boolean trailerReady, trailerShown, trailerSharp;
     private String trailerYt, trailerUrl;
+    /** 0 the sharpest, 1 at 1080p, 2 the light one. */
+    private int trailerStep;
     private long calmAt;
     /** The logo on its way down and back, over everything, and what Back does, under it. */
     private View downLogo;
@@ -213,7 +215,7 @@ final class DetailsPage {
             if (trailerOnce || !page.isAttachedToWindow()) return;
             final android.content.Context app = hub.getApplicationContext();
             hub.net.execute(() -> {
-                final String[] t = PlayHub.trailerLink(app, m.raw, p.type, p.id, () -> trailerOnce);
+                final String[] t = PlayHub.trailerLink(app, m.raw, p.type, p.id, () -> trailerOnce, true);
                 hub.main.post(() -> {
                     if (t[1] == null || trailerOnce || trailer != null || !page.isAttachedToWindow()) return;
                     trailerYt = t[0];
@@ -246,7 +248,7 @@ final class DetailsPage {
         }
         final android.content.Context app = hub.getApplicationContext();
         hub.net.execute(() -> {
-            final String[] t = PlayHub.trailerLink(app, m.raw, p.type, p.id, () -> false);
+            final String[] t = PlayHub.trailerLink(app, m.raw, p.type, p.id, () -> false, true);
             hub.main.post(() -> {
                 if (!page.isAttachedToWindow() || trailerShown) return;
                 if (t[1] == null) {
@@ -273,8 +275,13 @@ final class DetailsPage {
                 tvView = tv;
                 bandsLooked = false;
             }
-            // 1080p here, where it's the whole screen; the lighter one when that stalls
-            final String big = again || Perf.light(hub) ? null : Trailers.sharpUrl(trailerYt);
+            // the sharpest here, where it's the whole screen; when that stalls 1080p, then the light one
+            if (!again) trailerStep = Perf.light(hub) ? 2 : 0;
+            String big = trailerStep == 0 ? Trailers.sharpUrl(trailerYt) : null;
+            if (big == null && trailerStep <= 1) {
+                trailerStep = 1;
+                big = Trailers.largeUrl(trailerYt);
+            }
             trailerSharp = big != null;
             trailerReady = false;
             final String url = big != null ? big : trailerUrl, snd = Trailers.soundUrl(trailerYt);
@@ -321,6 +328,10 @@ final class DetailsPage {
     /** From the 1080p one to the lighter, where it was. */
     private void lighter(androidx.media3.exoplayer.ExoPlayer x) {
         long at = Math.max(0, x.getCurrentPosition());
+        String had = trailerStep == 0 ? Trailers.sharpUrl(trailerYt) : null;
+        // the same one again is no lighter
+        trailerStep = trailerStep == 0 && !java.util.Objects.equals(had, Trailers.largeUrl(trailerYt)) ? 1 : 2;
+        Trouble.note("TRAILER", "stalled: step " + trailerStep);
         letTrailerGo();
         readyTrailer(at);
     }

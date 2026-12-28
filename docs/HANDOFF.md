@@ -200,6 +200,11 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     drawings (`rate_*.xml`), never those sites' logos; TV only so far, phone and PC if he likes them. (c) Screensaver
     "Films and shows" (`FilmSaver.java`), the one used when none was ever chosen; photographs with no titles and for a kids'
     profile. Whether Lumen's is his TV's screensaver isn't known. Compiled only, not seen on a TV.
+ 35. Trailers sharper (TV 6.10; he: works very well, but looked like 480p). YouTube's files are read 4 MB at a time
+    (`Pieces.java`; whole, YouTube sends them hardly faster than they play), the page takes the widest up to 1440p (VP9 only
+    with the TV's own chip), then 1080p, then 720p when it stalls; the one behind Movies' rows is 1080p, so a carried one is
+    too; a soft trailer is passed over for the title's next one. "TRAILER" lines in a report say which was given and any
+    stall. `Pieces` tried against a pretend file, not YouTube, nor on his TV.
 
 ### Watch for
 
@@ -252,7 +257,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.09**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.10**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.07**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

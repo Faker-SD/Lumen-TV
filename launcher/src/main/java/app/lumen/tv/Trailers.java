@@ -50,12 +50,47 @@ final class Trailers {
         return ytId == null ? null : sound.get(ytId);
     }
 
-    /** The same picture at 1080p (H.264), for a title's page alone, full screen (the owner, 2026-12-28: as sharp as that). */
-    private static final Map<String, String> sharp = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The same picture larger, for a whole screen (the owner, 2026-12-28): at 1080p in H.264, and the best there is up to 1440p. */
+    private static final Map<String, String> large = new java.util.concurrent.ConcurrentHashMap<>(), best_ = new java.util.concurrent.ConcurrentHashMap<>();
+    /** How many dots across the best of each is. */
+    private static final Map<String, Integer> across = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Trailer {@code ytId} at 1080p, once {@link #videoUrl} found it; null when it has none. */
+    static String largeUrl(String ytId) {
+        return ytId == null ? null : large.get(ytId);
+    }
+
+    /** The sharpest of it this TV's own chip can play; null when nothing is sharper than {@link #videoUrl}'s. */
     static String sharpUrl(String ytId) {
-        return ytId == null ? null : sharp.get(ytId);
+        return ytId == null ? null : best_.get(ytId);
+    }
+
+    static int across(String ytId) {
+        Integer n = ytId == null ? null : across.get(ytId);
+        return n == null ? 0 : n;
+    }
+
+    private static Boolean vp9;
+
+    /** Whether the TV's chip plays VP9 at 1440p (in software it would stutter). */
+    private static boolean vp9() {
+        if (vp9 != null) return vp9;
+        boolean can = false;
+        try {
+            for (android.media.MediaCodecInfo i : new android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                String n = i.getName().toLowerCase(java.util.Locale.ROOT);
+                if (i.isEncoder() || n.startsWith("omx.google.") || n.startsWith("c2.android.") || n.contains(".sw.") || n.contains("ffmpeg")) continue;
+                for (String t : i.getSupportedTypes()) {
+                    if (!t.equalsIgnoreCase("video/x-vnd.on2.vp9")) continue;
+                    android.media.MediaCodecInfo.VideoCapabilities v = i.getCapabilitiesForType(t).getVideoCapabilities();
+                    can |= v != null && v.isSizeSupported(2560, 1440);
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // not known: H.264 only
+        }
+        vp9 = can;
+        return can;
     }
 
     private static synchronized void init() {
@@ -99,24 +134,36 @@ final class Trailers {
         try {
             init();
             StreamInfo info = StreamInfo.getInfo("https://www.youtube.com/watch?v=" + ytId);
-            int bestH = -1;
+            int bestH = -1, largeW = 0, topW = 0;
+            String topIs = "";
             List<VideoStream> only = info.getVideoOnlyStreams();
             for (VideoStream v : only) {
                 if (!v.isUrl() || v.getDeliveryMethod() != DeliveryMethod.PROGRESSIVE_HTTP) continue;
-                if (v.getFormat() != MediaFormat.MPEG_4) continue;
-                int h = v.getHeight();
-                // 720p at most: YouTube sends a sharper one slower than it plays, and it stopped after a few seconds
-                // (the owner, 2026-12-03); a card is small
-                if (h > 720) {
-                    String codec = v.getCodec();
-                    if (h <= 1080 && codec != null && codec.startsWith("avc1")) sharp.put(ytId, v.getContent());
-                    continue;
+                int h = v.getHeight(), w = v.getWidth() > 0 ? v.getWidth() : h * 16 / 9;
+                String codec = v.getCodec() == null ? "" : v.getCodec();
+                boolean h264 = v.getFormat() == MediaFormat.MPEG_4 && codec.startsWith("avc1");
+                // not its HDR (profile 2)
+                boolean vp = v.getFormat() == MediaFormat.WEBM && codec.startsWith("vp") && !codec.startsWith("vp9.2") && !codec.startsWith("vp09.02") && vp9();
+                if (h264 && w <= 1920 && w > largeW) {
+                    largeW = w;
+                    large.put(ytId, v.getContent());
                 }
+                // the widest up to 1440p; of two as wide, VP9, cleaner at YouTube's rates
+                if ((h264 || vp) && w <= 2560 && (w > topW || w == topW && vp)) {
+                    topW = w;
+                    topIs = w + "x" + h + " " + codec;
+                    best_.put(ytId, v.getContent());
+                }
+                if (v.getFormat() != MediaFormat.MPEG_4) continue;
+                // 720p at most here: a card is small
+                if (h > 720) continue;
                 if (h > bestH) {
                     bestH = h;
                     best = v.getContent();
                 }
             }
+            across.put(ytId, topW);
+            Trouble.note("TRAILER", topW == 0 ? "only a small one given, of " + only.size() : topIs + ", of " + only.size());
             if (best != null) {
                 int bestA = -1;
                 for (org.schabi.newpipe.extractor.stream.AudioStream a : info.getAudioStreams()) {

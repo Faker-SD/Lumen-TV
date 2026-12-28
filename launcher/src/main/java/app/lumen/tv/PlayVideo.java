@@ -1570,7 +1570,7 @@ public class PlayVideo extends Activity {
                 .setConnectTimeoutMs(15_000)
                 .setReadTimeoutMs(20_000);
         if (!it.headers.isEmpty()) http.setDefaultRequestProperties(it.headers);
-        DefaultMediaSourceFactory sources = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(c, http));
+        DefaultMediaSourceFactory sources = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(c, !it.live && Pieces.needed(it.url) ? Pieces.of(http) : http));
         String url = it.live ? liveUrl(c, it.url) : it.url;
         MediaItem.Builder mi = new MediaItem.Builder().setUri(Uri.parse(url));
         String path = Uri.parse(url).getPath();
