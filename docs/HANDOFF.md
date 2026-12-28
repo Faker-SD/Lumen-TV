@@ -182,7 +182,8 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
 30. **A quicker Play, and more lights (2026-12-28; TV 6.04, phone 4.05, PC 4.05).** He: Alexa works (his own routines had been swapped), "a bit quicker when I press play or resume", best quality of the first add-on on. TV: a title's page and a Continue watching card rested on 0.7 s ask for the sources ahead (`PlayHub.soon`, `Stremio.ready`, joined by Watch if still on), the one Play will open gets its first byte asked (`wake`), and Watch no longer waits 2.5 s for the other add-ons once the one to play is in (`enough`). Phone: the same first byte with "best resolution"; PC: streams asked as the title's page opens. Not measured on his TV. Lights: Philips Hue (`Hue.java`, `lights_hue.dart`), WiZ and LIFX (`WifiLights.java`, `lights_wifi.dart`), against pretend ones only: he has none. Alexa: two routines are enough, and the phone sends its token to the TV (POST /lumen/alexa, the TV's own key). He wants a how-to video in English.
  31. TV 6.05: a film opened from home's Movies stretched its poster over the screen before its picture came (his film,
     2026-12-28). `PlayHub.film` now carries the spotlight's `background`; `DetailsPage.picture/next` + `Posters.rise`:
-    black, then faded in; the poster only when a title has no other picture. Compiled, not seen on his TV yet.
+    black, then faded in; the poster only when a title has no other picture. He: the ugly change is gone, but the
+    picture softer than before; 6.06 puts the same one at 1920 over it 0.6 s after opening. Not seen on his TV yet.
 
 ### Watch for
 
@@ -235,7 +236,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.05**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.06**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.05**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

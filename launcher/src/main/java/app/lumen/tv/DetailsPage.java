@@ -252,9 +252,13 @@ final class DetailsPage {
             if (url.equals(cardBack)) cardFailed = true;
             if (detailsBack != null) next();
         });
-        if (!seen.equals(best)) back.postDelayed(() -> {
-            if ((seen + "@" + wide).equals(back.getTag())) hub.art.into(back, best, wide, true);
-        }, 1200);
+        // then the same one at the whole screen's width: the spotlight keeps to 1280 on a TV with little memory, and the
+        // page looked softer than it had (the owner, 2026-12-28); one picture alone, read off the main thread
+        final int full = Math.max(wide, Math.min(1920, hub.getResources().getDisplayMetrics().widthPixels));
+        final String sharp = Posters.bestFor(url, full);
+        if (!seen.equals(sharp) || full != wide) back.postDelayed(() -> {
+            if ((seen + "@" + wide).equals(back.getTag()) && back.isAttachedToWindow()) hub.art.into(back, sharp, full, true);
+        }, 600);
     }
 
     /** The details' picture; the poster only for a title with no other picture at all. */
