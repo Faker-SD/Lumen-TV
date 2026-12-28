@@ -320,6 +320,10 @@
     <string name="grid_compact">Compacto · 6 por linha</string>
     <string name="grid_dense">Denso · 7 por linha</string>
     <string name="saver_auto">Auto</string>
+    <string name="trailer_leave">Pressione Voltar para sair do trailer</string>
+    <string name="set_page_trailer">Trailer na página de um título</string>
+    <string name="set_page_trailer_sub">Deixe a página parada por esse tempo e o trailer toca em tela cheia, com som. Voltar retorna à página, e ele não começa de novo.</string>
+    <string name="saver_films">Filmes e séries</string>
     <string name="saver_sayings">Citações famosas</string>
     <string name="names_tvos">Ocultos no dock · tvOS</string>
     <string name="names_focus">Ao focar</string>

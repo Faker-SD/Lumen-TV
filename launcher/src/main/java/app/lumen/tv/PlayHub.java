@@ -4438,6 +4438,9 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Settings → Movies → Look: how long on a title before its card opens (0: never). */
     static final String PEEK_MS = "movies_peek_ms";
+    /** How long a title's page is left alone before its trailer plays, full screen (ms; 0: never). */
+    static final String PAGE_TRAILER = "movies_page_trailer";
+    static final int PAGE_TRAILER_DEFAULT = 5_000;
     /** The card over a title comes after 5 seconds resting on it, unless set (owner, 2026-12-01: it came too soon). */
     static final int PEEK_DEFAULT = 5_000;
     private androidx.media3.exoplayer.ExoPlayer peekPlayer;
@@ -4846,7 +4849,7 @@ final class PlayHub extends android.content.ContextWrapper {
         }
     }
 
-    private static androidx.media3.exoplayer.ExoPlayer peekPlayer(Context c) {
+    static androidx.media3.exoplayer.ExoPlayer peekPlayer(Context c) {
         return new androidx.media3.exoplayer.ExoPlayer.Builder(c, PlayVideo.renderers(c))
                 .setLoadControl(new androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(6_000, 20_000, 2_500, 4_000).setTargetBufferBytes(24 << 20).setPrioritizeTimeOverSizeThresholds(false).build())
                 .build();
@@ -4980,7 +4983,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** Zooms {@code tv} past black bands at its top and bottom, judged from a small copy of its picture. */
-    private static void cropBands(android.view.TextureView tv) {
+    static void cropBands(android.view.TextureView tv) {
         try {
             if (!tv.isAvailable() || !tv.isAttachedToWindow()) return;
             android.graphics.Bitmap bm = tv.getBitmap(48, 27);
@@ -5008,7 +5011,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** A title's trailer that YouTube gives: {its YouTube id, its link}, the link null with none. Up to three of its
      *  trailers are asked, past those with an age limit. Off the main thread. */
-    private static String[] trailerLink(Context app, JSONObject raw, String type, String id, java.util.function.BooleanSupplier gone) {
+    static String[] trailerLink(Context app, JSONObject raw, String type, String id, java.util.function.BooleanSupplier gone) {
         JSONObject full = null;
         for (int i = 0; i < 3 && !gone.getAsBoolean(); i++) {
             String yt = trailerOf(raw);

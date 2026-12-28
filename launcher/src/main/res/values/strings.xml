@@ -320,6 +320,10 @@
     <string name="grid_compact">Compact · 6 a row</string>
     <string name="grid_dense">Dense · 7 a row</string>
     <string name="saver_auto">Auto</string>
+    <string name="trailer_leave">Press Back to leave the trailer</string>
+    <string name="set_page_trailer">Trailer on a title\'s page</string>
+    <string name="set_page_trailer_sub">Leave the page alone this long and its trailer plays full screen, with sound. Back returns to the page, and it does not start again.</string>
+    <string name="saver_films">Films and shows</string>
     <string name="saver_sayings">Famous quotes</string>
     <string name="names_tvos">Hidden on dock · tvOS</string>
     <string name="names_focus">On focus</string>

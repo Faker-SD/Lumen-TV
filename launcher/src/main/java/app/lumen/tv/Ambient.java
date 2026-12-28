@@ -32,6 +32,8 @@ public class Ambient extends DreamService implements Backdrop.Listener {
     private Scene scene;
     /** Apple's aerial videos, in the aerial scenes; null in the others. */
     private AerialView aerial;
+    /** Movies' own titles, in the films scene; null in the others. */
+    private FilmSaver films;
     private boolean ticking, photos, dreaming;
     private int turn;
     private final BroadcastReceiver tick = new BroadcastReceiver() {
@@ -317,6 +319,8 @@ public class Ambient extends DreamService implements Backdrop.Listener {
         if (root != null) root.removeAllViews();
         scene = null;
         story = null;
+        if (films != null) films.release();
+        films = null;
         super.onDetachedFromWindow();
     }
 
@@ -349,6 +353,7 @@ public class Ambient extends DreamService implements Backdrop.Listener {
         if (p == null || !p.playing || p.controller == null || root == null || backdrop == null) return;
         main.removeCallbacks(rotate);
         if (scene instanceof Sayings) build(aerial != null ? "aerials" : "photos");
+        if (films != null) films.onlyPictures(true);
         music = new MusicStrip(this);
         FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.Gravity.BOTTOM | android.view.Gravity.START);
@@ -399,6 +404,8 @@ public class Ambient extends DreamService implements Backdrop.Listener {
         stage.removeAllViews();
         scene = null;
         aerial = null;
+        if (films != null) films.release();
+        films = null;
         // the drifting photographs lie beneath every scene: the aerials load over them, out of sight,
         // and they're what shows if the network can't bring a video
         photos = true;
@@ -430,6 +437,30 @@ public class Ambient extends DreamService implements Backdrop.Listener {
             aerial.setRest(Sun.phase(System.currentTimeMillis()) == Sun.Phase.NIGHT ? 0.26f : 0f);
             stage.addView(aerial, full());
         }
+        if (kind.equals("films")) {
+            films = new FilmSaver(this, new FilmSaver.Listener() {
+                @Override
+                public void shown() {
+                    // the photographs rest beneath
+                    photos = false;
+                    backdrop.stop();
+                    progress.setVisibility(View.GONE);
+                    story.set("", "", "", "", 0, true);
+                }
+
+                @Override
+                public void lost() {
+                    photos = true;
+                    if (dreaming && backdrop != null) {
+                        backdrop.start();
+                        Backdrop.Wallpaper w = backdrop.wallpaper();
+                        if (w != null && story != null) story.set(w, true);
+                    }
+                    if (progress != null) progress.setVisibility(View.VISIBLE);
+                }
+            });
+            stage.addView(films, full());
+        }
         if (kind.equals("sayings") || kind.equals("aerial_sayings")) {
             scene = new Sayings(this);
             stage.addView(scene, full());
@@ -445,11 +476,13 @@ public class Ambient extends DreamService implements Backdrop.Listener {
         if (scene != null) scene.start();
         backdrop.start();
         if (aerial != null) aerial.next(Aerials.kind(this));
+        if (films != null) films.start();
     }
 
     private void stopScene() {
         if (scene != null) scene.stop();
         backdrop.stop();
         if (aerial != null) aerial.release();
+        if (films != null) films.stop();
     }
 }

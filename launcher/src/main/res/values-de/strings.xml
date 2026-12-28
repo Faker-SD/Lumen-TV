@@ -320,6 +320,10 @@
     <string name="grid_compact">Kompakt · 6 pro Reihe</string>
     <string name="grid_dense">Dicht · 7 pro Reihe</string>
     <string name="saver_auto">Auto</string>
+    <string name="trailer_leave">Zurück drücken, um den Trailer zu verlassen</string>
+    <string name="set_page_trailer">Trailer auf der Seite eines Titels</string>
+    <string name="set_page_trailer_sub">Lass die Seite so lange in Ruhe, dann läuft ihr Trailer im Vollbild mit Ton. Zurück führt zur Seite, und er startet nicht noch einmal.</string>
+    <string name="saver_films">Filme und Serien</string>
     <string name="saver_sayings">Berühmte Zitate</string>
     <string name="names_tvos">Im Dock aus · tvOS</string>
     <string name="names_focus">Bei Fokus</string>

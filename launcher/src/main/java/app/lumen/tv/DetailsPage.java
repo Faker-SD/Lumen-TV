@@ -112,8 +112,10 @@ final class DetailsPage {
             trailer = PlayHub.carried;
             PlayHub.carried = null;
             PlayHub.carriedId = null;
+            trailerOnce = true;
             android.view.TextureView tv = new android.view.TextureView(hub);
             page.addView(tv, 1, PlayHub.match());
+            tvView = tv;
             trailer.setVideoTextureView(tv);
             trailer.setPlayWhenReady(true);
             // at its end the title's picture and its page come back (the owner, 2026-12-26)
@@ -121,32 +123,36 @@ final class DetailsPage {
             mine.addListener(new androidx.media3.common.Player.Listener() {
                 @Override
                 public void onPlaybackStateChanged(int state) {
-                    if (state != androidx.media3.common.Player.STATE_ENDED || trailer != mine) return;
-                    if (fullCatch != null && fullCatch.getVisibility() == View.VISIBLE) trailerFull(false);
-                    tv.animate().alpha(0f).setDuration(500).start();
-                    tv.postDelayed(() -> {
-                        if (trailer == mine) letTrailerGo();
-                        page.removeView(tv);
-                    }, 560);
+                    if (state == androidx.media3.common.Player.STATE_ENDED && trailer == mine) trailerFull(false);
                 }
             });
             PlayVideo.preview = trailer;
             HomeKeys.trailer(hub, true);
-            shade = new View[]{left, foot, sv};
             // it opens on the trailer, full screen, going on; Back shows the page (the owner, 2026-12-03)
             page.post(() -> trailerFull(true));
-            page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                @Override
-                public void onViewAttachedToWindow(View v) {
-                }
-
-                @Override
-                public void onViewDetachedFromWindow(View v) {
-                    letTrailerGo();
-                    hub.pageBack = null;
-                }
-            });
         }
+        shade = new View[]{left, foot, sv};
+        scroll = sv;
+        page.getViewTreeObserver().addOnWindowFocusChangeListener(has -> {
+            // a film opened from here, or home: its trailer's decoder and its sound let go at once
+            if (has) return;
+            trailerOnce = true;
+            if (trailerShown) trailerFull(false);
+            else dropTrailer();
+        });
+        page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                trailerOnce = true;
+                if (trailer == null) return;
+                letTrailerGo();
+                hub.pageBack = null;
+            }
+        });
         // Watch is there from the start: a film plays even before its details have come
         final Progress.Entry was = Progress.of(hub, p.id);
         // and its sources asked as the page opens, so Watch has them
@@ -180,42 +186,282 @@ final class DetailsPage {
         }
     }
 
-    /**
-     * The trailer alone, full screen, going on as it plays (the owner, 2026-12-03: no loading); Back or OK
-     * puts the page back over it.
-     */
+    // ---- the trailer alone, full screen ----------------------------------------------------------------
+    //
+    // The page left alone some seconds: its words go, its logo goes down into the corner, small, the picture goes dark
+    // and the trailer plays with its sound (the owner's film, 2026-12-28). Back, or its end, puts the page back, and it
+    // doesn't start by itself again there. One carried on from a card (2026-12-03) looks the same.
+
+    private android.view.TextureView tvView;
+    private ScrollView scroll;
+    /** It has played, or something was opened from here: never by itself again on this page. */
+    private boolean trailerOnce;
+    private boolean trailerReady, trailerShown, trailerSharp;
+    private String trailerYt, trailerUrl;
+    private long calmAt;
+    /** The logo on its way down and back, over everything, and what Back does, under it. */
+    private View downLogo;
+    private TextView downHint;
+
+    /** Its trailer found and got ready while the page rests; it plays once the remote has been still for long enough. */
+    private void trailerSoon(final Stremio.Meta m) {
+        final int wait = Prefs.of(hub).getInt(PlayHub.PAGE_TRAILER, PlayHub.PAGE_TRAILER_DEFAULT);
+        if (wait <= 0 || trailerOnce || trailer != null || m == null) return;
+        calmAt = android.os.SystemClock.uptimeMillis();
+        page.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> calmAt = android.os.SystemClock.uptimeMillis());
+        page.postDelayed(() -> {
+            if (trailerOnce || !page.isAttachedToWindow()) return;
+            final android.content.Context app = hub.getApplicationContext();
+            hub.net.execute(() -> {
+                final String[] t = PlayHub.trailerLink(app, m.raw, p.type, p.id, () -> trailerOnce);
+                hub.main.post(() -> {
+                    if (t[1] == null || trailerOnce || trailer != null || !page.isAttachedToWindow()) return;
+                    trailerYt = t[0];
+                    trailerUrl = t[1];
+                    page.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (trailerOnce || trailerShown || !page.isAttachedToWindow()) return;
+                            long now = android.os.SystemClock.uptimeMillis();
+                            if (!page.hasWindowFocus() || !page.isShown() || hub.loading() || scroll.getScrollY() > Ui.dp(20)) calmAt = now;
+                            if (trailer == null && now - calmAt >= wait - 2500) readyTrailer(0);
+                            if (trailer != null && trailerReady && now - calmAt >= wait) trailerFull(true);
+                            else page.postDelayed(this, 300);
+                        }
+                    });
+                });
+            });
+        }, 900);
+    }
+
+    /** The trailer button: the same, at once; YouTube's own app only when Lumen can't get it. */
+    private void trailerNow(final Stremio.Meta m, final String yt) {
+        if (trailerShown) return;
+        // the last one still on its way out
+        if (tvView == null) letTrailerGo();
+        if (trailerUrl != null) {
+            if (trailer == null) readyTrailer(0);
+            trailerFull(true);
+            return;
+        }
+        final android.content.Context app = hub.getApplicationContext();
+        hub.net.execute(() -> {
+            final String[] t = PlayHub.trailerLink(app, m.raw, p.type, p.id, () -> false);
+            hub.main.post(() -> {
+                if (!page.isAttachedToWindow() || trailerShown) return;
+                if (t[1] == null) {
+                    hub.notice(hub.getString(R.string.trailer_opening));
+                    hub.openUri("https://www.youtube.com/watch?v=" + yt);
+                    return;
+                }
+                trailerYt = t[0];
+                trailerUrl = t[1];
+                if (trailer == null) readyTrailer(0);
+                trailerFull(true);
+            });
+        });
+    }
+
+    /** Its player made, out of sight, stopped at {@code from}. */
+    private void readyTrailer(final long from) {
+        final boolean again = tvView != null;
+        try {
+            final android.view.TextureView tv = again ? tvView : new android.view.TextureView(hub);
+            if (!again) {
+                tv.setAlpha(0f);
+                page.addView(tv, 1, PlayHub.match());
+                tvView = tv;
+                bandsLooked = false;
+            }
+            // 1080p here, where it's the whole screen; the lighter one when that stalls
+            final String big = again || Perf.light(hub) ? null : Trailers.sharpUrl(trailerYt);
+            trailerSharp = big != null;
+            trailerReady = false;
+            final String url = big != null ? big : trailerUrl, snd = Trailers.soundUrl(trailerYt);
+            final androidx.media3.exoplayer.ExoPlayer x = PlayHub.peekPlayer(hub);
+            trailer = x;
+            x.setVideoTextureView(tv);
+            x.setVolume(1f);
+            x.addListener(new androidx.media3.common.Player.Listener() {
+                @Override
+                public void onPlaybackStateChanged(int state) {
+                    if (trailer != x) return;
+                    if (state == androidx.media3.common.Player.STATE_READY) {
+                        trailerReady = true;
+                        if (trailerShown) rollTrailer();
+                    } else if (state == androidx.media3.common.Player.STATE_ENDED) trailerFull(false);
+                    else if (state == androidx.media3.common.Player.STATE_BUFFERING && trailerSharp) page.postDelayed(() -> {
+                        if (trailer == x && trailerShown && x.getPlaybackState() == androidx.media3.common.Player.STATE_BUFFERING) lighter(x);
+                    }, 3500);
+                }
+
+                @Override
+                public void onPlayerError(androidx.media3.common.PlaybackException e) {
+                    if (trailer != x) return;
+                    if (trailerSharp) lighter(x);
+                    else if (trailerShown) trailerFull(false);
+                    else {
+                        trailerOnce = true;
+                        dropTrailer();
+                    }
+                }
+            });
+            androidx.media3.exoplayer.source.MediaSource src = PlayVideo.source(hub, new PlayVideo.Item(p.name, url, "", "", false, Trailers.headers(url)));
+            if (snd != null) src = new androidx.media3.exoplayer.source.MergingMediaSource(src, PlayVideo.source(hub, new PlayVideo.Item(p.name, snd, "", "", false, Trailers.headers(snd))));
+            x.setMediaSource(src, from);
+            x.setPlayWhenReady(false);
+            x.prepare();
+        } catch (RuntimeException | LinkageError e) {
+            Trouble.caught("page trailer", e);
+            trailerOnce = true;
+            dropTrailer();
+        }
+    }
+
+    /** From the 1080p one to the lighter, where it was. */
+    private void lighter(androidx.media3.exoplayer.ExoPlayer x) {
+        long at = Math.max(0, x.getCurrentPosition());
+        letTrailerGo();
+        readyTrailer(at);
+    }
+
+    private void rollTrailer() {
+        final android.view.TextureView tv = tvView;
+        if (trailer == null || tv == null || !trailerDark) return;
+        trailer.setPlayWhenReady(true);
+        tv.animate().alpha(1f).setDuration(350).start();
+        if (bandsLooked) return;
+        bandsLooked = true;
+        for (int k = 0; k < 12; k++) tv.postDelayed(() -> PlayHub.cropBands(tv), 1500L + k * 4000L);
+    }
+
+    private boolean trailerDark, bandsLooked;
+
+    /** The player and its picture gone, nothing of the page touched. */
+    private void dropTrailer() {
+        letTrailerGo();
+        if (tvView != null) page.removeView(tvView);
+        tvView = null;
+        trailerReady = false;
+    }
+
+    /** The page's words away and its trailer alone; or, false, the page back and the trailer over for good. */
     private void trailerFull(boolean on) {
-        if (shade == null) return;
-        for (View v : shade) v.animate().alpha(on ? 0f : 1f).setDuration(220).start();
+        if (on == trailerShown) return;
+        trailerShown = on;
         if (on) {
+            trailerOnce = true;
+            for (View v : shade) v.animate().alpha(0f).setStartDelay(0).setDuration(300).start();
+            logoDown();
             if (fullCatch == null) {
                 fullCatch = new View(hub);
                 fullCatch.setFocusable(true);
                 fullCatch.setOnKeyListener((v, code, e) -> {
-                    if (e.getAction() != android.view.KeyEvent.ACTION_UP) return code == android.view.KeyEvent.KEYCODE_BACK
-                            || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER || code == android.view.KeyEvent.KEYCODE_ENTER;
-                    if (code == android.view.KeyEvent.KEYCODE_BACK || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER
-                            || code == android.view.KeyEvent.KEYCODE_ENTER) {
-                        trailerFull(false);
-                        return true;
-                    }
-                    return false;
+                    boolean leave = code == android.view.KeyEvent.KEYCODE_BACK || code == android.view.KeyEvent.KEYCODE_DPAD_CENTER || code == android.view.KeyEvent.KEYCODE_ENTER;
+                    // the arrows stay here: what's under is out of sight
+                    if (!leave) return code >= android.view.KeyEvent.KEYCODE_DPAD_UP && code <= android.view.KeyEvent.KEYCODE_DPAD_RIGHT;
+                    // the press that opened it (its button's OK) is let go here: only one that began here leaves
+                    if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) catchDown = true;
+                    else if (catchDown) trailerFull(false);
+                    return true;
                 });
                 page.addView(fullCatch, PlayHub.match());
             }
+            catchDown = false;
             fullCatch.setVisibility(View.VISIBLE);
             fullCatch.requestFocus();
             // inside home, Back reaches the hub first: it asks here
             hub.pageBack = () -> {
-                if (fullCatch == null || fullCatch.getVisibility() != View.VISIBLE || !page.isAttachedToWindow()) return false;
+                if (!trailerShown || !page.isAttachedToWindow()) return false;
                 trailerFull(false);
                 return true;
             };
-        } else if (fullCatch != null) {
-            hub.pageBack = null;
-            fullCatch.setVisibility(View.GONE);
-            if (buttons.getChildCount() > 0) buttons.getChildAt(0).requestFocus();
+            // one carried on from its card is playing already
+            if (tvView != null && tvView.getAlpha() == 1f && trailer != null && trailer.getPlayWhenReady()) return;
+            back.animate().alpha(0f).setStartDelay(650).setDuration(450).withEndAction(() -> {
+                if (!trailerShown) return;
+                trailerDark = true;
+                if (trailerReady) rollTrailer();
+            }).start();
+            return;
         }
+        hub.pageBack = null;
+        trailerDark = false;
+        final android.view.TextureView tv = tvView;
+        final androidx.media3.exoplayer.ExoPlayer x = trailer;
+        if (x != null) x.setPlayWhenReady(false);
+        back.animate().cancel();
+        back.setAlpha(1f);
+        if (tv != null) {
+            tv.animate().alpha(0f).setStartDelay(0).setDuration(300).start();
+            tv.postDelayed(() -> {
+                if (trailer == x) letTrailerGo();
+                page.removeView(tv);
+            }, 320);
+            tvView = null;
+        }
+        for (View v : shade) v.animate().alpha(1f).setStartDelay(220).setDuration(300).start();
+        logoUp();
+        if (fullCatch != null) fullCatch.setVisibility(View.GONE);
+        if (buttons.getChildCount() > 0) buttons.getChildAt(0).requestFocus();
+    }
+
+    private boolean catchDown;
+
+    /** The title's logo (its name in letters without one) from its place down into the corner, small. */
+    private void logoDown() {
+        if (downLogo != null) page.removeView(downLogo);
+        final boolean pic = logo.getVisibility() == View.VISIBLE && logo.getDrawable() instanceof android.graphics.drawable.BitmapDrawable;
+        final View from = pic ? logo : name;
+        if (from.getWidth() <= 0 || page.getHeight() <= 0) return;
+        final View v;
+        if (pic) {
+            ImageView i = new ImageView(hub);
+            i.setScaleType(ImageView.ScaleType.FIT_START);
+            i.setImageBitmap(((android.graphics.drawable.BitmapDrawable) logo.getDrawable()).getBitmap());
+            v = i;
+        } else {
+            TextView t = Ui.text(hub, 34, Ui.heavy, PlayHub.INK);
+            t.setSingleLine(false);
+            t.setMaxLines(2);
+            t.setText(name.getText());
+            v = t;
+        }
+        int[] a = new int[2], o = new int[2];
+        from.getLocationOnScreen(a);
+        page.getLocationOnScreen(o);
+        final int w = from.getWidth(), h = from.getHeight(), x0 = a[0] - o[0], y0 = a[1] - o[1];
+        FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(w, h);
+        l.leftMargin = x0;
+        l.topMargin = y0;
+        page.addView(v, l);
+        downLogo = v;
+        v.setPivotX(0f);
+        v.setPivotY(0f);
+        final float k = Math.min(1f, Math.min(Ui.dpf(140) / w, Ui.dpf(48) / h));
+        v.animate().scaleX(k).scaleY(k).translationX(Ui.dp(48) - x0).translationY(page.getHeight() - Ui.dp(72) - h * k - y0)
+                .setStartDelay(180).setDuration(650).setInterpolator(Ui.EMPHASIZED).start();
+        if (downHint == null) {
+            downHint = Ui.text(hub, 11.5f, Ui.medium, 0xE6FFFFFF);
+            downHint.setText(R.string.trailer_leave);
+            downHint.setShadowLayer(Ui.dpf(5), 0, 0, 0xCC000000);
+            FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+            hl.setMargins(Ui.dp(48), 0, 0, Ui.dp(44));
+            page.addView(downHint, hl);
+        }
+        downHint.animate().cancel();
+        downHint.setAlpha(0f);
+        downHint.animate().alpha(1f).setStartDelay(600).setDuration(300).start();
+    }
+
+    private void logoUp() {
+        if (downHint != null) downHint.animate().alpha(0f).setStartDelay(0).setDuration(150).start();
+        final View v = downLogo;
+        if (v == null) return;
+        v.animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).setStartDelay(0).setDuration(500).setInterpolator(Ui.EMPHASIZED).withEndAction(() -> {
+            page.removeView(v);
+            if (downLogo == v) downLogo = null;
+        }).start();
     }
 
     /**
@@ -223,7 +469,12 @@ final class DetailsPage {
      * (the owner, 2026-12-14).
      */
     private TextView primary(String text, Runnable go) {
-        TextView b = hub.button("▶   " + text, false, go);
+        TextView b = hub.button("▶   " + text, false, () -> {
+            // its trailer's decoder let go first: some TVs have only one
+            trailerOnce = true;
+            if (!trailerShown) dropTrailer();
+            go.run();
+        });
         b.setTypeface(Ui.medium);
         b.setTextSize(15);
         b.setPadding(Ui.dp(24), Ui.dp(11), Ui.dp(30), Ui.dp(11));
@@ -394,6 +645,7 @@ final class DetailsPage {
             genres.setText(m.genres + (director.isEmpty() ? "" : (m.genres.isEmpty() ? "" : "   ·   ") + hub.getString(R.string.play_director, director)));
             if (!m.description.isEmpty()) about.setText(m.description);
         }
+        trailerSoon(m);
         boolean series = m != null && !m.videos.isEmpty() && !p.type.equals("movie");
         View first = buttons.getChildCount() > 0 ? buttons.getChildAt(0) : null;
         if (series) {
@@ -446,14 +698,8 @@ final class DetailsPage {
         }
         // the trailer, as Nuvio's third button
         final String yt = m != null ? firstTrailer(m.raw) : null;
-        if (yt != null || trailer != null) round(R.drawable.mi_play_circle, "", () -> {
-            // the trailer playing behind: full screen, on as it is
-            if (trailer != null) {
-                trailerFull(true);
-                return;
-            }
-            hub.notice(hub.getString(R.string.trailer_opening));
-            hub.openUri("https://www.youtube.com/watch?v=" + yt);
+        if (yt != null) round(R.drawable.mi_play_circle, "", () -> {
+            if (m != null) trailerNow(m, yt);
         });
         // add-ons off: the IPTV's other versions of it (languages, 4K) to pick (the owner, 2026-12-23)
         if (IptvVod.addonsOff(hub) && !IptvVod.is(p.id) && (!series || Progress.of(hub, p.id) != null)) round(R.drawable.mi_language, hub.getString(R.string.iptv_versions),
@@ -492,11 +738,21 @@ final class DetailsPage {
     private void badge(String who, String value, int bg, int ink) {
         LinearLayout b = new LinearLayout(hub);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        TextView w = Ui.text(hub, 10, Ui.heavy, ink);
-        w.setText(who);
-        w.setPadding(Ui.dp(5), Ui.dp(1), Ui.dp(5), Ui.dp(1));
-        w.setBackground(PlayHub.pill(bg, 4));
-        b.addView(w);
+        // a small picture instead of the long names (the owner, 2026-12-28), drawn for Lumen, not those sites' own marks
+        final int icon = who.equals("RT") ? R.drawable.rate_tomato : who.equals("Popcorn") ? R.drawable.rate_popcorn
+                : who.equals("Metacritic") ? R.drawable.rate_critics : who.equals("Letterboxd") ? R.drawable.rate_diary : 0;
+        if (icon != 0) {
+            ImageView i = new ImageView(hub);
+            i.setImageResource(icon);
+            i.setContentDescription(who);
+            b.addView(i, new LinearLayout.LayoutParams(Ui.dp(18), Ui.dp(18)));
+        } else {
+            TextView w = Ui.text(hub, 10, Ui.heavy, ink);
+            w.setText(who);
+            w.setPadding(Ui.dp(5), Ui.dp(1), Ui.dp(5), Ui.dp(1));
+            w.setBackground(PlayHub.pill(bg, 4));
+            b.addView(w);
+        }
         TextView v = Ui.text(hub, 12.5f, Ui.bold, PlayHub.INK);
         v.setText(value);
         b.addView(v, PlayHub.lp(-2, -2, 6, 0, 0, 0));

@@ -881,6 +881,14 @@ final class SettingsPanel {
                     w.choices(PlayHub.PEEK_MS, act.getString(R.string.ws_peek), act.getString(R.string.ws_peek_sub),
                             new String[]{act.getString(R.string.off), "1 s", "1.5 s", "2 s", "3 s", "5 s", "8 s", "10 s"}, at, i -> sp.edit().putInt(PlayHub.PEEK_MS, ms[i]).apply());
                 }
+                {
+                    // a title's page left alone: its trailer, full screen (the owner, 2026-12-28)
+                    final int[] ms = {0, 3_000, 5_000, 8_000, 12_000};
+                    int had = sp.getInt(PlayHub.PAGE_TRAILER, PlayHub.PAGE_TRAILER_DEFAULT), at = 2;
+                    for (int k = 0; k < ms.length; k++) if (ms[k] == had) at = k;
+                    w.choices(PlayHub.PAGE_TRAILER, act.getString(R.string.set_page_trailer), act.getString(R.string.set_page_trailer_sub),
+                            new String[]{act.getString(R.string.off), "3 s", "5 s", "8 s", "12 s"}, at, i -> sp.edit().putInt(PlayHub.PAGE_TRAILER, ms[i]).apply());
+                }
                 // six widths, as Nuvio's (the owner, 2026-12-05): Compact to Large
                 final int[] sizes = {84, 96, 112, 124, 138, 152};
                 final String[] widths = {act.getString(R.string.w_compact), act.getString(R.string.w_dense), act.getString(R.string.w_standard),

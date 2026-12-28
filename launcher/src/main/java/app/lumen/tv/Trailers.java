@@ -50,6 +50,14 @@ final class Trailers {
         return ytId == null ? null : sound.get(ytId);
     }
 
+    /** The same picture at 1080p (H.264), for a title's page alone, full screen (the owner, 2026-12-28: as sharp as that). */
+    private static final Map<String, String> sharp = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Trailer {@code ytId} at 1080p, once {@link #videoUrl} found it; null when it has none. */
+    static String sharpUrl(String ytId) {
+        return ytId == null ? null : sharp.get(ytId);
+    }
+
     private static synchronized void init() {
         if (ready) return;
         NewPipe.init(new Net());
@@ -99,7 +107,11 @@ final class Trailers {
                 int h = v.getHeight();
                 // 720p at most: YouTube sends a sharper one slower than it plays, and it stopped after a few seconds
                 // (the owner, 2026-12-03); a card is small
-                if (h > 720) continue;
+                if (h > 720) {
+                    String codec = v.getCodec();
+                    if (h <= 1080 && codec != null && codec.startsWith("avc1")) sharp.put(ytId, v.getContent());
+                    continue;
+                }
                 if (h > bestH) {
                     bestH = h;
                     best = v.getContent();

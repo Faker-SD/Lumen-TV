@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <!-- Lumen's own drawing -->
+  <path android:fillColor="#FF35B36B" android:pathData="M6,2 L18.5,2 A1.5,1.5 0 0,1 20,3.5 L20,20.5 A1.5,1.5 0 0,1 18.5,22 L6,22 A2,2 0 0,1 4,20 L4,4 A2,2 0 0,1 6,2 Z"/>
+  <path android:fillColor="#FF1E7A46" android:pathData="M6,2 L7.6,2 L7.6,22 L6,22 A2,2 0 0,1 4,20 L4,4 A2,2 0 0,1 6,2 Z"/>
+  <path android:fillColor="#FFFFFFFF" android:pathData="M13.8,15.8 L10.4,12.5 A2.1,2.1 0 0,1 13.8,10 A2.1,2.1 0 0,1 17.2,12.5 Z"/>
+</vector>

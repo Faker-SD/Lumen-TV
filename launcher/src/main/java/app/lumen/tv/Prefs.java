@@ -136,9 +136,9 @@ final class Prefs {
 
     /** The screensaver's scene: the photographs, famous quotes over them, or Auto, the two by turns (see Ambient). */
     static final String SAVER = "set_saver";
-    static final String[] SAVERS = {"auto", "photos", "sayings", "aerials", "aerial_sayings"};
+    static final String[] SAVERS = {"auto", "photos", "sayings", "aerials", "aerial_sayings", "films"};
     static final int[] SAVER_NAMES = {R.string.saver_auto, R.string.photographs, R.string.saver_sayings,
-            R.string.saver_aerials, R.string.saver_aerial_quotes};
+            R.string.saver_aerials, R.string.saver_aerial_quotes, R.string.saver_films};
     /** Apple's aerial videos join Auto's turns (photographs, aerials, quotes over aerials); off, as they stream. */
     static final String AERIALS_AUTO = "set_aerials_auto";
 
@@ -149,7 +149,9 @@ final class Prefs {
     }
 
     static String saver(Context c) {
-        String s = of(c).getString(SAVER, "auto");
+        // never chosen: the films of the person's own Movies, when there are any (the owner, 2026-12-28)
+        String s = of(c).getString(SAVER, null);
+        if (s == null) return FilmSaver.can(c) ? "films" : "auto";
         return java.util.Arrays.asList(SAVERS).contains(s) ? s : "auto";
     }
 
