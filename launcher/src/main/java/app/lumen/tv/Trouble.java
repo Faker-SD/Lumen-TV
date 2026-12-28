@@ -37,7 +37,8 @@ import java.util.Map;
  * Android's own record of why Aura stopped (Android 11+: not responding, out of memory, a native
  * crash), and what the TV's installer said about an update.
  *
- * Only what went wrong, what TV this is and how smoothly home draws on it; nothing leaves the TV by itself. Settings → Problem
+ * Only what went wrong, what TV this is and how smoothly home draws on it; nothing leaves the TV by itself, but on the
+ * owner's own account ({@link AutoReport}). Settings → Problem
  * reports shows the count and opens a page on the phone with the whole report, to copy or save.
  * A small file, newest last, trimmed to the last {@link #MAX_ENTRIES} entries.
  */
@@ -500,11 +501,16 @@ final class Trouble {
 
     /** With {@code now}: sent from the player, what was going on there first. */
     static boolean send(Context c, String now) {
+        return now == null ? send(c, null, null) : send(c, "didn't work, " + now.split("\n", 2)[0], "DIDN'T WORK, just now\n" + now + "\n");
+    }
+
+    /** With its title's beginning and its first part, or both null: named by what's worst in it. */
+    static boolean send(Context c, String title, String part) {
         List<String> went = entries(c);
         List<Item> items = itemsOf(went);
         List<String> parts = new ArrayList<>();
-        String first = now == null ? null : "didn't work, " + now.split("\n", 2)[0];
-        if (now != null) parts.add("DIDN'T WORK, just now\n" + now + "\n");
+        String first = title;
+        if (part != null) parts.add(part);
         for (Item i : items) {
             StringBuilder b = new StringBuilder();
             told(b, i);
@@ -513,8 +519,23 @@ final class Trouble {
             if (first == null && SERIOUS.contains(i.kind)) first = i.kind + (i.where.isEmpty() ? "" : " " + i.where);
         }
         boolean ok = LumenSync.sendReport(c, (first == null ? "nothing serious noted" : first) + " (Lumen " + version(c) + ")", PublicReport.whole(about(c), parts, 50_000));
-        if (ok) sent(c, went);
+        if (ok) {
+            sent(c, went);
+            AutoReport.upToNow(c);
+        }
         return ok;
+    }
+
+    /** What went seriously wrong from {@code from} on, each thing once: what makes it the same as another, and what it was. */
+    static Map<String, String> wrongSince(Context c, long from) {
+        String after = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(new Date(from));
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        for (Item i : itemsOf(entries(c))) {
+            if (!SERIOUS.contains(i.kind) && !i.kind.equals("STOPPED BY ANDROID") || i.when.compareTo(after) < 0) continue;
+            String what = i.kind + (i.where.isEmpty() ? "" : " " + i.where);
+            out.put(what, what);
+        }
+        return out;
     }
 
     private static void told(StringBuilder b, Item i) {

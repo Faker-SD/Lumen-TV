@@ -2645,6 +2645,16 @@ final class SettingsPanel {
             final boolean in = LumenSync.signedIn(act);
             rowHelp.put("trouble:send", act.getString(in ? R.string.send_report_help : R.string.send_report_sign));
             add(act.getString(R.string.send_report), !in ? act.getString(R.string.send_report_sign_short) : reportSaid == 0 ? "" : act.getString(reportSaid), "trouble:send", this::sendReport);
+            // his account's alone: nobody else sees it, nor sends anything by itself (the owner, 2026-12-28)
+            if (in && AutoReport.mine(act)) {
+                final boolean auto = AutoReport.on(act);
+                rowHelp.put("trouble:auto", act.getString(R.string.auto_report_help));
+                add(act.getString(R.string.auto_report), act.getString(auto ? R.string.auto_report_on : R.string.auto_report_off), "trouble:auto", () -> {
+                    AutoReport.set(act, !auto);
+                    build();
+                    focusTag("trouble:auto");
+                });
+            }
             // the problems themselves, the same one once: OK says the error; the whole of it is on the phone
             int shown = 0;
             for (Trouble.Item i : troubles) {

@@ -191,6 +191,7 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     (`LumenSync.alexaKeep/alexaGet`, `Account.alexaKeep/alexaTake`, PC `lumen_alexa.dart`), sent by a sync when the account has
     none and at each change; taken only with "Use the Alexa from my account" (never by itself: the same account can be in
     another house). Tried with a pretend account; not on his devices.
+33. **Reports by themselves, on his account only** (his ask, 2026-12-28; TV 6.08, phone 4.07, PC 4.07, not seen on his devices). A crash or freeze (TV), an error of Lumen's own, or something none of whose sources opened or that stopped 5 times or 30 s: the report goes without him, its title "by itself: …". Never while something plays, the same problem once a day, 4 a day per device. `AutoReport.java`; `auto_report.dart` (one file, phone and PC). The switch is in Problem reports (PC: Support), seen only on his account (`Brand.OWNER_ACCOUNT`); **never turn it on for others**. The phone and the PC can't tell of a crash of the whole app.
 
 ### Watch for
 
@@ -243,10 +244,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.07**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.08**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.06**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.07**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

@@ -2705,4 +2705,10 @@ Funciona mientras esta página esté abierta.</string>
     <string name="lt_read">Leer las luces otra vez</string>
     <string name="lt_forget">Olvidar esta cajita</string>
     <string name="lt_forget_body">Lumen no tocará las luces hasta que la conectes otra vez.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="auto_report">Enviar reportes solo</string>
+    <string name="auto_report_on">Encendido: solo en tu cuenta</string>
+    <string name="auto_report_off">Apagado</string>
+    <string name="auto_report_help">Cuando Lumen se cierra solo, se congela, o algo no abre o se para mucho, el reporte se manda solo. Nunca mientras ves algo.</string>
 </resources>
