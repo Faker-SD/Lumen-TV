@@ -1369,6 +1369,7 @@ class _GamePageState extends State<GamePage> {
     MiniPlay.i.close();
     _langs();
     // the add-ons first: the owner watches them more than the channels now (2026-12-20)
+    unawaited(_firstAddon());
     _addonEvents();
     _find();
     _info();
@@ -1491,11 +1492,18 @@ class _GamePageState extends State<GamePage> {
     final sorted = [...l.where((e) => e.$1.name == fav), ...l.where((e) => e.$1.name != fav)];
     if (!mounted) return;
     setState(() => fromAddons = sorted);
-    // with no lists, the first one opens by itself when Settings → Sports says so
-    if (_noLists && AppPrefs.i.gameAddonAuto && !_autoWent && sorted.isNotEmpty) {
-      _autoWent = true;
-      unawaited(_openEvent(sorted.first.$2));
-    }
+  }
+
+  /// Pressing a game goes straight into it when Settings → Sports says so (the owner, 2026-12-27): the first add-on, in
+  /// his order, that has it, once a page. Nothing when something else is in front meanwhile.
+  Future<void> _firstAddon() async {
+    if (_autoWent || !g.live || !AppPrefs.i.gameAddonAuto) return;
+    _autoWent = true;
+    final since = DateTime.now();
+    final e = await AddonEvents.i.first(g);
+    if (e == null || !mounted || away || Multi.i.showing || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    if (DateTime.now().difference(since).inSeconds > 15) return;
+    unawaited(_openEvent(e.$2, byItself: e));
   }
 
   /// Multi up: the picture here stops (two streams for nothing); Multi closed: it plays again.
@@ -1519,10 +1527,11 @@ class _GamePageState extends State<GamePage> {
   }
 
   /// An add-on's event: its page, where its links are (the preview at the top stops first).
-  Future<void> _openEvent(Preview p) async {
-    AddonEvents.i.playing = (game: g, events: List.of(fromAddons));
+  Future<void> _openEvent(Preview p, {(Addon, Preview)? byItself}) async {
+    // opened by itself, the page's own list may not have come yet
+    AddonEvents.i.playing = (game: g, events: [if (byItself != null && !fromAddons.any((x) => x.$2.id == p.id)) byItself, ...fromAddons]);
     final picked = firstOr(fromAddons, (e) => e.$2.id == p.id);
-    if (picked != null) unawaited(SharedPreferences.getInstance().then((sp) => sp.setString('game_addon_last', picked.$1.name)));
+    if (picked != null && byItself == null) unawaited(SharedPreferences.getInstance().then((sp) => sp.setString('game_addon_last', picked.$1.name)));
     // stopped, not paused (the owner's iPad, 2026-12-06: the channel kept playing behind the add-on's game, two
     // streams at once, and the add-on's stalled): it closes its link; back here, it opens again
     // and the page's stall watch told it was the owner's: it opened it again after 3 s, behind the add-on's game

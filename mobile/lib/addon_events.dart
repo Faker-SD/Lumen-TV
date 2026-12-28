@@ -44,6 +44,36 @@ class AddonEvents {
     });
   }
 
+  // Each add-on's part of the reading going on, or the last one, by its address.
+  final Map<String, Future<List<(Addon, Preview)>>> _parts = {};
+
+  /// One add-on's live catalogs. An event listed without its name (the owner's Sports Streams, 2026-12-08) is asked
+  /// for it, so it can be matched to its game and shown by name; at most 60, none waited on past 6 seconds.
+  Future<List<(Addon, Preview)>> _read(Addon a) async {
+    final out = <(Addon, Preview)>[];
+    await Future.wait([
+      for (final c in a.catalogs.where((c) => liveCatalogOf(a, c)))
+        // a slow add-on isn't waited for past 8 seconds (the owner, 2026-12-08: Multi said Finding, then nothing)
+        _ask(a, c).then((l) {
+          for (final p in l) {
+            if (!calledOff(p)) out.add((a, p));
+          }
+        }, onError: (_) {}),
+    ]);
+    final blank = [
+      for (var k = 0; k < out.length; k++)
+        if (out[k].$2.name.trim().isEmpty && '${out[k].$2.raw['title'] ?? ''}'.trim().isEmpty) k
+    ].take(60).toList();
+    await Future.wait([
+      for (final k in blank)
+        meta([out[k].$1], out[k].$2.type, out[k].$2.id).timeout(const Duration(seconds: 6), onTimeout: () => null).then((m) {
+          final n = m == null ? '' : '${m.raw['name'] ?? m.raw['title'] ?? ''}'.trim();
+          if (n.isNotEmpty) out[k] = (out[k].$1, Preview({...out[k].$2.raw, 'name': n, if (m!.description.isNotEmpty && out[k].$2.description.isEmpty) 'description': m.description}));
+        }, onError: (_) {}),
+    ]);
+    return out;
+  }
+
   /// Every live catalog of every add-on that's on, kept 3 minutes (30 seconds when one didn't answer in time).
   Future<List<(Addon, Preview)>> all() {
     final age = DateTime.now().difference(_at).inSeconds;
@@ -51,32 +81,14 @@ class AddonEvents {
     return _asking ??= () async {
       _short = false;
       final out = <(Addon, Preview)>[];
-      final asks = <Future<void>>[];
-      for (final a in Store.i.addons) {
-        for (final c in a.catalogs.where((c) => liveCatalogOf(a, c))) {
-          // a slow add-on isn't waited for past 8 seconds (the owner, 2026-12-08: Multi said Finding, then nothing)
-          asks.add(_ask(a, c).then((l) {
-            for (final p in l) {
-              if (!calledOff(p)) out.add((a, p));
-            }
-          }, onError: (_) {}));
-        }
-      }
+      _parts.clear();
+      final asks = [
+        for (final a in Store.i.addons)
+          // as each answers, as before
+          (_parts[a.url] = _read(a)).then<void>(out.addAll, onError: (_) {}),
+      ];
       try {
         await Future.wait(asks);
-        // an event listed without its name (the owner's Sports Streams, 2026-12-08) is asked for it, so it can be
-        // matched to its game and shown by name; at most 60, none waited on past 6 seconds
-        final blank = [
-          for (var k = 0; k < out.length; k++)
-            if (out[k].$2.name.trim().isEmpty && '${out[k].$2.raw['title'] ?? ''}'.trim().isEmpty) k
-        ].take(60).toList();
-        await Future.wait([
-          for (final k in blank)
-            meta([out[k].$1], out[k].$2.type, out[k].$2.id).timeout(const Duration(seconds: 6), onTimeout: () => null).then((m) {
-              final n = m == null ? '' : '${m.raw['name'] ?? m.raw['title'] ?? ''}'.trim();
-              if (n.isNotEmpty) out[k] = (out[k].$1, Preview({...out[k].$2.raw, 'name': n, if (m!.description.isNotEmpty && out[k].$2.description.isEmpty) 'description': m.description}));
-            }, onError: (_) {}),
-        ]);
         _all = out;
         _at = DateTime.now();
         return out;
@@ -86,13 +98,28 @@ class AddonEvents {
     }();
   }
 
+  static bool _isIt(Preview p, Game g) => eventIsGame('${p.name} ${p.description}', home: g.home, away: g.away, homeShort: g.homeShort, awayShort: g.awayShort);
+
+  /// [g]'s event from the first add-on, in the owner's order, that lists it; the ones after it aren't waited for.
+  Future<(Addon, Preview)?> first(Game g) async {
+    if (norm(g.home).isEmpty || norm(g.away).isEmpty) return null;
+    final asked = all().catchError((Object _) => <(Addon, Preview)>[]);
+    for (final a in List.of(Store.i.addons)) {
+      final l = await (_parts[a.url] ?? asked).catchError((Object _) => <(Addon, Preview)>[]);
+      for (final e in l) {
+        if (e.$1.url == a.url && _isIt(e.$2, g)) return e;
+      }
+    }
+    return null;
+  }
+
   /// The add-ons' events that are this game (eventIsGame: both sides named, not too strictly), once each.
   Future<List<(Addon, Preview)>> forGame(Game g) async {
     if (norm(g.home).isEmpty || norm(g.away).isEmpty) return [];
     final seen = <String>{};
     final out = <(Addon, Preview)>[];
     for (final e in await all()) {
-      if (!eventIsGame('${e.$2.name} ${e.$2.description}', home: g.home, away: g.away, homeShort: g.homeShort, awayShort: g.awayShort)) continue;
+      if (!_isIt(e.$2, g)) continue;
       if (seen.add('${e.$1.url}|${e.$2.id}')) out.add(e);
     }
     return out;

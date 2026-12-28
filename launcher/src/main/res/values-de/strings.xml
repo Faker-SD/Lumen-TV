@@ -2489,7 +2489,7 @@ Solange diese Seite offen ist.</string>
     <string name="game_finding_addons">Dieses Spiel wird in deinen Add-ons gesucht…</string>
     <string name="game_in_addons">In deinen Add-ons: %1$d</string>
     <string name="ws_addon_auto">Add-on eines Spiels sofort öffnen</string>
-    <string name="ws_addon_auto_sub">Mit ausgeschalteten Listen: Ein Spiel startet sein erstes Add-on statt seiner Seite.</string>
+    <string name="ws_addon_auto_sub">Öffne ein laufendes Spiel und sein erstes Add-on startet im Vollbild. Zurück zeigt die Seite des Spiels.</string>
     <string name="set_iptv_langs">Sprachen der IPTV-Filme</string>
     <string name="set_iptv_langs_sub">Nur Filme und Serien in den angehakten Sprachen behalten (EN, ES, FR…). Der Rest verschwindet aus Filme.</string>
     <string name="set_iptv_langs_all">Alle Sprachen</string>

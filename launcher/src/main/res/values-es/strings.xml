@@ -2489,7 +2489,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="game_finding_addons">Buscando este partido en tus add-ons…</string>
     <string name="game_in_addons">En tus add-ons: %1$d</string>
     <string name="ws_addon_auto">Abrir el add-on del partido de una vez</string>
-    <string name="ws_addon_auto_sub">Con tus listas apagadas: un partido abre su primer add-on en vez de su página.</string>
+    <string name="ws_addon_auto_sub">Entra a un partido en vivo y se abre su primer add-on en pantalla completa. Atrás te lleva a la página del partido.</string>
     <string name="set_iptv_langs">Idiomas de las películas del IPTV</string>
     <string name="set_iptv_langs_sub">Deja solo las películas y series en los idiomas que marques (EN, ES, FR…). Las demás salen de Películas.</string>
     <string name="set_iptv_langs_all">Todos los idiomas</string>

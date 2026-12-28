@@ -2489,7 +2489,7 @@ This stays open while this page is up.</string>
     <string name="game_finding_addons">Looking for this game in your add-ons…</string>
     <string name="game_in_addons">In your add-ons: %1$d</string>
     <string name="ws_addon_auto">Open a game\'s add-on at once</string>
-    <string name="ws_addon_auto_sub">With your lists off: a game plays its first add-on instead of opening its page.</string>
+    <string name="ws_addon_auto_sub">Press a game being played and its first add-on opens full screen. Back shows the game\'s page.</string>
     <string name="set_iptv_langs">Languages of your IPTV\'s movies</string>
     <string name="set_iptv_langs_sub">Keep only the movies and series in the languages you tick (EN, ES, FR…). The rest leave Movies.</string>
     <string name="set_iptv_langs_all">All languages</string>

@@ -1509,14 +1509,67 @@ final class GamePage {
         }, "addon-preview").start();
     }
 
-    /** Settings → Sports: with no lists, a game's first add-on opens at once, not its page. */
+    /** Settings → Sports: a game being played opens its first add-on full screen at once; Back shows its page. */
     static final String ADDON_AUTO = "game_addon_auto";
 
     /** The first add-on event's row, and whether it was opened by itself (once a page). */
     private View firstAddon;
     private boolean autoAddon;
 
+    /** The one opened by itself, until the page's own list of them has come. */
+    private boolean autoGoing;
+    /** Still looking for the one to open by itself. */
+    private boolean autoPending;
+    private Runnable afterAuto;
+
+    /**
+     * Pressing a game goes straight into it (the owner, 2026-12-27): the first add-on, in his order, that has it, full
+     * screen, once a page. Nothing when he has gone on to something else meanwhile.
+     */
+    private void openFirstAddon() {
+        final Context app = hub.getApplicationContext();
+        if (!g.live() || !Prefs.of(app).getBoolean(ADDON_AUTO, false)) return;
+        autoPending = true;
+        final long asked = android.os.SystemClock.elapsedRealtime();
+        new SafeThread(() -> {
+            java.util.concurrent.ExecutorService pool = Compat.pool("game-first", 4);
+            final AddonEvents.Found f;
+            try {
+                f = AddonEvents.first(app, g, pool, 7000);
+            } finally {
+                pool.shutdownNow();
+            }
+            hub.main.post(() -> {
+                autoPending = false;
+                Runnable then = afterAuto;
+                afterAuto = null;
+                if (f == null) {
+                    if (then != null) then.run();
+                    return;
+                }
+                if (hub.isDestroyed() || !root.isAttachedToWindow() || !root.isShown() || !root.hasWindowFocus() || wentFull) return;
+                if (android.os.SystemClock.elapsedRealtime() - asked > 15_000) return;
+                autoGoing = true;
+                openAddon(f, java.util.Collections.singletonList(f));
+            });
+        }, "first-addon").start();
+    }
+
+    /** {@code f} full screen; Back from it, it goes on in the preview here (the owner, 2026-12-21). */
+    private void openAddon(AddonEvents.Found f, List<AddonEvents.Found> all) {
+        addonInWindow = null;
+        stopPreview();
+        PlayVideo.addonGame = f.event.name;
+        PlayVideo.addonFor = g;
+        PlayVideo.addonEvents = all;
+        addonShown = f.event.name;
+        wentFull = true;
+        backTries = 0;
+        hub.details(f.event);
+    }
+
     private void addonEvents() {
+        openFirstAddon();
         final Context app = hub.getApplicationContext();
         new SafeThread(() -> {
             // every live catalog asked at once, not one after another (the owner, 2026-12-20: add-ons first and fast)
@@ -1539,6 +1592,9 @@ final class GamePage {
             }
             hub.main.post(() -> {
                 if (hub.isDestroyed() || !root.isAttachedToWindow()) return;
+                // the one that opened by itself: the others' sources are in its player too
+                if (autoGoing && PlayVideo.addonFor == g) PlayVideo.addonEvents = got;
+                autoGoing = false;
                 addonBox.removeAllViews();
                 addonCount = got.size();
                 if (!addonsOnly) addonsButton.setText(hub.getString(R.string.game_addons_btn) + "  " + got.size());
@@ -1555,17 +1611,8 @@ final class GamePage {
                             addonPreview(f);
                             return;
                         }
-                        addonInWindow = null;
-                        stopPreview();
-                        // Back from it: it goes on in the preview here (the owner, 2026-12-21)
-                        PlayVideo.addonGame = f.event.name;
-                        PlayVideo.addonFor = g;
                         Prefs.of(app).edit().putString("game_addon_last", f.addon).apply();
-                        PlayVideo.addonEvents = got;
-                        addonShown = f.event.name;
-                        wentFull = true;
-                        backTries = 0;
-                        hub.details(f.event);
+                        openAddon(f, got);
                     });
                     // the one stood on, orange, as the rest of the page (the owner, 2026-12-07: it didn't show)
                     r.setOnFocusChangeListener(PlayHub.chainFocus(r.getOnFocusChangeListener(), (v, has) -> {
@@ -1582,16 +1629,11 @@ final class GamePage {
                 if (firstAddon != null && M3u.shown(app).isEmpty()) {
                     addonsButton.setVisibility(View.GONE);
                     note.setText(hub.getString(R.string.game_in_addons, got.size()));
-                    if (!autoAddon && Prefs.of(app).getBoolean(ADDON_AUTO, false)) {
-                        autoAddon = true;
-                        // straight to full screen, not the window first
-                        addonInWindow = got.get(0).event.id;
-                        firstAddon.performClick();
-                    } else if (!autoAddon) {
+                    if (!autoAddon) {
                         autoAddon = true;
                         firstAddon.requestFocus();
                         // the window plays the first one, as it does a game's best channel
-                        if (Prefs.of(app).getBoolean(AUTO, true)) addonPreview(got.get(0));
+                        if (!wentFull && !autoPending && Prefs.of(app).getBoolean(AUTO, true)) addonPreview(got.get(0));
                     }
                 }
             });
@@ -1926,7 +1968,12 @@ final class GamePage {
             return;
         }
         if (!order.isEmpty() && (first || previewing == null) && !g.state.equals("post") && Prefs.of(root.getContext()).getBoolean(AUTO, true)) root.postDelayed(() -> {
-            if (root.isAttachedToWindow() && previewing == null && !order.isEmpty()) preview(order.get(0), order);
+            // not behind the add-on that opens by itself; when none does, then
+            Runnable best = () -> {
+                if (root.isAttachedToWindow() && !wentFull && previewing == null && !order.isEmpty()) preview(order.get(0), order);
+            };
+            if (autoPending) afterAuto = best;
+            else best.run();
         }, 1_500);
     }
 

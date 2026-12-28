@@ -61,9 +61,12 @@ final class AddonEvents {
      * listed without its name (his Sports Streams) is asked for its page, which has it.
      */
     static List<Found> allLive(Context c, java.util.concurrent.ExecutorService pool, long ms) {
+        return allLive(Stremio.installed(c), pool, ms);
+    }
+
+    private static List<Found> allLive(final List<Stremio.Addon> addons, java.util.concurrent.ExecutorService pool, long ms) {
         final List<Found> out = java.util.Collections.synchronizedList(new ArrayList<>());
         final Set<String> seen = java.util.Collections.synchronizedSet(new HashSet<>());
-        final List<Stremio.Addon> addons = Stremio.installed(c);
         List<java.util.concurrent.Future<?>> jobs = new ArrayList<>();
         for (final Stremio.Addon a : addons) {
             for (final Stremio.Catalog k : a.catalogs) {
@@ -116,9 +119,28 @@ final class AddonEvents {
 
     /** The live events that are this game, from [allLive]. */
     static List<Found> forGame(Context c, final Sports.Game g, java.util.concurrent.ExecutorService pool, long ms) {
+        return forGame(Stremio.installed(c), g, pool, ms);
+    }
+
+    /**
+     * The game's event from the first add-on, in the owner's order, that lists it; the ones after it aren't waited
+     * for. Null when none does.
+     */
+    static Found first(Context c, final Sports.Game g, java.util.concurrent.ExecutorService pool, long ms) {
+        for (Stremio.Addon a : Stremio.installed(c)) {
+            boolean live = false;
+            for (Stremio.Catalog k : a.catalogs) live |= Stremio.live(a, k) && k.browsable();
+            if (!live) continue;
+            List<Found> got = forGame(java.util.Collections.singletonList(a), g, pool, ms);
+            if (!got.isEmpty()) return got.get(0);
+        }
+        return null;
+    }
+
+    private static List<Found> forGame(List<Stremio.Addon> addons, final Sports.Game g, java.util.concurrent.ExecutorService pool, long ms) {
         List<Found> out = new ArrayList<>();
         if (Sports.norm(g.home).isEmpty() || Sports.norm(g.away).isEmpty()) return out;
-        for (Found f : allLive(c, pool, ms)) {
+        for (Found f : allLive(addons, pool, ms)) {
             String t = nameOf(f) + " " + f.event.raw.optString("description", "");
             if (isGame(t, g.home, g.away, g.homeShort, g.awayShort)) out.add(f);
         }
