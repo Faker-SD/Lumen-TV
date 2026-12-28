@@ -1,9 +1,9 @@
 {
-  "version": "4.07",
-  "notes": "Problem reports by themselves, on the owner's account only",
+  "version": "4.08",
+  "notes": "Lights: one switch for all of it",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "6cb77f77042aaf6cb8cf6e8dbea350e0b1bd5bd4adc1d6887a347339d125b2b3",
-    "size": 30822165
+    "sha256": "2b2a3f66c9f625f1514618d74a291d0b37cea4f6603ddabe6815bc83ee8b7b04",
+    "size": 30823776
   }
 }
