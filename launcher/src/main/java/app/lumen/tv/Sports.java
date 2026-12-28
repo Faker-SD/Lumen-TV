@@ -1222,11 +1222,11 @@ final class Sports {
             String full = nm[0], cw = nm[1];
             int s = 0;
             boolean sure = false;
-            boolean listing0 = MATCHUP.matcher(c.name).find();
+            boolean listing0 = matchup(c.name);
             boolean h = listing0 ? any(full, home) : any(full, homeFull), a = listing0 ? any(full, away) : any(full, awayFull);
             // an event channel named for a match ("Stan Sport 05: Chelsea v Spurs"): this game's only
             // (owner, 2026-11-29); one named for a team ("EPL: Arsenal"): only a team playing
-            boolean listing = MATCHUP.matcher(c.name).find();
+            boolean listing = listing0;
             // a match named: both of this game's teams, and not another day's ("NEXT | Dortmund vs Bochum |
             // Sat 28 Nov", "Newcastle vs Leverkusen", "Dortmund vs. Inter (2026-12-09)" came up: owner, 2026-11-29)
             if (listing && !(h && a) && !pins.containsKey(c.url)) continue;
@@ -1269,16 +1269,15 @@ final class Sports {
                 int best = 0;
                 for (String title : Guide.during(c, g.startMs - 15 * 60_000L, g.startMs + 3 * 3600_000L)) {
                     String t = norm(title);
-                    if (wrongKind(t, league)) continue;
-                    boolean named = MATCHUP.matcher(title).find();
+                    boolean named = matchup(title);
                     boolean th = named ? any(t, home) : any(t, homeFull), ta = named ? any(t, away) : any(t, awayFull);
                     boolean tl = leagueIn(t, league);
                     // the guide naming another match, or another day's: not this game's channel
-                    if (MATCHUP.matcher(title).find() && !(th && ta)) continue;
-                    if (otherDay(title, g)) continue;
+                    if (named && !(th && ta)) continue;
                     // the league alone in the guide (another of its games, its show) no longer counts
                     int x = th && ta ? 12 : (th || ta) && (tl || onNet || sporty(cw)) ? 7 : tl && onNet ? 6 : 0;
-                    if (x > best) best = x;
+                    // the slow questions only for a listing that would count
+                    if (x > best && !wrongKind(t, league) && !otherDay(title, g)) best = x;
                 }
                 s += best;
                 if (best >= 12) sure = true;
@@ -1372,6 +1371,18 @@ final class Sports {
 
     /** "Arsenal vs Man City", "Chelsea v Spurs", "Flamengo x Palmeiras", "Lakers @ Celtics": a match named. */
     private static final java.util.regex.Pattern MATCHUP = java.util.regex.Pattern.compile("(?i)(\\bvs\\.?(\\s|$)|\\sv\\.?\\s|\\s@\\s|\\s[x]\\s)");
+
+    /** Whether {@code t} names a match; the expression only for one with a word beginning as it needs (most have none). */
+    private static boolean matchup(String t) {
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (c != 'v' && c != 'V' && c != 'x' && c != 'X' && c != '@') continue;
+            char p = i == 0 ? ' ' : t.charAt(i - 1);
+            if (p >= 'a' && p <= 'z' || p >= 'A' && p <= 'Z' || p >= '0' && p <= '9') continue;
+            return MATCHUP.matcher(t).find();
+        }
+        return false;
+    }
 
     /** How many channels a game is offered on at most. 10 points: its own channel; 6: a team and the league; 5 / 3: a network. */
     private static final int MAX_FOUND = 60;
@@ -1535,30 +1546,25 @@ final class Sports {
     }
 
     /**
-     * Words that tell whether a channel can be on one of these cards ("k:espn|us" → "espn"): the card
-     * key is worked out only for a channel whose name has one (a whole list of 100,000 took a minute).
+     * The names of these cards ("k:espn 2|us" → "espn 2"): a channel's country, some 130 regular expressions, is
+     * read only when it has one of them. It was enough to share a word ("sports"), and with 225 channels taken off
+     * that was most of the list: 36 to 44 s for a game (the owner's report 9, 2026-12-27).
      */
     private static final class Hints {
         final java.util.Collection<String> from;
-        final List<String> words = new ArrayList<>();
+        final java.util.Set<String> bases = new java.util.HashSet<>();
 
         Hints(java.util.Collection<String> keys) {
             from = keys;
             for (String x : keys) {
                 int at = x.indexOf("k:");
                 if (at < 0) continue;
-                String base = x.substring(at + 2, x.lastIndexOf('|') > at ? x.lastIndexOf('|') : x.length());
-                String best = "";
-                for (String w : base.split(" ")) if (w.length() > best.length()) best = w;
-                if (!best.isEmpty() && !words.contains(best)) words.add(best);
+                bases.add(x.substring(at + 2, x.lastIndexOf('|') > at ? x.lastIndexOf('|') : x.length()));
             }
         }
 
         boolean may(M3u.Channel c) {
-            if (words.isEmpty()) return false;
-            String full = names(c)[0];
-            for (String w : words) if (full.contains(w)) return true;
-            return false;
+            return !bases.isEmpty() && bases.contains(baseOf(names(c)[0], null));
         }
     }
 
@@ -1573,15 +1579,35 @@ final class Sports {
 
     /** A channel's feed: {base name, quality words, country code}, as the game's cards group them. */
     static String[] groupParts(M3u.Channel c) {
-        String[] w = norm(c.name).split(" ");
-        StringBuilder base = new StringBuilder(), q = new StringBuilder();
-        for (int i = 0; i < w.length; i++) {
-            if (QUALITY.contains(w[i])) q.append(q.length() > 0 ? " " : "").append(w[i].toUpperCase(Locale.ROOT));
-            else if (!(i == 0 && w.length > 1 && REGIONS.contains(w[i]))) base.append(base.length() > 0 ? " " : "").append(w[i].matches("0+\\d+") ? w[i].replaceFirst("^0+", "") : w[i]);
-        }
+        StringBuilder q = new StringBuilder();
+        String base = baseOf(norm(c.name), q);
         Countries.Country k = Countries.of(c.name);
         if (k == null) k = Countries.of(c.group);
-        return new String[] {base.toString(), q.toString(), k != null ? k.code : ""};
+        return new String[] {base, q.toString(), k != null ? k.code : ""};
+    }
+
+    /** A name (normalized) without its region, its quality words (into {@code q}, when given) and its numbers' zeros. */
+    private static String baseOf(String name, StringBuilder q) {
+        String[] w = name.split(" ");
+        StringBuilder base = new StringBuilder();
+        for (int i = 0; i < w.length; i++) {
+            if (QUALITY.contains(w[i])) {
+                if (q != null) q.append(q.length() > 0 ? " " : "").append(w[i].toUpperCase(Locale.ROOT));
+            } else if (!(i == 0 && w.length > 1 && REGIONS.contains(w[i]))) base.append(base.length() > 0 ? " " : "").append(noZeros(w[i]));
+        }
+        return base.toString();
+    }
+
+    /** "007" → "7"; a word that isn't all digits as it is. By hand: every channel of the list goes through here. */
+    private static String noZeros(String w) {
+        if (w.length() < 2 || w.charAt(0) != '0') return w;
+        int from = 0;
+        for (int i = 0; i < w.length(); i++) {
+            char ch = w.charAt(i);
+            if (ch < '0' || ch > '9') return w;
+            if (ch == '0' && from == i) from++;
+        }
+        return w.substring(from);
     }
 
     /**
