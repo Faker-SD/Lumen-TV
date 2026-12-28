@@ -72,7 +72,7 @@ final class Lights {
 
     /** Any light known, of any make. */
     static boolean any(Context c) {
-        return paired(c) || !prefs(c).getString("govee", "").isEmpty();
+        return paired(c) || alexa(c) || !prefs(c).getString("govee", "").isEmpty();
     }
 
     // ---- the film ------------------------------------------------------------------------------
@@ -165,7 +165,7 @@ final class Lights {
             }, in, TimeUnit.MILLISECONDS);
         }
 
-        private void apply(Context c, int state) throws IOException, GeneralSecurityException {
+        void apply(Context c, int state) throws IOException, GeneralSecurityException {
             if (state == at) return;
             SharedPreferences p = prefs(c);
             if (state == IDLE && (before == null || !p.getBoolean(BACK, true))) {
@@ -320,7 +320,31 @@ final class Lights {
         }
     };
 
-    private static final Make[] MAKES = {LUTRON, GOVEE};
+    /** Alexa's routines: no levels to read or set, only the button for each moment. */
+    private static final Make ALEXA = new Make() {
+        @Override
+        boolean mine(Lutron.Light l) {
+            return false;
+        }
+
+        @Override
+        int[] levels(Context c, List<Lutron.Light> of) {
+            return new int[of.size()];
+        }
+
+        @Override
+        void set(Context c, Map<Lutron.Light, Integer> to, Map<Lutron.Light, Integer> was, int seconds) {
+        }
+
+        @Override
+        void apply(Context c, int state) throws IOException, GeneralSecurityException {
+            if (state == at) return;
+            press(c, state == PLAYING ? 0 : state == PAUSED ? 1 : 2);
+            at = state;
+        }
+    };
+
+    private static final Make[] MAKES = {LUTRON, GOVEE, ALEXA};
 
     /** What a light that was at {@code was} goes to; -1 to leave it. */
     static int level(int state, int was, boolean dims, int start, int pause) {
@@ -428,6 +452,66 @@ final class Lights {
 
     static void forget(Context c) {
         prefs(c).edit().remove("pass").remove("host").remove("lights").apply();
+    }
+
+    // ---- Alexa ---------------------------------------------------------------------------------
+
+    /** The button for each moment, started, paused and over: where its id is kept. */
+    static final String[] MOMENTS = {"va_start", "va_pause", "va_end"};
+
+    static boolean alexa(Context c) {
+        return can() && !prefs(c).getString("va", "").isEmpty();
+    }
+
+    /** Voice Monkey's token, tried, then kept locked; the buttons with it, each at the moment its name says. */
+    static void alexa(Context c, String token) throws IOException, GeneralSecurityException {
+        List<Monkey.Button> b = Monkey.buttons(Monkey.AT, token);
+        prefs(c).edit().putString("va", lock(token)).commit();
+        keepButtons(c, b);
+    }
+
+    static void readAlexa(Context c) throws IOException, GeneralSecurityException {
+        keepButtons(c, Monkey.buttons(Monkey.AT, unlock(prefs(c).getString("va", ""))));
+    }
+
+    private static void keepButtons(Context c, List<Monkey.Button> of) {
+        StringBuilder s = new StringBuilder();
+        Set<String> ids = new HashSet<>();
+        for (Monkey.Button b : of) {
+            ids.add(b.id);
+            s.append(b.id).append('\t').append(b.name.replace('\t', ' ').replace('\n', ' ')).append('\n');
+        }
+        SharedPreferences.Editor e = prefs(c).edit().putString("va_all", s.toString());
+        for (int k = 0; k < 3; k++) if (!ids.contains(prefs(c).getString(MOMENTS[k], ""))) e.putString(MOMENTS[k], Monkey.named(of, k));
+        e.apply();
+    }
+
+    static List<Monkey.Button> buttons(Context c) {
+        List<Monkey.Button> l = new ArrayList<>();
+        for (String s : prefs(c).getString("va_all", "").split("\n")) {
+            int k = s.indexOf('\t');
+            if (k > 0) l.add(new Monkey.Button(s.substring(0, k), s.substring(k + 1)));
+        }
+        return l;
+    }
+
+    private static void press(Context c, int moment) throws IOException, GeneralSecurityException {
+        String id = prefs(c).getString(MOMENTS[moment], "");
+        if (id.isEmpty() || !alexa(c)) return;
+        Monkey.press(Monkey.AT, unlock(prefs(c).getString("va", "")), id);
+    }
+
+    /** Settings → Try it: the start's routine, and the end's some seconds after. */
+    static void tryAlexa(Context c) throws IOException, GeneralSecurityException, InterruptedException {
+        press(c, 0);
+        Thread.sleep(7000);
+        press(c, 2);
+    }
+
+    static void forgetAlexa(Context c) {
+        SharedPreferences.Editor e = prefs(c).edit().remove("va").remove("va_all");
+        for (String m : MOMENTS) e.remove(m);
+        e.apply();
     }
 
     // ---- Govee ---------------------------------------------------------------------------------

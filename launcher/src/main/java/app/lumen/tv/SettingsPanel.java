@@ -1502,6 +1502,12 @@ final class SettingsPanel {
             focusTag("sources");
             return true;
         }
+        if (page.equals("monkeyphone")) {
+            stopDrop();
+            go("lights");
+            focusTag("lt:alexa");
+            return true;
+        }
         if (page.equals("unsplashphone")) {
             stopDrop();
             go("sources");
@@ -2614,6 +2620,9 @@ final class SettingsPanel {
             if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
         } else if (page.equals("lights")) {
             fillLights();
+        } else if (page.equals("monkeyphone")) {
+            Ui.fit(title, "Alexa", Ui.dp(300), 52, 30);
+            if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
         } else if (page.equals("check")) {
             Ui.fit(title, act.getString(R.string.cu_title), Ui.dp(300), 52, 30);
             boolean over = checked != null;
@@ -3346,10 +3355,13 @@ final class SettingsPanel {
                         n[0] > 0 ? act.getString(R.string.lt_govee_found, n[0]) : act.getString(R.string.lt_govee_none)));
             });
         });
-        if (all.isEmpty()) return;
+        fillAlexa();
+        if (all.isEmpty() && !Lights.alexa(act)) return;
         section(act.getString(R.string.lt_what));
-        lightsLevel(R.string.lt_start, Lights.START, LT_START, lp.getInt(Lights.START, 0));
-        lightsLevel(R.string.lt_pause, Lights.PAUSE, LT_PAUSE, lp.getInt(Lights.PAUSE, 20));
+        if (!all.isEmpty()) {
+            lightsLevel(R.string.lt_start, Lights.START, LT_START, lp.getInt(Lights.START, 0));
+            lightsLevel(R.string.lt_pause, Lights.PAUSE, LT_PAUSE, lp.getInt(Lights.PAUSE, 20));
+        }
         final int from = lp.getInt(Lights.FROM, -1);
         rowHelp.put("lt:from", act.getString(R.string.lt_from_sub));
         add(act.getString(R.string.lt_from), from < 0 ? act.getString(R.string.lt_always) : hour(from), "lt:from", () -> {
@@ -3376,7 +3388,7 @@ final class SettingsPanel {
             });
         }
         final boolean back = lp.getBoolean(Lights.BACK, true), games = lp.getBoolean(Lights.GAMES, false);
-        add(act.getString(R.string.lt_back), act.getString(back ? R.string.on : R.string.off), "lt:back", null, () -> {
+        if (!all.isEmpty()) add(act.getString(R.string.lt_back), act.getString(back ? R.string.on : R.string.off), "lt:back", null, () -> {
             lp.edit().putBoolean(Lights.BACK, !back).apply();
             build();
             focusTag("lt:back");
@@ -3386,6 +3398,7 @@ final class SettingsPanel {
             build();
             focusTag("lt:games");
         }, games);
+        if (all.isEmpty()) return;
         rowHelp.put("lt:try", act.getString(R.string.lt_try_sub));
         add(act.getString(R.string.lt_try), lightsAt == R.string.lt_trying ? act.getString(lightsAt) : "", "lt:try", () -> {
             boolean any = false;
@@ -3417,6 +3430,80 @@ final class SettingsPanel {
         k.set(java.util.Calendar.HOUR_OF_DAY, h);
         k.set(java.util.Calendar.MINUTE, 0);
         return android.text.format.DateFormat.getTimeFormat(act).format(k.getTime());
+    }
+
+    /** The rest of the house, through the person's own Alexa routines ({@link Monkey}). */
+    private void fillAlexa() {
+        section("Alexa");
+        rowHelp.put("lt:alexa", act.getString(R.string.lt_alexa_how));
+        if (!Lights.alexa(act)) {
+            add(act.getString(R.string.lt_alexa), "", "lt:alexa", this::openMonkey);
+            return;
+        }
+        final java.util.List<Monkey.Button> all = Lights.buttons(act);
+        final int[] names = {R.string.lt_start, R.string.lt_pause, R.string.lt_end};
+        final String[] says = new String[all.size() + 1];
+        says[0] = act.getString(R.string.lt_nothing);
+        for (int i = 0; i < all.size(); i++) says[i + 1] = all.get(i).name;
+        for (int k = 0; k < 3; k++) {
+            final String key = Lights.MOMENTS[k], now = Lights.prefs(act).getString(key, "");
+            final int name = names[k];
+            int at = 0;
+            for (int i = 0; i < all.size(); i++) if (all.get(i).id.equals(now)) at = i + 1;
+            final int sel = at;
+            rowHelp.put("lt:" + key, act.getString(all.isEmpty() ? R.string.lt_alexa_empty : R.string.lt_alexa_pick));
+            add(act.getString(name), says[at], "lt:" + key, () -> choose(act.getString(name), says, sel, w -> {
+                Lights.prefs(act).edit().putString(key, w == 0 ? "" : all.get(w - 1).id).apply();
+                build();
+                focusTag("lt:" + key);
+            }));
+        }
+        rowHelp.put("lt:atry", act.getString(R.string.lt_alexa_try_sub));
+        add(act.getString(R.string.lt_try), "", "lt:atry", () -> lightsWork(R.string.lt_trying, "lt:atry", () -> Lights.tryAlexa(act.getApplicationContext())));
+        add(act.getString(R.string.lt_alexa_read), "", "lt:aread", () -> lightsWork(R.string.lt_trying, "lt:aread", () -> Lights.readAlexa(act.getApplicationContext())));
+        add(act.getString(R.string.lt_alexa_forget), "", "lt:aforget", () -> {
+            Lights.forgetAlexa(act);
+            lightsSay(0, "lt:alexa");
+        });
+    }
+
+    /** Voice Monkey's token, pasted on the phone behind a QR code, with the steps to get it. */
+    private void openMonkey() {
+        keepDrop = false;
+        stopDrop();
+        drop = new Drop(act, new Drop.Quiet() {
+            @Override
+            public void onKey(String text) {
+                final String token = text.trim();
+                if (token.isEmpty() || token.length() > 1000 || token.contains(" ")) return;
+                final android.content.Context app = act.getApplicationContext();
+                new SafeThread(() -> {
+                    int bad = 0;
+                    try {
+                        Lights.alexa(app, token);
+                    } catch (Monkey.Refused e) {
+                        bad = R.string.lt_alexa_refused;
+                    } catch (Exception e) {
+                        bad = R.string.lt_alexa_lost;
+                        Trouble.note("LIGHTS", "alexa: " + e.getClass().getSimpleName());
+                    }
+                    final int why = bad;
+                    act.runOnUiThread(() -> {
+                        host.hud(why == 0 ? R.drawable.ic_check : R.drawable.ic_info, act.getString(why == 0 ? R.string.lt_alexa_done : why));
+                        if (why != 0 || !page.equals("monkeyphone")) return;
+                        stopDrop();
+                        go("lights");
+                        focusTag("lt:va_start");
+                    });
+                }, "alexa check").start();
+            }
+        });
+        drop.monkeyKey = true;
+        drop.only("/key");
+        String url = drop.start();
+        keyCard = qrCard(url == null ? null : url + "/key", act.getString(url != null ? R.string.scan_with_your_phone : R.string.not_connected),
+                act.getString(url != null ? R.string.lt_alexa_scan : R.string.no_network), act.getString(url != null ? R.string.same_wi_fi_no_app : R.string.connect_the_tv_to_wi));
+        go("monkeyphone");
     }
 
     private void lightsLevel(int name, final String key, final int[] values, int now) {

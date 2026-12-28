@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'lights.dart';
 import 'lights_hub.dart' show Light;
+import 'package:url_launcher/url_launcher.dart';
 import 'ui.dart';
 
 /// Settings → Lights: the room's lights go down with a film (the owner, 2026-12-27, first on the TV).
@@ -142,17 +143,19 @@ class _LightsPageState extends State<LightsPage> {
                           return n == 0 ? 'No Govee light answered. Is LAN Control on in the Govee app?' : 'Govee lights found: $n. Pick them above.';
                         })),
               ]),
-              if (all.isNotEmpty) ...[
+              _head('Alexa'),
+              _alexa(l),
+              if (all.isNotEmpty || l.alexa) ...[
                 _head('What they do'),
                 _card([
-                  _row('When it starts', '', lightsStart[l.start] ?? '${l.start}%', () => _choose('When it starts', lightsStart, l.start, 'start')),
-                  _row('When paused', '', lightsPause[l.pause] ?? '${l.pause}%', () => _choose('When paused', lightsPause, l.pause, 'pause')),
+                  if (all.isNotEmpty) _row('When it starts', '', lightsStart[l.start] ?? '${l.start}%', () => _choose('When it starts', lightsStart, l.start, 'start')),
+                  if (all.isNotEmpty) _row('When paused', '', lightsPause[l.pause] ?? '${l.pause}%', () => _choose('When paused', lightsPause, l.pause, 'pause')),
                   _row('From', 'Films started before this time leave the lights alone', lightsHour(l.from),
                       () => _choose('From', {-1: lightsHour(-1), for (var i = 0; i < 24; i++) (i + 12) % 24: lightsHour((i + 12) % 24)}, l.from, 'from')),
                   if (l.from >= 0) _row('Until', '', lightsHour(l.until), () => _choose('Until', {for (var i = 0; i < 24; i++) i: lightsHour(i)}, l.until, 'until')),
-                  _switch('Back as they were at the end', '', l.back, (v) => l.put('back', v)),
+                  if (all.isNotEmpty) _switch('Back as they were at the end', '', l.back, (v) => l.put('back', v)),
                   _switch('Games too', '', l.games, (v) => l.put('games', v)),
-                  _row('Try it', 'The lights you picked change for a few seconds, then go back', '', () {
+                  if (all.isNotEmpty) _row('Try it', 'The lights you picked change for a few seconds, then go back', '', () {
                     if (!all.any(l.uses)) return setState(() => said = 'Pick a light first.');
                     _do('Trying…', () async => await l.tryIt() ? '' : 'The lights didn\'t answer.');
                   }),
@@ -172,6 +175,83 @@ class _LightsPageState extends State<LightsPage> {
           );
         },
       );
+
+  /// The rest of the house, through the person's own Alexa routines.
+  Widget _alexa(Lights l) {
+    if (!l.alexa) {
+      return _card([_row('Connect Alexa', 'For any light you have in Alexa, of any brand, through Voice Monkey, a free service that starts your Alexa routines', '', _connect)]);
+    }
+    final names = {'': 'Nothing', for (final b in l.buttons) b.$1: b.$2};
+    const says = ['When it starts', 'When paused', 'At the end'];
+    return _card([
+      for (var k = 0; k < 3; k++)
+        _row(says[k], l.buttons.isEmpty ? 'Voice Monkey has no buttons yet: make them there, then read them again' : '', names[l.button(k)] ?? 'Nothing', () async {
+          final ids = names.keys.toList();
+          final got = await showModalBottomSheet<String>(
+            context: context,
+            backgroundColor: const Color(0xFF141416),
+            builder: (c) => SafeArea(
+              child: ListView(shrinkWrap: true, children: [
+                Padding(padding: const EdgeInsets.all(16), child: Text(says[k], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+                for (final id in ids)
+                  ListTile(title: Text(names[id]!), trailing: id == l.button(k) ? Icon(Icons.check_rounded, color: Ink2.accent) : null, onTap: () => Navigator.pop(c, id)),
+              ]),
+            ),
+          );
+          if (got != null) await l.put(Lights.moments[k], got);
+        }),
+      _row('Try it', 'The start\'s routine, and the end\'s a few seconds after', '', () => _do('Trying…', () async {
+            await l.tryAlexa();
+            return '';
+          })),
+      _row('Read the buttons again', '', '', () => _do('Reading…', () async {
+            await l.readAlexa();
+            return '';
+          })),
+      _row('Disconnect Alexa', '', '', () => l.forgetAlexa()),
+    ]);
+  }
+
+  Future<void> _connect() async {
+    final c = TextEditingController();
+    Widget step(int n, String t, [String? link]) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('$n. ', style: TextStyle(color: Ink2.accent, fontSize: 15, fontWeight: FontWeight.w700)),
+            Expanded(
+              child: GestureDetector(
+                onTap: link == null ? null : () => launchUrl(Uri.parse('https://$link'), mode: LaunchMode.externalApplication),
+                child: Text.rich(TextSpan(text: t, children: [if (link != null) TextSpan(text: '\n$link', style: TextStyle(color: Ink2.accent))]), style: const TextStyle(fontSize: 15, height: 1.35)),
+              ),
+            ),
+          ]),
+        );
+    final token = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      builder: (x) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(x).bottom),
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+              const Text('Connect Alexa', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 14),
+              step(1, 'Make a free account, with the same Amazon account as your Alexa.', 'voicemonkey.io/start'),
+              step(2, 'Make three Routine Triggers: Movie starts, Movie paused and Movie ends.', 'app.voicemonkey.io/routines'),
+              step(3, 'In the Alexa app make a routine for each. When this happens: the device Alexa Voice Monkey v3, then the one with that name. Then choose your lights and what they do.'),
+              step(4, 'Make a token, copy it and paste it here. It\'s like a password: don\'t share it.', 'app.voicemonkey.io/tokens'),
+              TextField(controller: c, obscureText: true, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(hintText: 'Your token', border: OutlineInputBorder())),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: () => Navigator.pop(x, c.text.trim()), child: const Text('Connect')),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (token == null || token.isEmpty || !mounted) return;
+    await _do('Asking Voice Monkey…', () async => await Lights.i.connectAlexa(token) ?? 'Alexa connected.');
+  }
 
   Future<void> _use(Light x, bool on) async {
     await Lights.i.use(x, on);

@@ -326,6 +326,7 @@ final class Drop {
                             .replace("<p>On <a href=\"https://www.themoviedb.org/settings/api\"", "<p>On <a href=\"https://unsplash.com/oauth/applications\"")
                             .replace("themoviedb.org → Settings → API</a> (a free account), copy the <b>API Key</b> or the <b>API Read Access Token</b>",
                                     "unsplash.com → Your apps</a> (a free account), create an app and copy its <b>Access Key</b>") : KEY_PAGE;
+                    if (monkeyKey) page = MONKEY_PAGE;
                     send(s, 200, "text/html; charset=utf-8", page.getBytes(StandardCharsets.UTF_8));
                 }
             } else if (rest.equals("/rows.json")) {
@@ -691,6 +692,8 @@ final class Drop {
 
     /** The key page asks for an Unsplash key rather than a TMDB one (Settings → Wallpaper sources). */
     boolean unsplashKey;
+    /** The page takes Voice Monkey's token instead, with how to set it up (Settings → Lights). */
+    boolean monkeyKey;
 
     /** The phone's page for a TMDB key: paste it (copied from TMDB's own settings page), send it to the TV. */
     private static final String KEY_PAGE = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
@@ -713,6 +716,16 @@ final class Drop {
             + "s.textContent='Sending…';try{const r=await fetch(location.pathname,{method:'POST',headers:{'X-Aura':'1'},body:v});"
             + "s.textContent=r.ok?'Sent. The TV checks it now: look at the screen.':'The TV did not take it. Try again.'}"
             + "catch(e){s.textContent='Could not reach the TV. Same Wi-Fi?'}}</script></body></html>";
+
+    /** The same page for Voice Monkey's token, with the steps before it. */
+    private static final String MONKEY_PAGE = KEY_PAGE.replace("Lumen · TMDB key", "Lumen · Alexa").replace("Your TMDB key", "Your lights, with Alexa")
+            .replace("</style>", "ol{color:rgba(255,255,255,.75);padding-left:22px;margin:0 0 22px}li{margin:0 0 14px}b{color:#fff}</style>")
+            .replaceAll("<p>On <a.*?</p>", "<p>Once, with a free account. Everything you have in Alexa can go down with a film.</p><ol>"
+                    + "<li>Make your account at <a href=\"https://voicemonkey.io/start\" target=\"_blank\" rel=\"noopener\">voicemonkey.io/start</a>, with the same Amazon account as your Alexa.</li>"
+                    + "<li>In <a href=\"https://app.voicemonkey.io/routines\" target=\"_blank\" rel=\"noopener\">Routine Triggers</a> make three: <b>Movie starts</b>, <b>Movie paused</b> and <b>Movie ends</b>.</li>"
+                    + "<li>In the Alexa app make a routine for each. When this happens: the device <b>Alexa Voice Monkey v3</b>, then the one with that name. Then choose your lights and what they do.</li>"
+                    + "<li>Make a token at <a href=\"https://app.voicemonkey.io/tokens\" target=\"_blank\" rel=\"noopener\">app.voicemonkey.io/tokens</a>, copy it and paste it here. It's like a password: don't share it.</li></ol>")
+            .replace("Paste your key", "Paste your token").replace("Paste the key first.", "Paste the token first.");
 
     private void upload(Socket s, InputStream in, Map<String, String> head, Map<String, String> args)
             throws IOException, JSONException {
