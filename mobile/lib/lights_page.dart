@@ -20,7 +20,13 @@ class _LightsPageState extends State<LightsPage> {
   @override
   void initState() {
     super.initState();
-    Lights.i.load();
+    Lights.i.load().then((_) => _away());
+  }
+
+  bool away = false;
+  Future<void> _away() async {
+    final a = !await Lights.i.atHome();
+    if (mounted && a != away) setState(() => away = a);
   }
 
   @override
@@ -116,6 +122,15 @@ class _LightsPageState extends State<LightsPage> {
                   ]),
                 ),
               ],
+              if (away && (all.isNotEmpty || l.alexa)) ...[
+                const SizedBox(height: 14),
+                _card([
+                  _row('Not on this Wi-Fi yet', 'Lights was set up on another one, so films here leave them alone. Tap if this is home too', '', () async {
+                    await l.hereToo();
+                    _away();
+                  }),
+                ]),
+              ],
               if (all.isNotEmpty) ...[
                 _head('Lights of this room'),
                 _card([
@@ -140,7 +155,7 @@ class _LightsPageState extends State<LightsPage> {
                 _row('Find my Govee lights', 'First, in the Govee app, open each light\'s settings and switch on LAN Control. Not every Govee light has it', '',
                     () => _do('Looking for them…', () async {
                           final n = await l.findGovee();
-                          return n == 0 ? 'No Govee light answered. Is LAN Control on in the Govee app?' : 'Govee lights found: $n. Pick them above.';
+                          return n == 0 ? 'No Govee light answered. Is LAN Control on in the Govee app? If your phone just asked about your local network, allow it and try again.' : 'Govee lights found: $n. Pick them above.';
                         })),
               ]),
               _head('Alexa'),
@@ -154,6 +169,11 @@ class _LightsPageState extends State<LightsPage> {
                       () => _choose('From', {-1: lightsHour(-1), for (var i = 0; i < 24; i++) (i + 12) % 24: lightsHour((i + 12) % 24)}, l.from, 'from')),
                   if (l.from >= 0) _row('Until', '', lightsHour(l.until), () => _choose('Until', {for (var i = 0; i < 24; i++) i: lightsHour(i)}, l.until, 'until')),
                   if (all.isNotEmpty) _switch('Back as they were at the end', '', l.back, (v) => l.put('back', v)),
+                  _switch('Only at home', 'Only on the Wi-Fi where you set it up, so a film somewhere else leaves your house alone', l.homeOnly, (v) async {
+                    await l.put('home_only', v);
+                    if (v) await l.hereToo();
+                    _away();
+                  }),
                   _switch('Games too', '', l.games, (v) => l.put('games', v)),
                   if (all.isNotEmpty) _row('Try it', 'The lights you picked change for a few seconds, then go back', '', () {
                     if (!all.any(l.uses)) return setState(() => said = 'Pick a light first.');

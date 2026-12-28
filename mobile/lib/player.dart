@@ -29,7 +29,7 @@ import 'iptv_link.dart';
 import 'player_settings.dart';
 import 'sub_look.dart';
 import 'scrub_preview.dart';
-import 'cast_remote.dart' show CastSub;
+import 'cast_remote.dart' show CastNow, CastSub;
 import 'dl_pos.dart';
 import 'mini_player.dart';
 import 'tv_send.dart';
@@ -1196,6 +1196,9 @@ class _PlayerPageState extends State<PlayerPage> {
     hide?.cancel();
     final l = [widget.sources[at], ...widget.sources.where((x) => x != widget.sources[at])];
     final what = widget.what.isEmpty ? widget.title.name : '${widget.title.name} · ${widget.what}';
+    // the lights let go while the TV is picked: Lumen there does them itself, from how the room really is
+    Lights.i.letGo(this);
+    final film = !_liveLike;
     final ok = await sendToTv(context,
         title: what,
         live: widget.live,
@@ -1206,6 +1209,9 @@ class _PlayerPageState extends State<PlayerPage> {
           for (final s in l.take(12))
             (url: s.url, headers: s.headers, label: what, name: s.name.replaceAll('\n', ' '), type: widget.ep != null ? 'series' : widget.title.type, id: widget.live ? '' : widget.videoId)
         ]);
+    if (!ok && mounted) unawaited(Lights.i.playing(this, film: film));
+    // a Chromecast can't: this phone goes on with them till it ends there
+    if (ok && CastNow.i.now != null) _castLights(film);
     if (ok && mounted) {
       // stopped here for good: left paused, the stall watch opened it again and its sound went to the TV over
       // AirPlay's picture (the owner, 2026-12-13: only sound on the TV)
@@ -1214,6 +1220,18 @@ class _PlayerPageState extends State<PlayerPage> {
       await player.pause();
     }
     _later();
+  }
+
+  static void _castLights(bool film) {
+    final on = Object(), cast = CastNow.i;
+    unawaited(Lights.i.playing(on, film: film));
+    late final VoidCallback look;
+    look = () {
+      if (cast.now != null) return;
+      cast.removeListener(look);
+      Lights.i.over(on);
+    };
+    cast.addListener(look);
   }
 
   Widget _btn(IconData i, String tip, VoidCallback tap) => IconButton(

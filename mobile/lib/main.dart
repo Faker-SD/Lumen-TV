@@ -12,6 +12,7 @@ import 'net.dart';
 import 'home.dart';
 import 'home_tab.dart';
 import 'jellyfin.dart';
+import 'lights.dart';
 import 'live_more.dart';
 import 'livetv.dart';
 import 'sports.dart';
@@ -204,6 +205,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState st) {
     if (st == AppLifecycleState.resumed || st == AppLifecycleState.paused) Account.i.sync();
+    // closed over a film: the room's lights back
+    if (st == AppLifecycleState.detached) unawaited(Lights.i.closing());
     // Live TV, change by change (the owner, 2026-12-21)
     if (st == AppLifecycleState.resumed) LiveShare.i.resumed();
     if (st == AppLifecycleState.paused) LiveShare.i.paused();

@@ -271,6 +271,18 @@ final class Lights {
     };
 
     private static final Make GOVEE = new Make() {
+        private long lookedAt = -600_000;
+
+        /** Looked for again, the router may have given them other numbers; true when it had. */
+        private boolean look(Context c) throws IOException {
+            lookedAt = android.os.SystemClock.uptimeMillis();
+            Map<String, String> where = hosts(c);
+            boolean moved = false;
+            for (Govee.Found f : Govee.find(neighbours(), 1500).values()) moved |= !f.host.equals(where.put("g:" + f.id, f.host));
+            if (moved) keepHosts(c, where);
+            return moved;
+        }
+
         @Override
         boolean mine(Lutron.Light l) {
             return govee(l);
@@ -280,17 +292,16 @@ final class Lights {
         int[] levels(Context c, List<Lutron.Light> of) throws IOException {
             Map<String, String> where = hosts(c);
             Map<String, Integer> got = Govee.levels(at(where, of));
-            if (got.size() < of.size()) {
-                // the router gave one another number: looked for again
-                boolean moved = false;
-                for (Govee.Found f : Govee.find(neighbours(), 1500).values()) {
-                    String h = where.put("g:" + f.id, f.host);
-                    moved |= !f.host.equals(h);
-                }
-                if (moved) {
-                    keepHosts(c, where);
-                    got = Govee.levels(at(where, of));
-                }
+            if (got.isEmpty()) {
+                if (look(c)) got = Govee.levels(at(where = hosts(c), of));
+            } else if (got.size() < of.size() && android.os.SystemClock.uptimeMillis() - lookedAt > 600_000) {
+                // one didn't answer (unplugged, or given another number): looked for after, the others not held up by it
+                line.schedule(() -> {
+                    try {
+                        look(c);
+                    } catch (IOException ignored) {
+                    }
+                }, 5, TimeUnit.SECONDS);
             }
             int[] v = new int[of.size()];
             for (int i = 0; i < v.length; i++) {
