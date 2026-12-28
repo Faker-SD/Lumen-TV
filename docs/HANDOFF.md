@@ -219,6 +219,10 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     (`PlayHub.shape`, it was drawn tall). Behind Movies' rows the bands are still cut (`cropBands`, his ask of 2026-12-22).
  39. A switch at the top of Lights, "Lights with films" (TV 6.14, phone 4.08, PC 4.08; his ask): off, films leave the lights
     alone and everything set up stays. The key is "on" in each device's own lights settings, not synced.
+ 40. Some films had a trailer and others not (he, 6.13; report #17 said "none for this title"). TV 6.15: past the title's own
+    list and its add-on's, TMDB's (`Tmdb.trailers`, with a key) and Cinemeta's are asked, up to five, one failing for a moment
+    tried twice (`PlayHub.trailerLink`). A "TRAILER none:" line says how many were listed, refused and failed. A read cut
+    short by leaving the page no longer sends a report by itself. Not seen on his TV.
 
 ### Watch for
 
@@ -271,7 +275,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.14**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.15**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.08**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
@@ -283,7 +287,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **4.07**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **4.08**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)

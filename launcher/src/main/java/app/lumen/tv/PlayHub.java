@@ -5067,35 +5067,54 @@ final class PlayHub extends android.content.ContextWrapper {
 
     static String[] trailerLink(Context app, JSONObject raw, String type, String id, java.util.function.BooleanSupplier gone, boolean sharpest) {
         String[] got = {null, null};
-        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>(), asked = new java.util.HashSet<>();
         trailersOf(raw, ids);
-        boolean full = false;
-        java.util.Set<String> asked = new java.util.HashSet<>();
-        while (asked.size() < 3 && !gone.getAsBoolean()) {
+        String imdb = id.startsWith("tt") ? id : raw.optString("imdb_id");
+        int place = 0, failed = 0;
+        while (asked.size() < 5 && failed < 3 && !gone.getAsBoolean()) {
             String yt = null;
             for (String x : ids) if (!asked.contains(x)) {
                 yt = x;
                 break;
             }
             if (yt == null) {
-                if (full || got[1] != null) break;
-                full = true;
+                // its own list used up: the add-ons' details, then TMDB's, then Cinemeta's. Many titles come with none, or
+                // only with one YouTube won't give (the owner, 2026-12-28: some films had it and others not)
+                if (got[1] != null || place == 3) break;
+                place++;
                 try {
-                    Stremio.Meta m = Stremio.meta(Stremio.installed(app), type, id);
-                    if (m != null) trailersOf(m.raw, ids);
-                } catch (RuntimeException ignored) {
+                    if (place == 1) {
+                        Stremio.Meta m = Stremio.meta(Stremio.installed(app), type, id);
+                        if (m != null) {
+                            trailersOf(m.raw, ids);
+                            if (!imdb.startsWith("tt")) imdb = m.raw.optString("imdb_id", m.id);
+                        }
+                    } else if (place == 2) {
+                        for (String x : Tmdb.trailers(app, imdb.startsWith("tt") ? imdb : id, type)) if (!Trailers.refused(x)) ids.add(x);
+                    } else if (imdb.startsWith("tt")) {
+                        trailersOf(new JSONObject(PlayNet.text("https://v3-cinemeta.strem.io/meta/" + ("series".equals(type) ? "series" : "movie") + "/" + imdb + ".json",
+                                java.util.Collections.<String, String>emptyMap(), 4 << 20)).getJSONObject("meta"), ids);
+                    }
+                } catch (java.io.IOException | org.json.JSONException | RuntimeException ignored) {
+                    // the next place
                 }
                 continue;
             }
-            asked.add(yt);
             String link = Trailers.videoUrl(yt, gone);
-            if (link == null) {
-                // only one refused is worth asking past: with no internet the next fails the same
-                if (!Trailers.refused(yt)) break;
-                continue;
+            // a moment's trouble: that one once more
+            if (link == null && !Trailers.refused(yt) && !gone.getAsBoolean()) {
+                failed++;
+                link = Trailers.videoUrl(yt, gone);
             }
+            asked.add(yt);
+            if (link == null) continue;
             if (got[1] == null || Trailers.across(yt) > Trailers.across(got[0]) * 5 / 4) got = new String[]{yt, link};
-            if (!sharpest || Trailers.across(got[0]) >= 1700) break;
+            if (!sharpest || Trailers.across(got[0]) >= 1700 || asked.size() >= 3) break;
+        }
+        if (got[1] == null && !gone.getAsBoolean()) {
+            int no = 0;
+            for (String x : asked) if (Trailers.refused(x)) no++;
+            Trouble.note("TRAILER", "none: " + ids.size() + " listed, " + asked.size() + " asked, " + no + " refused by YouTube, " + failed + " failed" + (Tmdb.on(app) ? "" : ", no TMDB key"));
         }
         return got;
     }

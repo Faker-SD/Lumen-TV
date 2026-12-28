@@ -186,8 +186,10 @@ final class Trailers {
             refused.add(ytId);
             best = null;
         } catch (Throwable e) {
-            // a trailer YouTube won't give, or an older TV without what the reader needs: the picture stays
-            Trouble.caught("trailer", e);
+            // a trailer YouTube won't give, or an older TV without what the reader needs: the picture stays. Its page left
+            // while it was read isn't trouble
+            if (!Thread.currentThread().isInterrupted() && !(e instanceof java.io.InterruptedIOException && !(e instanceof java.net.SocketTimeoutException)))
+                Trouble.caught("trailer", e);
             best = null;
         }
         if (best != null) found.put(ytId, new Object[]{best, System.currentTimeMillis()});

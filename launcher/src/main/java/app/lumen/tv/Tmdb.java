@@ -244,6 +244,40 @@ final class Tmdb {
         }
     }
 
+    /** YouTube's ids of a title's trailers, the official ones first, then teasers; empty with no key or none. Off the main thread. */
+    static List<String> trailers(Context c, String id, String type) {
+        List<String> out = new ArrayList<>();
+        if (!on(c) || id == null) return out;
+        try {
+            String at;
+            String[] p = id.split(":");
+            if (id.startsWith("tmdb:") && p.length >= 3) at = "/" + p[1] + "/" + p[2];
+            else {
+                if (!id.startsWith("tt")) return out;
+                boolean tv = "series".equals(type);
+                Map<String, String> q = new HashMap<>();
+                q.put("external_source", "imdb_id");
+                JSONArray found = get(c, "/find/" + id, q).optJSONArray(tv ? "tv_results" : "movie_results");
+                JSONObject first = found == null ? null : found.optJSONObject(0);
+                if (first == null) return out;
+                at = "/" + (tv ? "tv" : "movie") + "/" + first.optLong("id");
+            }
+            Map<String, String> q = new HashMap<>();
+            q.put("include_video_language", Locale.getDefault().getLanguage() + ",en,null");
+            JSONArray v = get(c, at + "/videos", q).optJSONArray("results");
+            for (int turn = 0; turn < 3; turn++) for (int i = 0; v != null && i < v.length(); i++) {
+                JSONObject x = v.optJSONObject(i);
+                if (x == null || !"YouTube".equals(x.optString("site")) || x.optString("key").isEmpty()) continue;
+                boolean trailer = "Trailer".equals(x.optString("type"));
+                int rank = trailer && x.optBoolean("official") ? 0 : trailer ? 1 : "Teaser".equals(x.optString("type")) ? 2 : 3;
+                if (rank == turn && !out.contains(x.optString("key"))) out.add(x.optString("key"));
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // the other places are asked
+        }
+        return out;
+    }
+
     /** The title's logo (a picture of its name), best in the device's language, else English; "" for none. */
     static String logo(Context c, String tmdbId) {
         String[] p = tmdbId.split(":");

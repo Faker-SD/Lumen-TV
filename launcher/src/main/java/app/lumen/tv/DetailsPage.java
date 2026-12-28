@@ -228,7 +228,6 @@ final class DetailsPage {
             hub.net.execute(() -> {
                 final String[] t = PlayHub.trailerLink(app, m.raw, p.type, p.id, () -> trailerOnce, true);
                 hub.main.post(() -> {
-                    if (t[1] == null) Trouble.note("TRAILER", "none for this title");
                     if (t[1] == null || trailerOnce || trailer != null || !page.isAttachedToWindow()) return;
                     trailerYt = t[0];
                     trailerUrl = t[1];
