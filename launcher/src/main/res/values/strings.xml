@@ -2638,4 +2638,38 @@ This stays open while this page is up.</string>
     <string name="cu_room_ok">%1$d MB free</string>
     <string name="cu_room_low">Little: %1$d MB free</string>
     <string name="cu_room_none">Almost none: %1$d MB free. Remove an app</string>
+
+    <!-- Settings, Lights: the Lutron hub -->
+    <string name="lt_title">Lights</string>
+    <string name="lt_row">Down when a film starts</string>
+    <string name="lt_row_on">Lutron</string>
+    <string name="lt_how">For Lutron lights with their Smart Hub (the small white box joined to your router). It has to be on the same network as the TV.</string>
+    <string name="lt_find">Find my Lutron box</string>
+    <string name="lt_stop">Stop</string>
+    <string name="lt_looking">Looking for it…</string>
+    <string name="lt_press">Found it. Press the small button on the back of the box, once</string>
+    <string name="lt_pairing">Pairing…</string>
+    <string name="lt_not_found">No Lutron box found. Check it has power and is on the TV\'s network</string>
+    <string name="lt_not_pressed">The button wasn\'t pressed in time. Try again</string>
+    <string name="lt_refused">The box was found but wouldn\'t connect. Unplug it a moment, plug it in and try again</string>
+    <string name="lt_done">Connected. Pick your lights</string>
+    <string name="lt_lost">The Lutron box didn\'t answer</string>
+    <string name="lt_none">The box has no lights</string>
+    <string name="lt_which">Lights of this room</string>
+    <string name="lt_what">What they do</string>
+    <string name="lt_start">When it starts</string>
+    <string name="lt_pause">When paused</string>
+    <string name="lt_back">Back as they were at the end</string>
+    <string name="lt_games">Games and channels too</string>
+    <string name="lt_percent">%1$d%%</string>
+    <string name="lt_leave">Don\'t change them</string>
+    <string name="lt_as_were">As they were</string>
+    <string name="lt_box">Lutron box</string>
+    <string name="lt_try">Try it</string>
+    <string name="lt_try_sub">The lights you picked change for a few seconds, then go back.</string>
+    <string name="lt_trying">Trying…</string>
+    <string name="lt_pick">Pick a light first</string>
+    <string name="lt_read">Read the lights again</string>
+    <string name="lt_forget">Forget this box</string>
+    <string name="lt_forget_body">Lumen won\'t touch the lights until you pair it again.</string>
 </resources>

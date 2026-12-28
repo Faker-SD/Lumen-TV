@@ -1111,6 +1111,18 @@ public class PlayVideo extends Activity {
             }
 
             @Override
+            public void onIsPlayingChanged(boolean on) {
+                if (on) Lights.playing(PlayVideo.this, PlayVideo.this, !item().live && !gameLike());
+            }
+
+            @Override
+            public void onPlayWhenReadyChanged(boolean on, int why) {
+                // the lights up a little in a pause, once it's one: a jump stops it for a moment too
+                main.removeCallbacks(litPause);
+                if (!on) main.postDelayed(litPause, 1500);
+            }
+
+            @Override
             public void onPlaybackStateChanged(int s) {
                 if (s == Player.STATE_BUFFERING) {
                     if (player.getPlayWhenReady()) PlayLog.loading();
@@ -3356,9 +3368,14 @@ public class PlayVideo extends Activity {
         }
     }
 
+    private final Runnable litPause = () -> {
+        if (player != null && !player.getPlayWhenReady() && !isFinishing()) Lights.paused(this, this);
+    };
+
     @Override
     protected void onStop() {
         remember();
+        Lights.over(this, this);
         super.onStop();
         // a stream left behind keeps the network and the decoder busy for nothing
         finish();

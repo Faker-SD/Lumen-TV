@@ -2626,4 +2626,38 @@ Solange diese Seite offen ist.</string>
     <string name="cu_room_ok">%1$d MB frei</string>
     <string name="cu_room_low">Wenig: %1$d MB frei</string>
     <string name="cu_room_none">Fast keiner: %1$d MB frei. Entferne eine App</string>
+
+    <!-- Settings, Lights: the Lutron hub -->
+    <string name="lt_title">Licht</string>
+    <string name="lt_row">Dunkler, wenn ein Film beginnt</string>
+    <string name="lt_row_on">Lutron</string>
+    <string name="lt_how">Für Lutron-Licht mit Smart Hub (der kleine weiße Kasten am Router). Er muss im selben Netz wie der Fernseher sein.</string>
+    <string name="lt_find">Meine Lutron-Box suchen</string>
+    <string name="lt_stop">Stopp</string>
+    <string name="lt_looking">Wird gesucht…</string>
+    <string name="lt_press">Gefunden. Drück einmal den kleinen Knopf hinten an der Box</string>
+    <string name="lt_pairing">Wird verbunden…</string>
+    <string name="lt_not_found">Keine Lutron-Box gefunden. Ist sie an und im selben Netz wie der Fernseher?</string>
+    <string name="lt_not_pressed">Der Knopf wurde nicht rechtzeitig gedrückt. Versuch es nochmal</string>
+    <string name="lt_refused">Die Box wurde gefunden, ließ sich aber nicht verbinden. Kurz ausstecken, einstecken und nochmal versuchen</string>
+    <string name="lt_done">Verbunden. Wähl deine Lichter</string>
+    <string name="lt_lost">Die Lutron-Box hat nicht geantwortet</string>
+    <string name="lt_none">Die Box hat keine Lichter</string>
+    <string name="lt_which">Lichter in diesem Raum</string>
+    <string name="lt_what">Was sie tun</string>
+    <string name="lt_start">Beim Start</string>
+    <string name="lt_pause">Bei Pause</string>
+    <string name="lt_back">Am Ende wie vorher</string>
+    <string name="lt_games">Auch bei Spielen und Sendern</string>
+    <string name="lt_percent">%1$d%%</string>
+    <string name="lt_leave">Nicht ändern</string>
+    <string name="lt_as_were">Wie vorher</string>
+    <string name="lt_box">Lutron-Box</string>
+    <string name="lt_try">Testen</string>
+    <string name="lt_try_sub">Die gewählten Lichter ändern sich ein paar Sekunden und gehen zurück.</string>
+    <string name="lt_trying">Wird getestet…</string>
+    <string name="lt_pick">Wähl zuerst ein Licht</string>
+    <string name="lt_read">Lichter neu einlesen</string>
+    <string name="lt_forget">Diese Box vergessen</string>
+    <string name="lt_forget_body">Lumen fasst das Licht nicht an, bis du sie neu verbindest.</string>
 </resources>

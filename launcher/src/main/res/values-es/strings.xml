@@ -2638,4 +2638,38 @@ Funciona mientras esta página esté abierta.</string>
     <string name="cu_room_ok">%1$d MB libres</string>
     <string name="cu_room_low">Poco: %1$d MB libres</string>
     <string name="cu_room_none">Casi nada: %1$d MB libres. Quita una app</string>
+
+    <!-- Settings, Lights: the Lutron hub -->
+    <string name="lt_title">Luces</string>
+    <string name="lt_row">Se bajan al empezar una película</string>
+    <string name="lt_row_on">Lutron</string>
+    <string name="lt_how">Para luces Lutron con su Smart Hub (la cajita blanca conectada al router). Tiene que estar en la misma red que la tele.</string>
+    <string name="lt_find">Buscar mi cajita Lutron</string>
+    <string name="lt_stop">Parar</string>
+    <string name="lt_looking">Buscándola…</string>
+    <string name="lt_press">La encontré. Aprieta una vez el botoncito de atrás de la cajita</string>
+    <string name="lt_pairing">Conectando…</string>
+    <string name="lt_not_found">No encontré ninguna cajita Lutron. Revisa que esté prendida y en la misma red que la tele</string>
+    <string name="lt_not_pressed">No se apretó el botón a tiempo. Prueba otra vez</string>
+    <string name="lt_refused">Encontré la cajita pero no se dejó conectar. Desconéctala un momento, conéctala y prueba otra vez</string>
+    <string name="lt_done">Conectada. Escoge tus luces</string>
+    <string name="lt_lost">La cajita Lutron no contestó</string>
+    <string name="lt_none">La cajita no tiene luces</string>
+    <string name="lt_which">Luces de este cuarto</string>
+    <string name="lt_what">Qué hacen</string>
+    <string name="lt_start">Al empezar</string>
+    <string name="lt_pause">Al pausar</string>
+    <string name="lt_back">Al terminar, como estaban</string>
+    <string name="lt_games">También con partidos y canales</string>
+    <string name="lt_percent">%1$d%%</string>
+    <string name="lt_leave">No cambiarlas</string>
+    <string name="lt_as_were">Como estaban</string>
+    <string name="lt_box">Cajita Lutron</string>
+    <string name="lt_try">Probar</string>
+    <string name="lt_try_sub">Las luces que escogiste cambian unos segundos y vuelven a como estaban.</string>
+    <string name="lt_trying">Probando…</string>
+    <string name="lt_pick">Primero escoge una luz</string>
+    <string name="lt_read">Leer las luces otra vez</string>
+    <string name="lt_forget">Olvidar esta cajita</string>
+    <string name="lt_forget_body">Lumen no tocará las luces hasta que la conectes otra vez.</string>
 </resources>

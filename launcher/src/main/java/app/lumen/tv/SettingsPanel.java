@@ -325,6 +325,7 @@ final class SettingsPanel {
         PAGE_NAMES.put("more", R.string.set_general);
         PAGE_NAMES.put("home", R.string.set_all_apps);
         PAGE_NAMES.put("sports", R.string.home_tab_sports);
+        PAGE_NAMES.put("lights", R.string.lt_title);
         PAGE_NAMES.put("wallpaper", R.string.wallpaper);
         PAGE_NAMES.put("widgets", R.string.widgets);
         PAGE_NAMES.put("keys", R.string.remote_buttons);
@@ -381,7 +382,7 @@ final class SettingsPanel {
         String was = page;
         reading = all;
         try {
-            for (String p : new String[]{"", "more", "home", "sports", "wallpaper", "widgets", "keys", "shield", "picks", "tv", "live", "movies"}) {
+            for (String p : new String[]{"", "more", "home", "sports", "lights", "wallpaper", "widgets", "keys", "shield", "picks", "tv", "live", "movies"}) {
                 // only a page this profile can get to
                 boolean there = p.isEmpty();
                 for (Found f : all) there |= f.tag.equals(p);
@@ -1632,6 +1633,7 @@ final class SettingsPanel {
 
     private void go(String p) {
         disarm();
+        if (page.equals("lights") && !p.equals("lights")) stopLights();
         // found on the main list, then somewhere else opened by hand: Back is its own again
         if ("".equals(foundPage) && !p.isEmpty()) foundPage = null;
         if (p.equals("tv")) tvHomeCache = null;
@@ -2610,6 +2612,8 @@ final class SettingsPanel {
             Ui.fit(title, act.getString(R.string.your_setup), Ui.dp(300), 52, 30);
             note.setText(act.getString(R.string.save_your_profiles_app_order));
             if (keyCard != null) rows.addView(keyCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(200)));
+        } else if (page.equals("lights")) {
+            fillLights();
         } else if (page.equals("check")) {
             Ui.fit(title, act.getString(R.string.cu_title), Ui.dp(300), 52, 30);
             boolean over = checked != null;
@@ -2751,6 +2755,7 @@ final class SettingsPanel {
                 add(act.getString(R.string.play_live), act.getString(R.string.set_n_lists, M3u.lists(act).size()), "live", () -> go("live"));
                 add(act.getString(R.string.home_tab_movies), act.getString(R.string.play_n_addons, Stremio.installed(act).size()), "movies", () -> go("movies"));
                 add(act.getString(R.string.home_tab_sports), act.getString(R.string.set_sports_sub), "sports", () -> go("sports"));
+                if (Lights.can()) add(act.getString(R.string.lt_title), act.getString(Lights.paired(act) ? R.string.lt_row_on : R.string.lt_row), "lights", () -> go("lights"));
                 // All apps' own look, apart (the owner, 2026-12-21)
                 add(act.getString(R.string.set_all_apps), act.getString(R.string.name_tiles, act.getString(Prefs.TILE_NAMES[Math.max(0, java.util.Arrays.asList(Prefs.TILE_STYLES).indexOf(Prefs.tileStyle(act)))])), "home", () -> go("home"));
                 if (AccountSync.ENABLED) add(act.getString(R.string.acct_title), AccountSync.signedIn(act) ? AccountSync.email(act) : act.getString(R.string.acct_sign_in), "account", () -> {
@@ -3285,6 +3290,186 @@ final class SettingsPanel {
                 if (page.equals("check")) build();
             });
         }, "check up").start();
+    }
+
+    // ---- the lights ----------------------------------------------------------------------------
+
+    /** What the search for the Lutron hub is at, a string; 0 nothing going on. */
+    private int lightsAt;
+    /** One search or trial at a time; what waits for the hub's button, closed when the page is left. */
+    private int lightsTurn;
+    private java.io.Closeable lightsWait;
+    private static final int[] LT_START = {0, 5, 10, 20, Lights.LEAVE}, LT_PAUSE = {Lights.LEAVE, 10, 20, 40, Lights.AS_WERE};
+
+    /** The room's lights with a film (the owner, 2026-12-27): the hub found and paired, which lights, and what they do. */
+    private void fillLights() {
+        Ui.fit(title, act.getString(R.string.lt_title), Ui.dp(300), 52, 30);
+        final android.content.SharedPreferences lp = Lights.prefs(act);
+        boolean busy = lightsAt == R.string.lt_looking || lightsAt == R.string.lt_press || lightsAt == R.string.lt_pairing;
+        if (!Lights.paired(act)) {
+            rowHelp.put("lt:find", act.getString(lightsAt != 0 ? lightsAt : R.string.lt_how));
+            add(act.getString(busy ? R.string.lt_stop : R.string.lt_find), "", "lt:find", () -> {
+                if (lightsAt == R.string.lt_looking || lightsAt == R.string.lt_press || lightsAt == R.string.lt_pairing) {
+                    stopLights();
+                    lightsSay(0, "lt:find");
+                } else pairLights();
+            });
+            if (lightsAt != 0) section(act.getString(lightsAt));
+            return;
+        }
+        java.util.List<Lutron.Light> all = Lights.all(act);
+        section(act.getString(all.isEmpty() ? R.string.lt_none : R.string.lt_which));
+        for (final Lutron.Light l : all) {
+            final boolean on = Lights.uses(act, l);
+            final String tag = "lt:z" + l.zone;
+            add(l.name, act.getString(on ? R.string.on : R.string.off), tag, null, () -> {
+                Lights.use(act, l, !on);
+                build();
+                focusTag(tag);
+            }, on);
+        }
+        section(act.getString(R.string.lt_what));
+        lightsLevel(R.string.lt_start, Lights.START, LT_START, lp.getInt(Lights.START, 0));
+        lightsLevel(R.string.lt_pause, Lights.PAUSE, LT_PAUSE, lp.getInt(Lights.PAUSE, 20));
+        final boolean back = lp.getBoolean(Lights.BACK, true), games = lp.getBoolean(Lights.GAMES, false);
+        add(act.getString(R.string.lt_back), act.getString(back ? R.string.on : R.string.off), "lt:back", null, () -> {
+            lp.edit().putBoolean(Lights.BACK, !back).apply();
+            build();
+            focusTag("lt:back");
+        }, back);
+        add(act.getString(R.string.lt_games), act.getString(games ? R.string.on : R.string.off), "lt:games", null, () -> {
+            lp.edit().putBoolean(Lights.GAMES, !games).apply();
+            build();
+            focusTag("lt:games");
+        }, games);
+        section(act.getString(R.string.lt_box));
+        rowHelp.put("lt:try", act.getString(R.string.lt_try_sub));
+        add(act.getString(R.string.lt_try), lightsAt == 0 ? "" : act.getString(lightsAt), "lt:try", () -> {
+            boolean any = false;
+            for (Lutron.Light l : Lights.all(act)) any |= Lights.uses(act, l);
+            if (!any) {
+                host.hud(R.drawable.ic_info, act.getString(R.string.lt_pick));
+                return;
+            }
+            lightsWork(R.string.lt_trying, "lt:try", () -> {
+                Exception e = Lights.tryIt(act.getApplicationContext());
+                if (e != null) throw e;
+            });
+        });
+        add(act.getString(R.string.lt_read), "", "lt:read", () -> lightsWork(R.string.lt_looking, "lt:read", () -> Lights.read(act.getApplicationContext())));
+        add(act.getString(R.string.lt_forget), "", "lt:forget", () -> new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.lt_forget).setMessage(R.string.lt_forget_body)
+                .setPositiveButton(R.string.lt_forget, (d, x) -> {
+                    Lights.forget(act);
+                    lightsSay(0, "lt:find");
+                })
+                .setNegativeButton(R.string.play_cancel, null).show());
+    }
+
+    private void lightsLevel(int name, final String key, final int[] values, int now) {
+        final String[] says = new String[values.length];
+        int k = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == now) k = i;
+            says[i] = act.getString(values[i] == Lights.LEAVE ? R.string.lt_leave : values[i] == Lights.AS_WERE ? R.string.lt_as_were : values[i] == 0 ? R.string.off : R.string.lt_percent, values[i]);
+        }
+        final int at = k;
+        add(act.getString(name), says[k], "lt:" + key, () -> choose(act.getString(name), says, at, w -> {
+            Lights.prefs(act).edit().putInt(key, values[w]).apply();
+            build();
+            focusTag("lt:" + key);
+        }));
+    }
+
+    private interface Work {
+        void run() throws Exception;
+    }
+
+    private void lightsWork(int saying, final String tag, final Work w) {
+        if (lightsAt == R.string.lt_trying || lightsAt == R.string.lt_looking) return;
+        final int turn = ++lightsTurn;
+        lightsSay(saying, tag);
+        new SafeThread(() -> {
+            boolean ok = true;
+            try {
+                w.run();
+            } catch (Exception e) {
+                ok = false;
+                Trouble.note("LIGHTS", "settings: " + e.getClass().getSimpleName());
+            }
+            final boolean went = ok;
+            act.runOnUiThread(() -> {
+                if (turn != lightsTurn) return;
+                if (!went) host.hud(R.drawable.ic_info, act.getString(R.string.lt_lost));
+                lightsSay(0, tag);
+            });
+        }, "lights try").start();
+    }
+
+    private void pairLights() {
+        final int turn = ++lightsTurn;
+        final android.content.Context app = act.getApplicationContext();
+        lightsSay(R.string.lt_looking, "lt:find");
+        new SafeThread(() -> {
+            int end = R.string.lt_not_found;
+            for (String h : Lights.find(app, 5000)) {
+                if (turn != lightsTurn) return;
+                final boolean[] asked = {false};
+                try {
+                    Lights.pair(app, h, wait -> {
+                        asked[0] = true;
+                        act.runOnUiThread(() -> {
+                            if (turn != lightsTurn) {
+                                shut(wait);
+                                return;
+                            }
+                            lightsWait = wait;
+                            lightsSay(R.string.lt_press, "lt:find");
+                            host.hud(R.drawable.ic_info, act.getString(R.string.lt_press));
+                        });
+                    });
+                    end = 0;
+                    break;
+                } catch (java.net.SocketTimeoutException e) {
+                    end = asked[0] ? R.string.lt_not_pressed : R.string.lt_refused;
+                } catch (Exception e) {
+                    end = R.string.lt_refused;
+                    if (turn == lightsTurn) Trouble.note("LIGHTS", "pairing: " + e.getClass().getSimpleName());
+                }
+            }
+            final int over = end;
+            act.runOnUiThread(() -> {
+                if (turn != lightsTurn) return;
+                lightsWait = null;
+                host.hud(over == 0 ? R.drawable.ic_check : R.drawable.ic_info, act.getString(over == 0 ? R.string.lt_done : over));
+                lightsSay(over, "lt:find");
+            });
+        }, "lights pair").start();
+    }
+
+    private void lightsSay(int what, String tag) {
+        lightsAt = what;
+        if (!isOpen() || !page.equals("lights")) return;
+        build();
+        focusTag(tag);
+    }
+
+    /** The search given up: the page left, or Stop. */
+    private void stopLights() {
+        lightsTurn++;
+        lightsAt = 0;
+        shut(lightsWait);
+        lightsWait = null;
+    }
+
+    private static void shut(final java.io.Closeable c) {
+        if (c == null) return;
+        new SafeThread(() -> {
+            try {
+                c.close();
+            } catch (java.io.IOException ignored) {
+            }
+        }, "lights stop").start();
     }
 
     private java.util.List<Trouble.Item> troubles = new java.util.ArrayList<>();
@@ -4724,6 +4909,7 @@ final class SettingsPanel {
         icon(RED, R.drawable.mi_live_tv, "live");
         icon(ORANGE, R.drawable.mi_video_library, "movies");
         icon(GREEN, R.drawable.mi_sports_soccer, "sports");
+        icon(ORANGE, R.drawable.mi_lightbulb, "lights");
         icon(GREY, R.drawable.mi_tune, "more");
         icon(TEAL, R.drawable.mi_refresh, "restart");
         icon(BLUE, R.drawable.ic_person, "account");
