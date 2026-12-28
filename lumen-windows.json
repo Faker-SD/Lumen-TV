@@ -1,9 +1,9 @@
 {
-  "version": "4.00",
-  "notes": "Pressing a game can open its first add-on full screen (Settings, Sports)",
+  "version": "4.01",
+  "notes": "A game opens at once; Back can go straight to Sports; Reload for add-on games",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "ae0bb1dff8e7053a6eef8223dd4ae4432d2ffcf450b50469b1782413c92ffd0a",
-    "size": 30734155
+    "sha256": "79cfad92a2308e094a761a22a453be5567ae6ebbaf13c59b20e8429e9f2d7dc7",
+    "size": 30735570
   }
 }
