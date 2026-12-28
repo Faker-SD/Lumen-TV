@@ -2660,6 +2660,10 @@ This stays open while this page is up.</string>
     <string name="lt_start">When it starts</string>
     <string name="lt_pause">When paused</string>
     <string name="lt_back">Back as they were at the end</string>
+    <string name="lt_from">From</string>
+    <string name="lt_from_sub">Films started before this time leave the lights alone.</string>
+    <string name="lt_until">Until</string>
+    <string name="lt_always">Any time</string>
     <string name="lt_games">Games and channels too</string>
     <string name="lt_percent">%1$d%%</string>
     <string name="lt_leave">Don\'t change them</string>

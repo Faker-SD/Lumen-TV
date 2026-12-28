@@ -2648,6 +2648,10 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="lt_start">Ao começar</string>
     <string name="lt_pause">Ao pausar</string>
     <string name="lt_back">No fim, como estavam</string>
+    <string name="lt_from">A partir de</string>
+    <string name="lt_from_sub">Filmes que comecem antes desta hora não mexem nas luzes.</string>
+    <string name="lt_until">Até</string>
+    <string name="lt_always">A qualquer hora</string>
     <string name="lt_games">Também com jogos e canais</string>
     <string name="lt_percent">%1$d%%</string>
     <string name="lt_leave">Não mudar</string>

@@ -2648,6 +2648,10 @@ Solange diese Seite offen ist.</string>
     <string name="lt_start">Beim Start</string>
     <string name="lt_pause">Bei Pause</string>
     <string name="lt_back">Am Ende wie vorher</string>
+    <string name="lt_from">Ab</string>
+    <string name="lt_from_sub">Filme, die früher beginnen, lassen das Licht in Ruhe.</string>
+    <string name="lt_until">Bis</string>
+    <string name="lt_always">Immer</string>
     <string name="lt_games">Auch bei Spielen und Sendern</string>
     <string name="lt_percent">%1$d%%</string>
     <string name="lt_leave">Nicht ändern</string>

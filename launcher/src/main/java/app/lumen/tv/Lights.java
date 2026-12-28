@@ -46,7 +46,7 @@ import javax.crypto.spec.GCMParameterSpec;
  */
 @TargetApi(23)
 final class Lights {
-    static final String START = "start", PAUSE = "pause", BACK = "back", GAMES = "games";
+    static final String START = "start", PAUSE = "pause", BACK = "back", GAMES = "games", FROM = "from", UNTIL = "until";
     /** Left as they are. */
     static final int LEAVE = -1;
     /** While paused: as they were before the film. */
@@ -82,12 +82,28 @@ final class Lights {
     private static int at = IDLE;
     private static Map<Lutron.Light, Integer> before;
 
+    /**
+     * A film opening, or going on after a pause. Told as it opens, not once it plays: the lights go down with Loading (the
+     * owner, 2026-12-27: they took too long).
+     */
     static void playing(Context c, Object player, boolean film) {
         if (!paired(c) || !film && !prefs(c).getBoolean(GAMES, false)) return;
         synchronized (LOCK) {
+            // the hours count for a film starting, not for one already on
+            if (want == IDLE && owner == null && !inHours(c)) return;
             owner = player;
         }
         to(c, PLAYING, 0);
+    }
+
+    /** The hours he wants it (he, 2026-12-27: "from 6 in the evening, when it's dark"); {@code -1} from: always. */
+    private static boolean inHours(Context c) {
+        return inHours(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), prefs(c).getInt(FROM, -1), prefs(c).getInt(UNTIL, 6));
+    }
+
+    static boolean inHours(int now, int from, int until) {
+        if (from < 0 || from == until) return true;
+        return from < until ? now >= from && now < until : now >= from || now < until;
     }
 
     static void paused(Context c, Object player) {
@@ -97,13 +113,13 @@ final class Lights {
         to(c, PAUSED, 0);
     }
 
-    /** Its player closed. A moment's wait: the next episode's may be on its way. */
+    /** Its player closed. A moment's wait: the next episode's may be opening. */
     static void over(Context c, Object player) {
         synchronized (LOCK) {
             if (owner != player) return;
             owner = null;
         }
-        to(c, IDLE, 5000);
+        to(c, IDLE, 1500);
     }
 
     private static void to(Context c, final int state, long in) {
@@ -127,7 +143,7 @@ final class Lights {
                 // no reason on screen over a film: Settings → Lights says it when tried there
                 Trouble.note("LIGHTS", "not reached: " + e.getClass().getSimpleName());
                 // the room isn't left dark for one missed answer
-                if (tries > 0) later(app, state, mine, 5000, tries - 1);
+                if (tries > 0) later(app, state, mine, 2000, tries - 1);
             }
         }, in, TimeUnit.MILLISECONDS);
     }
@@ -144,22 +160,81 @@ final class Lights {
             at = IDLE;
             return;
         }
-        try (Lutron l = connect(c)) {
-            if (before == null) {
-                Map<Lutron.Light, Integer> now = new LinkedHashMap<>();
-                for (Lutron.Light x : chosen(c)) {
-                    int v = l.level(x.zone);
-                    if (v > 0) now.put(x, v);
-                }
-                before = now;
-            }
-            for (Map.Entry<Lutron.Light, Integer> e : before.entrySet()) {
-                int v = level(state, e.getValue(), e.getKey().dims, p.getInt(START, 0), p.getInt(PAUSE, 20));
-                if (v >= 0) l.set(e.getKey(), v, state == PLAYING ? 4 : 2);
+        for (int go = 0; ; go++) {
+            boolean kept = line != null;
+            try {
+                if (line == null) line = connect(c);
+                put(c, line, state);
+                break;
+            } catch (IOException e) {
+                hangUp();
+                // a line kept open that had died: once more on a new one, at once
+                if (!kept || go > 0) throw e;
             }
         }
-        if (state == IDLE) before = null;
         at = state;
+        if (state == IDLE) {
+            were = before;
+            wereAt = android.os.SystemClock.uptimeMillis();
+            before = null;
+        }
+        tend(c);
+    }
+
+    private static void put(Context c, Lutron l, int state) throws IOException {
+        SharedPreferences p = prefs(c);
+        if (before == null) {
+            // the last film left a moment ago, the lights still on their way up: how they were before that one
+            if (were != null && android.os.SystemClock.uptimeMillis() - wereAt < 8000) before = were;
+            else {
+                List<Lutron.Light> of = chosen(c);
+                int[] v = l.levels(of);
+                Map<Lutron.Light, Integer> now = new LinkedHashMap<>();
+                for (int i = 0; i < v.length; i++) if (v[i] > 0) now.put(of.get(i), v[i]);
+                before = now;
+            }
+        }
+        Map<Lutron.Light, Integer> to = new LinkedHashMap<>();
+        for (Map.Entry<Lutron.Light, Integer> e : before.entrySet()) {
+            int v = level(state, e.getValue(), e.getKey().dims, p.getInt(START, 0), p.getInt(PAUSE, 20));
+            if (v >= 0) to.put(e.getKey(), v);
+        }
+        l.set(to, state == PLAYING ? 2 : 1);
+    }
+
+    /** The line to the hub, kept open while a film's on, so a pause or the end shows at once. Only on LINE. */
+    private static Lutron line;
+    private static Map<Lutron.Light, Integer> were;
+    private static long wereAt;
+    private static int tending;
+
+    /** The line looked after: a word every 45 seconds with a film on, hung up a little after. */
+    private static void tend(final Context c) {
+        final int mine = ++tending;
+        LINE.schedule(() -> {
+            if (mine != tending || line == null) return;
+            if (at == IDLE) {
+                hangUp();
+                return;
+            }
+            try {
+                line.ping();
+            } catch (IOException e) {
+                hangUp();
+                try {
+                    line = connect(c);
+                } catch (IOException | GeneralSecurityException | RuntimeException ignored) {
+                    // tried again when there's something to do
+                    return;
+                }
+            }
+            tend(c);
+        }, 45, TimeUnit.SECONDS);
+    }
+
+    private static void hangUp() {
+        if (line != null) line.close();
+        line = null;
     }
 
     /** What a light that was at {@code was} goes to; -1 to leave it. */
@@ -178,14 +253,16 @@ final class Lights {
         try (Lutron l = connect(c)) {
             SharedPreferences p = prefs(c);
             Map<Lutron.Light, Integer> now = new LinkedHashMap<>();
-            for (Lutron.Light x : chosen(c)) now.put(x, Math.max(0, l.level(x.zone)));
-            for (Map.Entry<Lutron.Light, Integer> e : now.entrySet()) {
-                // one that's off is lit, so there's something to see
-                int v = e.getValue() == 0 ? (e.getKey().dims ? 40 : 100) : Math.max(0, level(PLAYING, e.getValue(), e.getKey().dims, p.getInt(START, 0), 0));
-                l.set(e.getKey(), v, 1);
-            }
+            List<Lutron.Light> of = chosen(c);
+            int[] v = l.levels(of);
+            for (int i = 0; i < v.length; i++) now.put(of.get(i), Math.max(0, v[i]));
+            Map<Lutron.Light, Integer> to = new LinkedHashMap<>();
+            // one that's off is lit, so there's something to see
+            for (Map.Entry<Lutron.Light, Integer> e : now.entrySet())
+                to.put(e.getKey(), e.getValue() == 0 ? (e.getKey().dims ? 40 : 100) : Math.max(0, level(PLAYING, e.getValue(), e.getKey().dims, p.getInt(START, 0), 0)));
+            l.set(to, 1);
             Thread.sleep(4000);
-            for (Map.Entry<Lutron.Light, Integer> e : now.entrySet()) l.set(e.getKey(), e.getValue(), 1);
+            l.set(now, 1);
             return null;
         } catch (IOException | GeneralSecurityException | InterruptedException | RuntimeException e) {
             return e;

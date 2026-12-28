@@ -1331,6 +1331,7 @@ public class PlayVideo extends Activity {
         started = false;
         PlayLog.asked(this, addonGame != null ? "event" : it.live ? "channel" : "film", it.live ? "" : it.addon, it.url);
         status.setText(R.string.play_loading);
+        Lights.playing(this, this, !it.live && !gameLike());
         try {
             // Continue watching: opened where it was left, not from the start and moved there once
             // playing (the sound ran on a frozen picture till the jump caught up: owner, 2026-11-29)

@@ -3331,6 +3331,31 @@ final class SettingsPanel {
         section(act.getString(R.string.lt_what));
         lightsLevel(R.string.lt_start, Lights.START, LT_START, lp.getInt(Lights.START, 0));
         lightsLevel(R.string.lt_pause, Lights.PAUSE, LT_PAUSE, lp.getInt(Lights.PAUSE, 20));
+        final int from = lp.getInt(Lights.FROM, -1);
+        rowHelp.put("lt:from", act.getString(R.string.lt_from_sub));
+        add(act.getString(R.string.lt_from), from < 0 ? act.getString(R.string.lt_always) : hour(from), "lt:from", () -> {
+            final String[] says = new String[25];
+            says[0] = act.getString(R.string.lt_always);
+            // from noon on first: that's where the evening is
+            for (int i = 0; i < 24; i++) says[i + 1] = hour((i + 12) % 24);
+            choose(act.getString(R.string.lt_from), says, from < 0 ? 0 : (from + 12) % 24 + 1, w -> {
+                lp.edit().putInt(Lights.FROM, w == 0 ? -1 : (w - 1 + 12) % 24).apply();
+                build();
+                focusTag("lt:from");
+            });
+        });
+        if (from >= 0) {
+            final int until = lp.getInt(Lights.UNTIL, 6);
+            add(act.getString(R.string.lt_until), hour(until), "lt:until", () -> {
+                final String[] says = new String[24];
+                for (int i = 0; i < 24; i++) says[i] = hour(i);
+                choose(act.getString(R.string.lt_until), says, until, w -> {
+                    lp.edit().putInt(Lights.UNTIL, w).apply();
+                    build();
+                    focusTag("lt:until");
+                });
+            });
+        }
         final boolean back = lp.getBoolean(Lights.BACK, true), games = lp.getBoolean(Lights.GAMES, false);
         add(act.getString(R.string.lt_back), act.getString(back ? R.string.on : R.string.off), "lt:back", null, () -> {
             lp.edit().putBoolean(Lights.BACK, !back).apply();
@@ -3364,6 +3389,14 @@ final class SettingsPanel {
                     lightsSay(0, "lt:find");
                 })
                 .setNegativeButton(R.string.play_cancel, null).show());
+    }
+
+    /** An hour as this TV writes it: 6:00 PM, or 18:00. */
+    private String hour(int h) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        k.set(java.util.Calendar.HOUR_OF_DAY, h);
+        k.set(java.util.Calendar.MINUTE, 0);
+        return android.text.format.DateFormat.getTimeFormat(act).format(k.getTime());
     }
 
     private void lightsLevel(int name, final String key, final int[] values, int now) {

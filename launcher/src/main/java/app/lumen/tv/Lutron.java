@@ -26,8 +26,13 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.SSLContext;
@@ -189,25 +194,59 @@ final class Lutron implements Closeable {
         return t.contains("switch") ? 1 : 0;
     }
 
-    /** A light's level now, 0 to 100; -1 when the hub doesn't say. */
-    int level(String zone) throws IOException {
-        JSONObject b = ask("ReadRequest", "/zone/" + zone + "/status", null);
-        JSONObject st = b == null ? null : b.optJSONObject("ZoneStatus");
-        return st == null ? -1 : (int) Math.round(st.optDouble("Level", -1));
+    /** The lights' levels now, 0 to 100, in their order; -1 where the hub doesn't say. All asked at once. */
+    int[] levels(List<Light> of) throws IOException {
+        List<String> tags = new ArrayList<>();
+        for (Light l : of) tags.add(put("ReadRequest", "/zone/" + l.zone + "/status", null));
+        Map<String, JSONObject> got = wait(tags);
+        int[] v = new int[of.size()];
+        for (int i = 0; i < v.length; i++) {
+            JSONObject b = got.get(tags.get(i));
+            JSONObject st = b == null ? null : b.optJSONObject("ZoneStatus");
+            v[i] = st == null ? -1 : (int) Math.round(st.optDouble("Level", -1));
+        }
+        return v;
     }
 
-    /** A light to {@code level}, taking {@code seconds} when it dims. */
-    void set(Light l, int level, int seconds) throws IOException {
+    /** Each light to its level, together, taking {@code seconds} when it dims. */
+    void set(Map<Light, Integer> to, int seconds) throws IOException {
+        List<String> tags = new ArrayList<>();
+        List<Light> dimmed = new ArrayList<>();
+        for (Map.Entry<Light, Integer> e : to.entrySet()) {
+            if (!e.getKey().dims) continue;
+            dimmed.add(e.getKey());
+            tags.add(put("CreateRequest", "/zone/" + e.getKey().zone + "/commandprocessor", dimmed(e.getValue(), seconds)));
+        }
+        List<String> plain = new ArrayList<>();
+        for (Map.Entry<Light, Integer> e : to.entrySet()) if (!e.getKey().dims) plain.add(put("CreateRequest", "/zone/" + e.getKey().zone + "/commandprocessor", go(e.getValue())));
+        Map<String, JSONObject> got = wait(tags);
+        // one that won't dim with a time: put there plainly
+        for (int i = 0; i < tags.size(); i++) if (got.get(tags.get(i)) == null) plain.add(put("CreateRequest", "/zone/" + dimmed.get(i).zone + "/commandprocessor", go(to.get(dimmed.get(i)))));
+        wait(plain);
+    }
+
+    private static JSONObject dimmed(int level, int seconds) throws IOException {
         try {
-            String url = "/zone/" + l.zone + "/commandprocessor";
-            if (l.dims && ask("CreateRequest", url, new JSONObject().put("Command", new JSONObject().put("CommandType", "GoToDimmedLevel")
+            return new JSONObject().put("Command", new JSONObject().put("CommandType", "GoToDimmedLevel")
                     .put("DimmedLevelParameters", new JSONObject().put("Level", level)
-                            .put("FadeTime", String.format(Locale.ROOT, "00:%02d:%02d", seconds / 60, seconds % 60))))) != null) return;
-            ask("CreateRequest", url, new JSONObject().put("Command", new JSONObject().put("CommandType", "GoToLevel")
-                    .put("Parameter", new JSONArray().put(new JSONObject().put("Type", "Level").put("Value", level)))));
+                            .put("FadeTime", String.format(Locale.ROOT, "00:%02d:%02d", seconds / 60, seconds % 60))));
         } catch (JSONException e) {
             throw new IOException(e);
         }
+    }
+
+    private static JSONObject go(int level) throws IOException {
+        try {
+            return new JSONObject().put("Command", new JSONObject().put("CommandType", "GoToLevel")
+                    .put("Parameter", new JSONArray().put(new JSONObject().put("Type", "Level").put("Value", level))));
+        } catch (JSONException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** Asked now and then, so the line stays open through a film; what the hub said by itself meanwhile is read away. */
+    void ping() throws IOException {
+        ask("ReadRequest", "/server/1/status/ping", null);
     }
 
     @Override
@@ -227,22 +266,36 @@ final class Lutron implements Closeable {
 
     /** The answer's body (an empty one for a "done" that says no more); null when the hub refuses it. */
     private JSONObject ask(String what, String url, JSONObject body) throws IOException {
+        String tag = put(what, url, body);
+        return wait(Collections.singletonList(tag)).get(tag);
+    }
+
+    /** Sent, its answer not waited for: its tag. */
+    private String put(String what, String url, JSONObject body) throws IOException {
         try {
             String tag = "lumen-" + ++asked;
             JSONObject o = new JSONObject().put("CommuniqueType", what).put("Header", new JSONObject().put("ClientTag", tag).put("Url", url));
             if (body != null) o.put("Body", body);
             send(o);
-            while (true) {
-                JSONObject m = line();
-                JSONObject h = m.optJSONObject("Header");
-                if (h == null || !tag.equals(h.optString("ClientTag"))) continue;
-                if (!h.optString("StatusCode", "200").startsWith("2")) return null;
-                JSONObject b = m.optJSONObject("Body");
-                return b == null ? new JSONObject() : b;
-            }
+            return tag;
         } catch (JSONException e) {
             throw new IOException(e);
         }
+    }
+
+    /** The answers to all of these, by tag; one refused isn't in it. */
+    private Map<String, JSONObject> wait(List<String> tags) throws IOException {
+        Map<String, JSONObject> got = new HashMap<>();
+        Set<String> left = new HashSet<>(tags);
+        while (!left.isEmpty()) {
+            JSONObject m = line();
+            JSONObject h = m.optJSONObject("Header");
+            String tag = h == null ? "" : h.optString("ClientTag");
+            if (!left.remove(tag) || !h.optString("StatusCode", "200").startsWith("2")) continue;
+            JSONObject b = m.optJSONObject("Body");
+            got.put(tag, b == null ? new JSONObject() : b);
+        }
+        return got;
     }
 
     private void send(JSONObject o) throws IOException {
