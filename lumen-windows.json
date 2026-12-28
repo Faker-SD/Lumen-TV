@@ -1,9 +1,9 @@
 {
-  "version": "3.99",
-  "notes": "An add-on's preview goes full screen without loading again, silent first and with sound full screen",
+  "version": "4.00",
+  "notes": "Pressing a game can open its first add-on full screen (Settings, Sports)",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "fa38010cda5e7b1220390262b6b6845636cbb84021ed01a10b4b888e1c219654",
-    "size": 30731352
+    "sha256": "ae0bb1dff8e7053a6eef8223dd4ae4432d2ffcf450b50469b1782413c92ffd0a",
+    "size": 30734155
   }
 }
