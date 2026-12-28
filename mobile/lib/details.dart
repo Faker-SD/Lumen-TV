@@ -256,8 +256,13 @@ class _DetailsPageState extends State<DetailsPage> {
   Future<void> _warm(String videoId) async {
     final type = widget.p.type == 'movie' ? 'movie' : 'series';
     final got = PlayPrefs.i.pick(await sources(Store.i.addons, type, videoId));
-    if (!mounted || PlayPrefs.i.streamMode != 'auto') return;
+    if (!mounted) return;
     final can = got.where((s) => !s.unplayable).toList();
+    if (PlayPrefs.i.streamMode == 'sharp' && can.isNotEmpty) {
+      final again = Store.i.progress[widget.p.id]?.videoId == videoId ? await PlayPrefs.sameAsLast(videoId, can) : can;
+      if (again.isNotEmpty) await SourceRace.wake(again.first);
+    }
+    if (!mounted || PlayPrefs.i.streamMode != 'auto') return;
     await SourceRace.prepare(videoId, PlayPrefs.i.byAddon ? can : PlayLog.i.badLast(can, (s) => s.addon, (s) => s.url), oneAddon: PlayPrefs.i.byAddon);
   }
 

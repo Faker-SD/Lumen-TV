@@ -50,15 +50,20 @@ final class SourceRace {
     }
 
     private static boolean answers(PlayVideo.Item it) {
+        return answers(it.url, it.headers);
+    }
+
+    /** Its first byte asked for: whether it answers, and its server is awake when the player asks. */
+    static boolean answers(String url, Map<String, String> headers) {
         HttpURLConnection h = null;
         try {
-            if (it.url == null || !it.url.startsWith("http")) return false;
-            h = (HttpURLConnection) new URL(it.url).openConnection();
+            if (url == null || !url.startsWith("http")) return false;
+            h = (HttpURLConnection) new URL(url).openConnection();
             h.setConnectTimeout(4_000);
             h.setReadTimeout(4_000);
             h.setInstanceFollowRedirects(true);
             h.setRequestProperty("Range", "bytes=0-0");
-            if (it.headers != null) for (Map.Entry<String, String> e : it.headers.entrySet()) h.setRequestProperty(e.getKey(), e.getValue());
+            if (headers != null) for (Map.Entry<String, String> e : headers.entrySet()) h.setRequestProperty(e.getKey(), e.getValue());
             int code = h.getResponseCode();
             return code > 0 && code < 400;
         } catch (Exception e) {

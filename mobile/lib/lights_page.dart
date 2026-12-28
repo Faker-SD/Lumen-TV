@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'lights.dart';
 import 'lights_hub.dart' show Light;
 import 'package:url_launcher/url_launcher.dart';
+import 'tv_send.dart' show sendAlexaToTv;
 import 'ui.dart';
 
 /// Settings → Lights: the room's lights go down with a film (the owner, 2026-12-27, first on the TV).
@@ -135,27 +136,17 @@ class _LightsPageState extends State<LightsPage> {
                 _head('Lights of this room'),
                 _card([
                   for (final x in all)
-                    _switch(x.name, x.govee ? 'Changes for a moment when you pick it, so you see which one it is' : '', l.uses(x), (v) => _use(x, v)),
+                    _switch(x.name, x.wifi ? 'Changes for a moment when you pick it, so you see which one it is' : '', l.uses(x), (v) => _use(x, v)),
                 ]),
               ],
               _head('Your lights'),
               _card([
-                if (!l.paired)
-                  _row('Find my Lutron box', 'For Lutron lights with their Smart Hub, the small white box joined to your router', '',
-                      () => _do('Looking for it…', () async {
-                            final bad = await l.pair((s) {
-                              if (!mounted) return s();
-                              setState(() {
-                                stop = s;
-                                busy = 'Found it. Press the small button on the back of the box, once.';
-                              });
-                            });
-                            return bad ?? 'Connected. Pick your lights above.';
-                          })),
-                _row('Find my Govee lights', 'First, in the Govee app, open each light\'s settings and switch on LAN Control. Not every Govee light has it', '',
+                if (!l.paired) _hub('Find my Lutron box', 'For Lutron lights with their Smart Hub, the small white box joined to your router', 'Found it. Press the small button on the back of the box, once.', l.pair),
+                if (!l.hue) _hub('Find my Philips Hue bridge', 'For Hue lights with their bridge, the white box joined to your router', 'Found it. Press the big round button on the bridge, once.', l.pairHue),
+                _row('Find my Wi-Fi lights', 'Govee, WiZ and LIFX lights, with no box. For Govee, first switch on LAN Control in each light\'s settings in the Govee app', '',
                     () => _do('Looking for them…', () async {
-                          final n = await l.findGovee();
-                          return n == 0 ? 'No Govee light answered. Is LAN Control on in the Govee app? If your phone just asked about your local network, allow it and try again.' : 'Govee lights found: $n. Pick them above.';
+                          final n = await l.findWifi();
+                          return n == 0 ? 'No light answered. For Govee, is LAN Control on in its app? If your phone just asked about your local network, allow it and try again.' : 'Lights found: $n. Pick them above.';
                         })),
               ]),
               _head('Alexa'),
@@ -181,20 +172,33 @@ class _LightsPageState extends State<LightsPage> {
                   }),
                 ]),
               ],
-              if (l.paired) ...[
-                _head('Lutron box'),
+              if (l.paired || l.hue) ...[
+                _head('Your boxes'),
                 _card([
                   _row('Read the lights again', '', '', () => _do('Reading…', () async {
                         await l.read();
                         return '';
                       })),
-                  _row('Forget this box', 'Lumen won\'t touch its lights until you pair it again', '', () => l.forget()),
+                  if (l.paired) _row('Forget the Lutron box', 'Lumen won\'t touch its lights until you pair it again', '', () => l.forget()),
+                  if (l.hue) _row('Forget the Hue bridge', 'Lumen won\'t touch its lights until you pair it again', '', () => l.forgetHue()),
                 ]),
               ],
             ]),
           );
         },
       );
+
+  /// A hub with a button, looked for and paired.
+  Widget _hub(String title, String sub, String press, Future<String?> Function(void Function(void Function() stop) ready) pair) => _row(title, sub, '', () => _do('Looking for it…', () async {
+        final bad = await pair((s) {
+          if (!mounted) return s();
+          setState(() {
+            stop = s;
+            busy = press;
+          });
+        });
+        return bad ?? 'Connected. Pick your lights above.';
+      }));
 
   /// The rest of the house, through the person's own Alexa routines.
   Widget _alexa(Lights l) {
@@ -228,6 +232,7 @@ class _LightsPageState extends State<LightsPage> {
             await l.readAlexa();
             return '';
           })),
+      _row('Send it to the TV', 'The same token and buttons on Lumen on your TV, with nothing to paste there', '', () => sendAlexaToTv(context, l.alexaForTv)),
       _row('Disconnect Alexa', '', '', () => l.forgetAlexa()),
     ]);
   }
@@ -258,8 +263,8 @@ class _LightsPageState extends State<LightsPage> {
               const Text('Connect Alexa', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               const SizedBox(height: 14),
               step(1, 'Make a free account, with the same Amazon account as your Alexa.', 'voicemonkey.io/start'),
-              step(2, 'Make three Routine Triggers: Movie starts, Movie paused and Movie ends.', 'app.voicemonkey.io/routines'),
-              step(3, 'In the Alexa app make a routine for each. When this happens: the device Alexa Voice Monkey v3, then the one with that name. Then choose your lights and what they do.'),
+              step(2, 'Make two Routine Triggers: Movie starts and Movie ends. A third, Movie paused, only if you want some light in a pause.', 'app.voicemonkey.io/routines'),
+              step(3, 'In the Alexa app make a routine for each. When this happens: the device Alexa Voice Monkey v3, then the one with that name. Then your lights: off when it starts, on when it ends.'),
               step(4, 'Make a token, copy it and paste it here. It\'s like a password: don\'t share it.', 'app.voicemonkey.io/tokens'),
               TextField(controller: c, obscureText: true, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(hintText: 'Your token', border: OutlineInputBorder())),
               const SizedBox(height: 12),
@@ -275,6 +280,6 @@ class _LightsPageState extends State<LightsPage> {
 
   Future<void> _use(Light x, bool on) async {
     await Lights.i.use(x, on);
-    if (on && x.govee) await Lights.i.tryIt(x);
+    if (on && x.wifi) await Lights.i.tryIt(x);
   }
 }

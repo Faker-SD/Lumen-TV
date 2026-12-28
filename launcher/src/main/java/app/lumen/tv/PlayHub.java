@@ -1392,6 +1392,9 @@ final class PlayHub extends android.content.ContextWrapper {
                 String la = lastFile.split("\n", 2)[0];
                 for (int i = 0; i < give.size(); i++) if (give.get(i).name.equals(la)) mine = i;
             }
+            // the last episode's add-on and release, which goes first whatever the settings say
+            final String[] kept4 = type.equals("series") && !save ? keptRelease(app, w.metaId) : null;
+            final String how = Prefs.of(app).getString(SourceRules.AUTOPLAY, "first");
             int its = -1;
             for (int i = 0; from != null && i < give.size(); i++) if (give.get(i).name.equals(from)) its = i;
             try {
@@ -1404,6 +1407,9 @@ final class PlayHub extends android.content.ContextWrapper {
                         } catch (Exception ignored) {
                         }
                     }
+                    // the one to play is here already: the others aren't waited for (the owner, 2026-12-28); the player's
+                    // Sources asks them when he wants another
+                    if (!save && enough(app, fs, give, how, lastFile, kept4)) break;
                     // "any": an add-on has sources and every add-on above it in your order has answered, so the
                     // first in your list is waited for, not cut by a quicker one below it (the owner, 2026-12-24:
                     // Selection, first in the list, never came)
@@ -1567,6 +1573,109 @@ final class PlayHub extends android.content.ContextWrapper {
                 go(links, auto, type, id, title, poster, w);
             });
         });
+    }
+
+    /** {add-on, pack, release} of the last episode played of a series, from any device else this TV; null when none's kept. */
+    private static String[] keptRelease(Context app, String metaId) {
+        Progress.Entry had = Progress.of(app, metaId);
+        String[] sp = had == null ? new String[0] : had.src.split("\n", -1);
+        if (sp.length == 3 && !sp[0].isEmpty() && (!sp[1].isEmpty() || !sp[2].isEmpty())) return sp;
+        String[] pk = Prefs.of(app).getString("pack:" + metaId, "").split("\n", 2), rel = Prefs.of(app).getString("rel:" + metaId, "").split("\n", 2);
+        if (pk.length == 2) return new String[]{pk[0], pk[1], rel.length == 2 && rel[0].equals(pk[0]) ? rel[1] : ""};
+        return rel.length == 2 ? new String[]{rel[0], "", rel[1]} : null;
+    }
+
+    /**
+     * Whether the source that will play has come, so nothing more need be waited for: resuming, last time's file; an episode,
+     * the last one's release; else, under "First add-on", two that play from the first add-on that has any, every one above
+     * it having answered.
+     */
+    private static boolean enough(Context app, List<java.util.concurrent.Future<List<Stremio.Stream>>> fs, List<Stremio.Addon> give, String how, String lastFile, String[] release) {
+        if (lastFile != null) {
+            String[] f = lastFile.split("\n", 2);
+            for (Stremio.Stream x : of(fs, give, f[0])) if (f.length == 2 && !x.url.isEmpty() && x.title.equals(f[1])) return true;
+            return false;
+        }
+        if (release != null) {
+            for (Stremio.Stream x : of(fs, give, release[0])) {
+                if (x.url.isEmpty()) continue;
+                if (release[1].isEmpty() ? release[2].equals(PlayVideo.relOf(x.filename, x.title, x.name)) : release[1].equals(packOf(x))) return true;
+            }
+            return false;
+        }
+        if (!how.equals("first") && !how.equals(SourceRules.FIRST_BEST)) return false;
+        for (java.util.concurrent.Future<List<Stremio.Stream>> f : fs) {
+            if (!f.isDone()) return false;
+            List<Stremio.Stream> l = got(f);
+            int n = 0;
+            if (!l.isEmpty()) for (Stremio.Stream x : SourceRules.apply(app, java.util.Collections.singletonList(l), false, false))
+                if (!x.url.isEmpty() && !SourceRules.locked(x.name + " " + x.title)) n++;
+            if (n >= 2) return true;
+            // one alone: the others may still be needed after it
+            if (n == 1) return false;
+        }
+        return false;
+    }
+
+    private static List<Stremio.Stream> of(List<java.util.concurrent.Future<List<Stremio.Stream>>> fs, List<Stremio.Addon> give, String addon) {
+        for (int i = 0; i < fs.size(); i++) if (give.get(i).name.equals(addon) && fs.get(i).isDone()) return got(fs.get(i));
+        return new ArrayList<>();
+    }
+
+    private static List<Stremio.Stream> got(java.util.concurrent.Future<List<Stremio.Stream>> f) {
+        try {
+            return f.isCancelled() ? new ArrayList<>() : f.get();
+        } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
+            return new ArrayList<>();
+        }
+    }
+
+    /** {@code id}'s sources asked now, Play being near; not with add-ons off, nor for the IPTV's own titles. */
+    void soon(String type, String id) {
+        Context app = getApplicationContext();
+        if (id == null || id.isEmpty() || Stremio.live(type) || IptvVod.is(id) || IptvVod.addonsOff(app)) return;
+        // not on the page's own threads: it waits for the add-ons
+        new SafeThread(() -> {
+            Stremio.ready(app, type, id);
+            wake(app, type, id);
+        }, "soon").start();
+    }
+
+    private static volatile String woken = "";
+
+    /**
+     * The one Play will open asked for its first byte too, so a debrid link is already worked out when the player asks (the
+     * best quality took longer to open: the owner, 2026-12-28). Only one its service has ready, never one it would have to
+     * fetch; and only where the settings say which it is.
+     */
+    private static void wake(Context app, String type, String id) {
+        if (id.equals(woken)) return;
+        woken = id;
+        String how = Prefs.of(app).getString(SourceRules.AUTOPLAY, "first"), last = Prefs.of(app).getString("last_file:" + id, null);
+        boolean first = how.equals("first") || how.equals(SourceRules.FIRST_BEST);
+        for (Stremio.Addon a : Stremio.installed(app)) {
+            if (!a.serves("stream", type, id)) continue;
+            String[] f = last == null ? null : last.split("\n", 2);
+            if (f != null ? !f[0].equals(a.name) : !first) continue;
+            List<Stremio.Stream> l = Stremio.peek(a, type, id);
+            if (l.isEmpty()) continue;
+            if (f == null) l = SourceRules.apply(app, java.util.Collections.singletonList(l), false, how.equals(SourceRules.FIRST_BEST));
+            for (Stremio.Stream x : l) {
+                if (x.url.isEmpty() || f != null && (f.length < 2 || !x.title.equals(f[1]))) continue;
+                if (!SourceRules.locked(x.name + " " + x.title) && !SourceRules.waits(x)) SourceRace.answers(x.url, x.headers);
+                return;
+            }
+            if (f == null && !l.isEmpty()) return;
+        }
+    }
+
+    private Runnable restSoon;
+
+    /** A card of Continue watching rested on: its sources asked, so Resume has them. */
+    private void restOn(Progress.Entry e, boolean has) {
+        if (restSoon != null) main.removeCallbacks(restSoon);
+        restSoon = has ? () -> soon(e.type, e.videoId) : null;
+        if (has) main.postDelayed(restSoon, 700);
     }
 
     private void go(List<PlayVideo.Item> links, String auto, String type, String id, String title, String poster, Progress.Entry w) {
@@ -3887,6 +3996,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     cardOf.put(wide, big);
                     cardOf.put(inner, big);
                     inner.setOnFocusChangeListener(chainFocus(inner.getOnFocusChangeListener(), (v, has) -> {
+                        restOn(e, has);
                         if (has) {
                             followTitle(big);
                             readAround(wide);
@@ -3920,6 +4030,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 under.addView(fill, new FrameLayout.LayoutParams(Math.round(Ui.dp(cwPosterW(this)) * e.done()), -1));
                 c.addView(under, 1, lp(Ui.dp(cwPosterW(this)), Ui.dp(4), 0, 6, 0, 0));
                 card.setTag("cw:" + e.metaId);
+                card.setOnFocusChangeListener(chainFocus(card.getOnFocusChangeListener(), (v, has) -> restOn(e, has)));
                 // OK held: take it off Continue watching (owner, 2026-11-29)
                 card.setOnLongClickListener(v -> {
                     cwMenu(p, e, strip, card);

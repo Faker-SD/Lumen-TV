@@ -136,6 +136,74 @@ class TvSend {
   }
 }
 
+/// The phone's Alexa (Settings → Lights) on Lumen on the TV, so its token is pasted once (the owner, 2026-12-28). The TV
+/// chosen, its code typed the first time; the token goes over the home's own Wi-Fi, to that TV only.
+Future<void> sendAlexaToTv(BuildContext context, Map<String, String> what) async {
+  final found = ValueNotifier<List<TvFound>>([]), looking = ValueNotifier(true);
+  var open = true;
+  void add(TvFound? t) {
+    if (open && t != null && !found.value.any((x) => x.ip == t.ip)) found.value = [...found.value, t];
+  }
+
+  unawaited(() async {
+    await Future.wait([for (final t in await TvSend.i.remembered()) TvSend.i.hello(t.ip, wait: const Duration(milliseconds: 1500)).then(add)]);
+    await TvSend.i.find(add);
+    if (open) looking.value = false;
+  }());
+  final tv = await showModalBottomSheet<TvFound>(
+    context: context,
+    backgroundColor: const Color(0xFF141416),
+    builder: (c) => SafeArea(
+      child: ListenableBuilder(
+        listenable: Listenable.merge([found, looking]),
+        builder: (c, _) => ListView(shrinkWrap: true, children: [
+          const Padding(padding: EdgeInsets.all(16), child: Text('Which TV?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+          for (final t in found.value) ListTile(leading: Icon(Icons.tv_rounded, color: Ink2.accent), title: Text(t.name), onTap: () => Navigator.pop(c, t)),
+          if (looking.value)
+            const Padding(padding: EdgeInsets.all(16), child: Text('Finding the TVs on this Wi-Fi…', style: TextStyle(color: Ink2.soft)))
+          else if (found.value.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No TV answered. Open Lumen on the TV, check that "Play from phones & PCs" is on in its Settings, and that the phone is on the same Wi-Fi.', style: TextStyle(color: Ink2.soft)),
+            ),
+        ]),
+      ),
+    ),
+  );
+  open = false;
+  if (tv == null || !context.mounted) return;
+  final m = ScaffoldMessenger.of(context);
+  var key = await TvSend.i.keyFor(tv.ip);
+  for (var round = 0; round < 2; round++) {
+    if (key == null) {
+      if (!context.mounted) return;
+      key = await _pairSheet(context, tv);
+      if (key == null) return;
+    }
+    var code = 0;
+    try {
+      code = (await http
+              .post(Uri.parse('http://${tv.ip}:${TvSend.port}/lumen/alexa'), headers: {'Content-Type': 'application/json', 'X-Lumen-Key': key}, body: jsonEncode(what))
+              .timeout(const Duration(seconds: 25)))
+          .statusCode;
+    } catch (_) {
+      // said below
+    }
+    if (code == 401) {
+      key = null;
+      continue;
+    }
+    m.showSnackBar(SnackBar(
+        content: Text(switch (code) {
+      200 => 'Alexa connected on ${tv.name}.',
+      404 => 'Update Lumen on ${tv.name} first.',
+      502 => '${tv.name} couldn\'t reach Voice Monkey. Try again in a moment.',
+      _ => '${tv.name} didn\'t answer. Check that Lumen is open on it.',
+    })));
+    return;
+  }
+}
+
 /// The TV key's sheet: the Lumen TVs on the Wi-Fi; one tapped gets [items] (pairing first, once). True when it
 /// plays there, so the phone's own player can stop.
 /// Besides Lumen TVs, the sheet offers AirPlay and the Chromecasts on the Wi-Fi (the owner, 2026-12-08): those

@@ -112,7 +112,7 @@ const settingsIndex = <SettingsPlace, Map<String, String>>{
     'How games show': 'aspecto tarjetas lista tablero cards board featured look',
     'Removed channels': 'canales quitados recuperar traer bring back',
   },
-  SettingsPlace.lights: {'Lights': 'luces apagar bajar pelicula alexa voice monkey lutron govee focos lamparas dim smart home hora'},
+  SettingsPlace.lights: {'Lights': 'luces apagar bajar pelicula alexa voice monkey lutron philips hue wiz lifx govee focos lamparas dim smart home hora'},
   SettingsPlace.leagues: {'Sports and leagues': 'deportes ligas competiciones orden prender apagar'},
   SettingsPlace.teams: {'Your teams': 'mis equipos favoritos seguir follow'},
   SettingsPlace.live: {

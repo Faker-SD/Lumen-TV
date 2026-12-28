@@ -2648,7 +2648,6 @@ Funciona mientras esta página esté abierta.</string>
     <string name="lt_stop">Parar</string>
     <string name="lt_looking">Buscándola…</string>
     <string name="lt_press">La encontré. Aprieta una vez el botoncito de atrás de la cajita</string>
-    <string name="lt_pairing">Conectando…</string>
     <string name="lt_not_found">No encontré ninguna cajita Lutron. Revisa que esté prendida y en la misma red que la tele</string>
     <string name="lt_not_pressed">No se apretó el botón a tiempo. Prueba otra vez</string>
     <string name="lt_refused">Encontré la cajita pero no se dejó conectar. Desconéctala un momento, conéctala y prueba otra vez</string>
@@ -2656,11 +2655,16 @@ Funciona mientras esta página esté abierta.</string>
     <string name="lt_lost">Las luces no contestaron</string>
     <string name="lt_none">La cajita no tiene luces</string>
     <string name="lt_add">Tus luces</string>
-    <string name="lt_govee">Buscar mis luces Govee</string>
-    <string name="lt_govee_how">Primero, en la app de Govee, entra a los ajustes de cada luz y prende LAN Control. No todas las Govee lo tienen.</string>
-    <string name="lt_govee_found">Luces Govee encontradas: %1$d. Escógelas arriba</string>
-    <string name="lt_govee_none">Ninguna luz Govee contestó. ¿Está prendido LAN Control en la app de Govee?</string>
     <string name="lt_blinks">Escógela y cambia un momento, para que veas cuál es.</string>
+    <string name="lt_hue">Buscar mi puente Philips Hue</string>
+    <string name="lt_hue_how">Para luces Philips Hue con su puente (la caja blanca conectada al router). Tiene que estar en la misma red que la tele.</string>
+    <string name="lt_hue_press">Lo encontré. Aprieta una vez el botón redondo grande del puente</string>
+    <string name="lt_hue_none">No encontré ningún puente Hue. Revisa que esté prendido y en la misma red que la tele</string>
+    <string name="lt_hue_forget">Olvidar el puente Hue</string>
+    <string name="lt_wifi">Buscar mis luces de Wi-Fi</string>
+    <string name="lt_wifi_how">Luces Govee, WiZ y LIFX, sin cajita. Para Govee, primero prende LAN Control en los ajustes de cada luz en la app de Govee. No todas las Govee lo tienen.</string>
+    <string name="lt_wifi_found">Luces encontradas: %1$d. Escógelas arriba</string>
+    <string name="lt_wifi_none">Ninguna luz contestó. Si son Govee, ¿está prendido LAN Control en su app?</string>
     <string name="lt_which">Luces de este cuarto</string>
     <string name="lt_what">Qué hacen</string>
     <string name="lt_start">Al empezar</string>
@@ -2677,7 +2681,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="lt_alexa_refused">Voice Monkey no aceptó ese código. Cópialo otra vez</string>
     <string name="lt_alexa_lost">Voice Monkey no contestó. Prueba otra vez en un momento</string>
     <string name="lt_alexa_pick">El botón de Voice Monkey que se aprieta en ese momento. La rutina que le pusiste en Alexa hace el resto.</string>
-    <string name="lt_alexa_empty">Voice Monkey todavía no tiene botones. Crea tres ahí: Película empieza, Película en pausa y Película termina. Después léelos otra vez.</string>
+    <string name="lt_alexa_empty">Voice Monkey todavía no tiene botones. Crea dos ahí: Película empieza y Película termina. Después léelos otra vez.</string>
     <string name="lt_alexa_try_sub">La rutina del inicio y, unos segundos después, la del final.</string>
     <string name="lt_alexa_read">Leer los botones otra vez</string>
     <string name="lt_alexa_forget">Desconectar Alexa</string>
@@ -2687,7 +2691,7 @@ Funciona mientras esta página esté abierta.</string>
     <string name="lt_percent">%1$d%%</string>
     <string name="lt_leave">No cambiarlas</string>
     <string name="lt_as_were">Como estaban</string>
-    <string name="lt_box">Cajita Lutron</string>
+    <string name="lt_box">Tus cajitas</string>
     <string name="lt_try">Probar</string>
     <string name="lt_try_sub">Las luces que escogiste cambian unos segundos y vuelven a como estaban.</string>
     <string name="lt_trying">Probando…</string>

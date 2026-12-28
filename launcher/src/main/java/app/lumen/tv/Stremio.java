@@ -569,38 +569,78 @@ final class Stremio {
         return out;
     }
 
-    /** The next episode's sources, asked for before it's wanted: {when, what each add-on gave}. Links go stale. */
+    /**
+     * Sources asked for before they're wanted: {when, the asking}. A title's page opened, a card of Continue watching
+     * rested on, the next episode: Play joins an asking still on, so it never starts over (the owner, 2026-12-28: "a bit
+     * quicker when I press play or resume"). Links go stale.
+     */
     private static final java.util.Map<String, Object[]> readied = new java.util.concurrent.ConcurrentHashMap<>();
     private static final long READY_MS = 10 * 60_000L;
 
-    /** {@code a}'s sources just asked for, for the Watch about to want them ({@link #readied}). */
-    static void keepReady(Addon a, String type, String id, List<Stream> l) {
-        readied.put(a.url + "\n" + type + "\n" + id, new Object[]{android.os.SystemClock.elapsedRealtime(), l});
+    private static String readyKey(Addon a, String type, String id) {
+        return a.url + "\n" + type + "\n" + id;
     }
 
-    /** {@code id}'s sources asked of each add-on quietly, kept for {@link #readied}. */
+    private static boolean fresh(Object[] r) {
+        return r != null && android.os.SystemClock.elapsedRealtime() - (Long) r[0] <= READY_MS;
+    }
+
+    /** {@code a}'s sources just asked for, for the Watch about to want them ({@link #readied}). */
+    static void keepReady(Addon a, String type, String id, final List<Stream> l) {
+        java.util.concurrent.FutureTask<List<Stream>> f = new java.util.concurrent.FutureTask<>(() -> l);
+        f.run();
+        readied.put(readyKey(a, type, id), new Object[]{android.os.SystemClock.elapsedRealtime(), f});
+    }
+
+    /** {@code id}'s sources asked of each add-on quietly, kept for {@link #readied}; not again while they're fresh. */
     static void ready(final Context app, final String type, final String id) {
-        readied.clear();
+        for (java.util.Iterator<Object[]> i = readied.values().iterator(); i.hasNext(); ) if (!fresh(i.next())) i.remove();
+        // a few titles' worth, no more: links are of no use kept
+        if (readied.size() > 60) readied.clear();
         for (final Addon a : installed(app)) {
             if (!a.serves("stream", type, id)) continue;
-            Thread t = new SafeThread(() -> {
+            final String key = readyKey(a, type, id);
+            if (readied.containsKey(key)) continue;
+            final java.util.concurrent.FutureTask<List<Stream>> f = new java.util.concurrent.FutureTask<>(() -> streams(a, type, id));
+            readied.put(key, new Object[]{android.os.SystemClock.elapsedRealtime(), f});
+            new SafeThread(() -> {
+                f.run();
                 try {
-                    List<Stream> l = streams(a, type, id);
-                    if (!l.isEmpty()) readied.put(a.url + "\n" + type + "\n" + id, new Object[]{android.os.SystemClock.elapsedRealtime(), l});
-                } catch (IOException | RuntimeException ignored) {
+                    if (!f.get().isEmpty()) return;
+                } catch (InterruptedException | java.util.concurrent.ExecutionException ignored) {
                     // asked again when it's wanted, and noted then
                 }
-            }, "next ready");
-            t.setPriority(Thread.MIN_PRIORITY);
-            t.start();
+                readied.remove(key);
+            }, "sources ready").start();
         }
     }
 
-    /** What {@code a} gave for {@code id} a little before, once; null: ask it. */
+    /** The same, left for Play to take; empty when none was asked or none came. */
+    @SuppressWarnings("unchecked")
+    static List<Stream> peek(Addon a, String type, String id) {
+        Object[] r = readied.get(readyKey(a, type, id));
+        if (!fresh(r)) return new ArrayList<>();
+        try {
+            return ((java.util.concurrent.Future<List<Stream>>) r[1]).get(20, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException | java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            return new ArrayList<>();
+        }
+    }
+
+    /** What {@code a} gave for {@code id} a little before, once, waited for when it's still answering; null: ask it. */
     @SuppressWarnings("unchecked")
     static List<Stream> readied(Addon a, String type, String id) {
-        Object[] r = readied.remove(a.url + "\n" + type + "\n" + id);
-        return r == null || android.os.SystemClock.elapsedRealtime() - (Long) r[0] > READY_MS ? null : (List<Stream>) r[1];
+        Object[] r = readied.remove(readyKey(a, type, id));
+        if (!fresh(r)) return null;
+        try {
+            List<Stream> l = ((java.util.concurrent.Future<List<Stream>>) r[1]).get(20, java.util.concurrent.TimeUnit.SECONDS);
+            return l.isEmpty() ? null : l;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            return null;
+        }
     }
 
     /** A catalog of live things (an add-on's events or channels), not films or series. */

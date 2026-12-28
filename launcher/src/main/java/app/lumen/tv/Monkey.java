@@ -38,7 +38,7 @@ final class Monkey {
 
     static final String AT = "https://api-v3.voicemonkey.io";
     /** The words that say which button is which: started, paused, over. */
-    private static final String[][] WORDS = {{"start", "begin", "empie", "empez", "inici", "play"}, {"paus"}, {"end", "over", "stop", "termin", "final", "fin "}};
+    private static final String[][] WORDS = {{"start", "begin", "empie", "empez", "comen", "começ", "inici", "play"}, {"paus"}, {"end", "over", "stop", "termin", "final", "fin "}};
 
     private Monkey() { }
 

@@ -155,6 +155,9 @@ final class DetailsPage {
         }
         // Watch is there from the start: a film plays even before its details have come
         final Progress.Entry was = Progress.of(hub, p.id);
+        // and its sources asked as the page opens, so Watch has them
+        if (!p.type.equals("series")) hub.soon(p.type, was != null ? was.videoId : p.id);
+        else if (was != null && !Progress.finished(was)) hub.soon(was.type, was.videoId);
         if (!p.type.equals("series")) buttons.addView(primary(was != null
                 ? hub.getString(R.string.cw_resume)
                 : hub.getString(R.string.play_watch_now), () -> hub.watch(was != null ? was : entry(p.type, p.id, p.name, "", p.poster))));
@@ -309,6 +312,7 @@ final class DetailsPage {
             final Stremio.Video after = Seen.next(hub, m);
             final Stremio.Video next = after != null ? after : firstEpisode(m);
             final Progress.Entry left = Progress.of(hub, p.id);
+            if (left == null || !left.type.equals(m.type) || Progress.finished(left)) hub.soon(m.type, next.id);
             View w = left != null && left.type.equals(m.type) && !Progress.finished(left)
                     ? primary(hub.getString(R.string.cw_resume) + "  " + left.what, () -> hub.watch(left))
                     : primary(hub.getString(R.string.play_watch_episode, next.season, next.episode), () -> hub.watch(entry(m.type, next.id, title, "S" + next.season + " E" + next.episode, poster)));

@@ -722,8 +722,8 @@ final class Drop {
             .replace("</style>", "ol{color:rgba(255,255,255,.75);padding-left:22px;margin:0 0 22px}li{margin:0 0 14px}b{color:#fff}</style>")
             .replaceAll("<p>On <a.*?</p>", "<p>Once, with a free account. Everything you have in Alexa can go down with a film.</p><ol>"
                     + "<li>Make your account at <a href=\"https://voicemonkey.io/start\" target=\"_blank\" rel=\"noopener\">voicemonkey.io/start</a>, with the same Amazon account as your Alexa.</li>"
-                    + "<li>In <a href=\"https://app.voicemonkey.io/routines\" target=\"_blank\" rel=\"noopener\">Routine Triggers</a> make three: <b>Movie starts</b>, <b>Movie paused</b> and <b>Movie ends</b>.</li>"
-                    + "<li>In the Alexa app make a routine for each. When this happens: the device <b>Alexa Voice Monkey v3</b>, then the one with that name. Then choose your lights and what they do.</li>"
+                    + "<li>In <a href=\"https://app.voicemonkey.io/routines\" target=\"_blank\" rel=\"noopener\">Routine Triggers</a> make two: <b>Movie starts</b> and <b>Movie ends</b>. A third, <b>Movie paused</b>, only if you want some light in a pause.</li>"
+                    + "<li>In the Alexa app make a routine for each. When this happens: the device <b>Alexa Voice Monkey v3</b>, then the one with that name. Then your lights: <b>off</b> when it starts, <b>on</b> when it ends.</li>"
                     + "<li>Make a token at <a href=\"https://app.voicemonkey.io/tokens\" target=\"_blank\" rel=\"noopener\">app.voicemonkey.io/tokens</a>, copy it and paste it here. It's like a password: don't share it.</li></ol>")
             .replace("Paste your key", "Paste your token").replace("Paste the key first.", "Paste the token first.");
 

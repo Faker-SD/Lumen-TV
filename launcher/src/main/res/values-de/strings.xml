@@ -2636,7 +2636,6 @@ Solange diese Seite offen ist.</string>
     <string name="lt_stop">Stopp</string>
     <string name="lt_looking">Wird gesucht…</string>
     <string name="lt_press">Gefunden. Drück einmal den kleinen Knopf hinten an der Box</string>
-    <string name="lt_pairing">Wird verbunden…</string>
     <string name="lt_not_found">Keine Lutron-Box gefunden. Ist sie an und im selben Netz wie der Fernseher?</string>
     <string name="lt_not_pressed">Der Knopf wurde nicht rechtzeitig gedrückt. Versuch es nochmal</string>
     <string name="lt_refused">Die Box wurde gefunden, ließ sich aber nicht verbinden. Kurz ausstecken, einstecken und nochmal versuchen</string>
@@ -2644,11 +2643,16 @@ Solange diese Seite offen ist.</string>
     <string name="lt_lost">Die Lichter haben nicht geantwortet</string>
     <string name="lt_none">Die Box hat keine Lichter</string>
     <string name="lt_add">Deine Lichter</string>
-    <string name="lt_govee">Meine Govee-Lichter suchen</string>
-    <string name="lt_govee_how">Schalte zuerst in der Govee-App in den Einstellungen jedes Lichts LAN Control ein. Nicht jedes Govee-Licht hat es.</string>
-    <string name="lt_govee_found">Govee-Lichter gefunden: %1$d. Oben auswählen</string>
-    <string name="lt_govee_none">Kein Govee-Licht hat geantwortet. Ist LAN Control in der Govee-App an?</string>
     <string name="lt_blinks">Wähl es aus, und es ändert sich kurz, damit du siehst, welches es ist.</string>
+    <string name="lt_hue">Meine Philips Hue Bridge suchen</string>
+    <string name="lt_hue_how">Für Philips-Hue-Lichter mit Bridge (der weiße Kasten am Router). Sie muss im selben Netz wie der Fernseher sein.</string>
+    <string name="lt_hue_press">Gefunden. Drück einmal den großen runden Knopf auf der Bridge</string>
+    <string name="lt_hue_none">Keine Hue Bridge gefunden. Ist sie an und im selben Netz wie der Fernseher?</string>
+    <string name="lt_hue_forget">Hue Bridge vergessen</string>
+    <string name="lt_wifi">Meine WLAN-Lichter suchen</string>
+    <string name="lt_wifi_how">Govee-, WiZ- und LIFX-Lichter, ohne Box. Bei Govee zuerst in der Govee-App in den Einstellungen jedes Lichts LAN Control einschalten. Nicht jedes Govee-Licht hat es.</string>
+    <string name="lt_wifi_found">Lichter gefunden: %1$d. Oben auswählen</string>
+    <string name="lt_wifi_none">Kein Licht hat geantwortet. Bei Govee: Ist LAN Control in der App an?</string>
     <string name="lt_which">Lichter in diesem Raum</string>
     <string name="lt_what">Was sie tun</string>
     <string name="lt_start">Beim Start</string>
@@ -2665,7 +2669,7 @@ Solange diese Seite offen ist.</string>
     <string name="lt_alexa_refused">Voice Monkey hat das Token nicht angenommen. Kopiere es noch einmal</string>
     <string name="lt_alexa_lost">Voice Monkey hat nicht geantwortet. Versuch es gleich noch einmal</string>
     <string name="lt_alexa_pick">Der Voice-Monkey-Knopf für diesen Moment. Die Alexa-Routine dazu macht den Rest.</string>
-    <string name="lt_alexa_empty">Voice Monkey hat noch keine Knöpfe. Leg dort drei an: Movie starts, Movie paused und Movie ends. Dann neu einlesen.</string>
+    <string name="lt_alexa_empty">Voice Monkey hat noch keine Knöpfe. Leg dort zwei an: Movie starts und Movie ends. Dann neu einlesen.</string>
     <string name="lt_alexa_try_sub">Die Routine vom Start und ein paar Sekunden später die vom Ende.</string>
     <string name="lt_alexa_read">Knöpfe neu einlesen</string>
     <string name="lt_alexa_forget">Alexa trennen</string>
@@ -2675,7 +2679,7 @@ Solange diese Seite offen ist.</string>
     <string name="lt_percent">%1$d%%</string>
     <string name="lt_leave">Nicht ändern</string>
     <string name="lt_as_were">Wie vorher</string>
-    <string name="lt_box">Lutron-Box</string>
+    <string name="lt_box">Deine Boxen</string>
     <string name="lt_try">Testen</string>
     <string name="lt_try_sub">Die gewählten Lichter ändern sich ein paar Sekunden und gehen zurück.</string>
     <string name="lt_trying">Wird getestet…</string>

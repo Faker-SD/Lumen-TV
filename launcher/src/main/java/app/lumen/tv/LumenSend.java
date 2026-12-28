@@ -27,6 +27,7 @@ import java.util.Set;
  * the phone holds a key of its own and its sends just play. What comes is a channel, a film or a game (one or more
  * ways to it) or several games for Multi, and the TV plays it itself, in its own player.
  * Asks: GET /lumen/hello (the TV's name), POST /lumen/pair (show a code), POST /lumen/pair/done {code} (the key),
+ * POST /lumen/alexa {token, start, pause, end} (Settings -> Lights on the phone) and
  * POST /lumen/play {title, live, multi, items: [{url, name, headers}]} with the key in X-Lumen-Key.
  * The links hold the person's logins: never logged, never kept.
  */
@@ -95,6 +96,25 @@ final class LumenSend {
                 }
             });
             json(s, 200, obj("ok", "1"));
+        } else if (method.equals("POST") && path.equals("/lumen/alexa")) {
+            // the phone's Alexa (Settings -> Lights) brought here, so its token is pasted once (the owner, 2026-12-28)
+            String key = head.get("x-lumen-key");
+            if (key == null || !Prefs.device(app).getStringSet(KEYS, new HashSet<>()).contains(key)) {
+                json(s, 401, obj("error", "key"));
+                return true;
+            }
+            JSONObject b = read(in, head);
+            String token = b == null ? "" : b.optString("token");
+            if (token.isEmpty() || !Lights.can()) {
+                json(s, 400, obj("error", "body"));
+                return true;
+            }
+            try {
+                Lights.alexa(app, token, new String[]{b.optString("start"), b.optString("pause"), b.optString("end")});
+                json(s, 200, obj("ok", "1"));
+            } catch (Exception e) {
+                json(s, 502, obj("error", "alexa"));
+            }
         } else {
             Renderer.raw(s, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         }

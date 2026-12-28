@@ -72,7 +72,7 @@ final class Lights {
 
     /** Any light known, of any make. */
     static boolean any(Context c) {
-        return paired(c) || alexa(c) || !prefs(c).getString("govee", "").isEmpty();
+        return paired(c) || hue(c) || alexa(c) || !prefs(c).getString("govee", "").isEmpty();
     }
 
     // ---- the film ------------------------------------------------------------------------------
@@ -212,7 +212,7 @@ final class Lights {
 
         @Override
         boolean mine(Lutron.Light l) {
-            return !govee(l);
+            return l.zone.indexOf(':') < 0;
         }
 
         @Override
@@ -270,31 +270,35 @@ final class Lights {
         }
     };
 
-    private static final Make GOVEE = new Make() {
+    /** A make with its lights on the Wi-Fi by themselves ({@link WifiLights}). */
+    private static final class Wifi extends Make {
+        private final WifiLights of;
         private long lookedAt = -600_000;
+
+        Wifi(WifiLights of) {
+            this.of = of;
+        }
 
         /** Looked for again, the router may have given them other numbers; true when it had. */
         private boolean look(Context c) throws IOException {
             lookedAt = android.os.SystemClock.uptimeMillis();
-            Map<String, String> where = hosts(c);
-            boolean moved = false;
-            for (Govee.Found f : Govee.find(neighbours(), 1500).values()) moved |= !f.host.equals(where.put("g:" + f.id, f.host));
-            if (moved) keepHosts(c, where);
-            return moved;
+            Map<String, String> now = new LinkedHashMap<>();
+            for (WifiLights.Found f : of.find(neighbours(), 1500).values()) now.put(of.letter + ":" + f.id, f.host);
+            return keepHosts(c, now);
         }
 
         @Override
         boolean mine(Lutron.Light l) {
-            return govee(l);
+            return l.zone.startsWith(of.letter + ":");
         }
 
         @Override
-        int[] levels(Context c, List<Lutron.Light> of) throws IOException {
+        int[] levels(Context c, List<Lutron.Light> l) throws IOException {
             Map<String, String> where = hosts(c);
-            Map<String, Integer> got = Govee.levels(at(where, of));
+            Map<String, Integer> got = of.levels(at(where, l));
             if (got.isEmpty()) {
-                if (look(c)) got = Govee.levels(at(where = hosts(c), of));
-            } else if (got.size() < of.size() && android.os.SystemClock.uptimeMillis() - lookedAt > 600_000) {
+                if (look(c)) got = of.levels(at(where = hosts(c), l));
+            } else if (got.size() < l.size() && android.os.SystemClock.uptimeMillis() - lookedAt > 600_000) {
                 // one didn't answer (unplugged, or given another number): looked for after, the others not held up by it
                 line.schedule(() -> {
                     try {
@@ -303,9 +307,9 @@ final class Lights {
                     }
                 }, 5, TimeUnit.SECONDS);
             }
-            int[] v = new int[of.size()];
+            int[] v = new int[l.size()];
             for (int i = 0; i < v.length; i++) {
-                Integer x = got.get(where.get(of.get(i).zone));
+                Integer x = got.get(where.get(l.get(i).zone));
                 v[i] = x == null ? -1 : x;
             }
             return v;
@@ -321,13 +325,45 @@ final class Lights {
                 t.put(h, e.getValue());
                 if (was.get(e.getKey()) != null) w.put(h, was.get(e.getKey()));
             }
-            Govee.set(t, w, seconds * 1000);
+            of.set(t, w, seconds * 1000);
         }
 
-        private List<String> at(Map<String, String> where, List<Lutron.Light> of) {
-            List<String> l = new ArrayList<>();
-            for (Lutron.Light x : of) if (where.get(x.zone) != null) l.add(where.get(x.zone));
-            return l;
+        private static List<String> at(Map<String, String> where, List<Lutron.Light> l) {
+            List<String> a = new ArrayList<>();
+            for (Lutron.Light x : l) if (where.get(x.zone) != null) a.add(where.get(x.zone));
+            return a;
+        }
+    }
+
+    private static final Make HUE = new Make() {
+        @Override
+        boolean mine(Lutron.Light l) {
+            return l.zone.startsWith("h:");
+        }
+
+        @Override
+        int[] levels(Context c, List<Lutron.Light> of) throws IOException, GeneralSecurityException {
+            try {
+                return bridge(c).levels(of);
+            } catch (IOException e) {
+                // the router gave it another number: found again, and only the one paired with is spoken to
+                String was = prefs(c).getString("hue_host", "");
+                for (String h : Hue.find(neighbours())) {
+                    if (h.equals(was)) continue;
+                    prefs(c).edit().putString("hue_host", h).apply();
+                    try {
+                        return bridge(c).levels(of);
+                    } catch (IOException ignored) {
+                        prefs(c).edit().putString("hue_host", was).apply();
+                    }
+                }
+                throw e;
+            }
+        }
+
+        @Override
+        void set(Context c, Map<Lutron.Light, Integer> to, Map<Lutron.Light, Integer> was, int seconds) throws IOException, GeneralSecurityException {
+            bridge(c).set(to, seconds);
         }
     };
 
@@ -350,12 +386,14 @@ final class Lights {
         @Override
         void apply(Context c, int state) throws IOException, GeneralSecurityException {
             if (state == at) return;
+            // no button for a pause (two are enough): nothing said then, nor again as it goes on
+            if (state == PAUSED && prefs(c).getString(MOMENTS[1], "").isEmpty()) return;
             press(c, state == PLAYING ? 0 : state == PAUSED ? 1 : 2);
             at = state;
         }
     };
 
-    private static final Make[] MAKES = {LUTRON, GOVEE, ALEXA};
+    private static final Make[] MAKES = {LUTRON, HUE, new Wifi(WifiLights.GOVEE), new Wifi(WifiLights.WIZ), new Wifi(WifiLights.LIFX), ALEXA};
 
     /** What a light that was at {@code was} goes to; -1 to leave it. */
     static int level(int state, int was, boolean dims, int start, int pause) {
@@ -373,7 +411,7 @@ final class Lights {
         return show(c, chosen(c), 3000);
     }
 
-    /** One light changed for a moment, to see which it is: a Govee only says its model. */
+    /** One light changed for a moment, to see which it is: most on the Wi-Fi have no name. */
     static Exception blink(Context c, Lutron.Light l) {
         return show(c, Collections.singletonList(l), 600);
     }
@@ -421,10 +459,10 @@ final class Lights {
 
     // ---- the lights ----------------------------------------------------------------------------
 
-    /** Every light known, as last read: the hub's, then the Govee ones. */
+    /** Every light known, as last read: the hubs', then those on the Wi-Fi. */
     static List<Lutron.Light> all(Context c) {
         List<Lutron.Light> l = new ArrayList<>();
-        for (String s : (prefs(c).getString("lights", "") + prefs(c).getString("govee", "")).split("\n")) {
+        for (String s : (prefs(c).getString("lights", "") + prefs(c).getString("hue_lights", "") + prefs(c).getString("govee", "")).split("\n")) {
             String[] f = s.split("\t", 3);
             if (f.length == 3) l.add(new Lutron.Light(f[0], f[2], f[1].equals("1")));
         }
@@ -448,8 +486,10 @@ final class Lights {
         return l;
     }
 
-    /** The hub's lights read again. */
+    /** The hubs' lights read again. */
     static void read(Context c) throws IOException, GeneralSecurityException {
+        if (hue(c)) keepHue(c, bridge(c).lights());
+        if (!paired(c)) return;
         try (Lutron l = connect(c)) {
             keep(c, l.lights());
         }
@@ -479,6 +519,15 @@ final class Lights {
         List<Monkey.Button> b = Monkey.buttons(Monkey.AT, token);
         prefs(c).edit().putString("va", lock(token)).commit();
         keepButtons(c, b);
+    }
+
+    /** The same from the phone, with the button it has for each moment. */
+    static void alexa(Context c, String token, String[] at) throws IOException, GeneralSecurityException {
+        SharedPreferences.Editor e = prefs(c).edit();
+        for (int k = 0; k < 3; k++) e.putString(MOMENTS[k], at[k]);
+        alexa(c, token);
+        // an empty one is "nothing at that moment", not one to be guessed
+        e.apply();
     }
 
     static void readAlexa(Context c) throws IOException, GeneralSecurityException {
@@ -525,29 +574,48 @@ final class Lights {
         e.apply();
     }
 
-    // ---- Govee ---------------------------------------------------------------------------------
+    // ---- on the Wi-Fi: Govee, WiZ, LIFX ----------------------------------------------------------
 
-    static boolean govee(Lutron.Light l) {
-        return l.zone.startsWith("g:");
+    /** One with no hub, found on the Wi-Fi by itself. */
+    static boolean wifi(Lutron.Light l) {
+        for (WifiLights w : WifiLights.ALL) if (l.zone.startsWith(w.letter + ":")) return true;
+        return false;
     }
 
-    /** The Govee lights looked for, and kept beside those known (one unplugged just now isn't forgotten): how many answered. */
-    static int findGovee(Context c) throws IOException {
-        Map<String, Govee.Found> got = Govee.find(neighbours(), 3000);
-        Map<String, String> where = hosts(c), names = new LinkedHashMap<>();
-        for (Lutron.Light l : all(c)) if (govee(l)) names.put(l.zone, l.name);
-        for (Govee.Found f : got.values()) {
-            where.put("g:" + f.id, f.host);
-            if (names.containsKey("g:" + f.id)) continue;
-            String base = "Govee " + f.model, name = base;
-            for (int n = 2; names.containsValue(name); n++) name = base + " (" + n + ")";
-            names.put("g:" + f.id, name);
+    /** They're looked for, all makes at once, and kept beside those known (one unplugged just now isn't forgotten): how many answered. */
+    static int findWifi(Context c) {
+        final List<String> near = neighbours();
+        final List<java.util.concurrent.Future<Map<String, WifiLights.Found>>> asked = new ArrayList<>();
+        ExecutorService pool = Executors.newFixedThreadPool(WifiLights.ALL.length);
+        for (final WifiLights w : WifiLights.ALL) asked.add(pool.submit(() -> w.find(near, 3000)));
+        pool.shutdown();
+        Map<String, String> where = new LinkedHashMap<>(), names = new LinkedHashMap<>();
+        for (Lutron.Light l : all(c)) if (wifi(l)) names.put(l.zone, l.name);
+        for (int k = 0; k < asked.size(); k++) {
+            Map<String, WifiLights.Found> got;
+            try {
+                got = asked.get(k).get();
+            } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
+                continue;
+            }
+            for (WifiLights.Found f : got.values()) {
+                String id = WifiLights.ALL[k].letter + ":" + f.id, name = f.name;
+                where.put(id, f.host);
+                if (names.containsKey(id)) continue;
+                for (int n = 2; names.containsValue(name); n++) name = f.name + " (" + n + ")";
+                names.put(id, name);
+            }
         }
         StringBuilder b = new StringBuilder();
-        for (Map.Entry<String, String> e : names.entrySet()) b.append(e.getKey()).append("\t1\t").append(e.getValue().replace('\t', ' ').replace('\n', ' ')).append('\n');
+        for (Map.Entry<String, String> e : names.entrySet()) b.append(line(e.getKey(), true, e.getValue()));
+        // kept where the Govee ones were, the first of them
         prefs(c).edit().putString("govee", b.toString()).apply();
         keepHosts(c, where);
-        return got.size();
+        return where.size();
+    }
+
+    private static String line(String id, boolean dims, String name) {
+        return id + "\t" + (dims ? '1' : '0') + "\t" + name.replace('\t', ' ').replace('\n', ' ') + "\n";
     }
 
     private static Map<String, String> hosts(Context c) {
@@ -559,10 +627,49 @@ final class Lights {
         return m;
     }
 
-    private static void keepHosts(Context c, Map<String, String> m) {
+    /** Where these are now, beside where the others were; true when one had moved. The makes look on threads of their own. */
+    private static synchronized boolean keepHosts(Context c, Map<String, String> now) {
+        Map<String, String> m = hosts(c);
+        boolean moved = false;
+        for (Map.Entry<String, String> e : now.entrySet()) moved |= !e.getValue().equals(m.put(e.getKey(), e.getValue()));
+        if (!moved) return false;
         StringBuilder b = new StringBuilder();
         for (Map.Entry<String, String> e : m.entrySet()) b.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
-        prefs(c).edit().putString("govee_at", b.toString()).apply();
+        prefs(c).edit().putString("govee_at", b.toString()).commit();
+        return true;
+    }
+
+    // ---- Philips Hue ---------------------------------------------------------------------------
+
+    static boolean hue(Context c) {
+        return can() && !prefs(c).getString("hue", "").isEmpty();
+    }
+
+    static List<String> findHue() {
+        return Hue.find(neighbours());
+    }
+
+    static void pairHue(Context c, String host, Lutron.Ready ready) throws IOException, GeneralSecurityException {
+        Hue.Pass p = Hue.pair(host, Lutron.PRESS_MS, ready);
+        List<Lutron.Light> l = new Hue(host, p).lights();
+        prefs(c).edit().putString("hue_host", host).putString("hue", lock(p.user + "\n" + p.pin)).commit();
+        keepHue(c, l);
+    }
+
+    private static Hue bridge(Context c) throws IOException, GeneralSecurityException {
+        String[] f = unlock(prefs(c).getString("hue", "")).split("\n", 2);
+        if (f.length < 2) throw new IOException("not paired");
+        return new Hue(prefs(c).getString("hue_host", ""), new Hue.Pass(f[0], f[1]));
+    }
+
+    private static void keepHue(Context c, List<Lutron.Light> l) {
+        StringBuilder b = new StringBuilder();
+        for (Lutron.Light x : l) b.append(line(x.zone, x.dims, x.name));
+        prefs(c).edit().putString("hue_lights", b.toString()).apply();
+    }
+
+    static void forgetHue(Context c) {
+        prefs(c).edit().remove("hue").remove("hue_host").remove("hue_lights").apply();
     }
 
     // ---- the hub -------------------------------------------------------------------------------

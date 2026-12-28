@@ -3305,8 +3305,8 @@ final class SettingsPanel {
 
     /** What the search for the Lutron hub is at, a string; 0 nothing going on. */
     private int lightsAt;
-    /** That it's the Govee ones being looked for, not the hub. */
-    private boolean lightsGovee;
+    /** Which row it's about: "find" the Lutron hub, "hue", or "wifi". */
+    private String lightsFor = "find";
     /** One search or trial at a time; what waits for the hub's button, closed when the page is left. */
     private int lightsTurn;
     private java.io.Closeable lightsWait;
@@ -3316,43 +3316,33 @@ final class SettingsPanel {
     private void fillLights() {
         Ui.fit(title, act.getString(R.string.lt_title), Ui.dp(300), 52, 30);
         final android.content.SharedPreferences lp = Lights.prefs(act);
-        boolean busy = lightsAt == R.string.lt_looking || lightsAt == R.string.lt_press || lightsAt == R.string.lt_pairing;
+        boolean busy = lightsAt == R.string.lt_looking || lightsAt == R.string.lt_press || lightsAt == R.string.lt_hue_press;
         java.util.List<Lutron.Light> all = Lights.all(act);
         if (!all.isEmpty()) section(act.getString(R.string.lt_which));
         for (final Lutron.Light l : all) {
             final boolean on = Lights.uses(act, l);
             final String tag = "lt:z" + l.zone;
-            if (Lights.govee(l)) rowHelp.put(tag, act.getString(R.string.lt_blinks));
+            if (Lights.wifi(l)) rowHelp.put(tag, act.getString(R.string.lt_blinks));
             add(l.name, act.getString(on ? R.string.on : R.string.off), tag, null, () -> {
                 Lights.use(act, l, !on);
                 build();
                 focusTag(tag);
                 // it changes for a moment, to see which it is
-                if (!on && Lights.govee(l)) new SafeThread(() -> Lights.blink(act.getApplicationContext(), l), "lights blink").start();
+                if (!on && Lights.wifi(l)) new SafeThread(() -> Lights.blink(act.getApplicationContext(), l), "lights blink").start();
             }, on);
         }
         section(act.getString(R.string.lt_add));
-        if (!Lights.paired(act)) {
-            rowHelp.put("lt:find", act.getString(lightsAt != 0 && !lightsGovee ? lightsAt : R.string.lt_how));
-            add(act.getString(busy && !lightsGovee ? R.string.lt_stop : R.string.lt_find), lightsAt == 0 || lightsGovee ? "" : act.getString(lightsAt), "lt:find", () -> {
-                if (lightsAt == R.string.lt_looking || lightsAt == R.string.lt_press || lightsAt == R.string.lt_pairing) {
-                    stopLights();
-                    lightsSay(0, "lt:find");
-                } else {
-                    lightsGovee = false;
-                    pairLights();
-                }
-            });
-        }
-        rowHelp.put("lt:govee", act.getString(R.string.lt_govee_how));
-        add(act.getString(R.string.lt_govee), lightsAt == R.string.lt_looking && lightsGovee ? act.getString(lightsAt) : "", "lt:govee", () -> {
+        if (!Lights.paired(act)) hubRow("find", R.string.lt_find, R.string.lt_how, busy);
+        if (!Lights.hue(act)) hubRow("hue", R.string.lt_hue, R.string.lt_hue_how, busy);
+        rowHelp.put("lt:wifi", act.getString(R.string.lt_wifi_how));
+        add(act.getString(R.string.lt_wifi), lightsAt == R.string.lt_looking && lightsFor.equals("wifi") ? act.getString(lightsAt) : "", "lt:wifi", () -> {
             final int[] n = {0};
-            if (lightsAt == R.string.lt_looking || lightsAt == R.string.lt_press || lightsAt == R.string.lt_trying) return;
-            lightsGovee = true;
-            lightsWork(R.string.lt_looking, "lt:govee", () -> {
-                n[0] = Lights.findGovee(act.getApplicationContext());
+            if (lightsAt == R.string.lt_looking || lightsAt == R.string.lt_press || lightsAt == R.string.lt_hue_press || lightsAt == R.string.lt_trying) return;
+            lightsFor = "wifi";
+            lightsWork(R.string.lt_looking, "lt:wifi", () -> {
+                n[0] = Lights.findWifi(act.getApplicationContext());
                 act.runOnUiThread(() -> host.hud(n[0] > 0 ? R.drawable.ic_check : R.drawable.ic_info,
-                        n[0] > 0 ? act.getString(R.string.lt_govee_found, n[0]) : act.getString(R.string.lt_govee_none)));
+                        n[0] > 0 ? act.getString(R.string.lt_wifi_found, n[0]) : act.getString(R.string.lt_wifi_none)));
             });
         });
         fillAlexa();
@@ -3412,16 +3402,11 @@ final class SettingsPanel {
                 if (e != null) throw e;
             });
         });
-        if (!Lights.paired(act)) return;
+        if (!Lights.paired(act) && !Lights.hue(act)) return;
         section(act.getString(R.string.lt_box));
         add(act.getString(R.string.lt_read), "", "lt:read", () -> lightsWork(R.string.lt_trying, "lt:read", () -> Lights.read(act.getApplicationContext())));
-        add(act.getString(R.string.lt_forget), "", "lt:forget", () -> new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(R.string.lt_forget).setMessage(R.string.lt_forget_body)
-                .setPositiveButton(R.string.lt_forget, (d, x) -> {
-                    Lights.forget(act);
-                    lightsSay(0, "lt:find");
-                })
-                .setNegativeButton(R.string.play_cancel, null).show());
+        if (Lights.paired(act)) forgetRow(R.string.lt_forget, "lt:forget", "lt:find", () -> Lights.forget(act));
+        if (Lights.hue(act)) forgetRow(R.string.lt_hue_forget, "lt:hforget", "lt:hue", () -> Lights.forgetHue(act));
     }
 
     /** An hour as this TV writes it: 6:00 PM, or 18:00. */
@@ -3430,6 +3415,32 @@ final class SettingsPanel {
         k.set(java.util.Calendar.HOUR_OF_DAY, h);
         k.set(java.util.Calendar.MINUTE, 0);
         return android.text.format.DateFormat.getTimeFormat(act).format(k.getTime());
+    }
+
+    private void forgetRow(int name, String tag, String then, Runnable forget) {
+        add(act.getString(name), "", tag, () -> new android.app.AlertDialog.Builder(act, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(name).setMessage(R.string.lt_forget_body)
+                .setPositiveButton(name, (d, x) -> {
+                    forget.run();
+                    lightsSay(0, then);
+                })
+                .setNegativeButton(R.string.play_cancel, null).show());
+    }
+
+    /** A hub with a button, looked for: Lutron's or Hue's. */
+    private void hubRow(final String which, int name, int how, boolean busy) {
+        final boolean its = lightsFor.equals(which);
+        final String tag = "lt:" + which;
+        rowHelp.put(tag, act.getString(lightsAt != 0 && its ? lightsAt : how));
+        add(act.getString(busy && its ? R.string.lt_stop : name), lightsAt == 0 || !its ? "" : act.getString(lightsAt), tag, () -> {
+            boolean on = lightsAt == R.string.lt_looking || lightsAt == R.string.lt_press || lightsAt == R.string.lt_hue_press;
+            if (on) stopLights();
+            if (on && lightsFor.equals(which)) lightsSay(0, tag);
+            else {
+                lightsFor = which;
+                pairLights(which.equals("hue"));
+            }
+        });
     }
 
     /** The rest of the house, through the person's own Alexa routines ({@link Monkey}). */
@@ -3546,17 +3557,19 @@ final class SettingsPanel {
         }, "lights try").start();
     }
 
-    private void pairLights() {
+    private void pairLights(final boolean hue) {
+        final String tag = hue ? "lt:hue" : "lt:find";
+        final int press = hue ? R.string.lt_hue_press : R.string.lt_press;
         final int turn = ++lightsTurn;
         final android.content.Context app = act.getApplicationContext();
-        lightsSay(R.string.lt_looking, "lt:find");
+        lightsSay(R.string.lt_looking, tag);
         new SafeThread(() -> {
-            int end = R.string.lt_not_found;
-            for (String h : Lights.find(app, 5000)) {
+            int end = hue ? R.string.lt_hue_none : R.string.lt_not_found;
+            for (String h : hue ? Lights.findHue() : Lights.find(app, 5000)) {
                 if (turn != lightsTurn) return;
                 final boolean[] asked = {false};
                 try {
-                    Lights.pair(app, h, wait -> {
+                    Lutron.Ready ready = wait -> {
                         asked[0] = true;
                         act.runOnUiThread(() -> {
                             if (turn != lightsTurn) {
@@ -3564,10 +3577,12 @@ final class SettingsPanel {
                                 return;
                             }
                             lightsWait = wait;
-                            lightsSay(R.string.lt_press, "lt:find");
-                            host.hud(R.drawable.ic_info, act.getString(R.string.lt_press));
+                            lightsSay(press, tag);
+                            host.hud(R.drawable.ic_info, act.getString(press));
                         });
-                    });
+                    };
+                    if (hue) Lights.pairHue(app, h, ready);
+                    else Lights.pair(app, h, ready);
                     end = 0;
                     break;
                 } catch (java.net.SocketTimeoutException e) {
@@ -3582,7 +3597,7 @@ final class SettingsPanel {
                 if (turn != lightsTurn) return;
                 lightsWait = null;
                 host.hud(over == 0 ? R.drawable.ic_check : R.drawable.ic_info, act.getString(over == 0 ? R.string.lt_done : over));
-                lightsSay(over, "lt:find");
+                lightsSay(over, tag);
             });
         }, "lights pair").start();
     }

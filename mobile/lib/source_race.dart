@@ -80,6 +80,25 @@ class SourceRace {
     return out;
   }
 
+  /// The one Play will open asked for its first byte, so its link is worked out by then (the owner, 2026-12-28: the best
+  /// quality took longer to open). Only one that's ready, never one the debrid service would have to fetch.
+  static Future<void> wake(Source s) async {
+    if (s.unplayable || !s.cachedOn('')) return;
+    final client = http.Client();
+    try {
+      final r = http.Request('GET', Uri.parse(s.url))
+        ..headers.addAll(s.headers)
+        ..headers['Range'] = 'bytes=0-0'
+        ..maxRedirects = 6;
+      final res = await client.send(r).timeout(const Duration(seconds: 6));
+      unawaited(res.stream.listen((_) {}, onError: (_) {}, cancelOnError: true).cancel());
+    } catch (_) {
+      // the player says it, when it's opened
+    } finally {
+      client.close();
+    }
+  }
+
   /// Found on the title's page before Play: by what it plays, the quickest and the ones that refused, and when.
   static final Map<String, (int, Source?, Set<Source>)> _early = {};
   static final Map<String, Future<void>> _going = {};

@@ -50,6 +50,11 @@ final class SourceRules {
         return quality(b) - quality(a);
     }
 
+    /** Its debrid service hasn't got it yet: opening it would start fetching it. */
+    static boolean waits(Stremio.Stream x) {
+        return WAITS.matcher(text(x)).find();
+    }
+
     /** It names a language, and not {@code lang}; one that says none is not left for that. */
     private static boolean another(String t, String lang) {
         return PlayerSubs.byName(t) != null && !speaks(t, lang);
