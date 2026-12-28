@@ -530,6 +530,18 @@ final class Lights {
         e.apply();
     }
 
+    /** The token and the button for each moment, for the account (locked there); null with none, or when it can't be read. */
+    static org.json.JSONObject alexaOf(Context c) {
+        if (!alexa(c)) return null;
+        try {
+            SharedPreferences p = prefs(c);
+            return new org.json.JSONObject().put("token", unlock(p.getString("va", ""))).put("start", p.getString(MOMENTS[0], ""))
+                    .put("pause", p.getString(MOMENTS[1], "")).put("end", p.getString(MOMENTS[2], ""));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     static void readAlexa(Context c) throws IOException, GeneralSecurityException {
         keepButtons(c, Monkey.buttons(Monkey.AT, unlock(prefs(c).getString("va", ""))));
     }

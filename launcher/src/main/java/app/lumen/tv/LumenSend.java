@@ -111,6 +111,7 @@ final class LumenSend {
             }
             try {
                 Lights.alexa(app, token, new String[]{b.optString("start"), b.optString("pause"), b.optString("end")});
+                LumenSync.alexaKeep(app);
                 json(s, 200, obj("ok", "1"));
             } catch (Exception e) {
                 json(s, 502, obj("error", "alexa"));

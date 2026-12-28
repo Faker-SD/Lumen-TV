@@ -3448,6 +3448,10 @@ final class SettingsPanel {
         section("Alexa");
         rowHelp.put("lt:alexa", act.getString(R.string.lt_alexa_how));
         if (!Lights.alexa(act)) {
+            if (LumenSync.signedIn(act)) {
+                rowHelp.put("lt:amine", act.getString(R.string.lt_alexa_mine_sub));
+                add(act.getString(R.string.lt_alexa_mine), lightsAt == R.string.lt_trying ? act.getString(lightsAt) : "", "lt:amine", this::takeAlexa);
+            }
             add(act.getString(R.string.lt_alexa), "", "lt:alexa", this::openMonkey);
             return;
         }
@@ -3465,16 +3469,41 @@ final class SettingsPanel {
             rowHelp.put("lt:" + key, act.getString(all.isEmpty() ? R.string.lt_alexa_empty : R.string.lt_alexa_pick));
             add(act.getString(name), says[at], "lt:" + key, () -> choose(act.getString(name), says, sel, w -> {
                 Lights.prefs(act).edit().putString(key, w == 0 ? "" : all.get(w - 1).id).apply();
+                final android.content.Context app = act.getApplicationContext();
+                new SafeThread(() -> LumenSync.alexaKeep(app), "alexa keep").start();
                 build();
                 focusTag("lt:" + key);
             }));
         }
         rowHelp.put("lt:atry", act.getString(R.string.lt_alexa_try_sub));
         add(act.getString(R.string.lt_try), "", "lt:atry", () -> lightsWork(R.string.lt_trying, "lt:atry", () -> Lights.tryAlexa(act.getApplicationContext())));
-        add(act.getString(R.string.lt_alexa_read), "", "lt:aread", () -> lightsWork(R.string.lt_trying, "lt:aread", () -> Lights.readAlexa(act.getApplicationContext())));
+        add(act.getString(R.string.lt_alexa_read), "", "lt:aread", () -> lightsWork(R.string.lt_trying, "lt:aread", () -> {
+            Lights.readAlexa(act.getApplicationContext());
+            LumenSync.alexaKeep(act.getApplicationContext());
+        }));
         add(act.getString(R.string.lt_alexa_forget), "", "lt:aforget", () -> {
             Lights.forgetAlexa(act);
             lightsSay(0, "lt:alexa");
+        });
+    }
+
+    /** The Alexa connected on another device, from the account: nothing to paste. */
+    private void takeAlexa() {
+        final android.content.Context app = act.getApplicationContext();
+        lightsWork(R.string.lt_trying, "lt:amine", () -> {
+            int say = R.string.lt_alexa_done;
+            try {
+                org.json.JSONObject a = LumenSync.alexaGet(app);
+                if (a == null) say = R.string.lt_alexa_locked;
+                else if (a.optString("token").isEmpty()) say = R.string.lt_alexa_none;
+                else Lights.alexa(app, a.optString("token"), new String[]{a.optString("start"), a.optString("pause"), a.optString("end")});
+            } catch (Monkey.Refused e) {
+                say = R.string.lt_alexa_old;
+            } catch (java.io.IOException e) {
+                say = R.string.lt_alexa_lost2;
+            }
+            final int end = say;
+            act.runOnUiThread(() -> host.hud(end == R.string.lt_alexa_done ? R.drawable.ic_check : R.drawable.ic_info, act.getString(end)));
         });
     }
 
@@ -3492,6 +3521,7 @@ final class SettingsPanel {
                     int bad = 0;
                     try {
                         Lights.alexa(app, token);
+                        LumenSync.alexaKeep(app);
                     } catch (Monkey.Refused e) {
                         bad = R.string.lt_alexa_refused;
                     } catch (Exception e) {

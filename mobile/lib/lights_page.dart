@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'lights.dart';
 import 'lights_hub.dart' show Light;
 import 'package:url_launcher/url_launcher.dart';
+import 'sync.dart' show Account;
 import 'tv_send.dart' show sendAlexaToTv;
 import 'ui.dart';
 
@@ -203,7 +204,12 @@ class _LightsPageState extends State<LightsPage> {
   /// The rest of the house, through the person's own Alexa routines.
   Widget _alexa(Lights l) {
     if (!l.alexa) {
-      return _card([_row('Connect Alexa', 'For any light you have in Alexa, of any brand, through Voice Monkey, a free service that starts your Alexa routines', '', _connect)]);
+      return _card([
+        if (Account.i.signedIn)
+          _row('Use the Alexa from my account', 'Already connected on another device with this Lumen account? It comes here with its buttons, nothing to paste', '',
+              () => _do('Asking your account…', () async => await Account.i.alexaTake() ?? 'Alexa connected.')),
+        _row('Connect Alexa', 'For any light you have in Alexa, of any brand, through Voice Monkey, a free service that starts your Alexa routines', '', _connect),
+      ]);
     }
     final names = {'': 'Nothing', for (final b in l.buttons) b.$1: b.$2};
     const says = ['When it starts', 'When paused', 'At the end'];
@@ -222,7 +228,9 @@ class _LightsPageState extends State<LightsPage> {
               ]),
             ),
           );
-          if (got != null) await l.put(Lights.moments[k], got);
+          if (got == null) return;
+          await l.put(Lights.moments[k], got);
+          await Account.i.alexaKeep();
         }),
       _row('Try it', 'The start\'s routine, and the end\'s a few seconds after', '', () => _do('Trying…', () async {
             await l.tryAlexa();
@@ -230,6 +238,7 @@ class _LightsPageState extends State<LightsPage> {
           })),
       _row('Read the buttons again', '', '', () => _do('Reading…', () async {
             await l.readAlexa();
+            await Account.i.alexaKeep();
             return '';
           })),
       _row('Send it to the TV', 'The same token and buttons on Lumen on your TV, with nothing to paste there', '', () => sendAlexaToTv(context, l.alexaForTv)),
@@ -275,7 +284,11 @@ class _LightsPageState extends State<LightsPage> {
       ),
     );
     if (token == null || token.isEmpty || !mounted) return;
-    await _do('Asking Voice Monkey…', () async => await Lights.i.connectAlexa(token) ?? 'Alexa connected.');
+    await _do('Asking Voice Monkey…', () async {
+      final bad = await Lights.i.connectAlexa(token);
+      if (bad == null) await Account.i.alexaKeep();
+      return bad ?? 'Alexa connected.';
+    });
   }
 
   Future<void> _use(Light x, bool on) async {

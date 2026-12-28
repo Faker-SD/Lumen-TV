@@ -2671,6 +2671,12 @@ Solange diese Seite offen ist.</string>
     <string name="lt_alexa_pick">Der Voice-Monkey-Knopf für diesen Moment. Die Alexa-Routine dazu macht den Rest.</string>
     <string name="lt_alexa_empty">Voice Monkey hat noch keine Knöpfe. Leg dort zwei an: Movie starts und Movie ends. Dann neu einlesen.</string>
     <string name="lt_alexa_try_sub">Die Routine vom Start und ein paar Sekunden später die vom Ende.</string>
+    <string name="lt_alexa_mine">Alexa aus meinem Konto verwenden</string>
+    <string name="lt_alexa_mine_sub">Schon auf einem anderen Gerät mit diesem Lumen-Konto verbunden? Es kommt mit seinen Knöpfen hierher, ohne Einfügen. Es startet dieselben Routinen, also dieselben Lichter.</string>
+    <string name="lt_alexa_none">Noch keine Alexa in deinem Konto. Aktualisiere Lumen dort, wo sie verbunden ist, und öffne es einmal</string>
+    <string name="lt_alexa_locked">Es ist mit deinem Passwort gesperrt. Melde dich hier bei Lumen ab und mit deinem Passwort wieder an</string>
+    <string name="lt_alexa_old">Der Token in deinem Konto gilt nicht mehr. Verbinde Alexa mit einem neuen</string>
+    <string name="lt_alexa_lost2">Dein Konto oder Voice Monkey war nicht erreichbar. Versuch es gleich noch einmal</string>
     <string name="lt_alexa_read">Knöpfe neu einlesen</string>
     <string name="lt_alexa_forget">Alexa trennen</string>
     <string name="lt_end">Am Ende</string>

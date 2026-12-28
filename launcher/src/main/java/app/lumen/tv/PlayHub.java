@@ -564,7 +564,7 @@ final class PlayHub extends android.content.ContextWrapper {
     static final String FILM_ONLY = "film_only";
     /** Opened for one title (from home's Movies): Back from its page closes the screen. */
     private boolean filmOnly;
-    private static final String SECTION = "section", FILM_TYPE = "film_type", FILM_ID = "film_id", FILM_NAME = "film_name", FILM_POSTER = "film_poster", FILM_BACK = "film_back";
+    private static final String SECTION = "section", FILM_TYPE = "film_type", FILM_ID = "film_id", FILM_NAME = "film_name", FILM_POSTER = "film_poster", FILM_BACK = "film_back", FILM_LOGO = "film_logo";
 
     /** Play opened at {@code section} (from a tab on home). */
     static final String PHONE = "play_phone";
@@ -850,6 +850,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 // while it found another (the owner's film, 2026-12-28)
                 String wideOne = i.getStringExtra(FILM_BACK);
                 if (wideOne != null && !wideOne.isEmpty()) o.put("background", wideOne);
+                String logoOne = i.getStringExtra(FILM_LOGO);
+                if (logoOne != null && !logoOne.isEmpty()) o.put("logo", logoOne);
                 final Progress.Entry go = playOnPage;
                 playOnPage = null;
                 final boolean plays = go != null && id.equals(go.metaId);
@@ -2019,6 +2021,29 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** The title the spotlight shows now. */
     private Stremio.Preview heroShown;
+
+    // ---- the spotlight's logo, going on into the title's page: the same drawing, size and place, so it doesn't move and
+    //      no plain letters come first (the owner, 2026-12-28) ----------------------------------------------------
+
+    private ImageView heroLogo;
+    private String heroLogoId;
+    /** What a page opening takes, once: whose it is, the picture, and where it was on the screen: x, y, width, height. */
+    static String logoId;
+    static android.graphics.Bitmap logoPic;
+    static int[] logoAt;
+
+    private void carryLogo(Stremio.Preview p) {
+        logoId = null;
+        logoPic = null;
+        final ImageView v = heroLogo;
+        if (v == null || !p.id.equals(heroLogoId) || !v.isShown() || v.getWidth() <= 0 || v.getHeight() <= 0
+                || !(v.getDrawable() instanceof android.graphics.drawable.BitmapDrawable)) return;
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        logoAt = new int[]{at[0], at[1], v.getWidth(), v.getHeight()};
+        logoPic = ((android.graphics.drawable.BitmapDrawable) v.getDrawable()).getBitmap();
+        logoId = p.id;
+    }
 
     /** The largest picture there is, once a title has been stayed on: over the quick one, the same picture sharper. */
     private final Runnable sharpNow = this::sharpen;
@@ -3852,6 +3877,8 @@ final class PlayHub extends android.content.ContextWrapper {
             nameIn.setVisibility(View.GONE);
             col.addView(nameIn);
             art.into(lg, logo, Ui.dp(700));
+            heroLogo = lg;
+            heroLogoId = p.id;
             // no logo there after all: the name instead
             lg.postDelayed(() -> {
                 if (lg.getDrawable() == null) {
@@ -5548,6 +5575,7 @@ final class PlayHub extends android.content.ContextWrapper {
         }
         // its trailer playing on the card goes on into its page, not started again
         carryTrailer(p);
+        carryLogo(p);
         // inside home the panel is a box under the tabs: a title's page opens full screen instead
         if (embedded) {
             watchedSince = true;
@@ -5557,7 +5585,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 followedAt = SystemClock.uptimeMillis();
                 followNow.run();
             }
-            Intent open = film(this, p).putExtra(FILM_ONLY, true);
+            JSONObject known = heroMeta.get(p.type + ":" + p.id);
+            Intent open = film(this, p).putExtra(FILM_ONLY, true).putExtra(FILM_LOGO, logoOf(p, known != null ? known : p.raw));
             // about to play (Continue watching): a fresh title screen, its Loading in its first frame; brought back,
             // it showed the last title's page a moment first (the owner, 2026-12-24, three times)
             if (playOnPage != null) open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

@@ -69,6 +69,7 @@ final class DetailsPage {
         name.setMaxLines(2);
         name.setText(p.name);
         words.addView(name);
+        logoFirst(col, words);
         // Play right under the name, as Nuvio's (the owner, 2026-12-14: he liked that one better)
         buttons = new LinearLayout(hub);
         words.addView(buttons, PlayHub.lp(-1, -2, 0, 18, 0, 0));
@@ -105,7 +106,7 @@ final class DetailsPage {
         if (!cardBack.isEmpty()) picture(cardBack);
         // a film's cast starts below the screen's foot: the page opens on its picture and words alone (the owner,
         // 2026-12-23)
-        if (!"series".equals(p.type)) words.setMinimumHeight(hub.getResources().getDisplayMetrics().heightPixels - Ui.dp(150) - Ui.dp(40));
+        if (!"series".equals(p.type)) words.setMinimumHeight(hub.getResources().getDisplayMetrics().heightPixels - col.getPaddingTop() - Ui.dp(40));
         // the trailer the card was playing goes on here, over the picture, as it was (sound and all)
         if (PlayHub.carried != null && p.id.equals(PlayHub.carriedId)) {
             trailer = PlayHub.carried;
@@ -236,6 +237,62 @@ final class DetailsPage {
         return b;
     }
 
+    // ---- its logo from the first moment (the owner, 2026-12-28: plain letters came first, and the logo elsewhere) ----
+
+    /** A logo is on its way: its name in letters waits a little for it. */
+    private boolean logoLate;
+    private String detailsLogo = "";
+
+    private void logoFirst(final LinearLayout col, final LinearLayout words) {
+        if (PlayHub.logoPic != null && p.id.equals(PlayHub.logoId)) {
+            // the spotlight's own, exactly as it was on the screen
+            final int[] at = PlayHub.logoAt;
+            logo.setAdjustViewBounds(false);
+            logo.setMaxHeight(Integer.MAX_VALUE);
+            logo.setLayoutParams(new LinearLayout.LayoutParams(at[2], at[3]));
+            logo.setImageBitmap(PlayHub.logoPic);
+            logo.setVisibility(View.VISIBLE);
+            name.setVisibility(View.GONE);
+            PlayHub.logoPic = null;
+            PlayHub.logoId = null;
+            col.setPadding(col.getPaddingLeft(), Math.max(0, at[1]), col.getPaddingRight(), col.getPaddingBottom());
+            // measured once it's laid out, before it's first drawn: whatever is above or beside the page is made up for
+            page.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override
+                public boolean onPreDraw() {
+                    if (logo.getWidth() == 0) return true;
+                    if (page.getViewTreeObserver().isAlive()) page.getViewTreeObserver().removeOnPreDrawListener(this);
+                    int[] now = new int[2];
+                    logo.getLocationOnScreen(now);
+                    int dx = at[0] - now[0], dy = at[1] - now[1];
+                    if (dx == 0 && dy == 0) return true;
+                    logo.setTranslationX(dx);
+                    col.setPadding(col.getPaddingLeft(), Math.max(0, col.getPaddingTop() + dy), col.getPaddingRight(), col.getPaddingBottom());
+                    return false;
+                }
+            });
+            return;
+        }
+        String url = p.raw.optString("logo");
+        if (url.isEmpty()) return;
+        logoLate = true;
+        logo.setVisibility(View.VISIBLE);
+        name.setVisibility(View.INVISIBLE);
+        logo.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (logo.getDrawable() == null) return;
+            name.setVisibility(View.GONE);
+            trimLogo();
+        });
+        hub.art.into(logo, url, Ui.dp(700));
+        // none came: the name in letters
+        name.postDelayed(() -> {
+            logoLate = false;
+            if (logo.getDrawable() != null) return;
+            name.setVisibility(View.VISIBLE);
+            if (!detailsLogo.isEmpty() && !detailsLogo.equals(url)) hub.art.into(logo, detailsLogo, Ui.dp(340));
+        }, 1500);
+    }
+
     // ---- the picture behind the page: black till it's here, then risen into, and never the poster stretched over the
     //      screen while the right one comes (the owner's film, 2026-12-28) ----------------------------------------
 
@@ -297,7 +354,9 @@ final class DetailsPage {
             PlayVideo.coverLogo = m.logo;
             PlayVideo.coverName = m.name;
             PlayVideo.coverRating = m.raw.optString("imdbRating", "");
-            if (!m.logo.isEmpty()) {
+            // the logo already there stays: the same one read again would blink, another would jump
+            detailsLogo = m.logo;
+            if (!m.logo.isEmpty() && !logoLate && logo.getDrawable() == null) {
                 logo.setVisibility(View.VISIBLE);
                 hub.art.into(logo, m.logo, Ui.dp(340));
                 // the name stays until the logo has come, and comes back if it never does

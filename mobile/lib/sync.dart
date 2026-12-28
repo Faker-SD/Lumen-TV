@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'early.dart';
+import 'lights.dart';
+import 'lights_monkey.dart';
 import 'live_more.dart';
 import 'livetv.dart';
 import 'looks.dart';
@@ -264,6 +266,44 @@ class Account extends ChangeNotifier {
     } catch (_) {
       return null;
     }
+  }
+
+  // ---- Alexa (Settings → Lights) -------------------------------------------------------------
+  // Voice Monkey's token with the button for each moment, locked as the lists are, with a key the server never has:
+  // pasted on one device, taken by the others (the owner, 2026-12-28).
+
+  /// This device's Alexa up to the account; quiet: the next sync sends it when the account has none.
+  Future<void> alexaKeep() async {
+    try {
+      final c = await code();
+      if (!Lights.i.alexa || c.length < 6 || !await _fresh()) return;
+      await http
+          .post(Uri.parse('$lumenServer/rest/v1/lumen_state?on_conflict=user_id,key'),
+              headers: {..._auth, 'Prefer': 'resolution=merge-duplicates,return=minimal'},
+              body: jsonEncode([
+                {'key': 'alexa', 'value': await _lock(jsonEncode(Lights.i.alexaForTv), c), 'updated_at': DateTime.now().toUtc().toIso8601String()}
+              ]))
+          .timeout(const Duration(seconds: 20));
+    } catch (_) {}
+  }
+
+  /// The account's Alexa connected here. Null when it went well, else what went wrong, in plain words.
+  Future<String?> alexaTake() async {
+    const lost = 'Couldn\'t reach your Lumen account. Try again in a moment.';
+    Object? v;
+    try {
+      if (!await _fresh()) return lost;
+      final r = await http.get(Uri.parse('$lumenServer/rest/v1/lumen_state?select=value&key=eq.alexa'), headers: _auth).timeout(const Duration(seconds: 20));
+      if (r.statusCode >= 300) return lost;
+      v = (jsonDecode(r.body) as List).map((x) => (x as Map)['value']).firstOrNull;
+    } catch (_) {
+      return lost;
+    }
+    if (v is! Map) return 'No Alexa on your account yet. Update Lumen where you connected it and open it once.';
+    final c = await code();
+    final plain = c.length < 6 ? null : await _unlock(v, c);
+    if (plain == null) return 'It\'s locked with your password. Sign out of Lumen here and in again with your password.';
+    return Lights.i.takeAlexa(jsonDecode(plain) as Map);
   }
 
   // ---- the parts ----------------------------------------------------------------------------
@@ -619,6 +659,11 @@ class Account extends ChangeNotifier {
           }
           if (theirs != null || mine.isNotEmpty) listsBase = jsonEncode(result);
         }
+      }
+      // Alexa connected here before the account kept it
+      if (c.length >= 6 && remote['alexa']?['value'] is! Map) {
+        await Lights.i.load();
+        if (Lights.i.alexa) up.add({'key': 'alexa', 'value': await _lock(jsonEncode(Lights.i.alexaForTv), c)});
       }
       if (up.isNotEmpty) {
         final w = await http

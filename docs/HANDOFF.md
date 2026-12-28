@@ -184,6 +184,13 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     2026-12-28). `PlayHub.film` now carries the spotlight's `background`; `DetailsPage.picture/next` + `Posters.rise`:
     black, then faded in; the poster only when a title has no other picture. He: the ugly change is gone, but the
     picture softer than before; 6.06 puts the same one at 1920 over it 0.6 s after opening. Not seen on his TV yet.
+ 32. The logo and Alexa's token (2026-12-28; TV 6.07, phone 4.06, PC 4.06). TV: the spotlight's logo goes on into the title's
+    page, same picture, size and place (`PlayHub.carryLogo`, `DetailsPage.logoFirst`); the page's words now start under
+    wherever it was; plain letters only if no logo comes in 1.5 s. Alexa: he wants the token he has on the TV on the PC with
+    nothing to paste. The account's row "alexa" = {token, start, pause, end}, locked with the lists' key
+    (`LumenSync.alexaKeep/alexaGet`, `Account.alexaKeep/alexaTake`, PC `lumen_alexa.dart`), sent by a sync when the account has
+    none and at each change; taken only with "Use the Alexa from my account" (never by itself: the same account can be in
+    another house). Tried with a pretend account; not on his devices.
 
 ### Watch for
 
@@ -236,10 +243,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.06**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.07**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.05**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.06**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

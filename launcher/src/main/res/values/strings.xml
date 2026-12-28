@@ -2683,6 +2683,12 @@ This stays open while this page is up.</string>
     <string name="lt_alexa_pick">The Voice Monkey button pressed at this moment. The routine you tied to it in Alexa does the rest.</string>
     <string name="lt_alexa_empty">Voice Monkey has no buttons yet. Make two there: Movie starts and Movie ends. Then read them again.</string>
     <string name="lt_alexa_try_sub">The start\'s routine, and the end\'s a few seconds after.</string>
+    <string name="lt_alexa_mine">Use the Alexa from my account</string>
+    <string name="lt_alexa_mine_sub">Already connected on another device with this Lumen account? It comes here with its buttons, nothing to paste. It starts the same routines, so the same lights.</string>
+    <string name="lt_alexa_none">No Alexa on your account yet. Update Lumen where you connected it and open it once</string>
+    <string name="lt_alexa_locked">It\'s locked with your password. Sign out of Lumen here and in again with your password</string>
+    <string name="lt_alexa_old">Your account\'s token no longer works. Connect Alexa with a new one</string>
+    <string name="lt_alexa_lost2">Couldn\'t reach your account or Voice Monkey. Try again in a moment</string>
     <string name="lt_alexa_read">Read the buttons again</string>
     <string name="lt_alexa_forget">Disconnect Alexa</string>
     <string name="lt_end">At the end</string>

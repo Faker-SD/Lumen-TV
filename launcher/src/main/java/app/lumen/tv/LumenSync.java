@@ -834,6 +834,12 @@ final class LumenSync {
                 }
             }
 
+            // Alexa connected here before the account kept it
+            if (code.length() >= 6 && !(remote.get("alexa") instanceof JSONObject)) {
+                JSONObject al = Lights.alexaOf(c);
+                if (al != null) up.put(row("alexa", lock(al.toString(), code)));
+            }
+
             if (up.length() > 0) {
                 Map<String, String> more = new HashMap<>();
                 more.put("Prefer", "resolution=merge-duplicates,return=representation");
@@ -928,6 +934,41 @@ final class LumenSync {
             return w.code >= 0 && w.code < 300;
         } catch (org.json.JSONException e) {
             return false;
+        }
+    }
+
+    // ---- Alexa (Settings -> Lights) ------------------------------------------------------------
+    //
+    // Voice Monkey's token with the button for each moment, locked as the lists are, with a key the server never has:
+    // pasted on one device, taken by the others (the owner, 2026-12-28: "the token I already have on the TV, on the PC").
+
+    /** This TV's Alexa up to the account, when it's signed in with a password. Off the main thread; quiet. */
+    static void alexaKeep(Context c) {
+        try {
+            String t = token(c), code = code(c);
+            JSONObject a = Lights.alexaOf(c);
+            if (t == null || code.length() < 6 || a == null) return;
+            Map<String, String> more = new HashMap<>();
+            more.put("Prefer", "resolution=merge-duplicates,return=minimal");
+            call("POST", "/rest/v1/lumen_state?on_conflict=user_id,key", t, new JSONArray().put(row("alexa", lock(a.toString(), code))).toString(), more);
+        } catch (Exception e) {
+            // the next sync sends it, when the account has none
+        }
+    }
+
+    /** The account's Alexa: {token, start, pause, end}; empty with none there; null when this TV can't open it. */
+    static JSONObject alexaGet(Context c) throws java.io.IOException {
+        String t = token(c);
+        Reply r = t == null ? null : call("GET", "/rest/v1/lumen_state?select=value&key=eq.alexa", t, null, null);
+        if (r == null || r.code < 0 || r.code >= 300) throw new java.io.IOException("account");
+        try {
+            JSONArray a = new JSONArray(r.body);
+            JSONObject v = a.length() == 0 ? null : a.getJSONObject(0).optJSONObject("value");
+            if (v == null) return new JSONObject();
+            String code = code(c), plain = code.length() < 6 ? null : unlock(v, code);
+            return plain == null ? null : new JSONObject(plain);
+        } catch (org.json.JSONException e) {
+            throw new java.io.IOException("account");
         }
     }
 
