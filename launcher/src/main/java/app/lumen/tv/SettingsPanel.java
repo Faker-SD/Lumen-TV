@@ -3336,6 +3336,16 @@ final class SettingsPanel {
         final android.content.SharedPreferences lp = Lights.prefs(act);
         boolean busy = lightsAt == R.string.lt_looking || lightsAt == R.string.lt_press || lightsAt == R.string.lt_hue_press;
         java.util.List<Lutron.Light> all = Lights.all(act);
+        if (!all.isEmpty() || Lights.alexa(act)) {
+            // all of it off and on, nothing forgotten (the owner, 2026-12-28)
+            final boolean lit = lp.getBoolean(Lights.ON, true);
+            rowHelp.put("lt:on", act.getString(R.string.lt_on_sub));
+            add(act.getString(R.string.lt_on), act.getString(lit ? R.string.on : R.string.off), "lt:on", null, () -> {
+                lp.edit().putBoolean(Lights.ON, !lit).apply();
+                build();
+                focusTag("lt:on");
+            }, lit);
+        }
         if (!all.isEmpty()) section(act.getString(R.string.lt_which));
         for (final Lutron.Light l : all) {
             final boolean on = Lights.uses(act, l);

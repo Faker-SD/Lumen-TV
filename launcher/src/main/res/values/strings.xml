@@ -2669,6 +2669,8 @@ This stays open while this page is up.</string>
     <string name="lt_wifi_how">Govee, WiZ and LIFX lights, with no box. For Govee, first switch on LAN Control in each light\'s settings in the Govee app. Not every Govee has it.</string>
     <string name="lt_wifi_found">Lights found: %1$d. Pick them above</string>
     <string name="lt_wifi_none">No light answered. For Govee, is LAN Control on in its app?</string>
+    <string name="lt_on">Lights with films</string>
+    <string name="lt_on_sub">Off, Lumen leaves your lights alone. Everything below stays as you set it up.</string>
     <string name="lt_which">Lights of this room</string>
     <string name="lt_what">What they do</string>
     <string name="lt_start">When it starts</string>

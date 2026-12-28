@@ -112,6 +112,10 @@ class _LightsPageState extends State<LightsPage> {
             body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
               const Text('Your lights go down when a film or an episode starts on this phone, up a little when you pause, and back as they were at the end.',
                   style: TextStyle(color: Ink2.soft, fontSize: 14, height: 1.35)),
+              if (all.isNotEmpty || l.alexa) ...[
+                const SizedBox(height: 14),
+                _card([_switch('Lights with films', 'Off, Lumen leaves your lights alone. Everything below stays as you set it up', l.on, (v) => l.put('on', v))]),
+              ],
               if (busy.isNotEmpty || said.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Container(

@@ -46,7 +46,7 @@ import javax.crypto.spec.GCMParameterSpec;
  */
 @TargetApi(23)
 final class Lights {
-    static final String START = "start", PAUSE = "pause", BACK = "back", GAMES = "games", FROM = "from", UNTIL = "until";
+    static final String ON = "on", START = "start", PAUSE = "pause", BACK = "back", GAMES = "games", FROM = "from", UNTIL = "until";
     /** Left as they are. */
     static final int LEAVE = -1;
     /** While paused: as they were before the film. */
@@ -89,7 +89,7 @@ final class Lights {
      * owner, 2026-12-27: they took too long).
      */
     static void playing(Context c, Object player, boolean film) {
-        if (!any(c) || !film && !prefs(c).getBoolean(GAMES, false)) return;
+        if (!prefs(c).getBoolean(ON, true) || !any(c) || !film && !prefs(c).getBoolean(GAMES, false)) return;
         synchronized (LOCK) {
             // the hours count for a film starting, not for one already on
             if (want == IDLE && owner == null && !inHours(c)) return;

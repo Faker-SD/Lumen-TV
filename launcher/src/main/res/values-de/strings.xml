@@ -2657,6 +2657,8 @@ Solange diese Seite offen ist.</string>
     <string name="lt_wifi_how">Govee-, WiZ- und LIFX-Lichter, ohne Box. Bei Govee zuerst in der Govee-App in den Einstellungen jedes Lichts LAN Control einschalten. Nicht jedes Govee-Licht hat es.</string>
     <string name="lt_wifi_found">Lichter gefunden: %1$d. Oben auswählen</string>
     <string name="lt_wifi_none">Kein Licht hat geantwortet. Bei Govee: Ist LAN Control in der App an?</string>
+    <string name="lt_on">Licht bei Filmen</string>
+    <string name="lt_on_sub">Aus: Lumen lässt dein Licht in Ruhe. Alles darunter bleibt, wie du es eingerichtet hast.</string>
     <string name="lt_which">Lichter in diesem Raum</string>
     <string name="lt_what">Was sie tun</string>
     <string name="lt_start">Beim Start</string>

@@ -2657,6 +2657,8 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="lt_wifi_how">Luzes Govee, WiZ e LIFX, sem caixa. Para Govee, primeiro ligue o LAN Control nos ajustes de cada luz no app da Govee. Nem toda Govee tem.</string>
     <string name="lt_wifi_found">Luzes encontradas: %1$d. Escolha acima</string>
     <string name="lt_wifi_none">Nenhuma luz respondeu. Se for Govee, o LAN Control está ligado no app?</string>
+    <string name="lt_on">Luzes com os filmes</string>
+    <string name="lt_on_sub">Desligado, o Lumen não mexe nas suas luzes. Tudo abaixo fica como você configurou.</string>
     <string name="lt_which">Luzes deste cômodo</string>
     <string name="lt_what">O que fazem</string>
     <string name="lt_start">Ao começar</string>
