@@ -214,6 +214,9 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     starting isn't known: `Pieces` is suspected (new in 6.10, its failure was silent). `DetailsPage.trailerFailed`: an error, or
     nothing in 6 s, goes back to reading it whole (`Pieces.off`), then to lighter ones, each said in a "TRAILER" line. Read
     those lines in his next report first. Ratings were queued behind the neighbours' pictures: on their own now, and quicker.
+ 38. Trailers start now ("ya quedó bien", 6.12). TV 6.13: full screen, a trailer is shown whole, bands and all, never zoomed (he:
+    it began in a window and grew; better as it should be); a file wider than the screen keeps its shape
+    (`PlayHub.shape`, it was drawn tall). Behind Movies' rows the bands are still cut (`cropBands`, his ask of 2026-12-22).
 
 ### Watch for
 
@@ -266,7 +269,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.12**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.13**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.07**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

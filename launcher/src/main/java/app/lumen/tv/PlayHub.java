@@ -4962,6 +4962,11 @@ final class PlayHub extends android.content.ContextWrapper {
                 private int tries;
 
                 @Override
+                public void onVideoSizeChanged(androidx.media3.common.VideoSize z) {
+                    shape(tv, z, true);
+                }
+
+                @Override
                 public void onPlaybackStateChanged(int state) {
                     if (state == androidx.media3.common.Player.STATE_ENDED && peekPlayer == pp) peekOver(pp, tv);
                 }
@@ -5007,6 +5012,23 @@ final class PlayHub extends android.content.ContextWrapper {
         } catch (RuntimeException | LinkageError e) {
             Trouble.caught("card preview", e);
         }
+    }
+
+    /** {@code tv} in its film's own shape (it fills its view otherwise, a wide one drawn tall): whole, or filling with {@code cover}. */
+    static void shape(android.view.TextureView tv, androidx.media3.common.VideoSize z, boolean cover) {
+        if (z == null || z.width <= 0 || z.height <= 0) return;
+        View box = tv.getParent() instanceof View ? (View) tv.getParent() : tv;
+        float w = box.getWidth(), h = box.getHeight();
+        if (w <= 0 || h <= 0) {
+            w = tv.getResources().getDisplayMetrics().widthPixels;
+            h = tv.getResources().getDisplayMetrics().heightPixels;
+        }
+        float k = z.width * z.pixelWidthHeightRatio / z.height / (w / h);
+        // a hair's difference isn't worth a line of black
+        if (Math.abs(k - 1f) < 0.01f) k = 1f;
+        boolean wide = k > 1f;
+        tv.setScaleX(cover ? wide ? k : 1f : wide ? 1f : k);
+        tv.setScaleY(cover ? wide ? 1f : 1f / k : wide ? 1f / k : 1f);
     }
 
     /** Zooms {@code tv} past black bands at its top and bottom, judged from a small copy of its picture. */

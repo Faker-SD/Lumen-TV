@@ -130,7 +130,13 @@ final class DetailsPage {
                 public void onPlaybackStateChanged(int state) {
                     if (state == androidx.media3.common.Player.STATE_ENDED && trailer == mine) trailerFull(false);
                 }
+
+                @Override
+                public void onVideoSizeChanged(androidx.media3.common.VideoSize z) {
+                    PlayHub.shape(tv, z, false);
+                }
             });
+            PlayHub.shape(tv, trailer.getVideoSize(), false);
             PlayVideo.preview = trailer;
             HomeKeys.trailer(hub, true);
             // it opens on the trailer, full screen, going on; Back shows the page (the owner, 2026-12-03)
@@ -289,7 +295,6 @@ final class DetailsPage {
                 tv.setAlpha(0f);
                 page.addView(tv, 1, PlayHub.match());
                 tvView = tv;
-                bandsLooked = false;
             }
             // the sharpest here, where it's the whole screen; when that stalls 1080p, then the light one
             if (!again) trailerStep = Perf.lowEnd(hub) ? 2 : 0;
@@ -305,7 +310,14 @@ final class DetailsPage {
             trailer = x;
             x.setVideoTextureView(tv);
             x.setVolume(1f);
+            // whole, as it was made, its black bands too: zoomed past them it grew as it played, and lost its sides
+            // (the owner, 2026-12-28)
             x.addListener(new androidx.media3.common.Player.Listener() {
+                @Override
+                public void onVideoSizeChanged(androidx.media3.common.VideoSize z) {
+                    PlayHub.shape(tv, z, false);
+                }
+
                 @Override
                 public void onPlaybackStateChanged(int state) {
                     if (trailer != x) return;
@@ -376,12 +388,9 @@ final class DetailsPage {
         if (trailer == null || tv == null || !trailerDark) return;
         trailer.setPlayWhenReady(true);
         tv.animate().alpha(1f).setDuration(350).start();
-        if (bandsLooked) return;
-        bandsLooked = true;
-        for (int k = 0; k < 12; k++) tv.postDelayed(() -> PlayHub.cropBands(tv), 1500L + k * 4000L);
     }
 
-    private boolean trailerDark, bandsLooked;
+    private boolean trailerDark;
 
     /** The player and its picture gone, nothing of the page touched. */
     private void dropTrailer() {
@@ -423,7 +432,11 @@ final class DetailsPage {
                 return true;
             };
             // one carried on from its card is playing already
-            if (tvView != null && tvView.getAlpha() == 1f && trailer != null && trailer.getPlayWhenReady()) return;
+            if (tvView != null && tvView.getAlpha() == 1f && trailer != null && trailer.getPlayWhenReady()) {
+                // dark over and under a wide one, not the title's picture
+                back.animate().alpha(0f).setStartDelay(0).setDuration(300).start();
+                return;
+            }
             back.animate().alpha(0f).setStartDelay(650).setDuration(450).withEndAction(() -> {
                 if (!trailerShown) return;
                 trailerDark = true;
