@@ -1,9 +1,9 @@
 {
-  "version": "4.02",
-  "notes": "Lights: your Lutron and Govee lights go down when a film starts",
+  "version": "4.03",
+  "notes": "Lights: with your own Alexa routines too",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "662c68fe15540b133e57183a4d63c7b2b1300661dc965ce58ad5c91713d8a583",
-    "size": 30791119
+    "sha256": "aa8b09457f650faba4a1abb914385bd5d5634d46080c9e3ad9e6a9a0e1fb2b7e",
+    "size": 30798323
   }
 }
