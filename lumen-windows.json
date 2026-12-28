@@ -1,9 +1,9 @@
 {
-  "version": "4.03",
-  "notes": "Lights: with your own Alexa routines too",
+  "version": "4.04",
+  "notes": "Lights: only at home, and back when Lumen closes",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "aa8b09457f650faba4a1abb914385bd5d5634d46080c9e3ad9e6a9a0e1fb2b7e",
-    "size": 30798323
+    "sha256": "77441aba15d927659925f06e5fb59d5bd211a03ce1499c62dbe6cf5936b6d5e6",
+    "size": 30797219
   }
 }
