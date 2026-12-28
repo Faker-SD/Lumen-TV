@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'addons.dart';
+import 'play_prefs.dart';
 import 'sports_brain.dart';
 import 'store.dart';
 
@@ -44,6 +47,8 @@ class AddonEvents {
     });
   }
 
+  final Map<String, Map<String, String>> _names = {};
+
   // Each add-on's part of the reading going on, or the last one, by its address.
   final Map<String, Future<List<(Addon, Preview)>>> _parts = {};
 
@@ -60,6 +65,11 @@ class AddonEvents {
           }
         }, onError: (_) {}),
     ]);
+    // a name once asked for is kept: an event keeps its own
+    for (var k = 0; k < out.length; k++) {
+      final n = _names['${a.url}|${out[k].$2.id}'];
+      if (n != null && out[k].$2.name.trim().isEmpty) out[k] = (out[k].$1, Preview({...out[k].$2.raw, ...n}));
+    }
     final blank = [
       for (var k = 0; k < out.length; k++)
         if (out[k].$2.name.trim().isEmpty && '${out[k].$2.raw['title'] ?? ''}'.trim().isEmpty) k
@@ -68,7 +78,11 @@ class AddonEvents {
       for (final k in blank)
         meta([out[k].$1], out[k].$2.type, out[k].$2.id).timeout(const Duration(seconds: 6), onTimeout: () => null).then((m) {
           final n = m == null ? '' : '${m.raw['name'] ?? m.raw['title'] ?? ''}'.trim();
-          if (n.isNotEmpty) out[k] = (out[k].$1, Preview({...out[k].$2.raw, 'name': n, if (m!.description.isNotEmpty && out[k].$2.description.isEmpty) 'description': m.description}));
+          if (n.isEmpty) return;
+          final said = <String, String>{'name': n, if (m!.description.isNotEmpty && out[k].$2.description.isEmpty) 'description': m.description};
+          if (_names.length > 2000) _names.clear();
+          _names['${a.url}|${out[k].$2.id}'] = said;
+          out[k] = (out[k].$1, Preview({...out[k].$2.raw, ...said}));
         }, onError: (_) {}),
     ]);
     return out;
@@ -100,17 +114,29 @@ class AddonEvents {
 
   static bool _isIt(Preview p, Game g) => eventIsGame('${p.name} ${p.description}', home: g.home, away: g.away, homeShort: g.homeShort, awayShort: g.awayShort);
 
-  /// [g]'s event from the first add-on, in the owner's order, that lists it; the ones after it aren't waited for.
-  Future<(Addon, Preview)?> first(Game g) async {
+  /// [g]'s event from the first add-on, in the owner's order, that has something to play for it, with its sources; the
+  /// ones after it aren't waited for. A reading some minutes old has the game just as well (it's read again behind).
+  Future<(Addon, Preview, List<Source>)?> first(Game g) async {
     if (norm(g.home).isEmpty || norm(g.away).isEmpty) return null;
+    final had = DateTime.now().difference(_at).inMinutes < 10 ? _all : const <(Addon, Preview)>[];
     final asked = all().catchError((Object _) => <(Addon, Preview)>[]);
     for (final a in List.of(Store.i.addons)) {
-      final l = await (_parts[a.url] ?? asked).catchError((Object _) => <(Addon, Preview)>[]);
+      if (!a.catalogs.any((c) => liveCatalogOf(a, c))) continue;
+      List<(Addon, Preview)> its(List<(Addon, Preview)> l) => [for (final e in l) if (e.$1.url == a.url && _isIt(e.$2, g)) e];
+      var l = its(had);
+      if (l.isEmpty) l = its(await (_parts[a.url] ?? asked).catchError((Object _) => <(Addon, Preview)>[]));
       for (final e in l) {
-        if (e.$1.url == a.url && _isIt(e.$2, g)) return e;
+        final got = await sources([a], e.$2.type, e.$2.id).catchError((Object _) => <Source>[]);
+        final can = PlayPrefs.i.pick(got.where((s) => !s.unplayable).toList());
+        if (can.isNotEmpty) return (e.$1, e.$2, can);
       }
     }
     return null;
+  }
+
+  /// Read ahead while Sports is on screen, so a game pressed starts at once (the owner, 2026-12-27).
+  void warm() {
+    if (DateTime.now().difference(_at).inSeconds >= 180) unawaited(all().then((_) {}, onError: (_) {}));
   }
 
   /// The add-ons' events that are this game (eventIsGame: both sides named, not too strictly), once each.

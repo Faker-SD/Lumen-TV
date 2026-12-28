@@ -2490,6 +2490,8 @@ Solange diese Seite offen ist.</string>
     <string name="game_in_addons">In deinen Add-ons: %1$d</string>
     <string name="ws_addon_auto">Add-on eines Spiels sofort öffnen</string>
     <string name="ws_addon_auto_sub">Öffne ein laufendes Spiel und sein erstes Add-on startet im Vollbild. Zurück zeigt die Seite des Spiels.</string>
+    <string name="ws_back_sports">Zurück geht direkt zu Sport</string>
+    <string name="ws_back_sports_sub">Wenn ein Spiel so geöffnet wurde, überspringt Zurück seine Seite.</string>
     <string name="set_iptv_langs">Sprachen der IPTV-Filme</string>
     <string name="set_iptv_langs_sub">Nur Filme und Serien in den angehakten Sprachen behalten (EN, ES, FR…). Der Rest verschwindet aus Filme.</string>
     <string name="set_iptv_langs_all">Alle Sprachen</string>

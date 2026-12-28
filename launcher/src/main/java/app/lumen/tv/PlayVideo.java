@@ -1262,6 +1262,8 @@ public class PlayVideo extends Activity {
     static volatile String backToPreview;
     /** Set by a game's page as it opens one of its add-on events: the event's name, so Back hands it to the preview. */
     static volatile String addonGame;
+    /** Back from this one skips its game's page (Settings → Sports): its player isn't handed to the page's preview. */
+    static volatile boolean straightBack;
     /** The game it came from and every add-on's event for it, as its page found them: Sources offers the others. */
     static volatile Sports.Game addonFor;
     static volatile List<AddonEvents.Found> addonEvents;
@@ -1912,6 +1914,8 @@ public class PlayVideo extends Activity {
         if (options) return true;
         Item it = item();
         if (it.addon.isEmpty() || it.url.startsWith("file:")) return false;
+        // opened from a game's page, whatever kind its add-on calls it
+        if (addonGame != null) return true;
         return watching == null || !(watching.type.equals("movie") || watching.type.equals("series") || watching.type.equals("anime"));
     }
 
@@ -3370,8 +3374,9 @@ public class PlayVideo extends Activity {
         // a game's channel: its page shows it again in the preview
         if (options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
         // a game's add-on event, opened from its page: it goes on in that page's preview too (the owner, 2026-12-21)
-        if (addonGame != null && !queue.isEmpty() && !failed) backToPreview = item().url;
+        if (addonGame != null && !queue.isEmpty() && !failed && !straightBack) backToPreview = item().url;
         addonGame = null;
+        straightBack = false;
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
         boolean shifted = shift != null;

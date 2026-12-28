@@ -2490,6 +2490,8 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="game_in_addons">Nos seus add-ons: %1$d</string>
     <string name="ws_addon_auto">Abrir o add-on do jogo na hora</string>
     <string name="ws_addon_auto_sub">Entre num jogo ao vivo e o primeiro add-on abre em tela cheia. Voltar leva à página do jogo.</string>
+    <string name="ws_back_sports">Voltar vai direto para Esportes</string>
+    <string name="ws_back_sports_sub">Quando o jogo abriu assim, Voltar pula a página do jogo.</string>
     <string name="set_iptv_langs">Idiomas dos filmes do IPTV</string>
     <string name="set_iptv_langs_sub">Mantém só os filmes e séries nos idiomas que marcares (EN, ES, FR…). Os outros saem de Filmes.</string>
     <string name="set_iptv_langs_all">Todos os idiomas</string>

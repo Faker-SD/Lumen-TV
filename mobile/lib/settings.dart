@@ -541,6 +541,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   _Switch('Live scores', 'Off hides them everywhere, so nothing spoils a replay', p.liveScores, (v) => p.set('live_scores', v)),
                   _Switch('Open a game\'s add-on at once', 'Tap a game being played and its first add-on opens full screen. Back shows the game\'s page.', p.gameAddonAuto,
                       (v) => p.set('game_addon_auto', v)),
+                  _Switch('Back goes straight to Sports', 'After a game opened that way, Back skips the game\'s page.', p.gameBackSports,
+                      (v) => p.set('game_back_sports', v)),
                   _Nav(Icons.tune_rounded, 'Sports and leagues', hidden == 0 ? 'All on, in your order' : '$hidden turned off',
                       () => _go(const ChoosePage())),
                   _Nav(

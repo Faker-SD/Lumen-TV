@@ -1655,6 +1655,14 @@ final class PlayHub extends android.content.ContextWrapper {
         });
     }
 
+    /** [page], on top, left as Back leaves it. */
+    void leave(View page) {
+        if (!stack.isEmpty() && stack.peek()[0] == page) {
+            hideLoading();
+            pop();
+        }
+    }
+
     private boolean pop() {
         if (stack.isEmpty()) return false;
         View[] top = stack.pop();

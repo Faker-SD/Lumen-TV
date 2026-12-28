@@ -684,6 +684,8 @@ final class SettingsPanel {
                 // with no lists: a game opens its first add-on straight away (off: its page, the add-ons on it)
                 w.toggle(GamePage.ADDON_AUTO, act.getString(R.string.ws_addon_auto), act.getString(R.string.ws_addon_auto_sub), sp.getBoolean(GamePage.ADDON_AUTO, false),
                         on -> sp.edit().putBoolean(GamePage.ADDON_AUTO, on).apply());
+                w.toggle(GamePage.BACK_SPORTS, act.getString(R.string.ws_back_sports), act.getString(R.string.ws_back_sports_sub), sp.getBoolean(GamePage.BACK_SPORTS, false),
+                        on -> sp.edit().putBoolean(GamePage.BACK_SPORTS, on).apply());
                 int hs = sp.getStringSet("sports_hidden", java.util.Collections.<String>emptySet()).size();
                 w.button("shidden", act.getString(R.string.set_sports_hidden), null, hs == 0 ? act.getString(R.string.set_none) : act.getString(R.string.set_hidden_show, hs), act.getString(R.string.ws_show_all), () -> {
                     sp.edit().remove("sports_hidden").apply();
@@ -2134,6 +2136,13 @@ final class SettingsPanel {
                 sp.edit().putBoolean(GamePage.ADDON_AUTO, !straight).apply();
                 build();
                 focusTag(GamePage.ADDON_AUTO);
+            });
+            final boolean skip = sp.getBoolean(GamePage.BACK_SPORTS, false);
+            rowHelp.put(GamePage.BACK_SPORTS, act.getString(R.string.ws_back_sports_sub));
+            add(act.getString(R.string.ws_back_sports), act.getString(skip ? R.string.on : R.string.off), GamePage.BACK_SPORTS, () -> {
+                sp.edit().putBoolean(GamePage.BACK_SPORTS, !skip).apply();
+                build();
+                focusTag(GamePage.BACK_SPORTS);
             });
             section(act.getString(R.string.sl_lists));
             // each list asks which to bring back, not all at once with no word (the owner, 2026-12-21)

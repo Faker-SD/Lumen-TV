@@ -1517,6 +1517,11 @@ class _PlayerPageState extends State<PlayerPage> {
                                 if ((widget.sources.length > 1 || _fromGame) && PlayPrefs.i.shows('sources')) _btn(Icons.cloud_queue_rounded, 'Sources', () => _show(_Panel.sources)),
                                 if (info != null && info!.episodes.isNotEmpty && PlayPrefs.i.shows('episodes')) _btn(Icons.filter_none_rounded, 'Episodes', () => _show(_Panel.episodes)),
                                 // a game from an add-on: Multi right on the bar, as in Sources (the owner, 2026-12-07)
+                                // opened again when it froze (the owner, 2026-12-27, as on the TV)
+                                if (_liveLike && !_local) _btn(Icons.refresh_rounded, 'Reload', () {
+                                  _stall?.userPaused = false;
+                                  _open(0);
+                                }),
                                 if (_liveLike && !_local) _btn(Icons.grid_view_rounded, 'Multi', () => _toMulti(line.isEmpty ? t.name : line)),
                                 // the player's own settings (the owner, 2026-12-23)
                                 _btn(Icons.settings_rounded, 'Player settings', () => showPlayerSettings(context)),

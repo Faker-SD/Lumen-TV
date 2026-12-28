@@ -26,9 +26,10 @@ import 'net_image.dart';
 import 'tmdb_more.dart';
 import 'zoom_route.dart';
 
-/// Plays {@code videoId} of {@code title}: its sources asked, the first one opened (the rest to change to).
+/// Plays {@code videoId} of {@code title}: its sources asked, the first one opened (the rest to change to). [ready]: its
+/// sources, already found under a Loading that's up, the screen turned (a game pressed: sports.dart).
 Future<void> watch(BuildContext context, Preview title, String videoId,
-    {String what = '', Episode? ep, int startMs = 0, bool pick = false, bool fromStart = false, bool replace = false}) async {
+    {String what = '', Episode? ep, int startMs = 0, bool pick = false, bool fromStart = false, bool replace = false, List<Source>? ready}) async {
   // opened from anywhere (Movies, Search), not Continue watching: still from where it was left (owner, 2026-12-01)
   final kept = Store.i.progress[title.id];
   if (startMs == 0 && !fromStart && kept != null && kept.videoId == videoId && kept.posMs > 0 && !kept.finished) startMs = kept.posMs;
@@ -46,14 +47,14 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
     uprightOutsidePlayer();
   }
 
-  if (turn) {
+  if (turn && ready == null) {
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
   // the same screen the player shows while it opens, the title's picture dimmed and Loading, so finding the source
   // and opening it look like one wait (the owner, 2026-12-14: a black Loading, then another Loading)
   final cover = PlayPrefs.i.loadingCover ? title.backdrop : '';
-  showGeneralDialog(
+  if (ready == null) showGeneralDialog(
     context: context,
     barrierDismissible: false,
     barrierColor: Colors.black,
@@ -62,11 +63,11 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
   );
   // one of the IPTV's titles opened on this page: its own copy plays (the owner, 2026-12-23), first, alone when
   // add-ons are off
-  final mine = await IptvLinks.i.sourcesFor(title, videoId);
+  final mine = ready != null ? const <Source>[] : await IptvLinks.i.sourcesFor(title, videoId);
   final own = mine.isEmpty ? null : mine.first;
   final picked = <Source>[
     ...mine,
-    if (own == null || !AppPrefs.i.moviesAddonsOff) ...PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: PlayPrefs.i.byAddon || PlayPrefs.i.streamMode != 'sharp', order: PlayPrefs.i.byAddon)),
+    if (ready != null) ...ready else if (own == null || !AppPrefs.i.moviesAddonsOff) ...PlayPrefs.i.pick(await sources(Store.i.addons, title.type, videoId, quick: PlayPrefs.i.byAddon || PlayPrefs.i.streamMode != 'sharp', order: PlayPrefs.i.byAddon)),
   ];
   // a source the add-on says is locked (🔒, "Premium") last: it doesn't play (the owner, 2026-12-05: the live
   // sports add-on's first was always one)
@@ -86,7 +87,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
       sameRelease = true;
     }
   }
-  if (own == null && !pick && !sameRelease && PlayPrefs.i.streamMode == 'auto' && startMs == 0 && Store.i.progress[title.id]?.videoId != videoId) {
+  if (own == null && ready == null && !pick && !sameRelease && PlayPrefs.i.streamMode == 'auto' && startMs == 0 && Store.i.progress[title.id]?.videoId != videoId) {
     // a server that keeps failing on this phone after the rest; never over an add-on put first (the owner, 2026-12-25)
     if (!PlayPrefs.i.byAddon) {
       final good = PlayLog.i.badLast(list.where((s) => !locked(s)).toList(), (s) => s.addon, (s) => s.url);
@@ -128,7 +129,7 @@ Future<void> watch(BuildContext context, Preview title, String videoId,
   }
   // as set in Settings → Movies → Player: the best, as last time, or the list
   // [pick]: the list this once (Continue watching → Choose the source)
-  final mode = pick ? 'ask' : PlayPrefs.i.streamMode;
+  final mode = pick ? 'ask' : ready != null ? 'auto' : PlayPrefs.i.streamMode;
   if (mode == 'last' && !resumed) {
     final last = await PlayPrefs.lastAddon(title.id);
     if (last.isNotEmpty) list.sort((a, b) => (a.addon == last ? 0 : 1) - (b.addon == last ? 0 : 1));

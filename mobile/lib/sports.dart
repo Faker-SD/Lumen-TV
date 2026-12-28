@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' show max;
 import 'dart:ui' show ImageFilter;
 import 'dart:ui' as ui show Clip;
 
@@ -21,6 +22,7 @@ import 'addons.dart';
 import 'details.dart';
 import 'game_phone.dart';
 import 'livetv.dart';
+import 'loading_face.dart';
 import 'highlights.dart';
 import 'league_page.dart';
 import 'match_info.dart';
@@ -782,11 +784,24 @@ class _SportsPageState extends State<SportsPage> {
     return '${wd[t.weekday - 1]} ${mo[t.month - 1]} ${t.day}';
   }
 
+  Timer? _ahead;
+
   @override
   void initState() {
     super.initState();
     Sports.i.load();
     Sports.i.keepFresh();
+    // the add-ons' games read ahead while this is on screen, so one pressed starts at once (the owner, 2026-12-27)
+    AddonEvents.i.warm();
+    _ahead = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (mounted && TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true)) AddonEvents.i.warm();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ahead?.cancel();
+    super.dispose();
   }
 
   void _open(Game g) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(g)));
@@ -1369,9 +1384,14 @@ class _GamePageState extends State<GamePage> {
     MiniPlay.i.close();
     _langs();
     // the add-ons first: the owner watches them more than the channels now (2026-12-20)
-    unawaited(_firstAddon());
-    _addonEvents();
-    _find();
+    if (g.live && AppPrefs.i.gameAddonAuto && !Multi.i.showing) {
+      // the channels and the list of add-ons once the game has settled, or on Back: they'd slow its start
+      _rest = Timer(const Duration(seconds: 15), _restNow);
+      unawaited(_firstAddon());
+    } else {
+      _addonEvents();
+      _find();
+    }
     _info();
     Sports.i.addListener(_scores);
     Multi.i.addListener(_multi);
@@ -1382,8 +1402,17 @@ class _GamePageState extends State<GamePage> {
     fresh = Timer.periodic(const Duration(seconds: 30), (_) {
       ticks++;
       if (g.live && ticks.isEven) _info();
-      if (g.state != 'post') _addonEvents();
+      if (g.state != 'post' && _rest == null) _addonEvents();
     });
+  }
+
+  Timer? _rest;
+  void _restNow() {
+    if (_rest == null || !mounted || straight) return;
+    _rest!.cancel();
+    _rest = null;
+    _addonEvents();
+    _find();
   }
 
   /// The add-ons' events for this game; [top]: in place of the channels (Add-ons pressed).
@@ -1494,17 +1523,69 @@ class _GamePageState extends State<GamePage> {
     setState(() => fromAddons = sorted);
   }
 
-  /// Pressing a game goes straight into it when Settings → Sports says so (the owner, 2026-12-27): the first add-on, in
-  /// his order, that has it, once a page. Nothing when something else is in front meanwhile.
+  /// Pressing a game goes straight into it when Settings → Sports says so (the owner, 2026-12-27, first on the TV: "me
+  /// encantó"): Loading from the press itself, then the first add-on, in his order, that has it. Back shows
+  /// this page, the game going on in the preview, or goes straight to where he pressed it when he set that. Back while it
+  /// loads, or none in 12 seconds: this page.
   Future<void> _firstAddon() async {
-    if (_autoWent || !g.live || !AppPrefs.i.gameAddonAuto) return;
-    _autoWent = true;
-    final since = DateTime.now();
-    final e = await AddonEvents.i.first(g);
-    if (e == null || !mounted || away || Multi.i.showing || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
-    if (DateTime.now().difference(since).inSeconds > 15) return;
-    unawaited(_openEvent(e.$2, byItself: e));
+    // nothing plays on this page meanwhile
+    away = true;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final turn = isPhone && !turnedByHand;
+    if (turn) {
+      SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    }
+    var up = true;
+    final found = ValueNotifier(false);
+    unawaited(showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black,
+      transitionDuration: Duration.zero,
+      pageBuilder: (c, _, __) => ValueListenableBuilder<bool>(
+        valueListenable: found,
+        builder: (_, on, __) => PopScope(
+          canPop: !on,
+          child: Stack(fit: StackFit.expand, children: [
+            LoadingFace(name: '${g.home} v ${g.away}'),
+            if (!on) Positioned(left: 16, top: 16, child: SafeArea(child: RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(c), dark: true))),
+          ]),
+        ),
+      ),
+    ).whenComplete(() => up = false));
+    (Addon, Preview, List<Source>)? e;
+    try {
+      e = await AddonEvents.i.first(g).timeout(const Duration(seconds: 12));
+    } catch (_) {}
+    if (!mounted) return;
+    if (!up || e == null) {
+      if (up) Navigator.of(context).pop();
+      if (turn) {
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+        uprightOutsidePlayer();
+      }
+      away = false;
+      _restNow();
+      return;
+    }
+    found.value = true;
+    final (a, p, list) = e;
+    AddonEvents.i.playing = (game: g, events: [if (!fromAddons.any((x) => x.$2.id == p.id)) (a, p), ...fromAddons]);
+    PlayerPage.lastLive = null;
+    if (AppPrefs.i.gameBackSports) setState(() => straight = true);
+    await watch(context, p, p.id, ready: list);
+    if (!mounted) return;
+    if (straight) return _whenBack(() => Navigator.of(context).pop(), every: 60);
+    _goOn(p, feedAt, versionAt);
   }
+
+  /// Opened straight into its add-on, and Back to skip this page: black, not the page for a moment.
+  bool straight = false;
+
+  /// What this page would have played by itself while something was in front.
+  VoidCallback? _onBack;
 
   /// Multi up: the picture here stops (two streams for nothing); Multi closed: it plays again.
   int _beforeMulti = -1, _beforeMultiV = 0;
@@ -1527,11 +1608,10 @@ class _GamePageState extends State<GamePage> {
   }
 
   /// An add-on's event: its page, where its links are (the preview at the top stops first).
-  Future<void> _openEvent(Preview p, {(Addon, Preview)? byItself}) async {
-    // opened by itself, the page's own list may not have come yet
-    AddonEvents.i.playing = (game: g, events: [if (byItself != null && !fromAddons.any((x) => x.$2.id == p.id)) byItself, ...fromAddons]);
+  Future<void> _openEvent(Preview p) async {
+    AddonEvents.i.playing = (game: g, events: List.of(fromAddons));
     final picked = firstOr(fromAddons, (e) => e.$2.id == p.id);
-    if (picked != null && byItself == null) unawaited(SharedPreferences.getInstance().then((sp) => sp.setString('game_addon_last', picked.$1.name)));
+    if (picked != null) unawaited(SharedPreferences.getInstance().then((sp) => sp.setString('game_addon_last', picked.$1.name)));
     // stopped, not paused (the owner's iPad, 2026-12-06: the channel kept playing behind the add-on's game, two
     // streams at once, and the add-on's stalled): it closes its link; back here, it opens again
     // and the page's stall watch told it was the owner's: it opened it again after 3 s, behind the add-on's game
@@ -1542,16 +1622,25 @@ class _GamePageState extends State<GamePage> {
     if (!mounted) return;
     PlayerPage.lastLive = null;
     await Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(p)));
+    _goOn(p, at, v);
+  }
+
+  /// After an add-on's event was opened from here.
+  void _goOn(Preview p, int at, int v) {
     // the event's page hands over to its player (in its place): that ends the wait above while the add-on's game
     // still plays (the owner, 2026-12-06: the channel came back on behind it); it plays again only once this page
     // is the one in front again
     _whenBack(() {
       if (Multi.i.showing) return;
       away = false;
+      _restNow();
       // the add-on's game played: it goes on here in the preview, with its sound (the owner, 2026-12-21)
       final l = PlayerPage.lastLive;
       PlayerPage.lastLive = null;
       if (l != null) return _playAddon(p.name, l.url, l.headers);
+      final then = _onBack;
+      _onBack = null;
+      if (at < 0 && then != null) return then();
       if (at >= 0 && feeds != null && at < feeds!.length) _play(at, v);
     });
   }
@@ -1562,9 +1651,9 @@ class _GamePageState extends State<GamePage> {
   bool away = false;
 
   /// [then] once this page is the one shown again.
-  void _whenBack(void Function() then) {
+  void _whenBack(void Function() then, {int every = 400}) {
     _back?.cancel();
-    _back = Timer.periodic(const Duration(milliseconds: 400), (t) {
+    _back = Timer.periodic(Duration(milliseconds: every), (t) {
       if (!mounted) return t.cancel();
       if (ModalRoute.of(context)?.isCurrent ?? false) {
         t.cancel();
@@ -1594,7 +1683,6 @@ class _GamePageState extends State<GamePage> {
 
   /// No lists here, or switched off in Settings: the add-ons take the channels' place (the owner, 2026-12-21).
   bool get _noLists => Store.i.lists.isEmpty || AppPrefs.i.listsOff;
-  bool _autoWent = false;
 
   Future<void> _find({bool again = false}) async {
     if (_noLists) {
@@ -1618,6 +1706,12 @@ class _GamePageState extends State<GamePage> {
     // opened from another game's full screen, sideways, and nothing to play: the phone stands up again
     if (widget.full && !wentFull && (f.isEmpty || g.state == 'post')) uprightOutsidePlayer();
     // the best one previewed by itself, muted, while the game's on (the game hasn't begun: on a tap)
+    if (away) {
+      if (f.isNotEmpty && g.state != 'post' && feedAt < 0) {
+        _onBack = () => _play(max(0, _wanted.isEmpty ? 0 : f.indexWhere((e) => _lang(e) == _wanted)), 0);
+      }
+      return;
+    }
     if (f.isNotEmpty && g.state != 'post' && feedAt < 0 && addonLink == null) {
       // the first in the language chosen
       final w = _wanted;
@@ -1913,6 +2007,7 @@ class _GamePageState extends State<GamePage> {
 
   @override
   void dispose() {
+    _rest?.cancel();
     // the sound stops with the page
     fresh?.cancel();
     autoPip.dispose();
@@ -1936,6 +2031,7 @@ class _GamePageState extends State<GamePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (straight) return const ColoredBox(color: Colors.black);
     final f = feeds;
     final cur = f != null && feedAt >= 0 && feedAt < f.length ? f[feedAt] : null;
     final others = Sports.i.today.where((o) => o.league == g.league && o.id != g.id && o.live).toList();

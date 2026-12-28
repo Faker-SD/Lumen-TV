@@ -310,6 +310,19 @@ final class GamePage {
     private String addonShown;
 
     private void backFromFull() {
+        if (skipPage && PlayVideo.goGame == null) {
+            skipPage = false;
+            // once the return has settled, as the next game's page does
+            hub.main.post(() -> {
+                if (!hub.isDestroyed()) hub.leave(root);
+            });
+            return;
+        }
+        if (skipPage) {
+            // another game picked in the player: this page gives way to its own
+            skipPage = false;
+            root.setAlpha(1f);
+        }
         restOnce();
         final Sports.Game next = PlayVideo.goGame;
         if (next != null) {
@@ -1525,6 +1538,9 @@ final class GamePage {
     /** The channels and the list of add-ons, looked for once the game has settled, or on Back: they'd slow its start. */
     private static final long REST_MS = 15_000;
     private boolean rested = true;
+    /** Settings → Sports: Back from a game opened by itself goes straight to where it was pressed, not to its page. */
+    static final String BACK_SPORTS = "game_back_sports";
+    private boolean skipPage;
 
     /**
      * Pressing a game goes straight into it (the owner, 2026-12-27): Loading from the press itself, then the first add-on,
@@ -1566,6 +1582,13 @@ final class GamePage {
         if (f != null && !left && root.isAttachedToWindow() && root.isShown() && root.hasWindowFocus() && !wentFull) {
             autoGoing = true;
             openAddon(f, java.util.Collections.singletonList(f));
+            if (Prefs.of(hub).getBoolean(BACK_SPORTS, false)) {
+                skipPage = true;
+                PlayVideo.straightBack = true;
+                // the page not seen for a moment on the way out
+                root.setAlpha(0f);
+                return;
+            }
             rested = false;
             root.postDelayed(this::restOnce, REST_MS);
             return;
@@ -1592,6 +1615,7 @@ final class GamePage {
         addonInWindow = null;
         stopPreview();
         hub.liveFrom = autoGoing || !f.event.type.isEmpty() && Stremio.live(f.event.type) ? f.addon : null;
+        PlayVideo.straightBack = false;
         PlayVideo.addonGame = f.event.name;
         PlayVideo.addonFor = g;
         PlayVideo.addonEvents = all;
