@@ -209,6 +209,11 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     0.7 s in the spotlight and again as its page opens (`Mdblist.ratings`, asked once per title while Lumen is open; it
     allows so many a day), their line kept from the start so nothing under it moves, each rising in 70 ms after the one
     before (`DetailsPage.rates/rate`). Not seen on his TV.
+ 37. His report #16 (TV 6.12; onn 4K Pro, 3 GB, **Light mode on**): the trailer never began on a page he left alone 20 s, and
+    Light mode had held it to 720p. Now the TV's own strength decides (`Perf.lowEnd`), not Light mode. The cause of the not
+    starting isn't known: `Pieces` is suspected (new in 6.10, its failure was silent). `DetailsPage.trailerFailed`: an error, or
+    nothing in 6 s, goes back to reading it whole (`Pieces.off`), then to lighter ones, each said in a "TRAILER" line. Read
+    those lines in his next report first. Ratings were queued behind the neighbours' pictures: on their own now, and quicker.
 
 ### Watch for
 
@@ -261,7 +266,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.11**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.12**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.07**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

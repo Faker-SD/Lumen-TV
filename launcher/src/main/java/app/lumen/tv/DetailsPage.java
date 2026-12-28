@@ -222,10 +222,14 @@ final class DetailsPage {
             hub.net.execute(() -> {
                 final String[] t = PlayHub.trailerLink(app, m.raw, p.type, p.id, () -> trailerOnce, true);
                 hub.main.post(() -> {
+                    if (t[1] == null) Trouble.note("TRAILER", "none for this title");
                     if (t[1] == null || trailerOnce || trailer != null || !page.isAttachedToWindow()) return;
                     trailerYt = t[0];
                     trailerUrl = t[1];
+                    final long since = android.os.SystemClock.uptimeMillis();
                     page.post(new Runnable() {
+                        private boolean said;
+
                         @Override
                         public void run() {
                             if (trailerOnce || trailerShown || !page.isAttachedToWindow()) return;
@@ -233,7 +237,14 @@ final class DetailsPage {
                             if (!page.hasWindowFocus() || !page.isShown() || hub.loading() || scroll.getScrollY() > Ui.dp(20)) calmAt = now;
                             if (trailer == null && now - calmAt >= wait - 2500) readyTrailer(0);
                             if (trailer != null && trailerReady && now - calmAt >= wait) trailerFull(true);
-                            else page.postDelayed(this, 300);
+                            else {
+                                if (!said && now - since > 15_000) {
+                                    said = true;
+                                    Trouble.note("TRAILER", "still waiting: focus " + page.hasWindowFocus() + ", shown " + page.isShown() + ", loading " + hub.loading()
+                                            + ", scrolled " + scroll.getScrollY() + ", still for " + (now - calmAt) + " ms, player " + (trailer == null ? "none" : trailerReady ? "ready" : "not ready"));
+                                }
+                                page.postDelayed(this, 300);
+                            }
                         }
                     });
                 });
@@ -281,7 +292,7 @@ final class DetailsPage {
                 bandsLooked = false;
             }
             // the sharpest here, where it's the whole screen; when that stalls 1080p, then the light one
-            if (!again) trailerStep = Perf.light(hub) ? 2 : 0;
+            if (!again) trailerStep = Perf.lowEnd(hub) ? 2 : 0;
             String big = trailerStep == 0 ? Trailers.sharpUrl(trailerYt) : null;
             if (big == null && trailerStep <= 1) {
                 trailerStep = 1;
@@ -310,14 +321,16 @@ final class DetailsPage {
                 @Override
                 public void onPlayerError(androidx.media3.common.PlaybackException e) {
                     if (trailer != x) return;
-                    if (trailerSharp) lighter(x);
-                    else if (trailerShown) trailerFull(false);
-                    else {
-                        trailerOnce = true;
-                        dropTrailer();
-                    }
+                    Throwable t = e.getCause();
+                    String why = e.getErrorCodeName() + (t instanceof androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
+                            ? " " + ((androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) t).responseCode : "");
+                    page.post(() -> trailerFailed(x, why));
                 }
             });
+            // not begun after some seconds: another way, not nothing (the owner waited 20 s, 2026-12-28)
+            page.postDelayed(() -> {
+                if (trailer == x && !trailerReady) trailerFailed(x, "nothing after 6 s, state " + x.getPlaybackState() + ", " + x.getTotalBufferedDuration() + " ms in");
+            }, 6000);
             androidx.media3.exoplayer.source.MediaSource src = PlayVideo.source(hub, new PlayVideo.Item(p.name, url, "", "", false, Trailers.headers(url)));
             if (snd != null) src = new androidx.media3.exoplayer.source.MergingMediaSource(src, PlayVideo.source(hub, new PlayVideo.Item(p.name, snd, "", "", false, Trailers.headers(snd))));
             x.setMediaSource(src, from);
@@ -325,6 +338,23 @@ final class DetailsPage {
             x.prepare();
         } catch (RuntimeException | LinkageError e) {
             Trouble.caught("page trailer", e);
+            trailerOnce = true;
+            dropTrailer();
+        }
+    }
+
+    /** It didn't play: read whole instead of in pieces, then the lighter ones, then the page as it is. */
+    private void trailerFailed(androidx.media3.exoplayer.ExoPlayer x, String why) {
+        if (trailer != x) return;
+        Trouble.note("TRAILER", "didn't play, step " + trailerStep + (Pieces.off ? ", whole" : ", in pieces") + ": " + why);
+        if (!Pieces.off) {
+            Pieces.off = true;
+            long at = Math.max(0, x.getCurrentPosition());
+            letTrailerGo();
+            readyTrailer(at);
+        } else if (trailerSharp) lighter(x);
+        else if (trailerShown) trailerFull(false);
+        else {
             trailerOnce = true;
             dropTrailer();
         }
@@ -646,7 +676,7 @@ final class DetailsPage {
                 ownRates = own;
                 page.postDelayed(() -> {
                     if (ratesComing) rate(ownRates);
-                }, 700);
+                }, 150);
             }
             line.setText(TextUtils.join("   ·   ", bits));
             String director = names(m.raw.optJSONArray("director"), 2);
@@ -790,8 +820,8 @@ final class DetailsPage {
                 default: b = badge(who, v, 0x33FFFFFF, 0xFFFFFFFF); break;
             }
             b.setAlpha(0f);
-            b.setTranslationY(Ui.dp(9));
-            b.animate().alpha(1f).translationY(0f).setStartDelay(80 + 70L * n++).setDuration(380).setInterpolator(Ui.EMPHASIZED).start();
+            b.setTranslationY(Ui.dp(7));
+            b.animate().alpha(1f).translationY(0f).setStartDelay(30L * n++).setDuration(200).setInterpolator(Ui.EMPHASIZED).start();
         }
         if (n > 0) ratings.setVisibility(View.VISIBLE);
     }

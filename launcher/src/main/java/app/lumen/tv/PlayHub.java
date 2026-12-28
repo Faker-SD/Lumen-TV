@@ -1906,7 +1906,7 @@ final class PlayHub extends android.content.ContextWrapper {
             final String[] t = trailerLink(app, p.raw, p.type, p.id, () -> ticket != peekTicket);
             if (ticket != peekTicket) return;
             // the whole screen behind the rows: at 1080p, and its page carries that very one on
-            final String yt = t[0], big = Perf.light(app) ? null : Trailers.largeUrl(yt), link = big != null ? big : t[1];
+            final String yt = t[0], big = Perf.lowEnd(app) ? null : Trailers.largeUrl(yt), link = big != null ? big : t[1];
             if (link == null) return;
             final PlayVideo.Item tr = new PlayVideo.Item(p.name, link, "", "", false, Trailers.headers(link));
             final String snd = Trailers.soundUrl(yt);
@@ -2062,7 +2062,8 @@ final class PlayHub extends android.content.ContextWrapper {
         JSONObject o = heroMeta.get(p.type + ":" + p.id);
         final String id = imdbOf(p, o != null ? o : p.raw);
         if (id.isEmpty() || Mdblist.here(id) != null) return;
-        art.ahead(() -> Mdblist.ratings(app, id, p.type));
+        // on its own: behind the pictures of every title beside it, it came after the page had opened
+        new SafeThread(() -> Mdblist.ratings(app, id, p.type), "ratings ahead").start();
     }
 
     /** A title's IMDb id, from its own or its details; "" when not known yet. */
@@ -3728,7 +3729,7 @@ final class PlayHub extends android.content.ContextWrapper {
         final String bg = Posters.bestFor(any, heroWidth());
         heroShown = p;
         main.removeCallbacks(rateNow);
-        main.postDelayed(rateNow, 700);
+        main.postDelayed(rateNow, 250);
         if (whole && screenBack != null) {
             main.removeCallbacks(sharpNow);
             // the quick one first, the largest once it's stayed on (the owner, 2026-12-26: it came late, or not at
@@ -4748,7 +4749,7 @@ final class PlayHub extends android.content.ContextWrapper {
             final String[] t = trailerLink(app, raw0, type, id, () -> ticket != peekTicket);
             if (ticket != peekTicket) return;
             // behind the whole screen in the modern layout: at 1080p, and its page carries that very one on
-            final String yt = t[0], big = followStage == null || Perf.light(app) ? null : Trailers.largeUrl(yt), link = big != null ? big : t[1];
+            final String yt = t[0], big = followStage == null || Perf.lowEnd(app) ? null : Trailers.largeUrl(yt), link = big != null ? big : t[1];
             if (link != null) {
                 final PlayVideo.Item tr = new PlayVideo.Item(name, link, "", "", false, Trailers.headers(link));
                 final String snd = Trailers.soundUrl(yt);

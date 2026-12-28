@@ -17,6 +17,8 @@ import java.util.Map;
  */
 final class Pieces implements DataSource {
     private static final long PIECE = 4L << 20;
+    /** Turned off for the rest of the run when a trailer read this way didn't start: whole again, as it was. */
+    static volatile boolean off;
     private final DataSource up;
     private DataSpec all;
     /** Where the next byte is, where this piece ends, and where the file does (-1: not known, read whole). */
@@ -33,7 +35,7 @@ final class Pieces implements DataSource {
 
     /** Whether {@code url} is one of YouTube's files. */
     static boolean needed(String url) {
-        String h = Uri.parse(url).getHost();
+        String h = off ? null : Uri.parse(url).getHost();
         return h != null && h.endsWith(".googlevideo.com");
     }
 
