@@ -2127,6 +2127,14 @@ final class SettingsPanel {
                 build();
                 focusTag("sp:auto");
             });
+            // only on the wide page before, which Sports here doesn't open (the owner, 2026-12-27: it didn't show)
+            final boolean straight = sp.getBoolean(GamePage.ADDON_AUTO, false);
+            rowHelp.put(GamePage.ADDON_AUTO, act.getString(R.string.ws_addon_auto_sub));
+            add(act.getString(R.string.ws_addon_auto), act.getString(straight ? R.string.on : R.string.off), GamePage.ADDON_AUTO, () -> {
+                sp.edit().putBoolean(GamePage.ADDON_AUTO, !straight).apply();
+                build();
+                focusTag(GamePage.ADDON_AUTO);
+            });
             section(act.getString(R.string.sl_lists));
             // each list asks which to bring back, not all at once with no word (the owner, 2026-12-21)
             final List<String> hidSports = new java.util.ArrayList<>(sp.getStringSet("sports_hidden", java.util.Collections.<String>emptySet()));

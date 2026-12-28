@@ -167,7 +167,9 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    Sports → "Open a game's add-on at once" (off by default) worked only with the lists off; now always. A game being played: the
    first add-on in his order that has it, full screen, once a page, given up after 15 s (`AddonEvents.first`, `openFirstAddon`,
    `_firstAddon`). Back shows the game's page. Not on yet or finished: its page. The lists keep their own order. Phone and PC go on as
-   4.00, 4.01…: two digits always (the phone's build number is the version without its dot).
+   4.00, 4.01…: two digits always (the phone's build number is the version without its dot). On the TV
+   the switch was missing from the Sports page his Settings opens (`page.equals("sports")`; it was only on the wide one): there since
+   5.96. A new setting goes on both.
 
 ### Watch for
 
@@ -220,7 +222,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.95**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.96**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.00**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
