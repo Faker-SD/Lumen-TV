@@ -74,6 +74,7 @@ final class Scores {
             if (!page.isShown() || page.getWindowVisibility() != View.VISIBLE) return;
             try {
                 look();
+                AddonEvents.warm(page.getContext());
                 ask(day(), only(), also(), whole());
             } catch (RuntimeException e) {
                 Trouble.caught("scores", e);

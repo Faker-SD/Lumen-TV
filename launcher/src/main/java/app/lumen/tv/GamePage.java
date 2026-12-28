@@ -288,8 +288,7 @@ final class GamePage {
             }
         }
         // add-ons first: the owner watches them more than the channels now (2026-12-20)
-        addonEvents();
-        find();
+        openFirstAddon();
         // back from full screen: the channel left previews here again, the same game going on
         final android.view.ViewTreeObserver.OnWindowFocusChangeListener back = has -> {
             if (has) backFromFull();
@@ -311,6 +310,7 @@ final class GamePage {
     private String addonShown;
 
     private void backFromFull() {
+        restOnce();
         final Sports.Game next = PlayVideo.goGame;
         if (next != null) {
             PlayVideo.goGame = null;
@@ -1522,15 +1522,28 @@ final class GamePage {
     private boolean autoPending;
     private Runnable afterAuto;
 
+    /** The channels and the list of add-ons, looked for once the game has settled, or on Back: they'd slow its start. */
+    private static final long REST_MS = 15_000;
+    private boolean rested = true;
+
     /**
-     * Pressing a game goes straight into it (the owner, 2026-12-27): the first add-on, in his order, that has it, full
-     * screen, once a page. Nothing when he has gone on to something else meanwhile.
+     * Pressing a game goes straight into it (the owner, 2026-12-27): Loading from the press itself, then the first add-on,
+     * in his order, that has it, full screen, once a page; Back shows this page, the game going on in its preview. Back
+     * while it loads, or none in 12 s: this page.
      */
     private void openFirstAddon() {
         final Context app = hub.getApplicationContext();
-        if (!g.live() || !Prefs.of(app).getBoolean(ADDON_AUTO, false)) return;
+        if (!g.live() || !Prefs.of(app).getBoolean(ADDON_AUTO, false)) {
+            addonEvents();
+            find();
+            return;
+        }
         autoPending = true;
-        final long asked = android.os.SystemClock.elapsedRealtime();
+        // the board's own preview of it, brought here: not under the Loading
+        stopPreview();
+        hub.finding(g.home + "  v  " + g.away);
+        final long asked = android.os.SystemClock.uptimeMillis();
+        hub.main.postDelayed(() -> firstFound(null, asked), 12_000);
         new SafeThread(() -> {
             java.util.concurrent.ExecutorService pool = Compat.pool("game-first", 4);
             final AddonEvents.Found f;
@@ -1539,37 +1552,58 @@ final class GamePage {
             } finally {
                 pool.shutdownNow();
             }
-            hub.main.post(() -> {
-                autoPending = false;
-                Runnable then = afterAuto;
-                afterAuto = null;
-                if (f == null) {
-                    if (then != null) then.run();
-                    return;
-                }
-                if (hub.isDestroyed() || !root.isAttachedToWindow() || !root.isShown() || !root.hasWindowFocus() || wentFull) return;
-                if (android.os.SystemClock.elapsedRealtime() - asked > 15_000) return;
-                autoGoing = true;
-                openAddon(f, java.util.Collections.singletonList(f));
-            });
+            hub.main.post(() -> firstFound(f, asked));
         }, "first-addon").start();
+    }
+
+    private void firstFound(AddonEvents.Found f, long asked) {
+        if (!autoPending) return;
+        autoPending = false;
+        Runnable then = afterAuto;
+        afterAuto = null;
+        if (hub.isDestroyed()) return;
+        boolean left = PlayHub.cancelledAt > asked;
+        if (f != null && !left && root.isAttachedToWindow() && root.isShown() && root.hasWindowFocus() && !wentFull) {
+            autoGoing = true;
+            openAddon(f, java.util.Collections.singletonList(f));
+            rested = false;
+            root.postDelayed(this::restOnce, REST_MS);
+            return;
+        }
+        if (!left) hub.hideLoading();
+        rest();
+        if (then != null) then.run();
+    }
+
+    private void restOnce() {
+        if (rested) return;
+        rested = true;
+        rest();
+    }
+
+    private void rest() {
+        if (hub.isDestroyed()) return;
+        addonEvents();
+        find();
     }
 
     /** {@code f} full screen; Back from it, it goes on in the preview here (the owner, 2026-12-21). */
     private void openAddon(AddonEvents.Found f, List<AddonEvents.Found> all) {
         addonInWindow = null;
         stopPreview();
+        hub.liveFrom = autoGoing || !f.event.type.isEmpty() && Stremio.live(f.event.type) ? f.addon : null;
         PlayVideo.addonGame = f.event.name;
         PlayVideo.addonFor = g;
         PlayVideo.addonEvents = all;
         addonShown = f.event.name;
         wentFull = true;
         backTries = 0;
-        hub.details(f.event);
+        // opened by itself it plays whatever kind its add-on calls it: some list their games as films, with a page
+        if (autoGoing && !Stremio.live(f.event.type)) hub.watch(f.event.type, f.event.id, AddonEvents.nameOf(f), f.event.poster);
+        else hub.details(f.event);
     }
 
     private void addonEvents() {
-        openFirstAddon();
         final Context app = hub.getApplicationContext();
         new SafeThread(() -> {
             // every live catalog asked at once, not one after another (the owner, 2026-12-20: add-ons first and fast)
@@ -1633,7 +1667,7 @@ final class GamePage {
                         autoAddon = true;
                         firstAddon.requestFocus();
                         // the window plays the first one, as it does a game's best channel
-                        if (!wentFull && !autoPending && Prefs.of(app).getBoolean(AUTO, true)) addonPreview(got.get(0));
+                        if (!wentFull && !autoPending && previewing == null && Prefs.of(app).getBoolean(AUTO, true)) addonPreview(got.get(0));
                     }
                 }
             });

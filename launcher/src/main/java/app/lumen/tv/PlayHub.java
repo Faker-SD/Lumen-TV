@@ -1286,6 +1286,18 @@ final class PlayHub extends android.content.ContextWrapper {
         main.postDelayed(loadingTimeout, 30_000);
     }
 
+    /** The Loading up from the press itself, [what] under it, before what to play is found; the Watch after it keeps it. */
+    void finding(String what) {
+        PlayVideo.coverWhat = what;
+        showLoading(null);
+        heldLoading = loadingView;
+    }
+
+    private View heldLoading;
+
+    /** The add-on a live event is of: once it has answered, the others aren't waited for. */
+    String liveFrom;
+
     /** A source search that never answers: its Loading (only the latest one) not left covering the screen. */
     private final Runnable loadingTimeout = this::hideLoading;
 
@@ -1332,7 +1344,11 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private void watch(final Progress.Entry w, final boolean save) {
-        PlayVideo.coverWhat = w.what == null ? "" : w.what;
+        final boolean held = !save && loadingView != null && loadingView == heldLoading;
+        heldLoading = null;
+        final String from = liveFrom;
+        liveFrom = null;
+        if (!held) PlayVideo.coverWhat = w.what == null ? "" : w.what;
         // add-ons off: a title of Lumen's rows plays from the IPTV, its own copy found by its name
         if (!save && IptvVod.addonsOff(getApplicationContext()) && !IptvVod.is(w.metaId)) {
             iptvWatch(w);
@@ -1341,7 +1357,10 @@ final class PlayHub extends android.content.ContextWrapper {
         final String type = w.type, id = w.videoId, title = w.what.isEmpty() ? w.name : w.name + "  ·  " + w.what, poster = w.poster;
         askedAt = SystemClock.uptimeMillis();
         // the film's picture full screen with Loading while its sources are asked (owner, 2026-11-29)
-        if (!save) showLoading(PlayVideo.coverFor(w));
+        if (held) {
+            main.removeCallbacks(loadingTimeout);
+            main.postDelayed(loadingTimeout, 30_000);
+        } else if (!save) showLoading(PlayVideo.coverFor(w));
         else toast(getString(R.string.dl_finding));
         final Context app = getApplicationContext();
         net.execute(() -> {
@@ -1373,9 +1392,18 @@ final class PlayHub extends android.content.ContextWrapper {
                 String la = lastFile.split("\n", 2)[0];
                 for (int i = 0; i < give.size(); i++) if (give.get(i).name.equals(la)) mine = i;
             }
+            int its = -1;
+            for (int i = 0; from != null && i < give.size(); i++) if (give.get(i).name.equals(from)) its = i;
             try {
                 while (true) {
                     long now = SystemClock.uptimeMillis();
+                    // a game's event: its own add-on's sources are enough (the player's Sources asks the others)
+                    if (its >= 0 && fs.get(its).isDone()) {
+                        try {
+                            if (!fs.get(its).get().isEmpty()) break;
+                        } catch (Exception ignored) {
+                        }
+                    }
                     // "any": an add-on has sources and every add-on above it in your order has answered, so the
                     // first in your list is waited for, not cut by a quicker one below it (the owner, 2026-12-24:
                     // Selection, first in the list, never came)

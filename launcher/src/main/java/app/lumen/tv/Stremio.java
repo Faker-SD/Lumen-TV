@@ -573,6 +573,11 @@ final class Stremio {
     private static final java.util.Map<String, Object[]> readied = new java.util.concurrent.ConcurrentHashMap<>();
     private static final long READY_MS = 10 * 60_000L;
 
+    /** {@code a}'s sources just asked for, for the Watch about to want them ({@link #readied}). */
+    static void keepReady(Addon a, String type, String id, List<Stream> l) {
+        readied.put(a.url + "\n" + type + "\n" + id, new Object[]{android.os.SystemClock.elapsedRealtime(), l});
+    }
+
     /** {@code id}'s sources asked of each add-on quietly, kept for {@link #readied}. */
     static void ready(final Context app, final String type, final String id) {
         readied.clear();

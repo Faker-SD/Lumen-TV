@@ -171,6 +171,13 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
    the switch was missing from the Sports page his Settings opens (`page.equals("sports")`; it was only on the wide one): there since
    5.96. A new setting goes on both.
 
+27. **Pressing a game starts sooner, on the TV first** (he confirmed item 26 works, 2026-12-27; TV 5.97, not timed on his onn 4K Pro): Loading
+   from the press itself (`PlayHub.finding`), kept till the picture. The add-ons' events are read ahead while Sports is on screen
+   (`AddonEvents.warm`), their missing names asked eight at a time and once each (they were asked one after another); the
+   event's sources come with it (`Stremio.keepReady`), an add-on with none gives way to the next, and the others aren't waited for
+   (`liveFrom`). The page's channels and add-ons are looked for 15 s in, or on Back. Back: this page, the game in its preview.
+   Once he likes it: the same on the phone and the PC.
+
 ### Watch for
 
 - **Lumen closed for memory (issue 1):** `Mem` held every closed title's screen (its let-go holds its owner, so the
@@ -222,7 +229,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.96**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v5.97**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.00**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

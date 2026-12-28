@@ -73,23 +73,9 @@ final class AddonEvents {
                 if (!Stremio.live(a, k) || !k.browsable()) continue;
                 jobs.add(pool.submit(() -> {
                     try {
-                        for (Stremio.Preview p : Stremio.catalog(a, k, null, 0)) {
-                            if (!seen.add(a.url + "|" + p.id)) continue;
-                            String name = p.name;
-                            if (name.trim().isEmpty() || name.equals(p.id)) {
-                                java.util.List<Stremio.Addon> one = new ArrayList<>();
-                                one.add(a);
-                                Stremio.Meta m = Stremio.meta(one, p.type, p.id);
-                                if (m != null && !m.name.trim().isEmpty()) {
-                                    try {
-                                        p.raw.put("name", m.name);
-                                        if (p.raw.optString("description", "").isEmpty()) p.raw.put("description", m.description);
-                                    } catch (org.json.JSONException ignored) {
-                                    }
-                                }
-                            }
-                            out.add(new Found(a.name, p));
-                        }
+                        List<Stremio.Preview> l = Stremio.catalog(a, k, null, 0);
+                        name(a, l);
+                        for (Stremio.Preview p : l) if (seen.add(a.url + "|" + p.id)) out.add(new Found(a.name, p));
                     } catch (java.io.IOException | RuntimeException ignored) {
                     }
                 }));
@@ -109,6 +95,75 @@ final class AddonEvents {
         }
     }
 
+    /** The names asked for, {name, description} by add-on and event: an event keeps its own, so each is asked once. */
+    private static final java.util.Map<String, String[]> NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Those of [l] listed without a name get it from their page, eight at a time (one after another, sixty took longer
+     *  than the game's page waited), none waited for past 6 s. */
+    private static void name(final Stremio.Addon a, List<Stremio.Preview> l) {
+        List<java.util.concurrent.Callable<Void>> asks = new ArrayList<>();
+        for (final Stremio.Preview p : l) {
+            if (!p.name.trim().isEmpty() && !p.name.equals(p.id)) continue;
+            final String key = a.url + "|" + p.id;
+            String[] had = NAMES.get(key);
+            if (had != null) {
+                put(p, had);
+                continue;
+            }
+            asks.add(() -> {
+                Stremio.Meta m = Stremio.meta(java.util.Collections.singletonList(a), p.type, p.id);
+                if (m == null || m.name.trim().isEmpty()) return null;
+                String[] got = {m.name, m.description == null ? "" : m.description};
+                NAMES.put(key, got);
+                put(p, got);
+                return null;
+            });
+        }
+        if (asks.isEmpty()) return;
+        if (NAMES.size() > 2000) NAMES.clear();
+        java.util.concurrent.ExecutorService pool = Compat.pool("event-names", 8);
+        try {
+            pool.invokeAll(asks, 6, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private static void put(Stremio.Preview p, String[] n) {
+        synchronized (p.raw) {
+            try {
+                p.raw.put("name", n[0]);
+                if (p.raw.optString("description", "").isEmpty()) p.raw.put("description", n[1]);
+            } catch (org.json.JSONException ignored) {
+            }
+        }
+    }
+
+    private static volatile long warmedAt;
+
+    /**
+     * The add-ons' live events read ahead, names and all, while Sports is on screen, so a game pressed finds them kept
+     * (the owner, 2026-12-27: faster). Again once what's kept has gone old (two minutes).
+     */
+    static void warm(final Context c) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (warmedAt != 0 && now - warmedAt < 125_000) return;
+        warmedAt = now;
+        final Context app = c.getApplicationContext();
+        Thread t = new SafeThread(() -> {
+            java.util.concurrent.ExecutorService pool = Compat.pool("events-ahead", 3);
+            try {
+                allLive(app, pool, 15_000);
+            } finally {
+                pool.shutdownNow();
+            }
+        }, "events ahead");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
     /** An event's name: its own, else the one its page gave. */
     static String nameOf(Found f) {
         String n = f.event.raw.optString("name", "").trim();
@@ -123,16 +178,26 @@ final class AddonEvents {
     }
 
     /**
-     * The game's event from the first add-on, in the owner's order, that lists it; the ones after it aren't waited
-     * for. Null when none does.
+     * The game's event from the first add-on, in the owner's order, that has something to play for it; the ones after it
+     * aren't waited for. Its sources are kept for the Watch that comes next. Null when none does.
      */
     static Found first(Context c, final Sports.Game g, java.util.concurrent.ExecutorService pool, long ms) {
         for (Stremio.Addon a : Stremio.installed(c)) {
             boolean live = false;
             for (Stremio.Catalog k : a.catalogs) live |= Stremio.live(a, k) && k.browsable();
             if (!live) continue;
-            List<Found> got = forGame(java.util.Collections.singletonList(a), g, pool, ms);
-            if (!got.isEmpty()) return got.get(0);
+            for (Found f : forGame(java.util.Collections.singletonList(a), g, pool, ms)) {
+                try {
+                    List<Stremio.Stream> l = Stremio.streams(a, f.event.type, f.event.id);
+                    boolean plays = false;
+                    for (Stremio.Stream x : l) plays |= !x.url.isEmpty();
+                    if (!plays) continue;
+                    Stremio.keepReady(a, f.event.type, f.event.id, l);
+                    return f;
+                } catch (java.io.IOException | RuntimeException ignored) {
+                    // the next one
+                }
+            }
         }
         return null;
     }
