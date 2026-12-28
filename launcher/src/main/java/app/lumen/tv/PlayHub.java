@@ -564,7 +564,7 @@ final class PlayHub extends android.content.ContextWrapper {
     static final String FILM_ONLY = "film_only";
     /** Opened for one title (from home's Movies): Back from its page closes the screen. */
     private boolean filmOnly;
-    private static final String SECTION = "section", FILM_TYPE = "film_type", FILM_ID = "film_id", FILM_NAME = "film_name", FILM_POSTER = "film_poster", FILM_BACK = "film_back", FILM_LOGO = "film_logo";
+    private static final String SECTION = "section", FILM_TYPE = "film_type", FILM_ID = "film_id", FILM_NAME = "film_name", FILM_POSTER = "film_poster", FILM_BACK = "film_back", FILM_LOGO = "film_logo", FILM_IMDB = "film_imdb";
 
     /** Play opened at {@code section} (from a tab on home). */
     static final String PHONE = "play_phone";
@@ -852,6 +852,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 if (wideOne != null && !wideOne.isEmpty()) o.put("background", wideOne);
                 String logoOne = i.getStringExtra(FILM_LOGO);
                 if (logoOne != null && !logoOne.isEmpty()) o.put("logo", logoOne);
+                String imdbOne = i.getStringExtra(FILM_IMDB);
+                if (imdbOne != null && !imdbOne.isEmpty()) o.put("imdb_id", imdbOne);
                 final Progress.Entry go = playOnPage;
                 playOnPage = null;
                 final boolean plays = go != null && id.equals(go.metaId);
@@ -2048,6 +2050,26 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** The largest picture there is, once a title has been stayed on: over the quick one, the same picture sharper. */
     private final Runnable sharpNow = this::sharpen;
+
+    /** The ratings of the title stayed on, read before its page asks for them (the owner, 2026-12-28: they came last). */
+    private final Runnable rateNow = this::rateAhead;
+
+    private void rateAhead() {
+        final Stremio.Preview p = heroShown;
+        if (p == null || isDestroyed()) return;
+        final Context app = getApplicationContext();
+        if (Mdblist.key(app).isEmpty()) return;
+        JSONObject o = heroMeta.get(p.type + ":" + p.id);
+        final String id = imdbOf(p, o != null ? o : p.raw);
+        if (id.isEmpty() || Mdblist.here(id) != null) return;
+        art.ahead(() -> Mdblist.ratings(app, id, p.type));
+    }
+
+    /** A title's IMDb id, from its own or its details; "" when not known yet. */
+    static String imdbOf(Stremio.Preview p, JSONObject o) {
+        for (String id : new String[]{p.id, o.optString("imdb_id"), o.optString("id")}) if (id.startsWith("tt")) return id;
+        return "";
+    }
 
     private void sharpen() {
         if (heroShown == null || screenBack == null || !screenBack.isAttachedToWindow()) return;
@@ -3705,6 +3727,8 @@ final class PlayHub extends android.content.ContextWrapper {
         final String any = p.raw.optString("background");
         final String bg = Posters.bestFor(any, heroWidth());
         heroShown = p;
+        main.removeCallbacks(rateNow);
+        main.postDelayed(rateNow, 700);
         if (whole && screenBack != null) {
             main.removeCallbacks(sharpNow);
             // the quick one first, the largest once it's stayed on (the owner, 2026-12-26: it came late, or not at
@@ -5604,7 +5628,8 @@ final class PlayHub extends android.content.ContextWrapper {
                 followNow.run();
             }
             JSONObject known = heroMeta.get(p.type + ":" + p.id);
-            Intent open = film(this, p).putExtra(FILM_ONLY, true).putExtra(FILM_LOGO, logoOf(p, known != null ? known : p.raw));
+            Intent open = film(this, p).putExtra(FILM_ONLY, true).putExtra(FILM_LOGO, logoOf(p, known != null ? known : p.raw))
+                    .putExtra(FILM_IMDB, imdbOf(p, known != null ? known : p.raw));
             // about to play (Continue watching): a fresh title screen, its Loading in its first frame; brought back,
             // it showed the last title's page a moment first (the owner, 2026-12-24, three times)
             if (playOnPage != null) open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

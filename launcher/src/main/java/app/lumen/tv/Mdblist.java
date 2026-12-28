@@ -30,8 +30,41 @@ final class Mdblist {
         return d == Math.rint(d) ? String.valueOf((long) d) : String.format(java.util.Locale.US, "%.1f", d);
     }
 
-    /** Source → value ("RT" → "94%"), "Rated" too; empty without a key or an answer. Off the main thread. */
-    static Map<String, String> ratings(Context c, String imdbId, String type) {
+    /** Those read since Lumen opened, and those being read: a page opening on a title rested on has them at once (2026-12-28). */
+    private static final Map<String, java.util.concurrent.FutureTask<Map<String, String>>> read = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The ones of {@code imdbId} already here; null when they aren't. */
+    static Map<String, String> here(String imdbId) {
+        java.util.concurrent.FutureTask<Map<String, String>> f = imdbId == null ? null : read.get(imdbId);
+        if (f == null || !f.isDone()) return null;
+        try {
+            return f.get();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Source → value ("RT" → "94%"), "Rated" too; empty without a key or an answer. Asked once. Off the main thread. */
+    static Map<String, String> ratings(final Context c, final String imdbId, final String type) {
+        if (key(c).isEmpty() || imdbId == null || !imdbId.startsWith("tt")) return new LinkedHashMap<>();
+        java.util.concurrent.FutureTask<Map<String, String>> mine = new java.util.concurrent.FutureTask<>(() -> ask(c, imdbId, type));
+        java.util.concurrent.FutureTask<Map<String, String>> f = read.putIfAbsent(imdbId, mine);
+        if (f == null) {
+            f = mine;
+            mine.run();
+        }
+        try {
+            Map<String, String> got = f.get();
+            // no answer isn't kept: asked again the next time
+            if (got.isEmpty()) read.remove(imdbId, f);
+            return got;
+        } catch (Exception e) {
+            read.remove(imdbId, f);
+            return new LinkedHashMap<>();
+        }
+    }
+
+    private static Map<String, String> ask(Context c, String imdbId, String type) {
         Map<String, String> out = new LinkedHashMap<>();
         String key = key(c);
         if (key.isEmpty() || imdbId == null || !imdbId.startsWith("tt")) return out;

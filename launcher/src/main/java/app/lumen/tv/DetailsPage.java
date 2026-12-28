@@ -17,6 +17,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A film's or a series' page, the way Vesper shows one: its picture across the screen, its logo
@@ -79,8 +80,12 @@ final class DetailsPage {
         // its ratings as badges under the year, as Vesper shows them (IMDb's yellow)
         ratings = new LinearLayout(hub);
         ratings.setGravity(Gravity.CENTER_VERTICAL);
-        ratings.setVisibility(View.GONE);
+        ratings.setClipChildren(false);
+        // their line kept from the start when they're coming, so nothing under it moves
+        ratings.setMinimumHeight(Ui.dp(20));
+        ratings.setVisibility(Mdblist.key(hub).isEmpty() ? View.GONE : View.VISIBLE);
         words.addView(ratings, PlayHub.lp(-2, -2, 0, 8, 0, 0));
+        rates(PlayHub.imdbOf(p, p.raw), p.type);
         genres = Ui.text(hub, 12, Ui.medium, PlayHub.SOFT);
         words.addView(genres, PlayHub.lp(-1, -2, 0, 8, 0, 0));
         about = Ui.text(hub, 13, Ui.regular, 0xD9FFFFFF);
@@ -629,28 +634,20 @@ final class DetailsPage {
             }
             List<String> bits = new ArrayList<>();
             for (String s : new String[]{m.year, m.runtime}) if (!s.isEmpty()) bits.add(s);
-            ratings.removeAllViews();
-            if (!m.rating.isEmpty()) badge("IMDb", m.rating, 0xFFF5C518, 0xFF000000);
-            String tmdb = m.raw.optString("tmdbRating", "");
-            if (!tmdb.isEmpty()) badge("TMDB", tmdb, 0xFF01B4E4, 0xFF001A26);
-            ratings.setVisibility(ratings.getChildCount() > 0 ? View.VISIBLE : View.GONE);
-            // the rest from MDBList with the owner's key, as on the phone: TMDB, RT, Popcorn, Metacritic, Letterboxd
-            final String rid = m.raw.optString("imdb_id", m.id), rtype = m.type, had = tmdb;
-            final android.content.Context rapp = hub.getApplicationContext();
-            if (!Mdblist.key(rapp).isEmpty()) new SafeThread(() -> {
-                final java.util.Map<String, String> got = Mdblist.ratings(rapp, rid, rtype);
-                if (got.isEmpty()) return;
-                hub.main.post(() -> {
-                    if (hub.isDestroyed()) return;
-                    if (had.isEmpty() && got.containsKey("TMDB")) badge("TMDB", got.get("TMDB"), 0xFF01B4E4, 0xFF001A26);
-                    if (got.containsKey("RT")) badge("RT", got.get("RT"), 0xFFFA320A, 0xFFFFFFFF);
-                    if (got.containsKey("Popcorn")) badge("Popcorn", got.get("Popcorn"), 0xFFFA320A, 0xFFFFFFFF);
-                    if (got.containsKey("Metacritic")) badge("Metacritic", got.get("Metacritic"), 0xFFFFCC33, 0xFF000000);
-                    if (got.containsKey("Letterboxd")) badge("Letterboxd", got.get("Letterboxd"), 0xFF40BCF4, 0xFF000000);
-                    if (got.containsKey("Rated")) badge(got.get("Rated"), "", 0x33FFFFFF, 0xFFFFFFFF);
-                    ratings.setVisibility(ratings.getChildCount() > 0 ? View.VISIBLE : View.GONE);
-                });
-            }, "ratings").start();
+            Map<String, String> own = new java.util.LinkedHashMap<>();
+            if (!m.rating.isEmpty()) own.put("IMDb", m.rating);
+            if (!m.raw.optString("tmdbRating", "").isEmpty()) own.put("TMDB", m.raw.optString("tmdbRating"));
+            // the rest from MDBList with the owner's key, as on the phone: TMDB, RT, Popcorn, Metacritic, Letterboxd; its
+            // IMDb and TMDB too when they come together
+            String rid = m.raw.optString("imdb_id", m.id);
+            if (!rates(rid, m.type)) rate(own);
+            else {
+                // not kept waiting long: the add-on's own first, the rest after them
+                ownRates = own;
+                page.postDelayed(() -> {
+                    if (ratesComing) rate(ownRates);
+                }, 700);
+            }
             line.setText(TextUtils.join("   ·   ", bits));
             String director = names(m.raw.optJSONArray("director"), 2);
             genres.setText(m.genres + (director.isEmpty() ? "" : (m.genres.isEmpty() ? "" : "   ·   ") + hub.getString(R.string.play_director, director)));
@@ -746,7 +743,60 @@ final class DetailsPage {
     }
 
     /** A rating as a badge: the source's name on its colour, the value after it. */
-    private void badge(String who, String value, int bg, int ink) {
+    // ---- ratings: read as the page opens, or before, and in one after another, softly (the owner, 2026-12-28) ------
+
+    private String ratesOf = "";
+    private boolean ratesComing;
+    /** The add-on's own, for when MDBList gives none. */
+    private Map<String, String> ownRates;
+    private final java.util.Set<String> rated = new java.util.HashSet<>();
+
+    /** MDBList's for {@code imdb}, asked once; false when they aren't to be waited for. */
+    private boolean rates(final String imdb, final String type) {
+        if (imdb.equals(ratesOf)) return ratesComing;
+        final android.content.Context app = hub.getApplicationContext();
+        if (!imdb.startsWith("tt") || Mdblist.key(app).isEmpty()) return false;
+        ratesOf = imdb;
+        Map<String, String> here = Mdblist.here(imdb);
+        if (here != null) {
+            rate(here);
+            return false;
+        }
+        ratesComing = true;
+        new SafeThread(() -> {
+            final Map<String, String> got = Mdblist.ratings(app, imdb, type);
+            hub.main.post(() -> {
+                if (hub.isDestroyed()) return;
+                ratesComing = false;
+                rate(got);
+                if (ownRates != null) rate(ownRates);
+            });
+        }, "ratings").start();
+        return true;
+    }
+
+    /** Those of {@code got} not there yet, each rising in a moment after the one before. */
+    private void rate(Map<String, String> got) {
+        final String[] order = {"IMDb", "TMDB", "RT", "Popcorn", "Metacritic", "Letterboxd", "Rated"};
+        int n = 0;
+        for (String who : order) {
+            String v = got.get(who);
+            if (v == null || v.isEmpty() || !rated.add(who)) continue;
+            View b;
+            switch (who) {
+                case "IMDb": b = badge(who, v, 0xFFF5C518, 0xFF000000); break;
+                case "TMDB": b = badge(who, v, 0xFF01B4E4, 0xFF001A26); break;
+                case "Rated": b = badge(v, "", 0x33FFFFFF, 0xFFFFFFFF); break;
+                default: b = badge(who, v, 0x33FFFFFF, 0xFFFFFFFF); break;
+            }
+            b.setAlpha(0f);
+            b.setTranslationY(Ui.dp(9));
+            b.animate().alpha(1f).translationY(0f).setStartDelay(80 + 70L * n++).setDuration(380).setInterpolator(Ui.EMPHASIZED).start();
+        }
+        if (n > 0) ratings.setVisibility(View.VISIBLE);
+    }
+
+    private View badge(String who, String value, int bg, int ink) {
         LinearLayout b = new LinearLayout(hub);
         b.setGravity(Gravity.CENTER_VERTICAL);
         // a small picture instead of the long names (the owner, 2026-12-28), drawn for Lumen, not those sites' own marks
@@ -768,6 +818,7 @@ final class DetailsPage {
         v.setText(value);
         b.addView(v, PlayHub.lp(-2, -2, 6, 0, 0, 0));
         ratings.addView(b, PlayHub.lp(-2, -2, 0, 0, 14, 0));
+        return b;
     }
 
     /** A round icon button in the row after Play; its name said under focus, as a hint. */
