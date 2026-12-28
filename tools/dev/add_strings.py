@@ -4,6 +4,10 @@ from xml.sax.saxutils import escape
 
 RES = sys.argv[1]
 S = {
+    "auto_report": ("Send reports by itself", "Enviar reportes solo", "Enviar relatórios sozinho", "Berichte von selbst senden"),
+    "auto_report_on": ("On: only on your account", "Encendido: solo en tu cuenta", "Ligado: só na sua conta", "An: nur in deinem Konto"),
+    "auto_report_off": ("Off", "Apagado", "Desligado", "Aus"),
+    "auto_report_help": ("When Lumen closes by itself, freezes, or something doesn't open or keeps stopping, the report goes by itself. Never while something plays.", "Cuando Lumen se cierra solo, se congela, o algo no abre o se para mucho, el reporte se manda solo. Nunca mientras ves algo.", "Quando o Lumen fecha sozinho, trava, ou algo não abre ou para muito, o relatório vai sozinho. Nunca enquanto algo toca.", "Wenn Lumen sich von selbst schließt, einfriert oder etwas nicht öffnet oder oft stockt, geht der Bericht von selbst. Nie während etwas läuft."),
     "send_report_help": ("Sends this report to Lumen's developer, straight from the TV. Anyone can read it on GitHub; links, servers and keys are taken out.", "Manda este reporte al desarrollador de Lumen, directo desde la tele. Cualquiera puede leerlo en GitHub; se quitan enlaces, servidores y claves.", "Envia este relatório ao desenvolvedor do Lumen, direto da TV. Qualquer um pode ler no GitHub; links, servidores e chaves são retirados.", "Schickt diesen Bericht direkt vom Fernseher an den Lumen-Entwickler. Auf GitHub kann ihn jeder lesen; Links, Server und Schlüssel sind entfernt."),
     "send_report_sign": ("To send a report, sign in with your Lumen account.", "Para enviar un reporte, inicia sesión con tu cuenta de Lumen.", "Para enviar um relatório, entre com sua conta Lumen.", "Um einen Bericht zu senden, melde dich mit deinem Lumen-Konto an."),
     "send_report_sign_short": ("Sign in with Lumen first", "Primero inicia sesión con Lumen", "Primeiro entre com Lumen", "Erst mit Lumen anmelden"),

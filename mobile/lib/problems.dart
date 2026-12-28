@@ -6,6 +6,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'account_page.dart';
+import 'auto_report.dart';
+import 'early.dart' show autoReportOn, setAutoReport;
 import 'play_log.dart';
 import 'report_issue.dart';
 import 'sync.dart' show Account;
@@ -13,7 +15,7 @@ import 'ui.dart';
 import 'update.dart' show version;
 
 /// What went wrong on this phone, kept on it and cleaned of links and logins as it's written, to be sent when its
-/// owner says so (the owner, 2026-12-25: Send report in all three apps). Nothing is sent by itself.
+/// owner says so (the owner, 2026-12-25: Send report in all three apps). Only his own account sends by itself ([auto]).
 class Problems extends ChangeNotifier {
   Problems._();
   static final Problems i = Problems._();
@@ -49,6 +51,9 @@ class Problems extends ChangeNotifier {
           _writing = _writing.then((_) => log.writeAsString(t)).then((_) {}, onError: (_) {});
         };
       final f = File('${(await getApplicationSupportDirectory()).path}/problems.log');
+      final told = File('${(await getApplicationSupportDirectory()).path}/auto_report.json');
+      if (await told.exists()) _told = await told.readAsString();
+      _toldFile = told;
       if (await f.exists()) all.addAll((await f.readAsString()).split(_mark).where((x) => x.trim().isNotEmpty));
       if (all.length > _most) all.removeRange(_most, all.length);
       _file = f;
@@ -80,6 +85,7 @@ class Problems extends ChangeNotifier {
   /// Those sent go from the list, so the next ones seen are new (the owner, 2026-12-26: two old ones looked like two
   /// more); what was noted while the report was on its way stays.
   void sent(List<String> went) {
+    auto.upToNow();
     final gone = went.toSet();
     all.removeWhere(gone.contains);
     _save();
@@ -97,8 +103,47 @@ class Problems extends ChangeNotifier {
     if (f != null) _writing = _writing.then((_) => f.writeAsString(text)).then((_) {}, onError: (_) {});
   }
 
+  /// What [AutoReport] keeps, in a file beside the others.
+  String _told = '';
+  File? _toldFile;
+
+  /// Sent by itself, from the owner's account only (his ask, 2026-12-28).
+  late final auto = AutoReport(
+    read: () => _told,
+    write: (t) {
+      _told = t;
+      final f = _toldFile;
+      if (f != null) _writing = _writing.then((_) => f.writeAsString(t)).then((_) {}, onError: (_) {});
+    },
+    allowed: () async => _file != null && Account.i.signedIn && await Account.i.owner() && await autoReportOn(),
+    busy: () => PlayLog.i.busy || playersOpen > 0,
+    plays: () => PlayLog.i.all,
+    errors: (from) async => errorsSince(real, from),
+    send: (title, part) async {
+      final went = List.of(all);
+      final w = reportWords(version: version.replaceFirst('mobile-', ''), said: title, about: about, parts: [part, ...went]);
+      final ok = await Account.i.sendReport(w.title, w.body);
+      if (ok) sent(went);
+      return ok;
+    },
+  );
+
   String get about => 'Lumen Mobile $version\n${Platform.isIOS ? 'iOS' : Platform.operatingSystem} ${Platform.operatingSystemVersion}'
       '${PlayLog.i.summary.isEmpty ? '' : '\nHow things played, two weeks:\n${PlayLog.i.summary}'}';
+}
+
+/// Lumen's own errors among [notes], from [from] on: where each was and its first line.
+List<Wrong> errorsSince(List<String> notes, DateTime from) {
+  final after = '$from'.substring(0, 19), out = <String, Wrong>{};
+  for (final n in notes) {
+    final l = n.split('\n');
+    if (l.first.length < 21 || l.first.compareTo(after) < 0 || outsideError(n)) continue;
+    final where = l.first.substring(21).split('  ').first, said = l.length > 1 ? l[1] : '';
+    final short = said.length > 90 ? said.substring(0, 90) : said;
+    final key = '$where|${short.replaceAll(RegExp(r'\d+'), '#')}';
+    out[key] ??= (key: key, said: 'error in $where: $short');
+  }
+  return out.values.toList();
 }
 
 /// "Didn't work" in the player (the owner, 2026-12-25): [now] and [more] sent with the report, asked first, as anyone
@@ -229,6 +274,24 @@ class _ProblemsPageState extends State<ProblemsPage> {
                       style: TextStyle(color: Ink2.soft, fontSize: 13)),
                 ),
                 ],
+                // his account's alone: nobody else sees it, nor sends anything by itself
+                FutureBuilder<List<bool>>(
+                  future: Future.wait([Account.i.owner(), autoReportOn()]),
+                  builder: (context, on) => on.data?.first != true
+                      ? const SizedBox.shrink()
+                      : SwitchListTile(
+                          contentPadding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+                          title: const Text('Send them by itself', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                          subtitle: const Text('Only on your account: an error, or something that doesn\'t open or keeps stopping, never while something plays', style: TextStyle(color: Ink2.soft, fontSize: 13)),
+                          value: on.data!.last,
+                          activeTrackColor: Ink2.accent,
+                          onChanged: (v) async {
+                            await setAutoReport(v);
+                            Problems.i.auto.upToNow();
+                            if (mounted) setState(() {});
+                          },
+                        ),
+                ),
                 const SizedBox(height: 22),
                 Text(all.isEmpty ? 'Nothing noted lately.' : 'Noted on this phone', style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),

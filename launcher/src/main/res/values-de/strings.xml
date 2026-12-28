@@ -2687,4 +2687,10 @@ Solange diese Seite offen ist.</string>
     <string name="lt_read">Lichter neu einlesen</string>
     <string name="lt_forget">Diese Box vergessen</string>
     <string name="lt_forget_body">Lumen fasst das Licht nicht an, bis du sie neu verbindest.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="auto_report">Berichte von selbst senden</string>
+    <string name="auto_report_on">An: nur in deinem Konto</string>
+    <string name="auto_report_off">Aus</string>
+    <string name="auto_report_help">Wenn Lumen sich von selbst schließt, einfriert oder etwas nicht öffnet oder oft stockt, geht der Bericht von selbst. Nie während etwas läuft.</string>
 </resources>

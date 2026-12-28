@@ -65,7 +65,7 @@ final class PlayLog {
 
     // ---- while something plays (the main thread) -----------------------------------------------
 
-    private static Try now;
+    private static volatile Try now;
     private static String nowUrl = "";
     private static long askedAt, stoppedAt, movedAt;
 
@@ -137,6 +137,11 @@ final class PlayLog {
         StringBuilder b = new StringBuilder();
         for (String l : all) b.append(b.length() > 0 ? "\n" : "").append(l);
         p.edit().putString(KEY, b.toString()).apply();
+    }
+
+    /** Something is on, or being opened. */
+    static boolean busy() {
+        return now != null;
     }
 
     /** What's on right now, for the report sent from the player. */

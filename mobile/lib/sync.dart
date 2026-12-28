@@ -214,6 +214,9 @@ class Account extends ChangeNotifier {
   /// New versions some days before everyone (early.dart).
   Future<bool> early() => earlyOn(_access);
 
+  /// Whether it's the owner's own account.
+  Future<bool> owner() async => accountName(_access) == ownerAccount;
+
   /// A problem report sent as it is, nothing to open or sign (the owner, 2026-12-25): the account's server makes the
   /// public issue with a key only it holds. False when it didn't take it.
   Future<bool> sendReport(String title, String body) async {

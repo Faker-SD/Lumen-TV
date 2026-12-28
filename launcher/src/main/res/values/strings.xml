@@ -2699,4 +2699,10 @@ This stays open while this page is up.</string>
     <string name="lt_read">Read the lights again</string>
     <string name="lt_forget">Forget this box</string>
     <string name="lt_forget_body">Lumen won\'t touch the lights until you pair it again.</string>
+
+    <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
+    <string name="auto_report">Send reports by itself</string>
+    <string name="auto_report_on">On: only on your account</string>
+    <string name="auto_report_off">Off</string>
+    <string name="auto_report_help">When Lumen closes by itself, freezes, or something doesn\'t open or keeps stopping, the report goes by itself. Never while something plays.</string>
 </resources>

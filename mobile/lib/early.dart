@@ -25,6 +25,11 @@ Future<bool> earlyOn(String token) async => (await SharedPreferences.getInstance
 
 Future<void> setEarly(bool on) async => (await SharedPreferences.getInstance()).setBool(_pref, on);
 
+/// Problem reports sent by themselves: on until turned off, and only ever on the owner's account (his ask, 2026-12-28).
+Future<bool> autoReportOn() async => (await SharedPreferences.getInstance()).getBool('auto_report') ?? true;
+
+Future<void> setAutoReport(bool on) async => (await SharedPreferences.getInstance()).setBool('auto_report', on);
+
 /// MD5 in hex, as the account's server names an account (tools/server/reports.sql): for that name only, nothing secret.
 String md5Hex(String text) {
   const r = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
