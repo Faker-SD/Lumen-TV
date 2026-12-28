@@ -75,6 +75,36 @@ final class Posters {
         });
     }
 
+    /**
+     * {@code url} over nothing: at once when it's in memory, else faded in from the dark once it has come.
+     * {@code none}: what's done when it never comes (null: nothing).
+     */
+    void rise(final ImageView v, final String url, final int widthPx, final Runnable none) {
+        final String key = url + "@" + widthPx;
+        v.animate().cancel();
+        v.setAlpha(1f);
+        if (cache.get(key) != null || url.startsWith(Shelves.OURS)) {
+            into(v, url, widthPx);
+            return;
+        }
+        v.setTag(key);
+        v.setImageDrawable(null);
+        pool.execute(() -> {
+            if (!key.equals(v.getTag())) return;
+            final Bitmap got = url.startsWith("http://") || url.startsWith("https://") ? load(key, url, widthPx) : null;
+            main.post(() -> {
+                if (!key.equals(v.getTag())) return;
+                if (got == null) {
+                    if (none != null) none.run();
+                    return;
+                }
+                v.setImageBitmap(got);
+                v.setAlpha(0f);
+                v.animate().alpha(1f).setDuration(350).start();
+            });
+        });
+    }
+
     /** The picture put in its place, faded over the one there with {@code keep}. */
     private void show(ImageView v, String key, Bitmap b, boolean keep) {
         android.graphics.drawable.Drawable was = v.getDrawable();

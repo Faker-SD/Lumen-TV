@@ -564,7 +564,7 @@ final class PlayHub extends android.content.ContextWrapper {
     static final String FILM_ONLY = "film_only";
     /** Opened for one title (from home's Movies): Back from its page closes the screen. */
     private boolean filmOnly;
-    private static final String SECTION = "section", FILM_TYPE = "film_type", FILM_ID = "film_id", FILM_NAME = "film_name", FILM_POSTER = "film_poster";
+    private static final String SECTION = "section", FILM_TYPE = "film_type", FILM_ID = "film_id", FILM_NAME = "film_name", FILM_POSTER = "film_poster", FILM_BACK = "film_back";
 
     /** Play opened at {@code section} (from a tab on home). */
     static final String PHONE = "play_phone";
@@ -575,7 +575,8 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Play opened on a title's details (a poster on home's Movies tab). */
     static Intent film(Context c, Stremio.Preview p) {
-        return at(c, DISCOVER).putExtra(FILM_TYPE, p.type).putExtra(FILM_ID, p.id).putExtra(FILM_NAME, p.name).putExtra(FILM_POSTER, p.poster);
+        return at(c, DISCOVER).putExtra(FILM_TYPE, p.type).putExtra(FILM_ID, p.id).putExtra(FILM_NAME, p.name).putExtra(FILM_POSTER, p.poster)
+                .putExtra(FILM_BACK, p.raw.optString("background"));
     }
     private static final int ROWS_MAX = 18;
     static final int INK = 0xFFFFFFFF, SOFT = 0xA6FFFFFF, FAINT = 0x66FFFFFF;
@@ -845,6 +846,10 @@ final class PlayHub extends android.content.ContextWrapper {
             try {
                 JSONObject o = new JSONObject().put("id", id).put("type", i.getStringExtra(FILM_TYPE))
                         .put("name", i.getStringExtra(FILM_NAME)).put("poster", i.getStringExtra(FILM_POSTER));
+                // the spotlight's own picture comes with it: left behind, the page stretched the poster over the screen
+                // while it found another (the owner's film, 2026-12-28)
+                String wideOne = i.getStringExtra(FILM_BACK);
+                if (wideOne != null && !wideOne.isEmpty()) o.put("background", wideOne);
                 final Progress.Entry go = playOnPage;
                 playOnPage = null;
                 final boolean plays = go != null && id.equals(go.metaId);

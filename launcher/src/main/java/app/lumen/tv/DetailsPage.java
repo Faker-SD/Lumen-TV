@@ -100,16 +100,9 @@ final class DetailsPage {
         below.setOrientation(LinearLayout.VERTICAL);
         col.addView(below, PlayHub.lp(-1, -2, 0, 26, 0, 0));
         // the very picture the spotlight showed, at its size (already kept): no other one flashing in as the page
-        // opens (the owner, 2026-12-23); the poster only when the card had none
-        final int wide = hub.heroWidth();
-        final String quick = Posters.quickest(p.raw.optString("background")), best = Posters.bestFor(p.raw.optString("background"), wide);
-        final String seen = hub.art.kept(best, wide) ? best : quick;
-        if (!seen.isEmpty()) hub.art.into(back, seen, wide);
-        else hub.art.into(back, PlayHub.sharper(p.poster), Ui.dp(320));
-        // the same one at its sharpest a moment later, faded in over it
-        if (!seen.equals(best)) back.postDelayed(() -> {
-            if ((seen + "@" + wide).equals(back.getTag())) hub.art.into(back, best, wide, true);
-        }, 1200);
+        // opens (the owner, 2026-12-23)
+        cardBack = p.raw.optString("background");
+        if (!cardBack.isEmpty()) picture(cardBack);
         // a film's cast starts below the screen's foot: the page opens on its picture and words alone (the owner,
         // 2026-12-23)
         if (!"series".equals(p.type)) words.setMinimumHeight(hub.getResources().getDisplayMetrics().heightPixels - Ui.dp(150) - Ui.dp(40));
@@ -243,6 +236,38 @@ final class DetailsPage {
         return b;
     }
 
+    // ---- the picture behind the page: black till it's here, then risen into, and never the poster stretched over the
+    //      screen while the right one comes (the owner's film, 2026-12-28) ----------------------------------------
+
+    /** The card's picture; the details' own, null till they've come. */
+    private String cardBack = "", detailsBack;
+    private boolean cardFailed, posterLast;
+
+    /** {@code url} behind the page, the quick one first and the same one at its sharpest a moment later over it. */
+    private void picture(String url) {
+        final int wide = hub.heroWidth();
+        final String quick = Posters.quickest(url), best = Posters.bestFor(url, wide);
+        final String seen = hub.art.kept(best, wide) ? best : quick;
+        hub.art.rise(back, seen, wide, () -> {
+            if (url.equals(cardBack)) cardFailed = true;
+            if (detailsBack != null) next();
+        });
+        if (!seen.equals(best)) back.postDelayed(() -> {
+            if ((seen + "@" + wide).equals(back.getTag())) hub.art.into(back, best, wide, true);
+        }, 1200);
+    }
+
+    /** The details' picture; the poster only for a title with no other picture at all. */
+    private void next() {
+        String d = detailsBack;
+        detailsBack = "";
+        if (!d.isEmpty() && !d.equals(cardBack)) picture(d);
+        else if (!posterLast && !p.poster.isEmpty()) {
+            posterLast = true;
+            hub.art.rise(back, PlayHub.sharper(p.poster), Ui.dp(320), null);
+        }
+    }
+
     private void load() {
         final Context app = hub.getApplicationContext();
         hub.net.execute(() -> {
@@ -257,10 +282,11 @@ final class DetailsPage {
     private void fill(Stremio.Meta m) {
         final String title = m != null ? m.name : p.name;
         final String poster = m != null && !m.poster.isEmpty() ? m.poster : p.poster;
+        // the card's own picture stays (the spotlight's); the add-on's only when the card had none, or it never came
+        detailsBack = m != null ? m.background : "";
+        if (cardBack.isEmpty() || cardFailed) next();
         if (m != null) {
             name.setText(m.name);
-            // the card's own picture stays (the spotlight's); the add-on's only when the card had none
-            if (!m.background.isEmpty() && p.raw.optString("background").isEmpty()) hub.art.into(back, m.background, Ui.dp(960), true);
             // the film's picture behind the player's Loading (owner, 2026-11-29)
             PlayVideo.cover = !m.background.isEmpty() ? m.background : m.poster;
             PlayVideo.coverId = m.id;
