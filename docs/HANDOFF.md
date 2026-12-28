@@ -150,7 +150,13 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
 23. **Which add-on plays, on the PC's game page** (his ask, 2026-12-27; PC 3.95, not seen on his PC): the list keeps his own order of
    add-ons (before, the one played last went first); the one in the preview is green and says so, clicked again it goes full
    screen; no channel reads as playing meanwhile. The TV and the phone still put the one played last first (`game_addon_last`):
-   offered, not asked yet.
+   he said not yet (2026-12-27).
+
+24. **Add-ons' games on the PC, seen working on his PC** (2026-12-27, report 13; PC 3.96 to 3.99). Item 22's cause was wrong for Sports
+   Streams (it asks for no headers): the PC's reconnect options ended a live list every 25 s; an add-on's game opens without them,
+   as on the phone. One row per add-on (some list a game twice); the preview is silent and goes full screen, with sound, and back
+   without loading again. For small changes he wants less waiting: the tests of what was touched, and changes put together in
+   one version. Notes in LumenWindows `docs/FOUNDER_NOTES.md`.
 
 ### Watch for
 
@@ -215,7 +221,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **3.95**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **3.99**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)
