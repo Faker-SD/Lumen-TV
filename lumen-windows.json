@@ -1,9 +1,9 @@
 {
-  "version": "4.05",
-  "notes": "Lights: Philips Hue, WiZ and LIFX; films start sooner",
+  "version": "4.06",
+  "notes": "Lights: use the Alexa from your account",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "ffc8cb70009f223eb1d2b68a8accaef515f9a44a57c4312cf91aac9d90359c7e",
-    "size": 30811689
+    "sha256": "e69cf582bd68d87c12f76c8b57d0e8b58337e32d504be7948c41f46090476fdd",
+    "size": 30815875
   }
 }
