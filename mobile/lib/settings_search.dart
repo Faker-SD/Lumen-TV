@@ -6,6 +6,7 @@ import 'collections.dart';
 import 'downloads.dart';
 import 'found_row.dart';
 import 'jellyfin_page.dart';
+import 'lights_page.dart';
 import 'lists_page.dart';
 import 'live_edit.dart';
 import 'live_more.dart';
@@ -45,6 +46,7 @@ enum SettingsPlace {
   subtitles('Movies › Subtitles'),
   downloads('Movies › Downloads'),
   jellyfin('Jellyfin'),
+  lights('Lights'),
   app('The app'),
   tv('The app › Sign in your TV'),
   notes('The app › Notifications'),
@@ -76,6 +78,7 @@ enum SettingsPlace {
         subtitles => const SubtitlesSettingsPage(),
         downloads => const DownloadsPage(),
         jellyfin => const JellyfinSettingsPage(),
+        lights => const LightsPage(),
         app => const SettingsPage(section: 'app'),
         tv => const ScanTvPage(),
         notes => const NotesPage(),
@@ -109,6 +112,7 @@ const settingsIndex = <SettingsPlace, Map<String, String>>{
     'How games show': 'aspecto tarjetas lista tablero cards board featured look',
     'Removed channels': 'canales quitados recuperar traer bring back',
   },
+  SettingsPlace.lights: {'Lights': 'luces apagar bajar pelicula lutron govee focos lamparas dim smart home hora'},
   SettingsPlace.leagues: {'Sports and leagues': 'deportes ligas competiciones orden prender apagar'},
   SettingsPlace.teams: {'Your teams': 'mis equipos favoritos seguir follow'},
   SettingsPlace.live: {

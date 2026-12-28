@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'lights.dart';
 import 'loading_face.dart';
 import 'dart:io';
 
@@ -146,7 +147,18 @@ class _PlayerPageState extends State<PlayerPage> {
       _fileOrLive(d);
     }));
     subs.add(player.stream.buffer.listen((b) => buffered = b));
-    subs.add(player.stream.playing.listen((p) => setState(() => playing = p)));
+    subs.add(player.stream.playing.listen((p) {
+      setState(() => playing = p);
+      // the room's lights (Settings → Lights): up a little in a pause, once it's one, not a jump's moment
+      _litPause?.cancel();
+      if (p) {
+        unawaited(Lights.i.playing(this, film: !_liveLike));
+      } else {
+        _litPause = Timer(const Duration(milliseconds: 1500), () {
+          if (mounted && ready && !player.state.playing && !player.state.completed) Lights.i.paused(this);
+        });
+      }
+    }));
     subs.add(player.stream.tracks.listen((_) {
       _prefer();
       if (mounted) setState(() {});
@@ -321,6 +333,7 @@ class _PlayerPageState extends State<PlayerPage> {
       });
     }
     final s = widget.sources[at];
+    unawaited(Lights.i.playing(this, film: !_liveLike));
     if (!_local) PlayLog.i.asked(widget.live ? 'channel' : _liveLike ? 'event' : 'film', widget.live ? '' : s.addon, s.url);
     _hasPicture = false;
     _stall?.opened();
@@ -671,8 +684,12 @@ class _PlayerPageState extends State<PlayerPage> {
     _later();
   }
 
+  Timer? _litPause;
+
   @override
   void dispose() {
+    _litPause?.cancel();
+    Lights.i.over(this);
     PlayLog.i.left();
     _noPicture?.cancel();
     _save();

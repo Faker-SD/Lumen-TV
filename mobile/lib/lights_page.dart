@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+
+import 'lights.dart';
+import 'lights_hub.dart' show Light;
+import 'ui.dart';
+
+/// Settings → Lights: the room's lights go down with a film (the owner, 2026-12-27, first on the TV).
+class LightsPage extends StatefulWidget {
+  const LightsPage({super.key});
+  @override
+  State<LightsPage> createState() => _LightsPageState();
+}
+
+class _LightsPageState extends State<LightsPage> {
+  /// What's going on, said on the page; empty with nothing.
+  String busy = '', said = '';
+  VoidCallback? stop;
+
+  @override
+  void initState() {
+    super.initState();
+    Lights.i.load();
+  }
+
+  @override
+  void dispose() {
+    stop?.call();
+    super.dispose();
+  }
+
+  Future<void> _do(String what, Future<String> Function() f) async {
+    if (busy.isNotEmpty) return;
+    setState(() {
+      busy = what;
+      said = '';
+    });
+    var end = '';
+    try {
+      end = await f();
+    } on Object {
+      end = 'The lights didn\'t answer. Are they on, and on the same Wi-Fi as this phone?';
+    }
+    stop = null;
+    if (mounted) {
+      setState(() {
+        busy = '';
+        said = end;
+      });
+    }
+  }
+
+  Future<void> _choose(String title, Map<int, String> of, int now, String key) async {
+    final got = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      builder: (c) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          Padding(padding: const EdgeInsets.all(16), child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+          for (final e in of.entries)
+            ListTile(title: Text(e.value), trailing: e.key == now ? Icon(Icons.check_rounded, color: Ink2.accent) : null, onTap: () => Navigator.pop(c, e.key)),
+        ]),
+      ),
+    );
+    if (got != null) await Lights.i.put(key, got);
+  }
+
+  Widget _head(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+        child: Text(t, style: const TextStyle(color: Ink2.soft, fontSize: 14, fontWeight: FontWeight.w600)),
+      );
+
+  Widget _card(List<Widget> rows) => Material(
+        color: const Color(0xFF1C1C1F),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: rows),
+      );
+
+  Widget _switch(String title, String sub, bool on, ValueChanged<bool> change) => SwitchListTile(
+        title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        subtitle: sub.isEmpty ? null : Text(sub, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+        value: on,
+        activeTrackColor: Ink2.accent,
+        onChanged: change,
+      );
+
+  Widget _row(String title, String sub, String value, VoidCallback? tap) => ListTile(
+        title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        subtitle: sub.isEmpty ? null : Text(sub, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+        trailing: value.isEmpty ? const Icon(Icons.chevron_right_rounded, color: Colors.white38) : Text(value, style: const TextStyle(color: Ink2.soft, fontSize: 15)),
+        onTap: tap,
+      );
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Lights.i,
+        builder: (context, _) {
+          final l = Lights.i;
+          final all = l.all;
+          return Scaffold(
+            backgroundColor: Ink2.page,
+            appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Lights', style: TextStyle(fontWeight: FontWeight.w700))),
+            body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
+              const Text('Your lights go down when a film or an episode starts on this phone, up a little when you pause, and back as they were at the end.',
+                  style: TextStyle(color: Ink2.soft, fontSize: 14, height: 1.35)),
+              if (busy.isNotEmpty || said.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: Ink2.accent.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    if (busy.isNotEmpty) ...[const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)), const SizedBox(width: 12)],
+                    Expanded(child: Text(busy.isNotEmpty ? busy : said, style: const TextStyle(fontSize: 15, height: 1.3))),
+                    if (stop != null) TextButton(onPressed: () => stop?.call(), child: const Text('Stop')),
+                  ]),
+                ),
+              ],
+              if (all.isNotEmpty) ...[
+                _head('Lights of this room'),
+                _card([
+                  for (final x in all)
+                    _switch(x.name, x.govee ? 'Changes for a moment when you pick it, so you see which one it is' : '', l.uses(x), (v) => _use(x, v)),
+                ]),
+              ],
+              _head('Your lights'),
+              _card([
+                if (!l.paired)
+                  _row('Find my Lutron box', 'For Lutron lights with their Smart Hub, the small white box joined to your router', '',
+                      () => _do('Looking for it…', () async {
+                            final bad = await l.pair((s) {
+                              if (!mounted) return s();
+                              setState(() {
+                                stop = s;
+                                busy = 'Found it. Press the small button on the back of the box, once.';
+                              });
+                            });
+                            return bad ?? 'Connected. Pick your lights above.';
+                          })),
+                _row('Find my Govee lights', 'First, in the Govee app, open each light\'s settings and switch on LAN Control. Not every Govee light has it', '',
+                    () => _do('Looking for them…', () async {
+                          final n = await l.findGovee();
+                          return n == 0 ? 'No Govee light answered. Is LAN Control on in the Govee app?' : 'Govee lights found: $n. Pick them above.';
+                        })),
+              ]),
+              if (all.isNotEmpty) ...[
+                _head('What they do'),
+                _card([
+                  _row('When it starts', '', lightsStart[l.start] ?? '${l.start}%', () => _choose('When it starts', lightsStart, l.start, 'start')),
+                  _row('When paused', '', lightsPause[l.pause] ?? '${l.pause}%', () => _choose('When paused', lightsPause, l.pause, 'pause')),
+                  _row('From', 'Films started before this time leave the lights alone', lightsHour(l.from),
+                      () => _choose('From', {-1: lightsHour(-1), for (var i = 0; i < 24; i++) (i + 12) % 24: lightsHour((i + 12) % 24)}, l.from, 'from')),
+                  if (l.from >= 0) _row('Until', '', lightsHour(l.until), () => _choose('Until', {for (var i = 0; i < 24; i++) i: lightsHour(i)}, l.until, 'until')),
+                  _switch('Back as they were at the end', '', l.back, (v) => l.put('back', v)),
+                  _switch('Games too', '', l.games, (v) => l.put('games', v)),
+                  _row('Try it', 'The lights you picked change for a few seconds, then go back', '', () {
+                    if (!all.any(l.uses)) return setState(() => said = 'Pick a light first.');
+                    _do('Trying…', () async => await l.tryIt() ? '' : 'The lights didn\'t answer.');
+                  }),
+                ]),
+              ],
+              if (l.paired) ...[
+                _head('Lutron box'),
+                _card([
+                  _row('Read the lights again', '', '', () => _do('Reading…', () async {
+                        await l.read();
+                        return '';
+                      })),
+                  _row('Forget this box', 'Lumen won\'t touch its lights until you pair it again', '', () => l.forget()),
+                ]),
+              ],
+            ]),
+          );
+        },
+      );
+
+  Future<void> _use(Light x, bool on) async {
+    await Lights.i.use(x, on);
+    if (on && x.govee) await Lights.i.tryIt(x);
+  }
+}

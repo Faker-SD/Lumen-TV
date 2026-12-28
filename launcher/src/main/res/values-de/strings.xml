@@ -2641,8 +2641,14 @@ Solange diese Seite offen ist.</string>
     <string name="lt_not_pressed">Der Knopf wurde nicht rechtzeitig gedrückt. Versuch es nochmal</string>
     <string name="lt_refused">Die Box wurde gefunden, ließ sich aber nicht verbinden. Kurz ausstecken, einstecken und nochmal versuchen</string>
     <string name="lt_done">Verbunden. Wähl deine Lichter</string>
-    <string name="lt_lost">Die Lutron-Box hat nicht geantwortet</string>
+    <string name="lt_lost">Die Lichter haben nicht geantwortet</string>
     <string name="lt_none">Die Box hat keine Lichter</string>
+    <string name="lt_add">Deine Lichter</string>
+    <string name="lt_govee">Meine Govee-Lichter suchen</string>
+    <string name="lt_govee_how">Schalte zuerst in der Govee-App in den Einstellungen jedes Lichts LAN Control ein. Nicht jedes Govee-Licht hat es.</string>
+    <string name="lt_govee_found">Govee-Lichter gefunden: %1$d. Oben auswählen</string>
+    <string name="lt_govee_none">Kein Govee-Licht hat geantwortet. Ist LAN Control in der Govee-App an?</string>
+    <string name="lt_blinks">Wähl es aus, und es ändert sich kurz, damit du siehst, welches es ist.</string>
     <string name="lt_which">Lichter in diesem Raum</string>
     <string name="lt_what">Was sie tun</string>
     <string name="lt_start">Beim Start</string>

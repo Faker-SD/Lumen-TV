@@ -2641,8 +2641,14 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="lt_not_pressed">O botão não foi apertado a tempo. Tente de novo</string>
     <string name="lt_refused">A caixa foi encontrada mas não conectou. Desligue um momento, ligue e tente de novo</string>
     <string name="lt_done">Conectada. Escolha suas luzes</string>
-    <string name="lt_lost">A caixa Lutron não respondeu</string>
+    <string name="lt_lost">As luzes não responderam</string>
     <string name="lt_none">A caixa não tem luzes</string>
+    <string name="lt_add">Suas luzes</string>
+    <string name="lt_govee">Procurar minhas luzes Govee</string>
+    <string name="lt_govee_how">Primeiro, no app da Govee, abra os ajustes de cada luz e ligue o LAN Control. Nem toda luz Govee tem.</string>
+    <string name="lt_govee_found">Luzes Govee encontradas: %1$d. Escolha acima</string>
+    <string name="lt_govee_none">Nenhuma luz Govee respondeu. O LAN Control está ligado no app da Govee?</string>
+    <string name="lt_blinks">Escolha e ela muda por um momento, para você ver qual é.</string>
     <string name="lt_which">Luzes deste cômodo</string>
     <string name="lt_what">O que fazem</string>
     <string name="lt_start">Ao começar</string>

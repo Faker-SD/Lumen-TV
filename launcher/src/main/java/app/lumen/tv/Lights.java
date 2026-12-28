@@ -65,29 +65,31 @@ final class Lights {
         return android.os.Build.VERSION.SDK_INT >= 23;
     }
 
+    /** A Lutron hub paired with. */
     static boolean paired(Context c) {
         return can() && !prefs(c).getString("pass", "").isEmpty();
     }
 
+    /** Any light known, of any make. */
+    static boolean any(Context c) {
+        return paired(c) || !prefs(c).getString("govee", "").isEmpty();
+    }
+
     // ---- the film ------------------------------------------------------------------------------
 
-    private static final ScheduledExecutorService LINE = Executors.newSingleThreadScheduledExecutor(r -> new SafeThread(r, "lights"));
     private static final Object LOCK = new Object();
     /** The player that has the lights: one closing after the next has begun changes nothing. */
     private static Object owner;
     private static int want = IDLE;
     /** Counts the changes asked for: an older one waiting its turn is dropped. */
     private static int turn;
-    // only on LINE: what the lights are at now, and how they were before
-    private static int at = IDLE;
-    private static Map<Lutron.Light, Integer> before;
 
     /**
      * A film opening, or going on after a pause. Told as it opens, not once it plays: the lights go down with Loading (the
      * owner, 2026-12-27: they took too long).
      */
     static void playing(Context c, Object player, boolean film) {
-        if (!paired(c) || !film && !prefs(c).getBoolean(GAMES, false)) return;
+        if (!any(c) || !film && !prefs(c).getBoolean(GAMES, false)) return;
         synchronized (LOCK) {
             // the hours count for a film starting, not for one already on
             if (want == IDLE && owner == null && !inHours(c)) return;
@@ -129,113 +131,196 @@ final class Lights {
             want = state;
             mine = ++turn;
         }
-        later(c.getApplicationContext(), state, mine, in, 2);
+        for (Make m : MAKES) m.later(c.getApplicationContext(), state, mine, in, 2);
     }
 
-    private static void later(final Context app, final int state, final int mine, long in, final int tries) {
-        LINE.schedule(() -> {
-            synchronized (LOCK) {
-                if (mine != turn) return;
+    /** One make's lights, each make on its own thread: one that's slow or gone doesn't hold the other back. */
+    private abstract static class Make {
+        final ScheduledExecutorService line = Executors.newSingleThreadScheduledExecutor(r -> new SafeThread(r, "lights"));
+        // only on its thread: what its lights are at now, and how they were before
+        int at = IDLE;
+        private Map<Lutron.Light, Integer> before, were;
+        private long wereAt;
+
+        abstract boolean mine(Lutron.Light l);
+
+        abstract int[] levels(Context c, List<Lutron.Light> of) throws IOException, GeneralSecurityException;
+
+        /** To their levels; {@code was} is where each is thought to be now. */
+        abstract void set(Context c, Map<Lutron.Light, Integer> to, Map<Lutron.Light, Integer> was, int seconds) throws IOException, GeneralSecurityException;
+
+        void later(final Context app, final int state, final int mine, long in, final int tries) {
+            line.schedule(() -> {
+                synchronized (LOCK) {
+                    if (mine != turn) return;
+                }
+                try {
+                    apply(app, state);
+                } catch (IOException | GeneralSecurityException | RuntimeException e) {
+                    // no reason on screen over a film: Settings → Lights says it when tried there
+                    Trouble.note("LIGHTS", "not reached: " + e.getClass().getSimpleName());
+                    // the room isn't left dark for one missed answer
+                    if (tries > 0) later(app, state, mine, 2000, tries - 1);
+                }
+            }, in, TimeUnit.MILLISECONDS);
+        }
+
+        private void apply(Context c, int state) throws IOException, GeneralSecurityException {
+            if (state == at) return;
+            SharedPreferences p = prefs(c);
+            if (state == IDLE && (before == null || !p.getBoolean(BACK, true))) {
+                before = null;
+                at = IDLE;
+                return;
             }
-            try {
-                apply(app, state);
-            } catch (IOException | GeneralSecurityException | RuntimeException e) {
-                // no reason on screen over a film: Settings → Lights says it when tried there
-                Trouble.note("LIGHTS", "not reached: " + e.getClass().getSimpleName());
-                // the room isn't left dark for one missed answer
-                if (tries > 0) later(app, state, mine, 2000, tries - 1);
+            if (before == null) {
+                // the last film left a moment ago, the lights still on their way up: how they were before that one
+                if (were != null && android.os.SystemClock.uptimeMillis() - wereAt < 8000) before = were;
+                else {
+                    List<Lutron.Light> of = new ArrayList<>();
+                    for (Lutron.Light x : chosen(c)) if (mine(x)) of.add(x);
+                    Map<Lutron.Light, Integer> now = new LinkedHashMap<>();
+                    if (!of.isEmpty()) {
+                        int[] v = levels(c, of);
+                        for (int i = 0; i < v.length; i++) if (v[i] > 0) now.put(of.get(i), v[i]);
+                    }
+                    before = now;
+                }
             }
-        }, in, TimeUnit.MILLISECONDS);
+            int start = p.getInt(START, 0), pause = p.getInt(PAUSE, 20);
+            Map<Lutron.Light, Integer> to = new LinkedHashMap<>(), was = new LinkedHashMap<>();
+            for (Map.Entry<Lutron.Light, Integer> e : before.entrySet()) {
+                int v = level(state, e.getValue(), e.getKey().dims, start, pause), w = level(at, e.getValue(), e.getKey().dims, start, pause);
+                if (v < 0) continue;
+                to.put(e.getKey(), v);
+                was.put(e.getKey(), w < 0 ? e.getValue() : w);
+            }
+            if (!to.isEmpty()) set(c, to, was, state == PLAYING ? 2 : 1);
+            at = state;
+            if (state == IDLE) {
+                were = before;
+                wereAt = android.os.SystemClock.uptimeMillis();
+                before = null;
+            }
+        }
     }
 
-    private static void apply(Context c, int state) throws IOException, GeneralSecurityException {
-        if (state == at) return;
-        SharedPreferences p = prefs(c);
-        if (state == IDLE && before == null) {
-            at = IDLE;
-            return;
+    private static final Make LUTRON = new Make() {
+        /** The line to the hub, kept open while a film's on, so a pause or the end shows at once. */
+        private Lutron hub;
+        private int tending;
+
+        @Override
+        boolean mine(Lutron.Light l) {
+            return !govee(l);
         }
-        if (state == IDLE && !p.getBoolean(BACK, true)) {
-            before = null;
-            at = IDLE;
-            return;
-        }
-        for (int go = 0; ; go++) {
-            boolean kept = line != null;
+
+        @Override
+        int[] levels(Context c, List<Lutron.Light> of) throws IOException, GeneralSecurityException {
+            boolean kept = hub != null;
             try {
-                if (line == null) line = connect(c);
-                put(c, line, state);
-                break;
+                if (hub == null) hub = connect(c);
+                int[] v = hub.levels(of);
+                tend(c);
+                return v;
             } catch (IOException e) {
                 hangUp();
                 // a line kept open that had died: once more on a new one, at once
-                if (!kept || go > 0) throw e;
+                if (kept) return levels(c, of);
+                throw e;
             }
         }
-        at = state;
-        if (state == IDLE) {
-            were = before;
-            wereAt = android.os.SystemClock.uptimeMillis();
-            before = null;
-        }
-        tend(c);
-    }
 
-    private static void put(Context c, Lutron l, int state) throws IOException {
-        SharedPreferences p = prefs(c);
-        if (before == null) {
-            // the last film left a moment ago, the lights still on their way up: how they were before that one
-            if (were != null && android.os.SystemClock.uptimeMillis() - wereAt < 8000) before = were;
-            else {
-                List<Lutron.Light> of = chosen(c);
-                int[] v = l.levels(of);
-                Map<Lutron.Light, Integer> now = new LinkedHashMap<>();
-                for (int i = 0; i < v.length; i++) if (v[i] > 0) now.put(of.get(i), v[i]);
-                before = now;
-            }
-        }
-        Map<Lutron.Light, Integer> to = new LinkedHashMap<>();
-        for (Map.Entry<Lutron.Light, Integer> e : before.entrySet()) {
-            int v = level(state, e.getValue(), e.getKey().dims, p.getInt(START, 0), p.getInt(PAUSE, 20));
-            if (v >= 0) to.put(e.getKey(), v);
-        }
-        l.set(to, state == PLAYING ? 2 : 1);
-    }
-
-    /** The line to the hub, kept open while a film's on, so a pause or the end shows at once. Only on LINE. */
-    private static Lutron line;
-    private static Map<Lutron.Light, Integer> were;
-    private static long wereAt;
-    private static int tending;
-
-    /** The line looked after: a word every 45 seconds with a film on, hung up a little after. */
-    private static void tend(final Context c) {
-        final int mine = ++tending;
-        LINE.schedule(() -> {
-            if (mine != tending || line == null) return;
-            if (at == IDLE) {
-                hangUp();
-                return;
-            }
+        @Override
+        void set(Context c, Map<Lutron.Light, Integer> to, Map<Lutron.Light, Integer> was, int seconds) throws IOException, GeneralSecurityException {
+            boolean kept = hub != null;
             try {
-                line.ping();
+                if (hub == null) hub = connect(c);
+                hub.set(to, seconds);
+                tend(c);
             } catch (IOException e) {
                 hangUp();
-                try {
-                    line = connect(c);
-                } catch (IOException | GeneralSecurityException | RuntimeException ignored) {
-                    // tried again when there's something to do
+                if (!kept) throw e;
+                set(c, to, was, seconds);
+            }
+        }
+
+        /** The line looked after: a word every 45 seconds with a film on, hung up a little after. */
+        private void tend(final Context c) {
+            final int mine = ++tending;
+            line.schedule(() -> {
+                if (mine != tending || hub == null) return;
+                if (at == IDLE) {
+                    hangUp();
                     return;
                 }
-            }
-            tend(c);
-        }, 45, TimeUnit.SECONDS);
-    }
+                try {
+                    hub.ping();
+                    tend(c);
+                } catch (IOException e) {
+                    // a new one when there's something to do
+                    hangUp();
+                }
+            }, 45, TimeUnit.SECONDS);
+        }
 
-    private static void hangUp() {
-        if (line != null) line.close();
-        line = null;
-    }
+        private void hangUp() {
+            if (hub != null) hub.close();
+            hub = null;
+        }
+    };
+
+    private static final Make GOVEE = new Make() {
+        @Override
+        boolean mine(Lutron.Light l) {
+            return govee(l);
+        }
+
+        @Override
+        int[] levels(Context c, List<Lutron.Light> of) throws IOException {
+            Map<String, String> where = hosts(c);
+            Map<String, Integer> got = Govee.levels(at(where, of));
+            if (got.size() < of.size()) {
+                // the router gave one another number: looked for again
+                boolean moved = false;
+                for (Govee.Found f : Govee.find(neighbours(), 1500).values()) {
+                    String h = where.put("g:" + f.id, f.host);
+                    moved |= !f.host.equals(h);
+                }
+                if (moved) {
+                    keepHosts(c, where);
+                    got = Govee.levels(at(where, of));
+                }
+            }
+            int[] v = new int[of.size()];
+            for (int i = 0; i < v.length; i++) {
+                Integer x = got.get(where.get(of.get(i).zone));
+                v[i] = x == null ? -1 : x;
+            }
+            return v;
+        }
+
+        @Override
+        void set(Context c, Map<Lutron.Light, Integer> to, Map<Lutron.Light, Integer> was, int seconds) throws IOException {
+            Map<String, String> where = hosts(c);
+            Map<String, Integer> t = new LinkedHashMap<>(), w = new LinkedHashMap<>();
+            for (Map.Entry<Lutron.Light, Integer> e : to.entrySet()) {
+                String h = where.get(e.getKey().zone);
+                if (h == null) continue;
+                t.put(h, e.getValue());
+                if (was.get(e.getKey()) != null) w.put(h, was.get(e.getKey()));
+            }
+            Govee.set(t, w, seconds * 1000);
+        }
+
+        private List<String> at(Map<String, String> where, List<Lutron.Light> of) {
+            List<String> l = new ArrayList<>();
+            for (Lutron.Light x : of) if (where.get(x.zone) != null) l.add(where.get(x.zone));
+            return l;
+        }
+    };
+
+    private static final Make[] MAKES = {LUTRON, GOVEE};
 
     /** What a light that was at {@code was} goes to; -1 to leave it. */
     static int level(int state, int was, boolean dims, int start, int pause) {
@@ -248,33 +333,63 @@ final class Lights {
         return Math.min(was, v);
     }
 
-    /** Settings → Try it: down as for a film, and back after a few seconds. Null when it went well. */
+    /** Settings → Try it: those picked down as for a film, and back after a few seconds. Null when it went well. */
     static Exception tryIt(Context c) {
-        try (Lutron l = connect(c)) {
-            SharedPreferences p = prefs(c);
-            Map<Lutron.Light, Integer> now = new LinkedHashMap<>();
-            List<Lutron.Light> of = chosen(c);
-            int[] v = l.levels(of);
-            for (int i = 0; i < v.length; i++) now.put(of.get(i), Math.max(0, v[i]));
-            Map<Lutron.Light, Integer> to = new LinkedHashMap<>();
-            // one that's off is lit, so there's something to see
-            for (Map.Entry<Lutron.Light, Integer> e : now.entrySet())
-                to.put(e.getKey(), e.getValue() == 0 ? (e.getKey().dims ? 40 : 100) : Math.max(0, level(PLAYING, e.getValue(), e.getKey().dims, p.getInt(START, 0), 0)));
-            l.set(to, 1);
-            Thread.sleep(4000);
-            l.set(now, 1);
-            return null;
-        } catch (IOException | GeneralSecurityException | InterruptedException | RuntimeException e) {
-            return e;
+        return show(c, chosen(c), 3000);
+    }
+
+    /** One light changed for a moment, to see which it is: a Govee only says its model. */
+    static Exception blink(Context c, Lutron.Light l) {
+        return show(c, Collections.singletonList(l), 600);
+    }
+
+    private static Exception show(final Context c, List<Lutron.Light> all, final int ms) {
+        final int start = prefs(c).getInt(START, 0);
+        List<java.util.concurrent.Future<Exception>> done = new ArrayList<>();
+        for (final Make m : MAKES) {
+            final List<Lutron.Light> of = new ArrayList<>();
+            for (Lutron.Light x : all) if (m.mine(x)) of.add(x);
+            if (of.isEmpty()) continue;
+            done.add(m.line.submit(() -> {
+                try {
+                    int[] v = m.levels(c, of);
+                    Map<Lutron.Light, Integer> now = new LinkedHashMap<>(), to = new LinkedHashMap<>();
+                    boolean none = true;
+                    for (int i = 0; i < v.length; i++) {
+                        if (v[i] < 0) continue;
+                        none = false;
+                        now.put(of.get(i), v[i]);
+                        // one that's off is lit, so there's something to see
+                        to.put(of.get(i), v[i] == 0 ? (of.get(i).dims ? 40 : 100) : Math.max(0, level(PLAYING, v[i], of.get(i).dims, start, 0)));
+                    }
+                    if (none) return new IOException("no answer");
+                    m.set(c, to, now, 1);
+                    Thread.sleep(ms);
+                    m.set(c, now, to, 1);
+                    return null;
+                } catch (IOException | GeneralSecurityException | InterruptedException | RuntimeException e) {
+                    return e;
+                }
+            }));
         }
+        Exception bad = null;
+        for (java.util.concurrent.Future<Exception> f : done) {
+            try {
+                Exception e = f.get();
+                if (e != null) bad = e;
+            } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
+                bad = e;
+            }
+        }
+        return bad;
     }
 
     // ---- the lights ----------------------------------------------------------------------------
 
-    /** Every light the hub has, as last read. */
+    /** Every light known, as last read: the hub's, then the Govee ones. */
     static List<Lutron.Light> all(Context c) {
         List<Lutron.Light> l = new ArrayList<>();
-        for (String s : prefs(c).getString("lights", "").split("\n")) {
+        for (String s : (prefs(c).getString("lights", "") + prefs(c).getString("govee", "")).split("\n")) {
             String[] f = s.split("\t", 3);
             if (f.length == 3) l.add(new Lutron.Light(f[0], f[2], f[1].equals("1")));
         }
@@ -312,7 +427,47 @@ final class Lights {
     }
 
     static void forget(Context c) {
-        prefs(c).edit().clear().apply();
+        prefs(c).edit().remove("pass").remove("host").remove("lights").apply();
+    }
+
+    // ---- Govee ---------------------------------------------------------------------------------
+
+    static boolean govee(Lutron.Light l) {
+        return l.zone.startsWith("g:");
+    }
+
+    /** The Govee lights looked for, and kept beside those known (one unplugged just now isn't forgotten): how many answered. */
+    static int findGovee(Context c) throws IOException {
+        Map<String, Govee.Found> got = Govee.find(neighbours(), 3000);
+        Map<String, String> where = hosts(c), names = new LinkedHashMap<>();
+        for (Lutron.Light l : all(c)) if (govee(l)) names.put(l.zone, l.name);
+        for (Govee.Found f : got.values()) {
+            where.put("g:" + f.id, f.host);
+            if (names.containsKey("g:" + f.id)) continue;
+            String base = "Govee " + f.model, name = base;
+            for (int n = 2; names.containsValue(name); n++) name = base + " (" + n + ")";
+            names.put("g:" + f.id, name);
+        }
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, String> e : names.entrySet()) b.append(e.getKey()).append("\t1\t").append(e.getValue().replace('\t', ' ').replace('\n', ' ')).append('\n');
+        prefs(c).edit().putString("govee", b.toString()).apply();
+        keepHosts(c, where);
+        return got.size();
+    }
+
+    private static Map<String, String> hosts(Context c) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (String s : prefs(c).getString("govee_at", "").split("\n")) {
+            int k = s.indexOf('\t');
+            if (k > 0) m.put(s.substring(0, k), s.substring(k + 1));
+        }
+        return m;
+    }
+
+    private static void keepHosts(Context c, Map<String, String> m) {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, String> e : m.entrySet()) b.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+        prefs(c).edit().putString("govee_at", b.toString()).apply();
     }
 
     // ---- the hub -------------------------------------------------------------------------------
@@ -419,30 +574,34 @@ final class Lights {
 
     private static void knock(final Set<String> found) {
         final ExecutorService many = Executors.newFixedThreadPool(32);
-        try {
-            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!n.isUp() || n.isLoopback() || n.isPointToPoint()) continue;
-                for (InterfaceAddress a : n.getInterfaceAddresses()) {
-                    if (!(a.getAddress() instanceof Inet4Address) || !a.getAddress().isSiteLocalAddress()) continue;
-                    byte[] own = a.getAddress().getAddress();
-                    for (int i = 1; i < 255; i++) {
-                        if (i == (own[3] & 0xff)) continue;
-                        final String h = (own[0] & 0xff) + "." + (own[1] & 0xff) + "." + (own[2] & 0xff) + "." + i;
-                        many.execute(() -> {
-                            // both of its doors: something else at home may have one of them
-                            if (answers(h, Lutron.PAIR_PORT) && answers(h, Lutron.PORT)) found.add(h);
-                        });
-                    }
-                }
-            }
-        } catch (IOException | RuntimeException ignored) {
-        }
+        // both of its doors: something else at home may have one of them
+        for (final String h : neighbours()) many.execute(() -> {
+            if (answers(h, Lutron.PAIR_PORT) && answers(h, Lutron.PORT)) found.add(h);
+        });
         many.shutdown();
         try {
             many.awaitTermination(15, TimeUnit.SECONDS);
         } catch (InterruptedException ignored) {
         }
         many.shutdownNow();
+    }
+
+    /** Every other address of the TV's own home network. */
+    private static List<String> neighbours() {
+        List<String> l = new ArrayList<>();
+        try {
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!n.isUp() || n.isLoopback() || n.isPointToPoint()) continue;
+                for (InterfaceAddress a : n.getInterfaceAddresses()) {
+                    if (!(a.getAddress() instanceof Inet4Address) || !a.getAddress().isSiteLocalAddress()) continue;
+                    byte[] own = a.getAddress().getAddress();
+                    for (int i = 1; i < 255; i++)
+                        if (i != (own[3] & 0xff)) l.add((own[0] & 0xff) + "." + (own[1] & 0xff) + "." + (own[2] & 0xff) + "." + i);
+                }
+            }
+        } catch (IOException | RuntimeException ignored) {
+        }
+        return l;
     }
 
     private static boolean answers(String host, int port) {

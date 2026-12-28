@@ -20,6 +20,7 @@ import 'notes.dart';
 import 'party.dart';
 import 'jellyfin.dart';
 import 'jellyfin_page.dart';
+import 'lights_page.dart';
 import 'menu_look.dart';
 import 'prefs.dart';
 import 'problems.dart';
@@ -105,6 +106,7 @@ class _SettingsPageState extends State<SettingsPage> {
           _Nav(Icons.movie_rounded, 'Movies', 'Add-ons, rows, playback, subtitles, downloads', () => _area('movies')),
           _Nav(Icons.dns_rounded, 'Jellyfin', Jellyfin.i.on ? 'Signed in to ${Jellyfin.i.serverName}' : 'Your own server of films and series',
               () => _go(const JellyfinSettingsPage())),
+          _Nav(Icons.lightbulb_rounded, 'Lights', 'Down when a film starts: Lutron and Govee', () => _go(const LightsPage())),
         ]),
         _head('App'),
         _Card([
@@ -850,6 +852,7 @@ Color _tint(IconData i) {
     Icons.live_tv_rounded.codePoint: const Color(0xFFFF453A),
     Icons.movie_rounded.codePoint: const Color(0xFFBF5AF2),
     Icons.dns_rounded.codePoint: const Color(0xFF64D2FF),
+    Icons.lightbulb_rounded.codePoint: const Color(0xFFFF9F0A),
     Icons.phone_iphone_rounded.codePoint: const Color(0xFF8E8E93),
     Icons.cloud_sync_rounded.codePoint: const Color(0xFF0A84FF),
     Icons.download_rounded.codePoint: const Color(0xFF30D158),
