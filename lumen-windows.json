@@ -1,9 +1,9 @@
 {
-  "version": "3.97",
-  "notes": "One row per add-on, and the preview goes on after full screen",
+  "version": "3.99",
+  "notes": "An add-on's preview goes full screen without loading again, silent first and with sound full screen",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "8eb1105ec230f4edcc02274f7a8e49547505bc28801dfc4b4b0a8040826b6a4e",
-    "size": 30727688
+    "sha256": "fa38010cda5e7b1220390262b6b6845636cbb84021ed01a10b4b888e1c219654",
+    "size": 30731352
   }
 }
