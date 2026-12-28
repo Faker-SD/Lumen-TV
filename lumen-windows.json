@@ -1,9 +1,9 @@
 {
-  "version": "4.04",
-  "notes": "Lights: only at home, and back when Lumen closes",
+  "version": "4.05",
+  "notes": "Lights: Philips Hue, WiZ and LIFX; films start sooner",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "77441aba15d927659925f06e5fb59d5bd211a03ce1499c62dbe6cf5936b6d5e6",
-    "size": 30797219
+    "sha256": "ffc8cb70009f223eb1d2b68a8accaef515f9a44a57c4312cf91aac9d90359c7e",
+    "size": 30811689
   }
 }
