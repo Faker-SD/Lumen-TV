@@ -1,9 +1,9 @@
 {
-  "version": "4.06",
-  "notes": "Lights: use the Alexa from your account",
+  "version": "4.07",
+  "notes": "Problem reports by themselves, on the owner's account only",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "e69cf582bd68d87c12f76c8b57d0e8b58337e32d504be7948c41f46090476fdd",
-    "size": 30815875
+    "sha256": "6cb77f77042aaf6cb8cf6e8dbea350e0b1bd5bd4adc1d6887a347339d125b2b3",
+    "size": 30822165
   }
 }
