@@ -230,6 +230,9 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     said before; the screen stays on while one comes down (iOS stops them when it locks; `LumenFolder.awake/room`, new
     Swift). The page (`downloads_page.dart`): room, On its way, Ready to watch as pictures; drive, freeing room and size under the
     three dots. iOS still pauses them when Lumen is left. Seen in test pictures, not on his iPhone or iPad.
+ 42. Phone 4.10: the screen went black after deleting a download and pressing back (his pictures, on the version before 4.09).
+    `Navigator.canPop` said yes on the Downloads tab while the "Delete?" question was over it; the arrow that left there closed
+    the only page. `hasBack` in `ui.dart` instead (Downloads, IPTV library); a test repeats it.
 
 ### Watch for
 
@@ -285,7 +288,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.15**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.09**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.10**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

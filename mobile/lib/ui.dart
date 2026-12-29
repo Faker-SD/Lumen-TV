@@ -5,6 +5,11 @@ import 'dart:io' show File;
 import 'poster_cache.dart';
 import 'net_image.dart';
 
+/// Whether [context]'s own page was opened over another, so an arrow back belongs on it. Not Navigator.canPop: that also says
+/// yes on a tab while a question or a sheet is open over it, and the arrow it left there closed Lumen's only page,
+/// leaving the screen black (the owner, 2026-12-28).
+bool hasBack(BuildContext context) => ModalRoute.of(context)?.isFirst == false;
+
 /// The app's navigator, for what opens a page from outside one (a notice tapped, a watch party joined).
 final lumenNav = GlobalKey<NavigatorState>();
 

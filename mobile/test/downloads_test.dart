@@ -1,14 +1,15 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:background_downloader/background_downloader.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumen_mobile/addons.dart';
 import 'package:lumen_mobile/downloads.dart';
 import 'package:lumen_mobile/own_downloads.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Source src(String name, String title, [int gbTenths = 0]) =>
     Source('A', {'name': name, 'title': title, 'url': 'https://x.test/${title.hashCode}', 'behaviorHints': {if (gbTenths > 0) 'videoSize': gbTenths * 107374182}});
@@ -40,18 +41,13 @@ void main() {
         .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (_) async => dir.path);
     final rnd = Random(3);
     final film = Uint8List.fromList(List.generate(9 << 20, (_) => rnd.nextInt(256)));
-    var open = 0, most = 0;
-    final paths = <String>{};
+    var most = 0;
     final server = await HttpServer.bind('127.0.0.1', 0);
     server.listen((q) async {
       final m = RegExp(r'bytes=(\d+)-(\d*)').firstMatch(q.headers.value('range') ?? '');
       final from = int.parse(m?.group(1) ?? '0'), to = (m?.group(2) ?? '').isEmpty ? film.length - 1 : int.parse(m!.group(2)!);
       q.response.statusCode = 206;
       q.response.headers.set('Content-Range', 'bytes $from-$to/${film.length}');
-      if (to > 0) {
-        open++;
-        paths.add(q.uri.path);
-      }
       most = max(most, OwnDownloads.i.recs.values.where((r) => r.status == TaskStatus.running).length);
       try {
         for (var k = from; k <= to; k += 1 << 19) {
@@ -89,4 +85,26 @@ void main() {
     await server.close(force: true);
     dir.deleteSync(recursive: true);
   }, timeout: const Timeout(Duration(seconds: 60)));
+
+  testWidgets('no way back on the Downloads tab, even drawn again with a question open over it; one when opened from Settings', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final nav = GlobalKey<NavigatorState>();
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, home: const DownloadsPage()));
+    showDialog<void>(context: nav.currentContext!, builder: (_) => const AlertDialog(title: Text('Delete?')));
+    await t.pumpAndSettle();
+    // the list changes while the question is up, as when one is deleted: its arrow closed Lumen's only page, all black
+    await DlPrefs.i.setAwake(false);
+    await t.pumpAndSettle();
+    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+    nav.currentState!.pop();
+    await t.pumpAndSettle();
+    expect(find.text('Downloads'), findsOneWidget);
+
+    nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const DownloadsPage()));
+    await t.pumpAndSettle();
+    await t.tap(find.byIcon(Icons.arrow_back_rounded));
+    await t.pumpAndSettle();
+    expect(find.text('Downloads'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+  });
 }

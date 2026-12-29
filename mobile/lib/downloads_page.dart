@@ -122,7 +122,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                 children: [
                   Row(children: [
                     // opened from Settings: a way back beside the title
-                    if (Navigator.of(context).canPop())
+                    if (hasBack(context))
                       Padding(padding: const EdgeInsets.only(right: 4), child: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.of(context).pop())),
                     const Expanded(child: Text('Downloads', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.6))),
                     RoundIcon(Icons.more_horiz_rounded, () => _menu(done), tip: 'More'),

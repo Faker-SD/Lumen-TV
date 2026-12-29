@@ -1190,7 +1190,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     // add-ons off: the search key looks in the IPTV's own movies and series (the owner, 2026-12-23)
-    if (AppPrefs.i.moviesAddonsOff) return IptvLibrary(searchFirst: true, page: Navigator.of(context).canPop());
+    if (AppPrefs.i.moviesAddonsOff) return IptvLibrary(searchFirst: true, page: hasBack(context));
     return Scaffold(
       backgroundColor: Ink2.page,
       body: GestureDetector(
