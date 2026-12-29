@@ -393,6 +393,11 @@ final class Posters {
         cache.evictAll();
     }
 
+    /** One still on the screen put back in memory after that: what's made again there has it at once. */
+    void hold(String key, Bitmap b) {
+        if (key != null && b != null && !b.isRecycled()) cache.put(key, b);
+    }
+
     void release() {
         pool.shutdownNow();
         ahead.shutdownNow();

@@ -3747,7 +3747,9 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         handler.removeCallbacks(dropPanel);
         // kept a good while (owner, 2026-12-01: back on Movies after All apps, it was built again, names
         // without posters for a moment); Android short of memory drops it sooner (below)
-        handler.postDelayed(dropPanel, Perf.light(this) ? 120_000 : 15 * 60_000);
+        // by what the TV is, not Light mode: with 3 GB and Light mode on it was built again after two minutes away, empty
+        // for a second (the owner, 2026-12-28)
+        handler.postDelayed(dropPanel, Perf.lowEnd(this) ? 120_000 : 60 * 60_000);
     }
 
     /** Movies or Sports on show, over the whole screen. */

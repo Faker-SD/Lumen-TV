@@ -983,6 +983,12 @@ final class PlayHub extends android.content.ContextWrapper {
 
     /** Inside home: the section a home tab chose, focus left where it is (on the tab). */
     void showSection(int s) {
+        section(s);
+        // let go for a film while this was put away (All apps up): back with it
+        postersAgain();
+    }
+
+    private void section(int s) {
         boolean stale = s == DISCOVER && watchedSince;
         if (stale) watchedSince = false;
         if (s == section && stack.isEmpty() && !stale) {
@@ -990,11 +996,18 @@ final class PlayHub extends android.content.ContextWrapper {
             if (s == DISCOVER && content != null) Smooth.Horizontal.resetAll(content);
             return;
         }
+        // something was opened since: Continue watching alone read again, the page as it was (all of it was made again
+        // before, empty for a second: the owner, 2026-12-28)
+        if (stale && s == section && stack.isEmpty() && refreshContinue()) {
+            Smooth.Horizontal.resetAll(content);
+            return;
+        }
         // a tab seen a moment ago: its page as it was, at once (moving between tabs stays smooth)
         Object[] k = kept.get(s);
         // Sports longer: it reads its own scores, and is drawn again for a new day (the owner, 2026-12-26)
-        if (!stale && k != null && (s == SPORTS ? today() == sportsDay : SystemClock.uptimeMillis() - (Long) k[0] < KEEP_PAGE_MS)) {
+        if (k != null && (s == SPORTS ? today() == sportsDay : SystemClock.uptimeMillis() - (Long) k[0] < (s == DISCOVER ? KEEP_MOVIES_MS : KEEP_PAGE_MS))) {
             restore(s, (View) k[1]);
+            if (stale) refreshContinue();
             return;
         }
         show(s);
@@ -1018,6 +1031,8 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Movies', Live TV's and Sports' pages, kept a few minutes for coming back to. */
     private final android.util.SparseArray<Object[]> kept = new android.util.SparseArray<>();
     private static final long KEEP_PAGE_MS = 5 * 60_000L;
+    /** Movies much longer: its rows change by the day, and made again they came in under the eyes (2026-12-28). */
+    private static final long KEEP_MOVIES_MS = 3 * 3_600_000L;
 
     /** Pages kept are built again next time (Settings changed how they look, say). */
     void forget() {
@@ -1035,6 +1050,7 @@ final class PlayHub extends android.content.ContextWrapper {
         paintBack();
         stack.clear();
         inset();
+        uncover();
         content.removeAllViews();
         int k = tabIndex(s);
         if (k >= 0 && strip != null) strip.choose(k, true);
@@ -1260,6 +1276,8 @@ final class PlayHub extends android.content.ContextWrapper {
         stack.clear();
         // after the pages are cleared: Movies' own page runs up under the tabs
         inset();
+        uncover();
+        final Object[] had = s == DISCOVER ? kept.get(DISCOVER) : null;
         content.removeAllViews();
         int k = tabIndex(s);
         if (k >= 0 && strip != null) strip.choose(k, true);
@@ -1267,6 +1285,131 @@ final class PlayHub extends android.content.ContextWrapper {
         View page = s == DISCOVER ? discover() : s == SEARCH ? search() : s == LIVE ? (livePage = new LivePage(this)).view() : s == SPORTS ? (SportsBoard.on(this) ? board() : (sportsPage = new SportsPage(this)).view()) : addons();
         content.addView(page, match());
         if (s == DISCOVER || s == LIVE || s == SPORTS) kept.put(s, new Object[]{SystemClock.uptimeMillis(), page});
+        if (s == DISCOVER && whole) cover(had == null ? null : (View) had[1]);
+    }
+
+    // ---- Movies being made, never seen half made (the owner, 2026-12-28: for a second no posters, no spotlight, what
+    //      there was pushed up to the top) ------------------------------------------------------------------
+
+    /** Drawn over Movies till its first row is there with its pictures: the page as it was, else quiet blocks in its shape. */
+    private View coverPage;
+    private android.graphics.drawable.Drawable coverBlocks;
+    private int coverTurn;
+
+    private void cover(View old) {
+        final int mine = ++coverTurn;
+        if (old != null && old.getWidth() > 0 && old.getWidth() == content.getWidth()) {
+            if (old.getParent() instanceof ViewGroup) ((ViewGroup) old.getParent()).removeView(old);
+            coverPage = old;
+            content.getOverlay().add(old);
+        } else {
+            coverBlocks = new Blocks(posterW(this), landscape(this));
+            android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+            coverBlocks.setBounds(0, 0, content.getWidth() > 0 ? content.getWidth() : m.widthPixels, content.getHeight() > 0 ? content.getHeight() : m.heightPixels);
+            content.getOverlay().add(coverBlocks);
+        }
+        final long till = SystemClock.uptimeMillis() + (coverPage != null ? 4000 : 2500);
+        main.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (mine != coverTurn) return;
+                if (SystemClock.uptimeMillis() < till && !moviesReady()) {
+                    main.postDelayed(this, 80);
+                    return;
+                }
+                final View page = coverPage;
+                final android.graphics.drawable.Drawable blocks = coverBlocks;
+                android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(1f, 0f);
+                a.setDuration(200);
+                a.addUpdateListener(x -> {
+                    float f = (Float) x.getAnimatedValue();
+                    if (page != null) page.setAlpha(f);
+                    if (blocks != null) blocks.setAlpha(Math.round(255 * f));
+                });
+                a.start();
+                main.postDelayed(() -> {
+                    if (mine == coverTurn) uncover();
+                }, 230);
+            }
+        }, 80);
+    }
+
+    private void uncover() {
+        coverTurn++;
+        if (coverPage != null) {
+            content.getOverlay().remove(coverPage);
+            coverPage.setAlpha(1f);
+        }
+        if (coverBlocks != null) content.getOverlay().remove(coverBlocks);
+        coverPage = null;
+        coverBlocks = null;
+    }
+
+    /** Movies' first row laid out with the pictures that show, and the spotlight over it. */
+    private boolean moviesReady() {
+        if (discoverCol == null) return false;
+        // nothing to wait for on it (no add-ons yet, the provider's grid): what's there shows
+        HorizontalScrollView hs = firstRow(discoverCol);
+        if (hs == null) return discoverCol.getChildCount() > 0 && discoverCol.getHeight() > 0 && firstFocusable(discoverCol) != null;
+        if (hs.getHeight() <= 0 || !(hs.getChildAt(0) instanceof ViewGroup) || ((ViewGroup) hs.getChildAt(0)).getChildCount() == 0) return false;
+        if (followHero != null && followHero.getChildCount() == 0) return false;
+        if (screenBack != null && screenBack.getDrawable() == null) return false;
+        ViewGroup row = (ViewGroup) hs.getChildAt(0);
+        for (int i = 0; i < Math.min(5, row.getChildCount()); i++) if (waits(row.getChildAt(i))) return false;
+        return true;
+    }
+
+    /** Whether a picture of {@code v} is still coming. */
+    private static boolean waits(View v) {
+        if (v instanceof ImageView) return v.getVisibility() == View.VISIBLE && v.getTag() instanceof String && ((String) v.getTag()).startsWith("http") && ((ImageView) v).getDrawable() == null;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (waits(((ViewGroup) v).getChildAt(i))) return true;
+        return false;
+    }
+
+    /** The shape of Movies on its black: a name and two lines, then a row of posters at the foot. */
+    private static final class Blocks extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int poster;
+        private final boolean wide;
+        private int alpha = 255;
+
+        Blocks(int poster, boolean wide) {
+            this.poster = poster;
+            this.wide = wide;
+        }
+
+        private void box(android.graphics.Canvas c, float x, float y, float w, float h, float r) {
+            c.drawRoundRect(new android.graphics.RectF(x, y, x + w, y + h), r, r, p);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas c) {
+            android.graphics.Rect b = getBounds();
+            p.setColor(Color.argb(alpha, 5, 5, 6));
+            c.drawRect(b, p);
+            p.setColor(Color.argb(alpha * 0x16 / 255, 255, 255, 255));
+            float x = b.left + Ui.dpf(48), ph = Ui.dpf(poster) * (wide ? 9f / 16f : 1.5f), top = b.bottom - Ui.dpf(62) - ph;
+            box(c, x, top - Ui.dpf(178), Ui.dpf(230), Ui.dpf(56), Ui.dpf(10));
+            box(c, x, top - Ui.dpf(104), Ui.dpf(330), Ui.dpf(12), Ui.dpf(6));
+            box(c, x, top - Ui.dpf(82), Ui.dpf(270), Ui.dpf(12), Ui.dpf(6));
+            box(c, x, top - Ui.dpf(30), Ui.dpf(120), Ui.dpf(14), Ui.dpf(7));
+            for (float at = x; at < b.right; at += Ui.dpf(poster + 14)) box(c, at, top, Ui.dpf(poster), ph, Ui.dpf(10));
+        }
+
+        @Override
+        public void setAlpha(int a) {
+            alpha = a;
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter f) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
     }
 
     // ---- Watch: the first source that plays ---------------------------------------------------
@@ -1763,6 +1906,7 @@ final class PlayHub extends android.content.ContextWrapper {
     void push(View page) {
         View top = content.getChildAt(content.getChildCount() - 1);
         View focus = getCurrentFocus();
+        uncover();
         if (top != null) top.setVisibility(View.GONE);
         stack.push(new View[]{page, focus});
         inset();
@@ -2232,7 +2376,8 @@ final class PlayHub extends android.content.ContextWrapper {
             // the row in focus always ends at the very foot of the screen, its names at the edge (the owner,
             // 2026-12-05): the spotlight takes the rest, fitted once the first row is laid out
             sv.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                if (!sv.isAttachedToWindow()) return;
+                // (not the page before, drawn over this one while it's made)
+                if (!sv.isAttachedToWindow() || sv.getRootView() != content.getRootView() || !isInside(sv, content)) return;
                 // the row fitted grew once its posters came: fitted again (some sat a little high)
                 if (fitted != null) {
                     if (fitted.getHeight() != fittedH && fitted.getHeight() > 0) fitRow(fitted);
@@ -5688,12 +5833,18 @@ final class PlayHub extends android.content.ContextWrapper {
         if (followHero != null) main.post(followNow);
     }
 
-    private int picturesOut;
+    private int picturesOut, picturesHeld;
+
+    private static boolean onScreen(View v) {
+        return v.isAttachedToWindow() && v.isShown() && v.getGlobalVisibleRect(new android.graphics.Rect());
+    }
 
     private void dropAllPictures() {
-        picturesOut = 0;
+        // added to what was already out: counted from nothing, a second film or episode played before coming back found
+        // nothing left to let go, said none were out, and they never came back (the owner, 2026-12-28)
+        picturesHeld = 0;
         if (root != null) dropPictures(root);
-        Trouble.note("MEM", "posters let go behind the film: " + picturesOut);
+        Trouble.note("MEM", "posters let go behind the film: " + picturesOut + ", kept: " + picturesHeld);
     }
 
     /** Every poster this screen shows, let go; each keeps its address in its tag (Posters.into), to come back. */
@@ -5701,6 +5852,14 @@ final class PlayHub extends android.content.ContextWrapper {
         if (v instanceof ImageView) {
             Object t = v.getTag();
             if (t instanceof String && ((String) t).startsWith("http") && ((String) t).lastIndexOf('@') > 0 && ((ImageView) v).getDrawable() != null) {
+                // the dozen or so on the screen itself stay, a few MB: Back from the film found them gone (the owner,
+                // 2026-12-28); the hundreds out of sight are what weighs
+                android.graphics.drawable.Drawable d = ((ImageView) v).getDrawable();
+                if (d instanceof android.graphics.drawable.BitmapDrawable && !Perf.lowEnd(this) && onScreen(v)) {
+                    art.hold((String) t, ((android.graphics.drawable.BitmapDrawable) d).getBitmap());
+                    picturesHeld++;
+                    return;
+                }
                 ((ImageView) v).setImageDrawable(null);
                 picturesOut++;
             }
@@ -5719,12 +5878,24 @@ final class PlayHub extends android.content.ContextWrapper {
         // series' page between (the owner, 2026-12-23, a video: the page with Resume showed before the next one)
         if (SystemClock.uptimeMillis() - nextAt > 2000) hideLoading();
         Mem.noteAll("back from " + Mem.playing);
+        postersAgain();
+    }
+
+    /** The posters let go, back: those in view at once, the rest little by little. */
+    private void postersAgain() {
         if (picturesOut > 0 && root != null) {
             picturesOut = 0;
             // a few at a time, not all at once: tens of posters decoded together, the moment the player let go, could
             // leave the TV short and stuck (the owner, 2026-12-23: frozen after an episode)
             final List<ImageView> waiting = new ArrayList<>();
             gatherPictures(root, waiting);
+            // those in view first and at once, before the first frame back; the rest little by little
+            for (java.util.Iterator<ImageView> i = waiting.iterator(); i.hasNext(); ) {
+                ImageView v = i.next();
+                if (!onScreen(v)) continue;
+                bringPictures(v);
+                i.remove();
+            }
             final Runnable step = new Runnable() {
                 @Override
                 public void run() {

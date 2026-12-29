@@ -233,6 +233,12 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
  42. Phone 4.10: the screen went black after deleting a download and pressing back (his pictures, on the version before 4.09).
     `Navigator.canPop` said yes on the Downloads tab while the "Delete?" question was over it; the arrow that left there closed
     the only page. `hasBack` in `ui.dart` instead (Downloads, IPTV library); a test repeats it.
+ 43. TV 6.16: Movies empty for a second coming from Sports or All apps, and posters missing after a film (his words; not seen on his TV).
+    Causes in the code: opening any title marked Movies as "watched since", which threw the kept page away; home let all of it go after
+    2 minutes in Light mode; and `picturesOut` was set back to 0 by a second film or episode played before coming back, so the posters
+    let go by the first never returned. Now the page is kept 3 hours (home's hub 1 hour, 2 minutes only on a really small TV) and only
+    Continue watching is read again; the posters on the screen itself stay during a film (not on a small TV); when Movies must be made
+    from nothing, the page before (or quiet blocks) covers it till its first row has its pictures (`cover`/`moviesReady`, at most 4 s).
 
 ### Watch for
 
@@ -285,7 +291,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.15**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.16**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.10**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
