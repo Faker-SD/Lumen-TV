@@ -156,6 +156,23 @@ class DriveCopies extends ChangeNotifier {
   }
 }
 
+/// A film already on the drive: picked (the iPad copies it for Lumen), played at once, and kept in the list.
+Future<void> addFromDrive(BuildContext context) async {
+  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      duration: Duration(seconds: 6), content: Text('Tap the film on the drive. A big one takes a moment to start: the iPad copies it for Lumen while you watch.')));
+  final got = await LumenFolder.openVideo(copy: true);
+  if (!context.mounted) return;
+  if (got == null) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No film was added.')));
+    return;
+  }
+  final file = got['name'] ?? 'Film';
+  final m = <String, dynamic>{'bookmark': '', 'file': file, 'metaId': 'file:$file', 'videoId': 'file:$file', 'read': true, ...DriveCopies.readName(file)};
+  await DriveCopies.i.add(m);
+  DriveCopies.i.findPoster(m);
+  if (context.mounted) await DriveCopies.i.play(context, m, picked: got['path']);
+}
+
 /// "On your drive": films, and folders (a series, or ones the owner put together); tap to play, hold for more.
 class DriveSection extends StatefulWidget {
   const DriveSection({super.key});
@@ -187,23 +204,6 @@ class _DriveSectionState extends State<DriveSection> {
     }
   }
 
-  /// A film already on the drive: picked (the iPad copies it for Lumen), played at once, and kept in the list.
-  Future<void> _addFromDrive() async {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        duration: Duration(seconds: 6), content: Text('Tap the film on the drive. A big one takes a moment to start: the iPad copies it for Lumen while you watch.')));
-    final got = await LumenFolder.openVideo(copy: true);
-    if (!mounted) return;
-    if (got == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No film was added.')));
-      return;
-    }
-    final file = got['name'] ?? 'Film';
-    final m = <String, dynamic>{'bookmark': '', 'file': file, 'metaId': 'file:$file', 'videoId': 'file:$file', 'read': true, ...DriveCopies.readName(file)};
-    await DriveCopies.i.add(m);
-    DriveCopies.i.findPoster(m);
-    if (mounted) await DriveCopies.i.play(context, m, picked: got['path']);
-  }
-
   static (int, int) _se(Map<String, dynamic> m) {
     if (m['season'] is int) return (m['season'] as int, (m['episode'] as int?) ?? 0);
     final r = RegExp(r'S(\d+)\s*E(\d+)').firstMatch('${m['what'] ?? ''} ${m['line'] ?? ''} ${m['file'] ?? ''}');
@@ -226,6 +226,8 @@ class _DriveSectionState extends State<DriveSection> {
       listenable: DriveCopies.i,
       builder: (context, _) {
         final l = DriveCopies.i.items;
+        // nothing there: its Add is under the page's three dots
+        if (l.isEmpty) return const SizedBox.shrink();
         final folders = <String, List<Map<String, dynamic>>>{};
         final loose = <Map<String, dynamic>>[];
         final order = <Object>[];
@@ -244,10 +246,10 @@ class _DriveSectionState extends State<DriveSection> {
           Row(children: [
             const Icon(Icons.usb_rounded, size: 18),
             const SizedBox(width: 6),
-            Expanded(child: Text('On your drive${l.isEmpty ? '' : ' · ${l.length}'}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
-            TextButton.icon(onPressed: _addFromDrive, icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Add from the drive')),
+            Expanded(child: Text('On your drive · ${l.length}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.2))),
+            TextButton.icon(onPressed: () => addFromDrive(context), icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Add')),
           ]),
-          const Divider(color: Colors.white12),
+          const SizedBox(height: 4),
           for (final o in order)
             if (o is String) folderRow(context, o, folders[o]!) else driveRow(context, o as Map<String, dynamic>),
         ]);

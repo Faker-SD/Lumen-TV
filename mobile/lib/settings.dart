@@ -743,6 +743,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 _head('Downloads'),
                 _Card([
                   _Nav(Icons.download_rounded, 'Downloads', 'Films and episodes kept on this phone', () => _go(const DownloadsPage())),
+                  ListenableBuilder(listenable: DlPrefs.i, builder: (context, _) => _Nav(Icons.high_quality_rounded, 'Download size', dlKinds[DlPrefs.i.kind]!.$1, () => chooseDlKind(context))),
                   _Nav(Icons.bolt_rounded, 'Downloads from', 'Only what\'s ready on ${debridNames[p.debrid]}', () async {
                     final got = await showModalBottomSheet<String>(
                       context: context,

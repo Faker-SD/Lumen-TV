@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'downloads.dart';
@@ -11,12 +10,6 @@ import 'own_downloads.dart';
 /// the drive stayed on the iPad, and Lumen took 33 GB with little in Downloads). Leftovers are film files no
 /// download in the list owns: a move cut short, an old download whose entry is gone, copies the file picker
 /// made to play from a drive. Nothing is taken while a download is under way.
-class FreeSpaceButton extends StatefulWidget {
-  const FreeSpaceButton({super.key});
-  @override
-  State<FreeSpaceButton> createState() => _FreeSpaceButtonState();
-}
-
 const _film = {'mkv', 'mp4', 'm4v', 'mov', 'avi', 'ts', 'webm', 'm2ts', 'mpg', 'mpeg', 'wmv', 'flv'};
 
 bool _filmLike(String path) {
@@ -88,64 +81,35 @@ Future<void> clearPickerCopies() async {
 
 String _gb(int b) => b >= 1 << 30 ? '${(b / (1 << 30)).toStringAsFixed(1)} GB' : '${(b / (1 << 20)).toStringAsFixed(0)} MB';
 
-class _FreeSpaceButtonState extends State<FreeSpaceButton> {
-  _Scan? _got;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _look();
+/// Leftovers looked for and, asked first, let go.
+Future<void> freeSpace(BuildContext context) async {
+  void say(String t) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
   }
 
-  Future<void> _look() async {
-    final s = await _scan();
-    if (mounted) setState(() => _got = s);
+  if (Downloads.i.all.any((d) => d.coming)) return say('Leftovers can go once your downloads finish.');
+  final s = await _scan();
+  if (!context.mounted) return;
+  if (s.leftBytes == 0) return say('Nothing is left over. Your downloads take ${_gb(s.kept)}.');
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('Free up ${_gb(s.leftBytes)}?'),
+      content: Text('${s.left.length} film file${s.left.length == 1 ? '' : 's'} on this device that no download in your list owns '
+          '(${s.left.take(3).map((f) => f.path.split('/').last).join(', ')}${s.left.length > 3 ? '…' : ''}). '
+          'They go from this device. Your downloads and what\'s on your drive stay.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+      ],
+    ),
+  );
+  if (yes != true) return;
+  final freed = s.leftBytes;
+  for (final f in s.left) {
+    try {
+      await f.delete();
+    } catch (_) {}
   }
-
-  Future<void> _free() async {
-    final s = _got;
-    if (s == null) return;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Free up ${_gb(s.leftBytes)}?'),
-        content: Text('${s.left.length} film file${s.left.length == 1 ? '' : 's'} on this device that no download in your list owns '
-            '(${s.left.take(3).map((f) => f.path.split('/').last).join(', ')}${s.left.length > 3 ? '…' : ''}). '
-            'They go from this device. Your downloads and what\'s on your drive stay.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (yes != true) return;
-    setState(() => _busy = true);
-    for (final f in s.left) {
-      try {
-        await f.delete();
-      } catch (_) {}
-    }
-    await _look();
-    if (mounted) setState(() => _busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = _got;
-    final left = s?.leftBytes ?? 0;
-    final going = Downloads.i.all.any((d) => d.coming);
-    return TextButton.icon(
-      onPressed: s == null || _busy
-          ? null
-          : left == 0
-              ? () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nothing to free: downloads here take ${_gb(s.kept)}, and nothing is left over.')))
-              : going
-                  ? () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Leftovers can go once your downloads finish.')))
-                  : _free,
-      style: TextButton.styleFrom(foregroundColor: Ink2.accent),
-      icon: const Icon(Icons.cleaning_services_rounded, size: 20),
-      label: Text(_busy ? 'Freeing…' : (left > 0 ? 'Free ${_gb(left)}' : 'Free space'), style: const TextStyle(fontWeight: FontWeight.w600)),
-    );
-  }
+  say('${_gb(freed)} free again.');
 }

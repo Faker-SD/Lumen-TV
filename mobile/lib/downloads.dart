@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lumen_folder/lumen_folder.dart';
 
@@ -19,6 +20,9 @@ import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'zoom_route.dart';
+
+part 'download_sheet.dart';
+part 'downloads_page.dart';
 
 /// One download: which title it is (kept in the task), and how it stands.
 class Dl {
@@ -74,13 +78,17 @@ class Dl {
   bool get series => type == 'series';
   bool get done => status == TaskStatus.complete;
   bool get coming => status == TaskStatus.running || status == TaskStatus.enqueued || status == TaskStatus.waitingToRetry || status == TaskStatus.paused;
+  Preview get title => Preview({'id': metaId, 'type': type, 'name': name, 'poster': poster, 'background': backdrop});
+  Episode? get ep => series ? Episode({'id': videoId, 'season': season, 'episode': episode, 'title': epTitle, 'thumbnail': thumb}) : null;
+  /// The size it was asked in, for asking again.
+  DlKind get kind => quality == '4K' || quality == '2K' ? DlKind.best : quality == '1080p' ? DlKind.good : DlKind.small;
   String get line => series ? '$name · S$season E$episode${epTitle.isEmpty ? '' : ' · $epTitle'}' : name;
 }
 
 String gb(int b) {
   if (b <= 0) return '';
   final g = b / 1073741824;
-  return g >= 1 ? '${g.toStringAsFixed(2)} GB' : '${(b / 1048576).toStringAsFixed(1)} MB';
+  return g >= 1 ? '${g.toStringAsFixed(g >= 100 ? 0 : 1)} GB' : '${(b / 1048576).round()} MB';
 }
 
 /// The downloads, kept by the system's own downloader (they go on with the app in the background).
@@ -93,6 +101,7 @@ class Downloads extends ChangeNotifier {
   StreamSubscription<TaskUpdate>? _sub;
 
   Future<void> start() async {
+    await DlPrefs.i.load();
     await FileDownloader().trackTasks();
     FileDownloader().configureNotification(
       running: const TaskNotification('Downloading', '{displayName}'),
@@ -125,7 +134,9 @@ class Downloads extends ChangeNotifier {
         speed.remove(o.task.taskId);
       }
     }
+    _stayOn();
     notifyListeners();
+    _renew();
   }
 
   /// The download of this, coming or done (one that failed doesn't count: it can be asked again).
@@ -141,41 +152,65 @@ class Downloads extends ChangeNotifier {
 
   Future<String?> retry(Dl d) async {
     await delete(d);
-    return get(title: Preview({'id': d.metaId, 'type': d.type, 'name': d.name, 'poster': d.poster, 'background': d.backdrop}), videoId: d.videoId,
-        ep: d.series ? Episode({'id': d.videoId, 'season': d.season, 'episode': d.episode, 'title': d.epTitle, 'thumbnail': d.thumb}) : null,
-        onePiece: true);
+    return get(title: d.title, videoId: d.videoId, ep: d.ep, kind: d.kind, onePiece: true);
   }
 
-  /// A film or an episode downloaded from its sources: a 1080p one first (light, sharp), else the first.
-  /// With [choose], the ready copies are shown to pick from (quality and size, the owner, 2026-12-03); it
-  /// answering null leaves it, and [cancelled] comes back.
   static const cancelled = '';
 
-  Future<String?> get({required Preview title, required String videoId, Episode? ep, Future<Source?> Function(List<Source> ready)? choose, bool onePiece = false}) async {
-    if (of(title.id, videoId) != null) return 'It\'s in Downloads already.';
+  /// Titles whose copies are being looked for now, by [Dl.videoId]: their button turns.
+  final Set<String> finding = {};
+
+  /// How many times one was played and left: where it stopped is read again.
+  int plays = 0;
+
+  /// The copies of a title ready to come down now, in the add-ons' order; or why there are none, in plain words.
+  Future<(List<Source>, String?)> ready(Preview title, String videoId) async {
     // only what's ready on your debrid service (Settings → Movies → Downloads from): no torrent to wait for
+    final svc = AppPrefs.i.debrid;
+    final every = await sources(Store.i.addons, title.type, videoId);
+    if (every.isEmpty) return (const <Source>[], 'Your add-ons found no copies of this.');
+    final list = every.where((x) => !x.unplayable && x.cachedOn(svc == 'any' ? '' : svc)).toList();
+    if (list.isEmpty) return (const <Source>[], 'No copy is ready on ${debridNames[svc] ?? 'your debrid service'} yet. Try again later, or another title.');
+    return (list, null);
+  }
+
+  /// A film or an episode brought down in the size asked for in Settings, with no question (a season's episodes, the
+  /// player's button). Null when it's on its way, else why not.
+  Future<String?> get({required Preview title, required String videoId, Episode? ep, DlKind? kind, bool onePiece = false, bool again = false}) async {
+    if (of(title.id, videoId) != null) return 'It\'s in Downloads already.';
+    if (!finding.add(videoId)) return null;
+    notifyListeners();
+    try {
+      final (list, bad) = await ready(title, videoId);
+      if (bad != null) return bad;
+      final s = pickCopy(list, kind ?? (DlPrefs.i.kind == DlKind.ask ? DlKind.good : DlPrefs.i.kind), series: ep != null);
+      return await begin(title: title, videoId: videoId, ep: ep, s: s, onePiece: onePiece, again: again);
+    } finally {
+      finding.remove(videoId);
+      notifyListeners();
+    }
+  }
+
+  /// A season's episodes one after another, each looked for as its turn comes. How many are on their way.
+  Future<int> season(Preview title, List<Episode> eps, DlKind kind) async {
+    var n = 0;
+    for (final e in eps) {
+      if (of(title.id, e.id) != null) continue;
+      if (await get(title: title, videoId: e.id, ep: e, kind: kind) == null) n++;
+    }
+    return n;
+  }
+
+  /// [s] on its way. Null when it is, else why not.
+  Future<String?> begin({required Preview title, required String videoId, Episode? ep, required Source s, bool onePiece = false, bool again = false}) async {
     // the old try that didn't finish, out of the way
     for (final d in failed.where((d) => d.metaId == title.id && d.videoId == videoId).toList()) {
       await delete(d);
     }
-    final svc = AppPrefs.i.debrid;
-    final every = await sources(Store.i.addons, title.type, videoId);
-    if (every.isEmpty) return 'Your add-ons found no sources for this.';
-    final list = every.where((x) => x.cachedOn(svc == 'any' ? '' : svc)).toList();
-    if (list.isEmpty) {
-      return 'None of the ${every.length} sources is ready on ${debridNames[svc] ?? 'your debrid service'} now: they would still have to be fetched.';
-    }
-    // those marked ready first, then 1080p (light, sharp), then any under 4K
-    final marked = list.where((x) => x.markedReady).toList();
-    final pool = marked.isNotEmpty ? marked : list;
-    final Source s;
-    if (choose != null) {
-      final ready = [...list]..sort((a, b) => b.quality != a.quality ? b.quality - a.quality : b.bytes - a.bytes);
-      final picked = await choose(ready.take(14).toList());
-      if (picked == null) return cancelled;
-      s = picked;
-    } else {
-      s = pool.firstWhere((x) => x.quality == 1080, orElse: () => pool.firstWhere((x) => x.quality > 0 && x.quality < 2160, orElse: () => pool.first));
+    // said before, not after an hour (half a GB is left for the device itself)
+    final room = await LumenFolder.room();
+    if (room != null && s.gb > 0 && s.gb * 1073741824 > room.$1 - 536870912) {
+      return 'Not enough room: this copy is ${s.size} and your $thisDevice has ${gb(room.$1)} free. Pick a smaller one, or free some space.';
     }
     final ext = RegExp(r'\.(mkv|mp4|avi|webm|m4v)$', caseSensitive: false).firstMatch(Uri.parse(s.url).path)?.group(0) ?? '.mkv';
     final base = '${title.name}${ep == null ? '' : ' S${ep.season}E${ep.episode}'}'.replaceAll(RegExp(r'[^A-Za-z0-9 ._-]'), '').trim();
@@ -190,6 +225,7 @@ class Downloads extends ChangeNotifier {
       'backdrop': title.backdrop,
       'quality': s.qualityLabel,
       if (onePiece) 'one': true,
+      if (again) 'again': true,
       if (ep != null) ...{'season': ep.season, 'episode': ep.episode, 'epTitle': ep.title, 'thumb': ep.thumbnail},
     });
     final name0 = '${base.isEmpty ? 'video' : base} ${DateTime.now().millisecondsSinceEpoch % 100000}$ext';
@@ -223,11 +259,39 @@ class Downloads extends ChangeNotifier {
       await OwnDownloads.i.add(DownloadTask(
           url: s.url, filename: name0, directory: 'Downloads', baseDirectory: BaseDirectory.applicationDocuments, displayName: shown, metaData: meta), s.headers);
       await refresh();
-      return 'Downloading. Keep Lumen open while it downloads: it pauses when you leave and goes on when you come back.';
+      return null;
     }
     final ok = await FileDownloader().enqueue(task);
     await refresh();
     return ok ? null : 'The download didn\'t start.';
+  }
+
+  // ---- by itself ----
+
+  bool _on = false;
+
+  /// The screen stays on while something comes down: locked, the iPhone stops it. Not over a film, which sees to it itself.
+  void _stayOn() {
+    if (!Platform.isIOS) return;
+    final going = DlPrefs.i.awake && all.any((d) => d.status == TaskStatus.running);
+    if (going) {
+      LumenFolder.awake(true);
+    } else if (_on && filmsOpen == 0) {
+      LumenFolder.awake(false);
+    }
+    _on = going;
+  }
+
+  final Set<String> _renewing = {};
+
+  /// A link that ran out before its turn came: a new one looked for once, with nothing to press.
+  void _renew() {
+    for (final d in failed) {
+      final e = d.exception;
+      if (e is! TaskHttpException || !const [401, 403, 404, 410].contains(e.httpResponseCode)) continue;
+      if (d.m['again'] == true || !_renewing.add(d.task.taskId)) continue;
+      get(title: d.title, videoId: d.videoId, ep: d.ep, kind: d.kind, again: true);
+    }
   }
 
   Future<void> pause(Dl d) async {
@@ -279,7 +343,7 @@ class Downloads extends ChangeNotifier {
     // where the download itself was left (offline too), else Continue watching's
     final mine = await DlPos.at(d.videoId.isEmpty ? d.metaId : d.videoId);
     if (!context.mounted) return;
-    Navigator.of(context).push(MaterialPageRoute(
+    await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => PlayerPage(
               title: title,
               videoId: d.videoId,
@@ -288,181 +352,8 @@ class Downloads extends ChangeNotifier {
               sources: [Source('Downloaded', {'name': 'On this device', 'title': d.quality, 'url': path})],
               startMs: mine > 0 ? mine : (was != null && was.videoId == d.videoId ? was.posMs : 0),
             )));
-  }
-}
-
-// ---- the Downloads page, as the owner showed it: what's coming, then each title -------------------------
-
-class DownloadsPage extends StatefulWidget {
-  const DownloadsPage({super.key});
-  @override
-  State<DownloadsPage> createState() => _DownloadsPageState();
-}
-
-class _DownloadsPageState extends State<DownloadsPage> {
-  String filter = 'all';
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Downloads.i,
-      builder: (context, _) {
-        final all = Downloads.i.all.where((d) => filter == 'all' || (filter == 'series') == d.series).toList();
-        final coming = all.where((d) => d.coming).toList();
-        final done = all.where((d) => d.done).toList();
-        final failed = all.where((d) => !d.done && !d.coming).toList();
-        // the downloaded ones by title
-        final byTitle = <String, List<Dl>>{};
-        for (final d in done) {
-          byTitle.putIfAbsent(d.metaId, () => []).add(d);
-        }
-        return Scaffold(
-          backgroundColor: Ink2.page,
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-              children: [
-                Row(children: [
-                  // opened from Settings: a way back beside the title
-                  if (Navigator.of(context).canPop())
-                    Padding(padding: const EdgeInsets.only(right: 6), child: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.of(context).pop())),
-                  const Text('Downloads', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
-                  const Spacer(),
-                  // everything downloaded to the drive at once, one picker (the owner, 2026-12-06)
-                  if (Platform.isIOS && all.any((d) => d.done))
-                    TextButton.icon(
-                      onPressed: () {
-                        final done = all.where((d) => d.done).toList();
-                        moveToDrive(context, done, done: done.length == 1 ? '${done.first.line} is' : '${done.length} downloads are');
-                      },
-                      style: TextButton.styleFrom(foregroundColor: Colors.white),
-                      icon: const Icon(Icons.usb_rounded, size: 20),
-                      label: const Text('Move all', style: TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                  // leftover film files freed from here (the owner, 2026-12-06); downloads always go to this device,
-                  // so the Save to choice is gone
-                  const FreeSpaceButton(),
-                ]),
-                const SizedBox(height: 10),
-                Wrap(spacing: 8, children: [
-                  for (final f in const [['all', 'All'], ['movie', 'Movies'], ['series', 'Series']])
-                    ChoiceChip(label: Text(f[1]), selected: filter == f[0], onSelected: (_) => setState(() => filter = f[0])),
-                ]),
-                if (all.isEmpty && DriveCopies.i.items.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 60),
-                    child: Text('Nothing downloaded yet. On a film or an episode, tap the download button.', style: TextStyle(color: Ink2.soft)),
-                  ),
-                if (coming.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  Text('Downloading · ${coming.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                  const Divider(color: Colors.white12),
-                  for (final d in coming) _ComingRow(d),
-                ],
-                if (failed.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  Text('Didn\'t finish · ${failed.length}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                  const Divider(color: Colors.white12),
-                  for (final d in failed)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.error_outline_rounded, color: Colors.orangeAccent),
-                      title: Text(d.line, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text(d.why, style: const TextStyle(color: Ink2.faint)),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                          tooltip: 'Try again',
-                          icon: const Icon(Icons.refresh_rounded),
-                          onPressed: () async {
-                            final err = await Downloads.i.retry(d);
-                            if (err != null && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-                          },
-                        ),
-                        IconButton(tooltip: 'Take off', icon: const Icon(Icons.close_rounded), onPressed: () => Downloads.i.delete(d)),
-                      ]),
-                    ),
-                ],
-                if (Platform.isIOS) const DriveSection(),
-                if (byTitle.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  const Text('Downloaded', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                  const Divider(color: Colors.white12),
-                  for (final e in byTitle.entries) _TitleRow(e.value),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ComingRow extends StatelessWidget {
-  final Dl d;
-  const _ComingRow(this.d);
-  @override
-  Widget build(BuildContext context) {
-    final sp = Downloads.i.speed[d.task.taskId] ?? -1;
-    final got = d.size > 0 && d.progress > 0 ? (d.size * d.progress).round() : 0;
-    final bits = [
-      if (d.size > 0) '${gb(got)} of ${gb(d.size)}',
-      if (sp > 0 && d.status == TaskStatus.running) '${sp.toStringAsFixed(1)} MB/s',
-      if (d.status == TaskStatus.paused) 'Paused',
-      if (d.quality.isNotEmpty) d.quality,
-    ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(children: [
-        Pic(d.thumb.isNotEmpty ? d.thumb : d.backdrop, width: 112, height: 63),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(d.line, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            LinearProgressIndicator(value: d.progress > 0 ? d.progress : null, minHeight: 3, color: Ink2.accent, backgroundColor: Colors.white12),
-            const SizedBox(height: 5),
-            Text(bits.join(' · '), style: const TextStyle(color: Ink2.soft, fontSize: 12)),
-          ]),
-        ),
-        RoundIcon(d.status == TaskStatus.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-            () => d.status == TaskStatus.paused ? Downloads.i.resume(d) : Downloads.i.pause(d)),
-        const SizedBox(width: 6),
-        RoundIcon(Icons.close_rounded, () => Downloads.i.delete(d)),
-      ]),
-    );
-  }
-}
-
-class _TitleRow extends StatelessWidget {
-  final List<Dl> eps;
-  const _TitleRow(this.eps);
-  @override
-  Widget build(BuildContext context) {
-    final d = eps.first;
-    final size = eps.fold<int>(0, (a, b) => a + b.size);
-    final sub = d.series ? '${eps.length} episode${eps.length == 1 ? '' : 's'} · ${gb(size)}' : '${d.quality.isEmpty ? '' : '${d.quality} · '}${gb(size)}';
-    return InkWell(
-      onTap: () => d.series
-          ? Navigator.of(context).push(MaterialPageRoute(builder: (_) => DownloadedTitlePage(metaId: d.metaId)))
-          : Downloads.i.play(context, d),
-      onLongPress: d.series ? () => _seriesMenu(context, eps) : () => _itemMenu(context, d),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(children: [
-          Pic(d.backdrop.isNotEmpty ? d.backdrop : d.poster, width: 140, height: 79, keep: true),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(d.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              Text(sub, style: const TextStyle(color: Ink2.soft, fontSize: 12.5)),
-            ]),
-          ),
-          Icon(d.series ? Icons.chevron_right_rounded : Icons.play_arrow_rounded, color: Colors.white70),
-        ]),
-      ),
-    );
+    plays++;
+    notifyListeners();
   }
 }
 
@@ -690,11 +581,7 @@ class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
       const SizedBox(height: 12),
       Row(children: [
         Expanded(child: Text('${season == 0 ? 'Specials' : 'Season $season'} · ${list.length} episodes', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
-        PillButton(Icons.download_rounded, 'Download all', () async {
-          for (final e in list) {
-            if (Downloads.i.of(mm.id, e.id) == null) await Downloads.i.get(title: mm, videoId: e.id, ep: e);
-          }
-        }),
+        PillButton(Icons.download_rounded, 'Download all', () => startSeason(context, mm, list, season)),
       ]),
       const SizedBox(height: 8),
       for (final e in list)
@@ -703,14 +590,7 @@ class _DownloadedTitlePageState extends State<DownloadedTitlePage> {
           title: '${e.episode}. ${e.title}',
           sub: e.overview,
           trailing: [
-            Builder(builder: (context) {
-              final have = Downloads.i.of(mm.id, e.id);
-              return RoundIcon(have == null ? Icons.download_rounded : (have.done ? Icons.download_done_rounded : Icons.downloading_rounded), () async {
-                if (have != null) return;
-                final err = await Downloads.i.get(title: mm, videoId: e.id, ep: e);
-                if (err != null && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-              });
-            }),
+            DownloadButton(mm, e.id, ep: e),
           ],
         ),
     ]);
@@ -853,99 +733,6 @@ class LocalServe {
         await res.close();
       } catch (_) {}
     }
-  }
-}
-
-/// Where new downloads go: this device, or a folder picked once on a drive (an iPad's USB drive). Picked once,
-/// it isn't asked again: while the drive is plugged in they go there; unplugged, here.
-class _SaveTo extends StatefulWidget {
-  const _SaveTo();
-  @override
-  State<_SaveTo> createState() => _SaveToState();
-}
-
-class _SaveToState extends State<_SaveTo> {
-  String? name;
-  bool there = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _read();
-  }
-
-  Future<void> _read() async {
-    final n = await LumenFolder.name();
-    final p = n == null ? null : await LumenFolder.path();
-    if (mounted) setState(() {
-      name = n;
-      there = p != null;
-    });
-  }
-
-  Future<void> _choose() async {
-    final pick = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: const Color(0xFF141416),
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(title: Text('Save downloads to', style: TextStyle(fontWeight: FontWeight.w700))),
-          ListTile(
-            leading: const Icon(Icons.tablet_mac_rounded),
-            title: const Text('This device'),
-            trailing: name == null ? const Icon(Icons.check_rounded) : null,
-            onTap: () => Navigator.pop(c, 'here'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.usb_rounded),
-            title: Text(name == null ? 'A folder on a drive…' : 'Folder: $name'),
-            subtitle: const Text('Picked once. While the drive is plugged in, downloads go there by themselves.', style: TextStyle(color: Ink2.faint)),
-            trailing: name != null ? const Icon(Icons.check_rounded) : null,
-            onTap: () => Navigator.pop(c, 'drive'),
-          ),
-          if (name != null)
-            ListTile(leading: const Icon(Icons.folder_open_rounded), title: const Text('Pick another folder'), onTap: () => Navigator.pop(c, 'drive')),
-        ]),
-      ),
-    );
-    if (pick == 'here') await LumenFolder.clear();
-    if (pick == 'drive' && mounted) {
-      // how Files picks a folder: tapping one goes into it; Open (top right) chooses the one you're in (the owner,
-      // 2026-12-05, couldn't choose one)
-      final go = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('Choosing the folder'),
-          content: const Text('In the window that opens, tap the drive under Locations, then go into the folder you want '
-              '(or stay at the top of the drive). Then tap Open, at the top right, to choose the folder you\'re in.\n\n'
-              'Tapping a folder only opens it; Open is what chooses it. You can make a new folder there first.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Got it')),
-          ],
-        ),
-      );
-      if (go == true) {
-        final got = await LumenFolder.pick();
-        if (got == null && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(LumenFolder.lastError ?? 'No folder was chosen. Go into the folder, then tap Open at the top right.')));
-        }
-      }
-    }
-    await _read();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final where = name == null ? 'This device' : there ? '$name (plugged in)' : '$name — not plugged in: this device for now';
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(name == null ? Icons.tablet_mac_rounded : Icons.usb_rounded, color: there || name == null ? Colors.white : Colors.orangeAccent),
-      title: const Text('Save to', style: TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(where, style: const TextStyle(color: Ink2.soft)),
-      trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: _choose,
-    );
   }
 }
 

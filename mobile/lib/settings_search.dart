@@ -139,6 +139,7 @@ const settingsIndex = <SettingsPlace, Map<String, String>>{
     'Pictures and details · TMDB': 'imagenes detalles clave key tmdb logos',
     'Posters': 'continuar viendo caratulas tarjetas anchas wide cards',
     'Play at once': 'reproducir directo continuar viendo reanudar resume',
+    'Download size': 'descargas calidad tamano 4k 1080p quality',
     'Downloads from': 'descargas debrid real-debrid servicio',
   },
   SettingsPlace.looks: {

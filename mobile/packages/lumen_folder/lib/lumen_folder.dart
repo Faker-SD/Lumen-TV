@@ -78,6 +78,25 @@ class LumenFolder {
     }
   }
 
+  /// The device's free room and its whole size, in bytes; null when not known.
+  static Future<(int, int)?> room() async {
+    if (!Platform.isIOS) return null;
+    try {
+      final r = await _ch.invokeMethod<List<dynamic>>('room');
+      return r == null || r.length < 2 ? null : ((r[0] as num).toInt(), (r[1] as num).toInt());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The screen kept on (a download stops when the iPhone locks itself), or left to go off as usual.
+  static Future<void> awake(bool on) async {
+    if (!Platform.isIOS) return;
+    try {
+      await _ch.invokeMethod<void>('awake', on);
+    } catch (_) {}
+  }
+
   /// Back to this device's own storage.
   static Future<void> clear() async {
     if (!Platform.isIOS) return;

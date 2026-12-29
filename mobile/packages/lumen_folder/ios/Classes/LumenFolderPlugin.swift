@@ -28,6 +28,18 @@ public class LumenFolderPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegat
       openVideo((call.arguments as? Bool) ?? false, result)
     case "path":
       result(resolve())
+    case "room":
+      // what the system would let Lumen fill, its own clearing up counted
+      let home = URL(fileURLWithPath: NSHomeDirectory())
+      let v = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeTotalCapacityKey])
+      if let free = v?.volumeAvailableCapacityForImportantUsage, let total = v?.volumeTotalCapacity {
+        result([NSNumber(value: free), NSNumber(value: total)])
+      } else {
+        result(nil)
+      }
+    case "awake":
+      UIApplication.shared.isIdleTimerDisabled = (call.arguments as? Bool) ?? false
+      result(nil)
     case "name":
       result(UserDefaults.standard.string(forKey: LumenFolderPlugin.key + "_name"))
     case "clear":

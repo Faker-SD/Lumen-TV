@@ -223,6 +223,13 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     list and its add-on's, TMDB's (`Tmdb.trailers`, with a key) and Cinemeta's are asked, up to five, one failing for a moment
     tried twice (`PlayHub.trailerLink`). A "TRAILER none:" line says how many were listed, refused and failed. A read cut
     short by leaving the page no longer sends a report by itself. Not seen on his TV.
+ 41. Downloads on the phone and iPad made simple (4.09; his ask, 2026-12-28). One button (`DownloadButton`): turns while copies are
+    looked for, fills with the percentage, a tick when it's here. A sheet with three sizes in plain words (`download_sheet.dart`,
+    `pickCopy`), "Do the same next time", every copy one tap further; a whole season at once; two at a time, the rest wait
+    (`OwnDownloads.atOnce`); a link that ran out is asked for again once by itself; a dropped one goes on after 15 s; no room is
+    said before; the screen stays on while one comes down (iOS stops them when it locks; `LumenFolder.awake/room`, new
+    Swift). The page (`downloads_page.dart`): room, On its way, Ready to watch as pictures; drive, freeing room and size under the
+    three dots. iOS still pauses them when Lumen is left. Seen in test pictures, not on his iPhone or iPad.
 
 ### Watch for
 
@@ -278,7 +285,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.15**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.08**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.09**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

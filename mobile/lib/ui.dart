@@ -157,6 +157,9 @@ bool get isPhone {
 /// Players open now (a game, a channel, a film): the 2-minute sync waits till none is (it made the picture stall).
 int playersOpen = 0;
 
+/// Film players open now: they keep the screen on themselves.
+int filmsOpen = 0;
+
 /// Turned by hand with the button: kept so till the player closes (the next game opened sideways, then stood up).
 bool turnedByHand = false;
 

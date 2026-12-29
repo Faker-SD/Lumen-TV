@@ -109,6 +109,7 @@ class _PlayerPageState extends State<PlayerPage> {
       if (mounted) setState(() => _lastSrc = k);
     });
     _players++;
+    filmsOpen++;
     playersOpen++;
     // another player: the small window stops
     MiniPlay.i.close();
@@ -728,6 +729,7 @@ class _PlayerPageState extends State<PlayerPage> {
       player.dispose();
     }
     _players--;
+    filmsOpen--;
     playersOpen--;
     // where it was left goes to the account now (the owner, 2026-12-07: a dozen episodes on the phone, the TV two
     // behind): episodes back to back kept the player open, when the phone never synced, and going to the background

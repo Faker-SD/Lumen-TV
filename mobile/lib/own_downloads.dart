@@ -58,10 +58,12 @@ class OwnDownloads with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     // back in Lumen: the downloads iOS stopped while away go on
+    _away = s == AppLifecycleState.paused || s == AppLifecycleState.detached;
     if (s == AppLifecycleState.resumed) {
       for (final r in recs.values.where((r) => r.status == TaskStatus.running && !_runs.containsKey(r.task.taskId)).toList()) {
         _go(r);
       }
+      _next();
     }
   }
 
@@ -81,6 +83,7 @@ class OwnDownloads with WidgetsBindingObserver {
     r.status = TaskStatus.paused;
     _keep();
     _said();
+    _next();
   }
 
   void resume(String id) {
@@ -102,10 +105,21 @@ class OwnDownloads with WidgetsBindingObserver {
     }
     await _keep();
     _said();
+    _next();
   }
+
+  /// At once at most; the others wait their turn (a season's ten episodes together left each one a crawl).
+  static const atOnce = 2;
 
   void _go(OwnRec r) {
     _runs.remove(r.task.taskId)?.stop();
+    if (_runs.length >= atOnce) {
+      r.status = TaskStatus.enqueued;
+      r.error = null;
+      _keep();
+      _said();
+      return;
+    }
     r.status = TaskStatus.running;
     r.error = null;
     final run = _Run(r, () {
@@ -115,11 +129,28 @@ class OwnDownloads with WidgetsBindingObserver {
     _runs[r.task.taskId] = run;
     _said();
     run.start().whenComplete(() {
-      if (_runs[r.task.taskId] == run) _runs.remove(r.task.taskId);
+      final mine = _runs[r.task.taskId] == run;
+      if (mine) _runs.remove(r.task.taskId);
       _keep();
       _said();
+      _next();
+      // the connection dropped for longer than its tries: once more in a while, with Lumen still in front
+      if (mine && r.status == TaskStatus.running) {
+        Timer(const Duration(seconds: 15), () {
+          if (recs[r.task.taskId] == r && r.status == TaskStatus.running && !_runs.containsKey(r.task.taskId) && !_away) _go(r);
+        });
+      }
     });
   }
+
+  /// The next one waiting, now that there's a place.
+  void _next() {
+    if (_runs.length >= atOnce || _away) return;
+    final w = recs.values.where((r) => r.status == TaskStatus.enqueued).firstOrNull;
+    if (w != null) _go(w);
+  }
+
+  bool _away = false;
 }
 
 /// One of Lumen's own downloads, as kept between launches.

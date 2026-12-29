@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'prefs.dart';
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -652,6 +652,10 @@ bool firstAnswered<T>(List<List<T>?> got) {
   }
   return false;
 }
+
+/// For the tests: a title's sources as if they had been asked for.
+@visibleForTesting
+void seedSources(String type, String id, List<Source> l) => _found['$type|$id'] = (DateTime.now().millisecondsSinceEpoch, l);
 
 /// Every add-on's sources for a film or an episode, each asked at once. [quick]: once some have come, the
 /// slower add-ons get 0.8 seconds more, not their full 20; [order]: only once those above it in the list have answered
