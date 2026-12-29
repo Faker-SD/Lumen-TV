@@ -83,6 +83,24 @@ public class ScoresTest {
     }
 
     @Test
+    public void aGameNeverBroughtUpToDateIsNotToCome() {
+        Sports.Game g = game("a", "Club Friendlies", "pre", "", NOW - 7 * 3_600_000L);
+        g.sport = "Soccer";
+        assertTrue(Sports.lost(g, NOW));
+        g.clock = "Delayed";
+        assertFalse(Sports.lost(g, NOW));
+        g.clock = "";
+        g.sport = "Tennis";
+        assertFalse(Sports.lost(g, NOW));
+        g.sport = "Soccer";
+        g.state = "in";
+        assertFalse(Sports.lost(g, NOW));
+        g.state = "pre";
+        g.startMs = NOW - 3_600_000L;
+        assertFalse(Sports.lost(g, NOW));
+    }
+
+    @Test
     public void aGameNoDayHasIsKeptByItself() {
         Sports.keepNew(Collections.singletonList(game("loose:1", "L", "in", "3", NOW)));
         assertEquals("3", Sports.now("loose:1").homeScore);

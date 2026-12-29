@@ -1454,6 +1454,7 @@ final class PlayHub extends android.content.ContextWrapper {
     /** A source search that never answers: its Loading (only the latest one) not left covering the screen. */
     private final Runnable loadingTimeout = () -> {
         if (loadingView != null) Trouble.note("PLAY", "Loading 30 s with nothing found: put away");
+        Lights.notComing(getApplicationContext());
         hideLoading();
     };
 
@@ -1857,6 +1858,7 @@ final class PlayHub extends android.content.ContextWrapper {
                 // gone once the player is up over it (or the sources page in its place)
                 main.postDelayed(this::hideLoading, links.isEmpty() || auto.equals("pick") ? 0 : 1200);
                 if (links.isEmpty() || auto.equals("pick")) {
+                    Lights.notComing(act);
                     sources(type, id, title, poster);
                 } else if (Prefs.of(this).getString(PLAYER, "internal").equals("external")) {
                     external(act, links.get(0));
@@ -2007,6 +2009,7 @@ final class PlayHub extends android.content.ContextWrapper {
         if (loadingView != null) {
             hideLoading();
             cancelledAt = SystemClock.uptimeMillis();
+            Lights.notComing(act);
             return true;
         }
         java.util.function.BooleanSupplier own = pageBack;

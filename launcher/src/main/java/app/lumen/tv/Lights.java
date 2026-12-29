@@ -117,11 +117,29 @@ final class Lights {
 
     /** Its player closed. A moment's wait: the next episode's may be opening. */
     static void over(Context c, Object player) {
+        over(c, player, false);
+    }
+
+    /**
+     * {@code next}: another episode is being found, which can take a while; the room stays as it is till it plays (they
+     * came up and went down again between two: the owner, 2026-12-28). {@link #notComing} when nothing plays after all.
+     */
+    static void over(Context c, Object player, boolean next) {
         synchronized (LOCK) {
             if (owner != player) return;
             owner = null;
         }
-        to(c, IDLE, 1500);
+        to(c, IDLE, next ? 40_000 : 1500);
+    }
+
+    /** The episode waited for isn't opening: the lights back now. */
+    static void notComing(Context c) {
+        final int mine;
+        synchronized (LOCK) {
+            if (owner != null || want != IDLE) return;
+            mine = ++turn;
+        }
+        for (Make m : MAKES) m.later(c.getApplicationContext(), IDLE, mine, 0, 2);
     }
 
     private static void to(Context c, final int state, long in) {

@@ -860,6 +860,11 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
      * started, as when it was closed for memory while a film played.
      */
     private void restoreFocus(Bundle state) {
+        // Lumen just updated: from the first tile, as new, not the one it was left on (the owner, 2026-12-28)
+        try {
+            if (getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime > Prefs.device(this).getLong("focus_time", 0)) return;
+        } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException ignored) {
+        }
         if (state != null) {
             focusKey = state.getString("aura_focus_key");
             focusIndex = state.getInt("aura_focus_at", -1);

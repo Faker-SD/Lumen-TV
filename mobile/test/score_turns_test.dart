@@ -15,4 +15,18 @@ void main() {
     expect(scoreTurns(his, [g('MLS', 'pre', 400)], 500).first.name, 'MLS');
     expect(scoreTurns(his, const [], 500), his);
   });
+
+  test('a game never brought up to date is not shown as to come', () {
+    const h = 3600000, now = 100 * h;
+    Game g(String sport, String state, int start, [String clock = '']) => Game()
+      ..sport = sport
+      ..state = state
+      ..startMs = start
+      ..clock = clock;
+    expect(lostGame(g('Soccer', 'pre', now - 7 * h), now), true);
+    expect(lostGame(g('Soccer', 'pre', now - 7 * h, 'Delayed'), now), false);
+    expect(lostGame(g('Soccer', 'pre', now - h), now), false);
+    expect(lostGame(g('Soccer', 'in', now - 7 * h), now), false);
+    expect(lostGame(g('Tennis', 'pre', now - 7 * h), now), false);
+  });
 }

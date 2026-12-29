@@ -1838,7 +1838,7 @@ public class PlayVideo extends Activity {
         buttons.removeAllViews();
         // as Nuvio's row: play (blue), next episode, picture, speed, subtitles, audio, sources, episodes, info
         button(R.drawable.mi_pause, () -> {
-            player.setPlayWhenReady(!player.getPlayWhenReady());
+            playOrPause();
             paintPlay();
         });
         playIcon = (ImageView) buttons.getChildAt(0);
@@ -1887,10 +1887,30 @@ public class PlayVideo extends Activity {
     private long seekPending = -1;
     /** Paused by the keys moving it ("Pause while moving"): it plays on once there. */
     private boolean seekPaused;
+    private long seekWentAt = -60_000;
+
+    /**
+     * Play or pause, asked by OK. Just moved forward or back, OK says "here": it goes there at once and plays on; it was
+     * taken for a pause, the picture stopped and the lights came up (the owner, 2026-12-28).
+     */
+    private void playOrPause() {
+        boolean moving = seekPending >= 0 || seekPaused;
+        if (moving) {
+            main.removeCallbacks(seekGo);
+            seekPaused = true;
+            seekGo.run();
+        } else if (player.getPlayWhenReady() && player.getPlaybackState() == Player.STATE_BUFFERING && SystemClock.uptimeMillis() - seekWentAt < 8000) {
+            // there already, still loading: it plays by itself
+        } else player.setPlayWhenReady(!player.getPlayWhenReady());
+    }
+
     private final Runnable seekGo = () -> {
         long to = seekPending;
         seekPending = -1;
-        if (to >= 0 && player != null) player.seekTo(to);
+        if (to >= 0 && player != null) {
+            player.seekTo(to);
+            seekWentAt = SystemClock.uptimeMillis();
+        }
         if (seekPaused && player != null) player.setPlayWhenReady(true);
         seekPaused = false;
     };
@@ -2181,7 +2201,11 @@ public class PlayVideo extends Activity {
      * Another episode: the loading screen at once, with its number, and no page between (the owner, 2026-12-23:
      * ⏮ showed the series' page with Play and Resume a moment before it loaded).
      */
+    /** Closing for another episode, not for good. */
+    private boolean toAnother;
+
     private void leaveLoading(Progress.Entry e) {
+        toAnother = e != null;
         if (e != null) {
             coverWhat = e.what == null ? "" : e.what;
             try {
@@ -2663,20 +2687,46 @@ public class PlayVideo extends Activity {
         }
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.dp(24), Ui.dp(20), Ui.dp(24), Ui.dp(20));
+        // small, as the ⏭ card: the episode's picture, its name, two small buttons (the owner, 2026-12-28: too big)
+        box.setPadding(Ui.dp(10), Ui.dp(10), Ui.dp(10), Ui.dp(10));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xE6141820);
-        bg.setCornerRadius(Ui.dpf(20));
+        bg.setColor(0xF0141820);
+        bg.setCornerRadius(Ui.dpf(16));
+        bg.setStroke(Ui.dp(1), 0x33FFFFFF);
         box.setBackground(bg);
-        endCount = Ui.text(this, 13, Ui.bold, 0xB3FFFFFF);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        boolean pictured = nextVideo != null && !nextVideo.thumbnail.isEmpty();
+        if (pictured) {
+            ImageView pic = new ImageView(this);
+            pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            GradientDrawable pb = new GradientDrawable();
+            pb.setColor(0xFF1C1F26);
+            pb.setCornerRadius(Ui.dpf(10));
+            pic.setBackground(pb);
+            pic.setClipToOutline(true);
+            art.into(pic, nextVideo.thumbnail, Ui.dp(96));
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(Ui.dp(96), Ui.dp(54));
+            pl.rightMargin = Ui.dp(12);
+            top.addView(pic, pl);
+        }
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        top.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+        endCount = Ui.text(this, 11, Ui.semibold, 0xB3FFFFFF);
+        endCount.setSingleLine(true);
         final boolean still = stillAsk(this);
         endCount.setText(still ? getString(R.string.still_ask) : ask ? getString(R.string.next_ask) : getString(R.string.next_in, 10));
-        box.addView(endCount);
-        TextView what = Ui.text(this, 18, Ui.heavy, 0xFFFFFFFF);
-        what.setText(nextUp.what + (nextUp.name.isEmpty() ? "" : "  ·  " + nextUp.name));
-        box.addView(what, new LinearLayout.LayoutParams(-2, -2));
+        words.addView(endCount);
+        TextView what = Ui.text(this, 13.5f, Ui.heavy, 0xFFFFFFFF);
+        what.setSingleLine(true);
+        what.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        String t = nextVideo != null && !nextVideo.title.isEmpty() ? nextVideo.title : nextUp.name;
+        what.setText(nextUp.what + (t.isEmpty() ? "" : "  •  " + t));
+        words.addView(what, new LinearLayout.LayoutParams(-1, -2));
+        box.addView(top, new LinearLayout.LayoutParams(Ui.dp(290), -2));
         LinearLayout row = new LinearLayout(this);
-        row.setPadding(0, Ui.dp(14), 0, 0);
+        row.setPadding(0, Ui.dp(10), 0, 0);
         // asked: OK or No, and it waits for the answer (owner, 2026-12-02); counting down: Play next or Back
         TextView play = endButton(getString(still ? R.string.still_yes : ask ? R.string.next_ok : R.string.next_play), () -> {
             autoInRow = 0;
@@ -2688,16 +2738,18 @@ public class PlayVideo extends Activity {
             autoInRow = 0;
             finish();
         });
-        // both always readable: the card is never narrower than its two buttons (Back was squeezed to
-        // nothing: owner, 2026-12-02)
-        box.setMinimumWidth(Ui.dp(380));
+        // both always readable: the second as wide as its word, the first takes the rest (one was squeezed to nothing:
+        // owner, 2026-12-02)
         row.addView(play, new LinearLayout.LayoutParams(0, -2, 1f));
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1f);
-        sl.leftMargin = Ui.dp(12);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
+        sl.leftMargin = Ui.dp(8);
         row.addView(stop, sl);
-        box.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        box.addView(row, new LinearLayout.LayoutParams(Ui.dp(290), -2));
+        box.setAlpha(0f);
+        box.setTranslationY(Ui.dpf(16));
+        box.animate().alpha(1f).translationY(0f).setDuration(220).start();
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM | android.view.Gravity.END);
-        lp.setMargins(0, 0, Ui.dp(48), Ui.dp(48));
+        lp.setMargins(0, 0, Ui.dp(36), Ui.dp(36));
         endCard.addView(box, lp);
         root.addView(endCard, new FrameLayout.LayoutParams(-1, -1));
         play.requestFocus();
@@ -2708,11 +2760,12 @@ public class PlayVideo extends Activity {
     }
 
     private TextView endButton(String text, Runnable go) {
-        final TextView b = Ui.text(this, 14, Ui.bold, 0xFFFFFFFF);
+        final TextView b = Ui.text(this, 12, Ui.bold, 0xFFFFFFFF);
         b.setText(text);
-        b.setPadding(Ui.dp(20), Ui.dp(10), Ui.dp(20), Ui.dp(10));
+        b.setSingleLine(true);
+        b.setPadding(Ui.dp(14), Ui.dp(7), Ui.dp(14), Ui.dp(7));
         // never too narrow to read, whichever has focus
-        b.setMinWidth(Ui.dp(96));
+        b.setMinWidth(Ui.dp(76));
         b.setGravity(Gravity.CENTER);
         b.setFocusable(true);
         b.setClickable(true);
@@ -3252,7 +3305,7 @@ public class PlayVideo extends Activity {
         // show it (the owner's wife, 2026-12-24: it took two presses, the first one only bringing the controls)
         boolean film = !live && player != null && !failed && !item().live;
         if (ok && (lineUp || film)) {
-            player.setPlayWhenReady(!player.getPlayWhenReady());
+            playOrPause();
             showBar(player.getPlayWhenReady());
             return true;
         }
@@ -3269,7 +3322,7 @@ public class PlayVideo extends Activity {
                 if (failed || player == null) {
                     openElsewhere();
                 } else if (!live) {
-                    player.setPlayWhenReady(!player.getPlayWhenReady());
+                    playOrPause();
                     showBar(player.getPlayWhenReady());
                 } else {
                     togglePause();
@@ -3397,13 +3450,15 @@ public class PlayVideo extends Activity {
     }
 
     private final Runnable litPause = () -> {
+        // stopped by the keys moving it, not by anyone: no pause (the owner, 2026-12-28)
+        if (seekPaused || seekPending >= 0) return;
         if (player != null && !player.getPlayWhenReady() && !isFinishing()) Lights.paused(this, this);
     };
 
     @Override
     protected void onStop() {
         remember();
-        Lights.over(this, this);
+        Lights.over(this, this, toAnother);
         super.onStop();
         // a stream left behind keeps the network and the decoder busy for nothing
         finish();

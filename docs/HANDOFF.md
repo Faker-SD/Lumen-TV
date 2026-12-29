@@ -250,6 +250,13 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     the next episode is left by the player (`PlayVideo.hand`/`takeHanded`) and the page takes it even if the activity's answer
     never comes; no sources: asked once more; a retry waiting its turn no longer reopens the old episode under the question; OK or an
     arrow while Loading is up doesn't press the page under it. If it happens again read the report's `NEXT` lines first.
+ 46. TV 6.19, phone 4.11 (his five, 2026-12-28; not seen on his TV):
+    - after Lumen updates, home starts on the first tile (`restoreFocus` skips the kept one when the app is newer than it);
+    - lights: closing for another episode they stay down up to 40 s while it's found (`Lights.over(…, next)`, `notComing` when it
+      doesn't open); stopped by the keys moving the film is not a pause; OK right after moving goes there and plays (`playOrPause`);
+    - the end-of-episode card small, with the episode's picture, as the ⏭ one;
+    - a game still "Scheduled" 3 h after its start (10 h for tennis, golf…; not one marked delayed) isn't shown: ESPN never moved
+      Tijuana v Puebla on. `Sports.lost`, phone `lostGame`. The PC already had its own limit (`_lateStartS`).
 
 ### Watch for
 
@@ -302,10 +309,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.18**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.19**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.10**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.11**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

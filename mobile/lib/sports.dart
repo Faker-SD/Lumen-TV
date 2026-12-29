@@ -58,6 +58,14 @@ List<League> scoreTurns(List<League> leagues, List<Game> had, int now) {
   ];
 }
 
+/// A game still "to come" hours after its start: ESPN stopped following it (a friendly at 1 pm still "Scheduled" at 8, the
+/// owner, 2026-12-28). It isn't shown. One called delayed stays, and tennis, golf and the like longer. As on the TV.
+bool lostGame(Game g, int now) {
+  if (g.state != 'pre' || g.startMs <= 0 || g.clock.toLowerCase().contains('delay')) return false;
+  final clocked = const {'Soccer', 'Basketball', 'Hockey', 'Football'}.contains(g.sport);
+  return now - g.startMs > (clocked ? 3 : 10) * 3600000;
+}
+
 /// Today's and tomorrow's games from ESPN's scoreboards, every league asked at once.
 League? firstLeague(String name) {
   for (final l in leagues) {
@@ -544,7 +552,7 @@ class Sports extends ChangeNotifier {
       one['${g.startMs}|${norm(g.home)}|${norm(g.away)}'] ??= g;
     }
     final midnight = DateTime(day.year, day.month, day.day).millisecondsSinceEpoch;
-    final out = one.values.where((g) => !(offset == 0 && g.state == 'post' && g.startMs > 0 && g.startMs < midnight)).toList();
+    final out = one.values.where((g) => !(offset == 0 && g.state == 'post' && g.startMs > 0 && g.startMs < midnight)).where((g) => !lostGame(g, DateTime.now().millisecondsSinceEpoch)).toList();
     int rank(Game g) => g.live ? 0 : (g.state == 'pre' ? 1 : 2);
     out.sort((a, b) {
       final ra = rank(a), rb = rank(b);

@@ -410,7 +410,8 @@ final class SportsBoard {
         java.util.Set<String> off = Prefs.of(hub).getStringSet(SportsPage.OFF_LEAGUES, java.util.Collections.<String>emptySet());
         List<Sports.Game> out = new ArrayList<>();
         java.util.Set<String> away = hidden();
-        for (Sports.Game g : games) if (!off.contains(g.league) && !away.contains(g.sport)) out.add(g);
+        long now = System.currentTimeMillis();
+        for (Sports.Game g : games) if (!off.contains(g.league) && !away.contains(g.sport) && !Sports.lost(g, now)) out.add(g);
         return out;
     }
 

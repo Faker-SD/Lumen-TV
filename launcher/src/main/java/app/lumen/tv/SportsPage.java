@@ -535,7 +535,7 @@ final class SportsPage {
     private List<Sports.Game> dayGames() {
         final java.util.Set<String> off = Prefs.of(hub).getStringSet(OFF_LEAGUES, java.util.Collections.<String>emptySet());
         List<Sports.Game> out = new ArrayList<>();
-        for (Sports.Game g : games) if (!off.contains(g.league)) out.add(g);
+        for (Sports.Game g : games) if (!off.contains(g.league) && !Sports.lost(g, System.currentTimeMillis())) out.add(g);
         return out;
     }
 

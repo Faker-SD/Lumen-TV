@@ -438,6 +438,17 @@ final class Sports {
      * time (any age); null when there is none. Off the main thread.
      */
     /** The day's games already in memory, or null: no disk, no network, so the main thread may ask. */
+    /**
+     * A game still "to come" hours after its start: ESPN stopped following it (a friendly: Tijuana v Puebla, 1 pm, said
+     * "Scheduled" at 8 pm, the owner, 2026-12-28). It isn't shown. One ESPN calls delayed stays, and tennis, golf and
+     * the like longer, whose times are only a guess. Pure, for tests.
+     */
+    static boolean lost(Game g, long now) {
+        if (!g.state.equals("pre") || g.startMs <= 0 || g.clock.toLowerCase(Locale.ROOT).contains("delay")) return false;
+        boolean clocked = g.sport.equals("Soccer") || g.sport.equals("Basketball") || g.sport.equals("Hockey") || g.sport.equals("Football");
+        return now - g.startMs > (clocked ? 3 : 10) * 3_600_000L;
+    }
+
     static List<Game> inMemory(int offset) {
         return cached.get(offset);
     }
@@ -802,6 +813,7 @@ final class Sports {
         long today = mid.getTimeInMillis();
         for (Game g : one.values()) {
             if (offset == 0 && g.state.equals("post") && g.startMs > 0 && g.startMs < today) continue;
+            if (lost(g, System.currentTimeMillis())) continue;
             out.add(g);
         }
         sort(out);
