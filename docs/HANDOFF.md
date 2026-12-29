@@ -245,6 +245,11 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     answers (6 at a time, 3 with a preview on); live scores every 15 s (30 s with a preview or on a small TV). The day's first opening
     shows the first games in, though home was already reading that day (`bringScores` with nothing drawn). The games kept on disk are
     read four at a time.
+ 45. TV 6.18: "Keep watching" at an episode's end came back to the series' page, nothing playing (his report 18, 2026-12-28, on 6.16).
+    **Cause not proven:** the report shows the player closed at 19:35:02 and no player opened after, no error noted. Made sure instead:
+    the next episode is left by the player (`PlayVideo.hand`/`takeHanded`) and the page takes it even if the activity's answer
+    never comes; no sources: asked once more; a retry waiting its turn no longer reopens the old episode under the question; OK or an
+    arrow while Loading is up doesn't press the page under it. If it happens again read the report's `NEXT` lines first.
 
 ### Watch for
 
@@ -297,7 +302,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.17**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.18**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.10**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

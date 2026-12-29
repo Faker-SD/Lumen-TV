@@ -39,6 +39,11 @@ public class PlayScreen extends Activity {
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent e) {
         if (hub != null && hub.grabbed(e)) return true;
+        // a title being found, its Loading over the page: a second OK or an arrow doesn't press what's under it
+        if (hub != null && hub.loading()) {
+            int c = e.getKeyCode();
+            if (c >= android.view.KeyEvent.KEYCODE_DPAD_UP && c <= android.view.KeyEvent.KEYCODE_DPAD_CENTER || c == android.view.KeyEvent.KEYCODE_ENTER) return true;
+        }
         // the remote's microphone: a title said, looked for in Movies (as on home)
         int k = e.getKeyCode();
         // Volume up over a muted trailer on a title's page or a collection: its sound on, as on home (the owner,

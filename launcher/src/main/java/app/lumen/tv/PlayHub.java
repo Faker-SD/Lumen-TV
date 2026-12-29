@@ -1452,7 +1452,10 @@ final class PlayHub extends android.content.ContextWrapper {
     String liveFrom;
 
     /** A source search that never answers: its Loading (only the latest one) not left covering the screen. */
-    private final Runnable loadingTimeout = this::hideLoading;
+    private final Runnable loadingTimeout = () -> {
+        if (loadingView != null) Trouble.note("PLAY", "Loading 30 s with nothing found: put away");
+        hideLoading();
+    };
 
     void hideLoading() {
         View v = loadingView;
@@ -1708,6 +1711,17 @@ final class PlayHub extends android.content.ContextWrapper {
                         main.post(() -> toast(getString(R.string.last_source_gone)));
                     }
                 }
+                if (id.equals(goingOn)) {
+                    goingOn = "";
+                    Trouble.note("NEXT", links.size() + " sources in " + (SystemClock.uptimeMillis() - askedAt) + " ms" + (cancelledAt > askedAt ? ", left with Back" : ""));
+                    // none: asked once more, not left on the series' page
+                    if (links.isEmpty() && cancelledAt <= askedAt) {
+                        main.postDelayed(() -> {
+                            if (!isDestroyed() && cancelledAt <= askedAt) watch(w);
+                        }, 1500);
+                        return;
+                    }
+                }
                 pending = new String[]{type, id, title, poster};
                 pendingEntry = w;
                 // the best three asked at once, and one whose server is awake goes first when the best is slow
@@ -1870,14 +1884,22 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Something was watched: Movies' Continue watching is out of date until it's built again. */
     private boolean watchedSince;
 
+    /** The next episode being found; asked for once more by itself when nothing came. */
+    private String goingOn = "";
+
+    private void goOn(Progress.Entry n) {
+        PlayVideo.nextUp = null;
+        nextAt = SystemClock.uptimeMillis();
+        goingOn = n.videoId;
+        watch(n);
+    }
+
     void result(int request, int result) {
         if (request == REQ_SOURCES) watchedSince = true;
         // ⏭ in the player: the next episode, its sources found as Watch finds them
-        if (request == REQ_SOURCES && result == PlayVideo.NEXT_EPISODE && PlayVideo.nextUp != null) {
-            Progress.Entry n = PlayVideo.nextUp;
-            PlayVideo.nextUp = null;
-            nextAt = SystemClock.uptimeMillis();
-            watch(n);
+        Progress.Entry n = request == REQ_SOURCES ? PlayVideo.takeHanded() : null;
+        if (n != null) {
+            goOn(n);
             return;
         }
         // none of the first sources played: all of them, to choose from
@@ -5881,6 +5903,14 @@ final class PlayHub extends android.content.ContextWrapper {
         Mem.noteAll("back from " + Mem.playing);
         postersAgain();
         Scores.wake();
+        // the player's answer comes right after this; if it doesn't, what it left to play is taken here
+        main.postDelayed(() -> {
+            if (isDestroyed()) return;
+            Progress.Entry n = PlayVideo.takeHanded();
+            if (n == null) return;
+            Trouble.note("NEXT", "the player's answer never came; gone on from the page");
+            goOn(n);
+        }, 900);
     }
 
     /** The posters let go, back: those in view at once, the rest little by little. */

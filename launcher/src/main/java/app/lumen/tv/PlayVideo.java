@@ -1321,6 +1321,8 @@ public class PlayVideo extends Activity {
 
     /** The current item opened from the start ({@code fresh}: a new item, its tries counted from none). */
     private void open(boolean fresh) {
+        // the episode over and the next one asked about: a try still waiting its turn opens nothing under the question
+        if (endCard != null) return;
         Item it = item();
         if (fresh) {
             tries = 0;
@@ -2170,6 +2172,7 @@ public class PlayVideo extends Activity {
         e.poster = watching.poster;
         nextUp = e;
         remember();
+        hand(e);
         setResult(NEXT_EPISODE);
         leaveLoading(e);
     }
@@ -2646,6 +2649,8 @@ public class PlayVideo extends Activity {
     private void endCard(boolean ask) {
         if (endCard != null) return;
         showBar(false);
+        // the one the card names, whatever happens to nextUp while it waits for an answer
+        final Progress.Entry named = nextUp;
         endCard = new FrameLayout(this);
         // asked and waiting: the episode stopped, the screen black behind the question (the owner, 2026-12-23)
         if (ask) {
@@ -2675,6 +2680,8 @@ public class PlayVideo extends Activity {
         // asked: OK or No, and it waits for the answer (owner, 2026-12-02); counting down: Play next or Back
         TextView play = endButton(getString(still ? R.string.still_yes : ask ? R.string.next_ok : R.string.next_play), () -> {
             autoInRow = 0;
+            Trouble.note("NEXT", still ? "still watching: yes" : "the card: play");
+            if (nextUp == null) nextUp = named;
             playNext();
         });
         TextView stop = endButton(getString(R.string.next_no), () -> {
@@ -2889,9 +2896,29 @@ public class PlayVideo extends Activity {
         return b.toString();
     }
 
+    /**
+     * The episode to go on to, left for the page behind: taken with the player's answer, or by the page itself when
+     * that answer never comes (the owner, 2026-12-28: "Keep watching" ended on the series' page, nothing playing).
+     */
+    private static volatile Progress.Entry handed;
+    private static volatile long handedAt;
+
+    private static void hand(Progress.Entry e) {
+        handed = e;
+        handedAt = SystemClock.uptimeMillis();
+    }
+
+    /** What was left to play next, once; null when there's nothing, or it was a while ago. */
+    static Progress.Entry takeHanded() {
+        Progress.Entry e = handed;
+        handed = null;
+        return e != null && SystemClock.uptimeMillis() - handedAt < 20_000 ? e : null;
+    }
+
     private void playNext() {
         nextNot = item().url;
         remember();
+        hand(nextUp);
         setResult(NEXT_EPISODE);
         leaveLoading(nextUp);
     }
