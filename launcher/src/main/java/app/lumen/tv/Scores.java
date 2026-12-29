@@ -15,7 +15,9 @@ import java.util.Set;
  */
 final class Scores {
     /** Between readings while something is on; and of the whole day, for games added or taken off. */
-    static final long LIVE_MS = 30_000, DAY_MS = 5 * 60_000L;
+    static final long LIVE_MS = 15_000, DAY_MS = 5 * 60_000L;
+    /** The same with a picture previewing beside them, or on a small TV. */
+    static final long CALM_MS = 30_000;
     /** How often a page looks whether something new is there: from memory, nothing asked. */
     private static final long LOOK_MS = 5_000;
 
@@ -24,6 +26,20 @@ final class Scores {
     private static final java.util.Map<Integer, Long> liveAt = new java.util.concurrent.ConcurrentHashMap<>(), dayAt = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Scores() { }
+
+    /** The pages on now, to be told something new is there. On the main thread. */
+    private static final Set<Watch> on = new java.util.HashSet<>();
+
+    /**
+     * Every page showing scores looks now, not at its next turn: a reading came, or the page is in view again (it waited
+     * up to five seconds for each: the owner, 2026-12-28).
+     */
+    static void wake() {
+        for (Watch w : new ArrayList<>(on)) {
+            w.page.removeCallbacks(w);
+            w.page.post(w);
+        }
+    }
 
     /** A page's clock: it runs only while the page is what's on the screen. */
     abstract static class Watch implements Runnable, View.OnAttachStateChangeListener {
@@ -57,12 +73,14 @@ final class Scores {
         @Override
         public void onViewAttachedToWindow(View v) {
             page.removeCallbacks(this);
+            on.add(this);
             // the first look soon: back from a game, its card shows the score it has now
-            page.postDelayed(this, 700);
+            page.postDelayed(this, 150);
         }
 
         @Override
         public void onViewDetachedFromWindow(View v) {
+            on.remove(this);
             page.removeCallbacks(this);
         }
 
@@ -75,7 +93,7 @@ final class Scores {
             try {
                 look();
                 AddonEvents.warm(page.getContext());
-                ask(day(), only(), also(), whole());
+                ask(day(), only(), also(), whole(), Perf.lowEnd(page.getContext()));
             } catch (RuntimeException e) {
                 Trouble.caught("scores", e);
             }
@@ -83,13 +101,13 @@ final class Scores {
     }
 
     /** Reads what's due, behind the screen. */
-    private static void ask(final int day, final Set<String> only, final Sports.Game also, boolean whole) {
+    private static void ask(final int day, final Set<String> only, final Sports.Game also, final boolean whole, final boolean small) {
         if (busy || day > 0) return;
         final long now = System.currentTimeMillis();
         final boolean all = whole && due(Math.max(at(dayAt, day), Sports.readAt(day)), now, DAY_MS);
         final Set<String> on = Sports.leaguesOn(Sports.inMemory(day), only, now);
         if (Sports.on(also, now)) on.add(also.league);
-        if (!all && (on.isEmpty() || !due(at(liveAt, day), now, LIVE_MS))) return;
+        if (!all && (on.isEmpty() || !due(at(liveAt, day), now, whole && !small ? LIVE_MS : CALM_MS))) return;
         busy = true;
         liveAt.put(day, now);
         if (all) dayAt.put(day, now);
@@ -101,13 +119,24 @@ final class Scores {
                     Sports.forget(day);
                     Sports.day(day);
                 } else {
-                    final List<Sports.Game> fresh = Sports.read(on, day, also);
-                    main.post(() -> Sports.keepNew(fresh));
+                    // each competition's shown as it answers, the slowest holding none
+                    Sports.read(on, day, also, whole && !small, some -> main.post(() -> {
+                        Sports.keepNew(some);
+                        wakeSoon(main);
+                    }));
                 }
             } finally {
                 busy = false;
             }
         }, "scores").start();
+    }
+
+    private static final Runnable WAKE = Scores::wake;
+
+    /** Those that come together drawn together. */
+    private static void wakeSoon(android.os.Handler main) {
+        main.removeCallbacksAndMessages(WAKE);
+        main.postAtTime(WAKE, WAKE, android.os.SystemClock.uptimeMillis() + 60);
     }
 
     private static long at(java.util.Map<Integer, Long> m, int day) {

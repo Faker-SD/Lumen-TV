@@ -40,8 +40,8 @@ public class ScoresTest {
 
     @Test
     public void howOften() {
-        assertFalse(Scores.due(NOW, NOW + 29_000, Scores.LIVE_MS));
-        assertTrue(Scores.due(NOW, NOW + 30_000, Scores.LIVE_MS));
+        assertFalse(Scores.due(NOW, NOW + 14_000, Scores.LIVE_MS));
+        assertTrue(Scores.due(NOW, NOW + 15_000, Scores.LIVE_MS));
         assertTrue(Scores.due(NOW, NOW - 5_000, Scores.LIVE_MS));
     }
 

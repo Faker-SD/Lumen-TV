@@ -448,19 +448,34 @@ final class Sports {
         String date = dateOf(offset);
         List<Game> all = new ArrayList<>();
         boolean any = false;
-        for (League l : LEAGUES) {
-            java.io.File f = fileOf(l, date);
-            if (f == null || !f.isFile()) continue;
-            try {
+        // four at a time: one after another, over a hundred of them held "Loading" up (the owner, 2026-12-28)
+        ExecutorService pool = Compat.pool("sports-kept", 4);
+        List<Future<List<Game>>> reads = new ArrayList<>();
+        for (final League l : LEAGUES) {
+            final java.io.File f = fileOf(l, date);
+            if (f != null) reads.add(pool.submit(() -> {
+                if (!f.isFile()) return null;
                 byte[] b = new byte[(int) f.length()];
                 try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) {
                     in.readFully(b);
                 }
-                all.addAll(parse(l, new String(b, java.nio.charset.StandardCharsets.UTF_8)));
+                return parse(l, new String(b, java.nio.charset.StandardCharsets.UTF_8));
+            }));
+        }
+        for (Future<List<Game>> r : reads) {
+            try {
+                List<Game> got = r.get();
+                if (got == null) continue;
+                all.addAll(got);
                 any = true;
-            } catch (IOException | JSONException | RuntimeException ignored) {
+            } catch (java.util.concurrent.ExecutionException ignored) {
+                // that one comes from ESPN
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
             }
         }
+        pool.shutdownNow();
         if (!any) return null;
         List<Game> out = tidy(all, offset);
         // shown now; ESPN is still asked (no time set)
@@ -700,7 +715,7 @@ final class Sports {
      * Those competitions' games as they stand now, nothing else asked; one that fails is left as it was. [also] is
      * looked for on the day before too (it began before midnight). Off the main thread.
      */
-    static List<Game> read(Set<String> leagues, int offset, Game also) {
+    static void read(Set<String> leagues, int offset, Game also, boolean quick, Part part) {
         List<java.util.concurrent.Callable<List<Game>>> jobs = new ArrayList<>();
         final String date = dateOf(offset), before = dateOf(offset - 1);
         long now = System.currentTimeMillis();
@@ -715,15 +730,19 @@ final class Sports {
             if (also != null && also.league.equals(l.name) && !new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(new java.util.Date(also.startMs)).equals(date))
                 jobs.add(() -> board(l, before));
         }
-        List<Game> out = new ArrayList<>();
-        if (jobs.isEmpty()) return out;
-        // few at a time: a picture may be previewing
-        ExecutorService pool = Compat.background("scores-read", 3, android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        if (jobs.isEmpty()) return;
+        // few at a time while a picture previews; else more, and not at the back of the TV's queue
+        ExecutorService pool = quick ? Compat.pool("scores-read", 6) : Compat.background("scores-read", 3, android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        java.util.concurrent.ExecutorCompletionService<List<Game>> line = new java.util.concurrent.ExecutorCompletionService<>(pool);
+        for (java.util.concurrent.Callable<List<Game>> j : jobs) line.submit(j);
+        long end = android.os.SystemClock.elapsedRealtime() + 20_000;
         try {
-            for (Future<List<Game>> f : pool.invokeAll(jobs, 20, TimeUnit.SECONDS)) {
-                if (f.isCancelled()) continue;
+            for (int i = 0; i < jobs.size(); i++) {
+                Future<List<Game>> f = line.poll(Math.max(0, end - android.os.SystemClock.elapsedRealtime()), TimeUnit.MILLISECONDS);
+                if (f == null) break;
                 try {
-                    out.addAll(f.get());
+                    List<Game> got = f.get();
+                    if (!got.isEmpty()) part.on(got);
                 } catch (java.util.concurrent.ExecutionException ignored) {
                     // that one stays as it was till the next time
                 }
@@ -732,7 +751,6 @@ final class Sports {
             Thread.currentThread().interrupt();
         }
         pool.shutdownNow();
-        return out;
     }
 
     /** One competition's day, read and not kept on the TV's disk (every half minute would wear it). */
@@ -754,7 +772,8 @@ final class Sports {
             g.take(n);
             found.add(g.id);
         }
-        loose.clear();
+        // one competition at a time now: the others' stay
+        if (loose.size() > 200) loose.clear();
         for (Game g : fresh) if (!found.contains(g.id)) loose.put(g.id, g);
     }
 

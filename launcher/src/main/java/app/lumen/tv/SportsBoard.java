@@ -583,7 +583,13 @@ final class SportsBoard {
 
     private void bringScores() {
         List<Sports.Game> now = Sports.inMemory(day);
-        if (now == null || now.isEmpty() || games.isEmpty()) return;
+        if (now == null || now.isEmpty()) return;
+        // still "Loading" while the day was being read for home: the first ones in, shown (this page waited for the last
+        // competition of all: the owner, 2026-12-28)
+        if (games.isEmpty() || drawnDay != day) {
+            if (drawnDay != day) show(now);
+            return;
+        }
         boolean[] moved = new boolean[1];
         games = Scores.bring(games, now, moved);
         if (!moved[0]) for (Scores.Card c : cards) if (!c.state.equals(c.g.state)) moved[0] = true;

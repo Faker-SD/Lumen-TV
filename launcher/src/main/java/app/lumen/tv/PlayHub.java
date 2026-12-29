@@ -984,6 +984,7 @@ final class PlayHub extends android.content.ContextWrapper {
     /** Inside home: the section a home tab chose, focus left where it is (on the tab). */
     void showSection(int s) {
         section(s);
+        if (s == SPORTS) Scores.wake();
         // let go for a film while this was put away (All apps up): back with it
         postersAgain();
     }
@@ -5879,6 +5880,7 @@ final class PlayHub extends android.content.ContextWrapper {
         if (SystemClock.uptimeMillis() - nextAt > 2000) hideLoading();
         Mem.noteAll("back from " + Mem.playing);
         postersAgain();
+        Scores.wake();
     }
 
     /** The posters let go, back: those in view at once, the rest little by little. */
