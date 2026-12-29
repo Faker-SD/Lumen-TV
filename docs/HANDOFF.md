@@ -257,6 +257,10 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     - the end-of-episode card small, with the episode's picture, as the ⏭ one;
     - a game still "Scheduled" 3 h after its start (10 h for tennis, golf…; not one marked delayed) isn't shown: ESPN never moved
       Tijuana v Puebla on. `Sports.lost`, phone `lostGame`. The PC already had its own limit (`_lateStartS`).
+ 47. TV 6.20: the TV's own screensaver comes up, not Lumen's (2026-12-28). Report 18 says "no debugging, no usage access", so Settings
+    → General → Set up on this TV was likely never run there, and Google TV lists no other app's screensaver. He was told the
+    steps. `Ambient.keep` puts Lumen's back when Google TV takes it over later (needs that setup's permission); the row in
+    Wallpaper opens the setup when it's missing.
 
 ### Watch for
 
@@ -309,7 +313,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.19**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.20**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.11**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

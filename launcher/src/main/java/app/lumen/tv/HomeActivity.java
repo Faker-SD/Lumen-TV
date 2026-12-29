@@ -672,6 +672,7 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         handler.postDelayed(this::sideAway, 800);
         // back on home: what the other devices added or took off comes here (not more than every 2 minutes)
         final Context syncNow = getApplicationContext();
+        worker.execute(() -> Ambient.keep(syncNow));
         LiveShare.now();
         if (LumenSync.signedIn(syncNow) && System.currentTimeMillis() - Prefs.device(syncNow).getLong("lumen_synced", 0) > 120_000)
             new SafeThread(() -> LumenSync.sync(syncNow), "sync").start();

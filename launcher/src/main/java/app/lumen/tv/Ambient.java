@@ -148,7 +148,9 @@ public class Ambient extends DreamService implements Backdrop.Listener {
                 android.provider.Settings.Secure.putString(r, "screensaver_components", me(c));
                 android.provider.Settings.Secure.putInt(r, "screensaver_enabled", 1);
                 android.provider.Settings.Secure.putInt(r, "screensaver_activate_on_sleep", 1);
+                Prefs.device(c).edit().putBoolean("saver_want", true).apply();
             } else {
+                Prefs.device(c).edit().putBoolean("saver_want", false).apply();
                 String other = Prefs.device(c).getString("saver_prev", null);
                 if (other == null || mine(c, other)) other = android.provider.Settings.Secure.getString(r, "screensaver_default_component");
                 if (other == null || mine(c, other)) other = anotherDream(c);
@@ -158,6 +160,25 @@ public class Ambient extends DreamService implements Backdrop.Listener {
             return true;
         } catch (SecurityException e) {
             return false;
+        }
+    }
+
+    /**
+     * Lumen's stays the screensaver once it was: Google TV puts its own back after an update (the owner, 2026-12-28).
+     * Only over Google's own; another one picked by hand is left, and so is Lumen's switched off in Settings.
+     */
+    static void keep(Context c) {
+        if (!canSet(c)) return;
+        try {
+            if (chosen(c)) {
+                if (!Prefs.device(c).getBoolean("saver_want", false)) Prefs.device(c).edit().putBoolean("saver_want", true).apply();
+                return;
+            }
+            String now = android.provider.Settings.Secure.getString(c.getContentResolver(), "screensaver_components");
+            if (!Prefs.device(c).getBoolean("saver_want", false) || now != null && !now.isEmpty() && !now.startsWith("com.google.")) return;
+            if (choose(c, true)) Trouble.note("SAVER", "the TV had put its own screensaver back: Lumen's again");
+        } catch (RuntimeException e) {
+            Trouble.caught("screensaver", e);
         }
     }
 

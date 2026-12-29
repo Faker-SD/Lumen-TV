@@ -2435,7 +2435,12 @@ final class SettingsPanel {
                     focusTag("saver:off");
                 });
             } else {
-                add(act.getString(R.string.aura_as_the_screensaver), Ambient.chosen(act) ? act.getString(R.string.on) : act.getString(R.string.choose_it_in_androids_settings), "saver:use", () -> {
+                add(act.getString(R.string.aura_as_the_screensaver), Ambient.chosen(act) ? act.getString(R.string.on) : act.getString(android.os.Build.VERSION.SDK_INT >= 31 ? R.string.set_up_on_this_tv : R.string.choose_it_in_androids_settings), "saver:use", () -> {
+                    // Google TV lists only its own there since Android 12: Lumen's comes with the setup instead
+                    if (android.os.Build.VERSION.SDK_INT >= 31) {
+                        go("tv");
+                        return;
+                    }
                     try {
                         host.open(new Intent(Settings.ACTION_DREAM_SETTINGS), panel);
                     } catch (RuntimeException e) {
