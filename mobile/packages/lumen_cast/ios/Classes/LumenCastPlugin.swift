@@ -45,6 +45,9 @@ public class LumenCastPlugin: NSObject, FlutterPlugin, GCKSessionManagerListener
       PipHost.start(a, channel: LumenCastPlugin.channel, result)
     case "pipArm":
       PipHost.start(a, channel: LumenCastPlugin.channel, result, armed: true)
+    case "pipHold":
+      PipHost.now?.hold((a["on"] as? Bool) ?? false)
+      result(nil)
     case "pipDisarm":
       if PipHost.now?.armed == true { PipHost.stop() }
       result(nil)
@@ -412,6 +415,24 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
     result(pip != nil)
   }
 
+  /// Lumen's own player is paused: the silent copy waits stopped too, and iOS doesn't open the small window by itself
+  /// (the owner, 2026-12-30). Nothing once the window is open.
+  var held = false
+
+  func hold(_ on: Bool) {
+    guard armed, held != on else { return }
+    held = on
+    if #available(iOS 14.2, *) { pip?.canStartPictureInPictureAutomaticallyFromInline = !on }
+    if on {
+      player.pause()
+    } else {
+      stillSince = nil
+      // live again, not from where it was stopped
+      player.seek(to: .positiveInfinity)
+      player.play()
+    }
+  }
+
   var tick: Timer?
   var stillSince: Date?
   var lastTime: Double = -1
@@ -420,7 +441,7 @@ final class PipHost: NSObject, AVPictureInPictureControllerDelegate {
   /// owner, 2026-12-12: it froze, and nothing could start it).
   func keepGoing(url: URL, headers: [String: String]) {
     tick = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-      guard let self = self, PipHost.now === self else { return }
+      guard let self = self, PipHost.now === self, !self.held else { return }
       let t = self.player.currentTime().seconds
       if self.player.timeControlStatus == .paused { self.player.play() }
       if t.isFinite && t != self.lastTime {

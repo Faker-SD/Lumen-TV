@@ -106,7 +106,7 @@ class _LivePlayerPageState extends State<LivePlayerPage> {
       failed = false;
     });
     player.open(Media(Live.i.urlOf(c, hls: hls), httpHeaders: const {'User-Agent': liveAgent}));
-    autoPip.arm(Live.i.urlOf(c, hls: true), headers: const {'User-Agent': liveAgent});
+    autoPip.arm(Live.i.urlOf(c, hls: true), headers: const {'User-Agent': liveAgent}, player: player);
   }
 
   // swiping home: the channel goes on in iOS's small window (the owner, 2026-12-13)

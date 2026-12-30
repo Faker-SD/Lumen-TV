@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
@@ -175,17 +176,38 @@ class AutoPip {
   /// game backed out of came up in the small window when Lumen was put away later).
   bool _dead = false, _armed = false;
 
-  void arm(String url, {Map<String, String> headers = const {}}) {
+  Player? _player;
+  StreamSubscription<bool>? _plays;
+
+  /// Paused, leaving Lumen opens no small window: it came up and played by itself (the owner, 2026-12-30). Not told
+  /// once Lumen is out of sight, where its picture is stopped by iOS and not by anyone.
+  void _follow() {
+    final s = WidgetsBinding.instance.lifecycleState, p = _player;
+    if (p == null || !_armed || _dead || inPip) return;
+    if (s == AppLifecycleState.paused || s == AppLifecycleState.hidden || s == AppLifecycleState.detached) return;
+    LumenCast.pipHold(!p.state.playing);
+  }
+
+  void arm(String url, {Map<String, String> headers = const {}, Player? player}) {
     if (_dead || !Platform.isIOS || url.isEmpty || url.startsWith('/')) return;
     _armed = true;
     _url = url;
     _headers = headers;
+    if (player != null && player != _player) {
+      _player = player;
+      _plays?.cancel();
+      _plays = player.stream.playing.listen((_) => _follow());
+    }
     LumenCast.onPipAuto = () {
       inPip = true;
       away();
     };
     LumenCast.onPipBack = (pos) => _back(pos);
-    _life ??= AppLifecycleListener(onResume: () => _back(null));
+    _life ??= AppLifecycleListener(onResume: () async {
+      await _back(null);
+      // paused or played from the iPhone's own keys meanwhile
+      Future.delayed(const Duration(seconds: 1), _follow);
+    });
     LumenCast.pipArm(url, headers: headers);
   }
 
@@ -200,6 +222,8 @@ class AutoPip {
 
   void dispose() {
     _dead = true;
+    _plays?.cancel();
+    _player = null;
     _life?.dispose();
     _life = null;
     if (_armed && !inPip) LumenCast.pipDisarm();

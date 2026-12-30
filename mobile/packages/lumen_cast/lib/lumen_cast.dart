@@ -39,6 +39,14 @@ class LumenCast {
     }
   }
 
+  /// Paused ([on]): leaving Lumen opens no small window till it plays again.
+  static Future<void> pipHold(bool on) async {
+    if (!Platform.isIOS) return;
+    try {
+      await _ch.invokeMethod('pipHold', {'on': on});
+    } catch (_) {}
+  }
+
   static Future<void> pipDisarm() async {
     if (!Platform.isIOS) return;
     try {

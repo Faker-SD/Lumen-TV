@@ -391,7 +391,7 @@ class _PlayerPageState extends State<PlayerPage> {
     _langsFirst().whenComplete(() => player.open(Media(s.url, httpHeaders: heads, start: Duration(milliseconds: startMs))));
     if (_liveLike) PlayerPage.lastLive = (url: s.url, headers: heads);
     // games and live things only, not a film (the owner, 2026-12-13)
-    if (_liveLike) autoPip.arm(s.url, headers: heads);
+    if (_liveLike) autoPip.arm(s.url, headers: heads, player: player);
   }
 
   // swiping home: the film or game goes on in iOS's small window, and back here at its second (the owner, 2026-12-13)

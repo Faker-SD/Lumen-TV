@@ -270,6 +270,12 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     lights by default, `GAMES` off); closing it cleared the mark, so the next episode worked. Now the mark holds the event's id and is
     dropped for any other title (`dropOldGame`). Also: a film sent from the phone with several copies counted as a game
     (`sentFilm`). Fits what he saw; not confirmed on his TV.
+ 50. Phone 4.12 (2026-12-30; not seen on his phone):
+    - Sports slow for the first seconds: each live card searched the whole channel list for its game, all at once. One is off the
+      screen's thread, but they share one memory: with 40,000 channels, ten at once stopped the screen up to 3.5 s here (2 cores),
+      one after another 17 ms. `Lane` (lane.dart): cards in line (`Finder.cardFeeds`), a game opened doesn't wait (`feeds`), and
+      leagues' long answers read two at a time.
+    - paused and Lumen put away: no small window any more (`AutoPip._follow` → `LumenCast.pipHold` → `PipHost.hold`); playing, as before.
 
 ### Watch for
 
@@ -325,7 +331,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.22**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.11**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.12**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

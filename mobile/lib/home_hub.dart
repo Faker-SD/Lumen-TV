@@ -415,7 +415,7 @@ mixin GameChannel<T extends StatefulWidget> on State<T> {
   String channelOf(Game g) {
     if (!_onKept.containsKey(g.id) && _asked != g.id && g.state != 'post' && Store.i.lists.isNotEmpty) {
       _asked = g.id;
-      Finder.i.feeds(g).then((f) {
+      Finder.i.cardFeeds(g).then((f) {
         if (f.isEmpty) return;
         final q = f.first.quality.isEmpty ? '' : f.first.quality.first.replaceAll('·', '').trim();
         _onKept[g.id] = q.isEmpty ? f.first.name : '${f.first.name} · $q';

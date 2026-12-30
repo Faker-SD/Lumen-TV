@@ -897,7 +897,7 @@ class _LivePickState extends State<_LivePick> {
           subtitle: Text(g.league, style: const TextStyle(color: Ink2.soft)),
         ),
         FutureBuilder<List<Feed>>(
-          future: _feeds[g.id] ??= Finder.i.feeds(g),
+          future: _feeds[g.id] ??= Finder.i.cardFeeds(g),
           builder: (c, snap) {
             final f = (snap.data ?? const <Feed>[]).take(4).toList();
             if (snap.connectionState != ConnectionState.done) return const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))));

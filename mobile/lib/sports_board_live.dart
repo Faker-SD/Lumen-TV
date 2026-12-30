@@ -188,7 +188,7 @@ class _HubCardState extends State<HubCard> {
     final g = widget.g;
     if (!g.live || _asked == g.id || _onKept.containsKey(g.id) || Store.i.lists.isEmpty) return;
     _asked = g.id;
-    Finder.i.feeds(g).then((f) {
+    Finder.i.cardFeeds(g).then((f) {
       if (f.isEmpty) return;
       final q = f.first.quality.isEmpty ? '' : f.first.quality.first.replaceAll('·', '').trim();
       _onKept[g.id] = q.isEmpty ? f.first.name : '${f.first.name} · $q';

@@ -37,6 +37,7 @@ import 'sync.dart';
 import 'team_page.dart';
 import 'tv_send.dart';
 import 'ui.dart';
+import 'lane.dart';
 import 'net_image.dart';
 import 'player.dart' show PlayerPage;
 import 'zoom_route.dart';
@@ -65,6 +66,12 @@ bool lostGame(Game g, int now) {
   final clocked = const {'Soccer', 'Basketball', 'Hockey', 'Football'}.contains(g.sport);
   return now - g.startMs > (clocked ? 3 : 10) * 3600000;
 }
+
+final _boards = Lane(2);
+
+/// A league's answer read into its games: a long one off the screen's thread, two at a time.
+Future<List<Game>> _readBoard(League l, String body) async =>
+    body.length > 25000 ? _boards.run(() => compute(parseBoard, boardFor(l, body))) : parseBoard(boardFor(l, body));
 
 /// Today's and tomorrow's games from ESPN's scoreboards, every league asked at once.
 League? firstLeague(String name) {
@@ -484,7 +491,7 @@ class Sports extends ChangeNotifier {
         try {
           final r = await scoreboardGet(leagues[k].path, date, const Duration(seconds: 8));
           if (r.statusCode != 200) continue;
-          final l = r.body.length > 60000 ? await compute(parseBoard, boardFor(leagues[k], r.body)) : parseBoard(boardFor(leagues[k], r.body));
+          final l = await _readBoard(leagues[k], r.body);
           got.addAll(l.where((g) => g.live));
         } catch (_) {}
       }
@@ -523,7 +530,7 @@ class Sports extends ChangeNotifier {
           if (r.statusCode != 200) continue;
           final body = r.body;
           if (!logos.containsKey(l.name)) keepLogo(l.name, body);
-          all.addAll(body.length > 60000 ? await compute(parseBoard, boardFor(l, body)) : parseBoard(boardFor(l, body)));
+          all.addAll(await _readBoard(l, body));
           answered.add(l.name);
           // the first six in, so a page isn't shown with one game; then every half second
           if (onPart != null && answered.length >= 6 && (told < 0 || watch.elapsedMilliseconds - told > 500)) {
@@ -592,6 +599,12 @@ class Finder {
 
   Future<List<String>> order(String league) async => (await SharedPreferences.getInstance()).getStringList('$_orderKey$league') ?? [];
   Future<Set<String>> off() async => ((await SharedPreferences.getInstance()).getStringList(_offKey) ?? []).toSet();
+
+  static final _cards = Lane(1);
+
+  /// The same for a card on a page: in line, one game at a time, so a page of live games doesn't stop the screen. A
+  /// game opened doesn't wait for them ([feeds]).
+  Future<List<Feed>> cardFeeds(Game g) async => _found[g.id] ?? await _cards.run(() => feeds(g));
 
   Future<List<Feed>> feeds(Game g, {bool again = false}) async {
     if (!again && _found.containsKey(g.id)) return _found[g.id]!;
@@ -1053,7 +1066,7 @@ class _HeroState extends State<_Hero> {
     if (gameId == widget.g.id || Store.i.lists.isEmpty) return;
     gameId = widget.g.id;
     feeds = null;
-    Finder.i.feeds(widget.g).then((f) {
+    Finder.i.cardFeeds(widget.g).then((f) {
       if (mounted && gameId == widget.g.id) setState(() => feeds = f);
     });
   }
@@ -1893,7 +1906,7 @@ class _GamePageState extends State<GamePage> {
     soundBack(player!);
   });
 
-  void _armPip(Channel c) => autoPip.arm(Live.i.urlOf(c, hls: true), headers: const {'User-Agent': liveAgent});
+  void _armPip(Channel c) => autoPip.arm(Live.i.urlOf(c, hls: true), headers: const {'User-Agent': liveAgent}, player: player);
 
   /// This one wouldn't play: its other ending, then its next version, then the next channel.
   void _failed() {
