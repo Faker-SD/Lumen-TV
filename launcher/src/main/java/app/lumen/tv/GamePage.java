@@ -1617,6 +1617,7 @@ final class GamePage {
         hub.liveFrom = autoGoing || !f.event.type.isEmpty() && Stremio.live(f.event.type) ? f.addon : null;
         PlayVideo.straightBack = false;
         PlayVideo.addonGame = f.event.name;
+        PlayVideo.addonGameId = f.event.id;
         PlayVideo.addonFor = g;
         PlayVideo.addonEvents = all;
         addonShown = f.event.name;

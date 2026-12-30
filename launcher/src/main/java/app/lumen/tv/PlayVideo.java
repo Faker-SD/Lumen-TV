@@ -334,6 +334,7 @@ public class PlayVideo extends Activity {
     /** The same, remembered in Continue watching as {@code what} and opened at its {@code pos}. */
     static void startSources(Activity a, List<Item> items, int request, Progress.Entry what) {
         options = false;
+        sentFilm = false;
         watching = what;
         queue = items;
         startAt = 0;
@@ -344,6 +345,7 @@ public class PlayVideo extends Activity {
     /** One source chosen by hand: played as itself (not tried in turn), remembered as {@code what}. */
     static void startChosen(Activity a, List<Item> items, int request, Progress.Entry what) {
         options = false;
+        sentFilm = false;
         watching = what;
         queue = items;
         startAt = 0;
@@ -358,6 +360,7 @@ public class PlayVideo extends Activity {
     /** {@code gameOptions}: the list is the ways to watch one game, and Up / Down move between them. */
     static void start(Context c, List<Item> items, int at, boolean gameOptions) {
         options = gameOptions;
+        sentFilm = false;
         sources = false;
         watching = null;
         queue = items;
@@ -548,6 +551,7 @@ public class PlayVideo extends Activity {
         // a film needs the memory the screens behind hold: they let it go now, and load it again later
         if (!item().live) Mem.free();
         // what was on, for the memory notes: 1.4 GB once after something, and nothing said after what (issue 5)
+        dropOldGame();
         Mem.playing = addonGame != null ? "an add-on's event" : item().live ? "a channel" : "a film";
         main.postDelayed(() -> Mem.noteAll("a minute into " + Mem.playing), 60_000);
         root = new FrameLayout(this);
@@ -1112,7 +1116,7 @@ public class PlayVideo extends Activity {
 
             @Override
             public void onIsPlayingChanged(boolean on) {
-                if (on) Lights.playing(PlayVideo.this, PlayVideo.this, !item().live && !gameLike());
+                if (on) Lights.playing(PlayVideo.this, PlayVideo.this, filmLike());
             }
 
             @Override
@@ -1274,6 +1278,10 @@ public class PlayVideo extends Activity {
     static volatile String backToPreview;
     /** Set by a game's page as it opens one of its add-on events: the event's name, so Back hands it to the preview. */
     static volatile String addonGame;
+    /** That event's id, to know it from a film opened later: its page left with nothing played, the mark stayed. */
+    static volatile String addonGameId = "";
+    /** A film or an episode sent from another device: its copies come as a list, as a game's ways to watch do. */
+    static volatile boolean sentFilm;
     /** Back from this one skips its game's page (Settings → Sports): its player isn't handed to the page's preview. */
     static volatile boolean straightBack;
     /** The game it came from and every add-on's event for it, as its page found them: Sources offers the others. */
@@ -1333,7 +1341,7 @@ public class PlayVideo extends Activity {
         started = false;
         PlayLog.asked(this, addonGame != null ? "event" : it.live ? "channel" : "film", it.live ? "" : it.addon, it.url);
         status.setText(R.string.play_loading);
-        Lights.playing(this, this, !it.live && !gameLike());
+        Lights.playing(this, this, filmLike());
         try {
             // Continue watching: opened where it was left, not from the start and moved there once
             // playing (the sound ran on a frozen picture till the jump caught up: owner, 2026-11-29)
@@ -1944,6 +1952,24 @@ public class PlayVideo extends Activity {
     }
 
     /** "…": the picture's size, the speed, this source kept on the TV, and the title's details. */
+    /** A film or an episode, for the room's lights. */
+    private boolean filmLike() {
+        return !item().live && (sentFilm || !gameLike());
+    }
+
+    /**
+     * A game's mark left from an event opened before and never played: this title isn't that event. Its lights stayed up,
+     * the next episode's went down (the owner, 2026-12-29).
+     */
+    private static void dropOldGame() {
+        Progress.Entry w = watching;
+        if (addonGame == null || w == null || addonGameId.isEmpty()) return;
+        if (w.metaId.equals(addonGameId) || w.videoId.startsWith(addonGameId)) return;
+        Trouble.note("PLAY", "a game's mark was left from before: dropped");
+        addonGame = null;
+        straightBack = false;
+    }
+
     /** A game or something live from an add-on (not a film or a series): Multi is offered. */
     boolean gameLike() {
         if (options) return true;

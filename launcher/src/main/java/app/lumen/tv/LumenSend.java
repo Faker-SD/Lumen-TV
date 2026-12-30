@@ -91,6 +91,8 @@ final class LumenSend {
                 if (multi) MultiActivity.startMany(app, items);
                 else {
                     PlayVideo.start(app, items, 0, items.size() > 1);
+                    // a film: the lights go down for it too, however many copies came (the owner, 2026-12-29)
+                    PlayVideo.sentFilm = !b.optBoolean("live", true);
                     // where the phone was: the TV starts there (the owner, 2026-12-08)
                     PlayVideo.sentPos = Math.max(0, startMs);
                 }
