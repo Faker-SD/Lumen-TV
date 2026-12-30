@@ -92,7 +92,10 @@ final class Lights {
         if (!prefs(c).getBoolean(ON, true) || !any(c) || !film && !prefs(c).getBoolean(GAMES, false)) return;
         synchronized (LOCK) {
             // the hours count for a film starting, not for one already on
-            if (want == IDLE && owner == null && !inHours(c)) return;
+            if (want == IDLE && owner == null && !inHours(c)) {
+                Trouble.note("LIGHTS", "a film outside the hours set: left as they are");
+                return;
+            }
             owner = player;
         }
         to(c, PLAYING, 0);
@@ -139,7 +142,7 @@ final class Lights {
             if (owner != null || want != IDLE) return;
             mine = ++turn;
         }
-        for (Make m : MAKES) m.later(c.getApplicationContext(), IDLE, mine, 0, 2);
+        for (Make m : MAKES) m.later(c.getApplicationContext(), IDLE, mine, 0, 0);
     }
 
     private static void to(Context c, final int state, long in) {
@@ -149,7 +152,17 @@ final class Lights {
             want = state;
             mine = ++turn;
         }
-        for (Make m : MAKES) m.later(c.getApplicationContext(), state, mine, in, 2);
+        for (Make m : MAKES) m.later(c.getApplicationContext(), state, mine, in, 0);
+    }
+
+    /**
+     * How long till it's tried again after {@code tried} misses, -1 no more: about two minutes in all. Three quick tries
+     * and it gave up for the whole film, the hub still waking or the Wi-Fi just back: the first episode went on with the
+     * lights up, the next one put them down (the owner, 2026-12-29).
+     */
+    static long again(int tried) {
+        long[] wait = {2000, 2000, 5000, 10_000, 20_000, 30_000, 45_000};
+        return tried < wait.length ? wait[tried] : -1;
     }
 
     /** One make's lights, each make on its own thread: one that's slow or gone doesn't hold the other back. */
@@ -167,7 +180,7 @@ final class Lights {
         /** To their levels; {@code was} is where each is thought to be now. */
         abstract void set(Context c, Map<Lutron.Light, Integer> to, Map<Lutron.Light, Integer> was, int seconds) throws IOException, GeneralSecurityException;
 
-        void later(final Context app, final int state, final int mine, long in, final int tries) {
+        void later(final Context app, final int state, final int mine, long in, final int tried) {
             line.schedule(() -> {
                 synchronized (LOCK) {
                     if (mine != turn) return;
@@ -176,9 +189,10 @@ final class Lights {
                     apply(app, state);
                 } catch (IOException | GeneralSecurityException | RuntimeException e) {
                     // no reason on screen over a film: Settings → Lights says it when tried there
-                    Trouble.note("LIGHTS", "not reached: " + e.getClass().getSimpleName());
+                    Trouble.note("LIGHTS", "not reached, try " + (tried + 1) + ": " + e.getClass().getSimpleName());
                     // the room isn't left dark for one missed answer
-                    if (tries > 0) later(app, state, mine, 2000, tries - 1);
+                    long next = again(tried);
+                    if (next >= 0) later(app, state, mine, next, tried + 1);
                 }
             }, in, TimeUnit.MILLISECONDS);
         }
@@ -200,7 +214,14 @@ final class Lights {
                     Map<Lutron.Light, Integer> now = new LinkedHashMap<>();
                     if (!of.isEmpty()) {
                         int[] v = levels(c, of);
-                        for (int i = 0; i < v.length; i++) if (v[i] > 0) now.put(of.get(i), v[i]);
+                        int said = 0;
+                        for (int i = 0; i < v.length; i++) {
+                            if (v[i] >= 0) said++;
+                            if (v[i] > 0) now.put(of.get(i), v[i]);
+                        }
+                        // none said how it is: that isn't "all off", which left them up for the whole film; asked again
+                        if (said == 0) throw new IOException("no level said");
+                        Trouble.note("LIGHTS", "a film: " + now.size() + " on of " + of.size() + ", " + said + " answered");
                     }
                     before = now;
                 }

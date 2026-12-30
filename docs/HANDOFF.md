@@ -261,6 +261,10 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     → General → Set up on this TV was likely never run there, and Google TV lists no other app's screensaver. He was told the
     steps. `Ambient.keep` puts Lumen's back when Google TV takes it over later (needs that setup's permission); the row in
     Wallpaper opens the setup when it's missing.
+ 48. TV 6.21: on another TV the first episode left the Lutron lights up, the next one put them down (2026-12-29). **Cause not proven**
+    (no report from that TV). Two ways in the code: the hub not answering in the first three quick tries was given up for the whole
+    film, and a hub that said no level was taken for "all off". Now tried for about two minutes (`Lights.again`), and no level said is
+    a miss. The third, by design: the film began before the hours set (from/until). `LIGHTS` notes tell which.
 
 ### Watch for
 
@@ -313,7 +317,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.20**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.21**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.11**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
