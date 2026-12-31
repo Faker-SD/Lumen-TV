@@ -276,6 +276,11 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
       one after another 17 ms. `Lane` (lane.dart): cards in line (`Finder.cardFeeds`), a game opened doesn't wait (`feeds`), and
       leagues' long answers read two at a time.
     - paused and Lumen put away: no small window any more (`AutoPip._follow` → `LumenCast.pipHold` → `PipHost.hold`); playing, as before.
+ 51. Issue 19 (his TV, 6.20, still so in 6.22; **on branch `claude/issue-19`, not released, not tried on a TV**): crash as the next episode
+    opened after "Keep watching". `PlayVideo.queue` is one for all players, and the old player emptied it in `onDestroy`; with the
+    sources found in 0.1 s the new one was already open and lost its list. Each player now knows when another took its place
+    (`replaced()`): it leaves the list, what's watched and the game's marks alone. Emptied a moment earlier, the new player
+    would close at once with no error: that may be 45 (issue 18), not proven.
 
 ### Watch for
 

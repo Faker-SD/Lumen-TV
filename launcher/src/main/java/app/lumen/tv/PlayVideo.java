@@ -119,6 +119,16 @@ public class PlayVideo extends Activity {
 
     /** What plays and what the channel keys step through; set just before the player opens. */
     private static List<Item> queue = new ArrayList<>();
+    /** Counts each player asked for and each one opened, so one still closing knows another has taken its place. */
+    private static int opened;
+    /** This player's count, and its own list, kept once {@link #queue} is another player's. */
+    private int turn;
+    private List<Item> mine;
+
+    /** Another player has opened (or is about to) while this one closes: the list and what's watched are that one's. */
+    private boolean replaced() {
+        return turn != opened;
+    }
 
     static List<Item> queue() {
         return queue;
@@ -337,6 +347,7 @@ public class PlayVideo extends Activity {
         sentFilm = false;
         watching = what;
         queue = items;
+        opened++;
         startAt = 0;
         sources = true;
         a.startActivityForResult(new Intent(a, PlayVideo.class), request);
@@ -348,6 +359,7 @@ public class PlayVideo extends Activity {
         sentFilm = false;
         watching = what;
         queue = items;
+        opened++;
         startAt = 0;
         sources = false;
         a.startActivityForResult(new Intent(a, PlayVideo.class), request);
@@ -364,6 +376,7 @@ public class PlayVideo extends Activity {
         sources = false;
         watching = null;
         queue = items;
+        opened++;
         startAt = Math.max(0, Math.min(at, items.size() - 1));
         Intent i = new Intent(c, PlayVideo.class);
         if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -542,6 +555,8 @@ public class PlayVideo extends Activity {
         Prefs.device(this).edit().putLong(HomeActivity.PLAYER_AT, System.currentTimeMillis()).apply();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Ui.init(this);
+        turn = ++opened;
+        mine = queue;
         if (queue == null || queue.isEmpty()) {
             finish();
             return;
@@ -1265,7 +1280,9 @@ public class PlayVideo extends Activity {
 
     private Item item() {
         Item sw = swapped.get(at);
-        return sw != null ? sw : queue.get(at);
+        if (sw != null) return sw;
+        if (!replaced()) mine = queue;
+        return mine.get(at);
     }
 
     // ---- a channel's other resolutions (Bein Sport 01 FHD, HD, 4K…), chosen inside the player ------
@@ -3407,6 +3424,8 @@ public class PlayVideo extends Activity {
 
     /** Where a film or an episode is, kept for Continue watching (past its first half minute). */
     private void remember() {
+        // closing after the next episode was opened: its place was kept already, and this would be written on the next one
+        if (replaced()) return;
         if (watching == null || player == null || !started || item().live) return;
         // not a film or a series (a live event from an add-on), or from an add-on kept out of it (the owner, 2026-12-04)
         String ty = watching.type;
@@ -3497,12 +3516,14 @@ public class PlayVideo extends Activity {
     protected void onDestroy() {
         closedAt = SystemClock.uptimeMillis();
         PlayLog.left(this);
-        // a game's channel: its page shows it again in the preview
-        if (options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
-        // a game's add-on event, opened from its page: it goes on in that page's preview too (the owner, 2026-12-21)
-        if (addonGame != null && !queue.isEmpty() && !failed && !straightBack) backToPreview = item().url;
-        addonGame = null;
-        straightBack = false;
+        if (!replaced()) {
+            // a game's channel: its page shows it again in the preview
+            if (options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
+            // a game's add-on event, opened from its page: it goes on in that page's preview too (the owner, 2026-12-21)
+            if (addonGame != null && !queue.isEmpty() && !failed && !straightBack) backToPreview = item().url;
+            addonGame = null;
+            straightBack = false;
+        }
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
         boolean shifted = shift != null;
@@ -3549,7 +3570,8 @@ public class PlayVideo extends Activity {
             player = null;
         }
         if (art != null) art.release();
-        // the queue can be a whole list: let it go with the player
-        queue = new ArrayList<>();
+        // the queue can be a whole list: let it go with the player; not when it's already the next player's (issue 19:
+        // the next episode found in a tenth of a second opened before this one was gone, and was left with no list)
+        if (!replaced()) queue = new ArrayList<>();
     }
 }
