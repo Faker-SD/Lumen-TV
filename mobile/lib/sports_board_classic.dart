@@ -11,6 +11,7 @@ import 'sports_brain.dart';
 import 'team_page.dart';
 import 'ui.dart';
 import 'net_image.dart';
+import 'tab_seen.dart';
 
 /// Sports as the TV's board (the owner, 2026-12-05, to try on the phone): My Sports, All Events and Tables; the
 /// days; the sports; each game a card with both sides in their colours fading across, their records, the score
@@ -162,7 +163,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    return SeenBuilder(
       listenable: Sports.i,
       builder: (context, _) {
         final s = Sports.i;

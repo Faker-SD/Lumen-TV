@@ -23,15 +23,31 @@ import 'ui.dart';
 import 'live_look.dart';
 import 'net_image.dart';
 import 'mini_player.dart';
+import 'sports_brain.dart' show byName;
+import 'tab_seen.dart';
 
 /// A Live TV channel, from an Xtream server or an M3U list. Its address with the login is made only to play.
+final _adultWords = RegExp(r'(adult|xxx|18\+|\+18|porn|for adults|adultos|erotic)', caseSensitive: false);
+
 class Channel {
   final String name, logo, group, epgId;
   final int list;
   final String streamId, url;
   Channel(this.name, this.logo, this.group, this.epgId, this.list, this.streamId, this.url);
 
-  String? _base, _qual;
+  String? _base, _qual, _key;
+  bool? _adult;
+
+  /// Its name as the owner's favourites and hidden ones know it (ChannelPrefs.key), worked out once.
+  String get key => _key ??= byName(name);
+  bool get adult => _adult ??= _adultWords.hasMatch(group) || _adultWords.hasMatch(name);
+
+  /// What the page asks of every channel, worked out where the list is read, off the screen's thread.
+  void prepare() {
+    adult;
+    base;
+    qual;
+  }
   /// The name without its quality words at the end: "Bein Sport 01 FHD" → "Bein Sport 01".
   String get base => _base ??= baseName(name);
   /// What its name says of its quality ("FHD", "4K"), or "" for none.
@@ -178,7 +194,7 @@ List<Channel> _parseXtream(List<Object> args) {
   if (sj is! List) return out;
   for (final s in sj) {
     if (s is! Map || s['stream_id'] == null) continue;
-    out.add(Channel('${s['name'] ?? ''}'.trim(), '${s['stream_icon'] ?? ''}', cats['${s['category_id']}'] ?? '', '${s['epg_channel_id'] ?? ''}', list, '${s['stream_id']}', ''));
+    out.add(Channel('${s['name'] ?? ''}'.trim(), '${s['stream_icon'] ?? ''}', cats['${s['category_id']}'] ?? '', '${s['epg_channel_id'] ?? ''}', list, '${s['stream_id']}', '')..prepare());
   }
   return out;
 }
@@ -205,7 +221,7 @@ List<Channel> _parseM3u(List<Object> args) {
       final comma = line.lastIndexOf(',');
       name = comma >= 0 ? line.substring(comma + 1).trim() : '';
     } else if (line.isNotEmpty && !line.startsWith('#')) {
-      out.add(Channel(name, logo, group, id, list, '', line));
+      out.add(Channel(name, logo, group, id, list, '', line)..prepare());
       name = logo = group = id = '';
     }
   }
@@ -393,11 +409,13 @@ class Live extends ChangeNotifier {
     _sort();
     notifyListeners();
     // then the provider, when it's been 12 hours or asked
+    var fresh = false;
     for (var n = 0; n < lists.length; n++) {
       final at = p.getInt('live_read:${_hash('${lists[n]['url']}|${lists[n]['user']}')}') ?? 0;
       if (!again && got[n].isNotEmpty && DateTime.now().millisecondsSinceEpoch - at < 12 * 3600000) continue;
       try {
         got[n] = await _read(n, lists[n], net: true);
+        fresh = true;
         await p.setInt('live_read:${_hash('${lists[n]['url']}|${lists[n]['user']}')}', DateTime.now().millisecondsSinceEpoch);
       } on _NoList catch (e) {
         if (got[n].isEmpty) error = e.why;
@@ -406,8 +424,11 @@ class Live extends ChangeNotifier {
       }
       if (_keyOf() != key) break; // the lists changed meanwhile: read again after
     }
-    _raw = [for (final g in got) ...g];
-    _sort();
+    // nothing newer read: already sorted
+    if (fresh) {
+      _raw = [for (final g in got) ...g];
+      _sort();
+    }
     if (error == null && all.isEmpty) {
       error = _raw.isEmpty ? 'Your list answered with no live channels.' : 'Every channel is hidden (Adult categories off, or hidden folders in Settings → Live TV → Hidden).';
     }
@@ -417,8 +438,6 @@ class Live extends ChangeNotifier {
   }
 
   List<Channel> _raw = [];
-
-  static final _adultWords = RegExp(r'(adult|xxx|18\+|\+18|porn|for adults|adultos|erotic)', caseSensitive: false);
 
   /// The lists as shown: adult groups only with Adult categories on (Settings).
   void refilter() {
@@ -435,7 +454,7 @@ class Live extends ChangeNotifier {
   void _sort() {
     final cp = ChannelPrefs.i;
     // the lists switched off in Settings: nothing from them anywhere (the owner, 2026-12-21)
-    final allowed = AppPrefs.i.listsOff ? <Channel>[] : (AppPrefs.i.adult ? _raw : _raw.where((c) => !_adultWords.hasMatch(c.group) && !_adultWords.hasMatch(c.name))).toList();
+    final allowed = AppPrefs.i.listsOff ? <Channel>[] : (AppPrefs.i.adult ? _raw : _raw.where((c) => !c.adult)).toList();
     folders = {};
     for (final c in allowed) {
       folders[c.group] = (folders[c.group] ?? 0) + 1;
@@ -899,6 +918,19 @@ class _LivePageState extends State<LivePage> {
     return ChannelPrefs.i.sortCountries(k);
   }
 
+  List<Channel>? _mineWas, _topicsFor;
+  String _topicWas = '';
+  List<String> _topicsHere = const [];
+
+  List<String> _topicsIn(List<Channel> mine) {
+    if (!identical(mine, _topicsFor)) {
+      final has = {for (final c in mine) topicOf(c)};
+      _topicsHere = [for (final t in topics) if (t == 'All topics' || has.contains(t)) t];
+      _topicsFor = mine;
+    }
+    return _topicsHere;
+  }
+
   static const _all = '*', _favs = '★', _recent = '⟲';
 
   String _name(String c) => c == _all ? 'All channels' : c == _favs ? 'Favorites' : c == _recent ? 'Recent' : countryName(c);
@@ -916,7 +948,7 @@ class _LivePageState extends State<LivePage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    return SeenBuilder(
       listenable: Listenable.merge([Live.i, Store.i, AppPrefs.i]),
       builder: (context, _) {
         if (Store.i.lists.isEmpty) {
@@ -936,10 +968,10 @@ class _LivePageState extends State<LivePage> {
         if (cs.isNotEmpty && country != _all && country != _favs && country != _recent && !byCountry.containsKey(country)) {
           country = ChannelPrefs.i.countryOrder.isEmpty && cs.contains('MX') ? 'MX' : cs.first;
         }
-        final favs = Live.i.all.where(ChannelPrefs.i.fav).toList();
+        final favs = ChannelPrefs.i.favs.isEmpty ? <Channel>[] : Live.i.all.where(ChannelPrefs.i.fav).toList();
         // Categories: every country's channels, a genre from all of them (the owner, 2026-12-23)
         final mine = seg == 1 || country == _all ? Live.i.all : country == _favs ? favs : country == _recent ? _recents : byCountry[country] ?? const <Channel>[];
-        final here = [if (favs.isNotEmpty) '★ Favorites', ...topics.where((t) => t == 'All topics' || mine.any((c) => topicOf(c) == t))];
+        final here = [if (favs.isNotEmpty) '★ Favorites', ..._topicsIn(mine)];
         if (!here.contains(topic) || topic == '★ Favorites') topic = 'All topics';
         final list = q.length >= 2
             ? Live.i.searchable.where((c) => c.name.toLowerCase().contains(q)).take(300).toList()
@@ -950,7 +982,15 @@ class _LivePageState extends State<LivePage> {
                     : mine.where((c) => topicOf(c) == topic).toList();
         final flat = q.length >= 2 || topic == '★ Favorites' ? copiesOf(list) : const <List<Channel>>[];
         // what's being looked at (a country, a topic, a search): the guide in the player shows these
-        _around = q.length >= 2 || topic == '★ Favorites' ? flat : copiesOf(list);
+        // (the same channels as last time: as they were)
+        if (q.length >= 2 || topic == '★ Favorites') {
+          _around = flat;
+          _mineWas = null;
+        } else if (!identical(_mineWas, mine) || _topicWas != topic) {
+          _around = copiesOf(list);
+          _mineWas = mine;
+          _topicWas = topic;
+        }
         return Scaffold(
           backgroundColor: Ink2.page,
           body: SafeArea(

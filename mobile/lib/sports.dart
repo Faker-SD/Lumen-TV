@@ -41,6 +41,7 @@ import 'lane.dart';
 import 'net_image.dart';
 import 'player.dart' show PlayerPage;
 import 'zoom_route.dart';
+import 'tab_seen.dart';
 
 Color get _lime => Ink2.accent;
 
@@ -68,6 +69,13 @@ bool lostGame(Game g, int now) {
 }
 
 final _boards = Lane(2);
+
+/// The day's games as kept on the phone, and back: hundreds of them, off the screen's thread.
+String _dayText(List<Game> l) => jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'games': [for (final g in l) g.toJson()]});
+(DateTime, List<Game>) _dayBack(String raw) {
+  final j = jsonDecode(raw) as Map;
+  return (DateTime.fromMillisecondsSinceEpoch((j['at'] as num).toInt()), [for (final x in j['games'] as List) Game.fromJson(x as Map)]);
+}
 
 /// A league's answer read into its games: a long one off the screen's thread, two at a time.
 Future<List<Game>> _readBoard(League l, String body) async =>
@@ -163,11 +171,9 @@ class Sports extends ChangeNotifier {
     try {
       final raw = (await SharedPreferences.getInstance()).getString(_keptKey);
       if (raw == null) return;
-      final j = jsonDecode(raw) as Map;
-      final when = DateTime.fromMillisecondsSinceEpoch((j['at'] as num).toInt());
+      final (kept, l) = await compute(_dayBack, raw);
       final now = DateTime.now();
-      if (now.difference(when).inHours >= 6 || when.day != now.day) return;
-      final l = [for (final x in j['games'] as List) Game.fromJson(x as Map)];
+      if (now.difference(kept).inHours >= 6 || kept.day != now.day) return;
       if (l.isNotEmpty && today.isEmpty) {
         today = l;
         notifyListeners();
@@ -178,7 +184,7 @@ class Sports extends ChangeNotifier {
   Future<void> _keep(List<Game> l) async {
     try {
       await (await SharedPreferences.getInstance())
-          .setString(_keptKey, jsonEncode({'at': DateTime.now().millisecondsSinceEpoch, 'games': [for (final g in l) g.toJson()]}));
+          .setString(_keptKey, await compute(_dayText, l));
     } catch (_) {}
   }
 
@@ -829,7 +835,7 @@ class _SportsPageState extends State<SportsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    return SeenBuilder(
       listenable: Sports.i,
       builder: (context, _) {
         final s = Sports.i;

@@ -92,7 +92,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    return SeenBuilder(
       listenable: Listenable.merge([Downloads.i, DriveCopies.i, DlPrefs.i]),
       builder: (context, _) {
         final every = Downloads.i.all;

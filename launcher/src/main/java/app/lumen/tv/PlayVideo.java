@@ -119,6 +119,18 @@ public class PlayVideo extends Activity {
 
     /** What plays and what the channel keys step through; set just before the player opens. */
     private static List<Item> queue = new ArrayList<>();
+    /**
+     * Counted at each opening, and which one this player is. Android can close the last player seconds after the next has
+     * opened: it emptied the list the new one was to play, which then closed without a word, the next episode never on
+     * (the owner, 2026-12-28), or stopped Lumen (report 19).
+     */
+    private static int starts;
+    private int mine;
+
+    /** A newer player has been opened: what's shared is that one's now. */
+    private boolean replaced() {
+        return mine != starts;
+    }
 
     static List<Item> queue() {
         return queue;
@@ -337,6 +349,7 @@ public class PlayVideo extends Activity {
         sentFilm = false;
         watching = what;
         queue = items;
+        starts++;
         startAt = 0;
         sources = true;
         a.startActivityForResult(new Intent(a, PlayVideo.class), request);
@@ -348,6 +361,7 @@ public class PlayVideo extends Activity {
         sentFilm = false;
         watching = what;
         queue = items;
+        starts++;
         startAt = 0;
         sources = false;
         a.startActivityForResult(new Intent(a, PlayVideo.class), request);
@@ -364,6 +378,7 @@ public class PlayVideo extends Activity {
         sources = false;
         watching = null;
         queue = items;
+        starts++;
         startAt = Math.max(0, Math.min(at, items.size() - 1));
         Intent i = new Intent(c, PlayVideo.class);
         if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -499,6 +514,7 @@ public class PlayVideo extends Activity {
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
+            if (replaced() || queue.isEmpty()) return;
             if (player != null && !item().live) {
                 long pos = player.getCurrentPosition(), dur = player.getDuration();
                 long at = seekPending >= 0 ? seekPending : pos;
@@ -537,12 +553,14 @@ public class PlayVideo extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        mine = starts;
         Tint.read(this);
         // home's tab is gone back to after this (the owner, 2026-12-07: Back always gave All apps)
         Prefs.device(this).edit().putLong(HomeActivity.PLAYER_AT, System.currentTimeMillis()).apply();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Ui.init(this);
         if (queue == null || queue.isEmpty()) {
+            Trouble.note("PLAY", "a player opened with nothing to play");
             finish();
             return;
         }
@@ -3407,7 +3425,8 @@ public class PlayVideo extends Activity {
 
     /** Where a film or an episode is, kept for Continue watching (past its first half minute). */
     private void remember() {
-        if (watching == null || player == null || !started || item().live) return;
+        // (a newer player opened: what's being watched is that one's; this one's was kept as it left)
+        if (replaced() || watching == null || player == null || !started || item().live) return;
         // not a film or a series (a live event from an add-on), or from an add-on kept out of it (the owner, 2026-12-04)
         String ty = watching.type;
         if (!ty.isEmpty() && !ty.equals("movie") && !ty.equals("series") && !ty.equals("anime")) return;
@@ -3498,11 +3517,13 @@ public class PlayVideo extends Activity {
         closedAt = SystemClock.uptimeMillis();
         PlayLog.left(this);
         // a game's channel: its page shows it again in the preview
-        if (options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
+        if (!replaced() && options && !queue.isEmpty() && item().live && !failed) backToPreview = item().url;
         // a game's add-on event, opened from its page: it goes on in that page's preview too (the owner, 2026-12-21)
-        if (addonGame != null && !queue.isEmpty() && !failed && !straightBack) backToPreview = item().url;
-        addonGame = null;
-        straightBack = false;
+        if (!replaced() && addonGame != null && !queue.isEmpty() && !failed && !straightBack) backToPreview = item().url;
+        if (!replaced()) {
+            addonGame = null;
+            straightBack = false;
+        }
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
         boolean shifted = shift != null;
@@ -3550,6 +3571,6 @@ public class PlayVideo extends Activity {
         }
         if (art != null) art.release();
         // the queue can be a whole list: let it go with the player
-        queue = new ArrayList<>();
+        if (!replaced()) queue = new ArrayList<>();
     }
 }

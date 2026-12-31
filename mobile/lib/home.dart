@@ -22,6 +22,7 @@ import 'ui.dart';
 import 'net_image.dart';
 import 'home_cine.dart' show CineHero;
 import 'zoom_route.dart';
+import 'tab_seen.dart';
 
 /// Movies: a title large at the top, Continue watching, then every add-on's catalogs as rows.
 class MoviesPage extends StatefulWidget {
@@ -606,7 +607,7 @@ class _MoviesPageState extends State<MoviesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    return SeenBuilder(
       listenable: Listenable.merge([Store.i, Collections.i, AppPrefs.i, Looks.i]),
       builder: (context, _) {
         // add-ons off: the IPTV's movies and series together, as their own page (the owner, 2026-12-23)

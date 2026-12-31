@@ -48,9 +48,9 @@ class ChannelPrefs extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String key(Channel c) => byName(c.name);
+  static String key(Channel c) => c.key;
   bool fav(Channel c) => favs.contains(key(c));
-  bool shown(Channel c) => !hidden.contains(key(c)) && !hiddenGroups.contains(c.group);
+  bool shown(Channel c) => (hidden.isEmpty || !hidden.contains(key(c))) && !hiddenGroups.contains(c.group);
 
   Future<void> _save() async {
     final p = _p ?? await SharedPreferences.getInstance();

@@ -20,6 +20,7 @@ import 'prefs.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'zoom_route.dart';
+import 'tab_seen.dart';
 
 part 'download_sheet.dart';
 part 'downloads_page.dart';

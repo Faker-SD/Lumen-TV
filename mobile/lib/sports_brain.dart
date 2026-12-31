@@ -875,8 +875,20 @@ const _notClub = {
   'sky', 'bt', 'tnt', 'nbc', 'peacock', 'usa', 'dazn', 'bein', 'espn', 'fox', 'canal', 'movistar', 'viaplay', 'optus',
   'stan', 'supersport', 'star', 'paramount', 'amazon', 'prime', 'uk', 'us', 'en', 'es', 'ar', 'mena', 'xtra',
 };
+String _wordsFor = '';
+Set<String> _wordsLast = const {};
+Set<String> _wordsOf(String league) {
+  if (league != _wordsFor) {
+    _wordsLast = league.split(' ').where((x) => x.isNotEmpty).toSet();
+    _wordsFor = league;
+  }
+  return _wordsLast;
+}
+
 bool clubChannel(String full, String league, [String group = '']) {
-  final lw = league.split(' ').where((x) => x.isNotEmpty).toSet();
+  final lw = _wordsOf(league);
+  // neither the league nor "epl" anywhere in it: the answer for nearly all, without taking the names apart
+  if (!full.contains('epl') && !group.contains('epl') && (lw.isEmpty || !lw.every(full.contains) && !lw.every(group.contains))) return false;
   var w = full.split(' ').where((x) => x.isNotEmpty).toList();
   // a country before it ("UK | EPL Fulham")
   while (w.length > 2 && w.first.length <= 3 && w.first != 'epl' && countryWord(w.first)) {
@@ -950,7 +962,13 @@ int _usualRank(String name, String group, String full, String league, String spo
 /// Each channel's names, read once a list: its name normalized, without tags, its group normalized, its country.
 class ChannelIndex {
   final List<String> raw, groups, full, cw, grp, country;
-  ChannelIndex(this.raw, this.groups, this.full, this.cw, this.grp, this.country);
+
+  /// Named as a match ("Lakers vs Celtics"), and each one's exact name ([byName]): asked for every game.
+  final List<bool> listing;
+  final List<String> names;
+  ChannelIndex(this.raw, this.groups, this.full, this.cw, this.grp, this.country)
+      : listing = [for (final r in raw) _matchup.hasMatch(r)],
+        names = [for (final r in raw) byName(r)];
 }
 
 ChannelIndex buildIndex(List<List<String>> a) {
@@ -969,8 +987,10 @@ ChannelIndex buildIndex(List<List<String>> a) {
   return ChannelIndex(raw, groups, full, cw, grp, country);
 }
 
+final _spaces = RegExp(r'\s+');
+
 /// "n:espn hd": a channel by its exact name, every copy alike.
-String byName(String name) => 'n:${name.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).join(' ')}';
+String byName(String name) => 'n:${name.trim().toLowerCase().split(_spaces).where((w) => w.isNotEmpty).join(' ')}';
 
 /// {base name, quality words, country}, as a game's cards group them.
 List<String> groupParts(String name, String country) {
@@ -1087,7 +1107,7 @@ List<Feed> findFeeds(FindJob j) {
   }
   Set<String>? pinOf(int i) {
     if (pinned.isEmpty) return null;
-    final n = pinned[byName(x.raw[i])];
+    final n = pinned[x.names[i]];
     if (n != null) return n;
     if (!pinWords.any(x.full[i].contains)) return null;
     final k = byCard(x.raw[i], x.country[i]);
@@ -1097,7 +1117,7 @@ List<Feed> findFeeds(FindJob j) {
   for (var i = 0; i < x.raw.length; i++) {
     final full = x.full[i], cw = x.cw[i];
     final pin = pinOf(i);
-    final listing = _matchup.hasMatch(x.raw[i]);
+    final listing = x.listing[i];
     final h = listing ? _any(full, home) : _any(full, homeFull), a = listing ? _any(full, away) : _any(full, awayFull);
     // a match named: both of this game's teams, and not another day's
     if (listing && !(h && a) && pin == null) continue;
@@ -1121,9 +1141,9 @@ List<Feed> findFeeds(FindJob j) {
         break;
       }
     }
-    if (hasUsual && !_offTopic(full)) {
+    if (hasUsual) {
       final r = _usualRank(x.raw[i], x.groups[i], full, g.league, g.sport);
-      if (r >= 0) usualRank[i] = r;
+      if (r >= 0 && !_offTopic(full)) usualRank[i] = r;
     }
     if (h && a) {
       s += 1100;
@@ -1163,11 +1183,11 @@ List<Feed> findFeeds(FindJob j) {
       if (best.isNotEmpty) hints.add(best);
     }
     for (var i = 0; i < x.raw.length; i++) {
-      var hit = wanted.contains(byName(x.raw[i]));
+      var hit = wanted.contains(x.names[i]);
       if (!hit && hints.any(x.full[i].contains)) hit = wanted.contains(byCard(x.raw[i], x.country[i]));
       if (!hit) continue;
       if (clubChannel(x.full[i], league, x.grp[i]) && !_any(x.full[i], homeFull) && !_any(x.full[i], awayFull)) continue;
-      if (_matchup.hasMatch(x.raw[i]) && !score.containsKey(i)) continue;
+      if (x.listing[i] && !score.containsKey(i)) continue;
       final was = score[i] ?? 0;
       score[i] = was > 5000 ? was : 5000;
     }
@@ -1175,7 +1195,7 @@ List<Feed> findFeeds(FindJob j) {
   // the ones taken off, out before the places are counted
   bool isOff(int i) {
     if (j.off.isEmpty) return false;
-    final n = byName(x.raw[i]);
+    final n = x.names[i];
     if (j.off.contains('${g.league}\t$n') || j.off.contains('*\t$n')) return true;
     final k = byCard(x.raw[i], x.country[i]);
     return k != null && (j.off.contains('${g.league}\t$k') || j.off.contains('*\t$k'));

@@ -40,6 +40,7 @@ import 'ui.dart';
 import 'update.dart';
 import 'look_preview.dart';
 import 'welcome.dart';
+import 'tab_seen.dart';
 
 Color get _lime => Ink2.accent;
 
@@ -428,7 +429,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    return SeenBuilder(
       listenable: Listenable.merge([AppPrefs.i, Store.i, Sports.i, Account.i, Live.i, Jellyfin.i]),
       builder: (context, _) {
         final p = AppPrefs.i;

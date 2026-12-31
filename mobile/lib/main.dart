@@ -39,6 +39,7 @@ import 'sync.dart';
 import 'live_share.dart';
 import 'pair_page.dart';
 import 'tab_order.dart';
+import 'tab_seen.dart';
 import 'trailer.dart';
 import 'welcome.dart';
 
@@ -251,6 +252,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     Account.i.sync();
     LiveShare.i.start();
     _every();
+    // the channels read a little after opening, though Live TV isn't made till it's looked at
+    Future.delayed(const Duration(seconds: 5), () {
+      if (mounted && Store.i.lists.isNotEmpty && Live.i.all.isEmpty && !Live.i.loading && Live.i.triedFor != Live.keyNow) Live.i.load();
+    });
     // a newer Lumen Mobile on GitHub: said once as the app opens
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // the first start: account or guest, the list, the channels, movies (owner, 2026-12-01)
@@ -304,7 +309,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           6
         ];
         at = ids.contains(was) ? ids.indexOf(was) : (at >= ids.length ? 0 : at);
-        final body = IndexedStack(index: at, children: [for (final i in ids) KeyedSubtree(key: ValueKey('tab$i'), child: _page(i))]);
+        final body = IndexedStack(index: at, children: [for (final i in ids) TabSeen(key: ValueKey('tab$i'), seen: ids.indexOf(i) == at, child: _page(i))]);
         // a floating glass bar (Home, Sports, Live TV, Movies, Downloads; Settings too on the iPad) and Search round
         // beside it; the iPad has it at the bottom as the phone does (owner, 2026-12-01: not down the left side)
         final bar = [

@@ -10,6 +10,7 @@ import 'seen.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'vod_lang.dart';
+import 'tab_seen.dart';
 
 /// The IPTV's own movies and series together, in one place (the owner, 2026-12-23: not two tabs, the bar has no
 /// room): All, Movies or Series on top, a category to choose, and rows by category, a grid or a list.
@@ -199,7 +200,7 @@ class _IptvLibraryState extends State<IptvLibrary> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    return SeenBuilder(
       listenable: Listenable.merge([IptvVod.i, Store.i, Looks.i, IptvLangs.i]),
       builder: (context, _) {
         _group();

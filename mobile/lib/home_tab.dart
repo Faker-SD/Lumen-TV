@@ -18,6 +18,7 @@ import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
 import 'zoom_route.dart';
+import 'tab_seen.dart';
 
 /// Home: what's popular large and turning by itself, Continue watching, today's games, the top ten.
 class HomeTab extends StatefulWidget {
@@ -58,7 +59,7 @@ class _HomeTabState extends State<HomeTab> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    return SeenBuilder(
       listenable: Listenable.merge([Store.i, Sports.i, AppPrefs.i, Collections.i, Looks.i]),
       builder: (context, _) {
         _lists();
