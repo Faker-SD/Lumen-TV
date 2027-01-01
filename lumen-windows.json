@@ -1,9 +1,9 @@
 {
-  "version": "4.11",
-  "notes": "Sagas in Movies: films and series in order, how far along you are and which one is next.",
+  "version": "4.12",
+  "notes": "More than 200 sagas: superheroes, action, horror, family and more, with a page to see them all.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "15aa2de93a47c12c123e5f5abfc31c42e5a5374fc48d9b14ff4c26ea222a8fcb",
-    "size": 30872233
+    "sha256": "70992acc36c6a4e0c7c751d5a9c97bbd87d5f562817dfdf6e187c3f6e5cd24ea",
+    "size": 30894377
   }
 }
