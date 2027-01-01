@@ -725,6 +725,7 @@ final class DetailsPage {
                             if (!m.raw.optString("imdbRating").isEmpty()) item.put("imdbRating", m.raw.optString("imdbRating"));
                         }
                         Shelves.save(hub, item, on);
+                        ShelfRules.bookmark(hub, p.id, on);
                     } catch (org.json.JSONException ignored) {
                         return;
                     }
@@ -734,6 +735,11 @@ final class DetailsPage {
                     if (!saveB[0].hasFocus()) saveB[0].setColorFilter(on ? 0xFFF5C518 : 0xFFFFFFFF);
                 });
         saveB[0].setTag(Shelves.saved(hub, p.id));
+        // held: which of the Library's lists it's on
+        saveB[0].setOnLongClickListener(v -> {
+            LibraryPage.move(hub, p.id, p.type, title, poster, null);
+            return true;
+        });
         if (Shelves.saved(hub, p.id)) saveB[0].setColorFilter(0xFFF5C518);
         // watched or not, as Nuvio's eye (owner, 2026-12-01): a film marked by hand
         if (!series) {

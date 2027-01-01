@@ -23,6 +23,7 @@ import 'net_image.dart';
 import 'home_cine.dart' show CineHero;
 import 'zoom_route.dart';
 import 'calendar_page.dart';
+import 'library_page.dart';
 import 'tab_seen.dart';
 
 /// Movies: a title large at the top, Continue watching, then every add-on's catalogs as rows.
@@ -643,6 +644,8 @@ class _MoviesPageState extends State<MoviesPage> {
                 const SizedBox(width: 8),
                 RoundIcon(Icons.calendar_month_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CalendarPage())), tip: 'Calendar', dark: true),
                 const SizedBox(width: 8),
+                RoundIcon(Icons.video_library_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryPage())), tip: 'Library', dark: true),
+                const SizedBox(width: 8),
                 RoundIcon(Icons.tune_rounded, _customize, tip: 'Customize', dark: true),
               ]),
             ),
@@ -862,46 +865,6 @@ void resumeTitle(BuildContext context, Progress p) {
 }
 
 Widget _heading(String s) => s.isEmpty ? const SizedBox(height: 14) : Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 10), child: Text(s, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)));
-
-/// Library: the films and series saved (My list), as Nuvio has it: films, then series; newest saved first.
-class LibraryPage extends StatelessWidget {
-  const LibraryPage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Ink2.page,
-      appBar: AppBar(backgroundColor: Ink2.bar, title: const Text('Library', style: TextStyle(fontWeight: FontWeight.w700))),
-      body: ListenableBuilder(
-        listenable: Store.i,
-        builder: (context, _) {
-          final all = Store.i.library.map(Preview.new).toList();
-          final films = all.where((t) => t.type != 'series').toList(), shows = all.where((t) => t.type == 'series').toList();
-          if (all.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(30),
-                child: Text('Nothing saved yet. On a film\'s page, + My list puts it here.', textAlign: TextAlign.center, style: TextStyle(color: Ink2.soft)),
-              ),
-            );
-          }
-          Widget part(String name, List<Preview> l) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _heading(name),
-                SizedBox(
-                  height: Looks.i.rowH,
-                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-                    for (final t in l) PosterCard(t, sub: t.year, onTap: () => Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)))),
-                  ]),
-                ),
-              ]);
-          return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
-            if (films.isNotEmpty) part('Movies', films),
-            if (shows.isNotEmpty) part('Series', shows),
-          ]);
-        },
-      ),
-    );
-  }
-}
 
 /// A row whose add-on didn't answer (an AI one can take long): said why, with a way to ask again.
 class _CatalogRow extends StatefulWidget {

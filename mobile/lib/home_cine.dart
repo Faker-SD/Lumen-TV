@@ -11,6 +11,7 @@ import 'sports.dart' show TeamBadge;
 import 'sports_board.dart' show teamColor;
 import 'sports_board_look.dart' show clockOf, timeOf;
 import 'sports_brain.dart';
+import 'shelf_data.dart';
 import 'store.dart';
 import 'tmdb_more.dart';
 import 'ui.dart';
@@ -203,7 +204,10 @@ class _FilmBigState extends State<FilmBig> {
                     child: IconButton(
                       tooltip: kept ? 'In My list' : 'My list',
                       style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.12), side: const BorderSide(color: Colors.white38)),
-                      onPressed: () => Store.i.keep(p.raw, !kept),
+                      onPressed: () {
+                        Store.i.keep(p.raw, !kept);
+                        ShelfData.i.bookmark(p.id, !kept);
+                      },
                       icon: Icon(kept ? Icons.check_rounded : Icons.add_rounded, color: Colors.white),
                     ),
                   ),

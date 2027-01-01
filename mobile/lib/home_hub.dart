@@ -16,6 +16,7 @@ import 'sports_brain.dart';
 import 'game_row_look.dart';
 import 'home_cine.dart';
 import 'home_stadium.dart';
+import 'shelf_data.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
@@ -511,6 +512,7 @@ class _FilmSlide extends StatelessWidget {
                 const SizedBox(width: 8),
                 _button(kept ? Icons.check_rounded : Icons.add_rounded, 'My list', () {
                   Store.i.keep(t.raw, !kept);
+                  ShelfData.i.bookmark(t.id, !kept);
                   toast(context, kept ? 'Taken off My list' : 'Saved to My list', icon: kept ? Icons.bookmark_remove_rounded : Icons.bookmark_added_rounded);
                 }),
               ]),

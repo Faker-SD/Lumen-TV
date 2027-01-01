@@ -10,6 +10,8 @@ import 'play_prefs.dart';
 import 'prefs.dart';
 import 'profiles.dart';
 import 'sports.dart';
+import 'seen.dart';
+import 'shelf_data.dart';
 import 'store.dart';
 import 'sync.dart';
 
@@ -41,6 +43,8 @@ Future<void> cleanStart() async {
   Store.i.library = [];
   final steps = <Future<void> Function()>[
     Store.i.load,
+    Seen.i.reread,
+    ShelfData.i.reread,
     AppPrefs.i.load,
     Profiles.i.load,
     PlayPrefs.i.load,

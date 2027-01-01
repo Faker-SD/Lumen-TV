@@ -24,6 +24,13 @@ class Seen {
     } catch (_) {}
   }
 
+  /// Read again from the phone (signed out: nothing).
+  Future<void> reread() async {
+    _eps = {};
+    _read = false;
+    await load();
+  }
+
   Future<void> _keep() async {
     // the newest 4000
     if (_eps.length > 4000) _eps = Map.fromEntries(_eps.entries.skip(_eps.length - 4000));
@@ -51,6 +58,21 @@ class Seen {
     final w = _eps[videoId];
     if (w == null || w[1] <= 0) return null;
     return (w[0] / w[1]).clamp(0.0, 1.0).toDouble();
+  }
+
+  /// Every title with something finished: its kind and when that was last. Only ids an add-on can say the name of: a
+  /// live event or a channel played isn't a film that was watched.
+  Map<String, (String, int)> titles() {
+    final out = <String, (String, int)>{};
+    final film = RegExp(r'^(tt\d+|tmdb:\d+)$');
+    for (final e in _eps.entries) {
+      if (!done(e.key)) continue;
+      final (id, kind) = titleOf(e.key);
+      if (id.startsWith('iptv:') || (kind == 'movie' && !film.hasMatch(id))) continue;
+      final at = e.value.length > 2 ? e.value[2] : 0;
+      if (out[id] == null || out[id]!.$2 < at) out[id] = (kind, at);
+    }
+    return out;
   }
 
   bool done(String videoId) => (of(videoId) ?? 0) >= 0.92;

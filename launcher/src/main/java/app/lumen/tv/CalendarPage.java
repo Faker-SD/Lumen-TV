@@ -22,7 +22,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Your calendar (the owner, 2027-01-01): the month with each day filled by its title's picture, the day in focus told
@@ -129,11 +128,7 @@ final class CalendarPage {
                 if (pool != null) pool.shutdownNow();
                 pool = null;
                 // left half way: what came is kept for the next time
-                if (loading && !shows.isEmpty()) hub.net.execute(() -> {
-                    Map<String, CalendarData.Show> had = CalendarData.read(app);
-                    had.putAll(shows);
-                    CalendarData.write(app, had.values());
-                });
+                if (loading && !shows.isEmpty()) hub.net.execute(() -> CalendarData.add(app, shows));
             }
         });
         drawMonth();
@@ -154,55 +149,19 @@ final class CalendarPage {
     private void load() {
         final ExecutorService p = pool = Compat.pool("calendar", 4);
         p.execute(() -> {
-            final List<CalendarData.Show> mine = CalendarData.yours(app);
+            final List<CalendarData.Show> mine = CalendarData.yours(app, false);
             final Map<String, CalendarData.Show> had = CalendarData.read(app);
-            final List<CalendarData.Show> ask = new ArrayList<>();
-            long now = System.currentTimeMillis();
-            for (CalendarData.Show s : mine) {
-                CalendarData.Show h = had.get(s.id);
-                if (h != null) shows.put(s.id, h);
-                if (h == null || now - h.at > CalendarData.askAgain(h, today) || h.at > now) ask.add(s);
-            }
+            for (CalendarData.Show s : mine) if (had.containsKey(s.id)) shows.put(s.id, had.get(s.id));
+            final List<CalendarData.Show> ask = CalendarData.toAsk(mine, had, today);
             final TreeMap<Integer, List<CalendarData.Airing>> first = CalendarData.airings(shows.values());
             hub.main.post(() -> {
                 mineNone = mine.isEmpty();
                 fill(first, ask.isEmpty());
             });
-            if (ask.isEmpty()) return;
-            final List<Stremio.Addon> addons = Stremio.installed(app);
-            final AtomicInteger left = new AtomicInteger(ask.size());
-            final long[] drawn = {android.os.SystemClock.uptimeMillis()};
-            for (final CalendarData.Show s : ask) {
-                try {
-                    p.execute(() -> {
-                        try {
-                            CalendarData.Show got = CalendarData.ask(addons, s, today);
-                            if (got != null) shows.put(got.id, got);
-                        } catch (RuntimeException ignored) {
-                            // a title whose add-on answers oddly just has no day
-                        }
-                        final boolean last = left.decrementAndGet() == 0;
-                        boolean draw = last;
-                        synchronized (drawn) {
-                            long t = android.os.SystemClock.uptimeMillis();
-                            if (t - drawn[0] > 900) {
-                                drawn[0] = t;
-                                draw = true;
-                            }
-                        }
-                        if (!draw) return;
-                        final TreeMap<Integer, List<CalendarData.Airing>> d = CalendarData.airings(shows.values());
-                        hub.main.post(() -> fill(d, last));
-                        if (last) {
-                            // those of other profiles stay kept too
-                            had.putAll(shows);
-                            CalendarData.write(app, had.values());
-                        }
-                    });
-                } catch (java.util.concurrent.RejectedExecutionException gone) {
-                    return; // the page closed
-                }
-            }
+            if (!ask.isEmpty()) CalendarData.askAll(app, p, ask, shows, today, last -> {
+                final TreeMap<Integer, List<CalendarData.Airing>> d = CalendarData.airings(shows.values());
+                hub.main.post(() -> fill(d, last));
+            });
         });
     }
 

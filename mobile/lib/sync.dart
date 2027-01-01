@@ -19,6 +19,7 @@ import 'prefs.dart';
 import 'profiles.dart';
 import 'sports.dart';
 import 'seen.dart';
+import 'shelf_data.dart';
 import 'store.dart';
 import 'sub_look.dart';
 
@@ -545,6 +546,11 @@ class Account extends ChangeNotifier {
       {
         final seenUp = await Seen.i.share(remote['seen']?['value']);
         if (seenUp != null) up.add({'key': 'seen', 'value': seenUp});
+      }
+      // the Library's lists chosen by hand, on every device (shelf_data.dart)
+      {
+        final shelfUp = await ShelfData.i.share(remote['shelf']?['value']);
+        if (shelfUp != null) up.add({'key': 'shelf', 'value': shelfUp});
       }
       // What the account held at this device's last sync ("base2:"): from it, what was added and what was
       // taken off here or on the other devices. Without one yet, the account's comes here as it is

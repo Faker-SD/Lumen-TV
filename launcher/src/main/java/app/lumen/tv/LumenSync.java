@@ -506,6 +506,13 @@ final class LumenSync {
             } catch (org.json.JSONException e) {
                 Trouble.caught("seen", e);
             }
+            // the Library's lists chosen by hand, on every device
+            try {
+                JSONObject shelfUp = ShelfRules.share(c, remote.get("shelf"));
+                if (shelfUp != null) up.put(row("shelf", shelfUp));
+            } catch (org.json.JSONException e) {
+                Trouble.caught("shelf", e);
+            }
             bases.put("progress", newBaseP.toString());
 
             // add-ons: put on and taken off as on the other devices

@@ -240,10 +240,13 @@ final class CalendarData {
 
     // ---- What's yours ------------------------------------------------------------------------
 
-    /** My list and the series being watched, each once, with no dates yet. None on a kids' profile. */
-    static List<Show> yours(Context c) {
+    /**
+     * My list, the series being watched and those watched, each once, with no dates yet; {@code library}: the films
+     * watched too, and what was dropped (the Library says their names). The calendar has none on a kids' profile.
+     */
+    static List<Show> yours(Context c, boolean library) {
         LinkedHashMap<String, Show> out = new LinkedHashMap<>();
-        if (Profiles.kids(c)) return new ArrayList<>();
+        if (!library && Profiles.kids(c)) return new ArrayList<>();
         JSONArray a = Shelves.library(c);
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
@@ -256,12 +259,77 @@ final class CalendarData {
             if (e.type == null || e.type.equals("movie") || !fits(e.metaId, e.type) || out.containsKey(e.metaId)) continue;
             out.put(e.metaId, new Show(e.metaId, e.type, e.name, e.poster, ""));
         }
-        List<Show> l = new ArrayList<>(out.values());
-        return l.size() > MOST ? new ArrayList<>(l.subList(0, MOST)) : l;
+        List<Map.Entry<String, Long>> seen = new ArrayList<>(Seen.titles(c).entrySet());
+        Collections.sort(seen, (a1, b1) -> Long.compare(b1.getValue(), a1.getValue()));
+        java.util.Set<String> eps = Seen.allDone(c);
+        int shows = 0, films = 0;
+        for (Map.Entry<String, Long> e : seen) {
+            boolean film = Seen.film(e.getKey()) && eps.contains(e.getKey());
+            if (out.containsKey(e.getKey()) || (film ? !library || ++films > MOST : ++shows > MOST)) continue;
+            out.put(e.getKey(), new Show(e.getKey(), film ? "movie" : "series", "", "", ""));
+        }
+        if (!library) for (String id : ShelfRules.quiet(c)) out.remove(id);
+        return new ArrayList<>(out.values());
     }
 
     private static boolean fits(String id, String type) {
         return id != null && !id.isEmpty() && !id.startsWith("iptv:") && (type.equals("series") || type.equals("anime") || type.equals("movie"));
+    }
+
+    /** Those of {@code mine} whose add-on is asked now: new ones, and those asked long enough ago. */
+    static List<Show> toAsk(List<Show> mine, Map<String, Show> had, int today) {
+        List<Show> ask = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (Show s : mine) {
+            Show h = had.get(s.id);
+            // a film watched, not saved: only its name was wanted
+            if (h != null && s.film() && s.name.isEmpty()) continue;
+            if (h == null || now - h.at > askAgain(h, today) || h.at > now) ask.add(s);
+        }
+        return ask;
+    }
+
+    /** Told off the screen's thread as titles come, about once a second, and when the last has. */
+    interface Came {
+        void some(boolean last);
+    }
+
+    /** Asks for {@code ask} on {@code p}'s threads, each put in {@code shows}; all of it kept at the end. */
+    static void askAll(final Context app, java.util.concurrent.ExecutorService p, List<Show> ask, final Map<String, Show> shows, final int today, final Came came) {
+        final List<Stremio.Addon> addons = Stremio.installed(app);
+        final java.util.concurrent.atomic.AtomicInteger left = new java.util.concurrent.atomic.AtomicInteger(ask.size());
+        final long[] told = {System.currentTimeMillis()};
+        for (final Show s : ask) {
+            try {
+                p.execute(() -> {
+                    try {
+                        Show got = ask(addons, s, today);
+                        if (got != null) shows.put(got.id, got);
+                    } catch (RuntimeException ignored) {
+                        // a title whose add-on answers oddly just has no day
+                    }
+                    boolean last = left.decrementAndGet() == 0, tell = last;
+                    synchronized (told) {
+                        long t = System.currentTimeMillis();
+                        if (t - told[0] > 900) {
+                            told[0] = t;
+                            tell = true;
+                        }
+                    }
+                    if (tell) came.some(last);
+                    if (last) add(app, shows);
+                });
+            } catch (java.util.concurrent.RejectedExecutionException gone) {
+                return; // the page closed
+            }
+        }
+    }
+
+    /** {@code shows} kept with those there (other profiles' too). */
+    static synchronized void add(Context c, Map<String, Show> shows) {
+        Map<String, Show> had = read(c);
+        had.putAll(shows);
+        write(c, had.values());
     }
 
     /** [mine] with its dates, from its add-on; null when none answers. Off the screen's thread. */
@@ -274,7 +342,11 @@ final class CalendarData {
             String r = m.raw.optString("released");
             if (keep(r, today)) s.eps.add(new Ep(s.id, 0, 0, "", "", r));
         } else {
-            for (Stremio.Video v : m.videos) if (v.episode > 0 && keep(v.released, today)) s.eps.add(new Ep(v.id, v.season, v.episode, v.title, v.thumbnail, v.released));
+            List<Ep> eps = new ArrayList<>();
+            for (Stremio.Video v : m.videos) if (v.episode > 0) eps.add(new Ep(v.id, v.season, v.episode, v.title, v.thumbnail, v.released));
+            // its last one out is always kept: whether the series was seen to its end
+            Ep last = ShelfRules.lastOut(eps, today);
+            for (Ep e : eps) if (e == last || keep(e.released, today)) s.eps.add(e);
         }
         return s;
     }
@@ -288,7 +360,7 @@ final class CalendarData {
     // ---- Kept between openings ---------------------------------------------------------------
 
     private static File file(Context c) {
-        return new File(c.getFilesDir(), "calendar.json");
+        return new File(c.getFilesDir(), "calendar2.json");
     }
 
     static synchronized Map<String, Show> read(Context c) {

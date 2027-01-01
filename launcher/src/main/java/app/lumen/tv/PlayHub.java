@@ -112,7 +112,7 @@ final class PlayHub extends android.content.ContextWrapper {
         }));
         menuInner.addView(menuRow(R.drawable.ic_library, R.string.menu_library, () -> {
             closeMenu();
-            push(library());
+            push(new LibraryPage(this).view());
         }));
         // your series' coming episodes, by day (the owner, 2027-01-01); a kids' profile keeps no list, so has none
         calendarRow = menuRow(R.drawable.ic_calendar, R.string.menu_calendar, () -> {
@@ -510,55 +510,6 @@ final class PlayHub extends android.content.ContextWrapper {
         }
     }
 
-    /** The library: what you saved on the phone (My list), then what you're watching, its posters in rows. */
-    private View library() {
-        ScrollView sv = scroller();
-        LinearLayout col = column(sv);
-        heading(col, getString(R.string.menu_library), null);
-        List<Stremio.Preview> saved = new ArrayList<>();
-        try {
-            org.json.JSONArray a = new org.json.JSONArray(Prefs.of(this).getString(Shelves.LIBRARY, "[]"));
-            for (int i = 0; i < a.length(); i++) {
-                org.json.JSONObject o = a.optJSONObject(i) != null ? a.optJSONObject(i) : new org.json.JSONObject(a.optString(i));
-                saved.add(new Stremio.Preview(o, o.optString("type", "movie")));
-            }
-        } catch (org.json.JSONException ignored) {
-        }
-        if (!saved.isEmpty()) {
-            TextView t = rowTitleView();
-            t.setText(R.string.library_saved);
-            col.addView(t, lp(-1, -2, 0, 0, 0, 10));
-            grid(col, saved);
-            TextView w = rowTitleView();
-            w.setText(R.string.library_watching);
-            col.addView(w, lp(-1, -2, 0, 14, 0, 10));
-        }
-        List<Progress.Entry> all = Progress.shown(this);
-        if (all.isEmpty()) {
-            TextView t = Ui.text(this, 13, Ui.regular, SOFT);
-            t.setText(R.string.library_empty);
-            col.addView(t);
-            return sv;
-        }
-        LinearLayout row = null;
-        for (int i = 0; i < all.size(); i++) {
-            if (i % 7 == 0) {
-                row = new LinearLayout(this);
-                row.setClipChildren(false);
-                col.addView(row, lp(-1, -2, 0, 0, 0, 14));
-            }
-            final Progress.Entry e = all.get(i);
-            try {
-                org.json.JSONObject o = new org.json.JSONObject().put("id", e.metaId).put("type", e.type).put("name", e.name).put("poster", e.poster)
-                        .put("releaseInfo", (e.what.isEmpty() ? "" : e.what + " · ") + Progress.left(this, e));
-                final Stremio.Preview p = new Stremio.Preview(o, e.type);
-                row.addView(poster(p, () -> picked(p), true));
-            } catch (org.json.JSONException ignored) {
-            }
-        }
-        return sv;
-    }
-
     final Activity act;
     private final Host host;
     /** Inside home, under home's tabs: no tabs of its own. */
@@ -657,7 +608,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** A poster made at this size instead of the rows' own (Continue watching's). */
-    private int posterOverride;
+    int posterOverride;
 
     /** Up to home's tabs from the page: back at its top, so Movies' spotlight is seen (owner, 2026-12-01). */
     void toTop() {

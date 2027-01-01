@@ -295,6 +295,18 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      out to the day. Phone: the calendar key on top of Movies. The TV's page could not be drawn here, only compiled and its
      rules tested (`CalendarDataTest`): not seen yet on any TV. Next, if he likes it: the library's lists (Watching, Plan
      to watch, On hold, Completed, Dropped).
+ 54. TV 6.25, phone 4.15, PC 4.10: the Library's lists (the owner, 2027-01-01, "Si"): Watching, Plan to watch, On hold,
+     Completed, Dropped, and All. They sort themselves: saved goes to Plan; begun, to Watching; a film finished, or a
+     series whose last episode out is seen with none dated ahead, to Completed (and back to Watching when a new season
+     gets its date). Put on a list by hand it stays till it's watched again. The rules are one in three places, changed
+     together: `mobile/lib/shelf_brain.dart`, the PC's `lib/core/brain/shelf.dart` (a copy), `ShelfRules.java`. By hand:
+     the account's row `shelf`, {"v": {title id: [list, when, type, name, poster]}}, the later `when` wins; list "" sorts
+     itself again, "off" is out of the Library. Dropped and off are not on the calendar; series watched but not saved are
+     now on it. `calendar2.json` keeps each series' last episode out too, which is how "seen to its end" is known. Films
+     and series watched on another device come as ids: their names are asked of the add-ons when the Library opens.
+     Phone: the Library key on top of Movies (its page existed but nothing opened it), three dots or a hold moves a title,
+     a hold on the bookmark of a title's page too. TV: `LibraryPage`, OK held on a poster or on the star. Not drawn for
+     the TV, only compiled and its rules tested (`ShelfRulesTest`).
     seconds after the next opened, and its `onDestroy` emptied the static `queue`; the new player found nothing and closed without a
     word. Now each player has its number (`mine`/`starts`) and a `replaced()` one leaves queue, marks and Continue watching alone.
 
@@ -349,10 +361,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.24**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.25**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.14**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.15**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

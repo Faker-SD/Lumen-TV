@@ -112,6 +112,42 @@ final class Seen {
         return new String[]{id, "movie"};
     }
 
+    /** Every episode and film finished, by its id. */
+    static java.util.Set<String> allDone(Context c) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        JSONObject eps = read(c, EPS);
+        for (Iterator<String> it = eps.keys(); it.hasNext(); ) {
+            String k = it.next();
+            JSONArray a = eps.optJSONArray(k);
+            if (a != null && done(new long[]{a.optLong(0), a.optLong(1)})) out.add(k);
+        }
+        return out;
+    }
+
+    /**
+     * Every title with something finished, and when that was last. Only ids an add-on can say the name of: a live
+     * event or a channel played isn't a film that was watched.
+     */
+    static java.util.Map<String, Long> titles(Context c) {
+        java.util.Map<String, Long> out = new java.util.HashMap<>();
+        JSONObject eps = read(c, EPS);
+        for (Iterator<String> it = eps.keys(); it.hasNext(); ) {
+            String k = it.next();
+            JSONArray a = eps.optJSONArray(k);
+            if (a == null || !done(new long[]{a.optLong(0), a.optLong(1)})) continue;
+            String[] t = titleOf(k);
+            if (t[0].startsWith("iptv:") || t[1].equals("movie") && !film(t[0])) continue;
+            Long had = out.get(t[0]);
+            if (had == null || had < a.optLong(2)) out.put(t[0], a.optLong(2));
+        }
+        return out;
+    }
+
+    /** An id a film can have (IMDb's or TMDB's). */
+    static boolean film(String id) {
+        return id.matches("tt\\d+|tmdb:\\d+");
+    }
+
     /** {pos, dur} or null. */
     static long[] of(Context c, String videoId) {
         JSONArray a = read(c, EPS).optJSONArray(videoId);

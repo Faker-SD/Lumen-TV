@@ -7,6 +7,9 @@ import 'package:path_provider/path_provider.dart';
 import 'addons.dart';
 import 'calendar_brain.dart';
 import 'lane.dart';
+import 'seen.dart';
+import 'shelf_data.dart';
+import 'shelf_brain.dart' show lastOut;
 import 'store.dart';
 
 /// Your series' coming episodes, and your saved films' day: My list and Continue watching, their dates from the add-ons.
@@ -21,6 +24,9 @@ class Calendar extends ChangeNotifier {
 
   /// Titles whose dates are still being asked, and all of them.
   int left = 0, total = 0;
+
+  /// What's known of a title: its name, its pictures, its dates.
+  AirShow? known(String id) => _kept[id];
 
   static const _most = 200;
 
@@ -41,14 +47,21 @@ class Calendar extends ChangeNotifier {
     return out.values.take(_most).toList();
   }
 
-  static Future<File> _file() async => File('${(await getApplicationSupportDirectory()).path}/calendar.json');
+  static Future<File> _file() async => File('${(await getApplicationSupportDirectory()).path}/calendar2.json');
 
   void _sort(Iterable<String> ids) {
     days = airings([for (final id in ids) if (_kept[id] != null) _kept[id]!]);
     notifyListeners();
   }
 
-  Future<void> load({bool again = false}) async {
+  /// The series seen to some point and not on any row: their new seasons come out too. Newest seen first.
+  static List<Map<String, String>> _seenOnly(Set<String> had, String kind) {
+    final l = Seen.i.titles().entries.where((e) => e.value.$1 == kind && !had.contains(e.key)).toList()..sort((a, b) => b.value.$2.compareTo(a.value.$2));
+    return [for (final e in l.take(_most)) {'id': e.key, 'type': kind, 'name': '', 'poster': '', 'back': ''}];
+  }
+
+  /// [films]: the films seen too, for the Library, which has to say their names. They have no day on the calendar.
+  Future<void> load({bool again = false, bool films = false}) async {
     if (loading) return;
     loading = true;
     try {
@@ -61,13 +74,20 @@ class Calendar extends ChangeNotifier {
           // the first time, or not readable: asked anew
         }
       }
-      final mine = yours();
+      await Seen.i.load();
+      await ShelfData.i.load();
+      final quiet = ShelfData.i.quiet();
+      final mine = yours()..removeWhere((m) => quiet.contains(m['id']));
+      mine.addAll(_seenOnly({for (final m in mine) m['id']!}, 'series').where((m) => !quiet.contains(m['id'])));
       final ids = [for (final m in mine) m['id']!];
       _sort(ids);
       final now = DateTime.now();
       final ask = [
         for (final m in mine)
           if (again || _kept[m['id']] == null || now.millisecondsSinceEpoch - _kept[m['id']]!.at > askAgainMs(_kept[m['id']]!, now)) m,
+        if (films)
+          for (final m in _seenOnly(ids.toSet(), 'movie'))
+            if (_kept[m['id']] == null) m,
       ];
       total = left = ask.length;
       if (ask.isEmpty) return;
@@ -87,7 +107,6 @@ class Calendar extends ChangeNotifier {
             }
           }),
       ]);
-      _kept.removeWhere((k, _) => !ids.contains(k));
       await (await _file()).writeAsString(jsonEncode([for (final s in _kept.values) s.toJson()]));
       _sort(ids);
     } catch (_) {
@@ -104,6 +123,9 @@ class Calendar extends ChangeNotifier {
       final x = await meta(Store.i.addons, m['type']!, m['id']!).timeout(const Duration(seconds: 20));
       if (x == null) return null;
       final film = m['type'] == 'movie';
+      final eps = [for (final e in x.episodes) AirEp(e.id, e.season, e.episode, e.title, e.thumbnail, e.released)];
+      // its last one out is always kept: whether the series was seen to its end
+      final last = film ? null : lastOut(eps, now);
       return AirShow(
         m['id']!,
         m['type']!,
@@ -112,7 +134,7 @@ class Calendar extends ChangeNotifier {
         x.background.isNotEmpty ? x.background : m['back']!,
         film
             ? [if (worthKeeping('${x.raw['released'] ?? ''}', now)) AirEp(x.id, 0, 0, '', '', '${x.raw['released']}')]
-            : [for (final e in x.episodes) if (worthKeeping(e.released, now)) AirEp(e.id, e.season, e.episode, e.title, e.thumbnail, e.released)],
+            : [...eps.where((e) => worthKeeping(e.released, now)), if (last != null && !worthKeeping(last.released, now)) last],
         now.millisecondsSinceEpoch,
       );
     } catch (_) {

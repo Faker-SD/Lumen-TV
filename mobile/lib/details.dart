@@ -25,6 +25,8 @@ import 'ui.dart';
 import 'net_image.dart';
 import 'tmdb_more.dart';
 import 'zoom_route.dart';
+import 'library_page.dart' show pickShelf;
+import 'shelf_data.dart';
 
 /// Plays {@code videoId} of {@code title}: its sources asked, the first one opened (the rest to change to). [ready]: its
 /// sources, already found under a Loading that's up, the screen turned (a game pressed: sports.dart).
@@ -552,8 +554,11 @@ class _DetailsPageState extends State<DetailsPage> {
                   RoundIcon(Store.i.kept(t.id) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, () {
                     final on = !Store.i.kept(t.id);
                     Store.i.keep(t.raw, on);
+                    ShelfData.i.bookmark(t.id, on);
                     toast(context, on ? 'Saved to My list' : 'Taken off My list', icon: on ? Icons.bookmark_added_rounded : Icons.bookmark_remove_rounded);
-                  }, tip: 'My list', size: 54),
+                  }, tip: 'My list', size: 54,
+                      // held: which of the Library's lists it's on
+                      onHold: () => pickShelf(context, t.id, t.type, t.name, t.poster)),
                 ]),
                 const SizedBox(height: 18),
                 // one line: the first four that it has (the owner, 2026-12-16), in a place of its own height
