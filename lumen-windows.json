@@ -1,9 +1,9 @@
 {
-  "version": "4.09",
-  "notes": "A calendar in Movies: your series' new episodes and your saved films, on the day they come out.",
+  "version": "4.10",
+  "notes": "The Library sorts itself: Watching, Plan to watch, On hold, Completed and Dropped, the same on every device.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "ccdc13b445bebeec6e582056e1242a08e6a4f810be5d92c4c3bf071f2b6456f3",
-    "size": 30841293
+    "sha256": "7969f5d8635a6ed30a842194742fe84ca74c91473a4b593c8b9a988a0a45b6c0",
+    "size": 30849119
   }
 }
