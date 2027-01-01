@@ -135,7 +135,7 @@ final class SagaPage {
             public void onViewDetachedFromWindow(View v) {
                 if (pool != null) pool.shutdownNow();
                 pool = null;
-                // the row it was opened from says how far along you are now
+                // the row says how far along you are now (and the page of them all, when it's back)
                 if (hub.sagaRow != null) hub.sagaRow.run();
             }
         });
@@ -457,34 +457,78 @@ final class SagaPage {
 
     // ---- Movies' row ---------------------------------------------------------------------------
 
-    /** The sagas as a row of wide cards in {@code strip}: each its picture, its name and how far along you are. */
+    private static final int ROW = 18;
+
+    /**
+     * The sagas as a row of wide cards in {@code strip}: those begun first, each its picture, its name and how far along
+     * you are; at the end, all of them. A row's worth only: two hundred pictures at once are too many for a TV.
+     */
     static void fill(final PlayHub hub, final LinearLayout strip, final int w) {
         final Context app = hub.getApplicationContext();
         hub.net.execute(() -> {
-            final List<SagaRules.Saga> l = SagaRules.all(app);
-            final Set<String> seen = Seen.allDone(app);
-            final int[][] n = new int[l.size()][];
-            for (int i = 0; i < n.length; i++) {
-                Map<String, Float> d = SagaRules.done(app, l.get(i).titles(), seen);
-                n[i] = new int[]{SagaRules.count(d), d.size()};
-            }
+            final List<SagaRules.Count> l = SagaRules.counted(app);
             hub.main.post(() -> {
-                boolean made = strip.getChildCount() == l.size();
-                for (int i = 0; i < l.size(); i++) {
-                    if (!made) strip.addView(tile(hub, l.get(i), w), new LinearLayout.LayoutParams(Ui.dp(w), Ui.dp(w * 9 / 16f)));
-                    View c = strip.getChildAt(i);
-                    ((LinearLayout.LayoutParams) c.getLayoutParams()).rightMargin = Ui.dp(12);
-                    Object[] v = (Object[]) c.getTag();
-                    ((TextView) v[0]).setText(n[i][0] == 0 ? hub.getString(R.string.saga_titles, n[i][1]) : n[i][0] + "/" + n[i][1]);
-                    float f = n[i][1] == 0 ? 0 : n[i][0] / (float) n[i][1];
-                    ((View) v[1]).setLayoutParams(new LinearLayout.LayoutParams(0, -1, f));
-                    ((View) v[2]).setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1f - f));
+                List<SagaRules.Count> row = l.subList(0, Math.min(ROW, l.size()));
+                StringBuilder b = new StringBuilder();
+                for (SagaRules.Count n : row) b.append(n.saga.id).append(' ');
+                // the same ones in the same order: only what's counted changes, and the card in focus stays
+                if (!b.toString().equals(strip.getTag())) {
+                    String on = null;
+                    for (int i = 0; i < strip.getChildCount(); i++) {
+                        View c = strip.getChildAt(i);
+                        if (c.hasFocus() && c.getTag() instanceof Parts) on = ((Parts) c.getTag()).id;
+                    }
+                    strip.setTag(b.toString());
+                    strip.removeAllViews();
+                    View back = null;
+                    for (SagaRules.Count n : row) {
+                        View c = tile(hub, n.saga, w);
+                        if (n.saga.id.equals(on)) back = c;
+                        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(Ui.dp(w), Ui.dp(w * 9 / 16f));
+                        cl.rightMargin = Ui.dp(12);
+                        strip.addView(c, cl);
+                    }
+                    if (l.size() > row.size()) strip.addView(more(hub, l.size()), new LinearLayout.LayoutParams(Ui.dp(w * 0.7f), Ui.dp(w * 9 / 16f)));
+                    if (back != null) back.requestFocus();
                 }
+                for (int i = 0; i < row.size(); i++) told(hub, strip.getChildAt(i), row.get(i));
             });
         });
     }
 
-    private static View tile(final PlayHub hub, final SagaRules.Saga s, int w) {
+    /** What of a card changes. */
+    static final class Parts {
+        String id;
+        TextView said;
+        View in, out;
+    }
+
+    /** How far along, on a saga's card. */
+    static void told(PlayHub hub, View card, SagaRules.Count n) {
+        Parts p = (Parts) card.getTag();
+        p.said.setText(n.seen == 0 ? hub.getString(R.string.saga_titles, n.all) : n.seen + "/" + n.all);
+        float f = n.all == 0 ? 0 : n.seen / (float) n.all;
+        p.in.setLayoutParams(new LinearLayout.LayoutParams(0, -1, f));
+        p.out.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1f - f));
+    }
+
+    private static View more(final PlayHub hub, int all) {
+        final TextView t = Ui.text(hub, 14, Ui.bold, PlayHub.INK);
+        t.setSingleLine(false);
+        t.setGravity(Gravity.CENTER);
+        t.setText(hub.getString(R.string.saga_see_all) + "\n" + all);
+        t.setBackground(PlayHub.pill(CARD, 12));
+        t.setFocusable(true);
+        t.setClickable(true);
+        t.setOnClickListener(v -> hub.push(new SagasPage(hub).view()));
+        t.setOnFocusChangeListener((v, has) -> {
+            t.setBackground(PlayHub.pill(has ? 0xFFFFFFFF : CARD, 12));
+            t.setTextColor(has ? 0xFF111111 : PlayHub.INK);
+        });
+        return t;
+    }
+
+    static View tile(final PlayHub hub, final SagaRules.Saga s, int w) {
         final FrameLayout f = new FrameLayout(hub);
         f.setBackground(PlayHub.pill(CARD, 12));
         f.setClipToOutline(true);
@@ -518,7 +562,12 @@ final class SagaPage {
         FrameLayout.LayoutParams wl = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         wl.setMargins(Ui.dp(11), 0, Ui.dp(11), Ui.dp(9));
         f.addView(words, wl);
-        f.setTag(new Object[]{n, in, out});
+        Parts parts = new Parts();
+        parts.id = s.id;
+        parts.said = n;
+        parts.in = in;
+        parts.out = out;
+        f.setTag(parts);
         f.setContentDescription(s.name);
         f.setFocusable(true);
         f.setClickable(true);

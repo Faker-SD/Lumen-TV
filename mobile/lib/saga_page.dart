@@ -28,11 +28,18 @@ class _SagaRowState extends State<SagaRow> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([Sagas.i, Store.i]),
         builder: (context, _) {
-          final l = Sagas.i.all;
+          final l = rowSagas(Sagas.i.all, Sagas.i.count, 24);
           if (l.isEmpty) return const SizedBox.shrink();
+          void all() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AllSagas()));
           final w = Looks.i.cwW, h = w * 9 / 16;
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            widget.heading,
+            Row(children: [
+              Expanded(child: widget.heading),
+              Padding(
+                padding: const EdgeInsets.only(right: 12, top: 10),
+                child: TextButton(onPressed: all, child: Text('See all', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w700))),
+              ),
+            ]),
             SizedBox(
               height: h,
               child: ListView.separated(
@@ -104,6 +111,109 @@ class _Bar extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(h),
         child: LinearProgressIndicator(value: f, minHeight: h, color: color, backgroundColor: const Color(0x40FFFFFF)),
+      );
+}
+
+/// Every saga, by kind, those begun first.
+class AllSagas extends StatefulWidget {
+  const AllSagas({super.key});
+  @override
+  State<AllSagas> createState() => _AllSagasState();
+}
+
+class _AllSagasState extends State<AllSagas> {
+  static const _on = 'Started';
+  String? group;
+  final _find = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    Sagas.i.load();
+  }
+
+  @override
+  void dispose() {
+    _find.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Ink2.page,
+        appBar: AppBar(backgroundColor: Ink2.page, surfaceTintColor: Colors.transparent, title: const Text('Sagas', style: TextStyle(fontWeight: FontWeight.w800))),
+        body: ListenableBuilder(
+          listenable: Listenable.merge([Sagas.i, Store.i, _find]),
+          builder: (context, _) {
+            final all = Sagas.i.all;
+            final on = [
+              for (final s in all)
+                if (Sagas.i.count(s) case (final n, final of) when n > 0 && n < of) s,
+            ];
+            final groups = [if (on.isNotEmpty) _on, ...sagaGroups(all)];
+            final at = groups.contains(group) ? group! : groups.firstOrNull;
+            final q = _find.text.trim().toLowerCase();
+            // what's typed is looked for in every kind, and among the titles too
+            final l = q.isNotEmpty
+                ? [for (final s in all) if (s.name.toLowerCase().contains(q) || s.titles.any((t) => t.name.toLowerCase().contains(q))) s]
+                : at == _on
+                    ? on
+                    : [for (final s in all) if (s.group == at) s];
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: TextField(
+                  controller: _find,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Find a saga or a title',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: q.isEmpty ? null : IconButton(tooltip: 'Clear', icon: const Icon(Icons.close_rounded), onPressed: _find.clear),
+                    filled: true,
+                    fillColor: const Color(0x14FFFFFF),
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  ),
+                ),
+              ),
+              if (q.isEmpty)
+                SizedBox(
+                  height: 42,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+                    for (final g in groups)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8, bottom: 6),
+                        child: GestureDetector(
+                          onTap: () => setState(() => group = g),
+                          child: Container(
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 15),
+                            decoration: BoxDecoration(color: g == at ? Colors.white : const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(20)),
+                            child: Text(g, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: g == at ? Colors.black : Colors.white)),
+                          ),
+                        ),
+                      ),
+                  ]),
+                ),
+              Expanded(
+                child: l.isEmpty && q.isNotEmpty
+                    ? const Center(child: Text('No saga with that name', style: TextStyle(color: Ink2.soft)))
+                    : LayoutBuilder(builder: (context, box) {
+                        const gap = 12.0;
+                        final n = ((box.maxWidth - 32 + gap) / (230 + gap)).ceil().clamp(1, 8);
+                        final w = (box.maxWidth - 32 - gap * (n - 1)) / n;
+                        return GridView.builder(
+                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                          padding: EdgeInsets.fromLTRB(16, 8, 16, 30 + MediaQuery.paddingOf(context).bottom),
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: n, crossAxisSpacing: gap, mainAxisSpacing: gap, mainAxisExtent: w * 9 / 16),
+                          itemCount: l.length,
+                          itemBuilder: (_, i) => SagaCard(l[i], w, w * 9 / 16, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SagaPage(l[i])))),
+                        );
+                      }),
+              ),
+            ]);
+          },
+        ),
       );
 }
 

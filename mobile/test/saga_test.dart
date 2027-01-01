@@ -21,7 +21,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('the list: every route has the same titles, each once', () {
-    expect(all.length, greaterThan(20));
+    expect(all.length, greaterThan(200));
+    expect(sagaGroups(all), hasLength(7));
+    expect(all.every((s) => s.group.isNotEmpty && s.routes.every((r) => r.chapters.every((c) => c.titles.isNotEmpty))), true);
     expect({for (final s in all) s.id}.length, all.length);
     for (final s in all) {
       for (final r in s.routes) {
@@ -31,7 +33,7 @@ void main() {
       }
       for (final t in s.titles) {
         expect(t.id, matches(r'^tt\d{7,8}$'));
-        expect(t.year, inInclusiveRange(1960, 2027));
+        expect(t.year, inInclusiveRange(1950, 2027));
         expect(t.type, t.season != null ? 'series' : anyOf('series', 'movie'));
       }
     }
@@ -82,6 +84,28 @@ void main() {
       await Store.i.load().catchError((_) {});
       await Seen.i.reread();
       Sagas.i.show(all, {});
+    });
+
+    testWidgets('all of them by kind, those begun first, and found by a title of theirs', (t) async {
+      expect(rowSagas(all, Sagas.i.count, 24).first.id, 'rocky');
+      expect(rowSagas(all, Sagas.i.count, 24), hasLength(24));
+      for (final size in const [Size(320, 568), Size(1180, 820), Size(390, 844)]) {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+        await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: AllSagas(key: ValueKey(size))));
+        await t.pump(const Duration(milliseconds: 300));
+        expect(t.takeException(), isNull, reason: '$size');
+      }
+      addTearDown(t.view.reset);
+      expect(find.text('Started'), findsOneWidget);
+      expect(find.byType(SagaCard), findsOneWidget);
+      await t.tap(find.text('Superheroes'));
+      await t.pump();
+      expect(find.text('Marvel Cinematic Universe'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'skyfall');
+      await t.pump();
+      expect(find.text('James Bond'), findsOneWidget);
+      expect(find.byType(SagaCard), findsOneWidget);
     });
 
     testWidgets('says the next one, marks it by hand, and fits a small phone', (t) async {

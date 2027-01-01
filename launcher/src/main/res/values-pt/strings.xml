@@ -1490,6 +1490,15 @@
     <string name="library_empty">O que você começar a ver aparece aqui.</string>
     <string name="menu_calendar">Calendário</string>
     <string name="sagas">Sagas</string>
+    <string name="saga_see_all">Ver todas</string>
+    <string name="saga_on">Começadas</string>
+    <string name="saga_heroes">Super-heróis</string>
+    <string name="saga_action">Ação</string>
+    <string name="saga_scifi">Ficção e fantasia</string>
+    <string name="saga_horror">Terror</string>
+    <string name="saga_family">Família</string>
+    <string name="saga_comedy">Comédia e romance</string>
+    <string name="saga_series">Séries</string>
     <string name="saga_release">Ordem de lançamento</string>
     <string name="saga_story">Ordem da história</string>
     <string name="saga_start">Começar</string>

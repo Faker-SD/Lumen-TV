@@ -92,11 +92,12 @@ final class SagaRules {
     }
 
     static final class Saga {
-        final String id, name, picture;
+        final String id, name, picture, group;
         final int color;
         final List<Route> routes = new ArrayList<>();
 
-        Saga(String id, String name, String picture, int color) {
+        Saga(String id, String name, String picture, int color, String group) {
+            this.group = group;
             this.id = id;
             this.name = name;
             this.picture = picture;
@@ -123,7 +124,7 @@ final class SagaRules {
                 JSONObject o = ts.getJSONObject(k);
                 t.put(k, new Title(k, o.getString("id"), o.getString("type"), o.getString("name"), o.getInt("year"), o.optInt("season")));
             }
-            Saga g = new Saga(s.getString("id"), s.getString("name"), s.getString("picture"), 0xFF000000 | Integer.parseInt(s.getString("color"), 16));
+            Saga g = new Saga(s.getString("id"), s.getString("name"), s.getString("picture"), 0xFF000000 | Integer.parseInt(s.getString("color"), 16), s.optString("group"));
             JSONArray rs = s.getJSONArray("routes");
             for (int r = 0; r < rs.length(); r++) {
                 Route way = new Route(rs.getJSONObject(r).getString("name"));
@@ -280,9 +281,18 @@ final class SagaRules {
 
     /** How far through each of {@code l}, by key, in order; those that turned out another title left out. */
     static LinkedHashMap<String, Float> done(Context c, List<Title> l, Set<String> seen) {
-        LinkedHashMap<String, Float> out = new LinkedHashMap<>();
+        return done(c, l, seen, going(c));
+    }
+
+    /** Where each title was left, read once for all the sagas. */
+    static Map<String, Progress.Entry> going(Context c) {
         Map<String, Progress.Entry> going = new HashMap<>();
         for (Progress.Entry e : Progress.all(c)) going.put(e.metaId, e);
+        return going;
+    }
+
+    static LinkedHashMap<String, Float> done(Context c, List<Title> l, Set<String> seen, Map<String, Progress.Entry> going) {
+        LinkedHashMap<String, Float> out = new LinkedHashMap<>();
         for (Title t : l) {
             if (wrong.contains(t.id)) continue;
             float part = 0;
@@ -295,6 +305,36 @@ final class SagaRules {
             }
         }
         return out;
+    }
+
+    /** A saga and how far along: {seen, all}. */
+    static final class Count {
+        final Saga saga;
+        final int seen, all;
+
+        Count(Saga saga, int seen, int all) {
+            this.saga = saga;
+            this.seen = seen;
+            this.all = all;
+        }
+
+        boolean begun() {
+            return seen > 0 && seen < all;
+        }
+    }
+
+    /** All of them counted, those begun and not seen whole first. Off the screen's thread. */
+    static List<Count> counted(Context c) {
+        Set<String> seen = Seen.allDone(c);
+        Map<String, Progress.Entry> going = going(c);
+        List<Count> on = new ArrayList<>(), rest = new ArrayList<>();
+        for (Saga s : all(c)) {
+            Map<String, Float> d = done(c, s.titles(), seen, going);
+            Count n = new Count(s, count(d), d.size());
+            (n.begun() ? on : rest).add(n);
+        }
+        on.addAll(rest);
+        return on;
     }
 
     static int count(Map<String, Float> done) {
