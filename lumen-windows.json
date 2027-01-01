@@ -1,9 +1,9 @@
 {
-  "version": "4.08",
-  "notes": "Lights: one switch for all of it",
+  "version": "4.09",
+  "notes": "A calendar in Movies: your series' new episodes and your saved films, on the day they come out.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "2b2a3f66c9f625f1514618d74a291d0b37cea4f6603ddabe6815bc83ee8b7b04",
-    "size": 30823776
+    "sha256": "ccdc13b445bebeec6e582056e1242a08e6a4f810be5d92c4c3bf071f2b6456f3",
+    "size": 30841293
   }
 }
