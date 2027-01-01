@@ -24,6 +24,7 @@ import 'home_cine.dart' show CineHero;
 import 'zoom_route.dart';
 import 'calendar_page.dart';
 import 'library_page.dart';
+import 'saga_page.dart';
 import 'tab_seen.dart';
 
 /// Movies: a title large at the top, Continue watching, then every add-on's catalogs as rows.
@@ -307,8 +308,13 @@ class _MoviesPageState extends State<MoviesPage> {
     if (AppPrefs.i.moviesAddonsOff) return ['hero', 'continue', 'mylist', ...byId.keys];
     // the starting collections bring a Genres of their own: this one steps aside while they show
     final cols = Collections.i.starting && Collections.i.all.isNotEmpty;
-    final all = ['hero', 'continue', 'mylist', if (!cols) 'genres', if (AppPrefs.i.iptvMovies) ...['iptv:movies', 'iptv:series'], for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
+    final all = ['hero', 'continue', 'mylist', 'sagas', if (!cols) 'genres', if (AppPrefs.i.iptvMovies) ...['iptv:movies', 'iptv:series'], for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
     final o = [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
+    // new to an order already made: after My list, where it's found, not under everything (2027-01-01)
+    if (layout.isNotEmpty && !layout.contains('sagas')) {
+      o.remove('sagas');
+      o.insert([o.indexOf('mylist'), o.indexOf('continue')].reduce((a, b) => a > b ? a : b) + 1, 'sagas');
+    }
     // the large titles always on top when on: moved down they never showed, and Movies opened on Continue watching
     // with no spotlight (the owner, 2026-12-13)
     return ['hero', ...o.where((k) => k != 'hero')];
@@ -320,6 +326,7 @@ class _MoviesPageState extends State<MoviesPage> {
         'hero' => 'Featured',
         'continue' => 'Continue watching',
         'mylist' => 'My list',
+        'sagas' => 'Sagas',
         'genres' => 'Genres',
         'iptv:movies' => 'Your IPTV · movies',
         'iptv:series' => 'Your IPTV · series',
@@ -429,6 +436,7 @@ class _MoviesPageState extends State<MoviesPage> {
   (IconData, Color, String) _kind(String k) {
     if (k == 'hero') return (Icons.auto_awesome_rounded, Ink2.accent, 'The large titles on top');
     if (k == 'continue') return (Icons.history_rounded, const Color(0xFF0A84FF), 'What you were watching');
+    if (k == 'sagas') return (Icons.route_rounded, const Color(0xFFBF5AF2), 'Films and series in order');
     if (k == 'mylist') return (Icons.bookmark_rounded, const Color(0xFFFF9F0A), 'What you saved');
     if (k == 'genres') return (Icons.category_rounded, const Color(0xFFBF5AF2), 'Browse by genre');
     if (k.startsWith('iptv:')) return (Icons.live_tv_rounded, const Color(0xFFFF453A), 'From your IPTV');
@@ -522,7 +530,7 @@ class _MoviesPageState extends State<MoviesPage> {
                   const SizedBox(height: 12),
                   TextButton.icon(
                       onPressed: () => set(() {
-                            o = ['hero', 'continue', 'mylist', 'genres', for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
+                            o = ['hero', 'continue', 'mylist', 'sagas', 'genres', for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
                             gone.clear();
                           }),
                       icon: const Icon(Icons.restart_alt_rounded),
@@ -590,6 +598,8 @@ class _MoviesPageState extends State<MoviesPage> {
             ]),
           ),
         ]);
+      case 'sagas':
+        return SagaRow(heading: _heading(names['sagas'] ?? 'Sagas'));
       case 'iptv:movies':
       case 'iptv:series':
         Future.microtask(IptvVod.i.load);

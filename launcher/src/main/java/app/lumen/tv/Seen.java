@@ -49,6 +49,24 @@ final class Seen {
         Prefs.of(c).edit().putString(EPS, eps.toString()).putString(LAST, last.toString()).apply();
     }
 
+    /** Several at once: a season seen by hand. What was already as asked keeps its day. */
+    static synchronized void markAll(Context c, String metaId, java.util.List<String> ids, boolean watched) {
+        JSONObject eps = read(c, EPS), last = read(c, LAST);
+        long now = System.currentTimeMillis();
+        try {
+            for (int i = 0; i < ids.size(); i++) {
+                JSONArray a = eps.optJSONArray(ids.get(i));
+                if ((a != null && done(new long[]{a.optLong(0), a.optLong(1)})) == watched) continue;
+                eps.remove(ids.get(i));
+                if (watched) eps.put(ids.get(i), new JSONArray().put(1000).put(1000).put(now - ids.size() + i));
+            }
+            if (watched && !ids.isEmpty()) last.put(metaId, ids.get(ids.size() - 1));
+        } catch (JSONException ignored) {
+            return;
+        }
+        Prefs.of(c).edit().putString(EPS, eps.toString()).putString(LAST, last.toString()).apply();
+    }
+
     /** Marked by hand as watched, or not (a title's page, owner 2026-12-01). */
     static synchronized void mark(Context c, String metaId, String videoId, boolean watched) {
         if (watched) {

@@ -307,6 +307,17 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      Phone: the Library key on top of Movies (its page existed but nothing opened it), three dots or a hold moves a title,
      a hold on the bookmark of a title's page too. TV: `LibraryPage`, OK held on a poster or on the star. Not drawn for
      the TV, only compiled and its rules tested (`ShelfRulesTest`).
+ 55. TV 6.26, phone 4.16, PC 4.11: Sagas (the owner, 2027-01-01, a video of another app's "Franchise Road Maps":
+     "Podemos agregar esto a la app en todas las versiones"). Our own look, nothing copied. A row in Movies (28 sagas: each
+     its picture and how far along), and a page: chapter by chapter, each title on a line with its number, filled up to
+     where you are; Continue; Release order and Story order; hold (right-click on the PC) marks a title watched. One list,
+     `tools/dev/sagas.py` → `launcher/src/main/assets/sagas.json`, `mobile/assets/sagas/`, the PC's `assets/sagas/` (same
+     file, a phone test checks it). The rules are one in three places, changed together: `mobile/lib/saga_brain.dart`, the
+     PC's `lib/core/brain/sagas.dart` (a copy), `SagaRules.java`. Pictures straight from metahub by IMDb number. Opening a
+     saga asks the add-ons for each title: the seasons' episodes, and that the number is the title meant (`sameTitle`; if
+     not, it isn't shown): 50-odd of the newer numbers were written from memory and not looked up one by one. Left out of
+     what the video shows: the characters' faces and "characters met". The TV's page was compiled and its rules tested
+     (`SagaRulesTest`), not drawn.
     seconds after the next opened, and its `onDestroy` emptied the static `queue`; the new player found nothing and closed without a
     word. Now each player has its number (`mine`/`starts`) and a `replaced()` one leaves queue, marks and Continue watching alone.
 
@@ -361,10 +372,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.25**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.26**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.15**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.16**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

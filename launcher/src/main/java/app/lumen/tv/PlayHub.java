@@ -2049,7 +2049,7 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** In the modern layout: a collection's folder in focus, its own picture the whole screen's, its name over it. */
-    private void followFolder(String cover, String title) {
+    void followFolder(String cover, String title) {
         if (followHero == null || section != DISCOVER) return;
         main.removeCallbacks(followNow);
         main.removeCallbacks(stageNow);
@@ -2308,6 +2308,12 @@ final class PlayHub extends android.content.ContextWrapper {
                     lead2++;
                     names.put(key, named(key, cl.optString("title", "").replace("\u200e", "").trim()));
                     build.put(key, () -> collectionRow(col, cl, key));
+                }
+                // the sagas: films and series in order, and how far along (the owner, 2027-01-01)
+                if (!onlyIptv && !Profiles.kids(app)) {
+                    keys.add(Math.min(keys.size(), starting ? 2 : 1), SAGAS);
+                    names.put(SAGAS, named(SAGAS, getString(R.string.sagas)));
+                    build.put(SAGAS, () -> sagas(col));
                 }
                 // someone new, with no TMDB key: one card says what a free one brings
                 if (!onlyIptv && Shelves.offered(app)) {
@@ -2797,9 +2803,11 @@ final class PlayHub extends android.content.ContextWrapper {
             // the phone's rows and no others (the owner, 2026-12-07: synced from the iPhone, the TV kept every other
             // row on): one the phone hasn't got (the TV's own, an add-on only here) hidden, until set on here
             // (a collection and an add-on's catalog put on this TV itself excepted: the owner, 2026-12-14)
-            if (!own) for (String k : keys) if (!his.contains(k) && !k.startsWith("col:") && !fromHere(k)) hidden.add(k);
+            if (!own) for (String k : keys) if (!his.contains(k) && !k.startsWith("col:") && !k.equals(SAGAS) && !fromHere(k)) hidden.add(k);
         }
         for (String k : mine) if (keys.contains(k) && !out.contains(k)) out.add(k);
+        // new to an order already made: near the top, where it's found, not under everything
+        if (keys.contains(SAGAS) && !out.contains(SAGAS) && !out.isEmpty()) out.add(1, SAGAS);
         for (String k : keys) if (!out.contains(k)) out.add(k);
         return out;
     }
@@ -2975,6 +2983,40 @@ final class PlayHub extends android.content.ContextWrapper {
         block.addView(hs);
         block.setTag("collection");
         col.addView(block, lp(-1, -2, 0, 0, 0, 22));
+    }
+
+    private static final String SAGAS = "sagas";
+    /** The sagas' row counted again (a saga's page closed). */
+    Runnable sagaRow;
+
+    private void sagas(LinearLayout col) {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        String title = named(SAGAS, getString(R.string.sagas));
+        if (!title.isEmpty()) {
+            TextView t = rowTitleView();
+            t.setText(title);
+            block.addView(t, lp(-1, -2, 4, 0, 0, 8));
+        }
+        HorizontalScrollView hs = new Smooth.Horizontal(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        hs.setClipChildren(false);
+        final LinearLayout strip = new LinearLayout(this);
+        strip.setClipChildren(false);
+        strip.setClipToPadding(false);
+        strip.setPadding(Ui.dp(4), Ui.dp(title.isEmpty() ? 8 : 14), Ui.dp(40), Ui.dp(22));
+        final int w = 196;
+        // its room kept while its cards are made
+        strip.setMinimumHeight(Ui.dp(w * 9 / 16f + 36));
+        hs.addView(strip);
+        block.addView(hs);
+        block.setTag("collection");
+        col.addView(block, lp(-1, -2, 0, 0, 0, 22));
+        SagaPage.fill(this, strip, w);
+        sagaRow = () -> {
+            if (strip.getParent() != null) SagaPage.fill(this, strip, w);
+        };
     }
 
     /** A collection's folder opened: its titles in rows of posters, more as you go down. */

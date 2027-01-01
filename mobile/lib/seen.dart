@@ -53,6 +53,18 @@ class Seen {
     await _keep();
   }
 
+  /// Several at once: a season seen by hand. What was already as asked keeps its day.
+  Future<void> markAll(List<String> ids, bool watched) async {
+    await load();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final (n, id) in ids.indexed) {
+      if (done(id) == watched) continue;
+      _eps.remove(id);
+      if (watched) _eps[id] = [1, 1, now - ids.length + n];
+    }
+    await _keep();
+  }
+
   /// How far it went, 0 to 1 (null: never begun).
   double? of(String videoId) {
     final w = _eps[videoId];

@@ -258,6 +258,9 @@ class Store extends ChangeNotifier {
   bool kept(String id) => library.any((m) => '${m['id']}' == id);
 
   /// Into My list, or out of it.
+  /// What was watched changed elsewhere (a saga's title marked by hand): told to whoever listens, the account too.
+  void touched() => notifyListeners();
+
   Future<void> keep(Map<String, dynamic> raw, bool on) async {
     library.removeWhere((m) => '${m['id']}' == '${raw['id']}');
     if (on) {
