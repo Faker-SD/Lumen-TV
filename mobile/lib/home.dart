@@ -22,6 +22,7 @@ import 'ui.dart';
 import 'net_image.dart';
 import 'home_cine.dart' show CineHero;
 import 'zoom_route.dart';
+import 'calendar_page.dart';
 import 'tab_seen.dart';
 
 /// Movies: a title large at the top, Continue watching, then every add-on's catalogs as rows.
@@ -639,6 +640,8 @@ class _MoviesPageState extends State<MoviesPage> {
               child: Row(children: [
                 // Search at the top of Movies, Settings in the bar's round key (the owner, 2026-12-23)
                 RoundIcon(Icons.search_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchPage())), tip: 'Search', dark: true),
+                const SizedBox(width: 8),
+                RoundIcon(Icons.calendar_month_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CalendarPage())), tip: 'Calendar', dark: true),
                 const SizedBox(width: 8),
                 RoundIcon(Icons.tune_rounded, _customize, tip: 'Customize', dark: true),
               ]),

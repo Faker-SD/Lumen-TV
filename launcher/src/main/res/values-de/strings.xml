@@ -1488,6 +1488,21 @@
     <string name="menu_library">Mediathek</string>
     <string name="menu_settings">Einstellungen</string>
     <string name="library_empty">Was du anfängst, erscheint hier.</string>
+    <string name="menu_calendar">Kalender</string>
+    <string name="cal_month">Monat</string>
+    <string name="cal_agenda">Agenda</string>
+    <string name="cal_yesterday">Gestern</string>
+    <string name="cal_in_days">In %1$d Tagen</string>
+    <string name="cal_days_ago">Vor %1$d Tagen</string>
+    <string name="cal_premiere">Premiere</string>
+    <string name="cal_new_season">Neue Staffel</string>
+    <string name="cal_film">Film</string>
+    <string name="cal_release">Starttag</string>
+    <string name="cal_episodes">%1$d Folgen</string>
+    <string name="cal_nothing_day">An diesem Tag erscheint nichts von dir.</string>
+    <string name="cal_reading">Deine Serien werden gelesen…</string>
+    <string name="cal_none_ahead">Keine deiner Serien hat schon ein kommendes Datum.</string>
+    <string name="cal_empty">Speichere eine Serie in deiner Mediathek oder fang eine an, und ihre neuen Folgen stehen hier an dem Tag, an dem sie erscheinen.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="set_look">Aussehen</string>

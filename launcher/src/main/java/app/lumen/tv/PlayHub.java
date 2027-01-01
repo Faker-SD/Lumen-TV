@@ -75,6 +75,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private LinearLayout menu;
     private final List<View> menuRows = new ArrayList<>();
+    private View calendarRow;
 
     /**
      * The menu, made once; home places it over the left of the screen. As Nuvio's (owner, 2026-12-01): a glass
@@ -113,6 +114,12 @@ final class PlayHub extends android.content.ContextWrapper {
             closeMenu();
             push(library());
         }));
+        // your series' coming episodes, by day (the owner, 2027-01-01); a kids' profile keeps no list, so has none
+        calendarRow = menuRow(R.drawable.ic_calendar, R.string.menu_calendar, () -> {
+            closeMenu();
+            push(new CalendarPage(this).view());
+        });
+        menuInner.addView(calendarRow);
         menuInner.addView(menuRow(R.drawable.ic_settings, R.string.menu_settings, () -> {
             // after the key that pressed it is done, focus back in Movies first (opened in the middle of it, with
             // focus nowhere, Settings came up half drawn over Movies: the owner, 2026-12-05)
@@ -443,6 +450,7 @@ final class PlayHub extends android.content.ContextWrapper {
         menu.setTranslationX(-Ui.dpf(60));
         menu.setAlpha(0f);
         menu.animate().translationX(0f).alpha(1f).setDuration(180).start();
+        if (calendarRow != null) calendarRow.setVisibility(Profiles.kids(getApplicationContext()) ? View.GONE : View.VISIBLE);
         menuRows.get(0).requestFocus();
         return true;
     }

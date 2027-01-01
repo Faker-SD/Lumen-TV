@@ -283,6 +283,18 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     game's channels found in half the time, the same answers (compared with the old code on 40,000 names); the day kept off the
     screen's thread.
  52. TV 6.23: report 19 (CRASH, `queue.get` on an empty list) shows what most likely was item 45: Android can destroy the last player
+ 53. TV 6.24, phone 4.14, PC 4.09: the Calendar (the owner, 2027-01-01, after an ad of Nuvio's: "Si, y si no me gusta lo
+     ponemos como el que te mandé, pero hazlo en la compu también"). Our own look, nothing copied; if he doesn't like it,
+     the layout moves closer to the one he sent. What's in it: the Library / My list (series and films) and the series in
+     Continue watching, at most 200, no `iptv:`; the dates from the add-ons' own `meta` (`released`). Month (each day
+     filled by its title's picture, +N, a dot for a premiere, new season or film) and Agenda (what's ahead). The rules are
+     one and the same in three places: `mobile/lib/calendar_brain.dart`, the PC's `lib/core/brain/calendar.dart` (a copy)
+     and `CalendarData.java`; change them together. A date at midnight UTC sharp is a plain date; with an hour, it's turned
+     to local. Kept in `calendar.json` (TV, phone), asked again after a day, or a week for one long over. TV:
+     `CalendarPage`, in Movies' side menu under Library (hidden for Kids); OK goes into the day's titles, Back or Left comes
+     out to the day. Phone: the calendar key on top of Movies. The TV's page could not be drawn here, only compiled and its
+     rules tested (`CalendarDataTest`): not seen yet on any TV. Next, if he likes it: the library's lists (Watching, Plan
+     to watch, On hold, Completed, Dropped).
     seconds after the next opened, and its `onDestroy` emptied the static `queue`; the new player found nothing and closed without a
     word. Now each player has its number (`mine`/`starts`) and a `replaced()` one leaves queue, marks and Continue watching alone.
 
@@ -337,10 +349,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.23**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.24**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.13**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.14**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

@@ -1488,6 +1488,21 @@
     <string name="menu_library">Biblioteca</string>
     <string name="menu_settings">Ajustes</string>
     <string name="library_empty">Aquí sale lo que empieces a ver.</string>
+    <string name="menu_calendar">Calendario</string>
+    <string name="cal_month">Mes</string>
+    <string name="cal_agenda">Agenda</string>
+    <string name="cal_yesterday">Ayer</string>
+    <string name="cal_in_days">En %1$d días</string>
+    <string name="cal_days_ago">Hace %1$d días</string>
+    <string name="cal_premiere">Estreno</string>
+    <string name="cal_new_season">Nueva temporada</string>
+    <string name="cal_film">Película</string>
+    <string name="cal_release">Día de estreno</string>
+    <string name="cal_episodes">%1$d episodios</string>
+    <string name="cal_nothing_day">Nada tuyo sale este día.</string>
+    <string name="cal_reading">Leyendo tus series…</string>
+    <string name="cal_none_ahead">Ninguna de tus series tiene fecha próxima todavía.</string>
+    <string name="cal_empty">Guarda una serie en tu Biblioteca, o empieza a ver una, y sus episodios nuevos salen aquí el día que se estrenan.</string>
 
     <!-- Play: Stremio / Nuvio add-ons and M3U live TV (PlayHub) -->
     <string name="set_look">Apariencia</string>
