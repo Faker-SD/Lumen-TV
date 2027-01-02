@@ -384,6 +384,10 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      what's begun are asked ahead (`Sagas.ahead`, `SagaRules.askBegun`; the PC did). (b) Phone: a film or series held has a
      menu (`titleMenu` in `library_page.dart`, every `PosterCard`): details, watched or not, the Library's lists. PC: the
      right-click menu also has "Move to a list…". Item 65's phone part is done. Not seen on his devices.
+ 67. PC 4.17 (the owner, 2027-01-01; 4.16 was built but never relayed): Movies was black and frozen while Live TV loaded:
+     the channel import held the database and each small write of the screens waited 8 s. They no longer wait (the PC's
+     ADR 0023). Library, Calendar and Sagas moved from the left menu to the top of Movies, beside Customize; a right-click,
+     or Customize, puts them on the left. Not seen on his PC.
 
 ### Watch for
 
@@ -448,7 +452,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **4.15**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **4.17**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)
