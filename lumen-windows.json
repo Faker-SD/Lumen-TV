@@ -1,9 +1,9 @@
 {
-  "version": "4.14",
-  "notes": "The calendar's empty squares now show a picture when there is one.",
+  "version": "4.15",
+  "notes": "678 sagas: many more films, series and anime in order.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "717673d2dd7db7c11fd15855a292fe31f6844494e8a49d7ea9b4b5f21a91ff16",
-    "size": 30904211
+    "sha256": "7a7982f26258dd059655e969ee413af0ed002670277dbb0243d30978df406ba1",
+    "size": 30929508
   }
 }
