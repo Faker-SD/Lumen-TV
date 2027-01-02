@@ -7,6 +7,7 @@ import 'box_score.dart';
 import 'sports_board.dart' show ColorTable, teamColor;
 import 'match_more.dart';
 import 'match_stats.dart';
+import 'red_card.dart';
 import 'sports_brain.dart';
 
 /// What happened in a game, its line-ups and its league table: ESPN's summary of the game.
@@ -15,7 +16,10 @@ class Ev {
   /// goal, own, pen, yellow, red, sub
   final String kind, minute, teamId, name, second;
   final int order;
-  Ev(this.kind, this.minute, this.teamId, this.name, this.second, this.order);
+
+  /// A red card that was a second yellow.
+  final bool twice;
+  Ev(this.kind, this.minute, this.teamId, this.name, this.second, this.order, {this.twice = false});
 }
 
 class Squad {
@@ -123,7 +127,10 @@ MatchInfo? parseSummary(String body, Game g) {
       second = 'Own goal';
     }
     if (name.isEmpty) continue;
-    evs.add(Ev(kind, minute, team, name, second, n++));
+    // the line says which it was; when it doesn't, one who had a yellow already
+    final said = '$type $text'.toLowerCase();
+    final twice = kind == 'red' && (said.contains('second yellow') || (!said.contains('shown the red card') && evs.any((x) => x.kind == 'yellow' && x.name == name && x.teamId == team)));
+    evs.add(Ev(kind, minute, team, name, second, n++, twice: twice));
   }
   final events = evs.reversed.toList();
   // the line-ups
@@ -242,6 +249,8 @@ Widget evIcon(String kind) {
       return Container(width: 12, height: 16, decoration: BoxDecoration(color: const Color(0xFFFFD21F), borderRadius: BorderRadius.circular(2)));
     case 'red':
       return Container(width: 12, height: 16, decoration: BoxDecoration(color: const Color(0xFFE5262B), borderRadius: BorderRadius.circular(2)));
+    case 'twice':
+      return const TwoCards();
     case 'sub':
       return const Icon(Icons.swap_horiz_rounded, size: 22);
     default:
@@ -376,7 +385,7 @@ class _EvRow extends StatelessWidget {
     final sign = SizedBox(
       width: 30,
       child: Center(
-        child: sub ? Column(mainAxisSize: MainAxisSize.min, children: [_arrow(true), const SizedBox(height: 4), _arrow(false)]) : evIcon(e.kind),
+        child: sub ? Column(mainAxisSize: MainAxisSize.min, children: [_arrow(true), const SizedBox(height: 4), _arrow(false)]) : evIcon(e.twice ? 'twice' : e.kind),
       ),
     );
     final minute = SizedBox(

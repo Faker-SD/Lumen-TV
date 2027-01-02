@@ -182,7 +182,8 @@ String? _offAt(MatchInfo i, Squad p, String team) => firstWhere(i.events, (e) =>
 String? _onAt(MatchInfo i, Squad p, String team) => firstWhere(i.events, (e) => e.kind == 'sub' && (e.teamId == team || e.teamId.isEmpty) && _same(e.name, p))?.minute;
 int _goals(MatchInfo i, Squad p) => i.events.where((e) => (e.kind == 'goal' || e.kind == 'pen') && _same(e.name, p)).length;
 String _card(MatchInfo i, Squad p) {
-  if (i.events.any((e) => e.kind == 'red' && _same(e.name, p))) return 'red';
+  final red = i.events.where((e) => e.kind == 'red' && _same(e.name, p)).firstOrNull;
+  if (red != null) return red.twice ? 'twice' : 'red';
   if (i.events.any((e) => e.kind == 'yellow' && _same(e.name, p))) return 'yellow';
   return '';
 }

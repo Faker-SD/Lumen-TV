@@ -4,6 +4,7 @@ import 'game_facts.dart' show scoresBox;
 import 'game_menu.dart';
 import 'league_page.dart';
 import 'prefs.dart';
+import 'red_card.dart';
 import 'sports.dart';
 import 'sports_brain.dart';
 import 'ui.dart';
@@ -282,6 +283,8 @@ class ScoreLine extends StatelessWidget {
   final Game g;
   const ScoreLine(this.g, {super.key});
 
+  static const _num = TextStyle(fontSize: 18, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white);
+
   /// "84'" is "84"; a longer clock ("5:19 - 4th") is as it comes.
   static String pillOf(Game g) {
     final t = g.clock.replaceAll(RegExp(r'\s*-\s*'), ' ').trim();
@@ -343,9 +346,13 @@ class ScoreLine extends StatelessWidget {
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(score,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: pre ? 15.5 : 18, height: 1.2, fontWeight: FontWeight.w700, color: pre ? Colors.white54 : Colors.white)),
+                child: !pre && AppPrefs.i.liveScores && g.homeReds + g.awayReds > 0
+                    ? Row(mainAxisSize: MainAxisSize.min, children: [
+                        CardedScore(g.homeScore, g.homeReds, _num),
+                        const Text(' - ', style: _num),
+                        CardedScore(g.awayScore, g.awayReds, _num),
+                      ])
+                    : Text(score, textAlign: TextAlign.center, style: pre ? _num.copyWith(fontSize: 15.5, color: Colors.white54) : _num),
               ),
             ),
           ),

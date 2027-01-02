@@ -214,6 +214,8 @@ class Game {
   String homeNick = '', awayNick = '';
   /// Each side's second colour, for when the two are too alike.
   String homeAlt = '', awayAlt = '';
+  /// Players sent off, each side's.
+  int homeReds = 0, awayReds = 0;
   String homeScore = '', awayScore = '', clock = '', homeColor = '', awayColor = '', homeLogo = '', awayLogo = '';
   /// Each side's record this season ("5-6-2"), '' when not said.
   String homeRecord = '', awayRecord = '';
@@ -237,7 +239,7 @@ class Game {
         'home': home, 'away': away, 'homeShort': homeShort, 'awayShort': awayShort, 'homeNick': homeNick, 'awayNick': awayNick, 'homeAlt': homeAlt, 'awayAlt': awayAlt, 'homeScore': homeScore, 'awayScore': awayScore,
         'clock': clock, 'homeColor': homeColor, 'awayColor': awayColor, 'homeLogo': homeLogo, 'awayLogo': awayLogo,
         'homeRecord': homeRecord, 'awayRecord': awayRecord, 'leagueLogo': leagueLogo, 'state': state, 'startMs': startMs,
-        'networks': networks, 'stage': stage, 'homeLead': homeLead, 'awayLead': awayLead,
+        'homeReds': homeReds, 'awayReds': awayReds, 'networks': networks, 'stage': stage, 'homeLead': homeLead, 'awayLead': awayLead,
       };
 
   static Game fromJson(Map j) {
@@ -254,6 +256,8 @@ class Game {
       ..away = s('away')
       ..homeShort = s('homeShort')
       ..awayShort = s('awayShort')
+      ..homeReds = int.tryParse(s('homeReds')) ?? 0
+      ..awayReds = int.tryParse(s('awayReds')) ?? 0
       ..homeNick = s('homeNick')
       ..awayNick = s('awayNick')
       ..homeAlt = s('homeAlt')
@@ -416,6 +420,18 @@ List<Game> parseBoard(List<String> a) {
         final both = _gameLeads(m, li, s, c, s(m(h['team'])['id']), s(m(aw['team'])['id']));
         g.homeLead = both.$1;
         g.awayLead = both.$2;
+      }
+      if (l.sport == 'Soccer' && !field && g.state != 'pre') {
+        for (final d in li(c['details'])) {
+          if (m(d)['redCard'] != true) continue;
+          final t = s(m(m(d)['team'])['id']);
+          if (t.isEmpty) continue;
+          if (t == g.homeId) {
+            g.homeReds++;
+          } else if (t == g.awayId) {
+            g.awayReds++;
+          }
+        }
       }
       // golf weeks and races: one card, the event's name and the league; ESPN lists the away side first
       if (!field && l.sport != 'Soccer') {

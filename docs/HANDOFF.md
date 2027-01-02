@@ -431,6 +431,11 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      on a Kids profile. The sagas' own pages drew metahub's medium picture: now its large one at least. (b) PC: Sports
      as the phone's list, a game's Facts, and the trailer key beside Play (its FOUNDER_NOTES 4.21). TMDB can't be
      reached from here: tried with made-up lists only.
+ 77. **Red cards: phone 4.30, PC 4.22 (2027-01-02, his four pictures).** A small red card on the number of a side with a
+     player sent off: over it in the list, beside it in the game (`red_card.dart` on both; `Game.homeReds` from the
+     scoreboard's `details`; PC columns `home_reds`, `away_reds`, its ADR 0024). Hidden with the scores. A second yellow
+     is the red card over a yellow one (`Ev.twice`): as ESPN's line says, else one who had a yellow already. The
+     competition's name is off the top of the phone's game page. The TV's cards showed reds already.
  77. PC 4.20 (his PC report, issue 22; he said yes, 2027-01-02): K League 1 and the Saudi Super Cup were refused (429) at the
      PC's starts: TheSportsDB was asked for eight days of each at once, now three, as the TV does (`askedAhead`). Not proven:
      look for "answered 429" in the next PC report. Issues 20 and 21 were items 60 and 62; 22's locked database, item 67.
@@ -489,7 +494,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.37**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.29**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.30**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
@@ -498,7 +503,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **4.20**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **4.21**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)

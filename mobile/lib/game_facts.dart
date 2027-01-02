@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'game_menu.dart' show scorersOf;
-import 'league_page.dart';
 import 'match_info.dart' show MatchInfo;
 import 'prefs.dart';
 import 'shrink_head.dart';
@@ -10,6 +9,7 @@ import 'sports_brain.dart';
 import 'sports_list.dart' show nickFor;
 import 'team_page.dart';
 import 'ui.dart';
+import 'red_card.dart';
 
 /// The dark box of the Scores list and of this page.
 const scoresBox = Color(0xFF1D1D1F);
@@ -66,9 +66,17 @@ class GameFactsPage extends StatelessWidget {
     );
   }
 
+  static const _big = TextStyle(fontSize: 42, fontWeight: FontWeight.w500, height: 1.1, fontFeatures: [FontFeature.tabularFigures()]);
+
+  /// Sent off: as the game's own events say, or the scoreboard when it knew first.
+  int _reds(bool home) {
+    final id = home ? g.homeId : g.awayId, board = home ? g.homeReds : g.awayReds;
+    final seen = id.isEmpty ? 0 : info?.events.where((e) => e.kind == 'red' && e.teamId == id).length ?? 0;
+    return seen > board ? seen : board;
+  }
+
   Widget _bar(BuildContext context, double t) {
-    final league = firstLeague(g.league);
-    Widget n(String t) => Text(t, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w500, fontFeatures: [FontFeature.tabularFigures()]));
+    Widget n(String t, int reds) => CardedScore(t, reds, const TextStyle(fontSize: 21, fontWeight: FontWeight.w500, fontFeatures: [FontFeature.tabularFigures()]));
     // what goes, goes in the first half; what comes, comes in the second
     final gone = (1 - t * 2.2).clamp(0.0, 1.0), come = ((t - 0.55) / 0.45).clamp(0.0, 1.0);
     return Padding(
@@ -77,18 +85,6 @@ class GameFactsPage extends StatelessWidget {
         RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context), tip: 'Back'),
         Expanded(
           child: Stack(alignment: Alignment.center, children: [
-            if (gone > 0)
-              Opacity(
-                opacity: gone,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: league == null ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(league))),
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Text(g.league, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Ink2.soft, fontSize: 14, fontWeight: FontWeight.w600)),
-                  ),
-                ),
-              ),
             if (come > 0)
               Opacity(
                 opacity: come,
@@ -100,9 +96,9 @@ class GameFactsPage extends StatelessWidget {
                       const SizedBox(width: 12),
                       TeamBadge(g.homeLogo, size: 26),
                       const SizedBox(width: 14),
-                      if (_scores) ...[n(g.homeScore), const SizedBox(width: 12)],
+                      if (_scores) ...[n(g.homeScore, _reds(true)), const SizedBox(width: 12)],
                       Text(_when, style: TextStyle(fontSize: 14, color: g.live ? const Color(0xFF5CC97B) : Ink2.soft)),
-                      if (_scores) ...[const SizedBox(width: 12), n(g.awayScore)],
+                      if (_scores) ...[const SizedBox(width: 12), n(g.awayScore, _reds(false))],
                       const SizedBox(width: 14),
                       TeamBadge(g.awayLogo, size: 26),
                       const SizedBox(width: 12),
@@ -200,7 +196,11 @@ class GameFactsPage extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: _scores
-                        ? Text('${g.homeScore} - ${g.awayScore}', maxLines: 1, style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w500, height: 1.1, fontFeatures: [FontFeature.tabularFigures()]))
+                        ? Row(mainAxisSize: MainAxisSize.min, children: [
+                            CardedScore(g.homeScore, _reds(true), _big, beside: -1),
+                            const Text(' - ', maxLines: 1, style: _big),
+                            CardedScore(g.awayScore, _reds(false), _big, beside: 1),
+                          ])
                         : const Text('\u2013', style: TextStyle(fontSize: 34, color: Colors.white54)),
                   ),
                 ),
