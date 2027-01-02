@@ -364,6 +364,8 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      repeater or another network, not Lumen. A box not found isn't searched for again for 10 minutes by films (45 s when
      he presses). The two "Try it" rows say which lights. He also said SELection was slow: nothing of add-ons changed since
      6.23 and its times are as before (3.2 s); the searches at each film may have weighed.
+ 63. TV 6.33 (the owner, 2027-01-01: the light key works on his Lutron, "pero se prenden al 100"): it goes up to the level
+     of "When paused", never over what the light was; with "Leave them" there, as it was. In a pause the key puts them down.
 
 ### Watch for
 
@@ -416,7 +418,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.32**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.33**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.20**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

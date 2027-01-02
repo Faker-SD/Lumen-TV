@@ -187,11 +187,8 @@ final class Lights {
                 Lutron.Light l = of.get(i);
                 Integer b = before == null || at == IDLE ? null : before.get(l);
                 int film = b == null ? 0 : Math.max(0, level(PLAYING, b, l.dims, start, pause));
+                // in a pause too: the key goes up to that same level, so there it puts them down
                 int low = film;
-                if (b != null && at == PAUSED) {
-                    int v = level(PAUSED, b, l.dims, start, pause);
-                    if (v < b) low = Math.max(low, v);
-                }
                 // during a film, as they were before it; with none on, as last put down by hand
                 Integer k = at == IDLE ? last.get(l.zone) : null;
                 r[i] = new int[]{now[i], film, low, b != null && lit(b, low) ? b : k != null && lit(k, low) ? k : 0};
@@ -206,7 +203,7 @@ final class Lights {
                 Lutron.Light l = of.get(i);
                 if (now[i][0] < 0) continue;
                 if (!up && lit(now[i][0], now[i][2])) last.put(l.zone, now[i][0]);
-                int v = up ? upTo(now[i][3], known) : now[i][1];
+                int v = up ? upTo(now[i][3], known, now[i][2], l.dims, prefs(c).getInt(PAUSE, 20)) : now[i][1];
                 // one he had off before the film stays off, unless they all were
                 if (v < 0) continue;
                 to.put(l, v);
@@ -285,7 +282,9 @@ final class Lights {
                 int v = level(state, e.getValue(), e.getKey().dims, start, pause), w = level(at, e.getValue(), e.getKey().dims, start, pause);
                 if (v < 0) continue;
                 to.put(e.getKey(), v);
-                was.put(e.getKey(), w < 0 || up ? e.getValue() : w);
+                // put up by hand they're at a pause's level
+                if (up) w = level(PAUSED, e.getValue(), e.getKey().dims, start, pause);
+                was.put(e.getKey(), w < 0 ? e.getValue() : w);
             }
             if (!to.isEmpty()) set(c, to, was, state == PLAYING ? 2 : 1);
             at = state;
@@ -550,9 +549,15 @@ final class Lights {
         return now > low + 3;
     }
 
-    /** Where a light goes up to: as it was; off then, it's left (-1), or full when none of them is known to have been on. */
-    static int upTo(int was, boolean known) {
-        return was > 0 ? was : known ? -1 : 100;
+    /**
+     * Where a light goes up to: the level of a pause, as set (the owner, 2027-01-01: "como cuando uno para una película,
+     * no al 100"), never over what it was; as it was when a pause leaves them alone. One that was off is left (-1), unless
+     * none of them is known to have been on.
+     */
+    static int upTo(int was, boolean known, int low, boolean dims, int pause) {
+        if (was <= 0 && known) return -1;
+        int from = was > 0 ? was : 100, v = level(PAUSED, from, dims, 0, pause);
+        return v >= 0 && lit(v, low) ? v : from;
     }
 
     /**
