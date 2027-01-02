@@ -357,6 +357,13 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      with the player and kept while it's open (`Lights.near`/`far`). When it can't: not on this network, or it doesn't let
      the TV in, each in its words, and a LIGHTS note. Not proven on his box. Phone and PC: the calendar's pictures tried in
      turn as on the TV (`Airing.wides`).
+ 62. TV 6.32 (the owner, 2027-01-01, report 21 from 6.31): Movies black after Home, for a minute or two. **Cause found:**
+     a page over Movies (sagas, calendar, library, a folder) hides it (`push`), only Back (`pop`) showed it again, and Home
+     puts the kept page back by `restore`, still hidden. It shows now. Item 60's (c) was this, not the pictures. His Lutron
+     box: report says `Gone`, its old number refuses and nothing on the network answers as one, so it's the box, the
+     repeater or another network, not Lumen. A box not found isn't searched for again for 10 minutes by films (45 s when
+     he presses). The two "Try it" rows say which lights. He also said SELection was slow: nothing of add-ons changed since
+     6.23 and its times are as before (3.2 s); the searches at each film may have weighed.
 
 ### Watch for
 
@@ -409,7 +416,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.31**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.32**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.20**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
@@ -421,7 +428,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **4.13**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **4.14**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)

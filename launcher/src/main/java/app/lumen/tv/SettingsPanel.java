@@ -3428,7 +3428,8 @@ final class SettingsPanel {
         }, games);
         if (all.isEmpty()) return;
         rowHelp.put("lt:try", act.getString(R.string.lt_try_sub));
-        add(act.getString(R.string.lt_try), lightsAt == R.string.lt_trying ? act.getString(lightsAt) : "", "lt:try", () -> {
+        // two rows said the same, one for these lights and one for Alexa (the owner, 2027-01-01)
+        add(act.getString(R.string.lt_try) + (Lights.paired(act) && !Lights.hue(act) ? " \u00B7 Lutron" : " \u00B7 " + act.getString(R.string.lt_title)), lightsAt == R.string.lt_trying ? act.getString(lightsAt) : "", "lt:try", () -> {
             boolean any = false;
             for (Lutron.Light l : Lights.all(act)) any |= Lights.uses(act, l);
             if (!any) {
@@ -3514,7 +3515,7 @@ final class SettingsPanel {
             }));
         }
         rowHelp.put("lt:atry", act.getString(R.string.lt_alexa_try_sub));
-        add(act.getString(R.string.lt_try), "", "lt:atry", () -> lightsWork(R.string.lt_trying, "lt:atry", () -> Lights.tryAlexa(act.getApplicationContext())));
+        add(act.getString(R.string.lt_try) + " \u00B7 Alexa", "", "lt:atry", () -> lightsWork(R.string.lt_trying, "lt:atry", () -> Lights.tryAlexa(act.getApplicationContext())));
         add(act.getString(R.string.lt_alexa_read), "", "lt:aread", () -> lightsWork(R.string.lt_trying, "lt:aread", () -> {
             Lights.readAlexa(act.getApplicationContext());
             LumenSync.alexaKeep(act.getApplicationContext());
@@ -3609,17 +3610,18 @@ final class SettingsPanel {
         final int turn = ++lightsTurn;
         lightsSay(saying, tag);
         new SafeThread(() -> {
-            boolean ok = true;
+            int bad = 0;
+            Lights.asked();
             try {
                 w.run();
             } catch (Exception e) {
-                ok = false;
+                bad = Lights.say(e);
                 Trouble.note("LIGHTS", "settings: " + e.getClass().getSimpleName());
             }
-            final boolean went = ok;
+            final int why = bad;
             act.runOnUiThread(() -> {
                 if (turn != lightsTurn) return;
-                if (!went) host.hud(R.drawable.ic_info, act.getString(R.string.lt_lost));
+                if (why != 0) host.hud(R.drawable.ic_info, act.getString(why));
                 lightsSay(0, tag);
             });
         }, "lights try").start();

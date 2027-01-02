@@ -561,6 +561,7 @@ final class Lights {
      * Lumen in. Not on the screen's thread.
      */
     static int byHand(final Context c) {
+        asked();
         final List<Lutron.Light> all = chosen(c);
         Map<Make, List<Lutron.Light>> of = new LinkedHashMap<>();
         for (Make m : MAKES) for (Lutron.Light x : all) if (m.mine(x)) {
@@ -917,6 +918,9 @@ final class Lights {
             boolean refused = e instanceof javax.net.ssl.SSLException;
             // the router gave it another number: found again, and only the one it paired with lets Lumen in. The same
             // number too: behind a repeater it can miss the first knock, and it was passed over (the owner, 2027-01-01)
+            // looked for and not there a moment ago: not again at every try of every film, 250 addresses each time
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - missedAt < (now - askedAt < 60_000 ? 45_000 : 600_000) && !answers(host, Lutron.PORT)) throw new Gone();
             List<String> there = findNow(c, host);
             for (String h : there) {
                 try {
@@ -928,9 +932,25 @@ final class Lights {
                 }
             }
             if (refused) throw new Refused();
-            if (there.isEmpty()) throw new Gone();
+            if (there.isEmpty()) {
+                missedAt = android.os.SystemClock.uptimeMillis();
+                throw new Gone();
+            }
             throw e;
         }
+    }
+
+    /** When the box was last looked for all over and not found, and when someone last pressed for it. */
+    private static volatile long missedAt = -600_000, askedAt = -600_000;
+
+    /** Someone is waiting for the lights: a box not found a while ago is looked for again. */
+    static void asked() {
+        askedAt = android.os.SystemClock.uptimeMillis();
+    }
+
+    /** What to say when they weren't reached. */
+    static int say(Throwable e) {
+        return e instanceof Gone ? R.string.lt_key_gone : e instanceof Refused ? R.string.lt_key_refused : R.string.lt_lost;
     }
 
     /** The box isn't on the network; it's there and doesn't let Lumen in. */

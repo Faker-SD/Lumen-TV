@@ -1022,6 +1022,9 @@ final class PlayHub extends android.content.ContextWrapper {
         int k = tabIndex(s);
         if (k >= 0 && strip != null) strip.choose(k, true);
         if (page.getParent() instanceof ViewGroup) ((ViewGroup) page.getParent()).removeView(page);
+        // a page opened over it had put it out of sight, and only Back brought it out: Home came to a black screen till
+        // Movies was made again a while later (the owner, 2027-01-01, twice)
+        page.setVisibility(View.VISIBLE);
         content.addView(page, match());
         // Home from a page over it, a moment after a film: dark till its posters' turn came (the owner, 2027-01-01)
         if (!waitingPics.isEmpty()) Trouble.note("MEM", "a page back with " + waitingPics.size() + " pictures still out");
@@ -1270,6 +1273,7 @@ final class PlayHub extends android.content.ContextWrapper {
         final int mine = ++coverTurn;
         if (old != null && old.getWidth() > 0 && old.getWidth() == content.getWidth()) {
             if (old.getParent() instanceof ViewGroup) ((ViewGroup) old.getParent()).removeView(old);
+            old.setVisibility(View.VISIBLE);
             coverPage = old;
             content.getOverlay().add(old);
         } else {
