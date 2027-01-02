@@ -413,17 +413,11 @@ class _IptvLibraryState extends State<IptvLibrary> {
       picked = null;
       _madeFor = -1;
     });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('${l.length} hidden'),
-      action: SnackBarAction(
-        label: 'Undo',
-        onPressed: () async {
-          hidden = hidden.difference({for (final t in l) t.metaId});
-          await p.setStringList('iptv_hidden', hidden.toList());
-          if (mounted) setState(() => _madeFor = -1);
-        },
-      ),
-    ));
+    toast(context, '${l.length} hidden', icon: Icons.visibility_off_rounded, undo: () async {
+      hidden = hidden.difference({for (final t in l) t.metaId});
+      await p.setStringList('iptv_hidden', hidden.toList());
+      if (mounted) setState(() => _madeFor = -1);
+    });
   }
 
   Widget _pickBar() => Material(

@@ -8,6 +8,7 @@ import 'package:lumen_mobile/prefs.dart';
 import 'package:lumen_mobile/sports.dart';
 import 'package:lumen_mobile/sports_board_look.dart';
 import 'package:lumen_mobile/sports_brain.dart';
+import 'package:lumen_mobile/ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Game game({String hs = '1', String as = '3', String state = 'post'}) => Game()
@@ -84,10 +85,40 @@ void main() {
     expect(opened, 1);
     await hold();
     await t.tap(find.text('Take off Test League'));
-    await t.pumpAndSettle();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
     expect(Sports.i.hidden, {'Test League'});
-    expect(find.text('Test League is off.'), findsOneWidget);
+    expect(find.text('Test League is off'), findsOneWidget);
     expect((await SharedPreferences.getInstance()).getStringList('sports_hidden'), ['Test League']);
+    // gone by itself in two seconds
+    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
+    expect(find.text('Test League is off'), findsNothing);
+  });
+
+  testWidgets('the notice with Undo: it undoes, and never follows into another page', (t) async {
+    t.view.physicalSize = const Size(320, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    var undone = 0;
+    final nav = GlobalKey<NavigatorState>();
+    await t.pumpWidget(MaterialApp(navigatorKey: nav, navigatorObservers: [UprightWatch()], home: Builder(builder: (c) => TextButton(onPressed: () => toast(c, 'A Very Long Competition Name Of Somewhere is off', undo: () => undone++), child: const Text('go')))));
+    await t.tap(find.text('go'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(t.takeException(), isNull);
+    await t.tap(find.text('Undo'));
+    await t.pump();
+    expect(undone, 1);
+    expect(find.text('Undo'), findsNothing);
+    await t.tap(find.text('go'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Undo'), findsOneWidget);
+    nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('a game'))));
+    await t.pumpAndSettle();
+    expect(find.text('a game'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
+    await t.pump(const Duration(seconds: 3));
   });
 
   testWidgets('a game over has no Multi', (t) async {

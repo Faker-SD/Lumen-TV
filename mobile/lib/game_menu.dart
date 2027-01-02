@@ -65,14 +65,10 @@ Future<void> gameMenu(BuildContext context, Game g, VoidCallback open) async {
   if (go == 'open') open();
   if (go == 'multi') await Multi.i.open(add: g);
   if (go == 'off') {
-    final say = context.mounted ? ScaffoldMessenger.maybeOf(context) : null;
+    if (context.mounted) {
+      toast(context, '${g.league} is off', icon: Icons.visibility_off_rounded, undo: () => Sports.i.setHidden({...Sports.i.hidden}..remove(g.league)));
+    }
     await Sports.i.setHidden({...Sports.i.hidden, g.league});
-    say
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('${g.league} is off.'),
-        action: SnackBarAction(label: 'Undo', onPressed: () => Sports.i.setHidden({...Sports.i.hidden}..remove(g.league))),
-      ));
   }
 }
 

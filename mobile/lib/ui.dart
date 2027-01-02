@@ -19,20 +19,36 @@ String sharp(String u) => u
     .replaceFirstMapped(RegExp(r'/(poster|background|logo)/(small|medium)/'), (m) => '/${m[1]}/large/')
     .replaceFirst(RegExp(r'image\.tmdb\.org/t/p/w\d+/'), 'image.tmdb.org/t/p/w1280/');
 
-/// A short notice that pops up at the bottom middle, in the app's colours, and goes by itself.
-void toast(BuildContext context, String text, {IconData icon = Icons.check_circle_rounded}) {
+/// A short notice that pops up at the bottom middle, in the app's colours, and goes by itself in two seconds. With
+/// [undo] it has that key, and goes at once when another page opens (the owner, 2027-01-02: a system notice with Undo
+/// never left, and followed him into a game).
+void toast(BuildContext context, String text, {IconData icon = Icons.check_circle_rounded, VoidCallback? undo}) {
   final o = Overlay.maybeOf(context, rootOverlay: true);
   if (o == null) return;
   late OverlayEntry e;
-  e = OverlayEntry(builder: (c) => _Toast(text, icon, () => e.remove()));
+  var up = true;
+  void gone() {
+    if (!up) return;
+    up = false;
+    if (_undoUp == gone) _undoUp = null;
+    e.remove();
+  }
+
+  _undoUp?.call();
+  e = OverlayEntry(builder: (c) => _Toast(text, icon, gone, undo));
+  if (undo != null) _undoUp = gone;
   o.insert(e);
 }
+
+/// Takes down the notice with Undo that is up, if one is.
+VoidCallback? _undoUp;
 
 class _Toast extends StatefulWidget {
   final String text;
   final IconData icon;
   final VoidCallback done;
-  const _Toast(this.text, this.icon, this.done);
+  final VoidCallback? undo;
+  const _Toast(this.text, this.icon, this.done, this.undo);
   @override
   State<_Toast> createState() => _ToastState();
 }
@@ -64,6 +80,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
       right: 0,
       bottom: MediaQuery.of(context).padding.bottom + 110,
       child: IgnorePointer(
+        ignoring: widget.undo == null,
         child: Center(
           child: FadeTransition(
             opacity: a,
@@ -72,17 +89,33 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
               child: Material(
                 color: Colors.transparent,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+                  margin: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: widget.undo == null ? const EdgeInsets.symmetric(horizontal: 18, vertical: 12) : const EdgeInsets.fromLTRB(16, 7, 7, 7),
                   decoration: BoxDecoration(
-                    color: const Color(0xF21A1C24),
+                    color: const Color(0xF526272E),
                     borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: Ink2.accent.withValues(alpha: 0.6)),
-                    boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 6))],
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                    boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 24, offset: Offset(0, 8))],
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(widget.icon, color: Ink2.accent, size: 22),
                     const SizedBox(width: 10),
-                    Text(widget.text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
+                    Flexible(child: Text(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15))),
+                    if (widget.undo != null) ...[
+                      const SizedBox(width: 14),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          widget.undo!();
+                          widget.done();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                          decoration: BoxDecoration(color: Ink2.accent.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(22)),
+                          child: Text('Undo', style: TextStyle(color: Ink2.accent, fontWeight: FontWeight.w700, fontSize: 14.5)),
+                        ),
+                      ),
+                    ],
                   ]),
                 ),
               ),
@@ -206,6 +239,10 @@ void keepTurnThenFollow(BuildContext context) {
 /// Watches every page closing: with no player open any more, the phone stands upright again (the owner,
 /// 2026-12-10: out of a game sideways, the app stayed sideways and wouldn't turn till closed).
 class UprightWatch extends NavigatorObserver {
+  // another page opens: a notice with Undo doesn't go along
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _undoUp?.call();
+
   void _check() {
     // a moment after, so a page opening in its place (another game, full screen) counts first
     Future.delayed(const Duration(milliseconds: 700), () {
