@@ -36,7 +36,7 @@ void main() {
       }
       for (final t in s.titles) {
         expect(t.id, matches(r'^tt\d{7,8}$'));
-        expect(t.year, inInclusiveRange(1950, 2027));
+        expect(t.year, inInclusiveRange(1930, 2027));
         expect(t.type, t.season != null ? 'series' : anyOf('series', 'movie'));
       }
     }
@@ -143,6 +143,15 @@ void main() {
       await t.pump();
       expect(find.text('Continue · Rocky IV'), findsOneWidget);
       await Sagas.i.mark(saga('rocky').titles[2], false);
+      // marked seen: off Continue watching too (the owner, 2027-01-01); the others stay
+      final iii = saga('rocky').titles[2].id;
+      for (final id in [iii, 'tt0000001']) {
+        Store.i.progress[id] = Progress(metaId: id, type: 'movie', videoId: id, name: 'x', posMs: 600000, durMs: 6000000);
+      }
+      await Sagas.i.mark(saga('rocky').titles[2], true);
+      expect(Store.i.progress.keys, ['tt0000001']);
+      await Sagas.i.mark(saga('rocky').titles[2], false);
+      await Store.i.forget('tt0000001');
       Sagas.i.wrong.add('tt0084602');
       Sagas.i.changed();
       await t.pump();

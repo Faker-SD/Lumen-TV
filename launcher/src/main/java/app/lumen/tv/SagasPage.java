@@ -140,21 +140,30 @@ final class SagasPage {
             rows.removeAllViews();
             cards.clear();
             int w = (hub.getResources().getDisplayMetrics().widthPixels - Ui.dp(96) - Ui.dp(GAP) * (ACROSS - 1)) / ACROSS;
-            LinearLayout line = null;
-            for (int i = 0; i < l.size(); i++) {
-                if (i % ACROSS == 0) {
-                    line = new LinearLayout(hub);
-                    line.setClipChildren(false);
-                    rows.addView(line, PlayHub.lp(-1, -2, 0, 0, 0, GAP));
-                }
-                View c = SagaPage.tile(hub, l.get(i).saga, Math.round(w / Ui.density));
-                LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(w, w * 9 / 16);
-                cl.rightMargin = i % ACROSS == ACROSS - 1 ? 0 : Ui.dp(GAP);
-                line.addView(c, cl);
-                cards.put(l.get(i).saga.id, c);
-            }
+            // a screen and a half now, the rest a few rows at a time: a kind can have a hundred (2027-01-01)
+            fill(l, 0, on != null ? l.size() : ACROSS * 5, w, drawn);
             if (on != null && cards.containsKey(on)) cards.get(on).requestFocus();
         }
-        for (SagaRules.Count n : l) SagaPage.told(hub, cards.get(n.saga.id), n);
+        for (SagaRules.Count n : l) if (cards.containsKey(n.saga.id)) SagaPage.told(hub, cards.get(n.saga.id), n);
+    }
+
+    private void fill(final List<SagaRules.Count> l, final int from, final int to, final int w, final String what) {
+        if (!what.equals(drawn) || hub.isDestroyed()) return;
+        LinearLayout line = null;
+        final int end = Math.min(to, l.size());
+        for (int i = from; i < end; i++) {
+            if (i % ACROSS == 0) {
+                line = new LinearLayout(hub);
+                line.setClipChildren(false);
+                rows.addView(line, PlayHub.lp(-1, -2, 0, 0, 0, GAP));
+            }
+            View c = SagaPage.tile(hub, l.get(i).saga, Math.round(w / Ui.density));
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(w, w * 9 / 16);
+            cl.rightMargin = i % ACROSS == ACROSS - 1 ? 0 : Ui.dp(GAP);
+            line.addView(c, cl);
+            cards.put(l.get(i).saga.id, c);
+            if (from > 0) SagaPage.told(hub, c, l.get(i));
+        }
+        if (end < l.size()) hub.main.postDelayed(() -> fill(l, end, end + ACROSS * 2, w, what), 60);
     }
 }

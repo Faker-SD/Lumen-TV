@@ -378,6 +378,15 @@ final class SagaRules {
 
     /** Seen or not, by hand: a film, or every episode out of a season. */
     static void mark(Context c, Title t, boolean seen) {
-        Seen.markAll(c, t.id, t.film() ? Collections.singletonList(t.id) : episodesOf(c, t), seen);
+        List<String> ids = t.film() ? Collections.singletonList(t.id) : episodesOf(c, t);
+        Seen.markAll(c, t.id, ids, seen);
+        if (!seen) return;
+        // seen: off Continue watching too, as from its own page (the owner, 2027-01-01); a series only when the episode
+        // it was left at is one of these
+        for (Progress.Entry e : Progress.all(c)) {
+            if (!e.metaId.equals(t.id) || !t.film() && !ids.contains(e.videoId)) continue;
+            Progress.forget(c, t.id);
+            break;
+        }
     }
 }

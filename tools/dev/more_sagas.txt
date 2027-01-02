@@ -1,0 +1,1691 @@
++scary-movie
+tt0795461 2013 Scary Movie 5
+tt32093575 2026 Scary Movie
++harry-potter|The new series
+tt13918446:* 2026 Harry Potter
++hunger-games
+tt32558705 2026 The Hunger Games: Sunrise on the Reaping
++jumanji
+tt26735127 2026 Jumanji: Open World
+tt0406375 2005 Zathura: A Space Adventure
++meet-the-parents
+tt34966140 2026 Focker In-Law
++resident-evil
+tt6920084 2021 Resident Evil: Welcome to Raccoon City
+tt35538033 2026 Resident Evil
++dcu
+tt34890576 2026 Clayface
++matrix
+tt0328832 2003 The Animatrix
++transformers
+tt8864596 2024 Transformers One
++hellboy
+tt2274648 2019 Hellboy
+tt26757462 2024 Hellboy: The Crooked Man
++ninja-turtles
+tt0453556 2007 TMNT
+tt8589698 2023 Teenage Mutant Ninja Turtles: Mutant Mayhem
++ip-man
+tt7262882 2018 Master Z: Ip Man Legacy
++gi-joe
+tt8404256 2021 Snake Eyes: G.I. Joe Origins
++tomb-raider
+tt1365519 2018 Tomb Raider
++oceans
+tt5164214 2018 Ocean's Eight
++robert-langdon
+tt3062096 2016 Inferno
++millennium
+tt1216487 2009 The Girl Who Played with Fire
+tt1343097 2009 The Girl Who Kicked the Hornet's Nest
+tt1568346 2011 The Girl with the Dragon Tattoo
+tt5177088 2018 The Girl in the Spider's Web
++jack-ryan
+tt5057054:* 2018 Tom Clancy's Jack Ryan
+tt0499097 2021 Without Remorse
++monsterverse
+tt17220216:* 2023 Monarch: Legacy of Monsters
++ghostbusters
+tt1289401 2016 Ghostbusters
++cloverfield
+tt2548396 2018 The Cloverfield Paradox
++percy-jackson
+tt12324366:* 2023 Percy Jackson and the Olympians
++the-mummy
+tt2345759 2017 The Mummy
++conan
+tt0816462 2011 Conan the Barbarian
++paranormal-activity
+tt10515988 2021 Paranormal Activity: Next of Kin
++chucky
+tt2230358 2013 Curse of Chucky
+tt3280262 2017 Cult of Chucky
+tt8663516 2019 Child's Play
+tt8388390:* 2021 Chucky
++exorcist
+tt0449086 2005 Dominion: Prequel to the Exorcist
+tt0204313 2004 Exorcist: The Beginning
++omen
+tt0102585 1991 Omen IV: The Awakening
+tt0466909 2006 The Omen
++hannibal
+tt0091474 1986 Manhunter
+tt2243973:* 2013 Hannibal
++poltergeist
+tt1029360 2015 Poltergeist
++the-ring
+tt0178868 1998 Ringu
+tt0218553 1999 Ringu 2
+tt0235712 2000 Ringu 0: Birthday
+tt0498381 2017 Rings
++the-grudge
+tt0364385 2002 Ju-on: The Grudge
+tt0367913 2003 Ju-on: The Grudge 2
+tt3612126 2019 The Grudge
++texas-chainsaw
+tt0110978 1994 The Return of the Texas Chainsaw Massacre
+tt1572315 2013 Texas Chainsaw 3D
+tt2620590 2017 Leatherface
+tt11755740 2022 Texas Chainsaw Massacre
++tremors
+tt0334541 2004 Tremors 4: The Legend Begins
+tt8322060 2020 Tremors: Shrieker Island
++lion-king
+tt0318403 2004 The Lion King 1½
+tt6105098 2019 The Lion King
+tt13186482 2024 Mufasa: The Lion King
++how-to-train-your-dragon
+tt26743210 2025 How to Train Your Dragon
++home-alone
+tt0329200 2002 Home Alone 4
+tt2308733 2012 Home Alone: The Holiday Heist
+tt11012066 2021 Home Sweet Home Alone
++spy-kids
+tt1517489 2011 Spy Kids: All the Time in the World
++alvin
+tt1615918 2011 Alvin and the Chipmunks: Chipwrecked
+tt2974918 2015 Alvin and the Chipmunks: The Road Chip
++smurfs
+tt2398241 2017 Smurfs: The Lost Village
+tt18069420 2025 Smurfs
++garfield
+tt5779228 2024 The Garfield Movie
++honey-kids
+tt0119310 1997 Honey, We Shrunk Ourselves!
++naked-gun
+tt3402138 2025 The Naked Gun
++magic-mike
+tt16280138 2023 Magic Mike's Last Dance
++dumb-and-dumber
+tt0329028 2003 Dumb and Dumberer: When Harry Met Lloyd
++star-trek
+tt9603060 2025 Star Trek: Section 31
++middle-earth
+tt14824600 2024 The Lord of the Rings: The War of the Rohirrim
++apes
+tt0133152 2001 Planet of the Apes
++star-wars
+tt1185834 2008 Star Wars: The Clone Wars
++pokemon
+tt5884052 2019 Pokémon: Detective Pikachu
++titans
+tt0082186 1981 Clash of the Titans
+@Venom|3A3A48|Superheroes
+tt1270797 2018 Venom
+tt7097896 2021 Venom: Let There Be Carnage
+tt16366836 2024 Venom: The Last Dance
+@Unbreakable|6A4FA0|Superheroes
+tt0217869 2000 Unbreakable
+tt4972582 2016 Split
+tt6823368 2019 Glass
+@Ghost Rider|D0601F|Superheroes
+tt0259324 2007 Ghost Rider
+tt1071875 2011 Ghost Rider: Spirit of Vengeance
+@The Crow|4A4A58|Superheroes
+tt0109506 1994 The Crow
+tt0115986 1996 The Crow: City of Angels
+tt0132910 2000 The Crow: Salvation
+tt0353324 2005 The Crow: Wicked Prayer
+tt1340094 2024 The Crow
+@Sin City|8A2A2A|Superheroes
+tt0401792 2005 Sin City
+tt0458481 2014 Sin City: A Dame to Kill For
+@The Punisher|5A5A62|Superheroes
+tt0098141 1989 The Punisher
+tt0330793 2004 The Punisher
+tt0450314 2008 Punisher: War Zone
+tt5675620:* 2017 The Punisher
+@Judge Dredd|A8842F|Superheroes
+tt0113492 1995 Judge Dredd
+tt1343727 2012 Dredd
+@Power Rangers|C83A3A|Superheroes
+tt0113820 1995 Mighty Morphin Power Rangers: The Movie
+tt0120389 1997 Turbo: A Power Rangers Movie
+tt3717490 2017 Power Rangers
+@Extraction|4F7A4A|Action
+tt8936646 2020 Extraction
+tt12263384 2023 Extraction II
+@Nobody|7A5A3A|Action
+tt7888964 2021 Nobody
+tt28996126 2025 Nobody 2
+@The Accountant|3F5F7A|Action
+tt2140479 2016 The Accountant
+tt7068946 2025 The Accountant²
+@Den of Thieves|4A5A4A|Action
+tt1259528 2018 Den of Thieves
+tt8008948 2025 Den of Thieves 2: Pantera
+@xXx|8A3A5A|Action
+tt0295701 2002 xXx
+tt0329774 2005 xXx: State of the Union
+tt1293847 2017 xXx: Return of Xander Cage
+@RED|B82F2F|Action
+tt1245526 2010 RED
+tt1821694 2013 RED 2
+@The Hitman's Bodyguard|B8842F|Action
+tt1959563 2017 The Hitman's Bodyguard
+tt8385148 2021 The Hitman's Wife's Bodyguard
+@The Mechanic|5A6A7A|Action
+tt0472399 2011 The Mechanic
+tt3522806 2016 Mechanic: Resurrection
+@Hitman|8A1F2A|Action
+tt0465494 2007 Hitman
+tt2679042 2015 Hitman: Agent 47
+@Universal Soldier|4F6A5A|Action
+tt0105698 1992 Universal Soldier
+tt0176269 1999 Universal Soldier: The Return
+tt1288403 2009 Universal Soldier: Regeneration
+tt1659343 2012 Universal Soldier: Day of Reckoning
+@Death Race|A85A2A|Action
+tt0072856 1975 Death Race 2000
+tt0452608 2008 Death Race
+tt1500491 2010 Death Race 2
+@Zorro|A83A2F|Action
+tt0120746 1998 The Mask of Zorro
+tt0386140 2005 The Legend of Zorro
+@The Raid|7A3A2F|Action
+tt1899353 2011 The Raid: Redemption
+tt2265171 2014 The Raid 2
+@Ong-Bak|A8742F|Action
+tt0368909 2003 Ong-bak
+tt0785035 2008 Ong Bak 2
+tt1653690 2010 Ong Bak 3
+@Police Story|3F6AA8|Action
+tt0089374 1985 Police Story
+tt0095403 1988 Police Story 2
+tt0104558 1992 Supercop
+tt0116704 1996 First Strike
+tt0386005 2004 New Police Story
+tt2599716 2013 Police Story: Lockdown
+@Shanghai Noon|B8743A|Action
+tt0184894 2000 Shanghai Noon
+tt0300471 2003 Shanghai Knights
+@Undisputed|6A4A3A|Action
+tt0281322 2002 Undisputed
+tt0443676 2006 Undisputed II: Last Man Standing
+tt1156466 2010 Undisputed III: Redemption
+tt3344680 2016 Boyka: Undisputed IV
+@Never Back Down|3F5A8A|Action
+tt1023111 2008 Never Back Down
+tt1754264 2011 Never Back Down 2: The Beatdown
+tt4790268 2016 Never Back Down: No Surrender
+@Kickboxer|A8502F|Action
+tt0097659 1989 Kickboxer
+tt0102202 1991 Kickboxer 2: The Road Back
+tt3082898 2016 Kickboxer: Vengeance
+tt5208950 2018 Kickboxer: Retaliation
+@Bloodsport|8A2F2F|Action
+tt0092675 1988 Bloodsport
+tt0112536 1996 Bloodsport 2
+@Mortal Kombat|C8902A|Action
+tt0113855 1995 Mortal Kombat
+tt0119707 1997 Mortal Kombat: Annihilation
+tt0293429 2021 Mortal Kombat
+tt17490712 2026 Mortal Kombat II
+@Street Fighter|3A6AB0|Action
+tt0111301 1994 Street Fighter
+tt0891592 2009 Street Fighter: The Legend of Chun-Li
+@Speed|C89A2F|Action
+tt0111257 1994 Speed
+tt0120179 1997 Speed 2: Cruise Control
+@Death Wish|5A4A4A|Action
+tt0071402 1974 Death Wish
+tt0082250 1982 Death Wish II
+tt0089003 1985 Death Wish 3
+tt0092857 1987 Death Wish 4: The Crackdown
+tt0109578 1994 Death Wish V: The Face of Death
+tt1137450 2018 Death Wish
+@Under Siege|3F5A6A|Action
+tt0105690 1992 Under Siege
+tt0114781 1995 Under Siege 2: Dark Territory
+@Sniper|5A6A4A|Action
+tt0108171 1993 Sniper
+tt1571243 2011 Sniper: Reloaded
+tt3776288 2014 Sniper: Legacy
+tt5090828 2016 Sniper: Ghost Shooter
+tt6349302 2017 Sniper: Ultimate Kill
+tt21222434 2022 Sniper: Rogue Mission
+tt28487871 2023 Sniper: G.R.I.T.
+tt34910018 2025 Sniper: The Last Stand
+tt39538786 2026 Sniper: No Nation
+@Jarhead|A89A6A|Action
+tt0418763 2005 Jarhead
+tt3699508 2014 Jarhead 2: Field of Fire
+tt4616014 2015 Jarhead 3: The Siege
+@S.W.A.T.|2F4A6A|Action
+tt0257076 2003 S.W.A.T.
+tt6014472 2017 S.W.A.T.: Under Siege
+tt6111130:* 2017 S.W.A.T.
+@Charlie's Angels|D86A8A|Action
+tt0160127 2000 Charlie's Angels
+tt0305357 2003 Charlie's Angels: Full Throttle
+tt5033998 2019 Charlie's Angels
+@Hercule Poirot|7A5A8A|Action
+tt3402236 2017 Murder on the Orient Express
+tt7657566 2022 Death on the Nile
+tt22687790 2023 A Haunting in Venice
+@Enola Holmes|C86A7A|Action
+tt7846844 2020 Enola Holmes
+tt14641788 2022 Enola Holmes 2
+@The French Connection|5A5A4A|Action
+tt0067116 1971 The French Connection
+tt0073018 1975 French Connection II
+@Wall Street|3F7A5A|Action
+tt0094291 1987 Wall Street
+tt1027718 2010 Wall Street: Money Never Sleeps
+@Trainspotting|D87A2F|Action
+tt0117951 1996 Trainspotting
+tt2763304 2017 T2 Trainspotting
+@Goon|3F6A9A|Comedy and romance
+tt1456635 2011 Goon
+tt2417712 2017 Goon: Last of the Enforcers
+@Crocodile Dundee|A8843F|Comedy and romance
+tt0090555 1986 Crocodile Dundee
+tt0092493 1988 Crocodile Dundee II
+tt0231402 2001 Crocodile Dundee in Los Angeles
+@Independence Day|3F7AB0|Sci-fi and fantasy
+tt0116629 1996 Independence Day
+tt1628841 2016 Independence Day: Resurgence
+@Pacific Rim|2F6A9A|Sci-fi and fantasy
+tt1663662 2013 Pacific Rim
+tt2557478 2018 Pacific Rim: Uprising
+@Starship Troopers|8A7A3A|Sci-fi and fantasy
+tt0120201 1997 Starship Troopers
+tt0367093 2004 Starship Troopers 2: Hero of the Federation
+tt0844760 2008 Starship Troopers 3: Marauder
+tt2085930 2012 Starship Troopers: Invasion
+tt6977240 2017 Starship Troopers: Traitor of Mars
+@X-Files|4A7A5A|Sci-fi and fantasy
+tt0106179:* 1993 The X-Files
+tt0120902 1998 The X Files
+tt0443701 2008 The X Files: I Want to Believe
+@2001: A Space Odyssey|7A2F2F|Sci-fi and fantasy
+tt0062622 1968 2001: A Space Odyssey
+tt0086837 1984 2010: The Year We Make Contact
+@Stargate|3F7A9A|Sci-fi and fantasy
+tt0111282 1994 Stargate
+tt0118480:* 1997 Stargate SG-1
+tt0374455:* 2004 Stargate: Atlantis
+tt0942903 2008 Stargate: The Ark of Truth
+tt0929629 2008 Stargate: Continuum
+@Cube|5A7A8A|Sci-fi and fantasy
+tt0123755 1997 Cube
+tt0285492 2002 Cube²: Hypercube
+tt0377713 2004 Cube Zero
+@Species|3F8A6A|Sci-fi and fantasy
+tt0114508 1995 Species
+tt0120841 1998 Species II
+tt0410650 2004 Species III
+@The Fly|6A7A3A|Sci-fi and fantasy
+tt0051622 1958 The Fly
+tt0091064 1986 The Fly
+tt0097368 1989 The Fly II
+@The Butterfly Effect|5A6AA0|Sci-fi and fantasy
+tt0289879 2004 The Butterfly Effect
+tt0457297 2006 The Butterfly Effect 2
+tt1234541 2009 The Butterfly Effect 3: Revelations
+@Skyline|3A6AC8|Sci-fi and fantasy
+tt1564585 2010 Skyline
+tt1724970 2017 Beyond Skyline
+tt9387250 2020 Skylines
+@Short Circuit|B8903A|Family
+tt0091949 1986 Short Circuit
+tt0096101 1988 Short Circuit 2
+@The NeverEnding Story|7A8AC8|Sci-fi and fantasy
+tt0088323 1984 The NeverEnding Story
+tt0100240 1990 The NeverEnding Story II: The Next Chapter
+tt0110647 1994 The NeverEnding Story III
+@Alice in Wonderland|7A5AC0|Sci-fi and fantasy
+tt0043274 1951 Alice in Wonderland
+tt1014759 2010 Alice in Wonderland
+tt2567026 2016 Alice Through the Looking Glass
+@The Wizard of Oz|3F9A5A|Sci-fi and fantasy
+tt0032138 1939 The Wizard of Oz
+tt0089908 1985 Return to Oz
+tt1623205 2013 Oz the Great and Powerful
+@Journey to the Center of the Earth|4A8A6A|Sci-fi and fantasy
+tt0373051 2008 Journey to the Center of the Earth
+tt1397514 2012 Journey 2: The Mysterious Island
+@Enchanted|C880C0|Family
+tt0461770 2007 Enchanted
+tt1596342 2022 Disenchanted
+@The Craft|5A3A7A|Horror
+tt0115963 1996 The Craft
+tt4685762 2020 The Craft: Legacy
+@Hellraiser|7A2A2A|Horror
+tt0093177 1987 Hellraiser
+tt0095294 1988 Hellbound: Hellraiser II
+tt0104409 1992 Hellraiser III: Hell on Earth
+tt0116514 1996 Hellraiser: Bloodline
+tt0274546 2002 Hellraiser: Hellseeker
+tt0337636 2005 Hellraiser: Deader
+tt0354623 2005 Hellraiser: Hellworld
+tt1716747 2011 Hellraiser: Revelations
+tt5476182 2018 Hellraiser: Judgment
+tt0887261 2022 Hellraiser
+@Candyman|A8742A|Horror
+tt0103919 1992 Candyman
+tt0112625 1995 Candyman: Farewell to the Flesh
+tt0165662 1999 Candyman 3: Day of the Dead
+tt9347730 2021 Candyman
+@Children of the Corn|B8962F|Horror
+tt0087050 1984 Children of the Corn
+tt0106557 1992 Children of the Corn II: The Final Sacrifice
+tt0109415 1995 Children of the Corn III: Urban Harvest
+tt0177625 1999 Children of the Corn 666: Isaac's Return
+tt1745672 2011 Children of the Corn: Genesis
+tt12311866 2020 Children of the Corn
+@Pet Sematary|5A6A4A|Horror
+tt0098084 1989 Pet Sematary
+tt0105128 1992 Pet Sematary II
+tt0837563 2019 Pet Sematary
+tt14145436 2023 Pet Sematary: Bloodlines
+@Amityville|8A3F2A|Horror
+tt0078767 1979 The Amityville Horror
+tt0083550 1982 Amityville II: The Possession
+tt0085159 1983 Amityville 3-D
+tt0384806 2005 The Amityville Horror
+tt1935897 2017 Amityville: The Awakening
+@Phantasm|5A5A7A|Horror
+tt0079714 1979 Phantasm
+tt0095863 1988 Phantasm II
+tt0110823 1994 Phantasm III: Lord of the Dead
+tt0138703 1998 Phantasm IV: Oblivion
+tt3627704 2016 Phantasm: Ravager
+@Critters|6A8A3A|Horror
+tt0090887 1986 Critters
+tt0094919 1988 Critters 2
+tt0101627 1991 Critters 3
+tt0101628 1992 Critters 4
+@Leprechaun|3A8A3F|Horror
+tt0107387 1992 Leprechaun
+tt0110329 1994 Leprechaun 2
+tt0113636 1995 Leprechaun 3
+tt0116861 1996 Leprechaun 4: In Space
+tt0209095 2000 Leprechaun in the Hood
+tt2345613 2014 Leprechaun: Origins
+tt8155182 2018 Leprechaun Returns
+@Puppet Master|7A4A3A|Horror
+tt0098143 1989 Puppet Master
+tt0100438 1991 Puppet Master II
+tt0102728 1991 Puppet Master III: Toulon's Revenge
+tt0107899 1993 Puppet Master 4
+tt0110916 1994 Puppet Master 5: The Final Chapter
+tt5685006 2018 Puppet Master: The Littlest Reich
+@Pumpkinhead|B86A2A|Horror
+tt0095925 1988 Pumpkinhead
+tt0110913 1993 Pumpkinhead II: Blood Wings
+@Sinister|4A4A4A|Horror
+tt1922777 2012 Sinister
+tt2752772 2015 Sinister 2
+@Ouija|6A5A4A|Horror
+tt1204977 2014 Ouija
+tt4361050 2016 Ouija: Origin of Evil
+@Don't Breathe|4A5A5A|Horror
+tt4160708 2016 Don't Breathe
+tt6246322 2021 Don't Breathe 2
+@Happy Death Day|D86A8A|Horror
+tt5308322 2017 Happy Death Day
+tt8155288 2019 Happy Death Day 2U
+@The Descent|8A2F2F|Horror
+tt0435625 2005 The Descent
+tt1073105 2009 The Descent: Part 2
+@[REC]|4A7A4A|Horror
+tt1038988 2007 [Rec]
+tt1245112 2009 [Rec]²
+tt1649444 2012 [REC]³ Génesis
+tt1649443 2014 [REC] 4: Apocalipsis
+tt1082868 2008 Quarantine
+tt1699231 2011 Quarantine 2: Terminal
+@Psycho|5A5A6A|Horror
+tt0054215 1960 Psycho
+tt0086154 1983 Psycho II
+tt0091799 1986 Psycho III
+tt0155975 1998 Psycho
+tt2188671:* 2013 Bates Motel
+@Carrie|A82F3A|Horror
+tt0074285 1976 Carrie
+tt0144814 1999 The Rage: Carrie 2
+tt1939659 2013 Carrie
+@Escape Room|3F7AA8|Horror
+tt5886046 2019 Escape Room
+tt9844522 2021 Escape Room: Tournament of Champions
+@Fear Street|B8304A|Horror
+tt6566576 2021 Fear Street: 1994
+tt9701940 2021 Fear Street: 1978
+tt9701942 2021 Fear Street: 1666
+tt31433402 2025 Fear Street: Prom Queen
+@The Babysitter|D8574A|Horror
+tt4225622 2017 The Babysitter
+tt11024272 2020 The Babysitter: Killer Queen
+@X, Pearl and MaXXXine|B03A4A|Horror
+tt13560574 2022 X
+tt18925334 2022 Pearl
+tt22048412 2024 MaXXXine
+@I Know What You Did Last Summer|3A5A7A|Horror
+tt0119345 1997 I Know What You Did Last Summer
+tt0130018 1998 I Still Know What You Did Last Summer
+tt0469111 2006 I'll Always Know What You Did Last Summer
+tt4045450 2025 I Know What You Did Last Summer
+@Urban Legend|4A5A7A|Horror
+tt0146336 1998 Urban Legend
+tt0192731 2000 Urban Legends: Final Cut
+@The Boy|8A7A6A|Horror
+tt3882082 2016 The Boy
+tt9173418 2020 Brahms: The Boy II
+@Orphan|7A2F3A|Horror
+tt1148204 2009 Orphan
+tt11851548 2022 Orphan: First Kill
+@The Strangers|6A5A5A|Horror
+tt0482606 2008 The Strangers
+tt1285009 2018 The Strangers: Prey at Night
+tt22050754 2024 The Strangers: Chapter 1
+tt28671344 2025 The Strangers: Chapter 2
+@Wrong Turn|5A6A3A|Horror
+tt0295700 2003 Wrong Turn
+tt0804555 2007 Wrong Turn 2: Dead End
+tt1865567 2011 Wrong Turn 4: Bloody Beginnings
+tt2375779 2012 Wrong Turn 5: Bloodlines
+tt3612032 2014 Wrong Turn 6: Last Resort
+tt9110170 2021 Wrong Turn
+@The Hills Have Eyes|A8743F|Horror
+tt0077681 1977 The Hills Have Eyes
+tt0089274 1984 The Hills Have Eyes Part II
+tt0454841 2006 The Hills Have Eyes
+tt0800069 2007 The Hills Have Eyes II
+@Creep|6A7A7A|Horror
+tt2428170 2014 Creep
+tt3654796 2017 Creep 2
+@V/H/S|7A4A8A|Horror
+tt2105044 2012 V/H/S
+tt2450186 2013 V/H/S/2
+tt3704538 2014 V/H/S: Viral
+tt14867006 2021 V/H/S/94
+tt21651560 2022 V/H/S/99
+tt22640398 2023 V/H/S/85
+@Jeepers Creepers|8A6A2A|Horror
+tt0263488 2001 Jeepers Creepers
+tt0301470 2003 Jeepers Creepers 2
+tt1139592 2017 Jeepers Creepers 3
+tt14121726 2022 Jeepers Creepers: Reborn
+@Wolf Creek|A87A4A|Horror
+tt0416315 2005 Wolf Creek
+tt2004432 2013 Wolf Creek 2
+@Ginger Snaps|A83F2A|Horror
+tt0210070 2000 Ginger Snaps
+tt0353489 2004 Ginger Snaps 2: Unleashed
+tt0365265 2004 Ginger Snaps Back: The Beginning
+@An American Werewolf|5A5A4A|Horror
+tt0082010 1981 An American Werewolf in London
+tt0118604 1997 An American Werewolf in Paris
+@The Lost Boys|4A3A6A|Horror
+tt0093437 1987 The Lost Boys
+tt1400526 2010 Lost Boys: The Thirst
+@From Dusk Till Dawn|B8502A|Horror
+tt0116367 1996 From Dusk Till Dawn
+tt0120695 1999 From Dusk Till Dawn 3: The Hangman's Daughter
+@Night of the Living Dead|5A6A5A|Horror
+tt0063350 1968 Night of the Living Dead
+tt0077402 1978 Dawn of the Dead
+tt0088993 1985 Day of the Dead
+tt0100258 1990 Night of the Living Dead
+tt0363547 2004 Dawn of the Dead
+tt0418819 2005 Land of the Dead
+tt0848557 2007 Diary of the Dead
+tt1134854 2009 Survival of the Dead
+@The Return of the Living Dead|6A8A4A|Horror
+tt0089907 1985 The Return of the Living Dead
+tt0095990 1988 Return of the Living Dead Part II
+tt0107953 1993 Return of the Living Dead III
+@Train to Busan|7A3A3A|Horror
+tt3845670 2016 Seoul Station
+tt5700672 2016 Train to Busan
+tt8850222 2020 Peninsula
+@The Woman in Black|4A4A5A|Horror
+tt1596365 2012 The Woman in Black
+tt2339741 2014 The Woman in Black 2: Angel of Death
+@The Haunting in Connecticut|6A6A5A|Horror
+tt0492044 2009 The Haunting in Connecticut
+tt1457765 2013 The Haunting in Connecticut 2: Ghosts of Georgia
+@Grave Encounters|4A6A5A|Horror
+tt1703199 2011 Grave Encounters
+tt2231554 2012 Grave Encounters 2
+@The Blair Witch|5A5A3A|Horror
+tt0185937 1999 The Blair Witch Project
+tt0229260 2000 Book of Shadows: Blair Witch 2
+tt1540011 2016 Blair Witch
+@House of 1000 Corpses|A83F3F|Horror
+tt0251736 2003 House of 1000 Corpses
+tt0395584 2005 The Devil's Rejects
+tt8134742 2019 3 from Hell
+@Sleepaway Camp|5A7A4A|Horror
+tt0086320 1983 Sleepaway Camp
+tt0096118 1988 Sleepaway Camp II: Unhappy Campers
+tt0096119 1989 Sleepaway Camp III: Teenage Wasteland
+@Re-Animator|4AA83F|Horror
+tt0089885 1985 Re-Animator
+tt0099180 1990 Bride of Re-Animator
+tt0222812 2003 Beyond Re-Animator
+@Creepshow|3F7A4A|Horror
+tt0083767 1982 Creepshow
+tt0092796 1987 Creepshow 2
+tt8762206:* 2019 Creepshow
+@Anaconda|4F7A2F|Horror
+tt0118615 1997 Anaconda
+tt0366174 2004 Anacondas: The Hunt for the Blood Orchid
+tt33244668 2025 Anaconda
+@Piranha|2F7AA8|Horror
+tt0078087 1978 Piranha
+tt0082910 1982 Piranha II: The Spawning
+tt0464154 2010 Piranha 3D
+tt1714203 2012 Piranha 3DD
+@The Meg|2A5A8A|Horror
+tt4779682 2018 The Meg
+tt9224104 2023 Meg 2: The Trench
+@Sharknado|4A7A9A|Horror
+tt2724064 2013 Sharknado
+tt3062074 2014 Sharknado 2: The Second One
+tt3899796 2015 Sharknado 3: Oh Hell No!
+tt4831420 2016 Sharknado 4: The 4th Awakens
+tt6298780 2017 Sharknado 5: Global Swarming
+tt8031422 2018 The Last Sharknado: It's About Time
+@47 Meters Down|2A6A9A|Horror
+tt2932536 2017 47 Meters Down
+tt7329656 2019 47 Meters Down: Uncaged
+@Deep Blue Sea|2F5F8A|Horror
+tt0149261 1999 Deep Blue Sea
+tt7086706 2018 Deep Blue Sea 2
+tt11946300 2020 Deep Blue Sea 3
+@Open Water|3F7A9A|Horror
+tt0374102 2003 Open Water
+tt0470055 2006 Open Water 2: Adrift
+@The Black Phone|3F4A5A|Horror
+tt7144666 2021 The Black Phone
+tt29644189 2025 Black Phone 2
+@Ready or Not|A8843F|Horror
+tt7798634 2019 Ready or Not
+tt33978029 2026 Ready or Not 2: Here I Come
+@The Collector|6A3A2A|Horror
+tt0844479 2009 The Collector
+tt1748227 2012 The Collection
+@Cabin Fever|A8503F|Horror
+tt0303816 2002 Cabin Fever
+tt0961722 2009 Cabin Fever 2: Spring Fever
+tt2102496 2014 Cabin Fever: Patient Zero
+tt3832096 2016 Cabin Fever
+@Black Christmas|A83A3A|Horror
+tt0071222 1974 Black Christmas
+tt0454082 2006 Black Christmas
+tt10481868 2019 Black Christmas
+@Silent Night, Deadly Night|B03030|Horror
+tt0088117 1984 Silent Night, Deadly Night
+tt0093974 1987 Silent Night, Deadly Night 2
+@My Bloody Valentine|B82F4A|Horror
+tt0082782 1981 My Bloody Valentine
+tt1179891 2009 My Bloody Valentine
+@Prom Night|8A4A7A|Horror
+tt0081383 1980 Prom Night
+tt0926129 2008 Prom Night
+tt0093176 1987 Hello Mary Lou: Prom Night II
+@Frankenstein|4A7A5A|Horror
+tt0021884 1931 Frankenstein
+tt0026138 1935 Bride of Frankenstein
+tt0031951 1939 Son of Frankenstein
+tt0109836 1994 Mary Shelley's Frankenstein
+tt1312221 2025 Frankenstein
+@Dracula|8A1F2A|Horror
+tt0021814 1931 Dracula
+tt0051554 1958 Horror of Dracula
+tt0103874 1992 Bram Stoker's Dracula
+tt0219653 2000 Dracula 2000
+tt0829150 2014 Dracula Untold
+tt31434030 2025 Dracula
+@The Shining|B84A2A|Horror
+tt0081505 1980 The Shining
+tt5606664 2019 Doctor Sleep
+@Aladdin|7A4FC0|Family
+tt0103639 1992 Aladdin
+tt0107952 1994 The Return of Jafar
+tt0115491 1996 Aladdin and the King of Thieves
+tt6139732 2019 Aladdin
+@Beauty and the Beast|C8A03F|Family
+tt0101414 1991 Beauty and the Beast
+tt0118692 1997 Beauty and the Beast: The Enchanted Christmas
+tt2771200 2017 Beauty and the Beast
+@The Little Mermaid|2F9AA8|Family
+tt0097757 1989 The Little Mermaid
+tt0240684 2000 The Little Mermaid II: Return to the Sea
+tt0969647 2008 The Little Mermaid: Ariel's Beginning
+tt5971474 2023 The Little Mermaid
+@Cinderella|6A9AD0|Family
+tt0042332 1950 Cinderella
+tt0291082 2002 Cinderella II: Dreams Come True
+tt0465940 2007 Cinderella III: A Twist in Time
+tt1661199 2015 Cinderella
+@Mulan|B83F4A|Family
+tt0120762 1998 Mulan
+tt0279967 2004 Mulan II
+tt4566758 2020 Mulan
+@Pocahontas|8A6A3A|Family
+tt0114148 1995 Pocahontas
+tt0143808 1998 Pocahontas II: Journey to a New World
+@Tarzan|4A7A3A|Family
+tt0120855 1999 Tarzan
+tt0313680 2002 Tarzan & Jane
+tt0437503 2005 Tarzan II
+@The Jungle Book|4F7A3F|Family
+tt0061852 1967 The Jungle Book
+tt0283426 2003 The Jungle Book 2
+tt3040964 2016 The Jungle Book
+tt2388771 2018 Mowgli: Legend of the Jungle
+@101 Dalmatians|5A5A62|Family
+tt0055254 1961 One Hundred and One Dalmatians
+tt0115433 1996 101 Dalmatians
+tt0211181 2000 102 Dalmatians
+tt0324941 2002 101 Dalmatians II: Patch's London Adventure
+tt3228774 2021 Cruella
+@Lady and the Tramp|A8743A|Family
+tt0048280 1955 Lady and the Tramp
+tt0249677 2001 Lady and the Tramp II: Scamp's Adventure
+tt8096832 2019 Lady and the Tramp
+@Peter Pan|3F8A4F|Family
+tt0046183 1953 Peter Pan
+tt0102057 1991 Hook
+tt0280030 2002 Return to Never Land
+tt0316396 2003 Peter Pan
+tt3332064 2015 Pan
+tt5635026 2023 Peter Pan & Wendy
+@Bambi|8A6A3F|Family
+tt0034492 1942 Bambi
+tt0447854 2006 Bambi II
+@Dumbo|5A7AA8|Family
+tt0033563 1941 Dumbo
+tt3861390 2019 Dumbo
+@Pinocchio|B87A3A|Family
+tt0032910 1940 Pinocchio
+tt8333746 2019 Pinocchio
+tt4593060 2022 Pinocchio
+tt1488589 2022 Guillermo del Toro's Pinocchio
+@Winnie the Pooh|D8A03A|Family
+tt0076363 1977 The Many Adventures of Winnie the Pooh
+tt0220099 2000 The Tigger Movie
+tt0323642 2003 Piglet's Big Movie
+tt0407121 2005 Pooh's Heffalump Movie
+tt1449283 2011 Winnie the Pooh
+tt4575576 2018 Christopher Robin
+@Lilo & Stitch|3A7AC8|Family
+tt0275847 2002 Lilo & Stitch
+tt0348124 2003 Stitch! The Movie
+tt0457993 2005 Lilo & Stitch 2: Stitch Has a Glitch
+tt11655566 2025 Lilo & Stitch
+@The Emperor's New Groove|C8902F|Family
+tt0120917 2000 The Emperor's New Groove
+tt0401398 2005 Kronk's New Groove
+@Brother Bear|7A5A3A|Family
+tt0328880 2003 Brother Bear
+tt0465925 2006 Brother Bear 2
+@A Goofy Movie|3F7AB8|Family
+tt0113198 1995 A Goofy Movie
+tt0208185 2000 An Extremely Goofy Movie
+@Wreck-It Ralph|C84A2F|Family
+tt1772341 2012 Wreck-It Ralph
+tt5848272 2018 Ralph Breaks the Internet
+@Planes|D0703A|Family
+tt1691917 2013 Planes
+tt2980706 2014 Planes: Fire & Rescue
+@Tinker Bell|6AB04F|Family
+tt0823671 2008 Tinker Bell
+tt1216516 2009 Tinker Bell and the Lost Treasure
+tt1216515 2010 Tinker Bell and the Great Fairy Rescue
+tt1217213 2012 Secret of the Wings
+tt2483260 2014 The Pirate Fairy
+tt3120408 2014 Tinker Bell and the Legend of the NeverBeast
+@The LEGO Movie|E0A82A|Family
+tt1490017 2014 The LEGO Movie
+tt4116284 2017 The LEGO Batman Movie
+tt3014284 2017 The LEGO Ninjago Movie
+tt3513498 2019 The LEGO Movie 2: The Second Part
+@Trolls|D85AA0|Family
+tt1679335 2016 Trolls
+tt6587640 2020 Trolls World Tour
+tt14362112 2023 Trolls Band Together
+@The Croods|B8743A|Family
+tt0481499 2013 The Croods
+tt2850386 2020 The Croods: A New Age
+@The Boss Baby|3F5A7A|Family
+tt3874544 2017 The Boss Baby
+tt6932874 2021 The Boss Baby: Family Business
+@The Bad Guys|D88A2A|Family
+tt8115900 2022 The Bad Guys
+tt30017619 2025 The Bad Guys 2
+@Sing|C850A0|Family
+tt3470600 2016 Sing
+tt6467266 2021 Sing 2
+@The Secret Life of Pets|4A9AC8|Family
+tt2709768 2016 The Secret Life of Pets
+tt5113040 2019 The Secret Life of Pets 2
+@The Angry Birds Movie|D0392F|Family
+tt1985949 2016 The Angry Birds Movie
+tt6095472 2019 The Angry Birds Movie 2
+@Cloudy with a Chance of Meatballs|5AA0D0|Family
+tt0844471 2009 Cloudy with a Chance of Meatballs
+tt1985966 2013 Cloudy with a Chance of Meatballs 2
+@Open Season|8A6A3A|Family
+tt0400717 2006 Open Season
+tt1107365 2008 Open Season 2
+tt1646926 2010 Open Season 3
+@Surf's Up|2F9AC8|Family
+tt0423294 2007 Surf's Up
+tt5513260 2017 Surf's Up 2: WaveMania
+@Happy Feet|5A9AC0|Family
+tt0366548 2006 Happy Feet
+tt1402488 2011 Happy Feet Two
+@Cats & Dogs|A88A4A|Family
+tt0239395 2001 Cats & Dogs
+tt1287468 2010 Cats & Dogs: The Revenge of Kitty Galore
+@Super Mario|D8352F|Family
+tt0108255 1993 Super Mario Bros.
+tt6718170 2023 The Super Mario Bros. Movie
+tt28650488 2026 The Super Mario Galaxy Movie
+@SpongeBob|E0C02F|Family
+tt0345950 2004 The SpongeBob SquarePants Movie
+tt2279373 2015 The SpongeBob Movie: Sponge Out of Water
+tt4823776 2020 The SpongeBob Movie: Sponge on the Run
+tt23572848 2025 The SpongeBob Movie: Search for SquarePants
+@Rugrats|8A5AC0|Family
+tt0134067 1998 The Rugrats Movie
+tt0213203 2000 Rugrats in Paris: The Movie
+tt0337711 2003 Rugrats Go Wild
+@Scooby-Doo|7A9A3A|Family
+tt0267913 2002 Scooby-Doo
+tt0331632 2004 Scooby-Doo 2: Monsters Unleashed
+tt3152592 2020 Scoob!
+@The Addams Family|4A3A5A|Family
+tt0101272 1991 The Addams Family
+tt0106220 1993 Addams Family Values
+tt1620981 2019 The Addams Family
+tt11125620 2021 The Addams Family 2
+tt13443470:* 2022 Wednesday
+@The Flintstones|C87A3A|Family
+tt0109813 1994 The Flintstones
+tt0158622 2000 The Flintstones in Viva Rock Vegas
+@Space Jam|3F6AD0|Family
+tt0117705 1996 Space Jam
+tt3554046 2021 Space Jam: A New Legacy
+@Babe|C88A8A|Family
+tt0112431 1995 Babe
+tt0120595 1998 Babe: Pig in the City
+@Beethoven|A8703A|Family
+tt0103786 1992 Beethoven
+tt0106375 1993 Beethoven's 2nd
+tt0206588 2000 Beethoven's 3rd
+tt0294345 2001 Beethoven's 4th
+@Air Bud|C8943A|Family
+tt0118570 1997 Air Bud
+tt0140796 1998 Air Bud: Golden Receiver
+@Homeward Bound|7A9A4A|Family
+tt0107131 1993 Homeward Bound: The Incredible Journey
+tt0116552 1996 Homeward Bound II: Lost in San Francisco
+@Dr. Dolittle|4A8A7A|Family
+tt0118998 1998 Doctor Dolittle
+tt0240462 2001 Dr. Dolittle 2
+tt6673612 2020 Dolittle
+@The Nutty Professor|7A5AB0|Comedy and romance
+tt0117218 1996 The Nutty Professor
+tt0144528 2000 Nutty Professor II: The Klumps
+@The Santa Clause|B8302F|Family
+tt0111070 1994 The Santa Clause
+tt0304669 2002 The Santa Clause 2
+tt0452681 2006 The Santa Clause 3: The Escape Clause
+tt17047510:* 2022 The Santa Clauses
+@The Christmas Chronicles|A8382F|Family
+tt2990140 2018 The Christmas Chronicles
+tt11057644 2020 The Christmas Chronicles: Part Two
+@Nanny McPhee|8A5A7A|Family
+tt0396752 2005 Nanny McPhee
+tt1415283 2010 Nanny McPhee Returns
+@Mary Poppins|5A7AB0|Family
+tt0058331 1964 Mary Poppins
+tt5028340 2018 Mary Poppins Returns
+@Willy Wonka|7A3FA0|Family
+tt0067992 1971 Willy Wonka & the Chocolate Factory
+tt0367594 2005 Charlie and the Chocolate Factory
+tt6166392 2023 Wonka
+@Goosebumps|5AA03A|Family
+tt1051904 2015 Goosebumps
+tt5664636 2018 Goosebumps 2: Haunted Halloween
+@Diary of a Wimpy Kid|D8503A|Family
+tt1196141 2010 Diary of a Wimpy Kid
+tt1650043 2011 Diary of a Wimpy Kid: Rodrick Rules
+tt2023453 2012 Diary of a Wimpy Kid: Dog Days
+tt6003368 2017 Diary of a Wimpy Kid: The Long Haul
+@Peter Rabbit|6A9AC0|Family
+tt5117670 2018 Peter Rabbit
+tt8376234 2021 Peter Rabbit 2: The Runaway
+@The Nut Job|A8843A|Family
+tt1821658 2014 The Nut Job
+tt3486626 2017 The Nut Job 2: Nutty by Nature
+@Hoodwinked!|B83A4A|Family
+tt0443536 2005 Hoodwinked!
+tt0844993 2011 Hoodwinked Too! Hood vs. Evil
+@Daddy's Home|3F7A9A|Comedy and romance
+tt1528854 2015 Daddy's Home
+tt5657846 2017 Daddy's Home 2
+@Cheaper by the Dozen|C87A4A|Family
+tt0349205 2003 Cheaper by the Dozen
+tt0452598 2005 Cheaper by the Dozen 2
+@Freaky Friday|D870A0|Family
+tt0076054 1976 Freaky Friday
+tt0322330 2003 Freaky Friday
+tt31956415 2025 Freakier Friday
+@Look Who's Talking|D89A4A|Family
+tt0097778 1989 Look Who's Talking
+tt0100050 1990 Look Who's Talking Too
+tt0107438 1993 Look Who's Talking Now
+@Camp Rock|A850B8|Family
+tt1055366 2008 Camp Rock
+tt1252380 2010 Camp Rock 2: The Final Jam
+@The Cheetah Girls|C89030|Family
+tt0338852 2003 The Cheetah Girls
+tt0800318 2006 The Cheetah Girls 2
+tt1013542 2008 The Cheetah Girls: One World
+@Halloweentown|C8702A|Family
+tt0173886 1998 Halloweentown
+tt0274761 2001 Halloweentown II: Kalabar's Revenge
+tt0414078 2004 Halloweentown High
+tt0816520 2006 Return to Halloweentown
+@Teen Beach|3FA0C0|Family
+tt2325989 2013 Teen Beach Movie
+tt3764966 2015 Teen Beach 2
+@Agent Cody Banks|3F6A9A|Family
+tt0313911 2003 Agent Cody Banks
+tt0358349 2004 Agent Cody Banks 2: Destination London
+@Inspector Gadget|5A6A8A|Family
+tt0141369 1999 Inspector Gadget
+tt0301454 2003 Inspector Gadget 2
+@Grown Ups|4A8AB0|Comedy and romance
+tt1375670 2010 Grown Ups
+tt2191701 2013 Grown Ups 2
+@Happy Gilmore|3F8A4A|Comedy and romance
+tt0116483 1996 Happy Gilmore
+tt31868189 2025 Happy Gilmore 2
+@Murder Mystery|B8843F|Comedy and romance
+tt1618434 2019 Murder Mystery
+tt15255288 2023 Murder Mystery 2
+@Zoolander|7A5AB8|Comedy and romance
+tt0196229 2001 Zoolander
+tt1608290 2016 Zoolander 2
+@Anchorman|8A2F3A|Comedy and romance
+tt0357413 2004 Anchorman: The Legend of Ron Burgundy
+tt1229340 2013 Anchorman 2: The Legend Continues
+@Super Troopers|7A6A3A|Comedy and romance
+tt0247745 2001 Super Troopers
+tt0859635 2018 Super Troopers 2
+@Harold & Kumar|5A8A3A|Comedy and romance
+tt0366551 2004 Harold & Kumar Go to White Castle
+tt0481536 2008 Harold & Kumar Escape from Guantanamo Bay
+tt1268799 2011 A Very Harold & Kumar 3D Christmas
+@Jackass|C8402F|Comedy and romance
+tt0322802 2002 Jackass: The Movie
+tt0493430 2006 Jackass Number Two
+tt1116184 2010 Jackass 3D
+tt3063516 2013 Jackass Presents: Bad Grandpa
+tt11466222 2022 Jackass Forever
+@Borat|4A8A6A|Comedy and romance
+tt0443453 2006 Borat: Cultural Learnings of America for Make Benefit Glorious Nation of Kazakhstan
+tt13143964 2020 Borat Subsequent Moviefilm
+@Johnny English|3A5A8A|Comedy and romance
+tt0274166 2003 Johnny English
+tt1634122 2011 Johnny English Reborn
+tt6921996 2018 Johnny English Strikes Again
+@Mr. Bean|7A5A3A|Comedy and romance
+tt0096657:* 1990 Mr. Bean
+tt0118689 1997 Bean
+tt0453451 2007 Mr. Bean's Holiday
+@The Pink Panther|D878A0|Comedy and romance
+tt0057413 1963 The Pink Panther
+tt0058586 1964 A Shot in the Dark
+tt0072081 1975 The Return of the Pink Panther
+tt0075066 1976 The Pink Panther Strikes Again
+tt0078163 1978 Revenge of the Pink Panther
+tt0383216 2006 The Pink Panther
+tt0838232 2009 The Pink Panther 2
+@National Lampoon's Vacation|4A8AB8|Comedy and romance
+tt0085995 1983 National Lampoon's Vacation
+tt0089670 1985 European Vacation
+tt0097958 1989 National Lampoon's Christmas Vacation
+tt0120434 1997 Vegas Vacation
+tt1524930 2015 Vacation
+@City Slickers|A87A4A|Comedy and romance
+tt0101587 1991 City Slickers
+tt0109439 1994 City Slickers II: The Legend of Curly's Gold
+@Grumpy Old Men|5A7A9A|Comedy and romance
+tt0107050 1993 Grumpy Old Men
+tt0113228 1995 Grumpier Old Men
+@Analyze This|5A5A6A|Comedy and romance
+tt0122933 1999 Analyze This
+tt0289848 2002 Analyze That
+@The Whole Nine Yards|4A6A8A|Comedy and romance
+tt0190138 2000 The Whole Nine Yards
+tt0327247 2004 The Whole Ten Yards
+@Miss Congeniality|C86A8A|Comedy and romance
+tt0212346 2000 Miss Congeniality
+tt0385307 2005 Miss Congeniality 2: Armed & Fabulous
+@Sister Act|5A4A9A|Comedy and romance
+tt0105417 1992 Sister Act
+tt0108147 1993 Sister Act 2: Back in the Habit
+@The Mask|4AA83A|Comedy and romance
+tt0110475 1994 The Mask
+tt0362165 2005 Son of the Mask
+@Bruce Almighty|5A9AD0|Comedy and romance
+tt0315327 2003 Bruce Almighty
+tt0413099 2007 Evan Almighty
+@Bad Santa|A8302F|Comedy and romance
+tt0307987 2003 Bad Santa
+tt1798603 2016 Bad Santa 2
+@Bad Moms|D06A8A|Comedy and romance
+tt4651520 2016 Bad Moms
+tt6359956 2017 A Bad Moms Christmas
+@Neighbors|D8903A|Comedy and romance
+tt2004420 2014 Neighbors
+tt4438848 2016 Neighbors 2: Sorority Rising
+@Hot Tub Time Machine|C8703A|Comedy and romance
+tt1231587 2010 Hot Tub Time Machine
+tt2637294 2015 Hot Tub Time Machine 2
+@Ride Along|3F6A8A|Comedy and romance
+tt1408253 2014 Ride Along
+tt2869728 2016 Ride Along 2
+@Think Like a Man|B8603A|Comedy and romance
+tt1621045 2012 Think Like a Man
+tt2239832 2014 Think Like a Man Too
+@The Best Man|8A6A4A|Comedy and romance
+tt0168501 1999 The Best Man
+tt2083355 2013 The Best Man Holiday
+@Barbershop|A83A3A|Comedy and romance
+tt0303714 2002 Barbershop
+tt0337579 2004 Barbershop 2: Back in Business
+tt3628584 2016 Barbershop: The Next Cut
+@Madea|9A5AA8|Comedy and romance
+tt0422093 2005 Diary of a Mad Black Woman
+tt0455612 2006 Madea's Family Reunion
+tt1142800 2009 Madea Goes to Jail
+tt1787759 2011 Madea's Big Happy Family
+tt2215285 2012 Madea's Witness Protection
+tt2609758 2013 A Madea Christmas
+tt5325452 2016 Boo! A Madea Halloween
+tt6217804 2017 Boo 2! A Madea Halloween
+tt7054636 2019 A Madea Family Funeral
+@To All the Boys|D8709A|Comedy and romance
+tt3846674 2018 To All the Boys I've Loved Before
+tt9354842 2020 To All the Boys: P.S. I Still Love You
+tt10676012 2021 To All the Boys: Always and Forever
+@The Kissing Booth|D85A7A|Comedy and romance
+tt3799232 2018 The Kissing Booth
+tt9784456 2020 The Kissing Booth 2
+tt12783454 2021 The Kissing Booth 3
+@After|8A4A5A|Comedy and romance
+tt4126476 2019 After
+tt10362466 2020 After We Collided
+tt13069986 2021 After We Fell
+tt13070038 2022 After Ever Happy
+@The Princess Switch|B84A6A|Comedy and romance
+tt8954732 2018 The Princess Switch
+tt11199410 2020 The Princess Switch: Switched Again
+tt14731142 2021 The Princess Switch 3
+@A Christmas Prince|4A7A5A|Comedy and romance
+tt7608418 2017 A Christmas Prince
+tt8709036 2018 A Christmas Prince: The Royal Wedding
+tt10006006 2019 A Christmas Prince: The Royal Baby
+@Step Up|D0703A|Comedy and romance
+tt0462590 2006 Step Up
+tt1023481 2008 Step Up 2: The Streets
+tt1193631 2010 Step Up 3D
+tt1800741 2012 Step Up Revolution
+tt2626350 2014 Step Up All In
+@Dirty Dancing|C85A7A|Comedy and romance
+tt0092890 1987 Dirty Dancing
+tt0338096 2004 Dirty Dancing: Havana Nights
+@Bring It On|D0404A|Comedy and romance
+tt0204946 2000 Bring It On
+tt0334965 2004 Bring It On: Again
+tt0490822 2006 Bring It On: All or Nothing
+tt0972785 2007 Bring It On: In It to Win It
+tt7014110 2017 Bring It On: Worldwide #Cheersmack
+tt20101986 2022 Bring It On: Cheer or Die
+@Grease|C8404A|Comedy and romance
+tt0077631 1978 Grease
+tt0084021 1982 Grease 2
+@Saturday Night Fever|B84A3A|Comedy and romance
+tt0076666 1977 Saturday Night Fever
+tt0086361 1983 Staying Alive
+@Father of the Bride|7A8A9A|Comedy and romance
+tt0101862 1991 Father of the Bride
+tt0113041 1995 Father of the Bride Part II
+@The Sisterhood of the Traveling Pants|5A7AB0|Comedy and romance
+tt0403508 2005 The Sisterhood of the Traveling Pants
+tt1018785 2008 The Sisterhood of the Traveling Pants 2
+@Clerks|5A5A62|Comedy and romance
+tt0109445 1994 Clerks
+tt0113749 1995 Mallrats
+tt0261392 2001 Jay and Silent Bob Strike Back
+tt0424345 2006 Clerks II
+tt6521876 2019 Jay and Silent Bob Reboot
+tt11128440 2022 Clerks III
+@Major League|2F5A9A|Comedy and romance
+tt0097815 1989 Major League
+tt0110442 1994 Major League II
+tt0120742 1998 Major League: Back to the Minors
+@The Sandlot|6A9A4A|Family
+tt0108037 1993 The Sandlot
+tt0418131 2005 The Sandlot 2
+@Airplane!|4A8AC0|Comedy and romance
+tt0080339 1980 Airplane!
+tt0083530 1982 Airplane II: The Sequel
+@Hot Shots!|A8843A|Comedy and romance
+tt0102059 1991 Hot Shots!
+tt0107144 1993 Hot Shots! Part Deux
+@Caddyshack|4A9A4A|Comedy and romance
+tt0080487 1980 Caddyshack
+tt0094824 1988 Caddyshack II
+@Revenge of the Nerds|7A7A4A|Comedy and romance
+tt0088000 1984 Revenge of the Nerds
+tt0093857 1987 Revenge of the Nerds II: Nerds in Paradise
+@Wayne's World|5A4A7A|Comedy and romance
+tt0105793 1992 Wayne's World
+tt0108525 1993 Wayne's World 2
+@The Blues Brothers|3A4A6A|Comedy and romance
+tt0080455 1980 The Blues Brothers
+tt0118747 1998 Blues Brothers 2000
+@Shaft|8A5A2A|Action
+tt0067741 1971 Shaft
+tt0162650 2000 Shaft
+tt4463894 2019 Shaft
+@Coming to America|C8A03A|Comedy and romance
+tt0094898 1988 Coming to America
+tt6802400 2021 Coming 2 America
+@48 Hrs.|4A6A9A|Action
+tt0083511 1982 48 Hrs.
+tt0099044 1990 Another 48 Hrs.
+@Young Guns|A8803F|Action
+tt0096487 1988 Young Guns
+tt0100994 1990 Young Guns II
+@The Man with No Name|B8803A|Action
+tt0058461 1964 A Fistful of Dollars
+tt0059578 1965 For a Few Dollars More
+tt0060196 1966 The Good, the Bad and the Ugly
+@The Magnificent Seven|A8703A|Action
+tt0054047 1960 The Magnificent Seven
+tt0060897 1966 Return of the Seven
+tt2404435 2016 The Magnificent Seven
+@True Grit|8A6A3A|Action
+tt0065126 1969 True Grit
+tt0073636 1975 Rooster Cogburn
+tt1403865 2010 True Grit
+@3 Ninjas|C84A3A|Family
+tt0103596 1992 3 Ninjas
+tt0109015 1994 3 Ninjas Kick Back
+tt0112255 1995 3 Ninjas Knuckle Up
+@Elite Squad|3A5A3A|Action
+tt0861739 2007 Elite Squad
+tt1555149 2010 Elite Squad: The Enemy Within
+@Infernal Affairs|3F5A7A|Action
+tt0338564 2002 Infernal Affairs
+tt0369060 2003 Infernal Affairs II
+tt0374339 2003 Infernal Affairs III
+@Oldboy and the Vengeance trilogy|7A3A5A|Action
+tt0310775 2002 Sympathy for Mr. Vengeance
+tt0364569 2003 Oldboy
+tt0451094 2005 Lady Vengeance
+@Pusher|5A4A4A|Action
+tt0117407 1996 Pusher
+tt0396184 2004 Pusher II
+tt0425379 2005 Pusher III
+@Three Colors|4A5AA8|Comedy and romance
+tt0108394 1993 Three Colors: Blue
+tt0111507 1994 Three Colors: White
+tt0111495 1994 Three Colors: Red
+@The Best Exotic Marigold Hotel|D08A3A|Comedy and romance
+tt1412386 2011 The Best Exotic Marigold Hotel
+tt2555736 2015 The Second Best Exotic Marigold Hotel
+@Downton Abbey|7A6A4A|Series
+tt1606375:* 2010 Downton Abbey
+tt6398184 2019 Downton Abbey
+tt11703710 2022 Downton Abbey: A New Era
+tt31888477 2025 Downton Abbey: The Grand Finale
+@The Boondock Saints|4A6A4A|Action
+tt0144117 1999 The Boondock Saints
+tt1300851 2009 The Boondock Saints II: All Saints Day
+@Rebel Moon|A85A3A|Sci-fi and fantasy
+tt14998742 2023 Rebel Moon - Part One: A Child of Fire
+tt23137904 2024 Rebel Moon - Part Two: The Scargiver
+@Taxi|D8A02A|Action
+tt0152930 1998 Taxi
+tt0183869 2000 Taxi 2
+tt0295721 2003 Taxi 3
+@Drunken Master|B8703A|Action
+tt0080179 1978 Drunken Master
+tt0111512 1994 Drunken Master II
+@The Human Centipede|5A4A4A|Horror
+tt1467304 2009 The Human Centipede (First Sequence)
+tt1530509 2011 The Human Centipede 2 (Full Sequence)
+tt1883367 2015 The Human Centipede III (Final Sequence)
+@The Platform|6A6A72|Horror
+tt8228288 2019 The Platform
+tt27729779 2024 The Platform 2
+@The Old Guard|7A4A3A|Action
+tt7556122 2020 The Old Guard
+tt14961624 2025 The Old Guard 2
+@Paul Blart: Mall Cop|3F5A8A|Comedy and romance
+tt1114740 2009 Paul Blart: Mall Cop
+tt3450650 2015 Paul Blart: Mall Cop 2
+@Escape Plan|4A5A6A|Action
+tt1211956 2013 Escape Plan
+tt6513656 2018 Escape Plan 2: Hades
+tt6772804 2019 Escape Plan: The Extractors
+@Goal!|3A8A4A|Family
+tt0380389 2005 Goal! The Dream Begins
+tt0473360 2007 Goal II: Living the Dream
+@Five Nights at Freddy's|8A4A2A|Horror
+tt4589218 2023 Five Nights at Freddy's
+tt30274401 2025 Five Nights at Freddy's 2
+@Dead Snow|8A9AAA|Horror
+tt1278340 2009 Dead Snow
+tt2832470 2014 Dead Snow 2: Red vs. Dead
+@A Haunted House|6A4A8A|Comedy and romance
+tt2243537 2013 A Haunted House
+tt2828996 2014 A Haunted House 2
+@Problem Child|C85A3A|Family
+tt0100419 1990 Problem Child
+tt0102719 1991 Problem Child 2
+@Armour of God|A8803A|Action
+tt0091431 1986 Armour of God
+tt0099558 1991 Armour of God 2: Operation Condor
+@Ne Zha|D8502A|Family
+tt10627720 2019 Ne Zha
+tt34956443 2025 Ne Zha 2
+@Greenland|A8602A|Action
+tt7737786 2020 Greenland
+tt14850054 2026 Greenland 2: Migration
+@Battle Royale|8A2A2A|Action
+tt0266308 2000 Battle Royale
+tt0338763 2003 Battle Royale II: Requiem
+@My Girl|C88AA0|Family
+tt0102492 1991 My Girl
+tt0110613 1994 My Girl 2
+@Along with the Gods|5A5A9A|Sci-fi and fantasy
+tt7160070 2017 Along With the Gods: The Two Worlds
+tt8116428 2018 Along With the Gods: The Last 49 Days
+@Rurouni Kenshin: The Films|A83A4A|Action
+tt1979319 2012 Rurouni Kenshin Part I: Origins
+tt3029558 2014 Rurouni Kenshin Part II: Kyoto Inferno
+tt3029556 2014 Rurouni Kenshin: The Legend Ends
+tt11809034 2021 Rurouni Kenshin: Final Chapter Part I - The Final
+tt11991748 2021 Rurouni Kenshin: Final Chapter Part II - The Beginning
+@The Gods Must Be Crazy|B88A4A|Comedy and romance
+tt0080801 1980 The Gods Must Be Crazy
+tt0097443 1989 The Gods Must Be Crazy II
+@Smokey and the Bandit|A8602A|Comedy and romance
+tt0076729 1977 Smokey and the Bandit
+tt0081529 1980 Smokey and the Bandit II
+tt0086325 1983 Smokey and the Bandit Part 3
+@The Cannonball Run|C8503A|Comedy and romance
+tt0082136 1981 The Cannonball Run
+tt0087032 1984 Cannonball Run II
+@The Last Exorcism|6A4A3A|Horror
+tt1320244 2010 The Last Exorcism
+tt2034139 2013 The Last Exorcism Part II
+@Code 8|3F6A9A|Sci-fi and fantasy
+tt6259380 2019 Code 8
+tt14764464 2024 Code 8: Part II
+@Cruel Intentions|7A2F4A|Comedy and romance
+tt0139134 1999 Cruel Intentions
+tt0196267 2000 Cruel Intentions 2
+tt0391891 2004 Cruel Intentions 3
+@Hatchet|4A6A3A|Horror
+tt0422401 2006 Hatchet
+tt1270835 2010 Hatchet II
+tt1870419 2013 Hatchet III
+@The Wandering Earth|3F6AA0|Sci-fi and fantasy
+tt7605074 2019 The Wandering Earth
+tt13539646 2023 The Wandering Earth II
+@The Family Plan|4A7A8A|Comedy and romance
+tt16431870 2023 The Family Plan
+tt34276058 2025 The Family Plan 2
+@Fright Night|5A3A7A|Horror
+tt0089175 1985 Fright Night
+tt0097390 1988 Fright Night Part 2
+tt1438176 2011 Fright Night
+@Weekend at Bernie's|D8903A|Comedy and romance
+tt0098627 1989 Weekend at Bernie's
+tt0108539 1993 Weekend at Bernie's II
+@God's Not Dead|7A8AA0|Family
+tt2528814 2014 God's Not Dead
+tt4824308 2016 God's Not Dead 2
+tt6652708 2018 God's Not Dead: A Light in Darkness
+tt14578032 2021 God's Not Dead: We the People
+@White Noise|7A7A80|Horror
+tt0375210 2005 White Noise
+tt0496436 2007 White Noise 2: The Light
+@Berserk: The Golden Age Arc|7A2A2A|Anime
+tt2210479 2012 Berserk: The Golden Age Arc I - The Egg of the King
+tt2358911 2012 Berserk: The Golden Age Arc II - The Battle for Doldrey
+tt2358913 2013 Berserk: The Golden Age Arc III - The Advent
+@Demons|8A3A5A|Horror
+tt0089013 1985 Demons
+tt0090930 1986 Demons 2
+@Winnie-the-Pooh: Blood and Honey|8A6A2A|Horror
+tt19623240 2023 Winnie-the-Pooh: Blood and Honey
+tt23330554 2024 Winnie-the-Pooh: Blood and Honey 2
+@A Better Tomorrow|5A4A5A|Action
+tt0092263 1986 A Better Tomorrow
+tt0094357 1987 A Better Tomorrow II
+tt0098691 1989 A Better Tomorrow III: Love and Death in Saigon
+@Project A|3A6A8A|Action
+tt0085127 1983 Project A
+tt0092501 1987 Project A 2
+@Once Upon a Time in China|A8502A|Action
+tt0103285 1991 Once Upon a Time in China
+tt0105839 1992 Once Upon a Time in China II
+tt0108592 1992 Once Upon a Time in China III
+tt0120530 1997 Once Upon a Time in China and America
+@Arthur and the Invisibles|6A9A4A|Family
+tt0344854 2006 Arthur and the Invisibles
+tt0940657 2009 Arthur and the Revenge of Maltazard
+tt0940656 2010 Arthur 3: The War of the Two Worlds
+@Vacation Friends|3FA08A|Comedy and romance
+tt3626476 2021 Vacation Friends
+tt15351980 2023 Vacation Friends 2
+@American Ninja|5A5A3A|Action
+tt0088708 1985 American Ninja
+tt0092548 1987 American Ninja 2: The Confrontation
+tt0096804 1989 American Ninja 3: Blood Hunt
+tt0101326 1990 American Ninja 4: The Annihilation
+@Missing in Action|4A5A3A|Action
+tt0087727 1984 Missing in Action
+tt0089604 1985 Missing in Action 2: The Beginning
+@Dolphin Tale|3F8AB8|Family
+tt1564349 2011 Dolphin Tale
+tt2978462 2014 Dolphin Tale 2
+@Hell House LLC|5A3A3A|Horror
+tt4267026 2015 Hell House LLC
+tt8707374 2018 Hell House LLC II: The Abaddon Hotel
+tt10675136 2019 Hell House LLC III: Lake of Fire
+tt22796890 2023 Hell House LLC Origins: The Carmichael Manor
+tt32916228 2025 Hell House LLC: Lineage
+@Maniac Cop|3A4A6A|Horror
+tt0095583 1988 Maniac Cop
+tt0100107 1990 Maniac Cop 2
+tt0104808 1992 Maniac Cop 3: Badge of Silence
+@StreetDance|C84A8A|Comedy and romance
+tt1447972 2010 StreetDance 3D
+tt1718903 2012 StreetDance 2
+@Boogeyman|3A3A4A|Horror
+tt0357507 2005 Boogeyman
+tt0900357 2007 Boogeyman 2
+tt1204883 2008 Boogeyman 3
+@St. Trinian's|7A4A7A|Comedy and romance
+tt0964587 2007 St. Trinian's
+tt1210106 2009 St Trinian's 2: The Legend of Fritton's Gold
+@The Howling|5A4A3A|Horror
+tt0082533 1981 The Howling
+tt0089308 1985 Howling II: ... Your Sister Is a Werewolf
+tt0093227 1987 Howling III
+@Vacancy|8A4A2A|Horror
+tt0452702 2007 Vacancy
+tt1204979 2008 Vacancy 2: The First Cut
+@The Delta Force|4A5A4A|Action
+tt0090927 1986 The Delta Force
+tt0099399 1990 Delta Force 2: The Colombian Connection
+@Torrente|8A7A3A|Comedy and romance
+tt0120868 1998 Torrente: The Dumb Arm of the Law
+tt0257231 2001 Torrente 2: Mission in Marbella
+tt0444505 2005 Torrente 3: El protector
+tt1417108 2011 Torrente 4: Lethal Crisis
+tt3321428 2014 Torrente 5: Operation Eurovegas
+@Ocho apellidos vascos|3F8A5A|Comedy and romance
+tt2955316 2014 Spanish Affair
+tt3626742 2015 Spanish Affair 2
+@See No Evil|5A3A2A|Horror
+tt0437179 2006 See No Evil
+tt3106120 2014 See No Evil 2
+@The Protector|A8703A|Action
+tt0427954 2005 The Protector
+tt1925518 2013 The Protector 2
+@Kill Zone|3A4A5A|Action
+tt0478024 2005 Kill Zone
+tt3197766 2015 Kill Zone 2
+@Tall Girl|D88AA8|Comedy and romance
+tt9252508 2019 Tall Girl
+tt16085592 2022 Tall Girl 2
+@House Party|C86A2A|Comedy and romance
+tt0099800 1990 House Party
+tt0102065 1991 House Party 2
+tt0110064 1994 House Party 3
+@All Dogs Go to Heaven|B8803A|Family
+tt0096787 1989 All Dogs Go to Heaven
+tt0115509 1996 All Dogs Go to Heaven 2
+@Night of the Demons|7A3A7A|Horror
+tt0093624 1988 Night of the Demons
+tt0110667 1994 Night of the Demons 2
+@Lost Bullet|5A5A6A|Action
+tt10456740 2020 Lost Bullet
+tt14465706 2022 Lost Bullet 2: Back for More
+@Best of the Best|3A5A9A|Action
+tt0096913 1989 Best of the Best
+tt0106393 1993 Best of the Best II
+tt0112483 1995 Best of the Best 3: No Turning Back
+@R.I.P.D.|5A8AA8|Action
+tt0790736 2013 R.I.P.D.
+tt21094994 2022 R.I.P.D. 2: Rise of the Damned
+@12 Rounds|5A6A7A|Action
+tt1160368 2009 12 Rounds
+tt2317524 2013 12 Rounds 2: Reloaded
+tt3957956 2015 12 Rounds 3: Lockdown
+@Iron Eagle|4A6A8A|Action
+tt0091278 1986 Iron Eagle
+tt0095382 1988 Iron Eagle II
+@The Stepfather|6A4A4A|Horror
+tt0094035 1987 The Stepfather
+tt0098385 1989 Stepfather II: Make Room for Daddy
+tt0814335 2009 The Stepfather
+@Satan's Slaves|5A2A2A|Horror
+tt7076834 2017 Satan's Slaves
+tt16915972 2022 Satan's Slaves 2: Communion
+@Violent Night|B03030|Action
+tt12003946 2022 Violent Night
+tt32432428 2026 Violent Night 2
+@The Devil Wears Prada|A82F3A|Comedy and romance
+tt0458352 2006 The Devil Wears Prada
+tt33612209 2026 The Devil Wears Prada 2
+@A Simple Favor|7A8A4A|Comedy and romance
+tt7040874 2018 A Simple Favor
+tt20214908 2025 Another Simple Favor
+@Stranger Things|C8282F|Series
+tt4574334:1 2016 Stranger Things
+tt4574334:2 2017 Stranger Things
+tt4574334:3 2019 Stranger Things
+tt4574334:4 2022 Stranger Things
+tt4574334:5 2025 Stranger Things
+@The Last of Us|5A7A4A|Series
+tt3581920:1 2023 The Last of Us
+tt3581920:2 2025 The Last of Us
+@Squid Game|D82F7A|Series
+tt10919420:1 2021 Squid Game
+tt10919420:2 2024 Squid Game
+tt10919420:3 2025 Squid Game
+@Wednesday|4A3A6A|Series
+tt13443470:1 2022 Wednesday
+tt13443470:2 2025 Wednesday
+@Peaky Blinders|6A5A4A|Series
+tt2442560:1 2013 Peaky Blinders
+tt2442560:2 2014 Peaky Blinders
+tt2442560:3 2016 Peaky Blinders
+tt2442560:4 2017 Peaky Blinders
+tt2442560:5 2019 Peaky Blinders
+tt2442560:6 2022 Peaky Blinders
+@Prison Break|4A6A7A|Series
+tt0455275:1 2005 Prison Break
+tt0455275:2 2006 Prison Break
+tt0455275:3 2007 Prison Break
+tt0455275:4 2008 Prison Break
+tt0455275:5 2017 Prison Break
+@Lost|3F7A5A|Series
+tt0411008:1 2004 Lost
+tt0411008:2 2005 Lost
+tt0411008:3 2006 Lost
+tt0411008:4 2008 Lost
+tt0411008:5 2009 Lost
+tt0411008:6 2010 Lost
+@The Sopranos|8A2F2F|Series
+tt0141842:1 1999 The Sopranos
+tt0141842:2 2000 The Sopranos
+tt0141842:3 2001 The Sopranos
+tt0141842:4 2002 The Sopranos
+tt0141842:5 2004 The Sopranos
+tt0141842:6 2006 The Sopranos
+tt8110232 2021 The Many Saints of Newark
+@The Wire|4A5A6A|Series
+tt0306414:1 2002 The Wire
+tt0306414:2 2003 The Wire
+tt0306414:3 2004 The Wire
+tt0306414:4 2006 The Wire
+tt0306414:5 2008 The Wire
+@Friends|C86A3A|Series
+tt0108778:1 1994 Friends
+tt0108778:2 1995 Friends
+tt0108778:3 1996 Friends
+tt0108778:4 1997 Friends
+tt0108778:5 1998 Friends
+tt0108778:6 1999 Friends
+tt0108778:7 2000 Friends
+tt0108778:8 2001 Friends
+tt0108778:9 2002 Friends
+tt0108778:10 2003 Friends
+@The Office|4A6A9A|Series
+tt0386676:1 2005 The Office
+tt0386676:2 2005 The Office
+tt0386676:3 2006 The Office
+tt0386676:4 2007 The Office
+tt0386676:5 2008 The Office
+tt0386676:6 2009 The Office
+tt0386676:7 2010 The Office
+tt0386676:8 2011 The Office
+tt0386676:9 2012 The Office
+@Suits|3A4A6A|Series
+tt1632701:1 2011 Suits
+tt1632701:2 2012 Suits
+tt1632701:3 2013 Suits
+tt1632701:4 2014 Suits
+tt1632701:5 2015 Suits
+tt1632701:6 2016 Suits
+tt1632701:7 2017 Suits
+tt1632701:8 2018 Suits
+tt1632701:9 2019 Suits
+@You|7A2F3A|Series
+tt7335184:1 2018 You
+tt7335184:2 2019 You
+tt7335184:3 2021 You
+tt7335184:4 2023 You
+tt7335184:5 2025 You
+@Ozark|3F5A6A|Series
+tt5071412:1 2017 Ozark
+tt5071412:2 2018 Ozark
+tt5071412:3 2020 Ozark
+tt5071412:4 2022 Ozark
+@Black Mirror|5A5A62|Series
+tt2085059:1 2011 Black Mirror
+tt2085059:2 2013 Black Mirror
+tt2085059:3 2016 Black Mirror
+tt2085059:4 2017 Black Mirror
+tt2085059:5 2019 Black Mirror
+tt2085059:6 2023 Black Mirror
+tt2085059:7 2025 Black Mirror
+tt9495224 2018 Black Mirror: Bandersnatch
+@House of Cards|5A2F2F|Series
+tt1856010:1 2013 House of Cards
+tt1856010:2 2014 House of Cards
+tt1856010:3 2015 House of Cards
+tt1856010:4 2016 House of Cards
+tt1856010:5 2017 House of Cards
+tt1856010:6 2018 House of Cards
+@Westworld|A8804A|Series
+tt0475784:1 2016 Westworld
+tt0475784:2 2018 Westworld
+tt0475784:3 2020 Westworld
+tt0475784:4 2022 Westworld
+@True Detective|6A5A3A|Series
+tt2356777:1 2014 True Detective
+tt2356777:2 2015 True Detective
+tt2356777:3 2019 True Detective
+tt2356777:4 2024 True Detective
+@Fargo|A83A2F|Series
+tt0116282 1996 Fargo
+tt2802850:1 2014 Fargo
+tt2802850:2 2015 Fargo
+tt2802850:3 2017 Fargo
+tt2802850:4 2020 Fargo
+tt2802850:5 2023 Fargo
+@American Horror Story|7A2A3A|Series
+tt1844624:1 2011 American Horror Story
+tt1844624:2 2012 American Horror Story
+tt1844624:3 2013 American Horror Story
+tt1844624:4 2014 American Horror Story
+tt1844624:5 2015 American Horror Story
+tt1844624:6 2016 American Horror Story
+tt1844624:7 2017 American Horror Story
+tt1844624:8 2018 American Horror Story
+tt1844624:9 2019 American Horror Story
+tt1844624:10 2021 American Horror Story
+tt1844624:11 2022 American Horror Story
+tt1844624:12 2023 American Horror Story
+@The Crown|8A7A3A|Series
+tt4786824:1 2016 The Crown
+tt4786824:2 2017 The Crown
+tt4786824:3 2019 The Crown
+tt4786824:4 2020 The Crown
+tt4786824:5 2022 The Crown
+tt4786824:6 2023 The Crown
+@Lupin|3F5A7A|Series
+tt2531336:1 2021 Lupin
+tt2531336:2 2021 Lupin
+tt2531336:3 2023 Lupin
+@La Reina del Sur|B8703A|Series
+tt1704637:1 2011 La Reina del Sur
+tt1704637:2 2019 La Reina del Sur
+tt1704637:3 2022 La Reina del Sur
+@Elite|8A2F4A|Series
+tt7134908:1 2018 Elite
+tt7134908:2 2019 Elite
+tt7134908:3 2020 Elite
+tt7134908:4 2021 Elite
+tt7134908:5 2022 Elite
+tt7134908:6 2022 Elite
+tt7134908:7 2023 Elite
+tt7134908:8 2024 Elite
+@Outer Banks|3F8AA0|Series
+tt10293938:1 2020 Outer Banks
+tt10293938:2 2021 Outer Banks
+tt10293938:3 2023 Outer Banks
+tt10293938:4 2024 Outer Banks
+@The White Lotus|C88A4A|Series
+tt13406094:1 2021 The White Lotus
+tt13406094:2 2022 The White Lotus
+tt13406094:3 2025 The White Lotus
+@The Bear|3A5A8A|Series
+tt14452776:1 2022 The Bear
+tt14452776:2 2023 The Bear
+tt14452776:3 2024 The Bear
+tt14452776:4 2025 The Bear
+@Severance|3F7A8A|Series
+tt11280740:1 2022 Severance
+tt11280740:2 2025 Severance
+@Invincible|D8A02A|Superheroes
+tt6741278:1 2021 Invincible
+tt6741278:2 2023 Invincible
+tt6741278:3 2025 Invincible
+@Arcane|6A4A9A|Series
+tt11126994:1 2021 Arcane
+tt11126994:2 2024 Arcane
+@Fallout|C8A02F|Series
+tt12637874:1 2024 Fallout
+tt12637874:2 2025 Fallout
+@Sherlock|3F5A6A|Series
+tt1475582:1 2010 Sherlock
+tt1475582:2 2012 Sherlock
+tt1475582:3 2014 Sherlock
+tt1475582:4 2017 Sherlock
+@The Umbrella Academy|5A4A7A|Superheroes
+tt1312171:1 2019 The Umbrella Academy
+tt1312171:2 2020 The Umbrella Academy
+tt1312171:3 2022 The Umbrella Academy
+tt1312171:4 2024 The Umbrella Academy
+@Daredevil|8A1F1F|Superheroes
+tt0287978 2003 Daredevil
+tt3322312:* 2015 Daredevil
+tt18923754:* 2025 Daredevil: Born Again
+@The Witcher|8A7A5A|Series
+tt5180504:1 2019 The Witcher
+tt5180504:2 2021 The Witcher
+tt5180504:3 2023 The Witcher
+tt5180504:4 2025 The Witcher
+tt12785720:* 2022 The Witcher: Blood Origin
+@Law & Order|2F4A7A|Series
+tt0098844:* 1990 Law & Order
+tt0203259:* 1999 Law & Order: Special Victims Unit
+tt0275140:* 2001 Law & Order: Criminal Intent
+tt12677870:* 2021 Law & Order: Organized Crime
+@CSI|3F7A7A|Series
+tt0247082:* 2000 CSI: Crime Scene Investigation
+tt0313043:* 2002 CSI: Miami
+tt0395843:* 2004 CSI: NY
+@NCIS|3A5A7A|Series
+tt0364845:* 2003 NCIS
+tt1378167:* 2009 NCIS: Los Angeles
+tt3560084:* 2014 NCIS: New Orleans
+@FBI|2F3F6A|Series
+tt7491982:* 2018 FBI
+tt9742936:* 2020 FBI: Most Wanted
+tt14449470:* 2021 FBI: International
+@9-1-1|C8402A|Series
+tt7235466:* 2018 9-1-1
+tt10323338:* 2020 9-1-1: Lone Star
+@The Good Wife|6A4A5A|Series
+tt1442462:* 2009 The Good Wife
+tt5853176:* 2017 The Good Fight
+@Gossip Girl|B87A9A|Series
+tt0397442:* 2007 Gossip Girl
+tt10653784:* 2021 Gossip Girl
+@How I Met Your Mother|C8A03A|Series
+tt0460649:* 2005 How I Met Your Mother
+tt14500082:* 2022 How I Met Your Father
+@That '70s Show|B8702A|Series
+tt0165598:* 1998 That '70s Show
+tt15591076:* 2023 That '90s Show
+@Full House|4A7AA8|Series
+tt0092359:* 1987 Full House
+tt3986586:* 2016 Fuller House
+@Cheers and Frasier|8A5A3A|Series
+tt0083399:* 1982 Cheers
+tt0106004:* 1993 Frasier
+@Buffy the Vampire Slayer|7A3A4A|Series
+tt0103893 1992 Buffy the Vampire Slayer
+tt0118276:* 1997 Buffy the Vampire Slayer
+tt0162065:* 1999 Angel
+@Teen Wolf|8A4A2A|Series
+tt0090142 1985 Teen Wolf
+tt1567432:* 2011 Teen Wolf
+@Avatar: The Last Airbender|3F7AA8|Series
+tt0417299:* 2005 Avatar: The Last Airbender
+tt1695360:* 2012 The Legend of Korra
+tt9018736:* 2024 Avatar: The Last Airbender
+@Spartacus|A83A2A|Series
+tt1442449:* 2010 Spartacus
+tt1758429:* 2011 Spartacus: Gods of the Arena
+@Doctor Who|2F4F8A|Series
+tt0436992:* 2005 Doctor Who
+tt0485301:* 2006 Torchwood
+@Hercules and Xena|8A6A3A|Series
+tt0111999:* 1995 Hercules: The Legendary Journeys
+tt0112230:* 1995 Xena: Warrior Princess
+@Outlander|5A7A5A|Series
+tt3006802:* 2014 Outlander
+tt18332852:* 2025 Outlander: Blood of My Blood

@@ -793,7 +793,7 @@ tt0810900 2007 High School Musical 2
 tt0962726 2008 High School Musical 3: Senior Year''')])
 saga('descendants','Descendants','7A3FA0',[('Auradon','''tt3440298 2015 Descendants
 tt5117876 2017 Descendants 2
-tt7343762 2019 Descendants 3''')])
+tt8022928 2019 Descendants 3''')])
 saga('princess-diaries','The Princess Diaries','C27AA0',[('Mia','''tt0247638 2001 The Princess Diaries
 tt0368933 2004 The Princess Diaries 2: Royal Engagement''')])
 
@@ -856,7 +856,7 @@ tt1473832 2016 Bridget Jones's Baby
 tt32063050 2025 Bridget Jones: Mad About the Boy''')])
 saga('greek-wedding','My Big Fat Greek Wedding','4A86C0',[('The Portokalos','''tt0259446 2002 My Big Fat Greek Wedding
 tt3760922 2016 My Big Fat Greek Wedding 2
-tt21103218 2023 My Big Fat Greek Wedding 3''')])
+tt21103300 2023 My Big Fat Greek Wedding 3''')])
 saga('before-trilogy','Before Sunrise','C98F5A',[('Jesse and Celine','''tt0112471 1995 Before Sunrise
 tt0381681 2004 Before Sunset
 tt2209418 2013 Before Midnight''')])
@@ -926,9 +926,54 @@ def anime():
     for h,ch,st in out: saga(h[0],h[1],h[2],[(c,'\n'.join(x)) for c,x in ch],st or None,h[3] if len(h)>3 else None)
 anime()
 
+# The rest of the families, and what the ones above were missing (the owner, 2027-01-01: "faltan un monton").
+# tools/dev/more_sagas.txt: @name|colour|group a new one, +id|chapter one above (no chapter: put in by its year), then
+# "id[:season or *] year name". Each number matched by title and year against public lists (MovieTweetings, MovieLens,
+# trailerdb) or looked up in public code.
+def more():
+    import re,unicodedata
+    L=[]
+    for l in open('tools/dev/more_sagas.txt',encoding='utf-8').read().splitlines():
+        if not l.strip() or l[0]=='#': continue
+        if l[0] in '@+': L.append((l,[]))
+        else: L[-1][1].append(l)
+    by={s['id']:s for s in S}
+    for h,x in L:
+        if h[0]=='@':
+            name,color,g=h[1:].split('|'); group(g)
+            id=re.sub(r'[^a-z0-9]+','-',''.join(c for c in unicodedata.normalize('NFKD',name.lower()) if not unicodedata.combining(c))).strip('-')
+            if id in by: id+='-2'
+            assert id not in by,id
+            x=sorted(x,key=lambda l:int(l.split()[1]))
+            k=[('S' if ':' in l.split()[0] else 'F') for l in x]
+            saga(id,name,color,[('The films' if 'S' not in k else 'The series' if 'F' not in k else 'Films and series','\n'.join(x))],None,None)
+            by[id]=S[-1]
+        else:
+            id,_,chapter=h[1:].partition('|'); s=by[id]
+            x=[l for l in x if l.split()[0] not in s['titles'] and l.split()[0].split(':')[0] not in {t['id'] for t in s['titles'].values()}]
+            if not x: continue
+            new=films('\n'.join(x)); R=s['routes'][0]
+            if chapter: R['chapters'].append({'name':chapter,'titles':new})
+            for k in new:
+                if not chapter:
+                    done=False
+                    for c in R['chapters']:
+                        for n,o in enumerate(c['titles']):
+                            if T[o]['year']>T[k]['year']: c['titles'].insert(n,k); done=True; break
+                        if done: break
+                    if not done: R['chapters'][-1]['titles'].append(k)
+                s['titles'][k]=T[k]
+                flat=[o for c in R['chapters'] for o in c['titles']]; n=flat.index(k)
+                for r in s['routes'][1:]:
+                    if chapter and n and flat[n-1] not in new or n==0:
+                        (r['chapters'][-1] if n else r['chapters'][0])['titles'].insert(10**6 if n else 0,k)
+                    else:
+                        c=next(c for c in r['chapters'] if flat[n-1] in c['titles']); c['titles'].insert(c['titles'].index(flat[n-1])+1,k)
+
 E={'marvel':'Superheroes','x-men':'Superheroes','star-wars':'Sci-fi and fantasy','breaking-bad':'Series','rocky':'Action','harry-potter':'Sci-fi and fantasy','middle-earth':'Sci-fi and fantasy','fast':'Action','john-wick':'Action','mission':'Action','jurassic':'Sci-fi and fantasy','matrix':'Sci-fi and fantasy','mad-max':'Action','terminator':'Sci-fi and fantasy','alien':'Sci-fi and fantasy','predator':'Sci-fi and fantasy','apes':'Sci-fi and fantasy','indiana-jones':'Action','pirates':'Sci-fi and fantasy','transformers':'Sci-fi and fantasy','hunger-games':'Sci-fi and fantasy','conjuring':'Horror','westeros':'Series','toy-story':'Family','shrek':'Family','despicable':'Family','bourne':'Action','yellowstone':'Series'}
 for s in S:
     if s['id'] in E: s['group']=E[s['id']]
+more()
 assert all(s.get('group') for s in S),[s['id'] for s in S if not s.get('group')]
 assert len({s['id'] for s in S})==len(S)
 if os.path.exists('/tmp/ml/links.csv'):

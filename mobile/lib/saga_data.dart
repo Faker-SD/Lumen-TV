@@ -114,6 +114,9 @@ class Sagas extends ChangeNotifier {
     } else {
       await Seen.i.markAll(episodesOf(t, seasons[t.id]), seen);
     }
+    // seen: off Continue watching too (the owner, 2027-01-01); a series only when it was left at one of these
+    final p = Store.i.progress[t.id];
+    if (seen && p != null && (t.film || episodesOf(t, seasons[t.id]).contains(p.videoId))) await Store.i.forget(t.id);
     notifyListeners();
     Store.i.touched();
   }

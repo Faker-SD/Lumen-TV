@@ -466,3 +466,143 @@ tt13428402 2020 Stand by Me Doraemon 2
 #The blue cat
 tt0069576:* 1979 Doraemon (1979)
 tt4083422:* 2005 Doraemon (2005)
+@frieren-beyond-journeys-end|Frieren: Beyond Journey's End|6FA8B0|tt22248376
+#The journey
+tt22248376:1 2023 Frieren: Beyond Journey's End
+tt22248376:2 2026 Frieren: Beyond Journey's End
+@haikyu|Haikyu!!|E07A2A|tt3398540
+#Karasuno
+tt3398540:1 2014 Haikyu!!
+tt3398540:2 2015 Haikyu!!
+tt3398540:3 2016 Haikyu!!
+tt3398540:4 2020 Haikyu!!
+@jojos-bizarre-adventure|JoJo's Bizarre Adventure|8A4AB0|tt2359704
+#The Joestars
+tt2359704:1 2012 JoJo's Bizarre Adventure
+tt2359704:2 2014 JoJo's Bizarre Adventure
+tt2359704:3 2016 JoJo's Bizarre Adventure
+tt2359704:4 2018 JoJo's Bizarre Adventure
+tt2359704:5 2021 JoJo's Bizarre Adventure
+@re-zero|Re:Zero|7A8AD0|tt5607616
+#Another world
+tt5607616:1 2016 Re:Zero
+tt5607616:2 2020 Re:Zero
+tt5607616:3 2024 Re:Zero
+@dr-stone|Dr. Stone|5A9A4A|tt9679542
+#The stone world
+tt9679542:1 2019 Dr. Stone
+tt9679542:2 2021 Dr. Stone
+tt9679542:3 2023 Dr. Stone
+tt9679542:4 2025 Dr. Stone
+@fire-force|Fire Force|D8502A|tt9307686
+#Company 8
+tt9307686:1 2019 Fire Force
+tt9307686:2 2020 Fire Force
+tt9307686:3 2025 Fire Force
+@tokyo-revengers|Tokyo Revengers|4A4A6A|tt13196080
+#The gang
+tt13196080:1 2021 Tokyo Revengers
+tt13196080:2 2023 Tokyo Revengers
+tt13196080:3 2023 Tokyo Revengers
+@tokyo-ghoul|Tokyo Ghoul|8A2A3A|tt3741634
+#The ghouls
+tt3741634:1 2014 Tokyo Ghoul
+tt3741634:2 2015 Tokyo Ghoul
+tt3741634:3 2018 Tokyo Ghoul
+@black-butler|Black Butler|3A3A5A|tt1316554
+#The Phantomhives
+tt1316554:1 2008 Black Butler
+tt1316554:2 2010 Black Butler
+tt1316554:3 2014 Black Butler
+tt1316554:4 2024 Black Butler
+tt1316554:5 2025 Black Butler
+@blue-exorcist|Blue Exorcist|3A6AC0|tt1799631
+#True Cross
+tt1799631:1 2011 Blue Exorcist
+tt1799631:2 2017 Blue Exorcist
+tt1799631:3 2024 Blue Exorcist
+tt1799631:4 2024 Blue Exorcist
+tt1799631:5 2025 Blue Exorcist
+@the-promised-neverland|The Promised Neverland|7A9A6A|tt8788458
+#Grace Field
+tt8788458:1 2019 The Promised Neverland
+tt8788458:2 2021 The Promised Neverland
+@oshi-no-ko|Oshi no Ko|D84A9A|tt21030032
+#The stage
+tt21030032:1 2023 Oshi no Ko
+tt21030032:2 2024 Oshi no Ko
+tt21030032:3 2026 Oshi no Ko
+@the-apothecary-diaries|The Apothecary Diaries|4A8A6A|tt26743760
+#The rear palace
+tt26743760:1 2023 The Apothecary Diaries
+tt26743760:2 2025 The Apothecary Diaries
+@hells-paradise|Hell's Paradise|C85A4A|tt13911284
+#The island
+tt13911284:1 2023 Hell's Paradise
+tt13911284:2 2026 Hell's Paradise
+@classroom-of-the-elite|Classroom of the Elite|A83A4A|tt7263328
+#Class D
+tt7263328:1 2017 Classroom of the Elite
+tt7263328:2 2022 Classroom of the Elite
+tt7263328:3 2024 Classroom of the Elite
+@is-it-wrong-to-try-to-pick-up-girls-in-a-dungeon|Is It Wrong to Try to Pick Up Girls in a Dungeon?|5A7AC0|tt4728568
+#Orario
+tt4728568:1 2015 Is It Wrong to Try to Pick Up Girls in a Dungeon?
+tt4728568:2 2019 Is It Wrong to Try to Pick Up Girls in a Dungeon?
+tt4728568:3 2020 Is It Wrong to Try to Pick Up Girls in a Dungeon?
+tt4728568:4 2022 Is It Wrong to Try to Pick Up Girls in a Dungeon?
+tt4728568:5 2024 Is It Wrong to Try to Pick Up Girls in a Dungeon?
+@mushoku-tensei-jobless-reincarnation|Mushoku Tensei: Jobless Reincarnation|5A9AB0|tt13293588
+#Rudeus
+tt13293588:1 2021 Mushoku Tensei: Jobless Reincarnation
+tt13293588:2 2023 Mushoku Tensei: Jobless Reincarnation
+@the-rising-of-the-shield-hero|The Rising of the Shield Hero|4A8A4A|tt9529546
+#The Shield
+tt9529546:1 2019 The Rising of the Shield Hero
+tt9529546:2 2022 The Rising of the Shield Hero
+tt9529546:3 2023 The Rising of the Shield Hero
+tt9529546:4 2025 The Rising of the Shield Hero
+@the-eminence-in-shadow|The Eminence in Shadow|4A3A7A|tt14115938
+#Shadow Garden
+tt14115938:1 2022 The Eminence in Shadow
+tt14115938:2 2023 The Eminence in Shadow
+@hajime-no-ippo|Hajime no Ippo|B84A2A|tt0481256
+#The ring
+tt0481256:1 2000 Hajime no Ippo
+tt0481256:2 2009 Hajime no Ippo
+tt0481256:3 2013 Hajime no Ippo
+@assassination-classroom|Assassination Classroom|D8B82A|tt3837246
+#Class 3-E
+tt3837246:1 2015 Assassination Classroom
+tt3837246:2 2016 Assassination Classroom
+@kurokos-basketball|Kuroko's Basketball|3A8AC8|tt2348803
+#Seirin
+tt2348803:1 2012 Kuroko's Basketball
+tt2348803:2 2013 Kuroko's Basketball
+tt2348803:3 2015 Kuroko's Basketball
+@record-of-ragnarok|Record of Ragnarok|B8862A|tt13676344
+#Gods and men
+tt13676344:1 2021 Record of Ragnarok
+tt13676344:2 2023 Record of Ragnarok
+tt13676344:3 2025 Record of Ragnarok
+@food-wars|Food Wars!|D86A2A|tt4731072
+#The kitchen
+tt4731072:1 2015 Food Wars!
+tt4731072:2 2016 Food Wars!
+tt4731072:3 2017 Food Wars!
+tt4731072:4 2019 Food Wars!
+tt4731072:5 2020 Food Wars!
+@kaguya-sama-love-is-war|Kaguya-sama: Love Is War|B82A4A|tt9522300
+#The council
+tt9522300:1 2019 Kaguya-sama: Love Is War
+tt9522300:2 2020 Kaguya-sama: Love Is War
+tt9522300:3 2022 Kaguya-sama: Love Is War
+@noragami|Noragami|5A6AA0|tt3225270
+#Yato
+tt3225270:1 2014 Noragami
+tt3225270:2 2015 Noragami
+@fruits-basket|Fruits Basket|D89A7A|tt9304350
+#The Somas
+tt9304350:1 2019 Fruits Basket
+tt9304350:2 2020 Fruits Basket
+tt9304350:3 2021 Fruits Basket

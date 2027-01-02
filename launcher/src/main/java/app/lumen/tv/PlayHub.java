@@ -6026,6 +6026,11 @@ final class PlayHub extends android.content.ContextWrapper {
         }
     }
 
+    /** Something left Continue watching from a page over Movies: its row is read again on the way back. */
+    void continueChanged() {
+        watchedSince = true;
+    }
+
     /** Back from home's Movies after a title's own screen: Continue watching read again. */
     void cameBack() {
         picturesBack();

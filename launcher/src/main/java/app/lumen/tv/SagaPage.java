@@ -448,7 +448,10 @@ final class SagaPage {
                     if (!can || i == 1) open(t);
                     else hub.net.execute(() -> {
                         SagaRules.mark(app, t, !seen);
-                        hub.main.post(this::count);
+                        hub.main.post(() -> {
+                            hub.continueChanged();
+                            count();
+                        });
                     });
                 })
                 .setNegativeButton(R.string.play_cancel, null)
