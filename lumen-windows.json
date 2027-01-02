@@ -1,9 +1,9 @@
 {
-  "version": "4.12",
-  "notes": "More than 200 sagas: superheroes, action, horror, family and more, with a page to see them all.",
+  "version": "4.13",
+  "notes": "Sagas have their own button at the top of Movies, and Anime is now a section of its own with 63 families.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "70992acc36c6a4e0c7c751d5a9c97bbd87d5f562817dfdf6e187c3f6e5cd24ea",
-    "size": 30894377
+    "sha256": "d3fb63f291799f9432d1f2411f4062b1958728fec1a75911507f1436976d06c1",
+    "size": 30902833
   }
 }
