@@ -24,7 +24,10 @@ class GameHead extends StatelessWidget {
 
   /// Watch held: what it opens.
   final VoidCallback? watchHold;
-  const GameHead(this.g, {this.info, this.watch, this.watchHold, super.key});
+
+  /// Scrolled down: one line with the crests, the score and the minute, so what's read has the room.
+  final bool small;
+  const GameHead(this.g, {this.info, this.watch, this.watchHold, this.small = false, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +58,44 @@ class GameHead extends StatelessWidget {
       );
     }
 
+    if (small) {
+      Widget n(String t) => Text(t, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w500, fontFeatures: [FontFeature.tabularFigures()]));
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+        child: Row(children: [
+          RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context), tip: 'Back'),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const SizedBox(width: 12),
+                TeamBadge(g.homeLogo, size: 26),
+                const SizedBox(width: 14),
+                if (scores) ...[n(g.homeScore), const SizedBox(width: 12)],
+                Text(when, style: TextStyle(fontSize: 14, color: g.live ? const Color(0xFF5CC97B) : Ink2.soft)),
+                if (scores) ...[const SizedBox(width: 12), n(g.awayScore)],
+                const SizedBox(width: 14),
+                TeamBadge(g.awayLogo, size: 26),
+                const SizedBox(width: 12),
+              ]),
+            ),
+          ),
+          if (watch == null)
+            const SizedBox(width: 44)
+          else
+            Material(
+              color: Ink2.accent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: watch,
+                onLongPress: watchHold,
+                child: const Tooltip(message: 'Watch', child: SizedBox(width: 44, height: 44, child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 26))),
+              ),
+            ),
+        ]),
+      );
+    }
     return ListenableBuilder(
       listenable: Sports.i,
       builder: (context, _) => Padding(

@@ -102,6 +102,21 @@ void main() {
     AppPrefs.i.gamePlain = null;
   });
 
+  testWidgets('someone new gets the Scores list and its game page on a phone; a look chosen before stays', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    Sports.i.style = '';
+    await Sports.i.readAgainForTest();
+    expect(Sports.i.style, 'list');
+    expect(Sports.i.plainGame, true);
+    expect(AppPrefs.i.watchAddon, true);
+    SharedPreferences.setMockInitialValues({'sports_style': 'board'});
+    await Sports.i.readAgainForTest();
+    expect(Sports.i.style, 'board');
+    Sports.i.style = 'cards';
+  });
+
   testWidgets('only the sports with a game that day are at the top', (t) async {
     t.view.physicalSize = const Size(440, 956);
     t.view.devicePixelRatio = 1;

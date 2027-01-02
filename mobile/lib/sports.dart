@@ -27,6 +27,8 @@ import 'livetv.dart';
 import 'loading_face.dart';
 import 'highlights.dart';
 import 'league_page.dart';
+import 'lineups.dart';
+import 'match_more.dart';
 import 'match_stats.dart';
 import 'match_info.dart';
 import 'sports_board.dart';
@@ -118,6 +120,12 @@ class Sports extends ChangeNotifier {
   }
 
   @visibleForTesting
+  Future<void> readAgainForTest() {
+    _hiddenRead = false;
+    return _readHidden();
+  }
+
+  @visibleForTesting
   void stopFresh() {
     _tick?.cancel();
     _tick = null;
@@ -203,7 +211,9 @@ class Sports extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     hidden = (p.getStringList('sports_hidden') ?? []).toSet();
     _readAdded(p.getStringList('leagues_added') ?? const []);
-    style = p.getString('sports_style') ?? 'cards';
+    // someone new, or who never chose: on a phone the Scores list, with the game's page that goes with it (the owner,
+    // 2027-01-02: everyone should get what he has)
+    style = p.getString('sports_style') ?? (isPhone ? 'list' : 'cards');
     leagueOrder = p.getStringList('league_order') ?? [];
     try {
       logos = Map<String, String>.from(jsonDecode(p.getString('league_logos') ?? '{}') as Map);
@@ -2143,6 +2153,9 @@ class _GamePageState extends State<GamePage> {
     super.dispose();
   }
 
+  /// The page scrolled down: its head in one line.
+  bool _small = false;
+
   Widget _factsBox(Widget child) => Container(
         margin: const EdgeInsets.fromLTRB(8, 0, 8, 10),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
@@ -2152,7 +2165,22 @@ class _GamePageState extends State<GamePage> {
 
   /// The first kept at the top with the rest scrolling under it, or all of it scrolling where there's little height.
   Widget _tallOr(bool tall, List<Widget> l) => tall
-      ? Column(children: [l.first, Expanded(child: ListView(key: ValueKey(tab), padding: EdgeInsets.zero, children: l.sublist(1)))])
+      ? Column(children: [
+          l.first,
+          Expanded(
+            child: NotificationListener<ScrollUpdateNotification>(
+              onNotification: (n) {
+                final m = n.metrics;
+                if (n.depth != 0 || m.axis != Axis.vertical) return false;
+                // small only with enough below that it stays scrolled once there's more room; large again at the top
+                final small = _small ? m.pixels > 6 : m.pixels > 70 && m.maxScrollExtent > 330;
+                if (small != _small) setState(() => _small = small);
+                return false;
+              },
+              child: ListView(key: ValueKey(tab), padding: EdgeInsets.zero, children: l.sublist(1)),
+            ),
+          ),
+        ])
       : ListView(padding: EdgeInsets.zero, children: l);
 
   @override
@@ -2471,11 +2499,14 @@ class _GamePageState extends State<GamePage> {
             child: SafeArea(
               bottom: false,
               child: Column(children: [
-                GameHead(g, info: info, watch: g.state == 'post' ? null : _watchNow, watchHold: () async {
+                GameHead(g, info: info, small: _small && size.height > 480, watch: g.state == 'post' ? null : _watchNow, watchHold: () async {
                   final v = await pickWatch(context, AppPrefs.i.watchAddon);
                   if (v != null) await AppPrefs.i.set('watch_addon', v);
                 }),
-                WordTabs(const [(1, 'Facts'), (0, 'Channels'), (2, 'Line-ups'), (3, 'Table')], tab, (t) => setState(() => tab = t)),
+                WordTabs(const [(1, 'Facts'), (0, 'Channels'), (2, 'Line-ups'), (3, 'Table')], tab, (t) => setState(() {
+                  tab = t;
+                  _small = false;
+                })),
               ]),
             ),
           ),
@@ -2494,6 +2525,10 @@ class _GamePageState extends State<GamePage> {
                   if (info!.events.isNotEmpty) _factsBox(ActionsTab(info!, g, plain: true)),
                   if (info!.stats.isNotEmpty || info!.beats.isNotEmpty) _factsBox(StatsCard(info!.stats, info!.beats, g)),
                   if (info!.events.isEmpty && (info!.box.isNotEmpty || (info!.stats.isEmpty && info!.beats.isEmpty))) _factsBox(ActionsTab(info!, g, plain: true)),
+                  MoreFacts(info!.more, info!.table, g, onTable: () => setState(() {
+                    tab = 3;
+                    _small = false;
+                  }), box: _factsBox),
                 ],
               ] else
                 ...rest,

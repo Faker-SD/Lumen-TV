@@ -4,11 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'box_score.dart';
-import 'player_photos.dart';
 import 'sports_board.dart' show ColorTable, teamColor;
+import 'match_more.dart';
 import 'match_stats.dart';
 import 'sports_brain.dart';
-import 'net_image.dart';
 
 /// What happened in a game, its line-ups and its league table: ESPN's summary of the game.
 
@@ -22,7 +21,10 @@ class Ev {
 class Squad {
   final String id, name, short, jersey, position, photo;
   final bool starter;
-  Squad(this.id, this.name, this.short, this.jersey, this.position, this.photo, this.starter);
+
+  /// Where the formation puts them (1 the keeper); 99 when not said.
+  final int place;
+  Squad(this.id, this.name, this.short, this.jersey, this.position, this.photo, this.starter, [this.place = 99]);
 }
 
 class Lineup {
@@ -50,7 +52,10 @@ class MatchInfo {
   /// The sides' numbers, and what pushed each forward, for momentum (match_stats.dart).
   final List<SideStat> stats;
   final List<Beat> beats;
-  MatchInfo(this.events, this.lineups, this.table, this.tableName, this.venue, {this.box = const [], this.stats = const [], this.beats = const []});
+
+  /// The sides' last games, the best of each, where it's played and who referees (match_more.dart).
+  final MatchMore more;
+  MatchInfo(this.events, this.lineups, this.table, this.tableName, this.venue, {this.box = const [], this.stats = const [], this.beats = const [], this.more = const MatchMore()});
 
   List<Ev> goals(String teamId) => events.where((e) => (e.kind == 'goal' || e.kind == 'pen' || e.kind == 'own') && e.teamId == teamId).toList().reversed.toList();
 }
@@ -135,7 +140,7 @@ MatchInfo? parseSummary(String body, Game g) {
       if (photo.isEmpty && id.isNotEmpty && g.sport == 'Soccer') photo = 'https://a.espncdn.com/i/headshots/soccer/players/full/$id.png';
       final pos = _m(p['position']);
       players.add(Squad(id, _s(a['displayName']), _s(a['shortName'] ?? a['lastName'] ?? a['displayName']), _s(p['jersey']),
-          _s(pos['abbreviation']).toUpperCase(), photo, p['starter'] == true));
+          _s(pos['abbreviation']).toUpperCase(), photo, p['starter'] == true, int.tryParse(_s(p['formationPlace'])) ?? 99));
     }
     if (players.isEmpty) continue;
     final logos = _l(t['logos']);
@@ -143,7 +148,7 @@ MatchInfo? parseSummary(String body, Game g) {
   }
   final (table, tableName) = _tableOf(root['standings'], g);
   final venue = _s(_m(_m(root['gameInfo'])['venue'])['fullName']);
-  return MatchInfo(events, lineups, table, tableName, venue, box: parseBox(root), stats: parseStats(root, g), beats: g.sport == 'Soccer' ? parseBeats(root, g) : const []);
+  return MatchInfo(events, lineups, table, tableName, venue, box: parseBox(root), stats: parseStats(root, g), beats: g.sport == 'Soccer' ? parseBeats(root, g) : const [], more: parseMore(root, g));
 }
 
 (List<TableRow>, String) _tableOf(Object? standings, Game g) {
@@ -203,7 +208,7 @@ Future<MatchInfo?> matchInfo(Game g) async {
       final t = await http.get(Uri.parse('https://site.api.espn.com/apis/v2/sports/${g.path}/standings')).timeout(const Duration(seconds: 15));
       if (t.statusCode != 200) return m;
       final (table, name) = _tableOf(jsonDecode(utf8.decode(t.bodyBytes)), g);
-      return table.isEmpty ? m : MatchInfo(m.events, m.lineups, table, name, m.venue, box: m.box, stats: m.stats, beats: m.beats);
+      return table.isEmpty ? m : MatchInfo(m.events, m.lineups, table, name, m.venue, box: m.box, stats: m.stats, beats: m.beats, more: m.more);
     } catch (_) {
       return m;
     }
@@ -231,7 +236,7 @@ Future<MatchInfo?> leagueTable(String path, String name) async {
 // ---- the tabs -----------------------------------------------------------------------------
 
 
-Widget _evIcon(String kind) {
+Widget evIcon(String kind) {
   switch (kind) {
     case 'yellow':
       return Container(width: 12, height: 16, decoration: BoxDecoration(color: const Color(0xFFFFD21F), borderRadius: BorderRadius.circular(2)));
@@ -264,7 +269,7 @@ class ActionsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     // no goals list but each player's numbers (basketball and the like): those (the owner, 2026-12-15)
     if (info.events.isEmpty && info.box.isNotEmpty) return BoxScoreTab(info.box, g);
-    if (info.events.isEmpty) return const _Empty('Nothing yet: goals, cards and changes show here as they happen.');
+    if (info.events.isEmpty) return const EmptyNote('Nothing yet: goals, cards and changes show here as they happen.');
     bool home(Ev e) => e.teamId == g.homeId || (e.teamId != g.awayId && e.teamId.isEmpty);
     // the score each goal made, oldest first; an own goal counted for the side its line names, or the other if
     // that doesn't come to the score now
@@ -371,7 +376,7 @@ class _EvRow extends StatelessWidget {
     final sign = SizedBox(
       width: 30,
       child: Center(
-        child: sub ? Column(mainAxisSize: MainAxisSize.min, children: [_arrow(true), const SizedBox(height: 4), _arrow(false)]) : _evIcon(e.kind),
+        child: sub ? Column(mainAxisSize: MainAxisSize.min, children: [_arrow(true), const SizedBox(height: 4), _arrow(false)]) : evIcon(e.kind),
       ),
     );
     final minute = SizedBox(
@@ -397,284 +402,11 @@ class _EvRow extends StatelessWidget {
   }
 }
 
-class _Empty extends StatelessWidget {
+class EmptyNote extends StatelessWidget {
   final String text;
-  const _Empty(this.text);
+  const EmptyNote(this.text);
   @override
   Widget build(BuildContext context) => Padding(padding: const EdgeInsets.all(24), child: Text(text, style: const TextStyle(color: Colors.white60)));
-}
-
-/// Both elevens on one pitch, this side at the top and the other at the bottom, as the game is played;
-/// the two benches after, side by side.
-class LineupsTab extends StatelessWidget {
-  final MatchInfo info;
-  final Game g;
-  const LineupsTab(this.info, this.g, {super.key});
-
-  Color _ring(String hex) => hex.length == 6 ? Color(0xFF000000 | int.parse(hex, radix: 16)) : Colors.white54;
-
-  @override
-  Widget build(BuildContext context) {
-    if (info.lineups.isEmpty) return const _Empty('The line-ups come about an hour before kick-off.');
-    Lineup? of(String id) => firstWhere(info.lineups, (l) => l.teamId == id);
-    final home = of(g.homeId) ?? info.lineups.first;
-    final away = of(g.awayId) ?? (info.lineups.length > 1 ? info.lineups.firstWhere((l) => l != home, orElse: () => home) : null);
-    final hr = _ring(g.homeColor), ar = _ring(g.awayColor);
-    Map<int, List<Squad>> lines(Lineup l) {
-      final out = <int, List<Squad>>{};
-      for (final p in l.players.where((p) => p.starter)) {
-        (out[_line(p.position)] ??= []).add(p);
-      }
-      for (final v in out.values) {
-        v.sort((a, b) => _side(a.position) - _side(b.position));
-      }
-      return out;
-    }
-
-    Widget row(List<Squad> ps, Lineup l, Color ring, {bool flip = false}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            for (final p in flip ? ps.reversed : ps) Flexible(child: _PlayerDot(p, ring, info, l.teamId)),
-          ]),
-        );
-
-    Widget title(Lineup l) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(children: [
-            if (l.logo.isNotEmpty) netImage(l.logo, width: 26, height: 26, errorBuilder: (_, __, ___) => const SizedBox(width: 26)),
-            const SizedBox(width: 10),
-            Expanded(child: Text(l.team, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
-            if (l.formation.isNotEmpty) Text(l.formation, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w600, fontSize: 16)),
-          ]),
-        );
-
-    final hl = lines(home), al = away == null ? <int, List<Squad>>{} : lines(away);
-    return Column(children: [
-      Container(
-        decoration: BoxDecoration(color: const Color(0xFF1A1D22), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
-        child: Column(children: [
-          title(home),
-          // the top side: keeper first, attacking down
-          for (final k in [0, 1, 2, 3, 4])
-            if (hl[k] != null) row(hl[k]!, home, hr),
-          // the halfway line and its circle
-          SizedBox(
-            height: 40,
-            child: Stack(alignment: Alignment.center, children: [
-              Container(height: 2, color: Colors.white12),
-              Container(width: 90, height: 40, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white12, width: 2))),
-            ]),
-          ),
-          if (away != null) ...[
-            // the bottom side: attackers first, keeper last, mirrored
-            for (final k in [4, 3, 2, 1, 0])
-              if (al[k] != null) row(al[k]!, away, ar, flip: true),
-            title(away),
-          ],
-        ]),
-      ),
-      const SizedBox(height: 16),
-      _Bench(home, away, info, hr, ar),
-    ]);
-  }
-}
-
-T? firstWhere<T>(Iterable<T> l, bool Function(T) test) {
-  for (final x in l) {
-    if (test(x)) return x;
-  }
-  return null;
-}
-
-int _line(String pos) {
-  final p = pos.toUpperCase();
-  if (p == 'G' || p == 'GK') return 0;
-  if (p.startsWith('AM')) return 3;
-  if (p == 'CF' || p.startsWith('F') || (p.contains('W') && !p.contains('WB')) || p == 'ST' || p == 'SS') return 4;
-  if (p.startsWith('DM')) return 2;
-  if (p.contains('B') || p.startsWith('D') || p.startsWith('CD') || p == 'SW') return 1;
-  return 2;
-}
-
-String _role(String pos) {
-  switch (_line(pos)) {
-    case 0:
-      return 'Goalkeeper';
-    case 1:
-      return 'Defender';
-    case 4:
-      return 'Attacker';
-    default:
-      return 'Midfielder';
-  }
-}
-
-int _side(String pos) {
-  final p = pos.toUpperCase();
-  if (p.endsWith('-L') || p.startsWith('L')) return 0;
-  if (p.endsWith('-R') || p.startsWith('R')) return 2;
-  return 1;
-}
-
-/// When a player came on, went off, scored or was booked: from the game's events, by name.
-String? _offAt(MatchInfo i, Squad p, String team) => firstWhere(i.events, (e) => e.kind == 'sub' && (e.teamId == team || e.teamId.isEmpty) && _same(e.second, p))?.minute;
-String? _onAt(MatchInfo i, Squad p, String team) => firstWhere(i.events, (e) => e.kind == 'sub' && (e.teamId == team || e.teamId.isEmpty) && _same(e.name, p))?.minute;
-int _goals(MatchInfo i, Squad p) => i.events.where((e) => (e.kind == 'goal' || e.kind == 'pen') && _same(e.name, p)).length;
-String _card(MatchInfo i, Squad p) {
-  if (i.events.any((e) => e.kind == 'red' && _same(e.name, p))) return 'red';
-  if (i.events.any((e) => e.kind == 'yellow' && _same(e.name, p))) return 'yellow';
-  return '';
-}
-
-class _Bench extends StatelessWidget {
-  final Lineup home;
-  final Lineup? away;
-  final MatchInfo info;
-  final Color hr, ar;
-  const _Bench(this.home, this.away, this.info, this.hr, this.ar);
-
-  Widget _one(Squad p, Lineup l, Color ring) {
-    final on = _onAt(info, p, l.teamId);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Column(children: [
-        SizedBox(
-          width: 96,
-          height: 66,
-          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-            _Face(p, ring, 60),
-            if (on != null)
-              Positioned(
-                left: 0,
-                top: -4,
-                child: Row(children: [
-                  Text("$on ", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                  const _Arrow(true),
-                ]),
-              ),
-            if (_goals(info, p) > 0) const Positioned(right: 14, bottom: 0, child: _Ball()),
-            if (_card(info, p).isNotEmpty) Positioned(left: 14, bottom: 2, child: _evIcon(_card(info, p))),
-          ]),
-        ),
-        const SizedBox(height: 6),
-        Text('${p.jersey} ${_shirt(p)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text(_role(p.position), style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
-      ]),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final a = home.players.where((p) => !p.starter).toList(), b = away?.players.where((p) => !p.starter).toList() ?? <Squad>[];
-    if (a.isEmpty && b.isEmpty) return const SizedBox.shrink();
-    // those who came on first
-    int on(Squad p, Lineup l) => _onAt(info, p, l.teamId) == null ? 1 : 0;
-    a.sort((x, y) => on(x, home) - on(y, home));
-    if (away != null) b.sort((x, y) => on(x, away!) - on(y, away!));
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
-      decoration: BoxDecoration(color: const Color(0xFF1A1D22), borderRadius: BorderRadius.circular(18)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Padding(padding: EdgeInsets.only(left: 8, bottom: 4), child: Text('Bench', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Column(children: [for (final p in a) _one(p, home, hr)])),
-          Expanded(child: Column(children: [if (away != null) for (final p in b) _one(p, away!, ar)])),
-        ]),
-      ]),
-    );
-  }
-}
-
-class _Arrow extends StatelessWidget {
-  final bool on;
-  const _Arrow(this.on);
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 20,
-        height: 20,
-        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: on ? const Color(0xFF22A35A) : const Color(0xFFE5262B), width: 2)),
-        child: Icon(on ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded, size: 13, color: on ? const Color(0xFF22A35A) : const Color(0xFFE5262B)),
-      );
-}
-
-class _Ball extends StatelessWidget {
-  const _Ball();
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(1),
-        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-        child: const Icon(Icons.sports_soccer_rounded, size: 17, color: Colors.black87),
-      );
-}
-
-bool _same(String said, Squad p) {
-  if (said.isEmpty) return false;
-  final a = norm(said), b = norm(p.name);
-  if (a == b) return true;
-  final last = b.split(' ').last;
-  return a.endsWith(' $last') && a.isNotEmpty && b.isNotEmpty && a[0] == b[0];
-}
-
-/// "J. Lira" → "Lira": the name a shirt has.
-String _shirt(Squad p) {
-  final s = (p.short.isEmpty ? p.name : p.short).replaceFirst(RegExp(r'^\S{1,3}\.\s*'), '');
-  return s.isEmpty ? p.name : s;
-}
-
-class _Face extends StatelessWidget {
-  final Squad p;
-  final Color ring;
-  final double size;
-  const _Face(this.p, this.ring, this.size);
-  @override
-  Widget build(BuildContext context) {
-    final number = Center(child: Text(p.jersey, style: TextStyle(fontWeight: FontWeight.w800, fontSize: size * 0.36)));
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF353A44), border: Border.all(color: ring.withValues(alpha: 0.6), width: 2)),
-      child: ClipOval(
-        // ESPN's photo, else TheSportsDB's by the player's name (the owner, 2026-12-12), else the number
-        child: p.photo.isEmpty
-            ? PlayerPhoto(p.name, number)
-            : netImage(p.photo, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => PlayerPhoto(p.name, number)),
-      ),
-    );
-  }
-}
-
-class _PlayerDot extends StatelessWidget {
-  final Squad p;
-  final Color ring;
-  final MatchInfo info;
-  final String team;
-  const _PlayerDot(this.p, this.ring, this.info, this.team);
-  @override
-  Widget build(BuildContext context) {
-    final off = _offAt(info, p, team), goals = _goals(info, p), card = _card(info, p);
-    const size = 58.0;
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Text(off == null ? '' : off, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-      SizedBox(
-        width: size + 16,
-        height: size + 4,
-        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-          _Face(p, ring, size),
-          if (off != null) const Positioned(left: 0, top: 0, child: _Arrow(false)),
-          if (goals > 0)
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Row(children: [for (var k = 0; k < (goals > 3 ? 3 : goals); k++) const _Ball()]),
-            ),
-          if (card.isNotEmpty) Positioned(left: 2, bottom: 4, child: _evIcon(card)),
-        ]),
-      ),
-      const SizedBox(height: 4),
-      Text('${p.jersey} ${_shirt(p)}',
-          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-    ]);
-  }
 }
 
 /// The league table, the two sides of this game marked.
@@ -684,7 +416,7 @@ class TableTab extends StatelessWidget {
   const TableTab(this.info, this.g, {super.key});
   @override
   Widget build(BuildContext context) {
-    if (info.table.isEmpty) return const _Empty('No table for this competition.');
+    if (info.table.isEmpty) return const EmptyNote('No table for this competition.');
     // in the teams' colours, as the board's and the PC's (the owner, 2026-12-06)
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (info.tableName.isNotEmpty)

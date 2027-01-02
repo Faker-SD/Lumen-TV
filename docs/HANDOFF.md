@@ -410,6 +410,13 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      touches in the box, and xG shows only if it gives it); what happens goes above and pushes them down. Two colours too
      alike: the second's `alternateColor`. Turning can't be tried here. Not seen on his phone.
  73. PC 4.19 (the owner, 2027-01-02): a saga's top is Movies' large banner (`watch_saga_head.dart`). PC only, as he asked.
+ 74. Phone 4.27 (the owner, 2027-01-02, from his pictures of another app; nothing of it copied): (a) line-ups
+     (`lineups.dart`) by the formation as the PC's, seen from behind the top side's goal, faces all one size: `face.dart`
+     finds the head in a cut-out photo (ESPN's, else TheSportsDB's; the number when neither has one). (b) Down Facts
+     (`match_more.dart`): top players (ESPN's leaders), team form, what those games say, where it's on, the stadium, the
+     referee, the two in the table; the head shrinks to one line. ESPN gives no player ratings, and weather and capacity
+     only sometimes: said to him, none made up. (c) Who never chose a Sports look gets the Scores list and its game page
+     on a phone (`sports_style`), as he has it. Every league still starts on. Only made-up photos could be tried here.
 
 ### Watch for
 
@@ -465,7 +472,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.36**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.26**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.27**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
