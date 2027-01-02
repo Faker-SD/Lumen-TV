@@ -1,9 +1,9 @@
 {
-  "version": "4.15",
-  "notes": "678 sagas: many more films, series and anime in order.",
+  "version": "4.17",
+  "notes": "Movies no longer freezes while Live TV loads. Library, Calendar and Sagas are at the top of Movies, beside Customize; right-click one to put it in the left menu. A saga counts as started from its first episode.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "7a7982f26258dd059655e969ee413af0ed002670277dbb0243d30978df406ba1",
-    "size": 30929508
+    "sha256": "02e9a825aa49f82cbfbcfa014a2ff90a9812f9455a4c90d37847afeac00e0ecf",
+    "size": 30936779
   }
 }
