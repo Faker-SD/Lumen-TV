@@ -292,7 +292,7 @@ class _DayBox extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Stack(fit: StackFit.expand, children: [
               if (l.isNotEmpty) ...[
-                Pic(width > h ? l.first.wide : l.first.show.poster, width: width, height: h, radius: 0),
+                Pic(width > h ? l.first.wide : l.first.show.poster, width: width, height: h, radius: 0, or: width > h ? l.first.wides.skip(1).toList() : l.first.wides),
                 const DecoratedBox(
                     decoration: BoxDecoration(
                         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, 0.45, 1], colors: [Color(0xB3000000), Color(0x00000000), Color(0x59000000)]))),
@@ -347,7 +347,7 @@ class AiringCard extends StatelessWidget {
         onTap: onTap,
         child: Row(children: [
           Stack(children: [
-            Pic(a.wide, width: 132, height: 78, radius: 0),
+            Pic(a.wide, width: 132, height: 78, radius: 0, or: a.wides.skip(1).toList()),
             if (seen)
               Positioned(
                 left: 6,

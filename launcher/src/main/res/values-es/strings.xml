@@ -2722,6 +2722,9 @@ Funciona mientras esta página esté abierta.</string>
     <string name="lt_lost">Las luces no contestaron</string>
     <string name="lt_key_up">Luces prendidas</string>
     <string name="lt_key_down">Luces abajo</string>
+    <string name="lt_key_trying">Conectando con las luces…</string>
+    <string name="lt_key_gone">No encuentro tu cajita Lutron en esta red. Revisa que esté prendida y conectada</string>
+    <string name="lt_key_refused">Tu cajita Lutron no deja entrar a esta tele. Olvídala en Ajustes, Luces, y conéctala otra vez</string>
     <string name="lt_none">La cajita no tiene luces</string>
     <string name="lt_add">Tus luces</string>
     <string name="lt_blinks">Escógela y cambia un momento, para que veas cuál es.</string>

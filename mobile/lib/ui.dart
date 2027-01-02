@@ -121,7 +121,9 @@ class Pic extends StatelessWidget {
   final String label;
   /// Kept on the device, for offline (what's downloaded).
   final bool keep;
-  const Pic(this.url, {super.key, required this.width, required this.height, this.radius = 10, this.label = '', this.keep = false});
+  /// Tried in turn when there's nothing at [url].
+  final List<String> or;
+  const Pic(this.url, {super.key, required this.width, required this.height, this.radius = 10, this.label = '', this.keep = false, this.or = const []});
   @override
   Widget build(BuildContext context) {
     final box = Container(
@@ -146,7 +148,8 @@ class Pic extends StatelessWidget {
           : kept != null
           ? Image.file(File(kept), width: width, height: height, fit: BoxFit.cover, cacheWidth: px, errorBuilder: (_, __, ___) => box)
           : netImage(src, width: width, height: height, fit: BoxFit.cover, cacheWidth: px, filterQuality: FilterQuality.medium,
-              errorBuilder: (_, __, ___) => box, loadingBuilder: (c, w, p) => p == null ? w : box),
+              errorBuilder: (_, __, ___) => or.isEmpty ? box : Pic(or.first, width: width, height: height, radius: 0, label: label, or: or.sublist(1)),
+              loadingBuilder: (c, w, p) => p == null ? w : box),
     );
   }
 }

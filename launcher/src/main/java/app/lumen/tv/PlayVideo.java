@@ -1362,6 +1362,7 @@ public class PlayVideo extends Activity {
         PlayLog.asked(this, addonGame != null ? "event" : it.live ? "channel" : "film", it.live ? "" : it.addon, it.url);
         status.setText(R.string.play_loading);
         Lights.playing(this, this, filmLike());
+        Lights.near(this, this);
         try {
             // Continue watching: opened where it was left, not from the start and moved there once
             // playing (the sound ran on a frozen picture till the jump caught up: owner, 2026-11-29)
@@ -1912,6 +1913,9 @@ public class PlayVideo extends Activity {
             return;
         }
         lighting = true;
+        // said at once when it isn't instant: a press that did nothing for long looked broken (the owner, 2027-01-01)
+        final Runnable trying = () -> Toast.makeText(this, R.string.lt_key_trying, Toast.LENGTH_SHORT).show();
+        main.postDelayed(trying, 700);
         final android.content.Context app = getApplicationContext();
         new SafeThread(() -> {
             int r = -1;
@@ -1923,7 +1927,8 @@ public class PlayVideo extends Activity {
             final int now = r;
             main.post(() -> {
                 lighting = false;
-                if (!isFinishing()) Toast.makeText(this, now < 0 ? R.string.lt_lost : now == 1 ? R.string.lt_key_up : R.string.lt_key_down, Toast.LENGTH_SHORT).show();
+                main.removeCallbacks(trying);
+                if (!isFinishing()) Toast.makeText(this, now == -2 ? R.string.lt_key_gone : now == -3 ? R.string.lt_key_refused : now < 0 ? R.string.lt_lost : now == 1 ? R.string.lt_key_up : R.string.lt_key_down, now < 0 ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
             });
         }, "light key").start();
     }
@@ -3545,6 +3550,7 @@ public class PlayVideo extends Activity {
     protected void onStop() {
         remember();
         Lights.over(this, this, toAnother);
+        Lights.far(this);
         super.onStop();
         // a stream left behind keeps the network and the decoder busy for nothing
         finish();

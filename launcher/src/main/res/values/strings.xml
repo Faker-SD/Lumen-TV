@@ -2722,6 +2722,9 @@ This stays open while this page is up.</string>
     <string name="lt_lost">The lights didn\'t answer</string>
     <string name="lt_key_up">Lights on</string>
     <string name="lt_key_down">Lights down</string>
+    <string name="lt_key_trying">Reaching the lights…</string>
+    <string name="lt_key_gone">Your Lutron box isn\'t on this network. Check it\'s plugged in and connected</string>
+    <string name="lt_key_refused">Your Lutron box doesn\'t let this TV in. Forget it in Settings, Lights, and pair it again</string>
     <string name="lt_none">The box has no lights</string>
     <string name="lt_add">Your lights</string>
     <string name="lt_blinks">Pick it and it changes for a moment, so you see which one it is.</string>

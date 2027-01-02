@@ -218,6 +218,10 @@ final class Lights {
 
         abstract boolean mine(Lutron.Light l);
 
+        /** Its line opened ahead of the player's key, when it has one to keep. */
+        void near(Context c) {
+        }
+
         abstract int[] levels(Context c, List<Lutron.Light> of) throws IOException, GeneralSecurityException;
 
         /** To their levels; {@code was} is where each is thought to be now. */
@@ -338,7 +342,7 @@ final class Lights {
             final int mine = ++tending;
             line.schedule(() -> {
                 if (mine != tending || hub == null) return;
-                if (at == IDLE) {
+                if (at == IDLE && watching == null) {
                     hangUp();
                     return;
                 }
@@ -350,6 +354,20 @@ final class Lights {
                     hangUp();
                 }
             }, 45, TimeUnit.SECONDS);
+        }
+
+        @Override
+        void near(Context c) {
+            if (hub != null) return;
+            boolean any = false;
+            for (Lutron.Light l : chosen(c)) any |= mine(l);
+            if (!any) return;
+            try {
+                hub = connect(c);
+                tend(c);
+            } catch (IOException | GeneralSecurityException e) {
+                Trouble.note("LIGHTS", "not ready for the player's key: " + e.getClass().getSimpleName());
+            }
         }
 
         private void hangUp() {
@@ -510,6 +528,23 @@ final class Lights {
         return alexa(c) && !prefs(c).getString(MOMENTS[0], "").isEmpty() && !prefs(c).getString(MOMENTS[2], "").isEmpty();
     }
 
+    /** The player that's open: the box's line is kept for its key, so a press is answered at once. */
+    private static volatile Object watching;
+
+    static void near(Context c, Object player) {
+        if (watching == player || !key(c)) return;
+        watching = player;
+        final Context app = c.getApplicationContext();
+        // after the film's own, which opens it too
+        LUTRON.line.schedule(() -> {
+            if (watching == player) LUTRON.near(app);
+        }, 1500, TimeUnit.MILLISECONDS);
+    }
+
+    static void far(Object player) {
+        if (watching == player) watching = null;
+    }
+
     /** Clearly over what the film has it at (a dimmer's answer can be a point or two off). */
     static boolean lit(int now, int low) {
         return now > low + 3;
@@ -522,7 +557,8 @@ final class Lights {
 
     /**
      * The player's light key (the owner, 2027-01-01: "para prender la luz ahí mismo"): up when the room is as the film
-     * has it, down when it's lit. 1 up, 0 down, -1 nothing answered. Not on the screen's thread.
+     * has it, down when it's lit. 1 up, 0 down, -1 nothing answered, -2 the Lutron box isn't there, -3 it doesn't let
+     * Lumen in. Not on the screen's thread.
      */
     static int byHand(final Context c) {
         final List<Lutron.Light> all = chosen(c);
@@ -535,8 +571,9 @@ final class Lights {
         for (Map.Entry<Make, List<Lutron.Light>> e : of.entrySet()) asked.put(e.getKey(), e.getKey().line.submit(() -> e.getKey().look(c, e.getValue())));
         Map<Make, int[][]> got = new LinkedHashMap<>();
         boolean lit = false, said = false, some = false;
+        final Throwable[] why = {null};
         for (Map.Entry<Make, java.util.concurrent.Future<int[][]>> e : asked.entrySet()) {
-            int[][] r = wait(e.getValue());
+            int[][] r = wait(e.getValue(), why);
             if (r == null) continue;
             got.put(e.getKey(), r);
             for (int[] x : r) {
@@ -560,16 +597,18 @@ final class Lights {
             ALEXA.hand = up;
             return true;
         }));
-        for (java.util.concurrent.Future<Boolean> f : done) any |= wait(f) != null;
-        return !any ? -1 : up ? 1 : 0;
+        for (java.util.concurrent.Future<Boolean> f : done) any |= wait(f, why) != null;
+        return any ? up ? 1 : 0 : why[0] instanceof Gone ? -2 : why[0] instanceof Refused ? -3 : -1;
     }
 
-    private static <T> T wait(java.util.concurrent.Future<T> f) {
+    private static <T> T wait(java.util.concurrent.Future<T> f, Throwable[] said) {
         try {
-            return f.get(15, TimeUnit.SECONDS);
+            // a box that moved is looked for all over the network first
+            return f.get(40, TimeUnit.SECONDS);
         } catch (InterruptedException | java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
             f.cancel(false);
             Throwable why = e.getCause() == null ? e : e.getCause();
+            if (said[0] == null) said[0] = why;
             Trouble.note("LIGHTS", "the player's key: " + why.getClass().getSimpleName());
             return null;
         }
@@ -874,17 +913,47 @@ final class Lights {
         try {
             return Lutron.connect(host, Lutron.PORT, p);
         } catch (IOException e) {
-            // the router gave it another number: found again, and only the one it paired with lets Lumen in
-            for (String h : find(c, 4000)) {
-                if (h.equals(host)) continue;
+            // there, and it doesn't let Lumen in: looking for it again changes nothing
+            boolean refused = e instanceof javax.net.ssl.SSLException;
+            // the router gave it another number: found again, and only the one it paired with lets Lumen in. The same
+            // number too: behind a repeater it can miss the first knock, and it was passed over (the owner, 2027-01-01)
+            List<String> there = findNow(c, host);
+            for (String h : there) {
                 try {
                     Lutron l = Lutron.connect(h, Lutron.PORT, p);
                     prefs(c).edit().putString("host", h).apply();
                     return l;
-                } catch (IOException ignored) {
+                } catch (IOException x) {
+                    refused = x instanceof javax.net.ssl.SSLException;
                 }
             }
+            if (refused) throw new Refused();
+            if (there.isEmpty()) throw new Gone();
             throw e;
+        }
+    }
+
+    /** The box isn't on the network; it's there and doesn't let Lumen in. */
+    private static final class Gone extends IOException {
+    }
+
+    private static final class Refused extends IOException {
+    }
+
+    /** The boxes there, soon: listened for and knocked for at the same time; {@code first}, where it was, asked on its own. */
+    private static List<String> findNow(final Context c, String first) {
+        if (!first.isEmpty() && answers(first, Lutron.PORT)) return Collections.singletonList(first);
+        final Set<String> found = Collections.synchronizedSet(new LinkedHashSet<String>());
+        Thread k = new SafeThread(() -> knock(found), "lights knock");
+        k.start();
+        found.addAll(heard(c, 4000));
+        try {
+            if (found.isEmpty()) k.join(16_000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        synchronized (found) {
+            return new ArrayList<>(found);
         }
     }
 
@@ -893,6 +962,15 @@ final class Lights {
      * aren't: the owner's is) each address of the TV's own network knocked on at the hub's own door.
      */
     static List<String> find(Context c, long ms) {
+        Set<String> found = Collections.synchronizedSet(new LinkedHashSet<>(heard(c, ms)));
+        if (found.isEmpty()) knock(found);
+        synchronized (found) {
+            return new ArrayList<>(found);
+        }
+    }
+
+    /** Those that say they're there. */
+    private static List<String> heard(Context c, long ms) {
         final Set<String> found = Collections.synchronizedSet(new LinkedHashSet<String>());
         final NsdManager nsd = (NsdManager) c.getApplicationContext().getSystemService(Context.NSD_SERVICE);
         final CountDownLatch done = new CountDownLatch(1);
@@ -949,7 +1027,6 @@ final class Lights {
             } catch (RuntimeException ignored) {
             }
         }
-        if (found.isEmpty()) knock(found);
         synchronized (found) {
             return new ArrayList<>(found);
         }

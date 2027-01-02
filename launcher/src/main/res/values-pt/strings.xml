@@ -2710,6 +2710,9 @@ Funciona enquanto esta página estiver aberta.</string>
     <string name="lt_lost">As luzes não responderam</string>
     <string name="lt_key_up">Luzes acesas</string>
     <string name="lt_key_down">Luzes baixas</string>
+    <string name="lt_key_trying">Conectando com as luzes…</string>
+    <string name="lt_key_gone">Não encontro a sua caixa Lutron nesta rede. Veja se está ligada e conectada</string>
+    <string name="lt_key_refused">A sua caixa Lutron não deixa esta TV entrar. Esqueça-a em Configurações, Luzes, e conecte de novo</string>
     <string name="lt_none">A caixa não tem luzes</string>
     <string name="lt_add">Suas luzes</string>
     <string name="lt_blinks">Escolha e ela muda por um momento, para você ver qual é.</string>
