@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'game_menu.dart';
 import 'addons.dart';
 import 'details.dart';
 import 'home.dart';
@@ -618,6 +619,7 @@ class _LiveCardState extends State<_LiveCard> with GameChannel<_LiveCard> {
     ]);
     return GestureDetector(
       onTap: widget.open,
+      onLongPress: () => gameMenu(context, g, widget.open),
       child: Container(
         width: 188,
         padding: const EdgeInsets.fromLTRB(10, 7, 10, 5),

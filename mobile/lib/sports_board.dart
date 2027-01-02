@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide TableRow;
+import 'game_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'vpn_key.dart';
@@ -289,7 +290,7 @@ class _SportsBoardState extends State<SportsBoard> {
         final s = Sports.i;
         // Tables: no day (a table doesn't change with it), the competitions of yesterday, today and tomorrow
         // together (the owner, 2026-12-06)
-        final all = mode == 2 ? [...s.today, ...?days[-1], ...?days[1]] : day == 0 ? s.today : days[day] ?? <Game>[];
+        final all = mode == 2 ? [...s.today, ...?days[-1], ...?days[1]] : day == 0 ? s.today : [for (final g in days[day] ?? const <Game>[]) if (!s.hidden.contains(g.league)) g];
         final rank = {for (final e in s.ordered.asMap().entries) e.value.name: e.key};
         final sports = <String>[];
         for (final l in s.ordered) {
@@ -843,6 +844,7 @@ class _SportsBoardState extends State<SportsBoard> {
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: GestureDetector(
         onTap: () => _open(g),
+        onLongPress: () => gameMenu(context, g, () => _open(g)),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(

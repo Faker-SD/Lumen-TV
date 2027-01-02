@@ -388,6 +388,10 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      the channel import held the database and each small write of the screens waited 8 s. They no longer wait (the PC's
      ADR 0023). Library, Calendar and Sagas moved from the left menu to the top of Movies, beside Customize; a right-click,
      or Customize, puts them on the left. Not seen on his PC.
+ 68. Phone 4.23 (the owner, 2027-01-02, `game_menu.dart`): the game page's score card shows who scored under each side
+     (`scorersOf`, one name with all its minutes, as the PC's), and a game held, on every board and on Home, has a menu:
+     Open, Watch in Multi (one on now; the PC's "another window", `MultiPage.add`), Take off its competition, with Undo.
+     On the TV a held game still previews. Not seen on his phone.
 
 ### Watch for
 
@@ -443,7 +447,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.36**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.22**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.23**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

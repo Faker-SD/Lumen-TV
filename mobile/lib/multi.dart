@@ -103,10 +103,11 @@ class Multi extends ChangeNotifier {
   }
 
   /// The Multi page, over whatever is open; empty, its places say + Add a game.
-  Future<void> open({bool live = false}) async {
+  /// [add]: that game's sources asked for at once.
+  Future<void> open({bool live = false, Game? add}) async {
     final nav = lumenNav.currentState;
     if (nav == null || showing) return;
-    await nav.push(MaterialPageRoute(builder: (_) => MultiPage(live: live)));
+    await nav.push(MaterialPageRoute(builder: (_) => MultiPage(live: live, add: add)));
   }
 }
 
@@ -240,7 +241,10 @@ class MultiPill extends StatelessWidget {
 }
 
 class MultiPage extends StatefulWidget {
-  const MultiPage({super.key, this.live = false});
+  const MultiPage({super.key, this.live = false, this.add});
+
+  /// A game to put in as it opens, from a game held.
+  final Game? add;
 
   /// Opened from Live TV: a place adds a channel (found by name, or one carrying a game on now), not an add-on's game.
   final bool live;
@@ -312,6 +316,7 @@ class _MultiPageState extends State<MultiPage> {
       if (phone) {
         SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
       }
+      if (widget.add != null) _putIn(widget.add!);
     });
     _sync();
     Multi.i.addListener(_sync);
@@ -553,7 +558,10 @@ class _MultiPageState extends State<MultiPage> {
         ),
       ),
     );
-    if (g == null || !mounted) return;
+    if (g != null && mounted) await _putIn(g);
+  }
+
+  Future<void> _putIn(Game g) async {
     final name = '${g.home} v ${g.away}';
     // a sheet at once, each source in it as soon as its add-on answers (the owner, 2026-12-08)
     final f = await findSources(context, name, () async => [for (final e in await AddonEvents.i.forGame(g)) (e.$2.type, e.$2.id)], skip: Multi.i.has);

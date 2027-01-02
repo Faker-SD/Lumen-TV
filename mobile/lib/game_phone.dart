@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'game_menu.dart';
 import 'game_row_look.dart';
+import 'match_info.dart' show MatchInfo;
 import 'prefs.dart';
 import 'team_page.dart';
 import 'sports.dart';
@@ -13,11 +15,15 @@ import 'sports_brain.dart';
 class GameScoreCard extends StatelessWidget {
   final Game g;
   final VoidCallback? onLeague;
-  const GameScoreCard(this.g, {this.onLeague, super.key});
+
+  /// What happened in it: who scored shows under each side.
+  final MatchInfo? info;
+  const GameScoreCard(this.g, {this.onLeague, this.info, super.key});
 
   @override
   Widget build(BuildContext context) {
     final scores = g.state != 'pre' && g.homeScore.isNotEmpty && AppPrefs.i.liveScores;
+    final goals = scores ? scorersOf(info, g) : ('', '');
     final when = g.live
         ? (g.clock.isEmpty ? 'LIVE' : g.clock)
         : g.state == 'post'
@@ -32,6 +38,7 @@ class GameScoreCard extends StatelessWidget {
           onHold: (home) => _follow(context, home ? g.homeId : g.awayId, home ? g.home : g.away, home ? g.homeLogo : g.awayLogo),
           // a team's name: its page, its games to come and all (the owner, 2026-12-12)
           onSide: (home) => _team(context, home),
+          under: (home) => (home ? goals.$1 : goals.$2).isEmpty ? null : GoalsLine(home ? goals.$1 : goals.$2),
           extra: (home) {
             final id = home ? g.homeId : g.awayId;
             return id.isNotEmpty && Sports.i.teams.containsKey(id)
@@ -55,8 +62,8 @@ class GameScoreCard extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _side(context, g.homeId, g.home, g.homeLogo, g.homeColor, scores ? g.homeScore : '', const Color(0xFF2A3350)),
-                _side(context, g.awayId, g.away, g.awayLogo, g.awayColor, scores ? g.awayScore : '', const Color(0xFF4A2440)),
+                _side(context, g.homeId, g.home, g.homeLogo, g.homeColor, scores ? g.homeScore : '', const Color(0xFF2A3350), goals.$1),
+                _side(context, g.awayId, g.away, g.awayLogo, g.awayColor, scores ? g.awayScore : '', const Color(0xFF4A2440), goals.$2),
               ]),
             ),
             GestureDetector(
@@ -96,22 +103,25 @@ class GameScoreCard extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(followed ? 'Not following $name.' : 'Following $name: its games come first.')));
   }
 
-  Widget _side(BuildContext context, String id, String name, String logo, String hex, String score, Color fallback) {
+  Widget _side(BuildContext context, String id, String name, String logo, String hex, String score, Color fallback, String goals) {
     final followed = id.isNotEmpty && Sports.i.teams.containsKey(id);
     return GestureDetector(
       onTap: id.isEmpty ? null : () => _team(context, id == g.homeId),
       onLongPress: id.isEmpty ? null : () => _follow(context, id, name, logo),
       child: Container(
-        height: 46,
-        padding: const EdgeInsets.only(left: 10, right: 8),
+        constraints: const BoxConstraints(minHeight: 46),
+        padding: EdgeInsets.fromLTRB(10, goals.isEmpty ? 0 : 6, 8, goals.isEmpty ? 0 : 6),
         decoration: BoxDecoration(gradient: fadeOf(teamColor(hex, fallback))),
         child: Row(children: [
           TeamBadge(logo, size: 28),
           const SizedBox(width: 10),
           Expanded(
-            child: Row(children: [
-              Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-              if (followed) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFE6B450))),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                if (followed) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.star_rounded, size: 16, color: Color(0xFFE6B450))),
+              ]),
+              if (goals.isNotEmpty) GoalsLine(goals),
             ]),
           ),
           // the same width and figures for both sides, so the two scores sit one over the other

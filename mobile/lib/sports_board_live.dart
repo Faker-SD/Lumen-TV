@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'game_menu.dart';
 import 'sports.dart' hide clockOf;
 import 'sports_board.dart' show teamColor;
 import 'sports_board_look.dart' show clockOf, timeOf;
@@ -56,7 +57,7 @@ class LiveBubble extends StatelessWidget {
     final a = teamColor(g.homeColor, const Color(0xFF7A1F3A)), b = teamColor(g.awayColor, const Color(0xFF1F5F7A));
     final ring = g.live ? _red : Colors.white24;
     return GestureDetector(
-      onTap: open,
+      onTap: open, onLongPress: () => gameMenu(context, g, open),
       child: SizedBox(
         width: 82,
         child: Column(children: [
@@ -231,6 +232,7 @@ class _HubCardState extends State<HubCard> {
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: GestureDetector(
         onTap: widget.open,
+        onLongPress: () => gameMenu(context, g, widget.open),
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide TableRow;
+import 'game_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'sports_board.dart' show teamColor, fadeOf, tableHead, tableLine, soccerTable;
@@ -169,7 +170,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
         final s = Sports.i;
         // Tables: no day (a table doesn't change with it), the competitions of yesterday, today and tomorrow
         // together (the owner, 2026-12-06)
-        final all = mode == 2 ? [...s.today, ...?days[-1], ...?days[1]] : day == 0 ? s.today : days[day] ?? <Game>[];
+        final all = mode == 2 ? [...s.today, ...?days[-1], ...?days[1]] : day == 0 ? s.today : [for (final g in days[day] ?? const <Game>[]) if (!s.hidden.contains(g.league)) g];
         final rank = {for (final e in s.ordered.asMap().entries) e.value.name: e.key};
         final sports = <String>[];
         for (final l in s.ordered) {
@@ -359,6 +360,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: GestureDetector(
         onTap: () => _tap(g),
+        onLongPress: () => gameMenu(context, g, () => _open(g)),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
@@ -485,6 +487,7 @@ class _ClassicBoardState extends State<ClassicBoard> {
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: GestureDetector(
         onTap: () => _tap(g),
+        onLongPress: () => gameMenu(context, g, () => _open(g)),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: Container(

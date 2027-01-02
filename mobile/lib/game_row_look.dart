@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'game_menu.dart';
 import 'prefs.dart' show AppPrefs;
 import 'sports_board.dart' show teamColor;
 import 'sports_board_look.dart' show clockOf, timeOf, leagueMark;
@@ -24,9 +25,11 @@ class DarkGameCard extends StatelessWidget {
 
   /// Beside a side's name, such as a star for a team followed.
   final Widget? Function(bool home)? extra;
+  /// Under a side's name, such as who scored: the card grows for it.
+  final Widget? Function(bool home)? under;
   final EdgeInsetsGeometry margin;
   final double? width;
-  const DarkGameCard(this.g, {this.scale = 1, this.onTap, this.onHold, this.onSide, this.extra, this.margin = EdgeInsets.zero, this.width, super.key});
+  const DarkGameCard(this.g, {this.scale = 1, this.onTap, this.onHold, this.onSide, this.extra, this.under, this.margin = EdgeInsets.zero, this.width, super.key});
 
   static const _card = Color(0xFF15171F);
 
@@ -49,21 +52,25 @@ class DarkGameCard extends StatelessWidget {
             : timeOf(g);
     Widget side(bool home) {
       final name = home ? g.home : g.away;
-      final more = extra?.call(home);
+      final more = extra?.call(home), below = under?.call(home);
       final dim = post && (home ? h < a : a < h);
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onSide == null ? null : () => onSide!(home),
         onLongPress: onHold == null ? null : () => onHold!(home),
-        child: SizedBox(
-          height: 44 * k,
+        child: Container(
+          constraints: BoxConstraints(minHeight: 44 * k),
+          padding: EdgeInsets.symmetric(vertical: below == null ? 0 : 5 * k),
           child: Row(children: [
             TeamBadge(home ? g.homeLogo : g.awayLogo, size: 28 * k),
             SizedBox(width: 10 * k),
             Expanded(
-              child: Row(children: [
-                Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16 * k, fontWeight: FontWeight.w700))),
-                if (more != null) more,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Row(children: [
+                  Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16 * k, fontWeight: FontWeight.w700))),
+                  if (more != null) more,
+                ]),
+                if (below != null) below,
               ]),
             ),
             if (scores)
@@ -119,6 +126,6 @@ class DarkGameCard extends StatelessWidget {
         ]),
       ),
     );
-    return onTap == null ? card : GestureDetector(onTap: onTap, child: card);
+    return onTap == null ? card : GestureDetector(onTap: onTap, onLongPress: onHold == null ? () => gameMenu(context, g, onTap!) : null, child: card);
   }
 }

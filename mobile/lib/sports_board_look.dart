@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'game_menu.dart';
 import 'sports.dart';
 import 'sports_board.dart' show teamColor;
 import 'sports_brain.dart';
@@ -225,7 +226,7 @@ class FeaturedCard extends StatelessWidget {
       if (g.state == 'post') 'Final',
     ].join(' • ');
     return GestureDetector(
-      onTap: open,
+      onTap: open, onLongPress: () => gameMenu(context, g, open),
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         decoration: BoxDecoration(
@@ -367,7 +368,7 @@ class GameRowCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 9),
       child: GestureDetector(
-        onTap: open,
+        onTap: open, onLongPress: () => gameMenu(context, g, open),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: Container(
@@ -469,7 +470,7 @@ class GameTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scores = g.state != 'pre' && g.homeScore.isNotEmpty;
     return GestureDetector(
-      onTap: open,
+      onTap: open, onLongPress: () => gameMenu(context, g, open),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withValues(alpha: 0.08))),

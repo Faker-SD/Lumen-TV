@@ -7,6 +7,7 @@ import 'dart:ui' as ui show Clip;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'game_menu.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -1236,6 +1237,7 @@ class GameCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      onLongPress: () => gameMenu(context, g, onTap),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: Container(
@@ -2376,7 +2378,7 @@ class _GamePageState extends State<GamePage> {
                     Expanded(
                       child: ListView(padding: const EdgeInsets.only(left: 12, bottom: 30), children: [
                         if (teams)
-                          GameScoreCard(g,
+                          GameScoreCard(g, info: info,
                               onLeague: firstLeague(g.league) == null
                                   ? null
                                   : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!))))
@@ -2401,7 +2403,7 @@ class _GamePageState extends State<GamePage> {
                       Positioned(
                           left: 8, top: 8, child: RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context), size: 40, dark: true)),
                     ]),
-                    GameScoreCard(g,
+                    GameScoreCard(g, info: info,
                         onLeague: firstLeague(g.league) == null
                             ? null
                             : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(firstLeague(g.league)!)))),

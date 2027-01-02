@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'game_menu.dart';
 import 'sports.dart' hide clockOf;
 import 'sports_board.dart' show teamColor;
 import 'sports_board_look.dart' show clockOf, timeOf, progressOf;
@@ -172,7 +173,7 @@ class LiveCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       child: GestureDetector(
-        onTap: open,
+        onTap: open, onLongPress: () => gameMenu(context, g, open),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
           child: Container(
