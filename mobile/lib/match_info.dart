@@ -246,7 +246,10 @@ Widget _evIcon(String kind) {
 class ActionsTab extends StatelessWidget {
   final MatchInfo info;
   final Game g;
-  const ActionsTab(this.info, this.g, {super.key});
+
+  /// In one dark box, with no colour behind each line (the game page without video).
+  final bool plain;
+  const ActionsTab(this.info, this.g, {this.plain = false, super.key});
 
   static int _base(String minute) => int.tryParse(RegExp(r'\d+').firstMatch(minute)?.group(0) ?? '') ?? 0;
 
@@ -302,7 +305,7 @@ class ActionsTab extends StatelessWidget {
         htShown = true;
       }
       final h = home(e);
-      rows.add(_EvRow(e, h, h ? hc : ac, scores[e]));
+      rows.add(_EvRow(e, h, h ? hc : ac, scores[e], plain));
     }
     if (past && !htShown) rows.add(_HalfLine(ht));
     return Column(children: rows);
@@ -333,7 +336,8 @@ class _EvRow extends StatelessWidget {
   final bool left;
   final Color color;
   final String? score;
-  const _EvRow(this.e, this.left, this.color, this.score);
+  final bool plain;
+  const _EvRow(this.e, this.left, this.color, this.score, this.plain);
 
   static const _on = Color(0xFF4ADE80), _off = Color(0xFFF87171);
 
@@ -356,9 +360,9 @@ class _EvRow extends StatelessWidget {
           if (score != null) TextSpan(text: '  ($score)', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white70)),
         ]),
         textAlign: ta,
-        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: sub ? _on : Colors.white),
+        style: TextStyle(fontSize: plain ? 16 : 15.5, fontWeight: plain ? FontWeight.w400 : FontWeight.w600, color: sub ? _on : Colors.white),
       ),
-      if (second.isNotEmpty) Text(second, textAlign: ta, style: TextStyle(color: sub ? _off : Colors.white60, fontSize: 13)),
+      if (second.isNotEmpty) Text(second, textAlign: ta, style: TextStyle(color: sub ? _off : Colors.white60, fontSize: plain && sub ? 16 : 13, height: plain && sub ? 1.3 : null)),
     ]);
     final sign = SizedBox(
       width: 30,
@@ -372,9 +376,9 @@ class _EvRow extends StatelessWidget {
     );
     final parts = <Widget>[minute, sign, const SizedBox(width: 10), Expanded(child: Align(alignment: left ? Alignment.centerLeft : Alignment.centerRight, child: who))];
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      decoration: BoxDecoration(
+      margin: EdgeInsets.symmetric(vertical: plain ? 0 : 3),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: plain ? 10 : 11),
+      decoration: plain ? null : BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         // the side's colour, soft, from its own edge
         gradient: LinearGradient(

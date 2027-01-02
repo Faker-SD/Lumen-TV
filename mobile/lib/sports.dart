@@ -7,6 +7,7 @@ import 'dart:ui' as ui show Clip;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'game_facts.dart';
 import 'game_menu.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
@@ -113,6 +114,12 @@ class Sports extends ChangeNotifier {
       if (on) _readLive();
       load(every: 290);
     });
+  }
+
+  @visibleForTesting
+  void stopFresh() {
+    _tick?.cancel();
+    _tick = null;
   }
 
   /// Between readings of the whole day, only the leagues with a game on are asked: a few answers, not all of them.
@@ -389,6 +396,9 @@ class Sports extends ChangeNotifier {
 
   /// How Sports shows the games: "cards" (large, by competition) or "list" (scores in rows, day by day).
   String style = 'cards';
+
+  /// A phone's game page with no picture at the top: as chosen in Settings, else with the Scores list.
+  bool get plainGame => AppPrefs.i.gamePlain ?? style == 'list';
 
   Future<void> setStyle(String s) async {
     style = s;
@@ -1403,11 +1413,43 @@ class _GamePageState extends State<GamePage> {
 
   bool wentFull = false;
 
+  /// No picture at the top: the score, the goals and the tabs, and what's chosen plays full screen (the owner,
+  /// 2027-01-02). Nothing plays on the page itself.
+  late final bool plain = isPhone && Sports.i.plainGame && (widget.g.homeId.isNotEmpty || widget.g.awayId.isNotEmpty);
+
+  /// Watch: the first add-on when that's how games open or there's no channel, else the best channel, full screen.
+  Future<void> _watchNow() async {
+    final f = feeds ?? const <Feed>[];
+    if (f.isEmpty || AppPrefs.i.gameAddonAuto) {
+      if (fromAddons.isEmpty && f.isEmpty) return setState(() => tab = 0);
+      return _firstAddon();
+    }
+    final k = _wanted.isEmpty ? 0 : f.indexWhere((e) => _lang(e) == _wanted);
+    return _playFull(k < 0 ? 0 : k, 0);
+  }
+
+  Future<void> _playFull(int k, int v) async {
+    _play(k, v);
+    await _full();
+    if (!mounted || !plain) return;
+    // back on the page: it stops there
+    stall?.userPaused = true;
+    autoPip.disarm();
+    await player?.stop();
+    if (mounted) {
+      setState(() {
+        feedAt = -1;
+        waiting = false;
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    // a finished game opens on its Actions (the owner, 2026-12-08: Details went to the channels)
-    if (g.state == 'post') tab = 1;
+    // a finished game opens on its Actions (the owner, 2026-12-08: Details went to the channels); without the picture,
+    // one being played too
+    if (g.state == 'post' || (plain && g.live)) tab = 1;
     playersOpen++;
     // another player: the small window stops
     MiniPlay.i.close();
@@ -1666,6 +1708,7 @@ class _GamePageState extends State<GamePage> {
       // the add-on's game played: it goes on here in the preview, with its sound (the owner, 2026-12-21)
       final l = PlayerPage.lastLive;
       PlayerPage.lastLive = null;
+      if (plain) return;
       if (l != null) return _playAddon(p.name, l.url, l.headers);
       final then = _onBack;
       _onBack = null;
@@ -1734,6 +1777,14 @@ class _GamePageState extends State<GamePage> {
     });
     // opened from another game's full screen, sideways, and nothing to play: the phone stands up again
     if (widget.full && !wentFull && (f.isEmpty || g.state == 'post')) uprightOutsidePlayer();
+    if (plain) {
+      // from another game's full screen, this one's best goes full screen too
+      if (widget.full && !wentFull && !away && f.isNotEmpty && g.state != 'post') {
+        wentFull = true;
+        unawaited(_playFull(0, 0));
+      }
+      return;
+    }
     // the best one previewed by itself, muted, while the game's on (the game hasn't begun: on a tap)
     if (away) {
       if (f.isNotEmpty && g.state != 'post' && feedAt < 0) {
@@ -2317,7 +2368,7 @@ class _GamePageState extends State<GamePage> {
                               idx[j] == feedAt ? versionAt : -1,
                               starred.contains(f[idx[j]]) || f[idx[j]].score >= 1500,
                               // a channel chosen by hand plays in the picture at the top (full screen from there)
-                              (v) => _play(idx[j], v),
+                              (v) => plain ? _playFull(idx[j], v) : _play(idx[j], v),
                               () => _star(f[idx[j]]),
                               () => _menu(f[idx[j]]),
                               j,
@@ -2364,6 +2415,41 @@ class _GamePageState extends State<GamePage> {
       child: Row(children: [RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)), const Spacer()]),
     );
     final tabBar = rest.removeAt(0);
+    if (plain && compact) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: Column(children: [
+          Container(
+            color: const Color(0xFF171719),
+            child: SafeArea(
+              bottom: false,
+              child: Column(children: [
+                GameHead(g, info: info, watch: g.state == 'post' ? null : _watchNow),
+                WordTabs(const [(1, 'Facts'), (0, 'Channels'), (2, 'Line-ups'), (3, 'Table')], tab, (t) => setState(() => tab = t)),
+              ]),
+            ),
+          ),
+          Expanded(
+            child: ListView(key: ValueKey(tab), padding: EdgeInsets.only(top: 12, bottom: 40 + MediaQuery.paddingOf(context).bottom), children: [
+              if (tab == 1) ...[
+                if (g.state == 'post' && AppPrefs.i.youtubeKey.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+                    child: ClipRRect(borderRadius: BorderRadius.circular(18), child: AspectRatio(aspectRatio: 16 / 9, child: ColoredBox(color: scoresBox, child: HighlightBox(g)))),
+                  ),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                  decoration: BoxDecoration(color: scoresBox, borderRadius: BorderRadius.circular(18)),
+                  child: info == null ? _infoPart(1) : ActionsTab(info!, g, plain: true),
+                ),
+              ] else
+                ...rest,
+            ]),
+          ),
+        ]),
+      );
+    }
     return Scaffold(
       backgroundColor: Ink2.page,
       body: SafeArea(
@@ -2708,7 +2794,7 @@ class _DayStripState extends State<DayStrip> {
                     child: Text(widget.name(d),
                         maxLines: 1,
                         style: TextStyle(
-                            fontSize: d == widget.day ? 19 : 16,
+                            fontSize: d == widget.day ? 19 : 17.5,
                             fontWeight: FontWeight.w700,
                             color: d == widget.day ? Colors.white : Colors.white38)),
                   ),

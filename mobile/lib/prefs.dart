@@ -44,6 +44,10 @@ class AppPrefs extends ChangeNotifier {
   /// straight to where the game was pressed, not to its page (the owner, 2026-12-27).
   bool gameAddonAuto = false, gameBackSports = false;
 
+  /// A phone's game page with no picture at the top: the score, the goals and the tabs (the owner, 2027-01-02). Null:
+  /// not chosen, it goes with the Scores list.
+  bool? gamePlain;
+
   /// After how many episodes started by themselves, nothing touched, it stops and asks "Are you still watching?"
   /// (someone asleep: the owner, 2026-12-07); 0 never. On by default, after one.
   int stillAfter = 2;
@@ -82,6 +86,7 @@ class AppPrefs extends ChangeNotifier {
     listsOff = p.getBool('lists_off') ?? false;
     gameAddonAuto = p.getBool('game_addon_auto') ?? false;
     gameBackSports = p.getBool('game_back_sports') ?? false;
+    gamePlain = p.getBool('game_plain');
     stillAfter = p.getInt('still_after') ?? 2;
     audioLang = p.getString('audio_lang') ?? '';
     subLang = p.getString('sub_lang') ?? '';
@@ -317,6 +322,8 @@ class AppPrefs extends ChangeNotifier {
         gameAddonAuto = v;
       case 'game_back_sports':
         gameBackSports = v;
+      case 'game_plain':
+        gamePlain = v;
     }
     await (_p ?? await SharedPreferences.getInstance()).setBool(key, v);
     notifyListeners();

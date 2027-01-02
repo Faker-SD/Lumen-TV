@@ -395,6 +395,14 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
  69. Phone 4.24 (the owner, 2027-01-02: the held-game menu works, "sí sirvió", but its notice never left): Flutter keeps
      a SnackBar that has a key up for good. Notices with Undo are now `toast(undo:)` in `ui.dart`: two seconds, gone at
      once when another page opens, a small rounded pill. Don't use `SnackBarAction` without `persist: false`.
+ 70. PC 4.18 (the owner, 2027-01-02): a back key on a saga, on Sagas, Library and Calendar (`WatchPageName`). The phone had it.
+ 71. Phone 4.25 (the owner, 2027-01-02, from his pictures of another app's sizes; nothing of it copied): (a) the Scores list:
+     larger names on one line (`homeNick`, the scoreboard's short name), lower headers, crests near the score, the minute
+     alone in its pill, and only the sports with a game that day at the top; a row held has the game menu. (b) A phone's game
+     page without video (`game_facts.dart`, `plain` in `_GamePageState`): crests and score, who scored, tabs as words
+     (Facts, Channels with the add-ons, Line-ups, Table) and Watch. Nothing plays on the page; what's chosen opens full
+     screen and stops on the way back. On with the Scores list, or by Settings → Sports → Game page without video
+     (`game_plain`). He wants to see how it feels: wait for his word. Not seen on his phone.
 
 ### Watch for
 
@@ -450,7 +458,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.36**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.24**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.25**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
@@ -459,7 +467,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **4.17**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **4.18**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)

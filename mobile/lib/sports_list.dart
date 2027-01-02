@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'game_facts.dart' show scoresBox;
+import 'game_menu.dart';
 import 'league_page.dart';
 import 'prefs.dart';
 import 'sports.dart';
@@ -61,7 +63,9 @@ class _ScoresPageState extends State<ScoresPage> {
     Sports.i.keepFresh();
   }
 
-  void _load({bool force = false}) => setState(() => games = Sports.i.dayOf(day, force: force));
+  void _load({bool force = false}) => setState(() {
+        games = Sports.i.dayOf(day, force: force);
+      });
 
   String _dayName(int d) {
     if (d == 0) return liveOnly ? 'Ongoing' : 'Today';
@@ -127,12 +131,17 @@ class _ScoresPageState extends State<ScoresPage> {
                   icon: const Icon(Icons.tune_rounded)),
             ]),
           ),
-          Builder(builder: (context) {
+          // only the sports with a game that day, as the other looks (the owner, 2027-01-02: cricket and others he never
+          // has were up there)
+          FutureBuilder<List<Game>>(future: games, builder: (context, snap) => ListenableBuilder(listenable: Sports.i, builder: (context, _) {
+            final all = day == 0 ? Sports.i.today : snap.data ?? const <Game>[];
             final sports = <String>[];
             for (final l in Sports.i.ordered) {
-              if (!sports.contains(l.sport) && !Sports.i.hidden.contains(l.name)) sports.add(l.sport);
+              if (!sports.contains(l.sport) && !Sports.i.hidden.contains(l.name) && all.any((g) => g.sport == l.sport)) sports.add(l.sport);
             }
-            if (sports.length < 2) return const SizedBox.shrink();
+            // the one chosen stays, to get out of it on a day with none
+            if (sport != 'All' && !sports.contains(sport)) sports.add(sport);
+            if (sports.length < 2 && sport == 'All') return const SizedBox.shrink();
             return SizedBox(
               height: 44,
               child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 2, 16, 4), children: [
@@ -157,7 +166,7 @@ class _ScoresPageState extends State<ScoresPage> {
                   ),
               ]),
             );
-          }),
+          })),
           DayStrip(
             from: -2,
             to: 6,
@@ -178,7 +187,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 return ListenableBuilder(
                   listenable: Sports.i,
                   builder: (context, _) {
-                    var all = day == 0 ? Sports.i.today : snap.data!;
+                    var all = day == 0 ? Sports.i.today : [for (final g in snap.data!) if (!Sports.i.hidden.contains(g.league)) g];
                     if (liveOnly) all = all.where((g) => g.live).toList();
                     if (sport != 'All') all = all.where((g) => g.sport == sport).toList();
                     if (all.isEmpty) {
@@ -198,7 +207,7 @@ class _ScoresPageState extends State<ScoresPage> {
                     }
                     return RefreshIndicator(
                       onRefresh: () async => _load(force: true),
-                      child: ListView(padding: const EdgeInsets.fromLTRB(12, 6, 12, 40), children: boxes),
+                      child: ListView(padding: const EdgeInsets.fromLTRB(8, 6, 8, 40), children: boxes),
                     );
                   },
                 );
@@ -222,29 +231,30 @@ class _Box extends StatelessWidget {
     final f = leagueFlag(l.path);
     final where = _country[f];
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(color: const Color(0xFF1A1C20), borderRadius: BorderRadius.circular(20)),
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(color: scoresBox, borderRadius: BorderRadius.circular(18)),
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         InkWell(
           // the name opens the competition; the arrow folds it
           onTap: l.path.isEmpty ? toggle : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaguePage(l))),
           child: Container(
-            color: const Color(0xFF222429),
-            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+            color: const Color(0xFF27272A),
+            padding: const EdgeInsets.only(left: 12),
+            height: 46,
             child: Row(children: [
               ClipOval(
                 child: f.isEmpty
-                    ? Container(width: 26, height: 26, color: Colors.white12, child: Icon(l.name == 'Your teams' ? Icons.star_rounded : sportIcons[l.sport] ?? Icons.public_rounded, size: 17))
-                    : netImage('https://flagcdn.com/w80/$f.png', width: 26, height: 26, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(width: 26, height: 26, color: Colors.white12)),
+                    ? Container(width: 18, height: 18, color: Colors.white12, child: Icon(l.name == 'Your teams' ? Icons.star_rounded : sportIcons[l.sport] ?? Icons.public_rounded, size: 12))
+                    : netImage('https://flagcdn.com/w80/$f.png', width: 18, height: 18, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(width: 18, height: 18, color: Colors.white12)),
               ),
               const SizedBox(width: 12),
               Expanded(
                   child: Text(where == null ? l.name : '$where - ${l.name}',
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
               IconButton(
-                  visualDensity: VisualDensity.compact,
+                  iconSize: 20,
                   onPressed: toggle,
                   icon: Icon(closed ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_up_rounded, color: Colors.white60)),
             ]),
@@ -252,7 +262,7 @@ class _Box extends StatelessWidget {
         ),
         if (!closed)
           for (var k = 0; k < games.length; k++) ...[
-            if (k > 0) const Divider(height: 1, color: Colors.white10),
+            if (k > 0) const Divider(height: 1, color: Color(0x12FFFFFF)),
             ScoreLine(games[k]),
           ],
       ]),
@@ -260,48 +270,88 @@ class _Box extends StatelessWidget {
   }
 }
 
-/// One game in a row: its state at the left, the two sides around the score.
+/// A side's name as a list has room for it: "Man United" (the scoreboard's own short one), else the whole.
+String nickFor(Game g, bool home) {
+  final n = home ? g.homeNick : g.awayNick;
+  return n.isNotEmpty ? n : (home ? g.home : g.away);
+}
+
+/// One game in a row: its state at the left, the two sides around the score, which stays in the middle. Sizes as the
+/// owner's picture (2027-01-02): large names on one line, little between the crests and the score.
 class ScoreLine extends StatelessWidget {
   final Game g;
   const ScoreLine(this.g, {super.key});
+
+  /// "84'" is "84"; a longer clock ("5:19 - 4th") is as it comes.
+  static String pillOf(Game g) {
+    final t = g.clock.replaceAll(RegExp(r'\s*-\s*'), ' ').trim();
+    if (g.live) return RegExp(r"^\d+'$").hasMatch(t) ? t.substring(0, t.length - 1) : (t.isEmpty ? 'LIVE' : t);
+    if (g.state != 'post') return '';
+    return t.isEmpty || t.toUpperCase().startsWith('FT') || t.toLowerCase().startsWith('final') ? 'FT' : t;
+  }
+
+  // a name on one line, or two when it has more than one word, a little smaller rather than cut inside a word
+  Widget _name(String n, TextAlign at) => LayoutBuilder(builder: (context, box) {
+        final scale = MediaQuery.textScalerOf(context), style = DefaultTextStyle.of(context).style;
+        var size = 17.5;
+        for (; size > 12; size -= 0.5) {
+          final fits = n.split(' ').every((w) => (TextPainter(text: TextSpan(text: w, style: style.copyWith(fontSize: size)), textDirection: TextDirection.ltr, textScaler: scale, maxLines: 1)..layout()).width <= box.maxWidth);
+          if (fits) break;
+        }
+        return Text(n, textAlign: at, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: size, height: 1.15));
+      });
+
   @override
   Widget build(BuildContext context) {
-    final pill = g.live
-        ? Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(color: const Color(0xFF2F7D4A), borderRadius: BorderRadius.circular(14)),
-            child: Text(g.clock.replaceAll(RegExp(r'\s*-\s*'), ' '), maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
-          )
-        : g.state == 'post'
-            ? Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: const Color(0xFF2E3036), borderRadius: BorderRadius.circular(14)),
-                child: Text(g.clock.toUpperCase().startsWith('FT') || g.clock.toLowerCase().startsWith('final') ? 'FT' : g.clock,
-                    maxLines: 1, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w700, fontSize: 12.5)),
-              )
-            : const SizedBox.shrink();
-    final score = g.state == 'pre' ? clockOf(g.startMs) : scoreOf(g, sep: ' - ');
+    final pill = pillOf(g);
+    final pre = g.state == 'pre';
+    final score = pre ? clockOf(g.startMs).replaceFirst(' ', '\n') : scoreOf(g, sep: ' - ');
+    void open() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(g)));
     return InkWell(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(g))),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      onTap: open,
+      onLongPress: () => gameMenu(context, g, open),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 66),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(children: [
-          // the same width each side, so the time sits in the middle of the screen
-          SizedBox(width: 48, child: Align(alignment: Alignment.centerLeft, child: pill)),
           Expanded(
-              child: Text(g.home, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
-          const SizedBox(width: 8),
-          TeamBadge(g.homeLogo, size: 30),
-          SizedBox(
-            width: 78,
-            child: Text(score,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: g.state == 'pre' ? 14 : 18, fontWeight: FontWeight.w700, color: g.state == 'pre' ? Colors.white70 : Colors.white)),
+            child: Row(children: [
+              SizedBox(
+                width: pill.length > 5 ? 50 : 32,
+                child: pill.isEmpty
+                    ? null
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 25),
+                          alignment: pill.length > 5 ? null : Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(color: g.live ? const Color(0xFF5CC97B) : const Color(0xFF38383B), borderRadius: BorderRadius.circular(12)),
+                          child: Text(pill, maxLines: 1, style: TextStyle(color: g.live ? Colors.black : Colors.white60, fontWeight: FontWeight.w700, fontSize: 13)),
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(child: _name(nickFor(g, true), TextAlign.right)),
+            ]),
           ),
-          TeamBadge(g.awayLogo, size: 30),
-          const SizedBox(width: 8),
-          Expanded(child: Text(g.away, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16))),
-          const SizedBox(width: 48),
+          const SizedBox(width: 9),
+          TeamBadge(g.homeLogo, size: 28),
+          SizedBox(
+            width: score.length > 7 && !pre ? 76 : 52,
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(score,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: pre ? 15.5 : 18, height: 1.2, fontWeight: FontWeight.w700, color: pre ? Colors.white54 : Colors.white)),
+              ),
+            ),
+          ),
+          TeamBadge(g.awayLogo, size: 28),
+          const SizedBox(width: 9),
+          Expanded(child: _name(nickFor(g, false), TextAlign.left)),
         ]),
       ),
     );

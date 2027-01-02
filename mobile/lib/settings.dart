@@ -542,6 +542,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 _head('Sports'),
                 _Card([
                   _Switch('Live scores', 'Off hides them everywhere, so nothing spoils a replay', p.liveScores, (v) => p.set('live_scores', v)),
+                  if (isPhone)
+                    _Switch('Game page without video', 'The score, the goals and the line-ups first. Watch, or a channel, opens full screen.', Sports.i.plainGame,
+                        (v) => p.set('game_plain', v)),
                   _Switch('Open a game\'s add-on at once', 'Tap a game being played and its first add-on opens full screen. Back shows the game\'s page.', p.gameAddonAuto,
                       (v) => p.set('game_addon_auto', v)),
                   _Switch('Back goes straight to Sports', 'After a game opened that way, Back skips the game\'s page.', p.gameBackSports,

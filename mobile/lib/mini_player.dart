@@ -188,6 +188,13 @@ class AutoPip {
     LumenCast.pipHold(!p.state.playing);
   }
 
+  /// What it was armed for stopped: leaving Lumen opens no small window till it's armed again.
+  void disarm() {
+    if (!_armed) return;
+    _armed = false;
+    if (!inPip) LumenCast.pipDisarm();
+  }
+
   void arm(String url, {Map<String, String> headers = const {}, Player? player}) {
     if (_dead || !Platform.isIOS || url.isEmpty || url.startsWith('/')) return;
     _armed = true;

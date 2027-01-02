@@ -173,7 +173,7 @@ class MiniGameStrip extends StatelessWidget {
               TeamBadge(logo, size: 18),
               const SizedBox(width: 6),
               Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
-              SizedBox(width: 22, child: Text(score, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()]))),
+              SizedBox(width: 26, child: FittedBox(fit: BoxFit.scaleDown, child: Text(score, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])))),
             ]),
           ),
         );

@@ -210,6 +210,8 @@ List<String> boardFor(League l, String body) => [l.path, body, l.name, l.sport];
 class Game {
   String id = '', eventId = '', path = '', homeId = '', awayId = '';
   String league = '', sport = '', home = '', away = '', homeShort = '', awayShort = '';
+  /// Each side as a list has room for it ("Man United", "Brighton"), '' when not said.
+  String homeNick = '', awayNick = '';
   String homeScore = '', awayScore = '', clock = '', homeColor = '', awayColor = '', homeLogo = '', awayLogo = '';
   /// Each side's record this season ("5-6-2"), '' when not said.
   String homeRecord = '', awayRecord = '';
@@ -230,7 +232,7 @@ class Game {
   /// Kept on the phone, so Sports opens at once with what it showed last (the owner, 2026-12-12: slow to load).
   Map<String, Object> toJson() => {
         'id': id, 'eventId': eventId, 'path': path, 'homeId': homeId, 'awayId': awayId, 'league': league, 'sport': sport,
-        'home': home, 'away': away, 'homeShort': homeShort, 'awayShort': awayShort, 'homeScore': homeScore, 'awayScore': awayScore,
+        'home': home, 'away': away, 'homeShort': homeShort, 'awayShort': awayShort, 'homeNick': homeNick, 'awayNick': awayNick, 'homeScore': homeScore, 'awayScore': awayScore,
         'clock': clock, 'homeColor': homeColor, 'awayColor': awayColor, 'homeLogo': homeLogo, 'awayLogo': awayLogo,
         'homeRecord': homeRecord, 'awayRecord': awayRecord, 'leagueLogo': leagueLogo, 'state': state, 'startMs': startMs,
         'networks': networks, 'stage': stage, 'homeLead': homeLead, 'awayLead': awayLead,
@@ -250,6 +252,8 @@ class Game {
       ..away = s('away')
       ..homeShort = s('homeShort')
       ..awayShort = s('awayShort')
+      ..homeNick = s('homeNick')
+      ..awayNick = s('awayNick')
       ..homeScore = s('homeScore')
       ..awayScore = s('awayScore')
       ..clock = s('clock')
@@ -360,6 +364,8 @@ List<Game> parseBoard(List<String> a) {
         ..away = field ? s(e['name'] ?? e['shortName']) : name(aw)
         ..homeShort = s(m(h['team'])['abbreviation'])
         ..awayShort = s(m(aw['team'])['abbreviation'])
+        ..homeNick = field ? '' : s(m(h['team'])['shortDisplayName'])
+        ..awayNick = field ? '' : s(m(aw['team'])['shortDisplayName'])
         ..homeScore = _score(h['score'])
         ..awayScore = _score(aw['score'])
         ..homeColor = color(h)
@@ -408,6 +414,9 @@ List<Game> parseBoard(List<String> a) {
       // golf weeks and races: one card, the event's name and the league; ESPN lists the away side first
       if (!field && l.sport != 'Soccer') {
         // US sports read "away at home": kept as the TV has them, home side named first for soccer only
+        final nick = g.homeNick;
+        g.homeNick = g.awayNick;
+        g.awayNick = nick;
         final t = [g.home, g.homeShort, g.homeScore, g.homeColor, g.homeLogo, g.homeId, g.homeRecord, g.homeLead];
         g
           ..homeLead = g.awayLead

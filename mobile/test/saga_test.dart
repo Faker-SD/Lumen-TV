@@ -120,6 +120,31 @@ void main() {
       expect(find.byType(SagaCard), findsOneWidget);
     });
 
+    testWidgets('from all the sagas into one, and back to them', (t) async {
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: Builder(builder: (c) => TextButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => const AllSagas())), child: const Text('movies')))));
+      await t.tap(find.text('movies'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      await t.tap(find.byType(SagaCard).first);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.byType(SagaPage), findsOneWidget);
+      // still there with the page scrolled down
+      await t.drag(find.byType(ListView).first, const Offset(0, -500));
+      await t.pump(const Duration(milliseconds: 600));
+      await t.tap(find.byTooltip('Back').last);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.byType(SagaPage), findsNothing);
+      await t.tap(find.byTooltip('Back'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.byType(AllSagas), findsNothing);
+    });
+
     testWidgets('Customize: a key at the top, a row, or off, kept', (t) async {
       t.view.physicalSize = const Size(320, 568);
       t.view.devicePixelRatio = 1;
