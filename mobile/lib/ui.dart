@@ -361,3 +361,20 @@ class TurnedVideo extends StatelessWidget {
     return KeyedSubtree(key: ValueKey('${s.width.round()}x${s.height.round()}'), child: video);
   }
 }
+
+/// Keys drawn over a page that stay at its top: they go up with it as it scrolls, and are there again back at the top.
+class StayUp extends StatelessWidget {
+  const StayUp({super.key, required this.scroll, required this.child});
+  final ScrollController scroll;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: scroll,
+        builder: (_, child) {
+          final at = scroll.positions.length == 1 && scroll.position.hasPixels ? scroll.offset : 0.0;
+          return Transform.translate(offset: Offset(0, at > 0 ? -at : 0), child: child);
+        },
+        child: child,
+      );
+}

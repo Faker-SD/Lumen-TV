@@ -648,7 +648,8 @@ class _MoviesPageState extends State<MoviesPage> {
             Positioned(
               top: MediaQuery.of(context).padding.top + 8,
               right: 14,
-              child: Row(children: [
+              // at the page's top, and up with it: they don't follow you down over the rows (the owner, 2027-01-01)
+              child: StayUp(scroll: tabScrolls[3]!, child: Row(children: [
                 // Search at the top of Movies, Settings in the bar's round key (the owner, 2026-12-23)
                 RoundIcon(Icons.search_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchPage())), tip: 'Search', dark: true),
                 const SizedBox(width: 8),
@@ -657,7 +658,7 @@ class _MoviesPageState extends State<MoviesPage> {
                 RoundIcon(Icons.video_library_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryPage())), tip: 'Library', dark: true),
                 const SizedBox(width: 8),
                 RoundIcon(Icons.tune_rounded, _customize, tip: 'Customize', dark: true),
-              ]),
+              ])),
             ),
           ]),
         );

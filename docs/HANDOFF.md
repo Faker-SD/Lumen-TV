@@ -283,6 +283,8 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
     game's channels found in half the time, the same answers (compared with the old code on 40,000 names); the day kept off the
     screen's thread.
  52. TV 6.23: report 19 (CRASH, `queue.get` on an empty list) shows what most likely was item 45: Android can destroy the last player
+    seconds after the next opened, and its `onDestroy` emptied the static `queue`; the new player found nothing and closed without a
+    word. Now each player has its number (`mine`/`starts`) and a `replaced()` one leaves queue, marks and Continue watching alone.
  53. TV 6.24, phone 4.14, PC 4.09: the Calendar (the owner, 2027-01-01, after an ad of Nuvio's: "Si, y si no me gusta lo
      ponemos como el que te mandé, pero hazlo en la compu también"). Our own look, nothing copied; if he doesn't like it,
      the layout moves closer to the one he sent. What's in it: the Library / My list (series and films) and the series in
@@ -324,8 +326,9 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      on the phone and the PC; one kind at a time on the TV, for its memory. 569 of the 913 numbers were checked against
      MovieLens' list and some 130 more against Cinemeta's search; the rest are guarded by `sameTitle`. To add one:
      `tools/dev/sagas.py`, run it, copy the file to the PC.
-    seconds after the next opened, and its `onDestroy` emptied the static `queue`; the new player found nothing and closed without a
-    word. Now each player has its number (`mine`/`starts`) and a `replaced()` one leaves queue, marks and Continue watching alone.
+ 57. Phone mobile-v4.18 (the owner, 2027-01-01: "no me gusta que los botones cuando uno va bajando se muevan, que queden
+     fijos hasta arriba"): Movies' four keys (Search, Calendar, Library, Customize) no longer float over the rows. They
+     stay at the page's top and go up with it (`StayUp` in `ui.dart`, test `stay_up_test.dart`). Not seen on his phone.
 
 ### Watch for
 
@@ -381,7 +384,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.27**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.17**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.18**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
