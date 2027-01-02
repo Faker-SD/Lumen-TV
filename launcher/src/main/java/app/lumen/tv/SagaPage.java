@@ -66,7 +66,12 @@ final class SagaPage {
         back.setScaleType(ImageView.ScaleType.CENTER_CROP);
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(640), Ui.dp(360), Gravity.TOP | Gravity.END);
         page.addView(back, bl);
-        hub.art.into(back, s.wide(), Ui.dp(640));
+        // the largest there is, of the saga's other titles too (the owner, 2027-01-02: an old show's was very small)
+        final String wider = WidePick.ofSaga(hub, s);
+        hub.art.into(back, Posters.bestFor(wider.isEmpty() ? s.wide() : wider, Ui.dp(640)), Ui.dp(640));
+        WidePick.ask(hub.getApplicationContext(), s, url -> {
+            if (!hub.isDestroyed()) hub.art.into(back, Posters.bestFor(url, Ui.dp(640)), Ui.dp(640), true);
+        });
         View side = new View(hub);
         side.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF07080C, 0xB007080C, 0x2007080C}));
         page.addView(side, new FrameLayout.LayoutParams(Ui.dp(640), Ui.dp(360), Gravity.TOP | Gravity.END));

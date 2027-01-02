@@ -425,6 +425,12 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      for a game's Table tab: PL W D L +/- GD PTS, a thin zone colour, a dot for a side playing now (green ahead, grey
      level, red behind). Crests use ESPN's "dark" picture when there is one. ESPN can't be reached from here: seen
      with made-up data only.
+ 76. **TV 6.37, phone 4.29, PC 4.20 (2027-01-02).** (a) On all three, the large picture of an old title (before 2012, or
+     not TMDB's) is the largest TMDB has with no words on it, and a saga takes another of its titles' when its own is
+     small (he saw Dragon Ball's): `WidePick.java`, `wide_pick.dart` on both. Needs his TMDB key; kept once found; not
+     on a Kids profile. The sagas' own pages drew metahub's medium picture: now its large one at least. (b) PC: Sports
+     as the phone's list, a game's Facts, and the trailer key beside Play (its FOUNDER_NOTES 4.20). TMDB can't be
+     reached from here: tried with made-up lists only.
 
 ### Watch for
 
@@ -477,10 +483,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.36**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.37**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.28**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.29**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

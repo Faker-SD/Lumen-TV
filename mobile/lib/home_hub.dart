@@ -22,6 +22,7 @@ import 'store.dart';
 import 'ui.dart';
 import 'net_image.dart';
 import 'zoom_route.dart';
+import 'wide_pick.dart';
 
 // Home's "Hub" look, as the owner's picture (2026-12-08) and at its sizes: a greeting with only the profile at the
 // top (Settings is in its sheet; Search stays in the bar below); a spotlight turning between a game and a film, a
@@ -496,7 +497,7 @@ class _FilmSlide extends StatelessWidget {
         return GestureDetector(
           onTap: open,
           child: _frame(
-            back: netImage(sharp(t.backdrop), fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+            back: WideArt(id: t.id, type: t.type, year: t.year, own: sharp(t.backdrop), build: (u) => netImage(u, fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => Container(color: Ink2.card))),
             words: [
               _pill([
                 const TextSpan(text: 'MOVIE', style: TextStyle(color: _orange)),

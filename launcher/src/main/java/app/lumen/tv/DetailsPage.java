@@ -107,8 +107,15 @@ final class DetailsPage {
         col.addView(below, PlayHub.lp(-1, -2, 0, 26, 0, 0));
         // the very picture the spotlight showed, at its size (already kept): no other one flashing in as the page
         // opens (the owner, 2026-12-23)
-        cardBack = p.raw.optString("background");
+        cardBack = WidePick.of(hub, p);
         if (!cardBack.isEmpty()) picture(cardBack);
+        // an old title's small picture: a larger one over it once found (the owner, 2027-01-02)
+        back.postDelayed(() -> {
+            if (back.isAttachedToWindow()) WidePick.ask(hub.getApplicationContext(), p, url -> {
+                final int full = Math.max(hub.heroWidth(), Math.min(1920, hub.getResources().getDisplayMetrics().widthPixels));
+                if (back.isAttachedToWindow()) hub.art.into(back, Posters.bestFor(url, full), full, true);
+            });
+        }, 1200);
         // a film's cast starts below the screen's foot: the page opens on its picture and words alone (the owner,
         // 2026-12-23)
         if (!"series".equals(p.type)) words.setMinimumHeight(hub.getResources().getDisplayMetrics().heightPixels - col.getPaddingTop() - Ui.dp(40));

@@ -10,6 +10,7 @@ import 'saga_data.dart';
 import 'store.dart';
 import 'ui.dart';
 import 'zoom_route.dart';
+import 'wide_pick.dart';
 
 /// Movies' row of sagas (the owner, 2027-01-01): each its picture, its name and how far along you are.
 class SagaRow extends StatefulWidget {
@@ -330,7 +331,20 @@ class _SagaPageState extends State<SagaPage> {
     return SizedBox(
       height: h + (wide ? 0 : 70),
       child: Stack(children: [
-        Positioned(left: 0, right: 0, top: 0, height: h, child: Pic(s.wide, width: w, height: h, radius: 0)),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: h,
+          // the largest there is, of the saga's other titles too (the owner, 2027-01-02: an old show's was very small)
+          child: WideArt(
+            id: s.picture,
+            type: s.titles.where((t) => t.id == s.picture).firstOrNull?.type ?? 'movie',
+            own: sharp(s.wide),
+            also: sagaPictures(s),
+            build: (u) => Pic(u, width: w, height: h, radius: 0),
+          ),
+        ),
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -513,4 +527,11 @@ class SagasPlace extends StatelessWidget {
           ),
         ]),
       ]);
+}
+
+/// A saga's other titles, the newest first, for a larger picture than an old show's.
+List<WideTitle> sagaPictures(Saga s) {
+  final l = [...s.titles]..sort((a, b) => b.year - a.year);
+  final seen = {s.picture};
+  return [for (final t in l) if (seen.add(t.id)) (id: t.id, type: t.type)];
 }

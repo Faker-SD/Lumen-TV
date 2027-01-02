@@ -48,6 +48,9 @@ Future<TmdbMore?> tmdbMore(String id, String type, {String name = '', String yea
 /// TMDB's own number for a title, found once (kept on the phone).
 final Map<String, Future<String>> _ids = {};
 
+/// The same, for who only has the id.
+Future<String> tmdbNumber(String id, String type) => _tmdbId(id, type, '', '');
+
 Future<String> _tmdbId(String id, String type, String name, String year) {
   final k = '$type|$id';
   final f = _ids[k] ??= _findId(id, type, name, year);

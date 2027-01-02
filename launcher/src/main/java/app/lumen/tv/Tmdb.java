@@ -298,6 +298,27 @@ final class Tmdb {
         }
     }
 
+    /** A title's best wide picture, by its IMDb id or a TMDB one; null when there's none. Off the main thread. */
+    static WidePick wide(Context c, String id, String type) {
+        try {
+            boolean tv = "series".equals(type) || id.startsWith("tmdb:tv:");
+            String tid;
+            if (id.startsWith("tmdb:")) tid = id.substring(id.lastIndexOf(':') + 1);
+            else {
+                Map<String, String> p = new HashMap<>();
+                p.put("external_source", "imdb_id");
+                JSONArray r = get(c, "/find/" + id, p).optJSONArray(tv ? "tv_results" : "movie_results");
+                if (r == null || r.length() == 0) return null;
+                tid = String.valueOf(r.optJSONObject(0).optLong("id"));
+            }
+            Map<String, String> q = new HashMap<>();
+            q.put("include_image_language", "null");
+            return WidePick.best(get(c, (tv ? "/tv/" : "/movie/") + tid + "/images", q).optJSONArray("backdrops"));
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     /** A title's US rating ("PG-13") and its status ("Released", "Ended"), from TMDB; for a TMDB id or an IMDb one. */
     static String[] rating(Context c, String id, String type) {
         if (!on(c) || id == null) return null;

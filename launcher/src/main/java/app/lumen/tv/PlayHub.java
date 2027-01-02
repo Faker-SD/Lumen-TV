@@ -2097,7 +2097,7 @@ final class PlayHub extends android.content.ContextWrapper {
     /** The title shown a moment after focus rests: almost at once when its picture is already here. */
     private void followSoon(Stremio.Preview p) {
         main.removeCallbacks(followNow);
-        main.postDelayed(followNow, art.has(Posters.quickest(p.raw.optString("background")), heroWidth()) ? 90 : 170);
+        main.postDelayed(followNow, art.has(Posters.quickest(WidePick.of(this, p)), heroWidth()) ? 90 : 170);
     }
 
     // ---- what's beside the title in focus, read before it's reached (the owner, 2026-12-26: a picture came
@@ -2116,7 +2116,7 @@ final class PlayHub extends android.content.ContextWrapper {
         for (int i : new int[]{at + 1, at + 2, at - 1}) if (i >= 0 && i < strip.getChildCount()) near.add(cardOf.get(strip.getChildAt(i)));
         near.add(cardUnder(strip));
         // every picture first, their words after
-        for (Stremio.Preview p : near) if (p != null) art.ahead(Posters.quickest(p.raw.optString("background")), heroWidth());
+        for (Stremio.Preview p : near) if (p != null) art.ahead(Posters.quickest(WidePick.of(this, p)), heroWidth());
         for (Stremio.Preview p : near) readAhead(p);
     }
 
@@ -2139,7 +2139,7 @@ final class PlayHub extends android.content.ContextWrapper {
     /** A title's picture, its details and its logo read quietly, so the spotlight has them when it comes to it. */
     private void readAhead(final Stremio.Preview p) {
         if (p == null) return;
-        art.ahead(Posters.quickest(p.raw.optString("background")), heroWidth());
+        art.ahead(Posters.quickest(WidePick.of(this, p)), heroWidth());
         final String key = p.type + ":" + p.id;
         JSONObject had = heroMeta.get(key);
         if (had != null) {
@@ -2198,6 +2198,19 @@ final class PlayHub extends android.content.ContextWrapper {
     /** The ratings of the title stayed on, read before its page asks for them (the owner, 2026-12-28: they came last). */
     private final Runnable rateNow = this::rateAhead;
 
+    /** The title stayed on has a small picture: a larger one asked for, and over it when it comes (2027-01-02). */
+    private final Runnable wideNow = this::widen;
+
+    private void widen() {
+        final Stremio.Preview p = heroShown;
+        if (p == null || isDestroyed()) return;
+        WidePick.ask(getApplicationContext(), p, url -> {
+            if (heroShown != p || screenBack == null || !screenBack.isAttachedToWindow() || isDestroyed()) return;
+            main.removeCallbacks(sharpNow);
+            art.into(screenBack, Posters.bestFor(url, heroWidth()), heroWidth(), true);
+        });
+    }
+
     private void rateAhead() {
         final Stremio.Preview p = heroShown;
         if (p == null || isDestroyed()) return;
@@ -2218,7 +2231,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private void sharpen() {
         if (heroShown == null || screenBack == null || !screenBack.isAttachedToWindow()) return;
-        String bg = heroShown.raw.optString("background");
+        String bg = WidePick.of(this, heroShown);
         if ((Posters.quickest(bg) + "@" + heroWidth()).equals(screenBack.getTag())) art.into(screenBack, Posters.bestFor(bg, heroWidth()), heroWidth(), true);
     }
 
@@ -3986,11 +3999,13 @@ final class PlayHub extends android.content.ContextWrapper {
         final int keepAt = had != null && had.getParent() instanceof ViewGroup ? ((ViewGroup) had.getParent()).indexOfChild(had) : 1;
         box.removeAllViews();
         // the largest picture there is, drawn at the screen's own width (the owner, 2026-12-22: the best resolution)
-        final String any = p.raw.optString("background");
+        final String any = WidePick.of(this, p);
         final String bg = Posters.bestFor(any, heroWidth());
         heroShown = p;
         main.removeCallbacks(rateNow);
         main.postDelayed(rateNow, 250);
+        main.removeCallbacks(wideNow);
+        main.postDelayed(wideNow, 900);
         if (whole && screenBack != null) {
             main.removeCallbacks(sharpNow);
             // the quick one first, the largest once it's stayed on (the owner, 2026-12-26: it came late, or not at

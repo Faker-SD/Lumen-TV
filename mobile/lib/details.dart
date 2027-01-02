@@ -27,6 +27,7 @@ import 'tmdb_more.dart';
 import 'zoom_route.dart';
 import 'library_page.dart' show pickShelf;
 import 'shelf_data.dart';
+import 'wide_pick.dart';
 
 /// Plays {@code videoId} of {@code title}: its sources asked, the first one opened (the rest to change to). [ready]: its
 /// sources, already found under a Loading that's up, the screen turned (a game pressed: sports.dart).
@@ -444,7 +445,13 @@ class _DetailsPageState extends State<DetailsPage> {
           // on a phone nothing under it: the page's colour a moment, then its best picture once, never the row's
           // poster first and another after (the owner, 2026-12-17)
           if (!phonePic)
-            sharpImage(art ?? '', alignment: Alignment.topCenter, across: art == t.backdrop, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+            WideArt(
+              id: art == t.backdrop ? t.id : '',
+              type: t.type,
+              year: t.year,
+              own: art ?? '',
+              build: (u) => sharpImage(u, alignment: Alignment.topCenter, across: art == t.backdrop || u != art, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+            ),
           if (clean.isNotEmpty && (picReady || waitedEnough))
             netImage(clean,
                 key: ValueKey(clean),

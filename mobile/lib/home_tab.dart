@@ -19,6 +19,7 @@ import 'ui.dart';
 import 'net_image.dart';
 import 'zoom_route.dart';
 import 'tab_seen.dart';
+import 'wide_pick.dart';
 
 /// Home: what's popular large and turning by itself, Continue watching, today's games, the top ten.
 class HomeTab extends StatefulWidget {
@@ -287,7 +288,7 @@ class HomeCarouselSlide extends StatelessWidget {
     return GestureDetector(
       onTap: open,
       child: Stack(fit: StackFit.expand, children: [
-        netImage(sharp(poster ? t.poster : t.backdrop), fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+        poster ? netImage(sharp(t.poster), fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card)) : WideArt(id: t.id, type: t.type, year: t.year, own: sharp(t.backdrop), build: (u) => netImage(u, fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card))),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0xCC0B0B0D), const Color(0x000B0B0D)], stops: const [0, 0.35, 0.75]),
@@ -328,7 +329,7 @@ class HomeCarouselSlide extends StatelessWidget {
     return GestureDetector(
       onTap: open,
       child: Stack(fit: StackFit.expand, children: [
-        netImage(sharp(pic), fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card)),
+        WideArt(id: t.id, type: t.type, year: t.year, own: sharp(pic), build: (u) => netImage(u, fit: BoxFit.cover, filterQuality: FilterQuality.high, errorBuilder: (_, __, ___) => Container(color: Ink2.card))),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Ink2.bg, const Color(0xB30B0B0D), const Color(0x000B0B0D)], stops: const [0, 0.45, 0.85]),
