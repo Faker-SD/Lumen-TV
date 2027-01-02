@@ -1,9 +1,9 @@
 {
-  "version": "4.19",
-  "notes": "A saga opens with a large picture, like Movies.",
+  "version": "4.20",
+  "notes": "K League 1 and the Saudi Super Cup should show their scores more reliably.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "2614903dfdd693e2b60b1020c3e016217768b36013e697023ed3ecc3e370c910",
-    "size": 30941441
+    "sha256": "4076a38ea649e4fa8ab716192269b5c8957d6f52109f1d77ffe5d718515fa27e",
+    "size": 30940191
   }
 }
