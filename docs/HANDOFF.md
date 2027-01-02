@@ -409,6 +409,7 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      has momentum, possession and the sides' numbers in their own colours (`match_stats.dart`, the PC's rules; ESPN has no
      touches in the box, and xG shows only if it gives it); what happens goes above and pushes them down. Two colours too
      alike: the second's `alternateColor`. Turning can't be tried here. Not seen on his phone.
+ 73. PC 4.19 (the owner, 2027-01-02): a saga's top is Movies' large banner (`watch_saga_head.dart`). PC only, as he asked.
 
 ### Watch for
 
@@ -473,7 +474,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **4.18**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **4.19**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)
