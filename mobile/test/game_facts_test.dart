@@ -74,19 +74,13 @@ void main() {
       for (final g in games) {
         var tab = -1;
         await t.pumpWidget(MaterialApp(
-          home: Scaffold(
-            body: Column(children: [
-              GameHead(g, info: facts, watch: () {}),
-              WordTabs(const [(1, 'Facts'), (0, 'Channels'), (2, 'Line-ups'), (3, 'Table')], 1, (i) => tab = i),
-              Expanded(child: ListView(children: [ActionsTab(facts, g, plain: true)])),
-            ]),
-          ),
+          home: Scaffold(body: GameFactsPage(g, info: facts, watch: () {}, tab: 1, pick: (i) => tab = i, children: [ActionsTab(facts, g, plain: true)])),
         ));
         expect(t.takeException(), isNull, reason: g.home);
         await t.tap(find.text('Channels'));
         expect(tab, 0);
       }
-      await t.pumpWidget(MaterialApp(home: Scaffold(body: GameHead(games[1], info: facts))));
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: GameFactsPage(games[1], info: facts, tab: 1, pick: (_) {}, children: const []))));
       expect(find.text("Example 54', 83'"), findsOneWidget);
       expect(find.text('Watch'), findsNothing);
     });
@@ -142,7 +136,7 @@ void main() {
     await t.pumpWidget(MaterialApp(home: GamePage(games[1])));
     await t.pump(const Duration(seconds: 1));
     expect(t.takeException(), isNull);
-    expect(find.byType(GameHead), findsOneWidget);
+    expect(find.byType(GameFactsPage), findsOneWidget);
     expect(find.text('No channel found for this game.'), findsNothing);
     expect(find.byType(AspectRatio), findsNothing);
     for (final tab in ['Channels', 'Line-ups', 'Table', 'Facts']) {

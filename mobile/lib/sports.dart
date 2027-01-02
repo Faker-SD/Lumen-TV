@@ -30,6 +30,7 @@ import 'league_page.dart';
 import 'lineups.dart';
 import 'match_more.dart';
 import 'match_stats.dart';
+import 'plain_table.dart';
 import 'match_info.dart';
 import 'sports_board.dart';
 import 'sports_brain.dart';
@@ -2153,35 +2154,12 @@ class _GamePageState extends State<GamePage> {
     super.dispose();
   }
 
-  /// The page scrolled down: its head in one line.
-  bool _small = false;
-
   Widget _factsBox(Widget child) => Container(
         margin: const EdgeInsets.fromLTRB(8, 0, 8, 10),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
         decoration: BoxDecoration(color: scoresBox, borderRadius: BorderRadius.circular(18)),
         child: child,
       );
-
-  /// The first kept at the top with the rest scrolling under it, or all of it scrolling where there's little height.
-  Widget _tallOr(bool tall, List<Widget> l) => tall
-      ? Column(children: [
-          l.first,
-          Expanded(
-            child: NotificationListener<ScrollUpdateNotification>(
-              onNotification: (n) {
-                final m = n.metrics;
-                if (n.depth != 0 || m.axis != Axis.vertical) return false;
-                // small only with enough below that it stays scrolled once there's more room; large again at the top
-                final small = _small ? m.pixels > 6 : m.pixels > 70 && m.maxScrollExtent > 330;
-                if (small != _small) setState(() => _small = small);
-                return false;
-              },
-              child: ListView(key: ValueKey(tab), padding: EdgeInsets.zero, children: l.sublist(1)),
-            ),
-          ),
-        ])
-      : ListView(padding: EdgeInsets.zero, children: l);
 
   @override
   Widget build(BuildContext context) {
@@ -2492,25 +2470,17 @@ class _GamePageState extends State<GamePage> {
     if (plain) {
       return Scaffold(
         backgroundColor: Colors.black,
-        // lying down a moment on the way to the player and back: all of it scrolls
-        body: _tallOr(size.height > 480, [
-          Container(
-            color: const Color(0xFF171719),
-            child: SafeArea(
-              bottom: false,
-              child: Column(children: [
-                GameHead(g, info: info, small: _small && size.height > 480, watch: g.state == 'post' ? null : _watchNow, watchHold: () async {
-                  final v = await pickWatch(context, AppPrefs.i.watchAddon);
-                  if (v != null) await AppPrefs.i.set('watch_addon', v);
-                }),
-                WordTabs(const [(1, 'Facts'), (0, 'Channels'), (2, 'Line-ups'), (3, 'Table')], tab, (t) => setState(() {
-                  tab = t;
-                  _small = false;
-                })),
-              ]),
-            ),
-          ),
-          ...[
+        body: GameFactsPage(
+          g,
+          info: info,
+          watch: g.state == 'post' ? null : _watchNow,
+          watchHold: () async {
+            final v = await pickWatch(context, AppPrefs.i.watchAddon);
+            if (v != null) await AppPrefs.i.set('watch_addon', v);
+          },
+          tab: tab,
+          pick: (t) => setState(() => tab = t),
+          children: [
               const SizedBox(height: 12),
               if (tab == 1) ...[
                 if (g.state == 'post' && AppPrefs.i.youtubeKey.isNotEmpty)
@@ -2525,16 +2495,18 @@ class _GamePageState extends State<GamePage> {
                   if (info!.events.isNotEmpty) _factsBox(ActionsTab(info!, g, plain: true)),
                   if (info!.stats.isNotEmpty || info!.beats.isNotEmpty) _factsBox(StatsCard(info!.stats, info!.beats, g)),
                   if (info!.events.isEmpty && (info!.box.isNotEmpty || (info!.stats.isEmpty && info!.beats.isEmpty))) _factsBox(ActionsTab(info!, g, plain: true)),
-                  MoreFacts(info!.more, info!.table, g, onTable: () => setState(() {
-                    tab = 3;
-                    _small = false;
-                  }), box: _factsBox),
+                  MoreFacts(info!.more, info!.table, g, onTable: () => setState(() => tab = 3), box: _factsBox),
                 ],
-              ] else
+              ] else if (tab == 3 && info != null && info!.table.isNotEmpty)
+                // the same table as the competition's own page
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: PlainTable(info!.table, path: g.path, league: g.league, marked: {g.homeId, g.awayId}..remove('')))
+              else if (tab == 2 && info != null)
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: LineupsTab(info!, g))
+              else
                 ...rest,
               SizedBox(height: 40 + MediaQuery.paddingOf(context).bottom),
           ],
-        ]),
+        ),
       );
     }
     return Scaffold(

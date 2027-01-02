@@ -189,7 +189,7 @@ MatchInfo? parseSummary(String body, Game g) {
     final tm = _m(e['team']);
     final logos = e['logo'] != null ? _l(e['logo']) : _l(tm['logos']);
     final team = e['team'] is Map ? _s(tm['displayName']) : _s(e['team']);
-    table.add(TableRow(_s(e['id'] ?? tm['id']), team, logos.isEmpty ? '' : _s(_m(logos.first)['href']), st['rank']?.isNotEmpty == true ? st['rank']! : '$k',
+    table.add(TableRow(_s(e['id'] ?? tm['id']), team, _s(_m(logos.where((x) => _l(_m(x)['rel']).contains('dark')).firstOrNull ?? logos.firstOrNull)['href']), st['rank']?.isNotEmpty == true ? st['rank']! : '$k',
         st['gamesPlayed'] ?? '', st['pointDifferential'] ?? '', st['points'] ?? '', st['wins'] ?? '', st['losses'] ?? '', st['winPercent'] ?? '',
         ties: st['ties'] ?? '', goalsFor: st['pointsFor'] ?? '', goalsAgainst: st['pointsAgainst'] ?? '', zone: _s(_m(e['note'])['color']).replaceFirst('#', '')));
   }

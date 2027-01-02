@@ -1,22 +1,19 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide TableRow;
 import 'package:http/http.dart' as http;
 
+import 'game_facts.dart' show WordTabs;
+import 'match_info.dart' show TableRow;
+import 'plain_table.dart';
+import 'shrink_head.dart';
 import 'sports.dart';
-import 'team_page.dart';
 import 'sports_brain.dart';
 import 'sports_list.dart';
 import 'ui.dart';
 import 'net_image.dart';
 
 Color get _lime => Ink2.accent;
-
-class _Row {
-  final String id, name, logo, note;
-  final Map<String, String> st;
-  _Row(this.id, this.name, this.logo, this.note, this.st);
-}
 
 Map _m(Object? x) => x is Map ? x : const {};
 List _l(Object? x) => x is List ? x : const [];
@@ -30,17 +27,24 @@ class LeaguePage extends StatefulWidget {
 }
 
 class _LeaguePageState extends State<LeaguePage> {
-  int tab = 0, view = 0;
-  List<_Row>? table;
+  int tab = 0, view = 1;
+  List<TableRow>? table;
   List<String> groups = [];
-  Map<String, List<_Row>> byGroup = {};
+  Map<String, List<TableRow>> byGroup = {};
   String group = '';
   List<Game>? games;
-  String logo = '';
+  // kept from the boards, so it's there at once (the owner, 2027-01-02: a ball showed for a while in its place)
+  late String logo = Sports.i.logos[widget.l.name] ?? '';
 
   @override
   void initState() {
     super.initState();
+    if (logo.isEmpty) {
+      Sports.i.logoFor(widget.l).then((_) {
+        final u = Sports.i.logos[widget.l.name] ?? '';
+        if (mounted && logo.isEmpty && u.isNotEmpty) setState(() => logo = u);
+      });
+    }
     _table();
     _games();
   }
@@ -49,9 +53,9 @@ class _LeaguePageState extends State<LeaguePage> {
     try {
       final r = await http.get(Uri.parse('https://site.api.espn.com/apis/v2/sports/${widget.l.path}/standings')).timeout(const Duration(seconds: 15));
       final j = jsonDecode(utf8.decode(r.bodyBytes));
-      final out = <String, List<_Row>>{};
+      final out = <String, List<TableRow>>{};
       void read(Map g, String name) {
-        final rows = <_Row>[];
+        final rows = <TableRow>[];
         for (final e0 in _l(_m(g['standings'])['entries'])) {
           final e = _m(e0);
           final t = _m(e['team']);
@@ -60,12 +64,15 @@ class _LeaguePageState extends State<LeaguePage> {
             final s = _m(s0);
             st['${s['name']}'] = '${s['displayValue'] ?? s['value'] ?? ''}';
           }
+          // the crest for a dark page when there's one (Juventus' black one wasn't seen)
           final logos = _l(t['logos']);
-          rows.add(_Row('${t['id'] ?? ''}', '${t['shortDisplayName'] ?? t['displayName'] ?? ''}', logos.isEmpty ? '' : '${_m(logos.first)['href']}',
-              '${_m(e['note'])['color'] ?? ''}', st));
+          final dark = logos.where((x) => _l(_m(x)['rel']).contains('dark')).firstOrNull ?? logos.firstOrNull;
+          rows.add(TableRow('${t['id'] ?? ''}', '${t['shortDisplayName'] ?? t['displayName'] ?? ''}', dark == null ? '' : '${_m(dark)['href']}', st['rank'] ?? '', st['gamesPlayed'] ?? '',
+              st['pointDifferential'] ?? '', st['points'] ?? '', st['wins'] ?? '', st['losses'] ?? '', st['winPercent'] ?? '',
+              ties: st['ties'] ?? '', goalsFor: st['pointsFor'] ?? '', goalsAgainst: st['pointsAgainst'] ?? '', zone: '${_m(e['note'])['color'] ?? ''}'.replaceFirst('#', '')));
         }
         if (rows.isNotEmpty) {
-          int rank(_Row x) => int.tryParse(x.st['rank'] ?? '') ?? 999;
+          int rank(TableRow x) => int.tryParse(x.rank) ?? 999;
           rows.sort((a, b) => rank(a) - rank(b));
           out[name] = rows;
         }
@@ -147,7 +154,7 @@ class _LeaguePageState extends State<LeaguePage> {
       if (!mounted) return;
       setState(() {
         games = got;
-        logo = _logoOf(lg);
+        if (logo.isEmpty) logo = _logoOf(lg);
       });
       if (logo.isEmpty) {
         final r2 = await http.get(Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${widget.l.path}/scoreboard')).timeout(const Duration(seconds: 12));
@@ -187,81 +194,115 @@ class _LeaguePageState extends State<LeaguePage> {
   @override
   Widget build(BuildContext context) {
     final f = leagueFlag(widget.l.path);
+    Widget badge(double size) => SizedBox(
+          width: size,
+          height: size,
+          child: logo.isEmpty
+              ? Icon(sportIcons[widget.l.sport] ?? Icons.emoji_events_rounded, size: size * 0.7, color: Colors.white24)
+              : netImage(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(Icons.emoji_events_rounded, size: size * 0.7, color: Colors.white24)),
+        );
+    final country = countryOfFlag(f), text = MediaQuery.textScalerOf(context);
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, actions: [
-        // on Sports or not, without following it first (the owner, 2026-12-16: a competition his team plays in)
-        ListenableBuilder(
-          listenable: Sports.i,
-          builder: (context, _) {
-            final on = Sports.i.inSports(widget.l);
-            return Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: FilledButton.tonalIcon(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF22252B), foregroundColor: Colors.white),
-                onPressed: () {
-                  Sports.i.putInSports(widget.l, !on);
-                  toast(context, on ? '${widget.l.name} taken off Sports' : '${widget.l.name} is on Sports',
-                      icon: on ? Icons.remove_circle_outline_rounded : Icons.check_circle_rounded);
-                },
-                icon: Icon(on ? Icons.check_rounded : Icons.add_rounded, size: 18),
-                label: Text(on ? 'In Sports' : 'Add to Sports', style: const TextStyle(fontWeight: FontWeight.w700)),
-              ),
-            );
-          },
-        ),
-        ListenableBuilder(
-          listenable: Sports.i,
-          builder: (context, _) {
-            final on = Sports.i.leagueOrder.isNotEmpty && Sports.i.leagueOrder.first == widget.l.name;
-            return Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: FilledButton.tonal(
-                style: FilledButton.styleFrom(backgroundColor: on ? Ink2.accent : const Color(0xFF22252B), foregroundColor: Colors.white),
-                onPressed: () {
-                  final names = [for (final l in Sports.i.ordered) l.name]..remove(widget.l.name);
-                  // following puts it first everywhere; letting go puts it back with the rest
-                  Sports.i.setOrder(on ? [...names] : [widget.l.name, ...names]);
-                },
-                child: Text(on ? 'Following' : 'Follow', style: const TextStyle(fontWeight: FontWeight.w700)),
-              ),
-            );
-          },
-        ),
-      ]),
-      body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+      body: ShrinkScroll(
+        tab: tab,
+        tall: 8 + (text.scale(25) * 1.25 + text.scale(15) * 1.4).clamp(58.0, 200.0) + 10,
+        bar: (t) => _bar(t, badge(28)),
+        large: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
           child: Row(children: [
-            SizedBox(
-              width: 64,
-              height: 64,
-              child: logo.isEmpty ? Icon(sportIcons[widget.l.sport] ?? Icons.emoji_events_rounded, size: 44) : netImage(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.emoji_events_rounded, size: 44)),
-            ),
+            badge(56),
             const SizedBox(width: 16),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.l.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-                if (countryOfFlag(f).isNotEmpty) Text(countryOfFlag(f), style: const TextStyle(color: Colors.white60, fontSize: 17)),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(widget.l.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 25, height: 1.2, fontWeight: FontWeight.w800)),
+                if (country.isNotEmpty) Text(country, maxLines: 1, style: const TextStyle(color: Ink2.soft, fontSize: 15)),
               ]),
             ),
           ]),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(children: [
-            for (final t in [table != null && table!.isEmpty ? 'Knockout' : 'Table', 'Fixtures'])
-              GestureDetector(
-                onTap: () => setState(() => tab = t == 'Fixtures' ? 1 : 0),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 26, 10),
-                  child: Text(t, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: (tab == 0) == (t != 'Fixtures') ? Colors.white : Colors.white38)),
+        tabs: WordTabs([(0, table != null && table!.isEmpty ? 'Knockout' : 'Table'), (1, 'Fixtures')], tab, (i) => setState(() => tab = i), spread: false),
+        children: [
+          const SizedBox(height: 12),
+          if (tab == 0) ..._tableView() else ..._fixtures(),
+          SizedBox(height: 40 + MediaQuery.paddingOf(context).bottom),
+        ],
+      ),
+    );
+  }
+
+  Widget _bar(double t, Widget badge) {
+    final gone = (1 - t * 2.2).clamp(0.0, 1.0), come = ((t - 0.55) / 0.45).clamp(0.0, 1.0);
+    ButtonStyle look(bool on) => FilledButton.styleFrom(
+        backgroundColor: on ? Ink2.accent : const Color(0xFF333336), foregroundColor: Colors.white, minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 16), visualDensity: VisualDensity.standard, tapTargetSize: MaterialTapTargetSize.shrinkWrap);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      child: ListenableBuilder(
+        listenable: Sports.i,
+        builder: (context, _) {
+          final inSports = Sports.i.inSports(widget.l), first = Sports.i.leagueOrder.isNotEmpty && Sports.i.leagueOrder.first == widget.l.name;
+          return Row(children: [
+            RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context), tip: 'Back'),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) => Row(children: [
+            Expanded(
+              child: come == 0
+                  ? const SizedBox()
+                  : Opacity(
+                      opacity: come,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(children: [badge, const SizedBox(width: 10), Flexible(child: Text(widget.l.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))]),
+                      ),
+                    ),
+            ),
+            // both keys a little smaller where there isn't the room
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+            // on Sports or not, without following it first (the owner, 2026-12-16: a competition his team plays in)
+            ClipRect(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                widthFactor: 1 - t,
+                child: Opacity(
+                  opacity: gone,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilledButton.icon(
+                      style: look(false),
+                      onPressed: () {
+                        Sports.i.putInSports(widget.l, !inSports);
+                        toast(context, inSports ? '${widget.l.name} taken off Sports' : '${widget.l.name} is on Sports', icon: inSports ? Icons.remove_circle_outline_rounded : Icons.check_circle_rounded);
+                      },
+                      icon: Icon(inSports ? Icons.check_rounded : Icons.add_rounded, size: 18),
+                      label: Text(inSports ? 'In Sports' : 'Add to Sports', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
                 ),
               ),
-          ]),
-        ),
-        if (tab == 0) ..._tableView() else ..._fixtures(),
-      ]),
+            ),
+            FilledButton(
+              style: look(first),
+              onPressed: () {
+                final names = [for (final l in Sports.i.ordered) l.name]..remove(widget.l.name);
+                // following puts it first everywhere; letting go puts it back with the rest
+                Sports.i.setOrder(first ? [...names] : [widget.l.name, ...names]);
+              },
+              child: Text(first ? 'Following' : 'Follow', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+                ]),
+              ),
+            ),
+                ]),
+              ),
+            ),
+          ]);
+        },
+      ),
     );
   }
 
@@ -308,130 +349,56 @@ class _LeaguePageState extends State<LeaguePage> {
     final t = table;
     if (t == null) return [const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))];
     if (t.isEmpty) return _knockout();
-    final soccer = t.any((r) => (r.st['points'] ?? '').isNotEmpty);
-    const head = TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 14);
-    Widget c(String s, {double w = 40, bool bold = false, TextStyle? style}) =>
-        SizedBox(width: w, child: Text(s, textAlign: TextAlign.center, style: style ?? TextStyle(fontSize: 15.5, fontWeight: bold ? FontWeight.w800 : FontWeight.w500)));
-    final cols = view == 1
-        ? (soccer ? ['PL', 'W', 'D', 'L', '+/-', 'GD', 'PTS'] : ['GP', 'W', 'L', 'PCT', 'GB'])
-        : (soccer ? ['PL', 'GD', 'PTS'] : ['W', 'L', 'PCT']);
-    String val(_Row r, String k) {
-      final s = r.st;
-      switch (k) {
-        case 'PL':
-        case 'GP':
-          return s['gamesPlayed'] ?? '';
-        case 'W':
-          return s['wins'] ?? '';
-        case 'D':
-          return s['ties'] ?? '';
-        case 'L':
-          return s['losses'] ?? '';
-        case '+/-':
-          return '${s['pointsFor'] ?? ''}-${s['pointsAgainst'] ?? ''}';
-        case 'GD':
-          return s['pointDifferential'] ?? '';
-        case 'PTS':
-          return s['points'] ?? '';
-        case 'PCT':
-          return s['winPercent'] ?? '';
-        case 'GB':
-          return s['gamesBehind'] ?? '';
-      }
-      return '';
-    }
-
-    double w(String k) => k == '+/-' ? 58 : (view == 1 ? 32 : 46);
     return [
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(children: [
-          Expanded(
-            child: SegmentedButton<int>(
-              segments: const [ButtonSegment(value: 0, label: Text('Short')), ButtonSegment(value: 1, label: Text('Full')), ButtonSegment(value: 2, label: Text('Form'))],
-              selected: {view},
-              showSelectedIcon: false,
-              onSelectionChanged: (v) => setState(() => view = v.first),
-            ),
-          ),
+          Expanded(child: PillChoice(const ['Short', 'Full', 'Form'], view, (v) => setState(() => view = v))),
           if (groups.length > 1) ...[
             const SizedBox(width: 8),
             PopupMenuButton<String>(
               initialValue: group,
+              color: const Color(0xFF27272A),
               onSelected: (g) => setState(() {
                 group = g;
                 table = byGroup[g];
               }),
               itemBuilder: (c) => [for (final g in groups) PopupMenuItem(value: g, child: Text(g))],
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(color: const Color(0xFF1A1C20), borderRadius: BorderRadius.circular(20)),
-                child: const Row(children: [Text('Group', style: TextStyle(fontWeight: FontWeight.w600)), Icon(Icons.keyboard_arrow_down_rounded)]),
+                height: 38,
+                padding: const EdgeInsets.only(left: 14, right: 8),
+                decoration: BoxDecoration(color: const Color(0xFF1D1D1F), borderRadius: BorderRadius.circular(19)),
+                child: Row(children: [
+                  ConstrainedBox(constraints: const BoxConstraints(maxWidth: 110), child: Text(group.isEmpty ? 'Group' : group, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+                  const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+                ]),
               ),
             ),
           ],
         ]),
       ),
-      const SizedBox(height: 12),
-      Container(
-        margin: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(color: const Color(0xFF1A1C20), borderRadius: BorderRadius.circular(20)),
-        clipBehavior: Clip.antiAlias,
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
-            child: Row(children: [
-              const SizedBox(width: 28, child: Text('#', style: head)),
-              const Expanded(child: Text('Team', style: head)),
-              if (view == 2) const Text('LAST MATCHES', style: head) else for (final k in cols) c(k, w: w(k), style: head),
-            ]),
-          ),
-          for (final r in t)
-            // a team tapped: its own page, to follow or not
+      const SizedBox(height: 10),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: PlainTable(t, path: widget.l.path, league: widget.l.name, short: view == 0, insteadTitle: 'Last games', instead: view != 2 ? null : (r) => Row(mainAxisSize: MainAxisSize.min, children: [
+          for (final e in _form(r.id))
             GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => TeamPage(id: r.id, name: r.name, logo: r.logo, path: widget.l.path, league: widget.l.name))),
-              child: Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  top: const BorderSide(color: Colors.white10),
-                  left: BorderSide(color: r.note.length == 6 ? Color(0xFF000000 | int.parse(r.note, radix: 16)) : Colors.transparent, width: 4),
+              // the game it was, and how it ended
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(e.value))),
+              child: Tooltip(
+                message: '${e.value.home} ${e.value.homeScore}\u2013${e.value.awayScore} ${e.value.away}',
+                child: Container(
+                  width: 25,
+                  height: 25,
+                  margin: const EdgeInsets.only(left: 5),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: e.key == 'W' ? const Color(0xFF3F9163) : e.key == 'L' ? const Color(0xFFC9443F) : const Color(0xFF7A7E83), borderRadius: BorderRadius.circular(6)),
+                  child: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                 ),
               ),
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-              child: Row(children: [
-                SizedBox(width: 28, child: Text(r.st['rank'] ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-                TeamBadge(r.logo, size: 28),
-                const SizedBox(width: 10),
-                Expanded(child: Text(r.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5))),
-                if (view == 2)
-                  Row(children: [
-                    for (final e in _form(r.id))
-                      GestureDetector(
-                        // the game it was, and how it ended
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GamePage(e.value))),
-                        child: Tooltip(
-                          message: '${e.value.home} ${e.value.homeScore}–${e.value.awayScore} ${e.value.away}',
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            margin: const EdgeInsets.only(left: 5),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                                color: e.key == 'W' ? const Color(0xFF2E9B4E) : e.key == 'L' ? const Color(0xFFD33A33) : const Color(0xFF6B6F78),
-                                borderRadius: BorderRadius.circular(6)),
-                            child: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w800)),
-                          ),
-                        ),
-                      ),
-                  ])
-                else
-                  for (final k in cols) c(val(r, k), w: w(k), bold: k == 'PTS' || k == 'PCT'),
-              ]),
             ),
-            ),
-        ]),
+        ])),
       ),
     ];
   }
@@ -459,8 +426,8 @@ class _LeaguePageState extends State<LeaguePage> {
                 ? 'Yesterday'
                 : '${wd[d.weekday - 1]}, ${mo[d.month - 1]} ${d.day}';
     Widget box(DateTime d) => Container(
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-          decoration: BoxDecoration(color: const Color(0xFF1A1C20), borderRadius: BorderRadius.circular(20)),
+          margin: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+          decoration: BoxDecoration(color: const Color(0xFF1D1D1F), borderRadius: BorderRadius.circular(18)),
           clipBehavior: Clip.antiAlias,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: Text(name(d), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),

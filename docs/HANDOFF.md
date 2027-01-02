@@ -417,6 +417,14 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      referee, the two in the table; the head shrinks to one line. ESPN gives no player ratings, and weather and capacity
      only sometimes: said to him, none made up. (c) Who never chose a Sports look gets the Scores list and its game page
      on a phone (`sports_style`), as he has it. Every league still starts on. Only made-up photos could be tried here.
+ 75. **Phone 4.28 (2027-01-02, his video and two photos).** The game page's head jumped from large to one line: now
+     `shrink_head.dart` (`ShrinkScroll`) makes it smaller a point for each point scrolled, both ways; tabs fade.
+     `GameFactsPage` in `game_facts.dart` is that page. A competition's page (`league_page.dart`) has the same head:
+     logo at once (`Sports.i.logos`, else `logoFor`; it waited for every month's games before), name, country, tabs as
+     words, Short/**Full**/Form in a pill, Full first. `plain_table.dart` (`PlainTable`) is the one table for it and
+     for a game's Table tab: PL W D L +/- GD PTS, a thin zone colour, a dot for a side playing now (green ahead, grey
+     level, red behind). Crests use ESPN's "dark" picture when there is one. ESPN can't be reached from here: seen
+     with made-up data only.
 
 ### Watch for
 
@@ -472,7 +480,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.36**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.27**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.28**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:
