@@ -27,6 +27,7 @@ import 'livetv.dart';
 import 'loading_face.dart';
 import 'highlights.dart';
 import 'league_page.dart';
+import 'match_stats.dart';
 import 'match_info.dart';
 import 'sports_board.dart';
 import 'sports_brain.dart';
@@ -1419,17 +1420,40 @@ class _GamePageState extends State<GamePage> {
 
   /// Watch: the first add-on when that's how games open or there's no channel, else the best channel, full screen.
   Future<void> _watchNow() async {
+    if (_turning) return;
+    // an add-on with live events may have it even before it's found here
+    final can = fromAddons.isNotEmpty || Store.i.addons.any((a) => a.catalogs.any((c) => liveCatalogOf(a, c)));
     final f = feeds ?? const <Feed>[];
-    if (f.isEmpty || AppPrefs.i.gameAddonAuto) {
-      if (fromAddons.isEmpty && f.isEmpty) return setState(() => tab = 0);
-      return _firstAddon();
+    if (can && (AppPrefs.i.watchAddon || f.isEmpty)) {
+      await _sideways();
+      // none of them has it, and he didn't back out: the channel
+      if (await _firstAddon(opening: false) || !mounted || (feeds ?? const []).isEmpty) return;
     }
-    final k = _wanted.isEmpty ? 0 : f.indexWhere((e) => _lang(e) == _wanted);
+    if ((feeds ?? const []).isEmpty) return setState(() => tab = 0);
+    final k = _wanted.isEmpty ? 0 : feeds!.indexWhere((e) => _lang(e) == _wanted);
     return _playFull(k < 0 ? 0 : k, 0);
   }
 
+  /// Turned on its side before what's watched opens, and kept so (the owner, 2027-01-02: Watch opens it lying down); it
+  /// stands up again on the way back. Black meanwhile.
+  bool _turning = false;
+  Future<void> _sideways() async {
+    if (!isPhone) return;
+    setState(() => _turning = true);
+    turnedByHand = true;
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    for (var i = 0; i < 20 && mounted && MediaQuery.orientationOf(context) == Orientation.portrait; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    if (mounted) setState(() => _turning = false);
+  }
+
   Future<void> _playFull(int k, int v) async {
+    if (_turning) return;
     _play(k, v);
+    await _sideways();
+    if (!mounted) return;
     await _full();
     if (!mounted || !plain) return;
     // back on the page: it stops there
@@ -1598,12 +1622,14 @@ class _GamePageState extends State<GamePage> {
   /// encantó"): Loading from the press itself, then the first add-on, in his order, that has it. Back shows
   /// this page, the game going on in the preview, or goes straight to where he pressed it when he set that. Back while it
   /// loads, or none in 12 seconds: this page.
-  Future<void> _firstAddon() async {
+  ///
+  /// [opening]: by itself as the page opens; else Watch pressed. True when it opened, or he backed out of it.
+  Future<bool> _firstAddon({bool opening = true}) async {
     // nothing plays on this page meanwhile
     away = true;
     await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
-    final turn = isPhone && !turnedByHand;
+    if (!mounted) return true;
+    final turn = isPhone && (!turnedByHand || !opening);
     if (turn) {
       SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -1630,8 +1656,9 @@ class _GamePageState extends State<GamePage> {
     try {
       e = await AddonEvents.i.first(g).timeout(const Duration(seconds: 12));
     } catch (_) {}
-    if (!mounted) return;
+    if (!mounted) return true;
     if (!up || e == null) {
+      final backed = !up;
       if (up) Navigator.of(context).pop();
       if (turn) {
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -1639,17 +1666,21 @@ class _GamePageState extends State<GamePage> {
       }
       away = false;
       _restNow();
-      return;
+      return backed;
     }
     found.value = true;
     final (a, p, list) = e;
     AddonEvents.i.playing = (game: g, events: [if (!fromAddons.any((x) => x.$2.id == p.id)) (a, p), ...fromAddons]);
     PlayerPage.lastLive = null;
-    if (AppPrefs.i.gameBackSports) setState(() => straight = true);
+    if (AppPrefs.i.gameBackSports && opening) setState(() => straight = true);
     await watch(context, p, p.id, ready: list);
-    if (!mounted) return;
-    if (straight) return _whenBack(() => Navigator.of(context).pop(), every: 60);
-    _goOn(p, feedAt, versionAt);
+    if (!mounted) return true;
+    if (straight) {
+      _whenBack(() => Navigator.of(context).pop(), every: 60);
+    } else {
+      _goOn(p, feedAt, versionAt);
+    }
+    return true;
   }
 
   /// Opened straight into its add-on, and Back to skip this page: black, not the page for a moment.
@@ -1708,7 +1739,10 @@ class _GamePageState extends State<GamePage> {
       // the add-on's game played: it goes on here in the preview, with its sound (the owner, 2026-12-21)
       final l = PlayerPage.lastLive;
       PlayerPage.lastLive = null;
-      if (plain) return;
+      if (plain) {
+        uprightOutsidePlayer();
+        return;
+      }
       if (l != null) return _playAddon(p.name, l.url, l.headers);
       final then = _onBack;
       _onBack = null;
@@ -2109,9 +2143,21 @@ class _GamePageState extends State<GamePage> {
     super.dispose();
   }
 
+  Widget _factsBox(Widget child) => Container(
+        margin: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        decoration: BoxDecoration(color: scoresBox, borderRadius: BorderRadius.circular(18)),
+        child: child,
+      );
+
+  /// The first kept at the top with the rest scrolling under it, or all of it scrolling where there's little height.
+  Widget _tallOr(bool tall, List<Widget> l) => tall
+      ? Column(children: [l.first, Expanded(child: ListView(key: ValueKey(tab), padding: EdgeInsets.zero, children: l.sublist(1)))])
+      : ListView(padding: EdgeInsets.zero, children: l);
+
   @override
   Widget build(BuildContext context) {
-    if (straight) return const ColoredBox(color: Colors.black);
+    if (straight || _turning) return const ColoredBox(color: Colors.black);
     final f = feeds;
     final cur = f != null && feedAt >= 0 && feedAt < f.length ? f[feedAt] : null;
     final others = Sports.i.today.where((o) => o.league == g.league && o.id != g.id && o.live).toList();
@@ -2415,38 +2461,44 @@ class _GamePageState extends State<GamePage> {
       child: Row(children: [RoundIcon(Icons.arrow_back_ios_new_rounded, () => Navigator.pop(context)), const Spacer()]),
     );
     final tabBar = rest.removeAt(0);
-    if (plain && compact) {
+    if (plain) {
       return Scaffold(
         backgroundColor: Colors.black,
-        body: Column(children: [
+        // lying down a moment on the way to the player and back: all of it scrolls
+        body: _tallOr(size.height > 480, [
           Container(
             color: const Color(0xFF171719),
             child: SafeArea(
               bottom: false,
               child: Column(children: [
-                GameHead(g, info: info, watch: g.state == 'post' ? null : _watchNow),
+                GameHead(g, info: info, watch: g.state == 'post' ? null : _watchNow, watchHold: () async {
+                  final v = await pickWatch(context, AppPrefs.i.watchAddon);
+                  if (v != null) await AppPrefs.i.set('watch_addon', v);
+                }),
                 WordTabs(const [(1, 'Facts'), (0, 'Channels'), (2, 'Line-ups'), (3, 'Table')], tab, (t) => setState(() => tab = t)),
               ]),
             ),
           ),
-          Expanded(
-            child: ListView(key: ValueKey(tab), padding: EdgeInsets.only(top: 12, bottom: 40 + MediaQuery.paddingOf(context).bottom), children: [
+          ...[
+              const SizedBox(height: 12),
               if (tab == 1) ...[
                 if (g.state == 'post' && AppPrefs.i.youtubeKey.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
                     child: ClipRRect(borderRadius: BorderRadius.circular(18), child: AspectRatio(aspectRatio: 16 / 9, child: ColoredBox(color: scoresBox, child: HighlightBox(g)))),
                   ),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-                  decoration: BoxDecoration(color: scoresBox, borderRadius: BorderRadius.circular(18)),
-                  child: info == null ? _infoPart(1) : ActionsTab(info!, g, plain: true),
-                ),
+                // what happened first; the numbers under it, or alone while nothing has (the owner, 2027-01-02)
+                if (info == null)
+                  _factsBox(_infoPart(1))
+                else ...[
+                  if (info!.events.isNotEmpty) _factsBox(ActionsTab(info!, g, plain: true)),
+                  if (info!.stats.isNotEmpty || info!.beats.isNotEmpty) _factsBox(StatsCard(info!.stats, info!.beats, g)),
+                  if (info!.events.isEmpty && (info!.box.isNotEmpty || (info!.stats.isEmpty && info!.beats.isEmpty))) _factsBox(ActionsTab(info!, g, plain: true)),
+                ],
               ] else
                 ...rest,
-            ]),
-          ),
+              SizedBox(height: 40 + MediaQuery.paddingOf(context).bottom),
+          ],
         ]),
       );
     }

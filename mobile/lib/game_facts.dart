@@ -21,7 +21,10 @@ class GameHead extends StatelessWidget {
 
   /// Plays it full screen; null when there is nothing to watch.
   final VoidCallback? watch;
-  const GameHead(this.g, {this.info, this.watch, super.key});
+
+  /// Watch held: what it opens.
+  final VoidCallback? watchHold;
+  const GameHead(this.g, {this.info, this.watch, this.watchHold, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +81,7 @@ class GameHead extends StatelessWidget {
                 child: InkWell(
                   customBorder: const StadiumBorder(),
                   onTap: watch,
+                  onLongPress: watchHold,
                   child: const Padding(
                     padding: EdgeInsets.fromLTRB(10, 10, 16, 10),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [

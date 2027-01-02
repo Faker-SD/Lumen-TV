@@ -403,6 +403,12 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      (Facts, Channels with the add-ons, Line-ups, Table) and Watch. Nothing plays on the page; what's chosen opens full
      screen and stops on the way back. On with the Scores list, or by Settings → Sports → Game page without video
      (`game_plain`). He wants to see how it feels: wait for his word. Not seen on his phone.
+ 72. Phone 4.26 (the owner, 2027-01-02: he likes Watch): (a) Watch turns the phone on its side first and keeps it so
+     (`_sideways`), a channel tapped too; it stands up on the way back. (b) What Watch opens is chosen (`watch_addon`, the
+     add-on by default, his choice): hold Watch, or Settings → Sports → Watch opens; with none of one, the other. (c) Facts
+     has momentum, possession and the sides' numbers in their own colours (`match_stats.dart`, the PC's rules; ESPN has no
+     touches in the box, and xG shows only if it gives it); what happens goes above and pushes them down. Two colours too
+     alike: the second's `alternateColor`. Turning can't be tried here. Not seen on his phone.
 
 ### Watch for
 
@@ -458,7 +464,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.36**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.25**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.26**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

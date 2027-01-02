@@ -32,6 +32,7 @@ import 'profiles.dart';
 import 'ratings.dart';
 import 'looks.dart';
 import 'play_prefs.dart';
+import 'match_stats.dart' show pickWatch;
 import 'sports.dart';
 import 'subs_settings.dart';
 import 'store.dart';
@@ -545,6 +546,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (isPhone)
                     _Switch('Game page without video', 'The score, the goals and the line-ups first. Watch, or a channel, opens full screen.', Sports.i.plainGame,
                         (v) => p.set('game_plain', v)),
+                  if (isPhone && Sports.i.plainGame)
+                    _Nav(Icons.play_circle_outline_rounded, 'Watch opens', p.watchAddon ? 'The add-on' : 'The channel', () async {
+                      final v = await pickWatch(context, p.watchAddon);
+                      if (v != null) await p.set('watch_addon', v);
+                    }),
                   _Switch('Open a game\'s add-on at once', 'Tap a game being played and its first add-on opens full screen. Back shows the game\'s page.', p.gameAddonAuto,
                       (v) => p.set('game_addon_auto', v)),
                   _Switch('Back goes straight to Sports', 'After a game opened that way, Back skips the game\'s page.', p.gameBackSports,

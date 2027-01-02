@@ -212,6 +212,8 @@ class Game {
   String league = '', sport = '', home = '', away = '', homeShort = '', awayShort = '';
   /// Each side as a list has room for it ("Man United", "Brighton"), '' when not said.
   String homeNick = '', awayNick = '';
+  /// Each side's second colour, for when the two are too alike.
+  String homeAlt = '', awayAlt = '';
   String homeScore = '', awayScore = '', clock = '', homeColor = '', awayColor = '', homeLogo = '', awayLogo = '';
   /// Each side's record this season ("5-6-2"), '' when not said.
   String homeRecord = '', awayRecord = '';
@@ -232,7 +234,7 @@ class Game {
   /// Kept on the phone, so Sports opens at once with what it showed last (the owner, 2026-12-12: slow to load).
   Map<String, Object> toJson() => {
         'id': id, 'eventId': eventId, 'path': path, 'homeId': homeId, 'awayId': awayId, 'league': league, 'sport': sport,
-        'home': home, 'away': away, 'homeShort': homeShort, 'awayShort': awayShort, 'homeNick': homeNick, 'awayNick': awayNick, 'homeScore': homeScore, 'awayScore': awayScore,
+        'home': home, 'away': away, 'homeShort': homeShort, 'awayShort': awayShort, 'homeNick': homeNick, 'awayNick': awayNick, 'homeAlt': homeAlt, 'awayAlt': awayAlt, 'homeScore': homeScore, 'awayScore': awayScore,
         'clock': clock, 'homeColor': homeColor, 'awayColor': awayColor, 'homeLogo': homeLogo, 'awayLogo': awayLogo,
         'homeRecord': homeRecord, 'awayRecord': awayRecord, 'leagueLogo': leagueLogo, 'state': state, 'startMs': startMs,
         'networks': networks, 'stage': stage, 'homeLead': homeLead, 'awayLead': awayLead,
@@ -254,6 +256,8 @@ class Game {
       ..awayShort = s('awayShort')
       ..homeNick = s('homeNick')
       ..awayNick = s('awayNick')
+      ..homeAlt = s('homeAlt')
+      ..awayAlt = s('awayAlt')
       ..homeScore = s('homeScore')
       ..awayScore = s('awayScore')
       ..clock = s('clock')
@@ -347,8 +351,8 @@ List<Game> parseBoard(List<String> a) {
         return rs.isEmpty ? '' : s(m(rs[0])['summary']);
       }
 
-      String color(Map x) {
-        final v = s(m(x['team'])['color']);
+      String color(Map x, [String key = 'color']) {
+        final v = s(m(x['team'])[key]);
         return RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(v) ? v : '';
       }
 
@@ -370,6 +374,8 @@ List<Game> parseBoard(List<String> a) {
         ..awayScore = _score(aw['score'])
         ..homeColor = color(h)
         ..awayColor = color(aw)
+        ..homeAlt = color(h, 'alternateColor')
+        ..awayAlt = color(aw, 'alternateColor')
         ..homeLogo = logo(h)
         ..awayLogo = logo(aw)
         ..leagueLogo = leagueLogo
@@ -414,7 +420,9 @@ List<Game> parseBoard(List<String> a) {
       // golf weeks and races: one card, the event's name and the league; ESPN lists the away side first
       if (!field && l.sport != 'Soccer') {
         // US sports read "away at home": kept as the TV has them, home side named first for soccer only
-        final nick = g.homeNick;
+        final nick = g.homeNick, alt = g.homeAlt;
+        g.homeAlt = g.awayAlt;
+        g.awayAlt = alt;
         g.homeNick = g.awayNick;
         g.awayNick = nick;
         final t = [g.home, g.homeShort, g.homeScore, g.homeColor, g.homeLogo, g.homeId, g.homeRecord, g.homeLead];

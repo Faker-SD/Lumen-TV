@@ -48,6 +48,9 @@ class AppPrefs extends ChangeNotifier {
   /// not chosen, it goes with the Scores list.
   bool? gamePlain;
 
+  /// Watch on a game's page opens the first add-on that has it; off: the best channel (the owner, 2027-01-02).
+  bool watchAddon = true;
+
   /// After how many episodes started by themselves, nothing touched, it stops and asks "Are you still watching?"
   /// (someone asleep: the owner, 2026-12-07); 0 never. On by default, after one.
   int stillAfter = 2;
@@ -87,6 +90,7 @@ class AppPrefs extends ChangeNotifier {
     gameAddonAuto = p.getBool('game_addon_auto') ?? false;
     gameBackSports = p.getBool('game_back_sports') ?? false;
     gamePlain = p.getBool('game_plain');
+    watchAddon = p.getBool('watch_addon') ?? true;
     stillAfter = p.getInt('still_after') ?? 2;
     audioLang = p.getString('audio_lang') ?? '';
     subLang = p.getString('sub_lang') ?? '';
@@ -324,6 +328,8 @@ class AppPrefs extends ChangeNotifier {
         gameBackSports = v;
       case 'game_plain':
         gamePlain = v;
+      case 'watch_addon':
+        watchAddon = v;
     }
     await (_p ?? await SharedPreferences.getInstance()).setBool(key, v);
     notifyListeners();

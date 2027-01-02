@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'box_score.dart';
 import 'player_photos.dart';
 import 'sports_board.dart' show ColorTable, teamColor;
+import 'match_stats.dart';
 import 'sports_brain.dart';
 import 'net_image.dart';
 
@@ -46,7 +47,10 @@ class MatchInfo {
   final String tableName, venue;
   /// Each player's numbers (basketball and the like), each side; empty when ESPN gives none.
   final List<BoxTeam> box;
-  MatchInfo(this.events, this.lineups, this.table, this.tableName, this.venue, {this.box = const []});
+  /// The sides' numbers, and what pushed each forward, for momentum (match_stats.dart).
+  final List<SideStat> stats;
+  final List<Beat> beats;
+  MatchInfo(this.events, this.lineups, this.table, this.tableName, this.venue, {this.box = const [], this.stats = const [], this.beats = const []});
 
   List<Ev> goals(String teamId) => events.where((e) => (e.kind == 'goal' || e.kind == 'pen' || e.kind == 'own') && e.teamId == teamId).toList().reversed.toList();
 }
@@ -139,7 +143,7 @@ MatchInfo? parseSummary(String body, Game g) {
   }
   final (table, tableName) = _tableOf(root['standings'], g);
   final venue = _s(_m(_m(root['gameInfo'])['venue'])['fullName']);
-  return MatchInfo(events, lineups, table, tableName, venue, box: parseBox(root));
+  return MatchInfo(events, lineups, table, tableName, venue, box: parseBox(root), stats: parseStats(root, g), beats: g.sport == 'Soccer' ? parseBeats(root, g) : const []);
 }
 
 (List<TableRow>, String) _tableOf(Object? standings, Game g) {
@@ -199,7 +203,7 @@ Future<MatchInfo?> matchInfo(Game g) async {
       final t = await http.get(Uri.parse('https://site.api.espn.com/apis/v2/sports/${g.path}/standings')).timeout(const Duration(seconds: 15));
       if (t.statusCode != 200) return m;
       final (table, name) = _tableOf(jsonDecode(utf8.decode(t.bodyBytes)), g);
-      return table.isEmpty ? m : MatchInfo(m.events, m.lineups, table, name, m.venue, box: m.box);
+      return table.isEmpty ? m : MatchInfo(m.events, m.lineups, table, name, m.venue, box: m.box, stats: m.stats, beats: m.beats);
     } catch (_) {
       return m;
     }
