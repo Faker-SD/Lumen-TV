@@ -1,9 +1,9 @@
 {
-  "version": "4.18",
-  "notes": "Sagas, Library and Calendar now have a back button, and so does each saga.",
+  "version": "4.19",
+  "notes": "A saga opens with a large picture, like Movies.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "4249b779269f5b81208dd7d1f4e49bde31ed74909aa28cb4281ecd49f8211dff",
-    "size": 30936883
+    "sha256": "2614903dfdd693e2b60b1020c3e016217768b36013e697023ed3ecc3e370c910",
+    "size": 30941441
   }
 }
