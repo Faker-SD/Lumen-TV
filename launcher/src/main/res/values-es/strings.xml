@@ -2720,6 +2720,8 @@ Funciona mientras esta página esté abierta.</string>
     <string name="lt_refused">Encontré la cajita pero no se dejó conectar. Desconéctala un momento, conéctala y prueba otra vez</string>
     <string name="lt_done">Conectada. Escoge tus luces</string>
     <string name="lt_lost">Las luces no contestaron</string>
+    <string name="lt_key_up">Luces prendidas</string>
+    <string name="lt_key_down">Luces abajo</string>
     <string name="lt_none">La cajita no tiene luces</string>
     <string name="lt_add">Tus luces</string>
     <string name="lt_blinks">Escógela y cambia un momento, para que veas cuál es.</string>

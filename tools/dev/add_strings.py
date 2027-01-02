@@ -1106,6 +1106,8 @@ S = {
  'lt_refused': ("The box was found but wouldn't connect. Unplug it a moment, plug it in and try again", 'Encontré la cajita pero no se dejó conectar. Desconéctala un momento, conéctala y prueba otra vez', 'A caixa foi encontrada mas não conectou. Desligue um momento, ligue e tente de novo', 'Die Box wurde gefunden, ließ sich aber nicht verbinden. Kurz ausstecken, einstecken und nochmal versuchen'),
  'lt_done': ('Connected. Pick your lights', 'Conectada. Escoge tus luces', 'Conectada. Escolha suas luzes', 'Verbunden. Wähl deine Lichter'),
  'lt_lost': ("The Lutron box didn't answer", 'La cajita Lutron no contestó', 'A caixa Lutron não respondeu', 'Die Lutron-Box hat nicht geantwortet'),
+ 'lt_key_up': ('Lights on', 'Luces prendidas', 'Luzes acesas', 'Licht an'),
+ 'lt_key_down': ('Lights down', 'Luces abajo', 'Luzes baixas', 'Licht gedimmt'),
  'lt_none': ('The box has no lights', 'La cajita no tiene luces', 'A caixa não tem luzes', 'Die Box hat keine Lichter'),
  'lt_which': ('Lights of this room', 'Luces de este cuarto', 'Luzes deste cômodo', 'Lichter in diesem Raum'),
  'lt_what': ('What they do', 'Qué hacen', 'O que fazem', 'Was sie tun'),

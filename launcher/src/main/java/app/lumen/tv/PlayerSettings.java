@@ -57,18 +57,21 @@ final class PlayerSettings {
     }
 
     /** The bar's keys that can be chosen, in the bar's order, and those on as Lumen starts. */
-    static final String[] KEYS = {"prev", "next", "back10", "fwd10", "subs", "audio", "sources", "episodes", "multi", "restart", "speed", "size", "info", "report", "more"};
+    static final String[] KEYS = {"prev", "next", "back10", "fwd10", "subs", "audio", "sources", "episodes", "multi", "restart", "speed", "size", "info", "light", "report", "more"};
     private static final String DEFAULT_KEYS = "prev,next,subs,audio,sources,episodes,multi,restart,report,more";
     static final String BAR = "pl_bar";
 
     static java.util.Set<String> barKeys(android.content.Context c) {
-        return new java.util.HashSet<>(java.util.Arrays.asList(Prefs.of(c).getString(BAR, DEFAULT_KEYS).split(",")));
+        java.util.Set<String> on = new java.util.HashSet<>(java.util.Arrays.asList(Prefs.of(c).getString(BAR, DEFAULT_KEYS).split(",")));
+        // newer than the keys someone may have chosen: there unless taken away
+        if (!on.contains("nolight")) on.add("light");
+        return on;
     }
 
     /** Edit buttons: each key of the bar on or off, at once on the bar. */
     private static void editButtons(final PlayVideo pv) {
         final int[] names = {R.string.plb_prev, R.string.plb_next, R.string.plb_back, R.string.plb_fwd, R.string.pc_subs, R.string.plb_audio, R.string.plb_sources, R.string.plb_episodes,
-                R.string.plb_multi, R.string.plb_restart, R.string.pc_speed, R.string.ps_size, R.string.ps_info, R.string.didnt_work, R.string.plb_more};
+                R.string.plb_multi, R.string.plb_restart, R.string.pc_speed, R.string.ps_size, R.string.ps_info, R.string.lt_title, R.string.didnt_work, R.string.plb_more};
         final String[] labels = new String[KEYS.length];
         final boolean[] on = new boolean[KEYS.length];
         java.util.Set<String> now = barKeys(pv);
@@ -82,6 +85,7 @@ final class PlayerSettings {
                 .setPositiveButton(android.R.string.ok, (d, x) -> {
                     StringBuilder b = new StringBuilder();
                     for (int i = 0; i < KEYS.length; i++) if (on[i]) b.append(b.length() == 0 ? "" : ",").append(KEYS[i]);
+                    for (int i = 0; i < KEYS.length; i++) if (!on[i] && KEYS[i].equals("light")) b.append(b.length() == 0 ? "" : ",").append("nolight");
                     Prefs.of(pv).edit().putString(BAR, b.toString()).apply();
                     pv.barChanged();
                 })

@@ -2708,6 +2708,8 @@ Solange diese Seite offen ist.</string>
     <string name="lt_refused">Die Box wurde gefunden, ließ sich aber nicht verbinden. Kurz ausstecken, einstecken und nochmal versuchen</string>
     <string name="lt_done">Verbunden. Wähl deine Lichter</string>
     <string name="lt_lost">Die Lichter haben nicht geantwortet</string>
+    <string name="lt_key_up">Licht an</string>
+    <string name="lt_key_down">Licht gedimmt</string>
     <string name="lt_none">Die Box hat keine Lichter</string>
     <string name="lt_add">Deine Lichter</string>
     <string name="lt_blinks">Wähl es aus, und es ändert sich kurz, damit du siehst, welches es ist.</string>

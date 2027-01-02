@@ -335,6 +335,12 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      by Customize (off unless switched on). Anime is a kind of its own: 63 families in `tools/dev/anime.txt`, each number
      checked against the public list Fribb/anime-lists; Dragon Ball and Naruto moved there, with their films. None of it
      seen on his devices.
+ 59. TV 6.29 (the owner, 2027-01-01: "para prender la luz ahí mismo", the TV only to begin): a light bulb on the player's
+     bar, films and channels, when a light is picked in Settings, Lights, or Alexa has its start and end routines. Down as
+     the film has them: OK puts them up as they were (one that was off stays off, unless all were: then full); lit: down.
+     Put up by hand they stay up through a pause and the next episode, till put down or the film is left. In the player's
+     settings, Edit buttons ("nolight" in `pl_bar` when taken away). `Lights.byHand`. Run here against pretend lights, not
+     on his Lutron. The phone and the PC have lights too; the key there when he asks.
 
 ### Watch for
 
@@ -387,7 +393,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.28**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.29**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.19**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

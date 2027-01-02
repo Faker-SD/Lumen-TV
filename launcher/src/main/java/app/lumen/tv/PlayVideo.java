@@ -1496,6 +1496,7 @@ public class PlayVideo extends Activity {
         // the channel in other resolutions: beside Language, to go sharper or lighter
         final List<Object[]> vs = versions.get(item().url);
         if (vs != null && vs.size() > 1) button(R.drawable.mi_hd, () -> chooseVersion(vs));
+        if (PlayerSettings.barKeys(this).contains("light") && Lights.key(this)) button(R.drawable.mi_lightbulb, this::lightKey);
         button(R.drawable.mi_flag, this::didntWork);
         // small, plain white over the picture: no coloured circle, no band behind them (owner, 2026-11-29)
         for (int i = 0; i < buttons.getChildCount(); i++) {
@@ -1892,10 +1893,33 @@ public class PlayVideo extends Activity {
         if (on.contains("speed")) button(R.drawable.mi_speed, panels::speed);
         if (on.contains("size")) button(R.drawable.mi_aspect_ratio, this::nextAspect);
         if (on.contains("info")) button(R.drawable.mi_info_outline, panels::info);
+        if (on.contains("light") && Lights.key(this)) button(R.drawable.mi_lightbulb, this::lightKey);
         if (on.contains("report")) button(R.drawable.mi_flag, this::didntWork);
         // the player's own settings, as the other app keeps them in its player (the owner, 2026-12-23)
         button(R.drawable.mi_settings, () -> PlayerSettings.open(this));
         if (on.contains("more")) button(R.drawable.mi_more_horiz, this::moreMenu);
+    }
+
+    private boolean lighting;
+
+    /** The room's light, up or down from the bar (the owner, 2027-01-01). */
+    private void lightKey() {
+        if (lighting) return;
+        lighting = true;
+        final android.content.Context app = getApplicationContext();
+        new SafeThread(() -> {
+            int r = -1;
+            try {
+                r = Lights.byHand(app);
+            } catch (RuntimeException e) {
+                Trouble.caught("light key", e);
+            }
+            final int now = r;
+            main.post(() -> {
+                lighting = false;
+                if (!isFinishing()) Toast.makeText(this, now < 0 ? R.string.lt_lost : now == 1 ? R.string.lt_key_up : R.string.lt_key_down, Toast.LENGTH_SHORT).show();
+            });
+        }, "light key").start();
     }
 
     /** The bar made again, after its keys were chosen. */

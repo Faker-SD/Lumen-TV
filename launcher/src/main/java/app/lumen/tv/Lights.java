@@ -172,6 +172,49 @@ final class Lights {
         int at = IDLE;
         private Map<Lutron.Light, Integer> before, were;
         private long wereAt;
+        /** Put up by hand during the film: a pause and going on leave them so, till they're put down or it's left. */
+        boolean hand;
+        /** How high each was when put down by hand. */
+        private final Map<String, Integer> last = new java.util.HashMap<>();
+
+        /** What each of {@code of} is at, and the level the film (or its pause) has it at, and how high it was last up, 0 when it wasn't: {@code [now, film, low, was]}. */
+        int[][] look(Context c, List<Lutron.Light> of) throws IOException, GeneralSecurityException {
+            SharedPreferences p = prefs(c);
+            int start = p.getInt(START, 0), pause = p.getInt(PAUSE, 20);
+            int[] now = levels(c, of);
+            int[][] r = new int[of.size()][];
+            for (int i = 0; i < r.length; i++) {
+                Lutron.Light l = of.get(i);
+                Integer b = before == null || at == IDLE ? null : before.get(l);
+                int film = b == null ? 0 : Math.max(0, level(PLAYING, b, l.dims, start, pause));
+                int low = film;
+                if (b != null && at == PAUSED) {
+                    int v = level(PAUSED, b, l.dims, start, pause);
+                    if (v < b) low = Math.max(low, v);
+                }
+                // during a film, as they were before it; with none on, as last put down by hand
+                Integer k = at == IDLE ? last.get(l.zone) : null;
+                r[i] = new int[]{now[i], film, low, b != null && lit(b, low) ? b : k != null && lit(k, low) ? k : 0};
+            }
+            return r;
+        }
+
+        /** Up as they were before the film, or down as the film has them. */
+        void byHand(Context c, List<Lutron.Light> of, int[][] now, boolean up, boolean known) throws IOException, GeneralSecurityException {
+            Map<Lutron.Light, Integer> to = new LinkedHashMap<>(), was = new LinkedHashMap<>();
+            for (int i = 0; i < now.length; i++) {
+                Lutron.Light l = of.get(i);
+                if (now[i][0] < 0) continue;
+                if (!up && lit(now[i][0], now[i][2])) last.put(l.zone, now[i][0]);
+                int v = up ? upTo(now[i][3], known) : now[i][1];
+                // one he had off before the film stays off, unless they all were
+                if (v < 0) continue;
+                to.put(l, v);
+                was.put(l, now[i][0]);
+            }
+            if (!to.isEmpty()) set(c, to, was, 1);
+            hand = up && at != IDLE;
+        }
 
         abstract boolean mine(Lutron.Light l);
 
@@ -199,6 +242,12 @@ final class Lights {
 
         void apply(Context c, int state) throws IOException, GeneralSecurityException {
             if (state == at) return;
+            if (hand && state != IDLE) {
+                at = state;
+                return;
+            }
+            final boolean up = hand;
+            hand = false;
             SharedPreferences p = prefs(c);
             if (state == IDLE && (before == null || !p.getBoolean(BACK, true))) {
                 before = null;
@@ -232,7 +281,7 @@ final class Lights {
                 int v = level(state, e.getValue(), e.getKey().dims, start, pause), w = level(at, e.getValue(), e.getKey().dims, start, pause);
                 if (v < 0) continue;
                 to.put(e.getKey(), v);
-                was.put(e.getKey(), w < 0 ? e.getValue() : w);
+                was.put(e.getKey(), w < 0 || up ? e.getValue() : w);
             }
             if (!to.isEmpty()) set(c, to, was, state == PLAYING ? 2 : 1);
             at = state;
@@ -425,6 +474,11 @@ final class Lights {
         @Override
         void apply(Context c, int state) throws IOException, GeneralSecurityException {
             if (state == at) return;
+            if (hand && state != IDLE && at != IDLE) {
+                at = state;
+                return;
+            }
+            hand = false;
             // no button for a pause (two are enough): nothing said then, nor again as it goes on
             if (state == PAUSED && prefs(c).getString(MOMENTS[1], "").isEmpty()) return;
             press(c, state == PLAYING ? 0 : state == PAUSED ? 1 : 2);
@@ -443,6 +497,82 @@ final class Lights {
         // a switch: off for the film; on in a pause that asks for any light
         if (!dims) return state == PLAYING ? (v < 100 ? 0 : was) : v > 0 ? was : 0;
         return Math.min(was, v);
+    }
+
+    // ---- the player's own key ------------------------------------------------------------------
+
+    /** Whether the player has something to put up and down: a light picked, or Alexa's two routines. */
+    static boolean key(Context c) {
+        return can() && (!chosen(c).isEmpty() || alexaKey(c));
+    }
+
+    private static boolean alexaKey(Context c) {
+        return alexa(c) && !prefs(c).getString(MOMENTS[0], "").isEmpty() && !prefs(c).getString(MOMENTS[2], "").isEmpty();
+    }
+
+    /** Clearly over what the film has it at (a dimmer's answer can be a point or two off). */
+    static boolean lit(int now, int low) {
+        return now > low + 3;
+    }
+
+    /** Where a light goes up to: as it was; off then, it's left (-1), or full when none of them is known to have been on. */
+    static int upTo(int was, boolean known) {
+        return was > 0 ? was : known ? -1 : 100;
+    }
+
+    /**
+     * The player's light key (the owner, 2027-01-01: "para prender la luz ahí mismo"): up when the room is as the film
+     * has it, down when it's lit. 1 up, 0 down, -1 nothing answered. Not on the screen's thread.
+     */
+    static int byHand(final Context c) {
+        final List<Lutron.Light> all = chosen(c);
+        Map<Make, List<Lutron.Light>> of = new LinkedHashMap<>();
+        for (Make m : MAKES) for (Lutron.Light x : all) if (m.mine(x)) {
+            if (!of.containsKey(m)) of.put(m, new ArrayList<>());
+            of.get(m).add(x);
+        }
+        Map<Make, java.util.concurrent.Future<int[][]>> asked = new LinkedHashMap<>();
+        for (Map.Entry<Make, List<Lutron.Light>> e : of.entrySet()) asked.put(e.getKey(), e.getKey().line.submit(() -> e.getKey().look(c, e.getValue())));
+        Map<Make, int[][]> got = new LinkedHashMap<>();
+        boolean lit = false, said = false, some = false;
+        for (Map.Entry<Make, java.util.concurrent.Future<int[][]>> e : asked.entrySet()) {
+            int[][] r = wait(e.getValue());
+            if (r == null) continue;
+            got.put(e.getKey(), r);
+            for (int[] x : r) {
+                said |= x[0] >= 0;
+                lit |= lit(x[0], x[2]);
+                some |= x[0] >= 0 && x[3] > 0;
+            }
+        }
+        final boolean alexa = alexaKey(c);
+        // Alexa doesn't say how the lights are: the other way from the last press
+        final boolean up = said ? !lit : !ALEXA.hand, known = some;
+        List<java.util.concurrent.Future<Boolean>> done = new ArrayList<>();
+        for (Map.Entry<Make, int[][]> e : got.entrySet()) done.add(e.getKey().line.submit(() -> {
+            e.getKey().byHand(c, of.get(e.getKey()), e.getValue(), up, known);
+            return true;
+        }));
+        boolean any = false;
+        if (!said) done.clear();
+        if (alexa) done.add(ALEXA.line.submit(() -> {
+            press(c, up ? 2 : 0);
+            ALEXA.hand = up;
+            return true;
+        }));
+        for (java.util.concurrent.Future<Boolean> f : done) any |= wait(f) != null;
+        return !any ? -1 : up ? 1 : 0;
+    }
+
+    private static <T> T wait(java.util.concurrent.Future<T> f) {
+        try {
+            return f.get(15, TimeUnit.SECONDS);
+        } catch (InterruptedException | java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            f.cancel(false);
+            Throwable why = e.getCause() == null ? e : e.getCause();
+            Trouble.note("LIGHTS", "the player's key: " + why.getClass().getSimpleName());
+            return null;
+        }
     }
 
     /** Settings → Try it: those picked down as for a film, and back after a few seconds. Null when it went well. */
