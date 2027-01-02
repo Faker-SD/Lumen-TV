@@ -431,6 +431,9 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      on a Kids profile. The sagas' own pages drew metahub's medium picture: now its large one at least. (b) PC: Sports
      as the phone's list, a game's Facts, and the trailer key beside Play (its FOUNDER_NOTES 4.21). TMDB can't be
      reached from here: tried with made-up lists only.
+ 77. PC 4.20 (his PC report, issue 22; he said yes, 2027-01-02): K League 1 and the Saudi Super Cup were refused (429) at the
+     PC's starts: TheSportsDB was asked for eight days of each at once, now three, as the TV does (`askedAhead`). Not proven:
+     look for "answered 429" in the next PC report. Issues 20 and 21 were items 60 and 62; 22's locked database, item 67.
 
 ### Watch for
 
@@ -495,7 +498,7 @@ tests, read the output, then commit (a failed test blocks a commit).
   then `gh api -H "Accept: application/octet-stream" repos/Faker-SD/LumenWindows/releases/assets/<id> > Lumen-Setup.exe`,
   retrying until the size matches), write `lumen-windows.json` as
   `{version, notes, windows:{url:"https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe", sha256, size}}`,
-  commit "Lumen for Windows X.YY" and push. Last relayed: **4.19**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
+  commit "Lumen for Windows X.YY" and push. Last relayed: **4.20**. Never reuse a tag that already has a release (win-v3.71 and 3.72 were skipped).
   Use `gh api` (REST), not `gh release list`.
 
 ### A version being tried (his devices some days before everyone, from TV 5.81, phone 3.88, PC 3.82 on)
