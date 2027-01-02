@@ -1526,6 +1526,11 @@
     <string name="shelf_both">Películas y series</string>
     <string name="shelf_self">Que se acomode sola</string>
     <string name="shelf_off">Quitar de la Biblioteca</string>
+    <string name="title_plan">Poner en «%1$s»</string>
+    <string name="title_plan_off">Quitar de «%1$s»</string>
+    <string name="title_lists">Pasar a otra lista…</string>
+    <string name="title_row">Esta fila de Movies…</string>
+    <string name="title_on_list">En tu Biblioteca: %1$s</string>
     <string name="shelf_hint">Mantén OK sobre un título para pasarlo a otra lista</string>
     <string name="shelf_up_to_date">Al día</string>
     <string name="shelf_movie">Película</string>

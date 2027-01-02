@@ -332,7 +332,7 @@ final class LibraryPage {
         return !t.year.isEmpty() ? t.year : hub.getString(t.film() ? R.string.shelf_movie : R.string.shelf_series);
     }
 
-    private static String name(Context c, String list) {
+    static String name(Context c, String list) {
         for (int i = 0; i < ShelfRules.LISTS.length; i++) if (ShelfRules.LISTS[i].equals(list)) return c.getString(NAMES[i]);
         return "";
     }

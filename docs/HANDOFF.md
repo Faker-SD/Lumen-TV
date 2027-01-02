@@ -373,6 +373,11 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      found nowhere were left out (Tremors 5 and 6, Wrong Turn 3, Death Race 3...). Two old numbers were wrong (Descendants 3,
      My Big Fat Greek Wedding 3). TV: a kind's page fills a few rows at a time. Marked as watched in a saga, a title also
      leaves Continue watching (TV and phone; the PC did already). Not seen on his devices.
+ 65. TV 6.35 (the owner, 2027-01-01: OK held on a film only moved the row, "ese menú no está bien"): held, a title has its
+     own menu (`titleMenu`): details, put on or take off Plan to watch, watched or not (films), another of the Library's
+     lists, and last "This row of Movies…" with the old choices. The same in folders, search and an actor's films, which
+     had none. To do on the phone (`PosterCard.onHold`, `pickShelf`) and the PC (`posterMenu`, `shelfMenu`) once he likes
+     it. Not seen on his TV.
 
 ### Watch for
 
@@ -425,7 +430,7 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.34**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.35**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
   `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.21**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.

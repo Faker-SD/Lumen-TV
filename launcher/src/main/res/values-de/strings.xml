@@ -1526,6 +1526,11 @@
     <string name="shelf_both">Filme und Serien</string>
     <string name="shelf_self">Automatisch sortieren</string>
     <string name="shelf_off">Aus der Mediathek nehmen</string>
+    <string name="title_plan">Auf „%1$s“ setzen</string>
+    <string name="title_plan_off">Von „%1$s“ nehmen</string>
+    <string name="title_lists">Auf eine andere Liste…</string>
+    <string name="title_row">Diese Reihe in Movies…</string>
+    <string name="title_on_list">In deiner Bibliothek: %1$s</string>
     <string name="shelf_hint">OK auf einem Titel halten, um ihn in eine andere Liste zu legen</string>
     <string name="shelf_up_to_date">Auf dem neuesten Stand</string>
     <string name="shelf_movie">Film</string>

@@ -2883,6 +2883,71 @@ final class PlayHub extends android.content.ContextWrapper {
         HomeFeeds.forget(HomeFeeds.MOVIES);
     }
 
+    /**
+     * OK held on a title in Movies: what to do with the title (the owner, 2027-01-01: it was all about moving the row,
+     * "para una película no me importa moverla"): its page, planned, watched, another of the Library's lists. The row's
+     * own things are behind the last line, where there's a row ({@code key}).
+     */
+    private void titleMenu(final Stremio.Preview p, final String key) {
+        final boolean kept = !p.id.startsWith("iptv:") && (p.type.equals("movie") || p.type.equals("series") || p.type.equals("anime")) && !Profiles.kids(getApplicationContext());
+        if (kept && p.id.startsWith("tmdb:")) {
+            asImdb(p, q -> {
+                if (!q.id.startsWith("tmdb:")) titleMenu(q, key);
+                else titleMenuOn(q, key, false, null, false);
+            });
+            return;
+        }
+        final Context app = getApplicationContext();
+        net.execute(() -> {
+            ShelfRules.Title is = null;
+            boolean seen = false;
+            if (kept) {
+                for (ShelfRules.Title t : ShelfRules.all(app, CalendarData.read(app), CalendarData.key(java.util.Calendar.getInstance()))) if (t.id.equals(p.id)) is = t;
+                seen = Seen.done(Seen.of(app, p.id));
+            }
+            final String list = is == null ? null : is.list;
+            final boolean was = seen;
+            main.post(() -> {
+                if (!isDestroyed()) titleMenuOn(p, key, kept, list, was);
+            });
+        });
+    }
+
+    private void titleMenuOn(final Stremio.Preview p, final String key, boolean kept, final String list, final boolean seen) {
+        final android.app.Dialog d = new android.app.Dialog(act, android.R.style.Theme_Translucent_NoTitleBar);
+        LinearLayout box = menuBox(p.name, list == null ? getString(R.string.cw_choose) : getString(R.string.title_on_list, LibraryPage.name(this, list)));
+        View first = menuRow(box, getString(R.string.cw_details), () -> {
+            d.dismiss();
+            hidePeekCard();
+            details(p);
+        });
+        if (kept) {
+            final String plan = LibraryPage.name(this, ShelfRules.PLAN);
+            final boolean planned = ShelfRules.PLAN.equals(list);
+            menuRow(box, getString(planned ? R.string.title_plan_off : R.string.title_plan, plan), () -> {
+                d.dismiss();
+                ShelfRules.put(this, p.id, p.type, p.name, p.poster, planned ? ShelfRules.OFF : ShelfRules.PLAN);
+                notice(planned ? getString(R.string.lib_unsaved) : plan);
+            });
+            if (p.type.equals("movie")) menuRow(box, getString(seen ? R.string.saga_unmark : R.string.cw_mark_watched), () -> {
+                d.dismiss();
+                Seen.mark(this, p.id, p.id, !seen);
+                if (!seen) Progress.forget(this, p.id);
+                notice(getString(seen ? R.string.ep_mark_unwatched : R.string.ep_mark_watched));
+                if (!seen && !refreshContinue()) watchedSince = true;
+            });
+            menuRow(box, getString(R.string.title_lists), () -> {
+                d.dismiss();
+                LibraryPage.move(this, p.id, p.type, p.name, p.poster, null);
+            });
+        }
+        if (key != null && rowKeys.contains(key)) menuRow(box, getString(R.string.title_row), () -> {
+            d.dismiss();
+            rowMenu(key);
+        });
+        showMenu(d, box, first);
+    }
+
     private void rowMenu(final String key) {
         final int i = rowKeys.indexOf(key);
         if (i < 0) return;
@@ -3565,7 +3630,7 @@ final class PlayHub extends android.content.ContextWrapper {
             final Stremio.Preview p = got.get(i);
             View card = poster(p, () -> details(p), Prefs.of(PlayHub.this).getBoolean(NAMES_KEY, true));
             card.setOnLongClickListener(v -> {
-                rowMenu(key);
+                titleMenu(p, key);
                 return true;
             });
             strip.addView(card);
@@ -3804,7 +3869,7 @@ final class PlayHub extends android.content.ContextWrapper {
                             if (has && index >= strip.getChildCount() - 4) more[0].run();
                         }));
                         if (key != null) card.setOnLongClickListener(v -> {
-                            rowMenu(key);
+                            titleMenu(p, key);
                             return true;
                         });
                         strip.addView(card);
@@ -4302,22 +4367,7 @@ final class PlayHub extends android.content.ContextWrapper {
      */
     private void cwMenu(final Stremio.Preview p, final Progress.Entry e, final LinearLayout strip, final View card) {
         final android.app.Dialog d = new android.app.Dialog(act, android.R.style.Theme_Translucent_NoTitleBar);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.dp(26), Ui.dp(24), Ui.dp(26), Ui.dp(22));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF21A1F27);
-        bg.setCornerRadius(Ui.dpf(26));
-        bg.setStroke(Ui.dp(1), 0x33FFFFFF);
-        box.setBackground(bg);
-        TextView t = Ui.text(this, 22, Ui.heavy, INK);
-        t.setText(e.name + (e.what.isEmpty() ? "" : "  ·  " + e.what.split(" ·")[0]));
-        t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        box.addView(t);
-        TextView sub = Ui.text(this, 13, Ui.medium, SOFT);
-        sub.setText(R.string.cw_choose);
-        box.addView(sub, lp(-1, -2, 0, 4, 0, 14));
+        LinearLayout box = menuBox(e.name + (e.what.isEmpty() ? "" : "  ·  " + e.what.split(" ·")[0]), getString(R.string.cw_choose));
         final String title = e.what.isEmpty() ? e.name : e.name + "  ·  " + e.what;
         View first = menuRow(box, getString(R.string.cw_details), () -> {
             d.dismiss();
@@ -4351,6 +4401,31 @@ final class PlayHub extends android.content.ContextWrapper {
             Progress.forget(this, e.metaId);
             cwGone(strip, card);
         });
+        showMenu(d, box, first);
+    }
+
+    /** A dark card over the page: what it's about, and a line under it. */
+    private LinearLayout menuBox(String title, String under) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(26), Ui.dp(24), Ui.dp(26), Ui.dp(22));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xF21A1F27);
+        bg.setCornerRadius(Ui.dpf(26));
+        bg.setStroke(Ui.dp(1), 0x33FFFFFF);
+        box.setBackground(bg);
+        TextView t = Ui.text(this, 22, Ui.heavy, INK);
+        t.setText(title);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        box.addView(t);
+        TextView sub = Ui.text(this, 13, Ui.medium, SOFT);
+        sub.setText(under);
+        box.addView(sub, lp(-1, -2, 0, 4, 0, 14));
+        return box;
+    }
+
+    private void showMenu(android.app.Dialog d, LinearLayout box, View first) {
         FrameLayout outer = new FrameLayout(this);
         outer.setBackgroundColor(0x99000000);
         outer.addView(box, new FrameLayout.LayoutParams(Ui.dp(520), -2, Gravity.CENTER));
@@ -4492,7 +4567,7 @@ final class PlayHub extends android.content.ContextWrapper {
                                 else if (k.pages()) more[0].run();
                             }));
                             if (key != null) card.setOnLongClickListener(v -> {
-                                rowMenu(key);
+                                titleMenu(p, key);
                                 return true;
                             });
                             strip.addView(card);
@@ -4590,6 +4665,11 @@ final class PlayHub extends android.content.ContextWrapper {
         if (p.year.isEmpty() || followHero != null && section == DISCOVER && posterOverride == 0) year.setVisibility(View.GONE);
         card.setFocusable(true);
         card.setClickable(true);
+        // held: what to do with it, wherever it is (a folder, a search, an actor's films); rows and lists set their own
+        if (!Stremio.live(p.type)) card.setOnLongClickListener(v -> {
+            titleMenu(p, null);
+            return true;
+        });
         card.setOnClickListener(v -> {
             // its trailer, playing, kept for the page it opens (the card let it go first, so it never came)
             carryTrailer(p);
