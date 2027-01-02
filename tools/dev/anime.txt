@@ -1,0 +1,468 @@
+@dragon-ball|Dragon Ball|F08A24|tt0121220
+#The series
+tt0088509:* 1986 Dragon Ball
+tt0121220:* 1989 Dragon Ball Z
+tt0139774:* 1996 Dragon Ball GT
+tt1409055:* 2009 Dragon Ball Z Kai
+tt4644488:* 2015 Dragon Ball Super
+tt29485149:* 2024 Dragon Ball Daima
+#The new films
+tt2263944 2013 Dragon Ball Z: Battle of Gods
+tt3819668 2015 Dragon Ball Z: Resurrection 'F'
+tt7961060 2018 Dragon Ball Super: Broly
+tt14614892 2022 Dragon Ball Super: Super Hero
+#The classic films
+tt0142249 1987 Dragon Ball: Sleeping Princess in Devil's Castle
+tt0142235 1989 Dragon Ball Z: Dead Zone
+tt0142240 1990 Dragon Ball Z: The World's Strongest
+tt0142233 1990 Dragon Ball Z: The Tree of Might
+tt0142244 1991 Dragon Ball Z: Lord Slug
+tt1125254 1991 Dragon Ball Z: Cooler's Revenge
+tt0142237 1992 Dragon Ball Z: The Return of Cooler
+tt0142241 1992 Dragon Ball Z: Super Android 13!
+tt0142242 1993 Dragon Ball Z: Broly - The Legendary Super Saiyan
+tt0142238 1993 Dragon Ball Z: Bojack Unbound
+tt0142239 1994 Dragon Ball Z: Broly - Second Coming
+tt0142234 1994 Dragon Ball Z: Bio-Broly
+tt0142236 1995 Dragon Ball Z: Fusion Reborn
+tt0142243 1995 Dragon Ball Z: Wrath of the Dragon
+tt0142250 1996 Dragon Ball: The Path to Power
+@naruto|Naruto|EE7B22|tt0988824
+#The series
+tt0409591:* 2002 Naruto
+tt0988824:* 2007 Naruto: Shippuden
+tt6342474:* 2017 Boruto: Naruto Next Generations
+#The films
+tt0476680 2004 Naruto the Movie: Ninja Clash in the Land of Snow
+tt0791188 2005 Naruto the Movie 2: Legend of the Stone of Gelel
+tt1071815 2006 Naruto the Movie 3: Guardians of the Crescent Moon Kingdom
+tt0988982 2007 Naruto Shippuden: The Movie
+tt1160524 2008 Naruto Shippuden the Movie: Bonds
+tt1481363 2009 Naruto Shippuden the Movie: The Will of Fire
+tt1703048 2010 Naruto Shippuden the Movie: The Lost Tower
+tt1999167 2011 Naruto Shippuden the Movie: Blood Prison
+tt2290828 2012 Road to Ninja: Naruto the Movie
+tt3717532 2014 The Last: Naruto the Movie
+tt4618398 2015 Boruto: Naruto the Movie
+@one-piece|One Piece|D9452B
+#The voyage
+tt0388629:* 1999 One Piece
+#The films
+tt1485763 2009 One Piece Film: Strong World
+tt2375379 2012 One Piece Film: Z
+tt5251328 2016 One Piece Film: Gold
+tt9430698 2019 One Piece: Stampede
+tt16183464 2022 One Piece Film: Red
+@demon-slayer|Demon Slayer|2F8F83
+#Tanjiro
+tt9335498:* 2019 Demon Slayer: Kimetsu no Yaiba
+tt11032374 2020 Demon Slayer: Mugen Train
+tt32820897 2025 Demon Slayer: Infinity Castle
+@attack-on-titan|Attack on Titan|8C4A3A
+#The walls
+tt2560140:1 2013 Attack on Titan
+tt2560140:2 2017 Attack on Titan
+tt2560140:3 2018 Attack on Titan
+#Beyond the sea
+tt2560140:4 2020 Attack on Titan
+@jujutsu-kaisen|Jujutsu Kaisen|5A4FB8
+#The curses
+tt12343534:* 2020 Jujutsu Kaisen
+tt14331144 2021 Jujutsu Kaisen 0
+~#The curses|tt14331144 tt12343534:*
+@my-hero-academia|My Hero Academia|3A8F4E
+#The heroes
+tt5626028:* 2016 My Hero Academia
+tt35636246:* 2025 My Hero Academia: Vigilantes
+#The films
+tt7745068 2018 My Hero Academia: Two Heroes
+tt11107074 2019 My Hero Academia: Heroes Rising
+tt13544716 2021 My Hero Academia: World Heroes' Mission
+tt32176689 2024 My Hero Academia: You're Next
+@solo-leveling|Solo Leveling|4A5FD0
+#The hunter
+tt21209876:1 2024 Solo Leveling
+tt21209876:2 2025 Solo Leveling
+@bleach|Bleach|D0702A
+#The Soul Reapers
+tt0434665:* 2004 Bleach
+#The films
+tt1105263 2006 Bleach: Memories of Nobody
+tt1148261 2007 Bleach: The DiamondDust Rebellion
+tt1339302 2008 Bleach: Fade to Black
+tt1785394 2010 Bleach: Hell Verse
+@fullmetal-alchemist|Fullmetal Alchemist|B03A32|tt1355642
+#The first telling
+tt0421357:* 2003 Fullmetal Alchemist
+tt0485323 2005 Fullmetal Alchemist the Movie: Conqueror of Shamballa
+#Brotherhood
+tt1355642:* 2009 Fullmetal Alchemist: Brotherhood
+tt1776196 2011 Fullmetal Alchemist: The Sacred Star of Milos
+@hunter-x-hunter|Hunter x Hunter|3F9A57|tt2098220
+#The Hunter Exam
+tt0426719:* 1999 Hunter x Hunter
+tt2098220:* 2011 Hunter x Hunter (2011)
+#The films
+tt2918988 2013 Hunter x Hunter: Phantom Rouge
+tt3198698 2013 Hunter x Hunter: The Last Mission
+@death-note|Death Note|7A7A84
+#The notebook
+tt0877057:* 2006 Death Note
+tt0758742 2006 Death Note: The Movie
+@ghibli|Studio Ghibli|5B9BC8|tt0245429
+#The first films
+tt0087544 1984 Nausicaä of the Valley of the Wind
+tt0092067 1986 Castle in the Sky
+tt0096283 1988 My Neighbor Totoro
+tt0095327 1988 Grave of the Fireflies
+tt0097814 1989 Kiki's Delivery Service
+#The nineties
+tt0102587 1991 Only Yesterday
+tt0104652 1992 Porco Rosso
+tt0110008 1994 Pom Poko
+tt0113824 1995 Whisper of the Heart
+tt0119698 1997 Princess Mononoke
+tt0206013 1999 My Neighbors the Yamadas
+#Around the world
+tt0245429 2001 Spirited Away
+tt0347618 2002 The Cat Returns
+tt0347149 2004 Howl's Moving Castle
+tt0495596 2006 Tales from Earthsea
+tt0876563 2008 Ponyo
+#The last ten years and more
+tt1568921 2010 The Secret World of Arrietty
+tt1798188 2011 From Up on Poppy Hill
+tt2013293 2013 The Wind Rises
+tt2576852 2013 The Tale of The Princess Kaguya
+tt3398268 2014 When Marnie Was There
+tt6587046 2023 The Boy and the Heron
+@shinkai|Makoto Shinkai|4C8FD6|tt5311514
+#His films
+tt0983213 2007 5 Centimeters per Second
+tt2591814 2013 The Garden of Words
+tt5311514 2016 Your Name.
+tt9426210 2019 Weathering with You
+tt16428256 2022 Suzume
+@hosoda|Mamoru Hosoda|E0A03A|tt2140203
+#His films
+tt0808506 2006 The Girl Who Leapt Through Time
+tt1474276 2009 Summer Wars
+tt2140203 2012 Wolf Children
+tt4272866 2015 The Boy and the Beast
+tt13651628 2021 Belle
+@satoshi-kon|Satoshi Kon|A8445A|tt0156887
+#His work
+tt0156887 1997 Perfect Blue
+tt0291350 2001 Millennium Actress
+tt0388473 2003 Tokyo Godfathers
+tt0433722:* 2004 Paranoia Agent
+tt0851578 2006 Paprika
+@pokemon|Pokémon|E3B81F|tt0190641
+#The series
+tt0168366:* 1997 Pokémon
+tt26692417:* 2023 Pokémon Horizons: The Series
+#The first films
+tt0190641 1998 Pokémon: The First Movie - Mewtwo Strikes Back
+tt0210234 1999 Pokémon the Movie 2000
+tt0235679 2000 Pokémon 3 the Movie: Spell of the Unown
+tt0287635 2001 Pokémon 4Ever
+tt0347791 2002 Pokémon Heroes
+tt0420076 2003 Pokémon: Jirachi - Wish Maker
+tt0435286 2004 Pokémon the Movie: Destiny Deoxys
+tt0875609 2005 Pokémon: Lucario and the Mystery of Mew
+tt1000095 2006 Pokémon Ranger and the Temple of the Sea
+#Sinnoh to Kalos
+tt1226251 2007 Pokémon: The Rise of Darkrai
+tt1160525 2008 Pokémon: Giratina and the Sky Warrior
+tt1468843 2009 Pokémon: Arceus and the Jewel of Life
+tt1690470 2010 Pokémon: Zoroark - Master of Illusions
+tt1961324 2011 Pokémon the Movie: Black - Victini and Reshiram
+tt2549540 2012 Pokémon the Movie: Kyurem vs. the Sword of Justice
+tt3257582 2013 Pokémon the Movie: Genesect and the Legend Awakened
+tt3918368 2014 Pokémon the Movie: Diancie and the Cocoon of Destruction
+tt4503906 2015 Pokémon the Movie: Hoopa and the Clash of Ages
+tt5889204 2016 Pokémon the Movie: Volcanion and the Mechanical Marvel
+#Ash and Pikachu, told anew
+tt6595896 2017 Pokémon the Movie: I Choose You!
+tt8108230 2018 Pokémon the Movie: The Power of Us
+tt8856470 2019 Pokémon: Mewtwo Strikes Back - Evolution
+tt11819890 2020 Pokémon the Movie: Secrets of the Jungle
+@digimon|Digimon|F0882A|tt0210418
+#The series
+tt0210418:* 1999 Digimon: Digital Monsters
+tt0295080:* 2001 Digimon Tamers
+tt0316975:* 2002 Digimon Frontier
+tt1138300:* 2006 Digimon Data Squad
+tt1783878:* 2010 Digimon Fusion
+tt11645760:* 2020 Digimon Adventure:
+tt15400650:* 2021 Digimon Ghost Game
+#The films
+tt0259974 2000 Digimon: The Movie
+tt9507234 2020 Digimon Adventure: Last Evolution Kizuna
+tt22474136 2023 Digimon Adventure 02: The Beginning
+@yu-gi-oh|Yu-Gi-Oh!|B8862B|tt0247902
+#The series
+tt0247902:* 2000 Yu-Gi-Oh! Duel Monsters
+tt0493334:* 2004 Yu-Gi-Oh! GX
+tt1196094:* 2008 Yu-Gi-Oh! 5D's
+tt2363624:* 2011 Yu-Gi-Oh! Zexal
+tt3696476:* 2014 Yu-Gi-Oh! Arc-V
+#The films
+tt0403703 2004 Yu-Gi-Oh! The Movie: Pyramid of Light
+tt1587157 2010 Yu-Gi-Oh!: Bonds Beyond Time
+tt4273562 2016 Yu-Gi-Oh!: The Dark Side of Dimensions
+@saint-seiya|Saint Seiya|C9A227|tt0161952
+#The Knights
+tt0161952:* 1986 Saint Seiya: Knights of the Zodiac
+tt6908976:* 2019 Knights of the Zodiac: Saint Seiya
+#The films
+tt0323869 1987 Saint Seiya: Evil Goddess Eris
+tt0322918 1988 Saint Seiya: The Heated Battle of the Gods
+tt0326143 1988 Saint Seiya: Legend of Crimson Youth
+tt0326101 1989 Saint Seiya: Warriors of the Final Holy Battle
+tt0805605 2004 Saint Seiya: Heaven Chapter - Overture
+tt2231489 2014 Saint Seiya: Legend of Sanctuary
+@sailor-moon|Sailor Moon|E0709C|tt0103369
+#The series
+tt0103369:* 1992 Sailor Moon
+tt3124992:* 2014 Sailor Moon Crystal
+#The films
+tt0106417 1993 Sailor Moon R: The Movie
+tt0109277 1994 Sailor Moon S: The Movie
+tt0112513 1995 Sailor Moon SuperS: The Movie
+@captain-tsubasa|Captain Tsubasa|3F7FC8|tt7784442
+#Supercampeones
+tt0294023:* 1983 Captain Tsubasa
+tt7784442:* 2018 Captain Tsubasa (2018)
+@evangelion|Evangelion|7B4FB0|tt0112159
+#Neon Genesis
+tt0112159:* 1995 Neon Genesis Evangelion
+tt0169880 1997 Neon Genesis Evangelion: Death & Rebirth
+tt0169858 1997 Neon Genesis Evangelion: The End of Evangelion
+#Rebuild
+tt0923811 2007 Evangelion: 1.0 You Are (Not) Alone
+tt0860906 2009 Evangelion: 2.0 You Can (Not) Advance
+tt0860907 2012 Evangelion: 3.0 You Can (Not) Redo
+tt2458948 2021 Evangelion: 3.0+1.0 Thrice Upon a Time
+@ghost-in-the-shell|Ghost in the Shell|3F8F8A|tt0113568
+#Section 9
+tt0113568 1995 Ghost in the Shell
+tt0346314:* 2002 Ghost in the Shell: Stand Alone Complex
+tt0347246 2004 Ghost in the Shell 2: Innocence
+tt4337072 2015 Ghost in the Shell: The New Movie
+@one-punch-man|One Punch Man|E2C02F
+#The hero for fun
+tt4508902:1 2015 One Punch Man
+tt4508902:2 2019 One Punch Man
+tt4508902:3 2025 One Punch Man
+@mob-psycho|Mob Psycho 100|5FA8C8
+#Mob
+tt5897304:1 2016 Mob Psycho 100
+tt5897304:2 2019 Mob Psycho 100
+tt5897304:3 2022 Mob Psycho 100
+@chainsaw-man|Chainsaw Man|D0492F
+#Denji
+tt13616990:* 2022 Chainsaw Man
+tt30472557 2025 Chainsaw Man - The Movie: Reze Arc
+@spy-x-family|Spy x Family|3F8A6A
+#The Forgers
+tt13706018:* 2022 Spy x Family
+tt26684398 2023 Spy x Family Code: White
+@dandadan|Dandadan|C84A8A
+#Ghosts and aliens
+tt30217403:1 2024 Dandadan
+tt30217403:2 2025 Dandadan
+@kaiju-no-8|Kaiju No. 8|4A9AA8
+#The Defense Force
+tt21975436:1 2024 Kaiju No. 8
+tt21975436:2 2025 Kaiju No. 8
+@vinland-saga|Vinland Saga|8A6A48
+#Thorfinn
+tt10233448:1 2019 Vinland Saga
+tt10233448:2 2023 Vinland Saga
+@blue-lock|Blue Lock|2F5FC8
+#The strikers
+tt15222080:* 2022 Blue Lock
+tt28671146 2024 Blue Lock the Movie: Episode Nagi
+@black-clover|Black Clover|6A7A3A
+#The Magic Knights
+tt7441658:* 2017 Black Clover
+tt22868844 2023 Black Clover: Sword of the Wizard King
+@seven-deadly-sins|The Seven Deadly Sins|B8452F
+#The order
+tt3909224:* 2014 The Seven Deadly Sins
+tt9089294 2018 The Seven Deadly Sins: Prisoners of the Sky
+tt13884144 2021 The Seven Deadly Sins: Cursed by Light
+#The next ones
+tt20228550:* 2023 The Seven Deadly Sins: Four Knights of the Apocalypse
+@sword-art-online|Sword Art Online|3A78C0
+#Kirito and Asuna
+tt2250192:* 2012 Sword Art Online
+tt5544384 2017 Sword Art Online the Movie: Ordinal Scale
+#Progressive
+tt13424422 2021 Sword Art Online the Movie: Progressive - Aria of a Starless Night
+tt15830702 2022 Sword Art Online the Movie: Progressive - Scherzo of Deep Night
+#Gun Gale Online
+tt7978710:* 2018 Sword Art Online Alternative: Gun Gale Online
+@slime|That Time I Got Reincarnated as a Slime|4AA6D0
+#Rimuru
+tt9054364:* 2018 That Time I Got Reincarnated as a Slime
+tt15467380 2022 That Time I Got Reincarnated as a Slime: The Movie - Scarlet Bond
+@konosuba|KonoSuba|D8803A
+#Kazuma's party
+tt5370118:* 2016 KonoSuba: God's Blessing on This Wonderful World!
+tt9239552 2019 KonoSuba: God's Blessing on This Wonderful World! Legend of Crimson
+tt27329086:* 2023 KonoSuba: An Explosion on This Wonderful World!
+@overlord|Overlord|6A5A9A
+#Nazarick
+tt4869896:* 2015 Overlord
+tt14603848 2024 Overlord: The Sacred Kingdom
+@fairy-tail|Fairy Tail|D2603A
+#The guild
+tt1528406:* 2009 Fairy Tail
+tt15414478:* 2024 Fairy Tail: 100 Years Quest
+#The films
+tt2085795 2012 Fairy Tail: Phoenix Priestess
+tt6548966 2017 Fairy Tail: Dragon Cry
+@inuyasha|Inuyasha|C03F3A|tt0290223
+#The Feudal Era
+tt0290223:* 2000 Inuyasha
+tt12287748:* 2020 Yashahime: Princess Half-Demon
+#The films
+tt0322645 2001 Inuyasha the Movie: Affections Touching Across Time
+tt0366621 2002 Inuyasha the Movie 2: The Castle Beyond the Looking Glass
+tt0396659 2003 Inuyasha the Movie 3: Swords of an Honorable Ruler
+tt0473658 2004 Inuyasha the Movie 4: Fire on the Mystic Island
+@ranma|Ranma ½|D85A7A|tt0096686
+#The dojo
+tt0096686:* 1989 Ranma ½
+tt32766897:* 2024 Ranma1/2
+@yu-yu-hakusho|Yu Yu Hakusho|3F9A6A|tt0185133
+#The Spirit Detective
+tt0185133:* 1992 Yu Yu Hakusho: Ghost Files
+tt0203237 1994 Yu Yu Hakusho: Poltergeist Report
+@rurouni-kenshin|Rurouni Kenshin|B0384A|tt0182629
+#The wanderer
+tt0182629:* 1996 Rurouni Kenshin
+tt0184872 1997 Rurouni Kenshin: The Movie
+tt22249034:* 2023 Rurouni Kenshin (2023)
+@detective-conan|Detective Conan|3A5FA8|tt0131179
+#The little detective
+tt0131179:* 1996 Detective Conan
+#The newest films
+tt7880466 2018 Detective Conan: Zero the Enforcer
+tt9501310 2019 Detective Conan: The Fist of Blue Sapphire
+tt12093860 2021 Detective Conan: The Scarlet Bullet
+tt19770970 2022 Detective Conan: The Bride of Halloween
+tt27521477 2023 Detective Conan: Black Iron Submarine
+tt31474158 2024 Detective Conan: The Million-Dollar Pentagram
+tt35444710 2025 Detective Conan: One-eyed Flashback
+@code-geass|Code Geass|7A3FA0
+#Lelouch
+tt0994314:* 2006 Code Geass: Lelouch of the Rebellion
+tt6344664 2019 Code Geass: Lelouch of the Re;Surrection
+tt13592980:* 2024 Code Geass: Rozé of the Recapture
+@cowboy-bebop|Cowboy Bebop|C8883A|tt0213338
+#The crew
+tt0213338:* 1998 Cowboy Bebop
+tt0275277 2001 Cowboy Bebop: The Movie
+@trigun|Trigun|C8503A|tt0251439
+#Vash
+tt0251439:* 1998 Trigun
+tt1703049 2010 Trigun: Badlands Rumble
+tt21216104:* 2023 Trigun Stampede
+@fate|Fate|3F62B8|tt2051178
+#The Holy Grail War
+tt0774809:* 2006 Fate/stay night
+tt2051178:* 2011 Fate/Zero
+tt3621796:* 2014 Fate/stay night: Unlimited Blade Works
+~#The Holy Grail War|tt2051178:* tt0774809:* tt3621796:*
+@gundam|Mobile Suit Gundam|3A6AB8|tt0374407
+#The Universal Century
+tt0159172:* 1979 Mobile Suit Gundam
+tt0159184:* 1986 Mobile Suit Gundam ZZ
+tt0095262 1988 Mobile Suit Gundam: Char's Counterattack
+tt28740765:* 2016 Mobile Suit Gundam Unicorn RE:0096
+tt13288678 2021 Mobile Suit Gundam: Hathaway's Flash
+#Other worlds
+tt0159193:* 1995 Mobile Suit Gundam Wing
+tt0374407:* 2002 Mobile Suit Gundam Seed
+tt1134000:* 2007 Mobile Suit Gundam 00
+tt5344382:* 2015 Mobile Suit Gundam: Iron-Blooded Orphans
+tt15433166:* 2022 Mobile Suit Gundam: The Witch from Mercury
+tt14759062 2024 Mobile Suit Gundam Seed Freedom
+tt34880941:* 2025 Mobile Suit Gundam GQuuuuuuX
+@psycho-pass|Psycho-Pass|3A7A9A
+#The Sibyl System
+tt2379308:* 2012 Psycho-Pass
+tt4219130 2015 Psycho-Pass: The Movie
+tt11433874:* 2020 Psycho-Pass 3: First Inspector
+tt26224944 2023 Psycho-Pass: Providence
+@made-in-abyss|Made in Abyss|3F8A78
+#The descent
+tt7222086:* 2017 Made in Abyss
+tt10068916 2020 Made in Abyss: Dawn of the Deep Soul
+@violet-evergarden|Violet Evergarden|7A6AC0
+#The letters
+tt7078180:* 2018 Violet Evergarden
+tt10477558 2019 Violet Evergarden: Eternity and the Auto Memory Doll
+tt8652818 2020 Violet Evergarden: The Movie
+@madoka-magica|Madoka Magica|D868A0
+#The wish
+tt1773185:* 2011 Puella Magi Madoka Magica
+tt2205948 2012 Puella Magi Madoka Magica the Movie Part I: Beginnings
+@steins-gate|Steins;Gate|B87838
+#The worldlines
+tt1910272:* 2011 Steins;Gate
+tt2967286 2013 Steins;Gate: The Movie - Load Region of Déjà Vu
+tt5514358:* 2018 Steins;Gate 0
+@gintama|Gintama|7AA8C0|tt0988818
+#The Yorozuya
+tt0988818:* 2006 Gintama
+tt1636780 2010 Gintama: The Movie
+tt2374144 2013 Gintama: The Movie: The Final Chapter: Be Forever Yorozuya
+tt10766468 2021 Gintama: The Very Final
+@city-hunter|City Hunter|B04A5A|tt0159208
+#Ryo Saeba
+tt0159208:* 1987 City Hunter
+tt0097067 1989 City Hunter: .357 Magnum
+tt8161914 2019 City Hunter: Shinjuku Private Eyes
+tt19413836 2023 City Hunter the Movie: Angel Dust
+@cardcaptor-sakura|Cardcaptor Sakura|E08AA0|tt0221735
+#The cards
+tt0221735:* 1998 Cardcaptor Sakura
+tt0301082 1999 Cardcaptor Sakura: The Movie
+tt0301083 2000 Cardcaptor Sakura: The Sealed Card
+@lupin|Lupin the 3rd|B83A3A|tt0079833
+#The thief
+tt0159175:* 1971 Lupin the 3rd
+tt0078187 1978 Lupin the 3rd: The Mystery of Mamo
+tt0079833 1979 Lupin the 3rd: The Castle of Cagliostro
+tt10621032 2019 Lupin III: The First
+@fist-of-the-north-star|Fist of the North Star|8A5A3A|tt0091211
+#Kenshiro
+tt0091211:* 1984 Fist of the North Star
+tt0142371 1986 Fist of the North Star
+@mazinger|Mazinger|4A5AA8|tt0169473
+#Go Nagai's robots
+tt0169473:* 1972 Mazinger Z
+tt0421352:* 1974 Great Mazinger
+tt0185070:* 1975 UFO Robo Grendizer
+@baki|Baki|A8703A|tt6357658
+#The strongest
+tt0981456:* 2001 Baki the Grappler
+tt6357658:* 2018 Baki
+tt13357140:* 2021 Baki Hanma
+@beyblade|Beyblade|3A8AC8|tt0328733
+#Let it rip
+tt0328733:* 2001 Beyblade
+tt1674928:* 2009 Beyblade: Metal Fusion
+tt6348126:* 2016 Beyblade Burst
+tt27865962:* 2023 Beyblade X
+@doraemon|Doraemon|2F92D8|tt3331846
+#Stand by Me
+tt3331846 2014 Stand by Me Doraemon
+tt13428402 2020 Stand by Me Doraemon 2
+#The blue cat
+tt0069576:* 1979 Doraemon (1979)
+tt4083422:* 2005 Doraemon (2005)

@@ -308,10 +308,11 @@ class _MoviesPageState extends State<MoviesPage> {
     if (AppPrefs.i.moviesAddonsOff) return ['hero', 'continue', 'mylist', ...byId.keys];
     // the starting collections bring a Genres of their own: this one steps aside while they show
     final cols = Collections.i.starting && Collections.i.all.isNotEmpty;
-    final all = ['hero', 'continue', 'mylist', 'sagas', if (!cols) 'genres', if (AppPrefs.i.iptvMovies) ...['iptv:movies', 'iptv:series'], for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
+    final row = AppPrefs.i.sagasAt == 'row';
+    final all = ['hero', 'continue', 'mylist', if (row) 'sagas', if (!cols) 'genres', if (AppPrefs.i.iptvMovies) ...['iptv:movies', 'iptv:series'], for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
     final o = [...layout.where(all.contains), ...all.where((k) => !layout.contains(k))];
     // new to an order already made: after My list, where it's found, not under everything (2027-01-01)
-    if (layout.isNotEmpty && !layout.contains('sagas')) {
+    if (row && layout.isNotEmpty && !layout.contains('sagas')) {
       o.remove('sagas');
       o.insert([o.indexOf('mylist'), o.indexOf('continue')].reduce((a, b) => a > b ? a : b) + 1, 'sagas');
     }
@@ -511,7 +512,15 @@ class _MoviesPageState extends State<MoviesPage> {
                   if (b > a) b--;
                   o.insert(b, o.removeAt(a));
                 }),
-                header: menuHead('Shown · ${o.where((k) => !gone.contains(k)).length}'),
+                header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // the sagas' key at the top, or their row, as each one likes (the owner, 2027-01-01)
+                  SagasPlace(onChanged: (v) => set(() {
+                    o.remove('sagas');
+                    gone.remove('sagas');
+                    if (v == 'row') o.insert(o.length < 3 ? o.length : 3, 'sagas');
+                  })),
+                  menuHead('Shown · ${o.where((k) => !gone.contains(k)).length}'),
+                ]),
                 footer: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   if (gone.isNotEmpty) ...[
                     const SizedBox(height: 8),
@@ -530,7 +539,7 @@ class _MoviesPageState extends State<MoviesPage> {
                   const SizedBox(height: 12),
                   TextButton.icon(
                       onPressed: () => set(() {
-                            o = ['hero', 'continue', 'mylist', 'sagas', 'genres', for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
+                            o = ['hero', 'continue', 'mylist', if (AppPrefs.i.sagasAt == 'row') 'sagas', 'genres', for (final c in Collections.i.all) 'col:${c['id']}', ...byId.keys];
                             gone.clear();
                           }),
                       icon: const Icon(Icons.restart_alt_rounded),
@@ -657,6 +666,10 @@ class _MoviesPageState extends State<MoviesPage> {
                 const SizedBox(width: 8),
                 RoundIcon(Icons.video_library_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LibraryPage())), tip: 'Library', dark: true),
                 const SizedBox(width: 8),
+                if (AppPrefs.i.sagasAt == 'top' && !AppPrefs.i.moviesAddonsOff) ...[
+                  RoundIcon(Icons.route_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AllSagas())), tip: 'Sagas', dark: true),
+                  const SizedBox(width: 8),
+                ],
                 RoundIcon(Icons.tune_rounded, _customize, tip: 'Customize', dark: true),
               ])),
             ),

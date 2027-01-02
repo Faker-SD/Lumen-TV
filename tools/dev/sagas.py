@@ -910,14 +910,21 @@ tt0972412:* 2007 Private Practice
 tt7053188:* 2018 Station 19''')])
 saga('bridgerton','Bridgerton','6F8FC0',[('The ton','''tt8740790:* 2020 Bridgerton
 tt14661396:* 2023 Queen Charlotte: A Bridgerton Story''')],[('The ton','tt14661396:* tt8740790:*')])
-saga('dragon-ball','Dragon Ball','F08A24',[('Goku','''tt0088509:* 1986 Dragon Ball
-tt0121220:* 1989 Dragon Ball Z
-tt0139774:* 1996 Dragon Ball GT
-tt4644488:* 2015 Dragon Ball Super
-tt29485149:* 2024 Dragon Ball Daima''')],[('Goku','tt0088509:* tt0121220:* tt29485149:* tt4644488:* tt0139774:*')],'tt0121220')
-saga('naruto','Naruto','EE7B22',[('Konoha','''tt0409591:* 2002 Naruto
-tt0988824:* 2007 Naruto: Shippuden
-tt6342474:* 2017 Boruto: Naruto Next Generations''')])
+
+# Anime, a kind of its own (the owner, 2027-01-01). tools/dev/anime.txt: @id|name|colour|picture, #chapter, then
+# "id[:season or *] year name", and ~#chapter|ids for the story's order. Checked against a public list of anime with
+# their numbers (Fribb/anime-lists) when it's in /tmp/al/f.json
+group('Anime')
+def anime():
+    cur=None; out=[]
+    for l in open('tools/dev/anime.txt',encoding='utf-8').read().splitlines():
+        if not l.strip(): continue
+        if l[0]=='@': cur=[l[1:].split('|'),[],[]]; out.append(cur)
+        elif l[0]=='#': cur[1].append([l[1:],[]])
+        elif l[0]=='~': cur[2].append(tuple(l[2:].split('|')))
+        else: cur[1][-1][1].append(l)
+    for h,ch,st in out: saga(h[0],h[1],h[2],[(c,'\n'.join(x)) for c,x in ch],st or None,h[3] if len(h)>3 else None)
+anime()
 
 E={'marvel':'Superheroes','x-men':'Superheroes','star-wars':'Sci-fi and fantasy','breaking-bad':'Series','rocky':'Action','harry-potter':'Sci-fi and fantasy','middle-earth':'Sci-fi and fantasy','fast':'Action','john-wick':'Action','mission':'Action','jurassic':'Sci-fi and fantasy','matrix':'Sci-fi and fantasy','mad-max':'Action','terminator':'Sci-fi and fantasy','alien':'Sci-fi and fantasy','predator':'Sci-fi and fantasy','apes':'Sci-fi and fantasy','indiana-jones':'Action','pirates':'Sci-fi and fantasy','transformers':'Sci-fi and fantasy','hunger-games':'Sci-fi and fantasy','conjuring':'Horror','westeros':'Series','toy-story':'Family','shrek':'Family','despicable':'Family','bourne':'Action','yellowstone':'Series'}
 for s in S:
@@ -930,6 +937,17 @@ if os.path.exists('/tmp/ml/links.csv'):
     for s in S:
         for x in s['titles'].values():
             if x['type']=='movie' and x['id'] in ml and not any(f"({x['year']+d})" in nm[ml[x['id']]] for d in (-1,0,1)): print('not the same:',x,nm[ml[x['id']]])
+if os.path.exists('/tmp/al/f.json'):
+    kinds={}
+    for x in json.load(open('/tmp/al/f.json')):
+        for i in x.get('imdb_id') or []: kinds.setdefault(i,[]).append((x.get('type'),(x.get('season') or {}).get('tvdb')))
+    for s in S:
+        for x in s['titles'].values() if s['group']=='Anime' else []:
+            k=kinds.get(x['id'])
+            if not k: print('not in the list:',x)
+            elif x['type']=='movie' and not any(t in('MOVIE','OVA','SPECIAL') for t,_ in k): print('not a film:',x,k)
+            elif x['type']=='series' and not any(t in('TV','ONA') for t,_ in k): print('not a series:',x,k)
+            elif x.get('season') and x['season'] not in [n for _,n in k]: print('no such season:',x,k)
 print('sagas',len(S),'titles',sum(len(s['titles']) for s in S))
 for f in ('launcher/src/main/assets/sagas.json','mobile/assets/sagas/sagas.json'):
     json.dump(S,open(f,'w'),ensure_ascii=False,separators=(',',':'))

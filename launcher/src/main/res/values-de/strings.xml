@@ -1499,6 +1499,9 @@
     <string name="saga_family">Familie</string>
     <string name="saga_comedy">Komödie und Romantik</string>
     <string name="saga_series">Serien</string>
+    <string name="saga_anime">Anime</string>
+    <string name="set_sagas_row">Sagas als Reihe</string>
+    <string name="set_sagas_row_sub">Sie sind im Menü von Movies, links. An: auch als Reihe in Movies.</string>
     <string name="saga_release">Nach Erscheinen</string>
     <string name="saga_story">Nach Handlung</string>
     <string name="saga_start">Starten</string>

@@ -36,7 +36,7 @@ public class SagaRulesTest {
         List<SagaRules.Saga> l = list();
         assertTrue(l.size() > 200);
         for (SagaRules.Saga s : l) {
-            assertTrue(s.id, Arrays.asList("Superheroes", "Action", "Sci-fi and fantasy", "Horror", "Family", "Comedy and romance", "Series").contains(s.group));
+            assertTrue(s.id, Arrays.asList("Superheroes", "Anime", "Action", "Sci-fi and fantasy", "Horror", "Family", "Comedy and romance", "Series").contains(s.group));
             Set<String> all = new HashSet<>();
             for (SagaRules.Title t : s.titles()) assertTrue(s.id, all.add(t.key));
             for (SagaRules.Route r : s.routes) {

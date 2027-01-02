@@ -1499,6 +1499,9 @@
     <string name="saga_family">Family</string>
     <string name="saga_comedy">Comedy and romance</string>
     <string name="saga_series">Series</string>
+    <string name="saga_anime">Anime</string>
+    <string name="set_sagas_row">Sagas as a row</string>
+    <string name="set_sagas_row_sub">They are in Movies\' menu, on the left. On: a row of them in Movies too.</string>
     <string name="saga_release">Release order</string>
     <string name="saga_story">Story order</string>
     <string name="saga_start">Start</string>

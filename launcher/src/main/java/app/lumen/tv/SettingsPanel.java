@@ -924,6 +924,11 @@ final class SettingsPanel {
                 // every row of Movies, shown or not, and an add-on's new ones come in hidden (the owner, 2026-12-07)
                 if (hub != null) w.button("mrows", act.getString(R.string.set_movie_rows), act.getString(R.string.set_movie_rows_sub), hub.rowsShown(),
                         act.getString(R.string.ws_manage), () -> hub.rowsChooser(w::refresh));
+                // the sagas have a key in Movies' menu; a row too for who wants it (the owner, 2027-01-01)
+                w.toggle(PlayHub.SAGAS_ROW, act.getString(R.string.set_sagas_row), act.getString(R.string.set_sagas_row_sub), sp.getBoolean(PlayHub.SAGAS_ROW, false), on -> {
+                    sp.edit().putBoolean(PlayHub.SAGAS_ROW, on).apply();
+                    if (hub != null) hub.sagasRowSet(on);
+                });
                 // opening a title while its card plays the trailer (the owner, 2026-12-03)
                 w.choices(PlayHub.TRAILER_IN, act.getString(R.string.set_trailer_in), act.getString(R.string.set_trailer_in_sub),
                         new String[]{act.getString(R.string.set_trailer_in_as), act.getString(R.string.set_trailer_in_loud), act.getString(R.string.set_trailer_in_page)},

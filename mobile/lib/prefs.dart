@@ -25,6 +25,15 @@ class AppPrefs extends ChangeNotifier {
   bool moviesAddonsOff = false;
   /// Add-ons off: Lumen's own rows and spotlight, the IPTV playing them (on), or the IPTV's own library (off).
   bool moviesLumenRows = true;
+  /// Movies' sagas: a round key at the top ('top'), a row of their own ('row'), or neither ('off') (the owner, 2027-01-01).
+  String sagasAt = 'top';
+
+  Future<void> setSagasAt(String v) async {
+    sagasAt = v;
+    notifyListeners();
+    await (_p ?? await SharedPreferences.getInstance()).setString('sagas_at', v);
+  }
+
   /// OpenSubtitles' free subtitles, built in, when no add-on gives subtitles (the owner, 2026-12-23).
   bool builtinSubs = true;
   /// The next episode plays by itself when one ends.
@@ -67,6 +76,7 @@ class AppPrefs extends ChangeNotifier {
     iptvMovies = p.getBool('iptv_movies') ?? false;
     moviesAddonsOff = p.getBool('movies_addons_off') ?? false;
     moviesLumenRows = p.getBool('movies_lumen_rows') ?? true;
+    sagasAt = p.getString('sagas_at') ?? 'top';
     builtinSubs = p.getBool('builtin_subs') ?? true;
     autoNext = p.getBool('auto_next') ?? true;
     listsOff = p.getBool('lists_off') ?? false;

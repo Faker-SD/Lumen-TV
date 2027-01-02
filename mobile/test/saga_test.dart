@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lumen_mobile/calendar_brain.dart';
+import 'package:lumen_mobile/prefs.dart';
 import 'package:lumen_mobile/saga_brain.dart';
 import 'package:lumen_mobile/saga_data.dart';
 import 'package:lumen_mobile/saga_page.dart';
@@ -22,7 +23,9 @@ void main() {
 
   test('the list: every route has the same titles, each once', () {
     expect(all.length, greaterThan(200));
-    expect(sagaGroups(all), hasLength(7));
+    expect(sagaGroups(all), hasLength(8));
+    expect([for (final s in all) if (s.group == 'Anime') s.id], containsAll(['naruto', 'dragon-ball', 'one-piece']));
+    expect([for (final s in all) if (s.group == 'Anime') s.id].length, greaterThan(50));
     expect(all.every((s) => s.group.isNotEmpty && s.routes.every((r) => r.chapters.every((c) => c.titles.isNotEmpty))), true);
     expect({for (final s in all) s.id}.length, all.length);
     for (final s in all) {
@@ -106,6 +109,22 @@ void main() {
       await t.pump();
       expect(find.text('James Bond'), findsOneWidget);
       expect(find.byType(SagaCard), findsOneWidget);
+    });
+
+    testWidgets('Customize: a key at the top, a row, or off, kept', (t) async {
+      t.view.physicalSize = const Size(320, 568);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      expect(AppPrefs.i.sagasAt, 'top');
+      var said = '';
+      await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: Scaffold(body: StatefulBuilder(builder: (_, set) => SagasPlace(onChanged: (v) => set(() => said = v))))));
+      await t.tap(find.text('Row'));
+      await t.pumpAndSettle();
+      expect(said, 'row');
+      expect(AppPrefs.i.sagasAt, 'row');
+      expect((await SharedPreferences.getInstance()).getString('sagas_at'), 'row');
+      expect(t.takeException(), isNull);
+      await AppPrefs.i.setSagasAt('top');
     });
 
     testWidgets('says the next one, marks it by hand, and fits a small phone', (t) async {

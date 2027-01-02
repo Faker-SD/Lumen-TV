@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'addons.dart';
 import 'details.dart';
 import 'looks.dart';
+import 'menu_look.dart';
+import 'prefs.dart';
 import 'saga_brain.dart';
 import 'saga_data.dart';
 import 'store.dart';
@@ -485,4 +487,33 @@ class _SagaPageState extends State<SagaPage> {
       ),
     );
   }
+}
+
+/// Customize Movies: where the sagas are, a key at the top, a row, or nowhere.
+class SagasPlace extends StatelessWidget {
+  const SagasPlace({super.key, required this.onChanged});
+  final void Function(String at) onChanged;
+
+  @override
+  Widget build(BuildContext context) => MenuGroup([
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const MenuRow(lead: [MenuIcon(Icons.route_rounded, Color(0xFFBF5AF2))], title: 'Sagas', sub: 'Films, series and anime in order'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 'top', label: Text('Button', maxLines: 1)),
+                ButtonSegment(value: 'row', label: Text('Row', maxLines: 1)),
+                ButtonSegment(value: 'off', label: Text('Off', maxLines: 1)),
+              ],
+              selected: {AppPrefs.i.sagasAt},
+              onSelectionChanged: (v) {
+                AppPrefs.i.setSagasAt(v.first);
+                onChanged(v.first);
+              },
+            ),
+          ),
+        ]),
+      ]);
 }

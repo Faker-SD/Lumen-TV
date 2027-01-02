@@ -75,7 +75,7 @@ final class PlayHub extends android.content.ContextWrapper {
 
     private LinearLayout menu;
     private final List<View> menuRows = new ArrayList<>();
-    private View calendarRow;
+    private View calendarRow, sagasRow;
 
     /**
      * The menu, made once; home places it over the left of the screen. As Nuvio's (owner, 2026-12-01): a glass
@@ -120,6 +120,12 @@ final class PlayHub extends android.content.ContextWrapper {
             push(new CalendarPage(this).view());
         });
         menuInner.addView(calendarRow);
+        // every saga and anime in order (the owner, 2027-01-01: a key of its own; the row is for who wants it)
+        sagasRow = menuRow(R.drawable.ic_sagas, R.string.sagas, () -> {
+            closeMenu();
+            push(new SagasPage(this).view());
+        });
+        menuInner.addView(sagasRow);
         menuInner.addView(menuRow(R.drawable.ic_settings, R.string.menu_settings, () -> {
             // after the key that pressed it is done, focus back in Movies first (opened in the middle of it, with
             // focus nowhere, Settings came up half drawn over Movies: the owner, 2026-12-05)
@@ -451,6 +457,7 @@ final class PlayHub extends android.content.ContextWrapper {
         menu.setAlpha(0f);
         menu.animate().translationX(0f).alpha(1f).setDuration(180).start();
         if (calendarRow != null) calendarRow.setVisibility(Profiles.kids(getApplicationContext()) ? View.GONE : View.VISIBLE);
+        if (sagasRow != null) sagasRow.setVisibility(Profiles.kids(getApplicationContext()) ? View.GONE : View.VISIBLE);
         menuRows.get(0).requestFocus();
         return true;
     }
@@ -2310,7 +2317,7 @@ final class PlayHub extends android.content.ContextWrapper {
                     build.put(key, () -> collectionRow(col, cl, key));
                 }
                 // the sagas: films and series in order, and how far along (the owner, 2027-01-01)
-                if (!onlyIptv && !Profiles.kids(app)) {
+                if (!onlyIptv && !Profiles.kids(app) && Prefs.of(app).getBoolean(SAGAS_ROW, false)) {
                     keys.add(Math.min(keys.size(), starting ? 2 : 1), SAGAS);
                     names.put(SAGAS, named(SAGAS, getString(R.string.sagas)));
                     build.put(SAGAS, () -> sagas(col));
@@ -2986,6 +2993,15 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     private static final String SAGAS = "sagas";
+    /** The sagas as a row in Movies too, off at first: they're in its menu (Settings, Movies). */
+    static final String SAGAS_ROW = "movies_sagas_row";
+    /** Switched in Settings: one hidden before among the rows shows again. */
+    void sagasRowSet(boolean on) {
+        java.util.Set<String> h = new java.util.HashSet<>(Prefs.of(this).getStringSet(ROW_HIDDEN, java.util.Collections.<String>emptySet()));
+        if (on && h.remove(SAGAS)) Prefs.of(this).edit().putStringSet(ROW_HIDDEN, h).apply();
+        looksChanged();
+    }
+
     /** The sagas' row counted again (a saga's page closed). */
     Runnable sagaRow;
 

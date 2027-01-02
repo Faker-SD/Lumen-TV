@@ -19,8 +19,8 @@ import java.util.Map;
  */
 final class SagasPage {
     private static final String ON = "on";
-    private static final String[] KINDS = {ON, "Superheroes", "Action", "Sci-fi and fantasy", "Horror", "Family", "Comedy and romance", "Series"};
-    private static final int[] NAMES = {R.string.saga_on, R.string.saga_heroes, R.string.saga_action, R.string.saga_scifi, R.string.saga_horror, R.string.saga_family, R.string.saga_comedy, R.string.saga_series};
+    private static final String[] KINDS = {ON, "Superheroes", "Anime", "Action", "Sci-fi and fantasy", "Horror", "Family", "Comedy and romance", "Series"};
+    private static final int[] NAMES = {R.string.saga_on, R.string.saga_heroes, R.string.saga_anime, R.string.saga_action, R.string.saga_scifi, R.string.saga_horror, R.string.saga_family, R.string.saga_comedy, R.string.saga_series};
     private static final int ACROSS = 4, GAP = 12;
 
     private final PlayHub hub;
@@ -59,7 +59,13 @@ final class SagasPage {
         kinds = new LinearLayout(hub);
         kinds.setClipChildren(false);
         for (int i = 0; i < KINDS.length; i++) kinds.addView(key(i));
-        col.addView(kinds, PlayHub.lp(-1, -2, 0, 0, 0, 18));
+        // nine kinds and longer words in some languages: the line slides
+        Smooth.Horizontal line = new Smooth.Horizontal(hub);
+        line.setHorizontalScrollBarEnabled(false);
+        line.setClipToPadding(false);
+        line.setClipChildren(false);
+        line.addView(kinds);
+        col.addView(line, PlayHub.lp(-1, -2, 0, 0, 0, 18));
         rows = new LinearLayout(hub);
         rows.setOrientation(LinearLayout.VERTICAL);
         rows.setClipChildren(false);
