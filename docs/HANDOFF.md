@@ -425,11 +425,11 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      for a game's Table tab: PL W D L +/- GD PTS, a thin zone colour, a dot for a side playing now (green ahead, grey
      level, red behind). Crests use ESPN's "dark" picture when there is one. ESPN can't be reached from here: seen
      with made-up data only.
- 76. **TV 6.37, phone 4.29, PC 4.20 (2027-01-02).** (a) On all three, the large picture of an old title (before 2012, or
+ 76. **TV 6.37, phone 4.29, PC 4.21 (2027-01-02).** (a) On all three, the large picture of an old title (before 2012, or
      not TMDB's) is the largest TMDB has with no words on it, and a saga takes another of its titles' when its own is
      small (he saw Dragon Ball's): `WidePick.java`, `wide_pick.dart` on both. Needs his TMDB key; kept once found; not
      on a Kids profile. The sagas' own pages drew metahub's medium picture: now its large one at least. (b) PC: Sports
-     as the phone's list, a game's Facts, and the trailer key beside Play (its FOUNDER_NOTES 4.20). TMDB can't be
+     as the phone's list, a game's Facts, and the trailer key beside Play (its FOUNDER_NOTES 4.21). TMDB can't be
      reached from here: tried with made-up lists only.
 
 ### Watch for
