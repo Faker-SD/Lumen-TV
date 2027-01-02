@@ -69,6 +69,15 @@ void main() {
     expect(nextStop(r, (_) => 1), null);
   });
 
+  test('an episode seen is a saga begun, its season known here or not', () {
+    final had = seasonsSeen(['tt0108778:8:5', 'tt0075148', 'iptv:x']);
+    expect(had, {'tt0108778', 'tt0108778:8'});
+    expect(sagaBegun(saga('friends'), (0, 10), had), true);
+    expect(sagaBegun(saga('friends'), (10, 10), had), false, reason: 'seen whole');
+    expect(sagaBegun(saga('breaking-bad'), (0, 12), had), false);
+    expect(sagaBegun(saga('rocky'), (2, 9), const {}), true);
+  });
+
   test('a number that is another title is told', () {
     const t = SagaTitle('tt1', 'tt1', 'movie', 'The Matrix Reloaded', 2003, null);
     expect(sameTitle(t, 'Matrix recargado', '2003'), true);
@@ -90,8 +99,8 @@ void main() {
     });
 
     testWidgets('all of them by kind, those begun first, and found by a title of theirs', (t) async {
-      expect(rowSagas(all, Sagas.i.count, 24).first.id, 'rocky');
-      expect(rowSagas(all, Sagas.i.count, 24), hasLength(24));
+      expect(rowSagas(all, Sagas.i.begun, 24).first.id, 'rocky');
+      expect(rowSagas(all, Sagas.i.begun, 24), hasLength(24));
       for (final size in const [Size(320, 568), Size(1180, 820), Size(390, 844)]) {
         t.view.physicalSize = size;
         t.view.devicePixelRatio = 1;

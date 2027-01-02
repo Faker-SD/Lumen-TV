@@ -311,6 +311,8 @@ final class SagaRules {
     static final class Count {
         final Saga saga;
         final int seen, all;
+        /** An episode of one of its series seen, its season whole or not. */
+        boolean touched;
 
         Count(Saga saga, int seen, int all) {
             this.saga = saga;
@@ -319,7 +321,7 @@ final class SagaRules {
         }
 
         boolean begun() {
-            return seen > 0 && seen < all;
+            return (seen > 0 || touched) && seen < all;
         }
     }
 
@@ -327,14 +329,53 @@ final class SagaRules {
     static List<Count> counted(Context c) {
         Set<String> seen = Seen.allDone(c);
         Map<String, Progress.Entry> going = going(c);
+        Set<String> had = seasonsSeen(seen);
         List<Count> on = new ArrayList<>(), rest = new ArrayList<>();
         for (Saga s : all(c)) {
             Map<String, Float> d = done(c, s.titles(), seen, going);
             Count n = new Count(s, count(d), d.size());
+            for (Title t : s.titles()) n.touched |= !t.film() && had.contains(t.season > 0 ? t.id + ":" + t.season : t.id);
             (n.begun() ? on : rest).add(n);
         }
         on.addAll(rest);
         return on;
+    }
+
+    /** The series and the seasons something was watched of, from the episodes' ids: "tt0108778", "tt0108778:8". */
+    static Set<String> seasonsSeen(Set<String> episodes) {
+        Set<String> out = new java.util.HashSet<>();
+        for (String e : episodes) {
+            int b = e.lastIndexOf(':'), a = b < 0 ? -1 : e.lastIndexOf(':', b - 1);
+            if (a <= 0 || !e.substring(a + 1).matches("\\d+:\\d+")) continue;
+            out.add(e.substring(0, a));
+            out.add(e.substring(0, a) + ":" + Integer.parseInt(e.substring(a + 1, b)));
+        }
+        return out;
+    }
+
+    /**
+     * The seasons of every series begun, asked without its saga being opened (watched on another device, this TV doesn't
+     * know them): how far along shows then too. True when something came. Off the screen's thread.
+     */
+    static boolean askBegun(Context c, int today) {
+        Set<String> had = seasonsSeen(Seen.allDone(c)), done = new java.util.HashSet<>();
+        List<Stremio.Addon> addons = null;
+        boolean news = false;
+        for (Saga s : all(c)) for (Title t : s.titles()) {
+            if (t.film() || !had.contains(t.id) || !done.add(t.id)) continue;
+            synchronized (SagaRules.class) {
+                seasons(c);
+                Long was = at.get(t.id);
+                if (was != null && System.currentTimeMillis() - was < 24 * 3600_000L) continue;
+            }
+            if (addons == null) addons = Stremio.installed(c);
+            try {
+                news |= ask(c, addons, t, today);
+            } catch (RuntimeException ignored) {
+                // an odd answer: nothing is known of its seasons
+            }
+        }
+        return news;
     }
 
     static int count(Map<String, Float> done) {

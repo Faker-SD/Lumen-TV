@@ -72,4 +72,10 @@ public class SagaRulesTest {
         assertTrue(SagaRules.same(t, "Anything", ""));
         assertTrue(SagaRules.same(title("a", "series", "Breaking Bad", 2012, 5), "Otra", "2008-2013"));
     }
+
+    @Test
+    public void anEpisodeSaysItsSeriesAndItsSeason() {
+        java.util.Set<String> had = SagaRules.seasonsSeen(new java.util.HashSet<>(Arrays.asList("tt0108778:8:5", "tt0075148", "iptv:x", "kitsu:12:3")));
+        assertEquals(new java.util.HashSet<>(Arrays.asList("tt0108778", "tt0108778:8", "kitsu", "kitsu:12")), had);
+    }
 }

@@ -72,6 +72,12 @@ final class SagasPage {
         col.addView(rows, new LinearLayout.LayoutParams(-1, -2));
         paint();
         count();
+        // what was begun on another device
+        hub.net.execute(() -> {
+            if (SagaRules.askBegun(app, CalendarData.key(java.util.Calendar.getInstance()))) hub.main.post(() -> {
+                if (!hub.isDestroyed()) count();
+            });
+        });
     }
 
     View view() {

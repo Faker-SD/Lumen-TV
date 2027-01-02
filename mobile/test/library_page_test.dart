@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lumen_mobile/calendar_brain.dart';
 import 'package:lumen_mobile/calendar_data.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:lumen_mobile/addons.dart';
+import 'package:lumen_mobile/home.dart' show PosterCard;
 import 'package:lumen_mobile/library_page.dart';
 import 'package:lumen_mobile/seen.dart';
 import 'package:lumen_mobile/shelf_data.dart';
@@ -77,5 +79,48 @@ void main() {
     });
     expect(ShelfData.i.quiet(), {'tt3'});
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a film held: planned, then watched, and off Continue watching', (t) async {
+    addTearDown(t.view.reset);
+    t.view.devicePixelRatio = 1;
+    final film = Preview({'id': 'tt9', 'type': 'movie', 'name': 'Salt Road', 'releaseInfo': '2026'});
+    Store.i.progress['tt9'] = Progress(metaId: 'tt9', type: 'movie', videoId: 'tt9', name: 'Salt Road', posMs: 600000, durMs: 6000000);
+    Future<void> hold() async {
+      await t.longPressAt(t.getTopLeft(find.byType(PosterCard)) + const Offset(40, 60));
+      await t.pumpAndSettle();
+      // the made-up film has no picture to ready
+      final e = t.takeException();
+      expect(e == null || '$e'.contains('no picture'), true, reason: '$e');
+    }
+
+    for (final size in const [Size(320, 568), Size(1180, 820), Size(390, 844)]) {
+      t.view.physicalSize = size;
+      await t.pumpWidget(MaterialApp(theme: ThemeData.dark(), home: Scaffold(body: Align(alignment: Alignment.topLeft, child: SizedBox(height: 260, child: PosterCard(film, sub: '2026', onTap: () {}))))));
+      await hold();
+      expect(find.text('Go to details'), findsOneWidget, reason: '$size');
+      Navigator.of(t.element(find.text('Go to details'))).pop();
+      await t.pumpAndSettle();
+    }
+    await hold();
+    await t.tap(find.text('Plan to watch'));
+    await t.pumpAndSettle();
+    expect(ShelfData.i.all(now: now).firstWhere((x) => x.id == 'tt9').shelf.name, 'plan');
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    await hold();
+    expect(find.text('In your Library · Plan to watch'), findsOneWidget);
+    await t.tap(find.text('Mark as watched'));
+    await t.pumpAndSettle();
+    expect(Seen.i.done('tt9'), true);
+    expect(Store.i.progress.containsKey('tt9'), false);
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+  });
+
+  test('a live event, a channel and the list\'s own films have no such menu', () {
+    expect(hasTitleMenu(Preview({'id': 'iptv:7', 'type': 'movie', 'name': 'x'})), false);
+    expect(hasTitleMenu(Preview({'id': 'match-7', 'type': 'events', 'name': 'x'})), false);
+    expect(hasTitleMenu(Preview({'id': 'tt7', 'type': 'series', 'name': 'x'})), true);
   });
 }

@@ -87,6 +87,9 @@ class Seen {
     return out;
   }
 
+  /// Every film and episode finished.
+  Iterable<String> get allDone => _eps.keys.where(done);
+
   bool done(String videoId) => (of(videoId) ?? 0) >= 0.92;
 
   /// Watched: only an episode really finished (the owner, 2026-12-03: the ones before the episode he is on were

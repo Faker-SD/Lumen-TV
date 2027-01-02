@@ -378,6 +378,12 @@ The 2026-12-07 sections below still hold; numbers in "Releasing" are current.
      lists, and last "This row of Movies…" with the old choices. The same in folders, search and an actor's films, which
      had none. To do on the phone (`PosterCard.onHold`, `pickShelf`) and the PC (`posterMenu`, `shelfMenu`) once he likes
      it. Not seen on his TV.
+ 66. TV 6.36, phone 4.22, PC 4.16 (the owner, 2027-01-01): (a) Friends was a saga begun on the TV and not on the phone.
+     What was watched is shared, but each device knew how many episodes a season has only once the saga was opened there.
+     Begun is now told from the episode itself (`seasonsSeen`, `sagaBegun`, the same in the three), and the seasons of
+     what's begun are asked ahead (`Sagas.ahead`, `SagaRules.askBegun`; the PC did). (b) Phone: a film or series held has a
+     menu (`titleMenu` in `library_page.dart`, every `PosterCard`): details, watched or not, the Library's lists. PC: the
+     right-click menu also has "Move to a list…". Item 65's phone part is done. Not seen on his devices.
 
 ### Watch for
 
@@ -430,10 +436,10 @@ with the session's attribution trailers. **Never chain a commit after a test run
 tests, read the output, then commit (a failed test blocks a commit).
 
 - **TV**: push `HEAD:player` and `HEAD:main`, then
-  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.35**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
+  `gh workflow run release.yml --ref main -R Faker-SD/lumen-tv -f tag=vX.YY`. Last: **v6.36**. A run takes about 1.5 minutes: check the release's `Lumen.apk` asset (`gh api repos/Faker-SD/lumen-tv/releases/tags/vX.YY`) before telling him it's ready; never guess a wait.
 - **Phone/iPad**: before committing, `rm -rf mobile/ios/Runner/GeneratedPluginRegistrant.*` and
   `git checkout mobile/pubspec.lock`. Push as above, then
-  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.21**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
+  `gh workflow run mobile.yml --ref main -R Faker-SD/lumen-tv -f tag=mobile-vX.YY`. Last: **mobile-v4.22**. Add `-f mac=macos-15-intel`; if it sits queued, dispatch again with `macos-15`.
   (A run once failed with no failed step: re-running it worked.)
 - **PC**: push `lumen`, then `gh workflow run windows.yml --ref lumen -R Faker-SD/LumenWindows -f tag=win-vX.YY`.
   Its last step "Release on Lumen's page" always fails; expected. Then **relay** it so the app's updater finds it:

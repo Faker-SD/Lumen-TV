@@ -273,3 +273,86 @@ Future<void> pickShelf(BuildContext context, String id, String type, String name
   if (!context.mounted) return;
   toast(context, to == ShelfMark.off ? 'Out of the Library' : to.isEmpty ? 'It sorts itself again' : 'Now in ${Shelf.of(to)!.label}');
 }
+
+/// A film or a series held, anywhere: what to do with it (the owner, 2027-01-01: on the phone holding one did nothing).
+/// Its page, watched or not, and the Library's lists, the one it's on marked.
+Future<void> titleMenu(BuildContext context, Preview t) async {
+  await Seen.i.load();
+  await ShelfData.i.load();
+  if (!context.mounted) return;
+  final at = ShelfData.i.all().where((x) => x.id == t.id).firstOrNull;
+  final film = t.type == 'movie', seen = Seen.i.done(t.id);
+  Widget line(BuildContext c, IconData icon, String text, String value, {bool on = false, Color? color}) => ListTile(
+        dense: true,
+        leading: Icon(icon, color: on ? Ink2.accent : color ?? Ink2.soft),
+        title: Text(text, style: TextStyle(fontSize: 16, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: color)),
+        trailing: on ? Icon(Icons.check_rounded, color: Ink2.accent) : null,
+        onTap: () => Navigator.pop(c, value),
+      );
+  Widget box(List<Widget> l) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Material(color: const Color(0xFF1E1E23), borderRadius: BorderRadius.circular(16), clipBehavior: Clip.antiAlias, child: Column(children: l)),
+      );
+  final go = await showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: const Color(0xFF121215),
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    builder: (c) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Row(children: [
+              Pic(t.poster, width: 56, height: 84, radius: 10, label: t.name),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, height: 1.15)),
+                  const SizedBox(height: 4),
+                  Text(at == null ? t.year : 'In your Library · ${at.shelf.label}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Ink2.soft, fontSize: 13)),
+                ]),
+              ),
+            ]),
+          ),
+          box([
+            line(c, Icons.info_outline_rounded, 'Go to details', 'details'),
+            if (film) line(c, seen ? Icons.remove_done_rounded : Icons.check_circle_outline_rounded, seen ? 'Mark as not watched' : 'Mark as watched', 'seen'),
+          ]),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(22, 0, 20, 8),
+            child: Text('YOUR LIBRARY', style: TextStyle(color: Colors.white54, letterSpacing: 0.8, fontWeight: FontWeight.w600, fontSize: 12)),
+          ),
+          box([
+            // planned first: what a film not seen yet is held for
+            for (final s in [Shelf.plan, ...Shelf.values.where((s) => s != Shelf.plan)]) line(c, shelfIcons[s] ?? Icons.bookmark_rounded, s.label, 'on:${s.name}', on: s == at?.shelf),
+            if (at != null) line(c, Icons.remove_circle_outline_rounded, 'Take out of the Library', 'on:${ShelfMark.off}', color: const Color(0xFFFF6961)),
+          ]),
+        ]),
+      ),
+    ),
+  );
+  if (go == null) return;
+  if (go == 'details') {
+    if (context.mounted) await Navigator.of(context).push(ZoomRoute(builder: (_) => DetailsPage(t)));
+    return;
+  }
+  var said = '';
+  if (go == 'seen') {
+    await Seen.i.mark(t.id, !seen);
+    if (!seen && Store.i.progress[t.id] != null) await Store.i.forget(t.id);
+    Store.i.touched();
+    said = seen ? 'Marked as not watched' : 'Marked as watched';
+  } else {
+    final to = go.substring(3);
+    if (to == at?.shelf.name && at!.byHand) return;
+    await ShelfData.i.put(t.id, t.type, t.name, t.poster, to);
+    said = to == ShelfMark.off ? 'Out of the Library' : 'Now in ${Shelf.of(to)!.label}';
+  }
+  if (context.mounted) toast(context, said);
+}
+
+/// Whether a title has that menu: a film or a series an add-on can say the name of, not a live event nor the list's own.
+bool hasTitleMenu(Preview t) => (t.type == 'movie' || t.type == 'series' || t.type == 'anime') && !t.id.startsWith('iptv:') && !t.id.startsWith('jf:');

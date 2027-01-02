@@ -65,12 +65,29 @@ class Sagas extends ChangeNotifier {
           },
       }));
 
+  /// Those begun, first in the row and in "Started".
+  bool Function(Saga s) get begun {
+    final seasons = seasonsSeen(Seen.i.allDone);
+    return (s) => sagaBegun(s, count(s), seasons);
+  }
+
+  /// The seasons of every series begun, asked without its saga being opened: how far along shows then too.
+  Future<void> ahead() async {
+    await load();
+    final had = seasonsSeen(Seen.i.allDone);
+    final l = <String, SagaTitle>{for (final s in all) for (final t in s.titles) if (!t.film && had.contains(t.id)) t.id: t};
+    if (l.isNotEmpty) await _ask(l);
+  }
+
   /// A saga opened: its series' seasons asked, and each title checked to be the one meant, four at a time.
   Future<void> open(Saga s) async {
     await load();
+    await _ask({for (final t in s.titles) t.id: t});
+  }
+
+  Future<void> _ask(Map<String, SagaTitle> ids) async {
     final now = DateTime.now();
     final lane = Lane(4);
-    final ids = <String, SagaTitle>{for (final t in s.titles) t.id: t};
     var asked = false;
     await Future.wait([
       for (final t in ids.values)

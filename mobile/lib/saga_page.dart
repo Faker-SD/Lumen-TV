@@ -23,14 +23,14 @@ class _SagaRowState extends State<SagaRow> {
   @override
   void initState() {
     super.initState();
-    Sagas.i.load();
+    Sagas.i.ahead();
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([Sagas.i, Store.i]),
         builder: (context, _) {
-          final l = rowSagas(Sagas.i.all, Sagas.i.count, 24);
+          final l = rowSagas(Sagas.i.all, Sagas.i.begun, 24);
           if (l.isEmpty) return const SizedBox.shrink();
           void all() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AllSagas()));
           final w = Looks.i.cwW, h = w * 9 / 16;
@@ -131,7 +131,7 @@ class _AllSagasState extends State<AllSagas> {
   @override
   void initState() {
     super.initState();
-    Sagas.i.load();
+    Sagas.i.ahead();
   }
 
   @override
@@ -148,10 +148,7 @@ class _AllSagasState extends State<AllSagas> {
           listenable: Listenable.merge([Sagas.i, Store.i, _find]),
           builder: (context, _) {
             final all = Sagas.i.all;
-            final on = [
-              for (final s in all)
-                if (Sagas.i.count(s) case (final n, final of) when n > 0 && n < of) s,
-            ];
+            final on = all.where(Sagas.i.begun).toList();
             final groups = [if (on.isNotEmpty) _on, ...sagaGroups(all)];
             final at = groups.contains(group) ? group! : groups.firstOrNull;
             final q = _find.text.trim().toLowerCase();

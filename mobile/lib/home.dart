@@ -1058,7 +1058,7 @@ class PosterCard extends StatelessWidget {
           if (PosterHero.next == tag) PosterHero.next = null;
         });
       },
-      onLongPress: onHold,
+      onLongPress: onHold ?? (hasTitleMenu(t) ? () => titleMenu(context, t) : null),
       child: Container(
         width: cw,
         margin: const EdgeInsets.symmetric(horizontal: 4),
