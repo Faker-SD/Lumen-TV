@@ -1023,6 +1023,9 @@ final class PlayHub extends android.content.ContextWrapper {
         if (k >= 0 && strip != null) strip.choose(k, true);
         if (page.getParent() instanceof ViewGroup) ((ViewGroup) page.getParent()).removeView(page);
         content.addView(page, match());
+        // Home from a page over it, a moment after a film: dark till its posters' turn came (the owner, 2027-01-01)
+        if (!waitingPics.isEmpty()) Trouble.note("MEM", "a page back with " + waitingPics.size() + " pictures still out");
+        picturesFirst(page);
     }
 
     /** Down from home's tabs: into the content, its first thing in focus. */
@@ -1923,6 +1926,7 @@ final class PlayHub extends android.content.ContextWrapper {
         inset();
         View under = content.getChildAt(content.getChildCount() - 1);
         if (under != null) under.setVisibility(View.VISIBLE);
+        picturesFirst(under);
         if (top[1] != null && top[1].isAttachedToWindow() && top[1].getVisibility() == View.VISIBLE) top[1].requestFocus();
         else if (under != null) {
             // what opened it was made again meanwhile (Sports' cards, each minute): the page's first, not nowhere
@@ -5886,6 +5890,10 @@ final class PlayHub extends android.content.ContextWrapper {
         // added to what was already out: counted from nothing, a second film or episode played before coming back found
         // nothing left to let go, said none were out, and they never came back (the owner, 2026-12-28)
         picturesHeld = 0;
+        // another film before the last one's were all back: those still waiting count as out
+        picturesOut += waitingPics.size();
+        waitingPics.clear();
+        main.removeCallbacks(picsStep);
         if (root != null) dropPictures(root);
         Trouble.note("MEM", "posters let go behind the film: " + picturesOut + ", kept: " + picturesHeld);
     }
@@ -5934,30 +5942,55 @@ final class PlayHub extends android.content.ContextWrapper {
     }
 
     /** The posters let go, back: those in view at once, the rest little by little. */
-    private void postersAgain() {
+    void postersAgain() {
         if (picturesOut > 0 && root != null) {
             picturesOut = 0;
             // a few at a time, not all at once: tens of posters decoded together, the moment the player let go, could
             // leave the TV short and stuck (the owner, 2026-12-23: frozen after an episode)
-            final List<ImageView> waiting = new ArrayList<>();
-            gatherPictures(root, waiting);
+            // the page on top first, then the one under it: Movies' hundred and more went before them, and Back came to
+            // the sagas with no pictures (the owner, 2027-01-01)
+            List<ImageView> all = new ArrayList<>();
+            for (int i = content == null ? -1 : content.getChildCount() - 1; i >= 0; i--) gatherPictures(content.getChildAt(i), all);
+            gatherPictures(root, all);
+            waitingPics.clear();
+            waitingPics.addAll(new java.util.LinkedHashSet<>(all));
             // those in view first and at once, before the first frame back; the rest little by little
-            for (java.util.Iterator<ImageView> i = waiting.iterator(); i.hasNext(); ) {
-                ImageView v = i.next();
-                if (!onScreen(v)) continue;
-                bringPictures(v);
-                i.remove();
-            }
-            final Runnable step = new Runnable() {
-                @Override
-                public void run() {
-                    if (isDestroyed() || waiting.isEmpty()) return;
-                    for (int n = 0; n < 4 && !waiting.isEmpty(); n++) bringPictures(waiting.remove(0));
-                    main.postDelayed(this, 120);
-                }
-            };
-            main.postDelayed(step, 400);
+            bringSeen();
+            main.removeCallbacks(picsStep);
+            main.postDelayed(picsStep, 400);
         }
+    }
+
+    /** Let go for a film and not back yet, the soonest wanted first. */
+    private final List<ImageView> waitingPics = new ArrayList<>();
+    private final Runnable picsStep = new Runnable() {
+        @Override
+        public void run() {
+            if (isDestroyed() || waitingPics.isEmpty()) return;
+            for (int n = 0; n < 4 && !waitingPics.isEmpty(); n++) bringPictures(waitingPics.remove(0));
+            main.postDelayed(this, 120);
+        }
+    };
+
+    private void bringSeen() {
+        for (java.util.Iterator<ImageView> i = waitingPics.iterator(); i.hasNext(); ) {
+            ImageView v = i.next();
+            if (!onScreen(v)) continue;
+            bringPictures(v);
+            i.remove();
+        }
+    }
+
+    /** {@code page} is on show now: what of it is still waiting goes before everything else, what's in view at once. */
+    private void picturesFirst(final View page) {
+        if (waitingPics.isEmpty() || page == null) return;
+        List<ImageView> its = new ArrayList<>();
+        for (ImageView v : waitingPics) if (isInside(v, page)) its.add(v);
+        waitingPics.removeAll(its);
+        waitingPics.addAll(0, its);
+        bringSeen();
+        // once more when it's laid out: put back in its place, nothing of it is in view before that
+        page.post(this::bringSeen);
     }
 
     private void gatherPictures(View v, List<ImageView> into) {

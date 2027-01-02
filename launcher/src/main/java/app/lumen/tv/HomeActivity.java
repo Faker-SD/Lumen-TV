@@ -669,6 +669,8 @@ public class HomeActivity extends Activity implements Backdrop.Listener, Control
         Tint.read(this);
         resumed = true;
         resumedAt = SystemClock.uptimeMillis();
+        // Android can bring home back without having stopped it (a film left at once): onStart never comes then
+        if (panel != null && panelShown()) panel.postersAgain();
         handler.postDelayed(this::sideAway, 800);
         // back on home: what the other devices added or took off comes here (not more than every 2 minutes)
         final Context syncNow = getApplicationContext();

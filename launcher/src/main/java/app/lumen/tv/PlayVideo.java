@@ -447,6 +447,8 @@ public class PlayVideo extends Activity {
             // the bar gone: Skip is OK's again
             skipUp = false;
             paintSkip();
+            // "…" left open: shut with the bar, not found open the next time
+            if (!this.ctlOpen) closeMore();
         }).start();
     };
     private LinearLayout panel, controls, buttons;
@@ -1496,7 +1498,7 @@ public class PlayVideo extends Activity {
         // the channel in other resolutions: beside Language, to go sharper or lighter
         final List<Object[]> vs = versions.get(item().url);
         if (vs != null && vs.size() > 1) button(R.drawable.mi_hd, () -> chooseVersion(vs));
-        if (PlayerSettings.barKeys(this).contains("light") && Lights.key(this)) button(R.drawable.mi_lightbulb, this::lightKey);
+        if (PlayerSettings.barKeys(this).contains("light") && Lights.any(this)) button(R.drawable.mi_lightbulb, this::lightKey);
         button(R.drawable.mi_flag, this::didntWork);
         // small, plain white over the picture: no coloured circle, no band behind them (owner, 2026-11-29)
         for (int i = 0; i < buttons.getChildCount(); i++) {
@@ -1893,11 +1895,11 @@ public class PlayVideo extends Activity {
         if (on.contains("speed")) button(R.drawable.mi_speed, panels::speed);
         if (on.contains("size")) button(R.drawable.mi_aspect_ratio, this::nextAspect);
         if (on.contains("info")) button(R.drawable.mi_info_outline, panels::info);
-        if (on.contains("light") && Lights.key(this)) button(R.drawable.mi_lightbulb, this::lightKey);
+        if (on.contains("light") && Lights.any(this)) button(R.drawable.mi_lightbulb, this::lightKey);
         if (on.contains("report")) button(R.drawable.mi_flag, this::didntWork);
         // the player's own settings, as the other app keeps them in its player (the owner, 2026-12-23)
         button(R.drawable.mi_settings, () -> PlayerSettings.open(this));
-        if (on.contains("more")) button(R.drawable.mi_more_horiz, this::moreMenu);
+        if (on.contains("more") && (Downloads.ON_THIS_DEVICE || !on.containsAll(java.util.Arrays.asList("size", "speed", "report", "info")))) button(R.drawable.mi_more_horiz, this::moreMenu);
     }
 
     private boolean lighting;
@@ -1905,6 +1907,10 @@ public class PlayVideo extends Activity {
     /** The room's light, up or down from the bar (the owner, 2027-01-01). */
     private void lightKey() {
         if (lighting) return;
+        if (!Lights.key(this)) {
+            Toast.makeText(this, R.string.lt_pick, Toast.LENGTH_LONG).show();
+            return;
+        }
         lighting = true;
         final android.content.Context app = getApplicationContext();
         new SafeThread(() -> {
@@ -2031,23 +2037,29 @@ public class PlayVideo extends Activity {
     }
 
     private void moreMenu() {
+        // what has its own key on the bar isn't here too (the owner, 2027-01-01: two flags)
+        final java.util.Set<String> bar = PlayerSettings.barKeys(this);
         final boolean canKeep = Downloads.ON_THIS_DEVICE && watching != null && !item().url.startsWith("file:");
         List<String> names = new ArrayList<>();
         final List<Runnable> does = new ArrayList<>();
         // icons, not words (the owner, 2026-12-05), each with its name for the screen reader
         final List<Integer> icons = new ArrayList<>();
-        names.add(getString(R.string.ps_size));
-        icons.add(R.drawable.mi_aspect_ratio);
-        does.add(() -> {
-            aspect = (aspect + 1) % 3;
-            fitPicture();
-            // kept for the next film when the player's settings say so
-            if (Prefs.of(this).getBoolean(PlayerSettings.KEEP_ASPECT, true)) Prefs.of(this).edit().putInt(PlayerSettings.ASPECT, aspect).apply();
-            Toast.makeText(this, getString(aspect == 0 ? R.string.pc_fit : aspect == 1 ? R.string.pc_fill : R.string.pc_stretch), Toast.LENGTH_SHORT).show();
-        });
-        names.add(getString(R.string.pc_speed));
-        icons.add(R.drawable.mi_speed);
-        does.add(panels::speed);
+        if (!bar.contains("size")) {
+            names.add(getString(R.string.ps_size));
+            icons.add(R.drawable.mi_aspect_ratio);
+            does.add(() -> {
+                aspect = (aspect + 1) % 3;
+                fitPicture();
+                // kept for the next film when the player's settings say so
+                if (Prefs.of(this).getBoolean(PlayerSettings.KEEP_ASPECT, true)) Prefs.of(this).edit().putInt(PlayerSettings.ASPECT, aspect).apply();
+                Toast.makeText(this, getString(aspect == 0 ? R.string.pc_fit : aspect == 1 ? R.string.pc_fill : R.string.pc_stretch), Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (!bar.contains("speed")) {
+            names.add(getString(R.string.pc_speed));
+            icons.add(R.drawable.mi_speed);
+            does.add(panels::speed);
+        }
         if (canKeep) {
             names.add(getString(R.string.dl_button));
             icons.add(R.drawable.mi_download);
@@ -2061,12 +2073,17 @@ public class PlayVideo extends Activity {
                 }
             });
         }
-        names.add(getString(R.string.didnt_work));
-        icons.add(R.drawable.mi_flag);
-        does.add(this::didntWork);
-        names.add(getString(R.string.ps_info));
-        icons.add(R.drawable.mi_info_outline);
-        does.add(panels::info);
+        if (!bar.contains("report")) {
+            names.add(getString(R.string.didnt_work));
+            icons.add(R.drawable.mi_flag);
+            does.add(this::didntWork);
+        }
+        if (!bar.contains("info")) {
+            names.add(getString(R.string.ps_info));
+            icons.add(R.drawable.mi_info_outline);
+            does.add(panels::info);
+        }
+        if (names.isEmpty()) return;
         // in the bar, where "…" was, as on the phone (the owner, 2026-12-03): its choices side by side, then an X
         // that puts "…" back; no window over the picture
         final View more = buttons.getChildAt(buttons.getChildCount() - 1);

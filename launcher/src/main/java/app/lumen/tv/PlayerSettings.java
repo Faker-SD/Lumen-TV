@@ -58,7 +58,7 @@ final class PlayerSettings {
 
     /** The bar's keys that can be chosen, in the bar's order, and those on as Lumen starts. */
     static final String[] KEYS = {"prev", "next", "back10", "fwd10", "subs", "audio", "sources", "episodes", "multi", "restart", "speed", "size", "info", "light", "report", "more"};
-    private static final String DEFAULT_KEYS = "prev,next,subs,audio,sources,episodes,multi,restart,report,more";
+    private static final String DEFAULT_KEYS = "prev,next,subs,audio,sources,episodes,multi,restart,more";
     static final String BAR = "pl_bar";
 
     static java.util.Set<String> barKeys(android.content.Context c) {

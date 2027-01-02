@@ -248,7 +248,7 @@ final class CalendarPage {
     private static final class Cell {
         ImageView pic;
         View shade, dot;
-        TextView num, more;
+        TextView num, more, name;
         String url = "";
     }
 
@@ -260,6 +260,14 @@ final class CalendarPage {
         f.setTag(c);
         f.setBackground(PlayHub.pill(CARD, 9));
         f.setClipToOutline(true);
+        // its name under the picture: what shows while it comes, or when there's none anywhere
+        c.name = Ui.text(hub, 9, Ui.bold, PlayHub.SOFT);
+        c.name.setSingleLine(false);
+        c.name.setMaxLines(3);
+        c.name.setEllipsize(TextUtils.TruncateAt.END);
+        c.name.setGravity(Gravity.CENTER);
+        c.name.setPadding(Ui.dp(5), Ui.dp(14), Ui.dp(5), Ui.dp(4));
+        f.addView(c.name, PlayHub.match());
         c.pic = new ImageView(hub);
         c.pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
         f.addView(c.pic, PlayHub.match());
@@ -332,6 +340,7 @@ final class CalendarPage {
             c.url = url;
             hub.art.into(c.pic, url, Ui.dp(90));
         }
+        c.name.setText(any ? l.get(0).show.name : "");
         c.shade.setVisibility(any ? View.VISIBLE : View.GONE);
         boolean special = false;
         if (any) for (CalendarData.Airing a : l) special |= a.tag() != CalendarData.NONE;

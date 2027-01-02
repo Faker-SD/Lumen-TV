@@ -115,8 +115,17 @@ final class CalendarData {
 
         /** The wide picture: the episode's own when it's alone, else the show's. */
         String wide() {
-            if (eps.size() == 1 && !eps.get(0).still.isEmpty()) return eps.get(0).still;
-            return show.back.isEmpty() ? show.poster : show.back;
+            // an add-on gives an address whether there's a picture at it or not (a series just out had none: the owner,
+            // 2027-01-01): the next one is tried then (Posters.fetch)
+            java.util.LinkedHashSet<String> l = new java.util.LinkedHashSet<>();
+            if (eps.size() == 1) l.add(eps.get(0).still);
+            l.add(show.back);
+            if (show.id.matches("tt\\d+")) l.add("https://images.metahub.space/background/medium/" + show.id + "/img");
+            l.add(show.poster);
+            l.remove("");
+            StringBuilder b = new StringBuilder();
+            for (String u : l) b.append(b.length() == 0 ? "" : " | ").append(u);
+            return b.toString();
         }
     }
 

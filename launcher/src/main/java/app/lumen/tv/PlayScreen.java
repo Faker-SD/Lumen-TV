@@ -30,6 +30,13 @@ public class PlayScreen extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // not stopped in between: no onStart
+        if (hub != null) hub.postersAgain();
+    }
+
+    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
