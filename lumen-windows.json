@@ -1,9 +1,9 @@
 {
-  "version": "4.21",
-  "notes": "Sports as a list of scores like the phone's, more facts inside a game, sharper pictures for older titles, and the trailer button beside Play.",
+  "version": "4.22",
+  "notes": "A small red card by the score when a player is sent off, and a second yellow shown as two cards.",
   "windows": {
     "url": "https://github.com/Faker-SD/lumen-tv/releases/download/windows/Lumen-Setup.exe",
-    "sha256": "3b639c0f3886708c09ada3fdb8b4497d4ad2890e8b282bab2cc8ec40ce823fa5",
-    "size": 30960040
+    "sha256": "63cc1222773f864b503b288afa8db05fb46a4232e2cd03981048bfc8dfd2fefc",
+    "size": 30960471
   }
 }
